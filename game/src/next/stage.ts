@@ -107,5 +107,7 @@ export class Stage {
   /** last resort on a slow phone */
   cheapShadows() { const S = this.sun.shadow; S.mapSize.setScalar(1024); S.map?.dispose(); S.map = null; }
   fit() { const c = this.camera, a = innerWidth / innerHeight; c.aspect = a; c.fov = this.fovNow = a < 0.62 ? this.fovBase : Math.max(30, this.fovBase - (a - 0.62) * 16); c.updateProjectionMatrix(); }
+  /** looking back from the enemy's side: the evening has to lie behind the bridge too */
+  dusk(on: boolean) { AIR.uAirCool.value.setRGB(...(on ? [0.22, 0.185, 0.21] : [0.082, 0.165, 0.25]) as [number, number, number]); }
   update(dt: number) { this.t += dt; for (const m of this.mist) (m.material as THREE.ShaderMaterial).uniforms.uT.value = this.t; }
 }

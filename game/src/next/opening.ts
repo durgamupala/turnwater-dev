@@ -62,7 +62,7 @@ export class Opening {
   get raise() { return !this.on || this.t > FAMILIES + 0.7 ? 1 : 0; }
   camera(cam: THREE.PerspectiveCamera, dt: number, train: Body | undefined) {
     if (!this.on) return; this.t += dt; const t = this.t, home = cam.position.clone(), hq = cam.quaternion.clone(), hf = cam.fov, T = train ? train.p.clone().add(V(0, 3, 6)) : V(0, 3, -60);
-    if (t < FAMILIES) { const k = t / FAMILIES; this.from.set(-17.5 + k * 3.4, 2.7 - k * 0.2, 9.0 - k * 0.9); this.look.set(-8.6 + k * 2, 2.6, -30); this.put(cam, this.from, this.look, 46); }
+    if (t < FAMILIES) { const k = t / FAMILIES; this.from.set(-19.5 + k * 3.4, 6.4 - k * 0.6, 15.5 - k * 1.2); this.look.set(-7.2 + k * 2, 5.2, -30); this.put(cam, this.from, this.look, 44); }
     else if (t < FAMILIES + FIGURE) { const k = (t - FAMILIES) / FIGURE; this.from.set(STAND.x - 0.62 + k * 0.12, 1.5 - k * 0.2, STAND.z + 3.7 - k * 0.7); this.look.set(STAND.x - 0.18, 1.32 + k * 0.1, STAND.z); this.look.sub(this.from).normalize().multiplyScalar(10).add(this.from); this.put(cam, this.from, this.look, 46); }
     else { const k = ease((t - FAMILIES - FIGURE) / RISE); if (k >= 1) { this.on = false; return; } const q0 = cam.quaternion.clone(), a = V(STAND.x - 0.5, 1.3, STAND.z + 3); this.put(cam, a, this.look, 46); const qa = cam.quaternion.clone(); cam.position.copy(a).lerp(home, k); cam.position.y += Math.sin(k * Math.PI) * 3; cam.quaternion.copy(qa).slerp(q0, k); cam.fov = 46 + (hf - 46) * k; cam.updateProjectionMatrix(); void hq; }
     cam.updateMatrixWorld();
