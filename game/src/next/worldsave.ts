@@ -3,7 +3,7 @@ const q = new URLSearchParams(location.search), KEY = 'deadstill.world';
    overnight() is the one step your people take while you sleep: the road you picked becomes an invention and a card. */
 export type Site = 'town' | 'wall' | 'rail' | 'foundry' | 'airfield' | 'barracks' | 'mast' | 'watch' | 'armoured' | 'battery' | 'jets2';
 export type Road = 'rail' | 'powder' | 'air';
-export interface Save { built: Site[]; road: Road | null; day: number; cards: string[]; /** invented overnight, not yet seen rising */ fresh?: Site[] }
+export interface Save { built: Site[]; road: Road | null; day: number; cards: string[]; /** date of the last dawn attack you held, and how many days running */ dawn?: string; streak?: number; /** invented overnight, not yet seen rising */ fresh?: Site[] }
 export const FROM: Record<string, Site> = { train: 'rail', ball: 'foundry', cannon: 'battery', volley: 'foundry', bombs: 'foundry', jet: 'airfield', charge: 'barracks', airship: 'mast', tower: 'watch' };
 export const SAY: Record<Site, [string, string]> = {
   town: ['YOUR PEOPLE', 'BEHIND THE GLASS'], wall: ['', ''], rail: ['THE TRAIN YOU STOPPED', 'BECAME A RAIL LINE'], foundry: ['THE SHELLS YOU STOPPED', 'BECAME A FOUNDRY'],
@@ -25,3 +25,15 @@ export function overnight(S: Save = load()): { site: Site; card: string } | null
   if (!S.road) return null; const r = ROADS.find((x) => x.k === S.road)!; S.road = null; S.day++; let out: { site: Site; card: string } | null = null;
   if (!S.built.includes(r.gives)) { S.cards.push(r.card); out = { site: r.gives, card: r.card }; S.fresh = [...(S.fresh ?? []), r.gives]; } save(S); return out;
 }
+
+/* The daily dawn attack: one per real day, chosen by the date, so tomorrow's is already known tonight. */
+export const dayKey = (d = new Date()) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+const hash = (s: string) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
+/** which Firefight round kind (1..3) a date brings */
+export const dawnKind = (key: string) => 1 + (hash(key) % 3);
+/** a repeatable random stream for a date, so a dawn attack plays the same however often you retry it */
+export const dawnRand = (key: string) => { let a = hash(key + '#'); return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+const yesterday = () => dayKey(new Date(Date.now() - 864e5));
+export function dawnToday(S: Save = load()) { const key = dayKey(), done = S.dawn === key, alive = done || S.dawn === yesterday(); return { key, kind: dawnKind(key), done, streak: alive ? S.streak ?? 0 : 0, tomorrow: dawnKind(dayKey(new Date(Date.now() + 864e5))) }; }
+/** you held today's dawn: the streak grows if you held yesterday's too. Returns the streak */
+export function dawnHeld(S: Save = load()): number { const key = dayKey(); if (S.dawn === key) return S.streak ?? 1; S.streak = S.dawn === yesterday() ? (S.streak ?? 0) + 1 : 1; S.dawn = key; save(S); return S.streak; }
