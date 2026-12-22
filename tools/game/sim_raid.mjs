@@ -1,6 +1,6 @@
 // Echo Raids without drawing them: a seeded bot fights, its Echoes are recorded, then bots raid the camp they make.
 //   node tools/game/sim_raid.mjs BASE record "seed:skill:arena ..."            one packed life per line (arena f1 | daily:<day>)
-//   node tools/game/sim_raid.mjs BASE raid CAMP "seed:skill[:dash] ..."        raid that camp; dash = go for the fire, ignore the guards
+//   node tools/game/sim_raid.mjs BASE raid CAMP "seed:skill[:dash] ..."        raid that camp, SENTRIES=1 with its empty places filled; dash = go for the fire, ignore the guards
 // skill as in sim_fight.mjs (0..1, -1 = walks at the nearest and mashes STRIKE).
 import { createRequire } from 'module';
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -10,13 +10,13 @@ let bad = 0;
 const one = async (r) => {
   const [seed, sk, ...x] = r.split(':'), p = await b.newPage({ viewport: { width: 390, height: 844 } });
   p.on('pageerror', (e) => { bad++; console.log('PAGE ERROR', e.message); }); await p.route('**/@vite/client', (q) => q.fulfill({ contentType: 'text/javascript', body: 'export const createHotContext = () => ({ accept() {}, prune() {}, dispose() {} }); export const updateStyle = () => {}; export const removeStyle = () => {}; export const injectQuery = (u) => u;' })); await p.goto(base + '/?blank');
-  const out = await p.evaluate(async ({ seed, sk, extra, camp }) => {
+  const out = await p.evaluate(async ({ seed, sk, extra, camp, full }) => {
     let s = seed * 7919 + 1; const rnd = () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
     let q = seed; const br = () => { q = (q * 16807 + 11) % 2147483647; return q / 2147483647; };
     const mash = sk < 0, skill = mash ? 0 : sk, dash = extra[0] === 'dash', dt = 1 / 60;
     const three = await import('/node_modules/.vite/deps/three.js'), { FightChapter } = await import('/src/fight/fight.ts'), { Terrain } = await import('/src/world/terrain.ts'), E = await import('/src/fight/echoes.ts');
     const T = await Terrain.load('valley'); let a;
-    if (camp) a = new (await import('/src/fight/raidArena.ts')).RaidArena(T, E.unpack(camp));
+    if (camp) a = new (await import('/src/fight/raidArena.ts')).RaidArena(T, E.unpack(camp), [], full ? (await import('/src/fight/raids.ts')).target(new URLSearchParams({ c: camp })).sentries : []);
     else if (extra[0] === 'daily') a = (await import('/src/fight/dailyArena.ts')).dailyArena(T, Number(extra[1])); else a = (await import('/src/fight/arena.ts')).valleyArena(T);
     const rec = camp ? null : new E.Recorder().watch(a), f = await FightChapter.load(a, () => 0);
     const pos = new three.Vector3(), ctl = { yaw: 0, pitch: 0 }; f.bind(pos, ctl, new three.PerspectiveCamera(), new three.Scene()); Math.random = rnd;
@@ -40,7 +40,7 @@ const one = async (r) => {
     const o = { outcome: f.outcome || 'timeout', t: +(n / 60).toFixed(1), hits, freezes: f.freezes, rewinds: f.rewinds };
     if (camp) return { ...o, took, drops };
     const life = rec.life(); return { ...o, style: life && E.style(life).name, life };
-  }, { seed: +seed, sk: +sk, extra: x, camp });
+  }, { seed: +seed, sk: +sk, extra: x, camp, full: !!process.env.SENTRIES });
   console.log(r, JSON.stringify(out)); await p.close();
 };
 const jobs = [...runs]; await Promise.all([0, 1, 2, 3].map(async () => { while (jobs.length) await one(jobs.shift()); }));

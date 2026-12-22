@@ -13,6 +13,7 @@ import { fx, type FightChapter, type Unit } from './fight';
 
 const OUT = 20;
 const LIVES = 2, WAKE = 12, SPEED = 4.5, WINDUP = 0.5, TAKE_S = 1.1, HOLD_S = 1.5, THAW = 1.3;
+const SENTRY = new THREE.Color(0.35, 0.75, 1.1);
 const VIOLET = new THREE.Color(1.25, 0.4, 2.1);
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -80,11 +81,12 @@ class GuardMind {
 export class RaidArena implements Arena {
   id = 'raid'; start: THREE.Vector3; face: THREE.Vector3; ground; spawns: THREE.Vector3[]; waves: Spawn[][]; ember: THREE.Vector3; escape = 999; lives = LIVES; player; lines: Arena['lines'];
   awake = false; carrying = false; parries = 0; home: THREE.Vector3[] = []; clock = RAID_SECS; result: RaidResult | null = null;
-  private minds = new Map<Unit, GuardMind>(); private taking = 0; private rootT = 0; private rootAt = new THREE.Vector2(); private hp = 0; private hinted = false; private last = new THREE.Vector2(); private dropped: THREE.Vector3 | null = null; private warned = 0; private told = false; private met = false;
+  private guards: Guard[]; private minds = new Map<Unit, GuardMind>(); private taking = 0; private rootT = 0; private rootAt = new THREE.Vector2(); private hp = 0; private hinted = false; private last = new THREE.Vector2(); private dropped: THREE.Vector3 | null = null; private warned = 0; private told = false; private met = false;
 
-  /** props = the camp's tents and racks (centre, half width): you come in where none stands between you and the fire */
-  constructor(terrain: Terrain, private camp: Camp, props: { x: number; z: number; r: number }[] = []) {
-    const V = valleyArena(terrain), c = V.ember!; this.ground = V.ground; this.player = V.player; this.ember = c; this.face = c;
+  /** sentries = guards of ours in the places its player has not filled (raids.ts): they fight and hold the fire down, but only Echoes count for the star
+   *  props = the camp's tents and racks (centre, half width): you come in where none stands between you and the fire */
+  constructor(terrain: Terrain, private camp: Camp, props: { x: number; z: number; r: number }[] = [], sentries: Guard[] = []) {
+    this.guards = [...camp.guards, ...sentries]; const V = valleyArena(terrain), c = V.ember!; this.ground = V.ground; this.player = V.player; this.ember = c; this.face = c;
     const s = V.spawns[3], side = Math.atan2(s.x - c.x, s.z - c.z), at = (a: number, r: number) => { const x = c.x + Math.sin(a) * r, z = c.z + Math.cos(a) * r; return new THREE.Vector3(x, terrain.heightAt(x, z), z); };
     const room = (a: number) => { let m = 3; const ux = Math.sin(a), uz = Math.cos(a);
       for (const o of props) { const dx = o.x - c.x, dz = o.z - c.z, along = Math.max(2.5, Math.min(19, dx * ux + dz * uz)); if (Math.hypot(dx, dz) > 1.5) m = Math.min(m, Math.hypot(dx - ux * along, dz - uz * along) - o.r); }
@@ -94,7 +96,7 @@ export class RaidArena implements Arena {
     // the first Echo stands between you and the fire; the others flank it. A camp short of Echoes has Hollow lurking behind it
     this.home = [at(a0, 3.2), at(a0 + 1.9, 3.6), at(a0 - 1.9, 3.6)];
     this.spawns = [...this.home, V.spawns[4], V.spawns[5]];
-    const n = camp.guards.length, w: Spawn[] = camp.guards.map((_, i) => ({ k: 'rival', side: i, at: 0 }));
+    const n = this.guards.length, w: Spawn[] = this.guards.map((_, i) => ({ k: 'rival', side: i, at: 0 }));
     for (let i = n; i < MAX_GUARDS; i++) w.push({ k: 'runner', side: 3, at: 5 + i * 3 }, { k: 'runner', side: 4, at: 6 + i * 3 });
     this.waves = [w];
     this.lines = { open: '', wave: () => 'TAKE THE FIRE. CARRY IT INTO THE DARK', held: () => '', won: ['You took the fire.', 'They will want it back.'], lost: ['Dawn came first.', 'Their fire is still burning.'] };
@@ -103,7 +105,7 @@ export class RaidArena implements Arena {
   /** two come at you while all three stand or you touch the fire, else one; each of your own past lives draws off one more */
   mayAttack(f: FightChapter, m: GuardMind) { let n = 0; for (const [u, o] of this.minds) if (o !== m && o.engaged && u.state !== 'dead' && u.state !== 'dying') n++; return n < (this.left(f) > 2 || this.carrying || this.taking > 0 ? 2 : 1) + f.echoes.length; }
   root(f: FightChapter, from: THREE.Vector3) { if (f.dodging) { f.say('DODGED', 0.7); return; } this.rootT = 1.1; this.rootAt.set(f.pos.x, f.pos.z); f.say('YOUR FEET ARE FROZEN. STRIKE!', 1.1); fx('f_freeze', from); kick(0.35, 'rgba(150,200,255,.35)'); }
-  hud(f: FightChapter) { const n = this.left(f), t = Math.max(0, Math.ceil(this.clock)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}  \u00b7  ${n ? `${n} ${n === 1 ? 'ECHO' : 'ECHOES'} LEFT` : 'NO GUARDS LEFT'}`; }
+  hud(f: FightChapter) { const n = this.left(f), t = Math.max(0, Math.ceil(this.clock)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}  \u00b7  ${n ? `${n} ${this.guards.length > this.camp.guards.length ? (n === 1 ? 'GUARD' : 'GUARDS') : n === 1 ? 'ECHO' : 'ECHOES'} LEFT` : 'NO GUARDS LEFT'}`; }
   private left(f: FightChapter) { return f.units.filter((u) => u.kind === 'rival' && u.state !== 'dead' && u.state !== 'dying').length; }
   waveStart() { this.minds.clear(); this.awake = false; this.carrying = false; this.dropped = null; this.taking = 0; this.rootT = 0; }
   waveOver() { return false; }
@@ -112,7 +114,7 @@ export class RaidArena implements Arena {
 
   update(f: FightChapter, _dt: number, dtReal: number) {
     if (f.done || !f.wave) return;
-    for (const u of f.units) if (u.kind === 'rival' && !this.minds.has(u)) { const i = this.minds.size, m = new GuardMind(this.camp.guards[i], i, this); this.minds.set(u, m); u.hp = m.hp; u.tone = VIOLET;
+    for (const u of f.units) if (u.kind === 'rival' && !this.minds.has(u)) { const i = this.minds.size, m = new GuardMind(this.guards[i], i, this); this.minds.set(u, m); u.hp = m.hp; u.tone = i < this.camp.guards.length ? VIOLET : SENTRY;
       u.root.position.set(this.home[i].x, this.home[i].y, this.home[i].z);
       u.brain = (dt, tgt) => m.tick(f, u, dt, tgt);
       // the same axe you carry
@@ -122,7 +124,7 @@ export class RaidArena implements Arena {
     this.clock -= dtReal; if (this.clock <= 0) { f.finish(false); return; }
     if (this.clock < 30 && !this.warned) { this.warned = 1; f.say('DAWN IN 30 SECONDS', 1.6); }
     const P = f.pos, E = this.ember, d = Math.hypot(P.x - E.x, P.z - E.z);
-    if (!this.awake && (d < WAKE || f.units.some((u) => u.kind === 'rival' && u.hitT < 1))) { this.awake = true; if (!this.met) { this.met = true; f.say(`${this.camp.guards.length > 1 ? 'THEIR ECHOES SEE' : 'THEIR ECHO SEES'} YOU`, 1.4); fx('f_loop'); } }
+    if (!this.awake && (d < WAKE || f.units.some((u) => u.kind === 'rival' && u.hitT < 1))) { this.awake = true; if (!this.met) { this.met = true; f.say(`${this.guards.length > 1 ? 'THE GUARDS SEE' : 'THEIR ECHO SEES'} YOU`, 1.4); fx('f_loop'); } }
     if (this.rootT > 0) { this.rootT -= dtReal; P.x = this.rootAt.x; P.z = this.rootAt.y; }
     const hurt = f.hp < this.hp; this.hp = f.hp;
     if (this.carrying) {
@@ -134,14 +136,14 @@ export class RaidArena implements Arena {
       const at = this.dropped ?? E, near = Math.hypot(P.x - at.x, P.z - at.z) < 1.5 && f.dying < 0, guards = this.left(f), need = this.dropped ? 0.25 : TAKE_S + HOLD_S * guards; f.ember.position.copy(at);
       if (hurt && this.taking > 0) { this.taking = 0; f.say('IT BROKE YOUR GRIP ON THE FIRE', 1); }
       if (near || this.taking < 0) this.taking += dtReal; else this.taking = Math.max(0, this.taking - dtReal * 2);
-      if (near && guards && !this.dropped && !this.told) { this.told = true; f.say('EVERY ECHO LEFT HOLDS THE FIRE DOWN', 2); }
+      if (near && guards && !this.dropped && !this.told) { this.told = true; f.say('EVERY GUARD LEFT HOLDS THE FIRE DOWN', 2); }
       if (near && this.taking > 0 && !this.dropped) f.ember.position.y += 0.9 * Math.min(1, this.taking / need);
       if (near && this.taking >= need) { this.carrying = true; this.dropped = null; this.taking = 0; this.awake = true; fx('f_snatch', E); kick(0.5, 'rgba(255,170,80,.3)'); f.say('RUN FOR THE DARK. DON\u2019T GET HIT', 2.4); this.hinted = true; }
     }
     this.last.set(P.x, P.z);
   }
   ending(f: FightChapter, won: boolean) {
-    const of = this.camp.guards.length, broken = of - this.left(f), stars = !won ? 0 : 1 + (broken === of ? 1 : 0) + (f.loops === 0 ? 1 : 0), secs = Math.round(RAID_SECS - Math.max(0, this.clock));
+    const of = this.camp.guards.length, broken = [...this.minds.keys()].slice(0, of).filter((u) => u.state === 'dead' || u.state === 'dying').length, stars = !won ? 0 : 1 + (broken === of ? 1 : 0) + (f.loops === 0 ? 1 : 0), secs = Math.round(RAID_SECS - Math.max(0, this.clock));
     this.result = { won, stars, broken, of, falls: f.loops, secs }; f.outcome = `raid-${won ? 'won' : 'lost'}-${stars}-${broken}-${of}-${f.loops}-${secs}`;
     dispatchEvent(new CustomEvent('tw:fade', { detail: { lines: won ? this.lines.won : this.clock > 0 ? ['Their Echoes held.', 'The fire is still theirs.'] : this.lines.lost, ms: 1800 } }));
     setTimeout(() => dispatchEvent(new CustomEvent('tw:complete', { detail: { id: 'raid', outcome: f.outcome } })), 1900);

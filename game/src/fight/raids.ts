@@ -5,7 +5,7 @@
 //   the night       the Unturner's Hollow test the fire once a day while you are away; your guards answer for it
 import { local } from '../ui/settings';
 import { raidDay, isOpen } from './daily';
-import { FIRST, MAX_GUARDS, MAX_LEVEL, SECOND, campName, pack, unpack, type Camp, type Life } from './echoes';
+import { FIRST, MAX_GUARDS, MAX_LEVEL, SECOND, campName, pack, unpack, type Camp, type Guard, type Life } from './echoes';
 
 export interface Echo { id: number; life: Life; level: number }
 export interface Night { came: number; held: number; embers: number }
@@ -76,15 +76,17 @@ export function tend(id: number): boolean {
 export function myCamp(r = read()): Camp | null { const g = guards(r); return g.length ? { name: r.name, trophies: 0, guards: g.map(({ life, level }) => ({ life, level })) } : null; }
 
 // ---------- the raid this page is for ----------
-export interface Target { camp: Camp; kind: 'practice' | 'friend' | 'player'; key: string; label: string; revenge?: boolean }
+export interface Target { camp: Camp; kind: 'practice' | 'friend' | 'player'; key: string; label: string; revenge?: boolean; sentries: Guard[] }
+/** a camp with fewer than three Echoes is not a walkover: sentries of ours, plain fighters without powers, stand in the empty places */
+const sentries = (c: Camp): Guard[] => Array.from({ length: MAX_GUARDS - c.guards.length }, () => ({ level: 1, life: { ...PRACTICE[0].guards[0].life, freeze: 0, rewind: 0 as const } }));
 /** the player's camp picked on the raids screen (net/raids.ts), kept so the raid page has it before anything loads */
 export interface Foe { id: string; camp: string; name: [number, number]; trophies: number; revenge: boolean }
 export const foe = (): Foe | null => { try { return JSON.parse(local.get('foe') ?? 'null'); } catch { return null; } };
 export function setFoe(f: Foe) { local.set('foe', JSON.stringify(f)); return `?s=raid&t=${f.id}`; }
 export function target(q = new URLSearchParams(location.search)): Target | null {
-  const c = q.get('c'); if (c) { const camp = unpack(c); return camp ? { camp, kind: 'friend', key: c.slice(-24), label: 'A friend\u2019s camp' } : null; }
-  const t = q.get('t'); if (t) { const f = foe(), camp = f && f.id === t ? unpack(f.camp) : null; return f && camp ? { camp: { ...camp, name: f.name, trophies: f.trophies }, kind: 'player', key: t, label: f.revenge ? 'Your revenge' : 'Another player\u2019s camp', revenge: f.revenge } : null; }
-  const k = Number(q.get('p') ?? nextPractice()), camp = PRACTICE[k]; return camp ? { camp, kind: 'practice', key: String(k), label: `Practice camp ${k + 1} of ${PRACTICE.length}` } : null;
+  const c = q.get('c'); if (c) { const camp = unpack(c); return camp ? { camp, kind: 'friend', key: c.slice(-24), label: 'A friend\u2019s camp', sentries: sentries(camp) } : null; }
+  const t = q.get('t'); if (t) { const f = foe(), camp = f && f.id === t ? unpack(f.camp) : null; return f && camp ? { camp: { ...camp, name: f.name, trophies: f.trophies }, kind: 'player', key: t, label: f.revenge ? 'Your revenge' : 'Another player\u2019s camp', revenge: f.revenge, sentries: sentries(camp) } : null; }
+  const k = Number(q.get('p') ?? nextPractice()), camp = PRACTICE[k]; return camp ? { camp, kind: 'practice', key: String(k), label: `Practice camp ${k + 1} of ${PRACTICE.length}`, sentries: [] } : null;
 }
 /** the first camp not yet beaten, or the first without all its stars, or the last */
 export function nextPractice(r = read()) { const s = PRACTICE.map((_, k) => r.stars[k] ?? 0), a = s.indexOf(0), b = s.findIndex((x) => x < 3); return a >= 0 ? a : b >= 0 ? b : PRACTICE.length - 1; }

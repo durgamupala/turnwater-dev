@@ -10,7 +10,7 @@ import * as flow from './flow';
 import * as rift from './rift';
 import * as daily from '../fight/daily';
 import * as raids from './raids';
-import { learn, target as raidTarget } from '../fight/raids';
+import { learn, raids as myRaids, target as raidTarget } from '../fight/raids';
 import { current as recording } from '../fight/learn';
 import { AUDIO_CREDITS_HTML } from './credits_audio';   // generated from public/audio/CREDITS.json (tools/audio/gen_credits.py)
 
@@ -203,6 +203,8 @@ function startTitle() {
   ($('tPlay') as HTMLAnchorElement).href = `?s=${go}`;
   if (daily.isOpen()) { const a = $('tRaid') as HTMLAnchorElement, paint = () => { const r = daily.rift(), held = daily.isHeld(r), left = daily.until(daily.raidEnds(daily.raidDay()));
     a.className = held ? 'on' : 'on here'; $('tRaidL').textContent = held ? 'Next raid in' : 'The Unturner is raiding'; $('tRaidT').textContent = left; $('tRaidS').textContent = r.streak ? rift.streakText(r.streak) : 'Defend your fire'; }; paint(); setInterval(paint, 1000); }
+  // last night's attacks on your fire (fight/raids.ts), until the raids screen has told you about them
+  const nw = myRaids().news; if (nw) { $('tNight').textContent = `Last night: ${nw.held} of ${nw.came} held${nw.embers ? `, +${nw.embers} embers` : ''}`; $('tNight').classList.add('on'); }
   $('tCh').onclick = openChapters; $('tSet').onclick = () => openSettings(); $('tCred').onclick = openCredits;
   if (!standalone && ios) $('tInstall').classList.add('on');
   $('tInstall').onclick = openInstall;

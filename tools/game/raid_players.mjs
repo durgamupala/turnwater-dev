@@ -16,9 +16,11 @@ export async function player(day, api) {
 }
 // a plain fighter: walks at the nearest, strikes, dodges some wind-ups, freezes, then carries the fire out (raids)
 export const fight = (p, sure = false) => p.evaluate(async (sure) => { const f = window.__f1, dt = 1 / 30; let wait = 0;
+  // the fight holds under a card: tap the hints away whenever they come up, and let the card just closed fade out
+  const clear = async () => { for (let k = 0; k < 50 && document.querySelector('#hints, .fl:not(.white)'); k++) { document.getElementById('hints')?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); await new Promise((r) => setTimeout(r, 100)); } };
   for (let n = 0; n < 30 * 240 && !f.done; n++) { const d = (o) => Math.hypot(o.x - f.pos.x, o.z - f.pos.z), live = f.units.filter((u) => !['dead', 'dying', 'spawn'].includes(u.state)).sort((x, y) => d(x.root.position) - d(y.root.position)), raid = f.A.id === 'raid';
     let to = (f.emberBy ?? live[0])?.root.position; if (raid && !live.length) to = f.ember.position; if (f.A.carrying) { const E = f.A.ember; to = { x: E.x + (f.pos.x - E.x) * 9 + 0.1, z: E.z + (f.pos.z - E.z) * 9 }; } wait -= dt;
     if (to) { f.ctl.yaw = Math.atan2(-(to.x - f.pos.x), -(to.z - f.pos.z)); if (d(to) > (live.length ? 1.8 : 0.5)) { f.pos.x -= Math.sin(f.ctl.yaw) * 3.6 * dt; f.pos.z -= Math.cos(f.ctl.yaw) * 3.6 * dt; } if (live.length && d(to) < 2.4 && wait <= 0) { f.strike(); wait = 0.45; } }
     for (const u of live) if (u.state === 'windup' && u.st > 0.3 && u.st < 0.34 && d(u.root.position) < 2.6) f.dodge();
     if (f.freezeCd <= 0 && live.some((u) => u.kind !== 'runner')) f.freeze(); if (!raid || sure) { f.hp = 100; f.A.forgiving = true; }   // the first fight only has to be won, not won well
-    f.update(dt); if (n % 200 === 0) await new Promise((r) => setTimeout(r)); } return f.outcome; }, sure);
+    f.update(dt); if (n % 200 === 0) { await new Promise((r) => setTimeout(r)); if (!f.done) await clear(); } } return f.outcome; }, sure);
