@@ -202,6 +202,7 @@ export async function makeWorld(renderer: THREE.WebGLRenderer, look: Look) {
   // &raid: an Echo Raid on the camp named in the address (fight/raids.ts)
   const raidT = q.has('raid') ? raidTarget(q) : null; if (q.has('raid') && !raidT) throw new Error('This raid link is broken or incomplete. Ask for it again.');
   const f1 = f1q ? await FightChapter.load(raidT ? new RaidArena(terrain, raidT.camp, camp?.models.map((m) => ({ x: m.root.position.x, z: m.root.position.z, r: Math.max(m.size.x, m.size.z) / 2 })), raidT.sentries) : recorded(q.has('daily') ? dailyArena(terrain) : valleyArena(terrain)), () => sky.ev) : null; if (f1) { scene.add(f1.group); f1.bind(pos, ctl, camera, scene); }
+  if (f1) void import('../fight/fightfx').then((m) => m.attachFightFx(f1, scene));   // hit feel: impacts, ash, ice, hurt, snatch (fight/fightfx.ts)
   // Echo (time power 2): the valley's future and the roots of fire. Echo button / E (walking) / ?echo
   // The ghost models (tram, hulls, loco, cart, glider) load on the first ECHO tap, not with the valley (first load -60 MB)
   let echo: ValleyEcho | null = null, echoLoading = false; let echoK = q.has('echo') ? 1 : 0, echoOn = q.has('echo');
