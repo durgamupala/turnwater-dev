@@ -1,0 +1,53 @@
+{
+ "hide_tent": {
+  "Material_0": {
+   "file": "hide_tent__Material_0.jpg",
+   "gain": [
+    0.68,
+    0.81,
+    0.87
+   ],
+   "nrm": 0.8
+  }
+ },
+ "wild_goat": {
+  "Material_0": {
+   "file": "wild_goat__Material_0.jpg",
+   "gain": [
+    0.41,
+    0.29,
+    0.18
+   ],
+   "nrm": 0.35
+  }
+ },
+ "era2_cart": {
+  "baked_wx": {
+   "file": "era2_cart__baked_wx.jpg",
+   "gain": [
+    1.69,
+    1.31,
+    1.02
+   ],
+   "nrm": 0.8
+  },
+  "baked_wx_001": {
+   "file": "era2_cart__baked_wx_001.jpg",
+   "gain": [
+    1.46,
+    1.21,
+    1.07
+   ],
+   "nrm": 0.8
+  },
+  "baked_wx_002": {
+   "file": "era2_cart__baked_wx_002.jpg",
+   "gain": [
+    1.35,
+    1.1,
+    0.91
+   ],
+   "nrm": 0.8
+  }
+ }
+}
