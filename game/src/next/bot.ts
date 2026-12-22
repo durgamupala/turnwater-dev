@@ -41,7 +41,7 @@ export function table(n = 10) {
 export function playSimple(skill: number, seed: number, o: { mash?: boolean; teach?: boolean; easy?: boolean; stacks?: boolean; plan?: Plan } = {}): Result {
   let s = seed * 7919 + 17; const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
   const cam = new THREE.PerspectiveCamera(57, 390 / 844, 0.5, 2400); cam.position.set(0, 31, 50); cam.lookAt(0, 15.2, -50); cam.updateMatrixWorld();
-  const w = world(cam, () => ({ w: 390, h: 844 }), R), S = new Sim(w, o.teach ?? false, o.easy ?? false, o.stacks ?? false, true), dt = 1 / 30, log: string[] = []; if (o.plan) { arm(S, o.plan); S.gate = 1; } let wait = 1, first = -1, el = 0; const sd = 6 + (1 - skill) * 40, N = () => Math.sqrt(-2 * Math.log(R() + 1e-9)) * Math.cos(6.283 * R()) * sd, lag = () => 0.3 + (1 - skill) * 1.5 * (0.5 + R());
+  const w = world(cam, () => ({ w: 390, h: 844 }), R), S = new Sim(w, o.teach ?? false, o.easy ?? false, o.stacks ?? false, true), dt = 1 / 30, log: string[] = []; if (o.plan) { arm(S, o.plan); S.gate = o.plan.gate; S.hold = 0.1; } let wait = 1, first = -1, el = 0; const sd = 6 + (1 - skill) * 40, N = () => Math.sqrt(-2 * Math.log(R() + 1e-9)) * Math.cos(6.283 * R()) * sd, lag = () => 0.3 + (1 - skill) * 1.5 * (0.5 + R());
   while (!S.over && el < 240) {
     el += dt; S.step(dt); for (const e of S.events.splice(0)) { if (e.k === 'pane' && first < 0) first = S.t; if (e.k === 'call') log.push(`${S.t.toFixed(1)} ${e.text}`); if (e.k === 'gate') log.push(`${S.t.toFixed(1)} gate ${e.hp.toFixed(2)}`); }
     if ((wait -= dt) > 0) continue; if (o.mash) { wait = 0.12 + R() * 0.25; if (S.down(R() * 390, 100 + R() * 700)) S.up(); continue; }
@@ -49,4 +49,16 @@ export function playSimple(skill: number, seed: number, o: { mash?: boolean; tea
     const q = S.threats()[0]; if (!q || q.eta > 3.2) continue; const p = w.project(q.b.p); if (S.down(p.x + N(), p.y + N())) S.up(); wait = lag();
   }
   return { won: S.over === 'won', lost: S.over === 'lost', secs: +S.t.toFixed(1), steals: S.steals, panes: S.panes.reduce((a, q) => a + (q < 1 ? 1 : 0), 0), gate: +S.gate.toFixed(2), firstHurt: +first.toFixed(1), held: S.held, stars: S.stars, log } as Result;
+}
+
+/** the tapping robot as something you can fight: give it a little time each frame */
+export class Thumb {
+  private wait = 1; constructor(private S: Sim, private w: ReturnType<typeof world>, public skill: number, private R: () => number) {}
+  private n() { return Math.sqrt(-2 * Math.log(this.R() + 1e-9)) * Math.cos(6.283 * this.R()) * (6 + (1 - this.skill) * 40); }
+  private lag() { return 0.3 + (1 - this.skill) * 1.5 * (0.5 + this.R()); }
+  tick(dt: number) {
+    const { S, R, w } = this; if (S.over || (this.wait -= dt) > 0) return;
+    if (S.latched) { const C = S.choices(), c = C[C.length > 1 && R() < 0.45 ? 1 + Math.floor(R() * (C.length - 1)) : 0], g = w.project(c.p); if (S.down(g.x + this.n(), g.y + this.n())) S.up(); this.wait = this.lag(); return; }
+    const q = S.threats()[0]; if (!q || q.eta > (q.b.kind === 'tower' ? 0.4 : 1.15)) return; const p = w.project(q.b.p); if (S.down(p.x + this.n(), p.y + this.n())) S.up(); this.wait = this.lag();
+  }
 }
