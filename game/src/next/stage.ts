@@ -58,7 +58,7 @@ function paneMat(uSun: THREE.Vector3) {
 
 export class Stage {
   scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(52, 1, 0.5, 2400); sunDir = new THREE.Vector3(-0.2, 0.155, -0.97).normalize(); lightDir = new THREE.Vector3(-0.5, 0.42, -0.76).normalize();
-  panes: THREE.Mesh[] = []; sun = new THREE.DirectionalLight(0xffd6ac, 6.4); tower = new THREE.Group(); gate = new THREE.Group(); home = new THREE.Vector3(0, 31, 50); at = new THREE.Vector3(0, 11, -50); fovBase = 57; private mist: THREE.Mesh[] = []; private t = 0;
+  panes: THREE.Mesh[] = []; sun = new THREE.DirectionalLight(0xffd6ac, 6.4); tower = new THREE.Group(); gate = new THREE.Group(); home = new THREE.Vector3(0, 31, 50); at = new THREE.Vector3(0, 11, -50); fovBase = 57; fovNow = 57; private mist: THREE.Mesh[] = []; private t = 0;
   constructor(public cine: Cine, public q = 1) {
     installAir(); const s = this.scene, tl = new THREE.TextureLoader(), R = seeded(21); s.fog = new THREE.FogExp2(0xffffff, 0.001);
     AIR.uAirSun.value.copy(this.sunDir); AIR.uAirCool.value.setRGB(0.125, 0.172, 0.225); AIR.uAirWarm.value.setRGB(0.40, 0.275, 0.185); AIR.uAirD.value.set(0.0026, 0.024, 0, 16);
@@ -84,6 +84,6 @@ export class Stage {
     { const g = new THREE.PlaneGeometry(1, 1); for (const [x, y, z, w, h, a] of [[0, 3, -86, 130, 13, 0.22], [-10, 5, -150, 190, 20, 0.3], [20, 7, -240, 260, 28, 0.4], [0, 10, -340, 320, 40, 0.5], [0, -24, 8, 120, 34, 0.5], [0, -36, 14, 120, 40, 0.75]] as const) { const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { ...AIR, uT: { value: 0 }, uA: { value: a }, uZ: { value: z } }, vertexShader: 'varying vec2 vU; varying vec3 vP; void main(){ vU = uv; vec4 p = modelMatrix * vec4(position, 1.0); vP = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }', fragmentShader: `varying vec2 vU; varying vec3 vP; uniform float uT, uA, uZ; ${airGLSL} ${NOISE} void main(){ vec2 p = vP.xy; float n = fbm(vec3(p.x * 0.028 + uT * 0.035, p.y * 0.07 - uT * 0.012, uZ + uT * 0.03)); float e = smoothstep(0.0, 0.3, vU.x) * smoothstep(1.0, 0.7, vU.x) * smoothstep(0.0, 0.35, vU.y) * smoothstep(1.0, 0.35, vU.y); vec3 V = normalize(vP - cameraPosition); gl_FragColor = vec4(airCol(V) * (0.8 + n * 0.7), uA * e * smoothstep(0.28, 0.72, n)); }` }); const p = new THREE.Mesh(g, m); p.position.set(x, y, z); p.scale.set(w, h, 1); p.renderOrder = 5; this.mist.push(p); s.add(p); } }
     airOn(s); s.updateMatrixWorld(true); this.fit(); addEventListener('resize', () => this.fit()); void cyl; void hookAir; void cratesGeo;
   }
-  fit() { const c = this.camera, a = innerWidth / innerHeight; c.aspect = a; c.fov = a < 0.62 ? this.fovBase : Math.max(30, this.fovBase - (a - 0.62) * 16); c.updateProjectionMatrix(); }
+  fit() { const c = this.camera, a = innerWidth / innerHeight; c.aspect = a; c.fov = this.fovNow = a < 0.62 ? this.fovBase : Math.max(30, this.fovBase - (a - 0.62) * 16); c.updateProjectionMatrix(); }
   update(dt: number) { this.t += dt; for (const m of this.mist) (m.material as THREE.ShaderMaterial).uniforms.uT.value = this.t; }
 }

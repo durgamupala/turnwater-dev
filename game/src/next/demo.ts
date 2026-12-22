@@ -7,7 +7,7 @@ import type { Mover, View } from './view';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 export const TOUCH = 3.05, DRAG = 1.25, FIRE = TOUCH + DRAG + 0.08;
 export class Demo {
-  t = 0; slow = 1; m: Mover[] = []; private id = 1; private done = new Set<string>(); private volley: Mover[] = []; stroke = 0;
+  t = 0; get real() { return this.t; } slow = 1; m: Mover[] = []; private id = 1; private done = new Set<string>(); private volley: Mover[] = []; stroke = 0;
   train: Mover; car: Mover; ship: Mover; wag: Mover[] = [];
   constructor(private v: View) {
     const add = (kind: Mover['kind'], p: THREE.Vector3, yaw = 0): Mover => { const m = { id: this.id++, kind, p, v: V(), yaw, pitch: 0, roll: 0, heat: 0, dead: 0 }; this.m.push(m); return m; };
@@ -20,8 +20,8 @@ export class Demo {
     this.slow = this.t >= TOUCH && this.t < FIRE ? 0.15 : 1; const dt = dtReal * this.slow; this.t += dtReal; const T = this.train, t = this.t;
     if (t < TOUCH) { T.v.set(0, 0, 28); T.p.z += 28 * dt; T.heat = 0.9; } this.once('stop', TOUCH, () => { this.v.stopped(T, T.v.clone()); T.v.set(0, 0, 0); T.heat = 0; T.dead = 1; });
     const place = (m: Mover, z: number) => { m.p.set(railX(z), 0.55, z); m.yaw = Math.atan2(railX(z + 1) - railX(z - 1), 2); }; place(T, T.p.z); this.wag.forEach((w, i) => { place(w, T.p.z - 11.4 - i * 9.5); w.p.y = 0.62; w.heat = T.heat * 0.45; w.dead = T.dead; w.v.copy(T.v); });
-    const c = this.car; c.mark = this.stroke > 0.25 && this.stroke < 2 ? 1 : 0; if (this.stroke > 0.3 && this.stroke < 2) c.heat = Math.min(0.8, (this.stroke - 0.3) * 1.2);
-    this.once('fire', FIRE, () => { const d = this.ship.p.clone().add(V(2, -1, 0)).sub(c.p); c.v.copy(d.normalize().multiplyScalar(180)); c.heat = 1.5; this.v.launched(c); }); if (t > FIRE && t < FIRE + 1.4) { c.p.addScaledVector(c.v, dt); c.pitch = -Math.asin(c.v.y / 180); c.yaw = Math.atan2(c.v.x, c.v.z); c.roll += dt * 9; }
+    const c = this.car; c.mark = this.stroke > 0.25 && this.stroke < 2 ? 1 : 0; if (this.stroke > 0.3 && this.stroke < 2) c.heat = Math.min(0.45, (this.stroke - 0.3) * 0.8);
+    this.once('fire', FIRE, () => { const d = this.ship.p.clone().add(V(2, -1, 0)).sub(c.p); c.v.copy(d.normalize().multiplyScalar(180)); c.heat = 1.5; this.v.launched(c); this.v.follow(c.p); }); if (t > FIRE && t < FIRE + 1.4) { c.p.addScaledVector(c.v, dt); c.pitch = -Math.asin(c.v.y / 180); c.yaw = Math.atan2(c.v.x, c.v.z); c.roll += dt * 9; }
     this.once('hit', FIRE + 0.95, () => { this.v.opened(this.ship, 3); const p = this.ship.p.clone(); this.v.blast(p.clone().add(V(4, -2, 15)), 5, V(0.1, 0.1, 1)); this.v.blast(p.clone().add(V(0, 5, 14)), 4.4, c.v.clone().normalize()); }); this.once('hit2', FIRE + 1.25, () => this.v.blast(this.ship.p.clone().add(V(-13, 2, 16)), 3.4)); this.once('hit3', FIRE + 1.6, () => this.v.blast(this.ship.p.clone().add(V(17, -4, 16)), 3.8)); if (t > FIRE + 1.5) { c.heat = 0; } if (t > FIRE + 1.7) this.m = this.m.filter((x) => x !== c);
     if (t > FIRE + 1) { const S = this.ship, k = t - FIRE - 1; S.v.set(3, -k * 2.6, 9); S.p.addScaledVector(S.v, dt); }
     // the battery behind keeps firing
