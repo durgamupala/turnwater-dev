@@ -16,6 +16,9 @@ when they were last seen. No email, no IP address, nothing typed. `forget` delet
 clock and the star rules allow the result. The server works out the trophies. A modified game can still claim a raid it did not
 win, at the speed of a real one: at most 40 a day, and never the same camp twice in 12 hours except for one revenge.
 
+**The Daily Rift's board** (`score`, `day`): a player's best score of the day, up only when they ask for it. The server refuses a score
+that day's waves cannot give, or one that came faster than the waves do.
+
 **Walking out:** the raid opens when the player taps to begin, after everything has loaded. From then on, leaving counts as a loss.
 A result that could not be sent is kept on the device and sent again for half an hour.
 

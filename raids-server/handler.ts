@@ -1,6 +1,7 @@
 // The raids service: checks what the game sends, then calls one database function (schema.sql). It keeps no state and
 // logs nothing about players. `call` runs a database function by name, so the tests can hand it a local Postgres.
 import { unpack } from '../game/src/fight/echoes.ts';
+import { fair, raidDay } from '../game/src/fight/daily.ts';
 export type Call = (fn: string, args: Record<string, unknown>) => Promise<unknown>;
 
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type', 'access-control-allow-methods': 'POST, OPTIONS', 'access-control-max-age': '86400' };
@@ -29,6 +30,10 @@ export async function handle(req: Request, call: Call): Promise<Response> {
         return reply(200, first(await call('tw_end', { ...me, p_raid: q.raid, p_stars: q.stars, p_broken: q.broken, p_falls: q.falls, p_secs: q.secs }))); }
       case 'inbox': return reply(200, { trophies: await call('tw_me', me), raids: await call('tw_inbox', me) });
       case 'top': return reply(200, { top: await call('tw_top', me) });
+      // the open night, or the one that closed under a fight still being fought
+      case 'score': { const now = Date.now(); if (q.day !== raidDay(now) && q.day !== raidDay(now - 15 * 60e3) || typeof q.kept !== 'boolean' || !int(q.loops, 0, 99) || !int(q.secs, 1, 3600) || !int(q.score, 0, 1e6)) return no();
+        if (!fair(q.day as number, q.score as number, q.kept, q.loops as number, q.secs as number)) return reply(400, { error: 'result' }); await call('tw_score', { ...me, p_day: q.day, p_score: q.score }); return reply(200, { day: await call('tw_day', { ...me, p_day: q.day }) }); }
+      case 'day': return int(q.day, 0, 1e6) ? reply(200, { day: await call('tw_day', { ...me, p_day: q.day }) }) : no();
       case 'forget': await call('tw_forget', me); return reply(200, {});
       default: return no();
     }

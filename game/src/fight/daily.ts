@@ -53,6 +53,14 @@ export function dailyWaves(d: number): Spawn[][] {
   });
 }
 
+/** what holding the fire, speed and spare lives add to the score */
+export const bonus = (kept: boolean, loops: number, secs: number) => kept ? 2000 + Math.max(0, 300 - secs) * 10 + Math.max(0, 3 - loops) * 500 : 0;
+/** could night `d` give this score? The most its Hollow are worth, in no less time than they take to come. The board's check against made-up scores */
+export function fair(d: number, score: number, kept: boolean, loops: number, secs: number) {
+  const w = dailyWaves(d), fought = score - bonus(kept, loops, secs), most = w.reduce((n, x) => n + x.length, 0) * 250 * 5;
+  return fought >= 0 && fought <= most && fought % 50 === 0 && (!kept || secs >= w.reduce((n, x) => n + x[x.length - 1].at, 0));
+}
+
 // ---------- the Archive: what was cut from history and won back, oldest first ----------
 export interface Relic { id: string; name: string; era: string; line: string }
 export const RELICS: Relic[] = [

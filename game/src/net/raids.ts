@@ -10,7 +10,7 @@ import type { RaidResult } from '../fight/raidRules';
 const API: string = import.meta.env.VITE_RAIDS_API || (import.meta.env.DEV && local.get('raidapi')) || '';
 export const on = !!API;
 
-interface Me { id: string; key: string; trophies: number; sent: string; raid: string | null; result: { raid: string; stars: number; broken: number; falls: number; secs: number; at: number } | null }
+interface Me { id: string; key: string; trophies: number; open: boolean; sent: string; raid: string | null; result: { raid: string; stars: number; broken: number; falls: number; secs: number; at: number } | null }
 export type Fail = 'offline' | 'who' | 'bad' | 'levels' | 'result' | 'raid' | 'gone' | 'shield' | 'moved' | 'rest' | 'busy' | 'server';
 export class NetError extends Error { constructor(public why: Fail) { super(why); } }
 export const WHY: Record<Fail, string> = {
@@ -23,7 +23,10 @@ export const why = (e: unknown) => WHY[(e as NetError)?.why] ?? WHY.server;
 const read = (): Me | null => { try { return JSON.parse(local.get('net') ?? 'null'); } catch { return null; } };
 const write = (m: Me | null) => local.set('net', JSON.stringify(m));
 const change = (p: Partial<Me>) => { const m = read(); if (m) write({ ...m, ...p }); };
-export const joined = () => on && !!read();
+/** the service knows this device (raids or the daily board) */
+export const known = () => on && !!read();
+/** this fire is open to raids */
+export const joined = () => on && !!read()?.open;
 export const trophies = () => read()?.trophies ?? 0;
 
 async function call<T>(body: Record<string, unknown>): Promise<T> {
@@ -33,14 +36,15 @@ async function call<T>(body: Record<string, unknown>): Promise<T> {
 }
 const mine = <T>(what: string, more: Record<string, unknown> = {}) => { const m = read(); if (!m) return Promise.reject(new NetError('who')); return call<T>({ do: what, id: m.id, key: m.key, ...more }); };
 
-/** opens this fire to other players */
-export async function join() {
-  if (!read()) { const key = Array.from(crypto.getRandomValues(new Uint8Array(24)), (b) => b.toString(16).padStart(2, '0')).join(''), [a, b] = X.raids().name, { id } = await call<{ id: string }>({ do: 'join', key, a, b }); write({ id, key, trophies: 0, sent: '', raid: null, result: null }); }
-  await sync();
+/** makes this device known: a random id and key */
+async function enter() {
+  if (!read()) { const key = Array.from(crypto.getRandomValues(new Uint8Array(24)), (b) => b.toString(16).padStart(2, '0')).join(''), [a, b] = X.raids().name, { id } = await call<{ id: string }>({ do: 'join', key, a, b }); write({ id, key, trophies: 0, open: false, sent: '', raid: null, result: null }); }
 }
+/** opens this fire to other players */
+export async function join() { await enter(); change({ open: true }); await sync(); }
 /** the camp others raid follows the one on this device */
 export async function sync() {
-  const c = X.myCamp(); if (!c || !read()) return; const text = pack(c); if (read()!.sent === text) return;
+  const c = X.myCamp(); if (!c || !joined()) return; const text = pack(c); if (read()!.sent === text) return;
   try { await mine('camp', { camp: text }); }
   // a camp grown for weeks before its fire was opened is ahead of what the service allows a new player: it stands a level lower there for now
   catch (e) { if ((e as NetError).why !== 'levels') throw e; await mine('camp', { camp: pack({ ...c, guards: c.guards.map((g) => ({ ...g, level: Math.min(g.level, 4) })) }) }); return; }
@@ -59,8 +63,14 @@ export async function inbox(): Promise<Raided[]> {
   await deliver(); const v = await mine<{ trophies: number; raids: (Row & { raider: string; at: string; stars: number; broken: number; delta: number; fresh: boolean })[] }>('inbox'); change({ trophies: v.trophies });
   return v.raids.map((r) => ({ name: [r.name_a, r.name_b], at: Date.parse(r.at), stars: r.stars, broken: r.broken, delta: r.delta, fresh: r.fresh, answer: foeOf(r.raider, r, true) }));
 }
-export interface Place { rank: number; name: [number, number]; trophies: number; me: boolean }
-export async function top(): Promise<Place[]> { const { top } = await mine<{ top: (Row & { rank: number; me: boolean })[] }>('top'); return top.map((r) => ({ rank: Number(r.rank), name: [r.name_a, r.name_b], trophies: r.trophies, me: r.me })); }
+/** `n` = trophies on the raids board, the score on a day's; `of` = how many are on a day's board */
+export interface Place { rank: number; of: number; name: [number, number]; n: number; me: boolean }
+export async function top(): Promise<Place[]> { const { top } = await mine<{ top: (Row & { rank: number; me: boolean })[] }>('top'); return top.map((r) => ({ rank: Number(r.rank), of: top.length, name: [r.name_a, r.name_b], n: r.trophies, me: r.me })); }
+/** puts a Daily Rift run on its day's board and gives the board back; a lower score than your best leaves your place as it was */
+export async function score(day: number, e: { total: number; kept: boolean; loops: number; secs: number }): Promise<Place[]> {
+  await enter(); const v = await mine<{ day: (Row & { rank: number; of: number; score: number; me: boolean })[] }>('score', { day, score: e.total, kept: e.kept, loops: e.loops, secs: e.secs });
+  return v.day.map((r) => ({ rank: Number(r.rank), of: Number(r.of), name: [r.name_a, r.name_b], n: r.score, me: r.me }));
+}
 
 /** the raid begins now: from here, walking out of it loses it */
 export async function start(f: X.Foe) { await deliver().catch(() => {}); change({ raid: null }); const { raid } = await mine<{ raid: string }>('start', { target: f.id, camp: f.camp }); change({ raid }); }
