@@ -1,0 +1,361 @@
+{
+ "note": "Deadstill sound layers. All recordings are CC0 1.0 (no attribution required; credited anyway). Made by tools/audio/deadstill_sfx.py; layered, pitched and placed at run time by game/src/next/sound.ts, which also synthesises every cue so nothing is silent before these load.",
+ "files": [
+  "big_1",
+  "big_2",
+  "big_3",
+  "big_4",
+  "big_5",
+  "big_6",
+  "big_7",
+  "big_8",
+  "big_9",
+  "body_1",
+  "body_2",
+  "body_3",
+  "body_4",
+  "body_5",
+  "body_6",
+  "body_7",
+  "crack_1",
+  "crack_2",
+  "crack_3",
+  "crack_4",
+  "debris_1",
+  "debris_2",
+  "debris_3",
+  "debris_4",
+  "debris_5",
+  "debris_6",
+  "gl_brk_1",
+  "gl_brk_2",
+  "gl_brk_3",
+  "gl_brk_4",
+  "gl_hit_1",
+  "gl_hit_2",
+  "gl_hit_3",
+  "gl_hit_4",
+  "metal_1",
+  "metal_2",
+  "metal_3",
+  "metal_4",
+  "metal_5",
+  "whoosh_1",
+  "whoosh_2",
+  "whoosh_3",
+  "whoosh_4",
+  "whoosh_5"
+ ],
+ "sources": [
+  {
+   "title": "25 CC0 bang / firework SFX",
+   "author": "rubberduck",
+   "source_url": "https://opengameart.org/content/25-cc0-bang-firework-sfx",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "files": [
+    {
+     "file": "crack_1.mp3",
+     "source_file": "shot_01.ogg",
+     "edits": "mono, HP 450 Hz, tanh saturation x2.2, 0.35 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
+    },
+    {
+     "file": "crack_2.mp3",
+     "source_file": "shot_03.ogg",
+     "edits": "mono, HP 450 Hz, tanh saturation x2.2, 0.25 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
+    },
+    {
+     "file": "crack_3.mp3",
+     "source_file": "cannon_05.ogg",
+     "edits": "mono, HP 400 Hz, tanh saturation x2.2, 0.45 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
+    },
+    {
+     "file": "crack_4.mp3",
+     "source_file": "bang_05.ogg",
+     "edits": "mono, HP 400 Hz, tanh saturation x2.2, 0.45 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
+    },
+    {
+     "file": "body_1.mp3",
+     "source_file": "bang_01.ogg",
+     "edits": "mono, HP 60 Hz, tanh saturation x1.2, -7 dB by 0.3 s, -12 dB by 0.8 s, 0.84 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
+    },
+    {
+     "file": "body_3.mp3",
+     "source_file": "bang_06.ogg",
+     "edits": "mono, HP 60 Hz, tanh saturation x1.2, -7 dB by 0.3 s, -12 dB by 0.8 s, 1.06 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
+    },
+    {
+     "file": "body_4.mp3",
+     "source_file": "cannon_02.ogg",
+     "edits": "mono, HP 60 Hz, tanh saturation x1.2, -7 dB by 0.3 s, -12 dB by 0.8 s, 1.52 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
+    },
+    {
+     "file": "big_7.mp3",
+     "source_file": "cannon_01.ogg",
+     "edits": "mono, HP 40 Hz, low shelf -6 dB at 150 Hz, tanh saturation x1.0, re-shaped: starts on its peak, -10 dB by 0.2 s, -16 dB by 0.7 s, -30 dB by 1.6 s, 1.02 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
+    },
+    {
+     "file": "big_8.mp3",
+     "source_file": "cannon_04.ogg",
+     "edits": "mono, HP 40 Hz, low shelf -6 dB at 150 Hz, tanh saturation x1.0, re-shaped: starts on its peak, -10 dB by 0.2 s, -16 dB by 0.7 s, -30 dB by 1.6 s, 0.85 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
+    },
+    {
+     "file": "big_9.mp3",
+     "source_file": "bang_09.ogg",
+     "edits": "mono, HP 40 Hz, low shelf -6 dB at 150 Hz, tanh saturation x1.0, re-shaped: starts on its peak, -10 dB by 0.2 s, -16 dB by 0.7 s, -30 dB by 1.6 s, 1.11 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
+    }
+   ]
+  },
+  {
+   "title": "Mechanical Explosion",
+   "author": "Spring Spring",
+   "source_url": "https://opengameart.org/content/mechanical-explosion",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "files": [
+    {
+     "file": "body_2.mp3",
+     "source_file": "mechanical_explosion.wav",
+     "edits": "mono, HP 60 Hz, LP 12000 Hz, tanh saturation x1.2, -7 dB by 0.3 s, -12 dB by 0.8 s, 1.36 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
+    }
+   ]
+  },
+  {
+   "title": "Explosion",
+   "author": "TinyWorlds",
+   "source_url": "https://opengameart.org/content/explosion-0",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "files": [
+    {
+     "file": "body_5.mp3",
+     "source_file": "explosion.wav",
+     "edits": "mono, HP 60 Hz, tanh saturation x1.2, -7 dB by 0.3 s, -12 dB by 0.8 s, 0.98 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
+    }
+   ]
+  },
+  {
+   "title": "Explosions",
+   "author": "EZduzziteh",
+   "source_url": "https://opengameart.org/content/explosions-4",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "files": [
+    {
+     "file": "body_6.mp3",
+     "source_file": "explosions4.ogg",
+     "edits": "mono, HP 60 Hz, tanh saturation x1.2, -7 dB by 0.3 s, -12 dB by 0.8 s, 0.55 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
+    },
+    {
+     "file": "big_1.mp3",
+     "source_file": "explosion1_0.ogg",
+     "edits": "mono, HP 40 Hz, low shelf -6 dB at 150 Hz, tanh saturation x1.0, re-shaped: starts on its peak, -10 dB by 0.2 s, -16 dB by 0.7 s, -30 dB by 1.6 s, 1.60 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
+    },
+    {
+     "file": "big_2.mp3",
+     "source_file": "explosion3.ogg",
+     "edits": "mono, HP 40 Hz, low shelf -6 dB at 150 Hz, tanh saturation x1.0, re-shaped: starts on its peak, -10 dB by 0.2 s, -16 dB by 0.7 s, -30 dB by 1.6 s, 1.60 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
+    },
+    {
+     "file": "big_4.mp3",
+     "source_file": "explosion2.ogg",
+     "edits": "mono, HP 40 Hz, low shelf -6 dB at 150 Hz, tanh saturation x1.0, re-shaped: starts on its peak, -10 dB by 0.2 s, -16 dB by 0.7 s, -30 dB by 1.6 s, 0.59 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
+    }
+   ]
+  },
+  {
+   "title": "Explosion",
+   "author": "Kutejnikov",
+   "source_url": "https://opengameart.org/content/explosion-8",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "files": [
+    {
+     "file": "body_7.mp3",
+     "source_file": "explosion_1.wav",
+     "edits": "mono, HP 60 Hz, tanh saturation x1.2, -7 dB by 0.3 s, -12 dB by 0.8 s, 0.73 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
+    }
+   ]
+  },
+  {
+   "title": "Battle at sea",
+   "author": "Thimras",
+   "source_url": "https://opengameart.org/content/battle-at-sea",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "files": [
+    {
+     "file": "big_3.mp3",
+     "source_file": "cannon_hit_wall_1.ogg",
+     "edits": "mono, HP 40 Hz, low shelf -6 dB at 150 Hz, tanh saturation x1.0, re-shaped: starts on its peak, -10 dB by 0.2 s, -16 dB by 0.7 s, -30 dB by 1.6 s, 0.91 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
+    },
+    {
+     "file": "big_5.mp3",
+     "source_file": "cannon_hit_cannon_1.ogg",
+     "edits": "mono, HP 40 Hz, low shelf -6 dB at 150 Hz, tanh saturation x1.0, re-shaped: starts on its peak, -10 dB by 0.2 s, -16 dB by 0.7 s, -30 dB by 1.6 s, 1.54 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
+    }
+   ]
+  },
+  {
+   "title": "Sci-fi Sounds (Kenney, CC0), via the 150 Combat Sound Effects compilation by untamedpixels (source id s04)",
+   "author": "Kenney (kenney.nl)",
+   "source_url": "https://opengameart.org/content/150-combat-sound-effects",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "files": [
+    {
+     "file": "big_6.mp3",
+     "source_file": "explosion_crunch_002_48kHz_16bit_1.26s_e0852ce0_s04.wav",
+     "edits": "mono, HP 40 Hz, low shelf -6 dB at 150 Hz, tanh saturation x1.0, re-shaped: starts on its peak, -10 dB by 0.2 s, -16 dB by 0.7 s, -30 dB by 1.6 s, 0.97 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
+    }
+   ]
+  },
+  {
+   "title": "Air Whoosh",
+   "author": "pyranostudios",
+   "source_url": "https://opengameart.org/content/air-whoosh",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "files": [
+    {
+     "file": "whoosh_1.mp3",
+     "source_file": "whoosh2_0.wav",
+     "edits": "mono, HP 150 Hz, cut from 0.0 s, 0.55 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
+    },
+    {
+     "file": "whoosh_2.mp3",
+     "source_file": "whoosh2_0.wav",
+     "edits": "mono, HP 150 Hz, cut from 0.75 s, 0.55 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
+    },
+    {
+     "file": "whoosh_3.mp3",
+     "source_file": "whoosh2_0.wav",
+     "edits": "mono, HP 150 Hz, cut from 1.8 s, 0.55 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
+    },
+    {
+     "file": "whoosh_4.mp3",
+     "source_file": "whoosh2_0.wav",
+     "edits": "mono, HP 150 Hz, cut from 2.85 s, 0.55 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
+    },
+    {
+     "file": "whoosh_5.mp3",
+     "source_file": "whoosh2_0.wav",
+     "edits": "mono, HP 150 Hz, cut from 3.85 s, 0.55 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
+    }
+   ]
+  },
+  {
+   "title": "75 CC0 breaking / falling / hit sfx",
+   "author": "rubberduck",
+   "source_url": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "files": [
+    {
+     "file": "debris_1.mp3",
+     "source_file": "bfh1_rock_falling_02.ogg",
+     "edits": "mono, HP 200 Hz, tanh saturation x1.8, 0.31 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
+    },
+    {
+     "file": "debris_2.mp3",
+     "source_file": "bfh1_falling_01.ogg",
+     "edits": "mono, HP 200 Hz, tanh saturation x1.8, 0.91 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
+    },
+    {
+     "file": "debris_3.mp3",
+     "source_file": "bfh1_falling_03.ogg",
+     "edits": "mono, HP 200 Hz, tanh saturation x1.8, 0.61 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
+    },
+    {
+     "file": "debris_4.mp3",
+     "source_file": "bfh1_breaking_02.ogg",
+     "edits": "mono, HP 200 Hz, tanh saturation x1.8, 0.40 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
+    },
+    {
+     "file": "debris_5.mp3",
+     "source_file": "bfh1_misc_07.ogg",
+     "edits": "mono, HP 200 Hz, tanh saturation x1.8, 0.58 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
+    },
+    {
+     "file": "debris_6.mp3",
+     "source_file": "bfh1_rock_breaking_01.ogg",
+     "edits": "mono, HP 200 Hz, tanh saturation x1.8, 0.52 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
+    },
+    {
+     "file": "gl_hit_1.mp3",
+     "source_file": "bfh1_glass_hit_01.ogg",
+     "edits": "mono, HP 400 Hz, tanh saturation x1.3, 0.17 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
+    },
+    {
+     "file": "gl_hit_2.mp3",
+     "source_file": "bfh1_glass_hit_02.ogg",
+     "edits": "mono, HP 400 Hz, tanh saturation x1.3, 0.22 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
+    },
+    {
+     "file": "gl_hit_3.mp3",
+     "source_file": "bfh1_glass_breaking_02.ogg",
+     "edits": "mono, HP 400 Hz, tanh saturation x1.3, 0.30 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
+    },
+    {
+     "file": "gl_hit_4.mp3",
+     "source_file": "bfh1_glass_breaking_05.ogg",
+     "edits": "mono, HP 400 Hz, tanh saturation x1.3, 0.30 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
+    },
+    {
+     "file": "gl_brk_1.mp3",
+     "source_file": "bfh1_glass_breaking_01.ogg",
+     "edits": "mono, HP 300 Hz, tanh saturation x1.3, 0.52 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
+    },
+    {
+     "file": "gl_brk_2.mp3",
+     "source_file": "bfh1_glass_breaking_04.ogg",
+     "edits": "mono, HP 300 Hz, tanh saturation x1.3, 0.61 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
+    },
+    {
+     "file": "gl_brk_3.mp3",
+     "source_file": "bfh1_glass_breaking_06.ogg",
+     "edits": "mono, HP 300 Hz, tanh saturation x1.3, 0.77 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
+    },
+    {
+     "file": "gl_brk_4.mp3",
+     "source_file": "bfh1_glass_falling_02.ogg",
+     "edits": "mono, HP 300 Hz, tanh saturation x1.3, 0.80 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
+    },
+    {
+     "file": "metal_3.mp3",
+     "source_file": "bfh1_metal_hit_02.ogg",
+     "edits": "mono, HP 80 Hz, 0.47 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
+    },
+    {
+     "file": "metal_4.mp3",
+     "source_file": "bfh1_metal_hit_04.ogg",
+     "edits": "mono, HP 80 Hz, 0.22 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
+    },
+    {
+     "file": "metal_5.mp3",
+     "source_file": "bfh1_metal_hit_06.ogg",
+     "edits": "mono, HP 80 Hz, 0.27 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
+    }
+   ]
+  },
+  {
+   "title": "Metal Impact Sounds",
+   "author": "BMacZero",
+   "source_url": "https://opengameart.org/content/metal-impact-sounds",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "files": [
+    {
+     "file": "metal_1.mp3",
+     "source_file": "bong1.wav",
+     "edits": "mono, HP 80 Hz, 2.09 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
+    },
+    {
+     "file": "metal_2.mp3",
+     "source_file": "bing1.wav",
+     "edits": "mono, HP 80 Hz, 0.69 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
+    }
+   ]
+  }
+ ]
+}
