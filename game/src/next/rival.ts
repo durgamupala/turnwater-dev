@@ -112,7 +112,8 @@ export function arm(S: Sim, plan: Plan): number {
   const run: Record<Card, (side: number) => void> = { train: () => s.train(), volley: () => s.volley(), jet: (k) => s.jet(k || ((S.w.random ?? Math.random)() < 0.5 ? -1 : 1)), bombs: () => s.bombs(), charge: () => s.charging(), tower: () => s.uproot() };
   /* the attack repeats until the 90 s hold, a little faster each time round, so the pressure never lets up */
   const one = plan.beats.slice().sort((a, b) => a[0] - b[0]), span = one[one.length - 1][0] + 5, all: [number, () => void][] = [];
-  for (let n = 0, t0 = 0; t0 < 88; n++, t0 += span * Math.pow(plan.ramp ?? 0.85, n)) for (const [t, c, k] of one) { const at = t0 + t * Math.pow(plan.ramp ?? 0.85, n); if (at < 88) all.push([at, () => run[c](k ?? 0)]); }
+  const quick = (n: number) => Math.max(0.55, Math.pow(plan.ramp ?? 0.85, n));   // never below: a short attack would otherwise shrink for ever and not reach the end
+  for (let n = 0, t0 = 0; t0 < 88; n++, t0 += span * quick(n)) for (const [t, c, k] of one) { const at = t0 + t * quick(n); if (at < 88) all.push([at, () => run[c](k ?? 0)]); }
   s.beats = all.sort((a, b) => a[0] - b[0]); s.beats.push([1e9, () => {}]);
   s.gate = plan.gate; S.arrive = 2;
   return 88;

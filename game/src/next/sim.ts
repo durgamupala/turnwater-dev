@@ -70,7 +70,7 @@ export class Sim {
   private bombs() { const s = this.ship(); if (s && !s.open) this.balls([-14, -5, 4, 13].map((x) => s.p.clone().add(V(x, -14, 4))), 3.4, 3); }
   private charging() { this.wave++; const c = this.add('charge', V(0, 1.5, 0)); c.enemy = true; c.how = 'air'; c.hidden = true; c.mass = 24; let n = 0, z = 0; for (let i = 0; i < 300; i++) if (!this.fdead[i]) { this.fv[i] = 8.2 + Math.sin(i * 4.1) * 0.7; n++; z += this.fz[i]; } if (!n) { this.kill(c); return; } c.mass = 0.08 * n; c.p.set(0, 1.5, z / n); c.v.set(0, 0, 8.2); c.g = 0; }
   private jet(side: number) { const j = this.add('jet', V(side * 70, 92, -330)); j.enemy = true; j.how = 'air'; j.r = 5; j.goal = V(side * 13, 0, 0); j.v.copy(j.goal).sub(j.p).setLength(66); }
-  private uproot() { const T = this.add('tower', V(46, 82, -412)); T.enemy = true; T.how = 'air'; T.r = 22; T.g = 5; const s = 8.2; T.v.set(-46 / s, (-80 + 2.5 * s * s) / s, 412 / s); this.say({ k: 'uproot' }); this.say({ k: 'call', text: 'THEY THREW THE TOWER|Take it' }); }
+  private uproot() { const T = this.add('tower', V(46, 82, -412)); T.enemy = true; T.how = 'air'; T.r = 22; T.g = 5; const s = 8.2; T.v.set(-46 / s, (-80 + 2.5 * s * s) / s, 412 / s); this.say({ k: 'uproot' }); this.say({ k: 'call', text: 'THEY THREW THE TOWER|' }); }
   /** let go, not yet left: the short silence */
   get pending() { return !!this.shot; }
   ship() { return this.bodies.find((b) => b.kind === 'airship' && b.how !== 'dead'); }

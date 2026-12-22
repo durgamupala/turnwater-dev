@@ -1,4 +1,4 @@
-import { type Plan, type Rival } from './rival';
+import type { Plan } from './rival';
 import { PERKS, TOP, type Perk } from './perks';
 import { FULL, type Sent, type Strike } from './strike';
 
@@ -25,10 +25,10 @@ export class Duel {
   clear() { this.close(); }
   private close() { this.box?.remove(); this.box = null; this.open = false; }
   /** his name over the battlefield as the round begins. It never blocks a touch */
-  card({ rival: r, plan }: { rival: Rival; plan: Plan }) {
+  card({ rival: r, plan }: { rival: { name: string }; plan: Plan }, kick = 'ATTACKS YOU') {
     this.close(); const b = this.box = el('position:fixed;left:0;right:0;top:13vh;z-index:20;pointer-events:none;text-align:center;padding:26px 16px;background:linear-gradient(transparent,rgba(6,10,16,.8) 25%,rgba(6,10,16,.8) 75%,transparent);transition:opacity .4s,transform .4s;opacity:0;transform:translateX(-30px)',
-      `<div style="${small};color:#ff9a80">ATTACKS YOU</div><div style="${big}">${r.name.toUpperCase()}</div><div style="${small}">${plan.name}</div>`);
-    document.body.append(b); requestAnimationFrame(() => { b.style.opacity = '1'; b.style.transform = 'none'; }); setTimeout(() => { b.style.opacity = '0'; }, 2300); setTimeout(() => b.remove(), 2800);
+      `<div style="${small};color:#ff9a80">${kick}</div><div style="${big}">${r.name.toUpperCase()}</div><div style="${small}">${plan.name}</div>`);
+    document.body.append(b); requestAnimationFrame(() => { b.style.opacity = '1'; b.style.transform = 'none'; setTimeout(() => { b.style.opacity = '0'; }, 2300); setTimeout(() => b.remove(), 2800); });   // counted from the first picture, however long loading took
   }
   /** the four things you can send, along the bottom, and the strength you spend on them */
   deck(strike: Strike, who: string, first: boolean, /** cards your people have just made */ fresh: Sent[] = []) {
@@ -43,9 +43,9 @@ export class Duel {
   }
   /** called every frame while the deck is out */ tick: () => void = () => {};
   /** how it went */
-  outcome(gone: number, broke: boolean, caught: boolean, who: string, next: () => void, on = 'NEXT BATTLE') {
+  outcome(gone: number, broke: boolean, caught: boolean, who: string, next: () => void, on = 'NEXT BATTLE', sent: Partial<Record<Sent, number>> = {}) {
     this.close(); this.open = true; this.tick = () => {}; const b = this.box = el('position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;justify-content:flex-end;gap:12px;padding:20px 20px max(40px,env(safe-area-inset-bottom));background:linear-gradient(transparent 30%,rgba(6,10,16,.9) 72%);text-align:center;pointer-events:none',
-      `<div style="${big};color:${broke ? GOLD : '#fff'}">${broke ? 'HIS BRIDGE IS GONE' : caught ? 'YOUR GATE FELL' : `YOU BROKE ${gone} OF 9`}</div><div style="${small};margin-bottom:6px">${broke ? `${who} will want revenge` : caught ? 'He threw it all back. Send things together' : 'Save up, then send things together'}</div>`);
+      `<div style="${big};color:${broke ? GOLD : '#fff'}">${broke ? 'HIS BRIDGE IS GONE' : caught ? 'YOUR GATE FELL' : `YOU BROKE ${gone} OF 9`}</div><div style="${small};margin-bottom:6px">${broke ? `${who} comes back tomorrow with everything you sent<div style="display:flex;gap:18px;justify-content:center;margin-top:12px">${(Object.keys(sent) as Sent[]).map((k) => `<span style="display:flex;align-items:center;gap:6px;font:800 22px/1 ${FACE};color:#ff9a80"><svg viewBox="0 0 48 34" width="40" height="28" fill="#ff9a80">${ICON[k]}</svg>${sent[k]}</span>`).join('')}</div>` : caught ? 'He threw it all back. Send things together' : 'Save up, then send things together'}</div>`);
     const mk = (t: string, on: string, f: () => void) => { const go = el(`${slant};border:0;padding:16px;background:${on};color:${on === GOLD ? '#0b0f15' : '#fff'};font:800 26px/1 ${FACE};cursor:pointer`, t, 'button'); go.addEventListener('click', () => { this.close(); f(); }); b.append(go); };
     if (!broke) mk('TRY AGAIN', GOLD, this.again); mk(broke ? 'TAKE YOUR PRIZE' : on, broke ? GOLD : '#2a3a49', next); document.body.append(b); setTimeout(() => { b.style.pointerEvents = 'auto'; }, 500);
   }
