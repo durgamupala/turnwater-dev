@@ -123,7 +123,7 @@ class Engine {
   get ready() { return !!this.ctx && this.unlocked; }
 
   /** one-shot; name may be a family ('fs_grass', 'flint') picked at random; pan -1..1 */
-  async sfx(name: string, o: { gain?: number; rate?: number; pan?: number; bus?: Bus; delay?: number; vary?: boolean } = {}): Promise<GainNode | void> {
+  async sfx(name: string, o: { gain?: number; rate?: number; pan?: number; bus?: Bus; delay?: number; vary?: boolean; /** play only this many seconds, then fade out over 0.3 s */ dur?: number } = {}): Promise<GainNode | void> {
     if (!this.ctx || !this.unlocked || this.paused) return;
     const n = VARIANTS[name] ?? (name.startsWith('fs_') ? 6 : 0);
     let k = n ? 1 + Math.floor(Math.random() * n) : 0;
@@ -137,6 +137,7 @@ class Engine {
     let node: AudioNode = s.connect(g);
     if (o.pan && (c as any).createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, o.pan)); node = node.connect(p); }
     node.connect(this.bus[o.bus ?? 'world']); s.start(c.currentTime + (o.delay ?? 0));
+    if (o.dur) { const end = c.currentTime + (o.delay ?? 0) + o.dur; g.gain.setValueAtTime(g.gain.value, end - 0.3); g.gain.linearRampToValueAtTime(0, end); s.stop(end + 0.02); }
     return g;
   }
   /** one-shot at a world point: distance fall-off, pan from the listener's yaw, sound travel delay for far sources */
@@ -215,21 +216,22 @@ class Engine {
     if (e.id === 'copper') { void this.sfx('boom', { bus: 'power', gain: 0.55 }); void this.sfx('fire_ignite', { bus: 'power', gain: 0.7, delay: 0.3 }); return; }
     if (e.id === 'breath') { void this.sfx('gust', { gain: (e as { good?: boolean }).good ? 0.5 : 0.2 }); return; }
     // The Highward deck (fight/highwardArena.ts h_*): the tram and the Unturner, layered from the recorded set at other speeds, so they weigh more than a Hollow
-    const P = (n: string, gain: number, rate = 1, delay = 0) => void this.sfx(n, { bus: 'power', gain, rate, delay }), man = () => 'call_' + (Math.random() < 0.5 ? 'man' : 'woman');
+    const P = (n: string, gain: number, rate = 1, delay = 0, dur?: number) => void this.sfx(n, { bus: 'power', gain, rate, delay, dur }), man = () => 'call_' + (Math.random() < 0.5 ? 'man' : 'woman'), near1 = () => 0.95 + Math.random() * 0.1;
+    /* levels from the effects thread's offline render (22 Dec): summed peaks under 0 dBFS, booms staggered, a phone-audible top layer on low cues, voices at natural pitch */
     const h: Record<string, () => void> = {
-      h_snap: () => { this.duck(6, 0.7); P('lightning_crack', 0.8, 0.75); P('fs_metal', 0.9, 0.45, 0.05); P('tram_pass', 0.6, 0.6, 0.15); for (let i = 0; i < 4; i++) P(man(), 0.4, 1.12 + Math.random() * 0.2, 0.35 + i * 0.22); },   // the rope goes; the crowd sees it
-      h_slip: () => { P('fs_metal', 0.8, 0.4); P('tram_pass', 0.4, 0.5); P(man(), 0.35, 1.2, 0.2); },
-      h_clear: () => P('laugh', 0.3, 1.05, 0.2),
-      h_crash: () => { this.duck(9, 0.9); P('boom', 1, 0.8); P('thunder_close', 0.6, 1.3); P('f_shatter', 0.7, 0.6, 0.03); P('fs_metal', 1, 0.35, 0.08); P('fs_metal', 0.6, 0.5, 0.34); P('fs_metal', 0.4, 0.6, 0.62); },
-      h_name: () => { this.duck(12, 1.4); P('boom', 1, 0.55); P('unmake', 0.6, 0.7); P('f_wave', 0.6, 0.6, 0.1); },
+      h_snap: () => { this.duck(6, 0.7); P('lightning_crack', 0.8, 0.75); P('fs_metal', 0.9, 0.45, 0.05); P('tram_pass', 0.6, 0.6, 0.15, 1.8); for (let i = 0; i < 4; i++) P(i % 2 ? 'call_woman' : 'call_man', 0.4, near1(), 0.35 + i * 0.22); },   // the rope goes; the crowd sees it
+      h_slip: () => { P('fs_metal', 0.8, 0.4); P('tram_pass', 0.4, 0.5, 0, 1.6); P(man(), 0.35, near1(), 0.2); },
+      h_clear: () => P('call_woman', 0.18, 1, 0.2, 1.2),   /* a relieved breath, not a laugh */
+      h_crash: () => { this.duck(9, 0.9); P('boom', 0.65, 0.8, 0.05); P('thunder_close', 0.4, 1.3); P('f_shatter', 0.45, 0.6, 0.03); P('fs_metal', 0.65, 0.35, 0.1); P('fs_metal', 0.4, 0.5, 0.34); P('fs_metal', 0.3, 0.6, 0.62); },
+      h_name: () => { this.duck(12, 1.4); P('boom', 1, 0.55); P('unmake', 0.6, 0.7); P('f_wave', 0.6, 0.6, 0.1); P('lightning_crack', 0.45, 1, 0.02); },
       h_blink: () => this.fat('f_rewind', e, 0.45, 10),
       h_draw: () => { this.fat('f_swingh', e, 0.6, 12); P('power_hold', 0.35, 1.5); },        // his blade, not a Hollow's hiss
-      h_cut: () => { this.fat('f_swingh', e, 1, 14); P('f_freeze', 0.3, 1.6); },
+      h_cut: () => { this.fat('f_swingh', e, 1, 14); P('f_freeze', 0.3, 1.6); P('fs_metal', 0.5, 1); },
       h_long: () => { this.duck(6, 0.5); P('f_swingh', 1, 0.6); P('lightning_crack', 0.6, 0.9, 0.04); P('boom', 0.6, 0.9, 0.05); },
-      h_floor: () => { this.duck(5, 0.35); P('boom', 0.7, 1.1); P('f_shatter', 0.8, 0.75); P('fs_glass', 0.9, 0.5, 0.05); },
+      h_floor: () => { this.duck(5, 0.35); P('boom', 0.5, 1.1, 0.05); P('f_shatter', 0.55, 0.75); P('fs_glass', 0.6, 0.5, 0.05); },
       h_turn: () => { this.duck(9, 1.8); P('f_rewind', 1, 0.6); P('power_hold', 0.5, 0.7, 0.1); },
-      h_caught: () => { this.duck(8, 0.8); P('f_freeze', 1, 0.7); P('boom', 0.6, 0.7, 0.05); },
-      h_end: () => { this.duck(12, 2); P('f_fin', 1, 0.7); P('f_shatter', 0.9, 0.6, 0.05); P('boom', 0.9, 0.6, 0.1); } };
+      h_caught: () => { this.duck(8, 0.8); P('f_freeze', 1, 0.7); P('boom', 0.6, 0.7, 0.05); P('lightning_crack', 0.4, 1.1, 0.02); },
+      h_end: () => { this.duck(12, 2); P('f_fin', 0.65, 0.7); P('f_shatter', 0.55, 0.6, 0.05); P('boom', 0.6, 0.6, 0.15); } };
     if (h[e.id]) { h[e.id](); return; }
     if ((e as { mute?: boolean }).mute) return;   // drawn by the effects, already sounded by an h_* cue
     // The Hollow Night (fight/fight.ts): own combat set (f_*_N.mp3), read-only peeks at the fight (window.__f1) for dodge/combo/health
