@@ -4,7 +4,11 @@
   "type": "module",
   "scripts": {
     "test": "esbuild test/raids.test.ts --bundle --platform=node --format=esm --packages=external --outfile=.build/test.mjs --log-level=warning && node .build/test.mjs",
-    "build": "esbuild index.ts --bundle --format=esm --outfile=.build/index.js --log-level=warning"
+    "build": "esbuild index.ts --bundle --format=esm --outfile=.build/index.js --log-level=warning",
+    "local": "esbuild local/server.ts --bundle --platform=node --format=esm --packages=external --outfile=.build/local.mjs --log-level=warning && node .build/local.mjs"
   },
-  "devDependencies": { "@electric-sql/pglite": "^0.3.0", "esbuild": "^0.25.0" }
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.3.0",
+    "esbuild": "^0.25.0"
+  }
 }

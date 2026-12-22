@@ -76,9 +76,14 @@ export function tend(id: number): boolean {
 export function myCamp(r = read()): Camp | null { const g = guards(r); return g.length ? { name: r.name, trophies: 0, guards: g.map(({ life, level }) => ({ life, level })) } : null; }
 
 // ---------- the raid this page is for ----------
-export interface Target { camp: Camp; kind: 'practice' | 'friend'; key: string; label: string }
+export interface Target { camp: Camp; kind: 'practice' | 'friend' | 'player'; key: string; label: string; revenge?: boolean }
+/** the player's camp picked on the raids screen (net/raids.ts), kept so the raid page has it before anything loads */
+export interface Foe { id: string; camp: string; name: [number, number]; trophies: number; revenge: boolean }
+export const foe = (): Foe | null => { try { return JSON.parse(local.get('foe') ?? 'null'); } catch { return null; } };
+export function setFoe(f: Foe) { local.set('foe', JSON.stringify(f)); return `?s=raid&t=${f.id}`; }
 export function target(q = new URLSearchParams(location.search)): Target | null {
   const c = q.get('c'); if (c) { const camp = unpack(c); return camp ? { camp, kind: 'friend', key: c.slice(-24), label: 'A friend\u2019s camp' } : null; }
+  const t = q.get('t'); if (t) { const f = foe(), camp = f && f.id === t ? unpack(f.camp) : null; return f && camp ? { camp: { ...camp, name: f.name, trophies: f.trophies }, kind: 'player', key: t, label: f.revenge ? 'Your revenge' : 'Another player\u2019s camp', revenge: f.revenge } : null; }
   const k = Number(q.get('p') ?? nextPractice()), camp = PRACTICE[k]; return camp ? { camp, kind: 'practice', key: String(k), label: `Practice camp ${k + 1} of ${PRACTICE.length}` } : null;
 }
 /** the first camp not yet beaten, or the first without all its stars, or the last */
@@ -89,8 +94,14 @@ export interface Reward { embers: number; newStars: number; best: number }
 export function reward(t: Target, stars: number): Reward {
   const r = raids(); let embers = 0, newStars = 0, best = stars;
   if (t.kind === 'practice') { const had = r.stars[t.key] ?? 0; best = Math.max(had, stars); newStars = best - had; r.stars[t.key] = best; embers = newStars * 15 + (newStars || !stars ? 0 : 3); }
+  else if (t.kind === 'player') embers = stars * 15;
   else { const d = raidDay(); if (stars && r.friends[t.key] !== d) { embers = stars * 10; r.friends[t.key] = d; for (const k of Object.keys(r.friends)) if (r.friends[k] < d - 2) delete r.friends[k]; } }
   r.embers += embers; write(r); return { embers, newStars, best };
+}
+/** players' raids on this camp, told once: what they carried off (never more than a fifth of what you hold), and what your Echoes raked up by holding */
+export function raided(fresh: { stars: number }[]) {
+  const r = read(); let lost = 0, won = 0; for (const x of fresh) { if (x.stars) lost += x.stars * 5; else won += 10; }
+  lost = Math.min(lost, Math.floor(r.embers / 5)); if (lost || won) { r.embers += won - lost; write(r); } return { lost, won, held: fresh.filter((x) => !x.stars).length };
 }
 export const raidLink = (camp: Camp) => `${location.origin}${location.pathname}?s=raid&c=${pack(camp)}`;
 export { campName };

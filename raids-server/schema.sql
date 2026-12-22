@@ -35,6 +35,29 @@ declare p tw.players := public.tw_who(p_id, p_key); begin
   if length(p_camp) > 900 or p_levels > 3 + p.raids_done + 2 * extract(day from now() - p.made_at) + 6 then raise exception 'levels' using errcode = 'P0001'; end if;
   update tw.players set camp = p_camp, guards = p_guards where id = p.id; end $$;
 
+-- closes a raid and moves the trophies. `for update` in a fixed order, so two players raiding each other cannot lock up
+create or replace function public.tw_settle(p_raid uuid, p_stars int, p_broken int, p_secs int) returns int language plpgsql security definer set search_path = '' as $$
+declare r tw.raids; p tw.players; o tw.players; k double precision; d int; e int; begin
+  select * into r from tw.raids x where x.id = p_raid and x.ended is null for update; if r.id is null then return 0; end if;
+  perform 1 from tw.players x where x.id in (r.raider, r.target) order by x.id for update;
+  select * into p from tw.players x where x.id = r.raider; select * into o from tw.players x where x.id = r.target;
+  -- the game shows the same sum before a raid (raidRules.ts)
+  k := least(1.6, greatest(0.4, 1 + (o.trophies - p.trophies) / 300.0));
+  if p_stars > 0 then d := round(8 * p_stars * k); e := -least(o.trophies, round(4 * p_stars * k)::int); else d := -least(p.trophies, 8); e := 6; end if;
+  update tw.players x set trophies = x.trophies + d, raids_done = x.raids_done + 1 where x.id = p.id;
+  update tw.players x set trophies = x.trophies + e where x.id = o.id;
+  update tw.raids x set ended = now(), stars = p_stars, broken = p_broken, secs = p_secs, raider_delta = d, target_delta = e where x.id = r.id;
+  return d; end $$;
+
+-- walking out of a raid is losing it: every raid of yours still open is closed as lost. Without `p_all`, only those past their half hour
+create or replace function public.tw_forfeit(p uuid, p_all boolean) returns void language plpgsql security definer set search_path = '' as $$
+declare v uuid; begin
+  for v in select x.id from tw.raids x where x.raider = p and x.ended is null and (p_all or x.started < now() - interval '30 minutes') loop perform public.tw_settle(v, 0, 0, 0); end loop; end $$;
+
+create or replace function public.tw_me(p_id uuid, p_key text) returns int language plpgsql security definer set search_path = '' as $$
+declare p tw.players := public.tw_who(p_id, p_key); v int; begin
+  perform public.tw_forfeit(p.id, false); select x.trophies into v from tw.players x where x.id = p.id; return v; end $$;
+
 -- up to three camps near your trophies that you have not raided in 12 hours and that have not had their share today
 create or replace function public.tw_find(p_id uuid, p_key text) returns table (target uuid, name_a smallint, name_b smallint, trophies int, camp text) language plpgsql security definer set search_path = '' as $$
 declare p tw.players := public.tw_who(p_id, p_key); begin
@@ -44,41 +67,36 @@ declare p tw.players := public.tw_who(p_id, p_key); begin
       and (select count(*) from tw.raids r where r.target = o.id and r.ended > now() - interval '1 day') < 8
     order by abs(o.trophies - p.trophies) + random() * 60 limit 3; end $$;
 
-create or replace function public.tw_start(p_id uuid, p_key text, p_target uuid) returns table (raid uuid, camp text) language plpgsql security definer set search_path = '' as $$
-declare p tw.players := public.tw_who(p_id, p_key); o tw.players; back boolean; begin
+create or replace function public.tw_start(p_id uuid, p_key text, p_target uuid, p_camp text) returns uuid language plpgsql security definer set search_path = '' as $$
+declare p tw.players := public.tw_who(p_id, p_key); o tw.players; back boolean; v uuid; begin
+  perform public.tw_forfeit(p.id, true);
   select * into o from tw.players x where x.id = p_target and x.camp is not null; if o.id is null or o.id = p.id then raise exception 'gone' using errcode = 'P0001'; end if;
+  -- the game has loaded the camp it was shown; if its owner changed it since, that is another camp
+  if o.camp <> p_camp then raise exception 'moved' using errcode = 'P0001'; end if;
   if (select count(*) from tw.raids r where r.raider = p.id and r.started > now() - interval '1 day') >= 40 then raise exception 'rest' using errcode = 'P0001'; end if;
   -- revenge: they raided you in the last two days and you have not answered yet
   back := exists (select 1 from tw.raids r where r.raider = o.id and r.target = p.id and r.ended > now() - interval '2 days'
     and not exists (select 1 from tw.raids a where a.raider = p.id and a.target = o.id and a.started > r.ended));
   if not back and ( exists (select 1 from tw.raids r where r.raider = p.id and r.target = o.id and r.started > now() - interval '12 hours')
     or (select count(*) from tw.raids r where r.target = o.id and r.ended > now() - interval '1 day') >= 8) then raise exception 'shield' using errcode = 'P0001'; end if;
-  return query insert into tw.raids as n (raider, target, camp, guards, revenge) values (p.id, o.id, o.camp, o.guards, back) returning n.id, n.camp; end $$;
+  insert into tw.raids as n (raider, target, camp, guards, revenge) values (p.id, o.id, o.camp, o.guards, back) returning n.id into v; return v; end $$;
 
 -- the result: once, by the raider, and only if the server's own clock says it could have happened. Trophies are worked out here, never sent by the game
 create or replace function public.tw_end(p_id uuid, p_key text, p_raid uuid, p_stars int, p_broken int, p_falls int, p_secs int) returns table (delta int, trophies int) language plpgsql security definer set search_path = '' as $$
-declare p tw.players := public.tw_who(p_id, p_key); r tw.raids; o tw.players; took double precision; k double precision; d int; e int; begin
+declare p tw.players := public.tw_who(p_id, p_key); r tw.raids; took double precision; begin
   select * into r from tw.raids x where x.id = p_raid and x.raider = p.id and x.ended is null for update; if r.id is null then raise exception 'raid' using errcode = 'P0001'; end if;
   took := extract(epoch from now() - r.started);
   if p_stars not between 0 and 3 or p_broken not between 0 and r.guards or p_falls not between 0 and 3 or p_secs not between 0 and 150 or took > 1800 or took < p_secs - 2
     or (p_stars > 0 and p_stars <> 1 + (p_broken = r.guards)::int + (p_falls = 0)::int) or (p_stars > 0 and p_secs < 6 + 3 * p_broken) then raise exception 'result' using errcode = 'P0001'; end if;
-  -- both rows, always in the same order, so two players raiding each other cannot lock up
-  perform 1 from tw.players x where x.id in (r.raider, r.target) order by x.id for update;
-  select * into p from tw.players x where x.id = r.raider; select * into o from tw.players x where x.id = r.target;
-  k := least(1.6, greatest(0.4, 1 + (o.trophies - p.trophies) / 300.0));
-  if p_stars > 0 then d := round(8 * p_stars * k); e := -least(o.trophies, round(4 * p_stars * k)::int); else d := -least(p.trophies, 8); e := 6; end if;
-  update tw.players x set trophies = x.trophies + d, raids_done = x.raids_done + 1 where x.id = p.id returning x.trophies into tw_end.trophies;
-  update tw.players x set trophies = x.trophies + e where x.id = o.id;
-  update tw.raids x set ended = now(), stars = p_stars, broken = p_broken, secs = p_secs, raider_delta = d, target_delta = e where x.id = r.id;
-  delta := d; return next; end $$;
+  delta := public.tw_settle(r.id, p_stars, p_broken, p_secs); select x.trophies into tw_end.trophies from tw.players x where x.id = p.id; return next; end $$;
 
--- who raided you, newest first; `fresh` = not shown to you before
-create or replace function public.tw_inbox(p_id uuid, p_key text) returns table (raider uuid, name_a smallint, name_b smallint, at timestamptz, stars smallint, broken smallint, delta int, fresh boolean, can_answer boolean, trophies int) language plpgsql security definer set search_path = '' as $$
+-- who raided you, newest first; `fresh` = not shown to you before, `camp` = theirs, given only while you may still answer
+create or replace function public.tw_inbox(p_id uuid, p_key text) returns table (raider uuid, name_a smallint, name_b smallint, at timestamptz, stars smallint, broken smallint, delta int, fresh boolean, trophies int, camp text) language plpgsql security definer set search_path = '' as $$
 declare p tw.players := public.tw_who(p_id, p_key); begin
   return query with mine as (select r.* from tw.raids r where r.target = p.id and r.ended is not null order by r.ended desc limit 20),
     mark as (update tw.raids u set told = true where u.id in (select m.id from mine m where not m.told))
-    select m.raider, o.name_a, o.name_b, m.ended, m.stars, m.broken, m.target_delta, not m.told,
-      o.camp is not null and m.ended > now() - interval '2 days' and not exists (select 1 from tw.raids a where a.raider = p.id and a.target = m.raider and a.started > m.ended), p.trophies
+    select m.raider, o.name_a, o.name_b, m.ended, m.stars, m.broken, m.target_delta, not m.told, o.trophies,
+      case when m.ended > now() - interval '2 days' and not exists (select 1 from tw.raids a where a.raider = p.id and a.target = m.raider and a.started > m.ended) then o.camp end
     from mine m join tw.players o on o.id = m.raider order by m.ended desc; end $$;
 
 create or replace function public.tw_top(p_id uuid, p_key text) returns table (rank bigint, name_a smallint, name_b smallint, trophies int, me boolean) language plpgsql security definer set search_path = '' as $$

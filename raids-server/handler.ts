@@ -8,7 +8,7 @@ const reply = (status: number, body: unknown) => new Response(JSON.stringify(bod
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/, KEY = /^[\w-]{32,64}$/;
 const int = (v: unknown, lo: number, hi: number) => Number.isInteger(v) && (v as number) >= lo && (v as number) <= hi;
 /** refusals the game explains to the player; anything else is our fault */
-const KNOWN: Record<string, number> = { who: 401, bad: 400, levels: 400, result: 400, raid: 409, gone: 404, shield: 409, rest: 429, busy: 429 };
+const KNOWN: Record<string, number> = { who: 401, bad: 400, levels: 400, result: 400, raid: 409, gone: 404, shield: 409, moved: 409, rest: 429, busy: 429 };
 
 export async function handle(req: Request, call: Call): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
@@ -24,10 +24,10 @@ export async function handle(req: Request, call: Call): Promise<Response> {
     switch (q.do) {
       case 'camp': { const c = unpack(String(q.camp)); if (!c) return no(); await call('tw_camp', { ...me, p_camp: q.camp, p_guards: c.guards.length, p_levels: c.guards.reduce((s, g) => s + g.level - 1, 0) }); return reply(200, {}); }
       case 'find': return reply(200, { camps: await call('tw_find', me) });
-      case 'start': return UUID.test(String(q.target)) ? reply(200, first(await call('tw_start', { ...me, p_target: q.target }))) : no();
+      case 'start': return UUID.test(String(q.target)) && unpack(String(q.camp)) ? reply(200, { raid: await call('tw_start', { ...me, p_target: q.target, p_camp: q.camp }) }) : no();
       case 'end': { if (!UUID.test(String(q.raid)) || !int(q.stars, 0, 3) || !int(q.broken, 0, 3) || !int(q.falls, 0, 3) || !int(q.secs, 0, 150)) return no();
         return reply(200, first(await call('tw_end', { ...me, p_raid: q.raid, p_stars: q.stars, p_broken: q.broken, p_falls: q.falls, p_secs: q.secs }))); }
-      case 'inbox': return reply(200, { raids: await call('tw_inbox', me) });
+      case 'inbox': return reply(200, { trophies: await call('tw_me', me), raids: await call('tw_inbox', me) });
       case 'top': return reply(200, { top: await call('tw_top', me) });
       case 'forget': await call('tw_forget', me); return reply(200, {});
       default: return no();
