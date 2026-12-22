@@ -60,7 +60,7 @@ export function valleyArena(terrain: Terrain): Arena {
       wave('b:3:0.5 r:1:1 r:2:1.5 t:2:3 s:1:5 r:0:7 r:2:9 t:0:12 s:2:14 a:4:17'),  // armoured brutes (Freeze, then hit), then the Unturner's champion
     ],
     ember: new THREE.Vector3(CAMP.x, terrain.heightAt(CAMP.x, CAMP.z) + 0.22, CAMP.z), escape: 34, leash: { c: new THREE.Vector3(CAMP.x, 0, CAMP.z), r: 14 },
-    player: { file: 'david_d16i_lod0.glb', fallback: 't_man4.glb', stoop: 'Head:x:-8', weapon: 'hand_axe', weaponSize: 0.2 },   // David d16i (people factory 22 Dec); t_man4 if the private scan file is missing
+    player: { file: 'david_d16j_lod0.glb', fallback: 't_man4.glb', stoop: 'Head:x:-8', weapon: 'hand_axe', weaponSize: 0.2 },   // David d16j (people factory 22 Dec); t_man4 if the private scan file is missing
     lines: {
       // the Unturner's voice at wave starts (direction review 22 Dec: put the rival on screen in words)
       open: 'THE HOLLOW ARE COMING FOR THE FIRE\n\u201cFIRE WAS NEVER MEANT TO BE YOURS.\u201d', wave: (n) => (n === 1 ? 'WAVE 1. STRIKE THEM DOWN' : n === 2 ? 'WAVE 2\n\u201cEVERY TIME YOU FALL, I LEARN.\u201d' : `WAVE ${n}\n\u201cI UNMADE A CITY IN THE SKY. YOU ARE ONE FIRE.\u201d`), held: (n) => `WAVE ${n} HELD`,

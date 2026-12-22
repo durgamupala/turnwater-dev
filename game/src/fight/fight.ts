@@ -204,7 +204,7 @@ export class FightChapter {
     const mv = new THREE.Vector2(this.pos.x - this.last.x, this.pos.z - this.last.y); if (mv.lengthSq() < 1e-6) mv.set(Math.sin(this.ctl.yaw), Math.cos(this.ctl.yaw));
     this.A.onDodge?.(this); this.dodgeDir.copy(mv.normalize()); this.dodgeT = 0; fx('f_swing');
     if (this.me) { const y = this.me.root.rotation.y, side = this.dodgeDir.x * Math.cos(y) - this.dodgeDir.y * Math.sin(y); const fwd = this.dodgeDir.x * Math.sin(y) + this.dodgeDir.y * Math.cos(y);
-      // Dodge_F/B wait for David's d16j skirt fix (thigh pokes through the tunic at 0.1 s); side dodges only until then
+      // d16i's thigh poked through the tunic in Dodge_F/B; d16j (22 Dec) fixes it, so d16i alone stays on side dodges
       if (Math.abs(side) > Math.abs(fwd)) this.oneShot(this.me, side > 0 ? 'Dodge_L' : 'Dodge_R'); else if (!/^david_d16i/.test(this.A.player.file)) this.oneShot(this.me, fwd > 0 ? 'Dodge_F' : 'Dodge_B'); }
   }
   /** the Hollow closest to the aim within range and cone (cosine of the half angle as `cos`) */
