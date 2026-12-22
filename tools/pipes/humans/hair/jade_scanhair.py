@@ -18,6 +18,22 @@ bm=bmesh.new(); bm.from_mesh(me); n0=len(bm.verts); bmesh.ops.remove_doubles(bm,
 bnd=[e for e in bm.edges if e.is_boundary and (o.matrix_world@e.verts[0].co).z>E('ZMIN','1.34')]
 f0=set(bm.faces); bmesh.ops.holes_fill(bm,edges=bnd,sides=int(E('HOLESIDES','24'))); uvl=bm.loops.layers.uv.active
 nf=[f for f in bm.faces if f not in f0]
+# holes_fill skips loops that touch another loop (bowtie verts): fan-fill what is left, wound against the rim face
+_left=[e for e in bm.edges if e.is_boundary and (o.matrix_world@e.verts[0].co).z>E('ZMIN','1.34')]; _seen=set(); _nfan=0
+for e0 in _left:
+  if e0 in _seen: continue
+  comp=[]; st=[e0]
+  while st:
+    x=st.pop()
+    if x in _seen: continue
+    _seen.add(x); comp.append(x); st+=[y for v in x.verts for y in v.link_edges if y.is_boundary and y not in _seen]
+  if len(comp)>int(E('HOLESIDES','24')) or len(comp)<3: continue
+  cv=bm.verts.new(sum((v.co for x in comp for v in x.verts),comp[0].verts[0].co*0)/(2*len(comp)))
+  for x in comp:
+    l=x.link_loops[0]
+    try: nf.append(bm.faces.new((l.link_loop_next.vert,l.vert,cv),l.face)); _nfan+=1
+    except ValueError: pass
+print('FAN filled',_nfan)
 # fills take ONE dark hair texel (neighbour loops sit on pale scan-hole rims -> white specks)
 _img=next(n for n in me.materials[0].node_tree.nodes if n.type=='TEX_IMAGE').image; _W,_H=_img.size
 _P=np.array(_img.pixels[:],np.float32).reshape(_H,_W,4)[...,:3]@np.array([.2126,.7152,.0722],np.float32)
@@ -70,6 +86,15 @@ wc=weld(np.clip((lv-0.14)/0.06,0,1)*(hw>0.5))   # the light crown texture is als
 for _ in range(3):
   acc=wc.copy(); n=np.ones_like(wc); np.add.at(acc,ed[:,0],wc[ed[:,1]]); np.add.at(acc,ed[:,1],wc[ed[:,0]]); np.add.at(n,ed[:,0],1); np.add.at(n,ed[:,1],1); wc=weld(acc/n)
 rgb=np.array([float(x) for x in os.environ.get('CROWNRGB','1,1,1').split(',')]); gc=1+(rgb[None,:]-1)*np.where(face,0,wc)[:,None]
+if os.environ.get('NAPEZ'):   # low back of the head: skin seen between short hairs reads orange -> neutral grey (gain only darkens: pull R,G down to B-ish)
+  lo_,hi_=[float(x) for x in os.environ['NAPEZ'].split(',')]; Pb=ndimage.uniform_filter(P,(5,5,1))
+  cv_=np.zeros((len(X),3)); np.add.at(cv_,vi,Pb[yi,xi]); cv_/=np.maximum(c,1)[:,None]
+  ang=np.degrees(np.arctan2(d[:,0],d[:,1]))   # 0 = straight back
+  t_=np.clip((Xw[:,2]-lo_)/0.008,0,1)*np.clip((hi_-Xw[:,2])/E('NAPEFADE','0.015'),0,1)*np.clip((E('NAPEANG','115')-np.abs(ang))/15,0,1)*(~face)
+  for _ in range(3):
+    acc=t_.copy(); n=np.ones_like(t_); np.add.at(acc,ed[:,0],t_[ed[:,1]]); np.add.at(acc,ed[:,1],t_[ed[:,0]]); np.add.at(n,ed[:,0],1); np.add.at(n,ed[:,1],1); t_=weld(acc/n)
+  tgt=cv_.min(1,keepdims=True)*E('NAPEK','0.85'); ng=np.clip((tgt/np.maximum(cv_,1e-3))**2.2,0,1)
+  gc=gc*(1+(ng-1)*t_[:,None]); print('NAPE verts',int((t_>0.5).sum()))
 new=old.copy(); new[:,:3]*=gl[:,None]*(gc[vi] if col.domain=='CORNER' else gc); col.data.foreach_set('color',new.ravel())
 # hair material: rough, low specular
 hm=mat.copy(); hm.name=mat.name+'_hair'; bs=hm.node_tree.nodes['Principled BSDF']
@@ -118,10 +143,14 @@ if E('DARKFIX','0')>0:
   hv_=np.array([hw[list(p_.vertices)].mean()>0.5 for p_ in me.polygons]) if len(hw)==len(me.vertices) else np.zeros(len(pc),bool)
   dd=pc-hc; napez=(dd[:,1]>0.0)&(pc[:,2]>E('ZNAPE','1.52'))&(pc[:,2]<E('ZMIN','1.34'))
   med=np.median(pl[hv_]); good=hv_&(pl>E('DFGOOD','0.8')*med); bad=(hv_|napez)&(pl<E('DFK','0.6')*med)
+  if os.environ.get('NAPEUV'):   # whole low-back band takes hair UVs (pink skin flecks between short hairs are finer than vertex colour)
+    lo_,hi_=[float(x) for x in os.environ['NAPEUV'].split(',')]; ang_=np.degrees(np.arctan2(dd[:,0],dd[:,1]))
+    nb=(pc[:,2]>lo_)&(pc[:,2]<hi_)&(np.abs(ang_)<E('NAPEUVANG','55'))&~hv_; bad|=nb; print('NAPEUV faces',int(nb.sum()))
   kd_=_KD(pc[good]); gi_=np.nonzero(good)[0]
   for i in np.nonzero(bad)[0]:
-    j=gi_[kd_.query(pc[i],k=3)[1]]; srcuv=[np.mean([uvd[li].uv[:] for li in me.polygons[jj].loop_indices],0) for jj in j]
-    for k_,li in enumerate(me.polygons[i].loop_indices): uvd[li].uv=srcuv[k_%3]
+    # copy ONE good face's own corner UVs (centres of 3 different faces could sit far apart on the atlas -> a stretched streak of random colour)
+    j=gi_[kd_.query(pc[i])[1]]; src=[uvd[li].uv[:] for li in me.polygons[j].loop_indices]
+    for k_,li in enumerate(me.polygons[i].loop_indices): uvd[li].uv=src[k_%len(src)]
   print('DARKFIX faces',int(bad.sum()),'median',round(float(med),3))
 print('JADEHAIR hair verts',int((hw>0.5).sum()),'gain p10/50/90',np.percentile(g[hw>0.5],[10,50,90]).round(2),'hair faces',int(fh.sum()))
 bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', export_yup=True)
