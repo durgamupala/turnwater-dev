@@ -52,9 +52,9 @@ const say = (a: string, b: string) => { cap.innerHTML = a ? `<div style="font:60
 const GOLD = '#f2b84b', ICON: Record<Road, string> = {
   rail: '<path d="M8 30h32M12 24h24v-10h-6l-2-4h-12v14zM14 30v4M34 30v4" stroke="#fff" stroke-width="2.6" fill="none"/>',
   powder: '<path d="M6 24h22l4-4h8v8h-8l-4-4M10 28l-2 6M20 28l2 6" stroke="#fff" stroke-width="2.6" fill="none"/><circle cx="42" cy="12" r="3" fill="#f2b84b"/>',
-  air: '<path d="M4 22l20-2 14-10h4l-8 12 10 2v4l-10 2 8 10h-4L24 30 4 28z" fill="#fff"/>',
+  air: DAY ? '<path d="M3 9h42v3H3zM3 22h42v3H3zM10 12h1.6v10H10zM36.4 12H38v10h-1.6zM18 12h1.4v10H18zM28.6 12H30v10h-1.4z" fill="#fff"/><circle cx="24" cy="18" r="6" fill="#fff"/><path d="M23.2 4h1.6v28h-1.6z" fill="#f2b84b"/><path d="M19 24l-3 8M29 24l3 8" stroke="#fff" stroke-width="1.6"/><circle cx="16" cy="33" r="3" fill="#fff"/><circle cx="32" cy="33" r="3" fill="#fff"/>' : '<path d="M4 22l20-2 14-10h4l-8 12 10 2v4l-10 2 8 10h-4L24 30 4 28z" fill="#fff"/>',
 };
-const DAYLINE: Record<Road, string> = { rail: 'A plated train for your station.', powder: 'Guns on the town wall.', air: 'Your own flyers over the fields.' };
+const DAYLINE: Record<Road, string> = { rail: 'A plated train for your station.', powder: 'Four guns that fire over your men at dawn.', air: 'Two flyers that dive on their line at dawn.' };
 const back = (box2: HTMLElement) => { const go = el(`display:block;margin:0 auto;border:0;padding:16px 34px;background:${GOLD};color:#0b0f15;font:800 26px/1 ${FACE};clip-path:polygon(4% 0,100% 0,96% 100%,0 100%);cursor:pointer`, q.has('day') ? 'GOOD MORNING' : 'BACK TO THE BRIDGE', 'button'); go.addEventListener('click', () => { location.href = q.has('day') ? 'day.html' : 'deadstill.html'; }); box2.append(go); };
 /** a touch moves on to the next thing that rises */
 addEventListener('pointerdown', () => { if (!phase && t > 0.6) t = START + (Math.floor((t - START) / PER) + 1) * PER; });
