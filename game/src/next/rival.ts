@@ -48,6 +48,20 @@ export const SEND: Plan[] = [
   { name: 'Tower gamble', gate: 1, beats: [[6, 'volley'], [11, 'jet', 1], [16, 'volley'], [22, 'train'], [28, 'volley'], [40, 'tower']] },
 ];
 
+/* ---- rounds for the tap control: tap it, it stops; tap where it goes. Dense, because every catch is quick, and big things you can read at a glance ---- */
+const wing = (at: number, n: number, gap: number): [number, Card, number?][] => T(n, at, gap, 'jet', 1);
+export const TAP: Plan[] = [
+  { name: 'First strike', gate: 1, beats: [...wing(3, 3, 0.8), [5, 'charge'], [9, 'train'], ...wing(12, 4, 0.6), [17, 'volley'], [18, 'charge'], ...wing(20, 5, 0.5), [25, 'train'], ...wing(27, 6, 0.45)] },
+  { name: 'Guns and battalions', gate: 1, beats: [[3, 'charge'], [3.5, 'volley'], ...wing(6, 4, 0.5), [10, 'train'], [11, 'volley'], [13, 'charge'], ...wing(14, 5, 0.42), [19, 'volley'], ...wing(20, 6, 0.4), [24, 'charge'], [25, 'train'], ...wing(26, 7, 0.36)] },
+  { name: 'Hammer and anvil', gate: 1, beats: [...wing(3, 5, 0.4), [4, 'train'], [5, 'charge'], [8, 'volley'], ...wing(9, 7, 0.34), [13, 'train'], [14, 'charge'], [15, 'volley'], ...wing(17, 8, 0.3), [21, 'tower'], ...wing(23, 9, 0.28)] },
+];
+/** what the player can send back, for the same control */
+export const TAP_SEND: Plan[] = [
+  { name: 'All the jets', gate: 1, beats: [...wing(3, 6, 0.4), ...wing(9, 8, 0.35), ...wing(15, 9, 0.3)] },
+  { name: 'Battalion waves', gate: 1, beats: [[3, 'charge'], ...wing(6, 4, 0.5), [11, 'volley'], [13, 'charge'], ...wing(15, 5, 0.4), [20, 'volley'], [22, 'charge'], ...wing(24, 6, 0.4)] },
+  { name: 'Tower gamble', gate: 1, beats: [...wing(3, 4, 0.4), [6, 'train'], [8, 'tower'], ...wing(14, 7, 0.3), [18, 'train'], [20, 'tower'], ...wing(25, 8, 0.3)] },
+];
+
 /** load a plan into a battle: its cards replace the fixed script, and nothing more comes once they run out. Returns the time of the last card. */
 export function arm(S: Sim, plan: Plan): number {
   const s = S as unknown as Record<string, (...a: unknown[]) => void> & { beats: [number, () => void][]; gate: number };
