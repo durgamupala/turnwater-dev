@@ -104,6 +104,13 @@ def getup():
         u = ss(.30, .85, t); yaw = y0 + ((y1 - y0 + 180) % 360 - 180) * u
         a = tk.pose(w(min(t, .62)), yaw); b = tk.pose(w2(max(t, .45)), yaw); p = lerp(a, b, ss(.42, .66, t)); h = p.p('pelvis'); p.pelvis([0, h[1], hz0 * (1 - ss(.2, 1.1, t))]); PS.append(p)
     PS = [lerp(lie, p, ss(0, .22, t)) for t, p in zip(T, PS)]; PS = [lerp(p, R0, ss(1.12, 1.5, t)) for t, p in zip(T, PS)]; ground(PS)
+    from scipy.interpolate import PchipInterpolator      # his hips come up sooner than in the take, feet staying put: knees above the belt tear out of the tunic
+    up = PchipInterpolator([0, .42, .52, .62, .72, .80, .90, 1.0, 1.1, 1.24, 1.5], [0, 0, .06, .16, .22, .20, .16, .12, .06, 0, 0])
+    for t, p in zip(T, PS):
+        if up(t) > .001:
+            F = {x: p.p('foot_' + x).copy() for x in 'lr'}; h = p.p('pelvis'); p.pelvis(h + [0, float(up(t)), 0])
+            for x, sg in (('l', 1), ('r', -1)):      # and his knees point ahead rather than out to the sides
+                k = p.p('calf_' + x) - p.p('thigh_' + x); k = k / np.linalg.norm(k); w = .85 * ss(.42, .58, t) * (1 - ss(.92, 1.2, t)); p.ik('thigh_' + x, 'calf_' + x, 'foot_' + x, F[x], k * (1 - w) + np.array([sg * .55, .25, .85]) * w)
     i = int(.42 * FPS); H = Pose(sk, PS[i].q, PS[i].t); h = H.p('pelvis'); tg = np.array([h[0] + .50, .13, h[2] - .26])      # he pushes himself up off his left hand
     H.ik('upperarm_l', 'lowerarm_l', 'hand_l', tg, [.5, .1, -1.], keep=False).square('upperarm_l', 'lowerarm_l', 'hand_l'); aim_hand(H, 'l', [.5, -.2, -.6], [0, -1, 0])
     PS = [lerp(p, H, ss(.0, .20, t) * (1 - ss(.60, .95, t)), [b for b in ARMS if b.endswith('_l')]) for t, p in zip(T, PS)]

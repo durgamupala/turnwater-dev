@@ -62,23 +62,25 @@ def base(tilt):
     t = np.radians(tilt); d = np.array([-np.cos(t), -np.sin(t), 0]); a = np.array([0, 0, 1.]); B = np.stack([a, np.cross(-d, a), -d], 1); B[:, 1] = np.cross(B[:, 2], B[:, 0]); return B
 
 
-def fit(H, A, tilt=36, butt=(-.075, -.045, .005), seed=None):
+FIST = (46, 30, 22)
+def fit(H, A, tilt=70, butt=(-.075, -.045, .005), seed=None, fist=FIST, firm=9.):
+    """fist = extra flex wanted at the three finger joints on top of the rest curl; firm = how many degrees off it costs as much as a 1 cm gap"""
     B0 = base(tilt); d0 = -B0[:, 2]; up = np.sign(B0[1, 1]); c0 = np.array(butt) + d0 * .1
-    t0 = H.under(d0, B0[:, 1] * up); f0 = np.array([max(tilt - 8, 8), 22, 12] * 4 + [*t0, 0, 10], float); x0 = np.concatenate([np.zeros(6), f0 / 30]) if seed is None else seed
+    t0 = H.under(d0, B0[:, 1] * up); f0 = np.array([*fist] * 4 + [*t0, 8, 18], float); x0 = np.concatenate([np.zeros(6), f0 / 30]) if seed is None else seed
     lo = np.array([-8, -5, -5] * 4 + [-75, -75, -75, -15, -10]) / 30; hi = np.array([70, 80, 50] * 4 + [75, 75, 75, 45, 50]) / 30
     def un(x): return rv(x[:3]) @ B0, c0 + x[3:6] * .03, x[6:] * 30
     soft = lambda z: -np.log(np.mean(np.exp(-np.clip(z, -.03, .08) / .002))) * .002
     def res(x):
         B, c, a = un(x); q = (H.pose(a) - c) @ B; sd = A(q); r = [np.minimum(sd + .001, 0) * 260]
         for n, m in H.pal.items():
-            if n.endswith('01_r'): continue
+            if n.endswith('01_r') or (n.endswith('02_r') and n[0] != 't'): continue      # a closed fist arches over the stone: palm, fingertips and thumb hold it
             y = q[m, 1] * up * (-1 if n.startswith('thumb') else 1); w = {'hand_r': 1.5, 'thumb_03_r': 1.6}.get(n, 1.); r.append([w * 100 * soft(np.maximum(sd[m], 0) + 3 * np.maximum(.004 - y, 0))])      # fingers and palm on the upper face, thumb under it
         for g_, sg in ((FING, 1), (('thumb',), -1)):       # every finger bone stays on its own side of the stone, not just the pads
             for n in g_:
                 m = np.isin(H.dom, [H.sk.ix[f'{n}_0{k}_r'] for k in '23']); r.append(np.minimum(sg * up * q[m, 1], 0) * 60)
         r += [np.array([4 * min(H.padn(a) @ B[:, 1] * up - .75, 0)])]      # thumb pad faces up into the lower face
-        zt = q[H.pal['thumb_03_r'], 2].min(); zi = q[H.pal['middle_03_r'], 2].min(); r += [np.array([max(zt - .055, 0), max(zi - .02, 0)]) * 60]      # butt deep in the hand: the thumb reaches 45 mm past it, the fingers 80 mm
-        k = a[:12].reshape(4, 3); r += [x[:3] * [1.5, 1.5, 1.5], x[3:6] * .15, (k[1:] - k[:-1]).ravel() / 22, (k[:, 2] - .55 * k[:, 1]) / 30, (a[12:15] - t0) / 50, (a[15:] - 8) / 50]; return np.concatenate(r)
+        zt = q[H.pal['thumb_03_r'], 2].min(); zi = q[H.pal['middle_03_r'], 2].min(); r += [np.array([max(zt - .055, 0), max(zi - .05, 0)]) * 60]      # butt deep in the hand: the thumb reaches 45 mm past it, the fingers 50 mm
+        k = a[:12].reshape(4, 3); r += [x[:3] * [1.5, 1.5, 1.5], x[3:6] * .15, (k[1:] - k[:-1]).ravel() / 22, ((k - fist) / firm).ravel(), (a[12:15] - t0) / 50, (a[15:] - [8, 18]) / 30]; return np.concatenate(r)
     b = np.concatenate([[1.2] * 6, hi]); l = np.concatenate([[-1.2] * 6, lo]); s = least_squares(res, np.clip(x0, l + 1e-3, b - 1e-3), bounds=(l, b), diff_step=1e-3, max_nfev=80); B, c, a = un(s.x)
     sd = A((H.pose(a) - c) @ B); gap = {n[:-2]: round(float(sd[m].min()) * 1000, 1) for n, m in H.pal.items()}; return s.cost, B, c, a, float(-sd.min() * 1000), int((sd < -.002).sum()), gap
 
