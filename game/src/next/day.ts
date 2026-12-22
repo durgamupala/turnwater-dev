@@ -10,8 +10,8 @@ day.show({ mode });
 if (mode === 'morning') {
   // after breakfast the gold dot offers the horse, then leads to the clock tower, where the battle is
   day.goal('Clock tower', -24, 168);
-  // the horse is only offered once breakfast is eaten, so arriving means you ate: the battle line stands stronger
-  day.on('arrive', () => { try { localStorage.setItem('day.fed', '1'); } catch { /* private */ } go('firefight.html?day', 400); });
+  // eat before you ride and the battle line stands stronger
+  day.on('arrive', () => { if (day.ate) try { localStorage.setItem('day.fed', '1'); } catch { /* private */ } go('firefight.html?day&easy', 400); });
 }
 // sleep: overnight() has run and the screen is black; the town shows what they built
 day.on('sleep', () => go('grow.html?day', 700));
