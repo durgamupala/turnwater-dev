@@ -9,7 +9,7 @@
             plate at the same depth (+-15 mm); the node's local glTF +Y is the dial normal (|dot| > 0.999); every hand
             vertex lies inside the dial (< 0.98 R from the pivot) so any time fits; the tw 'clock' rule turns the hands
             clockwise seen from the street (minute at 0.25 turns points right along the face)
-  budget    LOD0 <= 15000 tris, LOD1 <= 2600 tris, LOD1 height within 2 % of LOD0
+  budget    LOD0 <= 15000 tris, LOD1 <= 2900 tris, LOD1 height within 2 % of LOD0; LOD1 has every clock_* and vane node of LOD0, same pose, with a mesh
   door      a node with tw use 'door' that owns a leaf mesh
   python3 tower_gate.py LOD0.glb LOD1.glb OUT.json      (bpy module; QA env = dir of qa/glb_audit.py for meshopt unpack)
 """
@@ -20,6 +20,7 @@ from mathutils.bvhtree import BVHTree
 QA = os.environ.get('QA', os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'qa')); sys.path.insert(0, QA)
 import glb_audit
 GAP_MAX = float(os.environ.get('GAP_MAX', '0.17'))
+LOD1_MAX = 2900   # ~2k shell + hands, 24-segment bezels, vane, corbel row and louvre boards kept for the swap
 
 def load(p):
   p2 = glb_audit.unpack_if_needed(p) or p
@@ -133,8 +134,16 @@ def main():
   doors = [o for o in O.values() if (tw(o) or {}).get('use') == 'door']
   if not doors or not any(c.type == 'MESH' for d in doors for c in d.children_recursive): I.append('door: no door node with its leaf')
   # ---- LOD1
+  P0 = {n: (o.matrix_world.translation.copy(), o.matrix_world.to_quaternion()) for n, o in O.items() if o.type == 'EMPTY' and (n.startswith('clock_') or n == 'vane')}
   O1 = load(g1); t1 = tris(O1); z1 = zrange(O1); rep['checks']['lod1_tris'] = t1
-  if t1 > 2600: I.append('budget: LOD1 %d tris > 2600' % t1)
+  if t1 > LOD1_MAX: I.append('budget: LOD1 %d tris > %d' % (t1, LOD1_MAX))
+  # the far tower keeps its hands and vane as the same nodes (a blank dial at the LOD swap: review batch8 BLOCK)
+  for n, (p, q) in P0.items():
+    o = O1.get(n)
+    if not o or not any(c.type == 'MESH' for c in o.children_recursive): I.append('lod1: node %s missing or empty' % n); continue
+    if (o.matrix_world.translation - p).length > 0.005 or q.rotation_difference(o.matrix_world.to_quaternion()).angle > 0.01:
+      I.append('lod1: node %s pose differs from LOD0' % n)
+  rep['checks']['lod1_nodes'] = sorted(n for n in P0 if n in O1)
   hh0, hh1 = z0[1] - z0[0], z1[1] - z1[0]
   if abs(hh1 - hh0) > 0.02 * hh0: I.append('lod1: height %.2f vs LOD0 %.2f' % (hh1, hh0))
   rep['verdict'] = 'FAIL' if I else 'PASS'

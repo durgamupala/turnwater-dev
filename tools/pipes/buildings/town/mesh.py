@@ -59,17 +59,26 @@ def _tile_local(c, size, off):
   k = math.floor((c + off) / size + 1e-9)
   return lambda x: min(1.0, max(0.0, (x + off - k * size) / size))
 
+def _flip_tile(pl, cu, cv, su, sv, off, flip, fu, fv):
+  ku, kv = math.floor((cu + off[0]) / su + 1e-9), math.floor((cv + off[1]) / sv + 1e-9)
+  h = random.Random(hash((round(pl.O.x, 2), round(pl.O.y, 2), round(pl.O.z, 2), round(pl.N.x, 2), round(pl.N.y, 2), ku, kv)) & 0xffffffff)
+  mu, mv = h.random() < 0.5, flip > 1 and h.random() < 0.5
+  return ((lambda x, f=fu: 1.0 - f(x)) if mu else fu), ((lambda y, f=fv: 1.0 - f(y)) if mv else fv)
+
 class Plane:
   """frame of a flat face: O + U*u + V*v, outward normal N = U x V"""
   def __init__(self, O, U, V):
     self.O, self.U, self.V = Vector(O), Vector(U).normalized(), Vector(V).normalized(); self.N = self.U.cross(self.V).normalized()
   def p(self, u, v, w=0.0): return self.O + self.U * u + self.V * v + self.N * w
 
-def region(mb, AT, pl, u0, u1, v0, v1, cell, holes=(), off=(0.0, 0.0), grid=(0.5, 0.5), ub=(), vb=(), w=0.0, keep=None, local_u=()):
+def region(mb, AT, pl, u0, u1, v0, v1, cell, holes=(), off=(0.0, 0.0), grid=(0.5, 0.5), ub=(), vb=(), w=0.0, keep=None, local_u=(), flip=0):
   """flat rectangle [u0,u1]x[v0,v1] on plane pl minus rectangular holes (ua, ub, va, vb); tile cell mapped at world scale.
   Cut in horizontal bands: the tile grid, colour grid, hole edges and vb run right across; a hole's sides (and each
   local_u (ua, ub, va, vb) refinement, e.g. a rain streak's edges) only cut the bands they span. Where two bands
   meet, each cell edge carries the other band's corners as extra (collinear) vertices: no T-junction cracks."""
+  # flip: 1 mirrors whole tiles in u, 2 in u and v, chosen per tile (hash of the face and tile index). A tileable scan
+  # stays seamless under any mix of mirrored tiles (each seam is either the scan's own wrap or a mirror line, both
+  # continuous), so the repeat grid up a 30 m face is broken without new texture memory (review batch8 D4 tiling).
   su, sv = AT.size(cell)
   hv = [h[2] for h in holes] + [h[3] for h in holes]   # streaks (local_u) refine across only, inside the bands they reach
   Vv = _dedup(sorted(set(_breaks(v0, v1, sv, off[1], list(vb) + hv)) | set(_breaks(v0, v1, grid[1], off[1], []))))
@@ -89,6 +98,8 @@ def region(mb, AT, pl, u0, u1, v0, v1, cell, holes=(), off=(0.0, 0.0), grid=(0.5
       if inhole(cu, cv): continue
       if keep and not keep(cu, cv): continue
       fu, fv = _tile_local(cu, su, off[0]), _tile_local(cv, sv, off[1])
+      if flip:
+        fu, fv = _flip_tile(pl, cu, cv, su, sv, off, flip, fu, fv)
       bot = [a] + [x for x in below if a + 1e-5 < x < b - 1e-5] + [b]
       top = [b] + [x for x in reversed(above) if a + 1e-5 < x < b - 1e-5] + [a]
       ring = [(x, c) for x in bot] + [(x, d) for x in top]
@@ -141,6 +152,8 @@ def _area(pc):
 # ---- dressed stone blocks
 CROP_M = {'dressed0': (0.648, 0.364), 'dressed1': (0.732, 0.364), 'dressed2': (0.81, 0.374), 'dressed3': (0.852, 0.366), 'dressed4': (0.616, 0.342)}   # crop size in metres (2k scan, 2 m)
 HEXA_FACES = ((0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7))   # bottom, top, then sides
+STRETCH = []        # dressed faces magnified past STRETCH_MAX (texel density off the quoins'): the caller gates on it
+STRETCH_MAX = 1.25
 def hexa(mb, AT, c, cell, rnd, skip=(), wcell=None, scale=1.0):
   """closed block from 8 corners (0-3 bottom CCW from above, 4-7 top above them). cell: a dressed crop ('dressed'
   picks one at random per block), or a tile cell mapped at world scale on each face's own axes"""
@@ -164,7 +177,10 @@ def hexa(mb, AT, c, cell, rnd, skip=(), wcell=None, scale=1.0):
     fu_, fv_ = max(q[0] for q in uv2) or 1e-3, max(q[1] for q in uv2) or 1e-3
     if dc in CROP_M:
       cw, ch = CROP_M[dc]
+      if max(fu_ / ch, fv_ / cw) < max(fu_ / cw, fv_ / ch) - 1e-6:   # a tall narrow face (jamb, reveal) takes the stone turned on end
+        uv2 = [(q[1], q[0]) for q in uv2]; fu_, fv_ = fv_, fu_
       k = max(fu_ / cw, fv_ / ch, 1.0) * scale   # true scale; a face bigger than the crop is fitted (magnified)
+      if k > STRETCH_MAX and fu_ * fv_ > 0.02: STRETCH.append((round(k, 2), round(fu_, 2), round(fv_, 2), tuple(round(x, 2) for x in sum(P, Vector()) / 4), round(n.z, 2)))
       ww, hh = fu_ / (cw * k), fv_ / (ch * k)
       ou, ov = rnd.uniform(0, 1 - ww), rnd.uniform(0, 1 - hh)
       uvs = [AT.uv(dc, ou + q[0] / (cw * k), ov + q[1] / (ch * k)) for q in uv2]

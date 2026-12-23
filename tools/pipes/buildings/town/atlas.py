@@ -22,7 +22,7 @@ UA = {'User-Agent': 'tw-pipeline'}
 A = 2048
 # name: (kind, source asset or None, x, y, w, h, pad, world size m (tile) or crop box in the 2k source (x0,y0,x1,y1), rough range, metal)
 CELLS = {
-  'rubble':  ('tile', 'rustic_stone_wall',   0,    0, 1024, 1024, 16, 1.52, None, 0.0),
+  'rubble':  ('tile', 'old_stone_wall',      0,    0, 1024, 1024, 16, 2.0, None, 0.0),   # random rubble, lime mortar (2 m scan)
   'ashlar':  ('tile', 'medieval_blocks_03',  1024, 0, 1024, 1024, 16, 2.0, None, 0.0),
   'slate':   ('tile', 'roof_slates_03',      0, 1024, 512, 512, 12, (3.0, 2.486), (0.62, 0.82), 0.0),
   'planks':  ('tile', 'weathered_planks',    512, 1024, 512, 512, 12, 2.0, None, 0.0),
@@ -68,6 +68,16 @@ def wrap_pad(a, pad):
 def edge_pad(a, pad):
   return np.pad(a, ((pad, pad), (pad, pad)) + ((0, 0),) * (a.ndim - 2), mode='edge')
 
+STONE_HUE = np.array([1.13, 0.99, 0.80])   # one local stone for rubble, ashlar and every dressed block: linear rgb / luminance
+def stone_palette(d, tone):
+  """pull a stone scan onto the town's one stone (a warm grey limestone): luminance pattern kept, chroma mostly replaced
+  by STONE_HUE (a quarter of the scan's own colour variation survives), mean luminance set to 0.15 x tone. Rubble,
+  ashlar and dressed crops then read as one quarry (review batch8: orange rubble vs grey-beige quoins read as brick)"""
+  L_ = lin(d); Y = (L_ * np.array([0.2126, 0.7152, 0.0722])).sum(2, keepdims=True)
+  ch = L_ / np.maximum(Y, 1e-4); ch = STONE_HUE + (np.clip(ch, 0.4, 2.0) - ch.reshape(-1, 3).mean(0)) * 0.25
+  Y = Y * (0.15 * tone / max(1e-4, float(Y.mean())))
+  return srgb(Y * ch)
+
 def noise2(h, w, scale, seed):
   g = np.random.default_rng(seed); s = max(2, int(scale))
   small = g.random((s, s)).astype(np.float32)
@@ -107,9 +117,7 @@ def build(out, src):
       s = fetch(src, asset); bx = SRC_BOX.get(name, (0, 0, 2048, 2048))
       d, n, r = (resize(s[k][bx[1]:bx[3], bx[0]:bx[2]], iw, ih) for k in ('d', 'n', 'r'))
       if rr: r = rr[0] + (rr[1] - rr[0]) * (r - r.min()) / max(1e-6, r.max() - r.min())
-      if name in ('rubble', 'ashlar', 'soot'):   # the game's grade saturates warm scans: a greyer limestone/sandstone mix
-        L_ = lin(d); Y = (L_ * np.array([0.2126, 0.7152, 0.0722])).sum(2, keepdims=True); k = 0.3 if name == 'rubble' else 0.15
-        d = srgb(L_ * (1 - k) + Y * k)
+      if name in ('rubble', 'ashlar', 'soot'): d = stone_palette(d, 1.0 if name != 'rubble' else 0.93)
       if name == 'oak': d = srgb(lin(d) * np.array([0.95, 0.82, 0.7]) * 1.05)                # door/louvre boards: browner oak
       if name == 'soot': d = srgb(lin(d) * 0.22)                                               # chamber walls behind glass/louvres
       if name == 'plaster': d = srgb(lin(d) * np.array([0.78, 0.74, 0.66]))                   # old limewash, not paper white
@@ -118,8 +126,7 @@ def build(out, src):
     elif kind == 'crop':
       s = fetch(src, asset); x0, y0, x1, y1 = size
       d, n, r = (resize(s[k][y0:y1, x0:x1], iw, ih) for k in ('d', 'n', 'r')); P = edge_pad
-      L_ = lin(d); Y = (L_ * np.array([0.2126, 0.7152, 0.0722])).sum(2, keepdims=True)
-      L_ = L_ * 0.85 + Y * 0.15
+      L_ = lin(stone_palette(d, 1.1))
       bl = lin(np.asarray(Image.fromarray((srgb(L_) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(9))).astype(np.float32) / 255.0)
       d = srgb((L_ * 0.5 + bl * 0.5) * 0.8)              # dressed (tooled) faces: half the scan's pit contrast, matched to the weathered ashlar
       n = 0.5 + (n - 0.5) * 0.45; n[..., 2] = np.maximum(n[..., 2], 0.5)   # pitched faces read rough, not foamy, close up
@@ -135,7 +142,7 @@ def build(out, src):
           d = srgb(base * (1 - rust[..., None]) + np.array([0.13, 0.055, 0.025]) * rust[..., None]); r = 0.68 + 0.2 * rust
           n = 0.5 + (n - 0.5) * 0.5; n[..., 2] = 1.0
         elif name == 'bronze':  # bell metal: dark weathered bronze, patina in the pits
-          base = np.array([0.19, 0.12, 0.06]) * (0.75 + 0.4 * noise2(ih, iw, 12, 12)[..., None])
+          base = np.array([0.42, 0.28, 0.13]) * (0.75 + 0.4 * noise2(ih, iw, 12, 12)[..., None])   # bright enough to read in the dark belfry
           pat = np.clip(rust * 2.0 + (noise2(ih, iw, 9, 16) - 0.6) * 1.5, 0, 1)[..., None] * 0.5
           d = srgb(base * (1 - pat) + np.array([0.09, 0.2, 0.15]) * pat); r = 0.42 + 0.3 * pat[..., 0]
         elif name == 'verdigris':   # copper weathered to patina (finial, vane, dial bezels)
