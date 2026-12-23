@@ -20,6 +20,7 @@ const CSS = `
 .bk-aim{display:flex;justify-content:center;margin-top:6px}.bk-chip{display:inline-flex;align-items:center;gap:7px;font:600 14px/1 Deadstill;letter-spacing:.5px;padding:7px 14px 6px 11px;background:linear-gradient(rgba(38,53,66,.94),rgba(12,20,27,.94));clip-path:polygon(9px 0,calc(100% - 9px) 0,100% 50%,calc(100% - 9px) 100%,9px 100%,0 50%);text-shadow:0 1px 2px #000}.bk-chip svg{width:15px;height:15px}.bk-chip b{font-weight:800;color:${KIT.gold}}
 /* round weapon buttons */
 .bk-row{position:absolute;left:0;right:0;bottom:calc(12px + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:16px;align-items:flex-end;padding:52px 0 0}
+.bk-row.four{gap:3px}@media(max-width:384px){.bk-row.four .bk-w{zoom:.9}}
 .bk-row:before{content:'';position:absolute;left:0;right:0;bottom:-40px;height:200px;background:linear-gradient(transparent,rgba(5,8,11,.62) 45%,rgba(5,8,11,.88));z-index:-1}
 .bk-w{--c:${KIT.gold};position:relative;width:92px;border:0;background:none;padding:0;color:#fff;font:inherit;pointer-events:auto;touch-action:manipulation;outline:none;transition:transform .09s}
 .bk-w .f{position:relative;width:86px;height:86px;margin:0 auto;border-radius:50%;background:conic-gradient(from 210deg,#8a7a55,#f4e6bd 14%,#7d6c46 26%,#4d4330 45%,#b8a676 58%,#ece0ba 66%,#6e6040 80%,#8a7a55);box-shadow:0 5px 0 #2c2413,0 6px 0 1px #0b0905,0 11px 16px rgba(0,0,0,.65),inset 0 2px 2px rgba(255,255,255,.65),inset 0 -2px 3px rgba(0,0,0,.6);transition:transform .07s}.bk-w:active .f{transform:translateY(4px)}
@@ -85,7 +86,7 @@ export function battleKit(root: HTMLElement) {
     /** one line that says how to win. <b> is gold */
     goal(html: string) { const h = html ? `<div class="bk-chip">${GLYPH.flag}<span>${html}</span></div>` : ''; if (aim.dataset.h !== h) { aim.dataset.h = h; aim.innerHTML = h; } },
     weapon(o: { art: string; name: string; note?: string; zoom?: number }): Weapon {
-      const b = make('bk-w', `<div class="f"><div class="g"><img alt="" src="${o.art}" style="--z:${o.zoom ?? 84}px"></div><div class="cd"></div><div class="s n"></div></div><div class="t">${o.name}<small>${o.note ?? ''}</small></div>`, 'button') as HTMLButtonElement; row.append(b); b.setAttribute('aria-label', o.name);
+      const b = make('bk-w', `<div class="f"><div class="g"><img alt="" src="${o.art}" style="--z:${o.zoom ?? 84}px"></div><div class="cd"></div><div class="s n"></div></div><div class="t">${o.name}<small>${o.note ?? ''}</small></div>`, 'button') as HTMLButtonElement; row.append(b); row.classList.toggle('four', row.children.length > 3); b.setAttribute('aria-label', o.name);
       const s = b.querySelector('.s') as HTMLElement, cd = b.querySelector('.cd') as HTMLElement; let was = -1, locked = false, am: HTMLElement | null = null;
       const w: Weapon = { el: b, onTap: () => undefined, set(p, secs = 0) { if (locked) return; const rdy = p >= 1; b.style.setProperty('--p', String(Math.max(0, Math.min(1, p)))); b.classList.toggle('load', !rdy); b.classList.toggle('ready', rdy); put(s, rdy ? '' : String(Math.max(1, Math.ceil(secs)))); if (rdy && was >= 0 && was < 1) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); } was = p; },
         ammo(n) { if (n === null) { am?.remove(); am = null; return; } if (!am) { am = make('am n'); b.querySelector('.f')!.append(am); } put(am, String(n)); },

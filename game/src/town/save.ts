@@ -45,8 +45,8 @@ export function begin(k: Site, now = Date.now()) { return change((s) => { if (!c
 export function finish(now = Date.now()): Site | false { let k: Site | false = false; change((s) => { if (!ready(s, now)) return; k = s.job!.site; s.built[k] = Math.min(TOP, s.built[k] + 1); s.job = null; }); return k; }
 
 /* ---------- what the town gives each fight */
-/** the wall: cap = cannon loads faster (0..2), help = the town's guns fire for you, men = extra men on your line */
-export const forWall = (s = load()) => { const last = [...s.log].reverse().find((l) => l.from === 'wall'); return { round: s.tally.wall.won + 1, cap: Math.min(2, s.built.forge), help: s.built.tower > 0 || (!!last && !last.won), men: s.built.kitchen * 10 }; };
+/** the wall: cap 0..3 = your cannon loads faster, guns 0..3 = the town's guns fire for you, more often each level (at least 1 after a lost battle), men = extra men on your line */
+export const forWall = (s = load()) => { const last = [...s.log].reverse().find((l) => l.from === 'wall'), guns = Math.max(s.built.tower, last && !last.won ? 1 : 0); return { round: s.tally.wall.won + 1, cap: s.built.forge, guns, help: guns > 0, men: s.built.kitchen * 10 }; };
 /** the street: levels to add to what the street itself has built, and the cannons that stand in the square */
 export const forStreet = (s = load()) => ({ add: { post: s.built.forge, look: s.built.tower, soup: s.built.kitchen }, guns: has(s, 'cannon') });
 

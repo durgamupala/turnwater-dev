@@ -3,24 +3,26 @@ import { Fire, OUR_Z, type Ev, type Volley } from '../next/fire';
    Their volleys, their shell and the airship's bomb can be caught when the ring closes and sent back.
    Rifles, machine gun and cannon fire at what you choose and take time to load. The numbers are the calm arms battle's (next/firefight.ts?arms). */
 export const WEAP = [{ reload: 1.8, r: 5, n: 2, p: .5, fly: .25 }, { reload: 6, r: 12, n: 4, p: .6, fly: .55 }, { reload: 9, r: 9, n: 5, p: 1, fly: 1.1 }] as const;
+/** the big gun's one shot */ export const BIG = { fly: 1.5, r: 24, n: 40 } as const;
 /** a volley can be held from this share of its flight on */ export const RIPE = .53, BOMB_RIPE = .6;
 export type BEv = Ev
   | { k: 'shot'; w: number; x: number; gun: boolean; air: boolean } | { k: 'land'; w: number; x: number; n: number; gun: boolean; air: '' | 'hit' | 'off' }
   | { k: 'ready'; w: number } | { k: 'dry'; w: number } | { k: 'new'; w: number }
   | { k: 'gunfire'; g: number } | { k: 'air' } | { k: 'held'; what: 'shell' | 'bomb' } | { k: 'back'; what: 'shell' | 'bomb'; x: number; n: number; gun: number } | { k: 'burst'; what: 'shell' | 'bomb'; n: number }
-  | { k: 'town'; x: number; n: number; first: boolean } | { k: 'breaking' } | { k: 'fallen'; ids: number[]; x: number; why: 'volley' | 'rifle' | 'mg' | 'cannon' | 'shell' | 'bomb' | 'town' };
+  | { k: 'big'; x: number } | { k: 'bigland'; x: number; n: number; gun: number }
+  | { k: 'town'; x: number; n: number; first: boolean } | { k: 'breaking' } | { k: 'fallen'; ids: number[]; x: number; why: 'volley' | 'rifle' | 'mg' | 'cannon' | 'shell' | 'bomb' | 'town' | 'big' };
 /** something single that comes at us: their shell, the airship's bomb. k = 0..1 of its way */
 interface Threat { on: boolean; k: number; dur: number; frozen: boolean; ht: number; thrown: boolean; ft: number; x: number; next: number }
 const threat = (next: number): Threat => ({ on: false, k: 0, dur: 6, frozen: false, ht: 0, thrown: false, ft: 0, x: 0, next });
-export interface Setup { round: number; /** how much faster the cannon loads, 0..3 */ cap: number; /** the town's guns behind us, 0 = none, 1..3 = the more often */ guns: number; /** extra men on our line */ men?: number; /** levels built in the town, 0..9 */ town?: number; vet: number; R?: () => number }
+export interface Setup { round: number; /** how much faster the cannon loads, 0..3 */ cap: number; /** the town's guns behind us, 0 = none, 1..3 = the more often */ guns: number; /** extra men on our line */ men?: number; /** levels built in the town, 0..9 */ town?: number; /** the big gun stands in the square: one huge shot a battle */ big?: boolean; vet: number; R?: () => number }
 export class Battle {
-  F: Fire; men: number; readonly total: number; ev: BEv[] = []; cd = [0, 0, 0]; /** weapons shown so far */ open: number; kills = [0, 0, 0]; caught = 0; took = false;
+  F: Fire; men: number; readonly total: number; ev: BEv[] = []; cd = [0, 0, 0]; /** weapons shown so far */ open: number; kills = [0, 0, 0]; caught = 0; took = false; /** the big gun: ready, on its way, used */ big: 'none' | 'ready' | 'away' | 'used' = 'none'; private bigX = 0; private bigT = 0;
   shell = threat(22); bomb = threat(26); bombHp = 3; guns: { x: number; down: boolean }[]; turn = 0;
   /** 0 = show the catch, 1 = show the throw, 2 = free */ lesson: number; private shots: { w: number; x: number; t: number; gun: number; air: boolean }[] = []; private used = 0; private warned = false; private town: number; private told = false; private R: () => number;
   constructor(public s: Setup) {
-    this.men = this.total = 120 + (s.men ?? 0); const R = (this.R = s.R ?? Math.random), F = (this.F = new Fire(R, s.round === 1, this.total, s.round === 1 ? 150 : 250 + 7 * Math.min(9, s.town ?? 0) /* they come in greater numbers as the town grows */, { total: this.total, alive: () => this.men, aim: (r) => (this.men ? { x: (r() - .5) * 26, z: OUR_Z + 3 } : null), hit: (_x, _z, n) => (n && this.men ? (this.men--, 1) : 0) }));
+    this.men = this.total = 120 + (s.men ?? 0); const R = (this.R = s.R ?? Math.random), F = (this.F = new Fire(R, s.round === 1, this.total, s.round === 1 ? 150 : 250 + 7 * Math.min(9, s.town ?? 0) + (s.big ? 40 : 0) /* they come in greater numbers as the town grows */, { total: this.total, alive: () => this.men, aim: (r) => (this.men ? { x: (r() - .5) * 26, z: OUR_Z + 3 } : null), hit: (_x, _z, n) => (n && this.men ? (this.men--, 1) : 0) }));
     Object.assign(F, { kill: .4, rate: .8, breakAt: .3, winAt: .3, landP: .55, spd: .6, calm: 15, vet: s.vet, hold: () => this.shell.on || (this.bomb.on && !this.bomb.thrown) });
-    this.lesson = s.round === 1 ? 0 : 2; this.open = s.round === 1 ? 1 : 3; this.town = s.guns ? 7 : 1e9; this.guns = [{ x: 9, down: false }, ...(s.round > 2 ? [{ x: -13, down: false }] : [])];
+    this.lesson = s.round === 1 ? 0 : 2; if (s.big) this.big = 'ready'; this.open = s.round === 1 ? 1 : 3; this.town = s.guns ? 7 : 1e9; this.guns = [{ x: 9, down: false }, ...(s.round > 2 ? [{ x: -13, down: false }] : [])];
   }
   get goal() { return Math.round(this.F.foes.length * this.F.breakAt); }
   get left() { return this.F.alive(this.F.foes); }
@@ -41,6 +43,8 @@ export class Battle {
     const g = this.guns.findIndex((o) => !o.down && (x === undefined || Math.abs(o.x - x) < 7)), air = x === undefined && w < 2 && this.bomb.on && !this.bomb.thrown, tk = this.thickest(), gun = w === 2 ? g : -1, at = gun >= 0 ? this.guns[gun].x : x ?? tk.x + (w ? 0 : (this.R() - .5) * 10);
     this.cd[w] = this.load(w); this.shots.push({ w, x: at, t: 0, gun, air }); this.ev.push({ k: 'shot', w, x: at, gun: gun >= 0, air }); if (this.open === w + 1 && w < 2 && ++this.used >= (w ? 1 : 2)) { this.open++; this.used = 0; this.ev.push({ k: 'new', w: w + 1 }); } return true;
   }
+  /** the big gun: once a battle, at the thickest of them */
+  fireBig() { if (this.over || this.big !== 'ready' || this.hanging) return false; this.big = 'away'; this.bigT = 0; this.bigX = Math.max(-34, Math.min(34, this.thickest().x)); this.ev.push({ k: 'big', x: this.bigX }); return true; }
   /** a tap on the field: what you tap picks the weapon */
   tapField(x: number, onAir = false) {
     if (onAir && this.bomb.on && !this.bomb.thrown) { const w = this.cd[1] <= 0 && this.open > 1 ? 1 : 0; return this.fire(w); }
@@ -58,6 +62,7 @@ export class Battle {
     for (const e of F.events.splice(0)) { this.ev.push(e); if (e.k === 'stop') { this.caught++; if (this.lesson === 0) this.lesson = 1; } if (e.k === 'hit' && this.lesson === 1) this.lesson = 2; } if (F.over) return;
     for (let i = 0; i < 3; i++) if (this.cd[i] > 0 && (this.cd[i] = Math.max(0, this.cd[i] - dt)) === 0) this.ev.push({ k: 'ready', w: i });
     for (const s of this.shots) { s.t += dt; if (s.t >= WEAP[s.w].fly) this.land(s); } this.shots = this.shots.filter((s) => s.t < WEAP[s.w].fly);
+    if (this.big === 'away' && (this.bigT += dt) >= BIG.fly) { this.big = 'used'; const x = this.bigX, gun = this.guns.findIndex((g) => !g.down && Math.abs(g.x - x) < BIG.r); if (gun >= 0) this.guns[gun].down = true; const n = this.drop(x, BIG.r, BIG.n, 'big'); this.ev.push({ k: 'bigland', x, n, gun }); }
     const oa = this.men / this.total; F.rate = oa < .45 ? 1.1 : .8; if (oa < .5 && !this.warned) { this.warned = true; this.ev.push({ k: 'breaking' }); }
     // one danger at a time: their gun, then the airship
     const quiet = !F.volleys.some((v) => !v.done && !v.thrown), S = this.shell, B = this.bomb;
