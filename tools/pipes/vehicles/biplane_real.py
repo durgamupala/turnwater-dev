@@ -1,6 +1,6 @@
 # era6_biplane: an original two-seat fabric biplane of about 1914, for flying from the seat, walking round and passing overhead.
 # Linen wings with ribs, scalloped trailing edge and separate ailerons, one bay of paired struts; nine-cylinder engine at the mouth of an
-# open cowl; race number, name and red bands; chocks and tie-down ropes in a node of their own (era6_biplane_tiedown, hide at will); carved
+# open cowl; race number and name; chocks in a node of their own (era6_biplane_chocks, hide at will); carved
 # laminated propeller; two cockpits; bungee-sprung V undercarriage; every wire has a fitting at each end.
 #   python biplane_real.py -- OUTDIR [--tex] [--geo]      (--tex repaints the atlases, --geo stops before the AO bake/pack)
 # Frame: x forward, y left, z up in the airframe's own axes: d = metres behind the propeller hub, h = above the thrust line;
@@ -268,7 +268,7 @@ def on_wing(w, side, y, x, top, up=0.): return wpt(w, side, np.array(y), np.arra
 
 
 # ------------------------------------------------------------------------------------------------ wires, struts
-def wire(p0, p1, r=.0036, tb=.26, twin=0., reg='st', col=.75):
+def wire(p0, p1, r=.0045, tb=.26, twin=0., reg='wd', col=1.):
     if LOD: return
     p0, p1 = np.asarray(p0, float), np.asarray(p1, float)
     t = unit(p1 - p0); L = np.linalg.norm(p1 - p0)
@@ -278,6 +278,8 @@ def wire(p0, p1, r=.0036, tb=.26, twin=0., reg='st', col=.75):
         tube(B, np.array([a, b]), CIRC(3, R.uniform(0, 2)), r, s, reg, HARD, col)
         if tb and L > .8:                                                      # turnbuckle: a brass barrel between two eyes
             q = a + t * (tb + (.03 if o > 0 else 0)); tube(B, np.array([q, q + t * .035, q + t * .085, q + t * .12]), CIRC(3), np.array([.0045, .0125, .0125, .0045]), s, 'br', HARD, .8)
+    if twin and L > 1.5:                                                       # fishplate spacers hold the two apart
+        for k in (.25, .5, .75): q = p0 + (p1 - p0) * k; box(B, q, np.stack([t, s, np.cross(t, s)]), (.030, twin * 2 + r * 3, r * 2.6), 'st', HARD, .5)
     for q, k in ((p0, 1), (p1, -1)):                                           # eye plate
         a, b, u = q - t * k * .012, q + t * k * .05, uv('st', [.02, .06, .06, .02], [.02, .02, .09, .09])
         V = np.array([a - s * (.015 + twin), a + s * (.015 + twin), b + s * (.008 + twin), b - s * (.008 + twin)]); n = np.cross(t, s) * .0035
@@ -296,7 +298,7 @@ def strut(p0, p1, chord=.082, thick=.034, reg='s1', col=1., fit=.055, bow=.004, 
     t = unit(p1 - p0)
     for i, (q, d) in enumerate(((p0, t), (p1, -t))):                           # steel socket and its foot
         if fit: tube(B, np.array([q - d * .004, q + d * fit * .8, q + d * fit]), FOIL, np.array([[chord * ends * 1.22, thick * 1.22]] * 2 + [[chord * ends * 1.12, thick * 1.1]]), -AIR, 'st', HARD, .62, caps=(0, 1))
-        if foot: u = foot[i]; f = unit(AIR - (AIR @ u) * u); box(B, q + u * .003, np.stack([f, np.cross(u, f), u]), (.165, .105, .009), 'st', HARD, .55)
+        if foot: u = foot[i]; f = unit(AIR - (AIR @ u) * u); box(B, q + u * .003, np.stack([f, np.cross(u, f), u]), (.15 if chord > .1 else .11, .085, .009), 'st', HARD, .55)
 
 
 STRY = (STRUT,)
@@ -316,23 +318,23 @@ def rigging():
             strut(a - UPB * .003, b + UPB * .003, .112, .042, 's1', fit=.095, n=7, foot=(UPB, -UPB))
             for z in (.32, .66): bind(a, b, z)                                  # cord bindings against splitting
         cab = {}
-        for x, d in zip(SPARS, (1.17, 1.98)):                                  # cabane of grey steel tube, splayed outwards
+        for x, d in zip(SPARS, (1.17, 1.98)):                                  # cabane, of the same varnished spruce, front and rear pairs in line with the wing struts
             lo, hi = W(d, side * .392, .20), on_wing('u', side, .50, x, False, -.003)
-            strut(lo, hi, .062, .034, 'sp', fit=.05, n=3, ends=.85, foot=(LEFT * side, -UPB)); cab[x] = (lo, hi)
+            strut(lo, hi, .100, .040, 's1', fit=.075, n=7, foot=(LEFT * side, -UPB)); cab[x] = (lo, hi)
         nose = W(.70, side * .40, -.30)
         for x, d in zip(SPARS, (1.30, 2.08)):
             root = W(d, side * .425, -.40)
             up, lo = P['u', x] - UPB * .02 - LEFT * side * .05, P['l', x] + UPB * .02 - LEFT * side * .05
-            wire(root, up, twin=.022, tb=.34, r=.0044)                                  # flying wires, doubled
-            wire(lo, cab[x][1] - UPB * .025 + LEFT * side * .03, tb=.30, r=.0044)       # landing wire
+            wire(root, up, twin=.015, tb=.34, r=.0052, reg='wb')                                  # flying wires, doubled
+            wire(lo, cab[x][1] - UPB * .025 + LEFT * side * .03, tb=.30, r=.0056, twin=.012)       # landing wires, doubled too, dark varnished cable
             out = on_wing('u', side, y + 1.05, x, True, .012); king = on_wing('u', side, y, x, True, .19)
             if x == SPARS[1]: king = None
         a, b, c, d = P['l', SPARS[0]] + UPB * .05, P['l', SPARS[1]] + UPB * .05, P['u', SPARS[0]] - UPB * .05, P['u', SPARS[1]] - UPB * .05
-        wire(a, d, tb=.22, r=.0030); wire(b, c, tb=.22, r=.0030)                # incidence bracing between the two of a pair
+        wire(a, d, tb=.22, r=.0062); wire(b, c, tb=.22, r=.0062)                # incidence bracing between the two of a pair
         if not LOD: q = (a + b + c + d) / 4; tube(B, np.array([q - LEFT * .014, q + LEFT * .014]), CIRC(5), .012, AIR, 'ru', HARD, .8, caps=(1, 1))      # where they cross: a fibre disc
-        wire(nose, P['l', SPARS[0]] + UPB * .015 - LEFT * side * .08, tb=.35)   # drag wire from the engine bearer
-        wire(cab[SPARS[0]][0], cab[SPARS[1]][1], r=.0030, tb=.12); wire(cab[SPARS[1]][0], cab[SPARS[0]][1], r=.0030, tb=.12)
-        for x in SPARS: wire(cab[x][0], cab[x][1] * [1, -1, 1], r=.0030, tb=.16)       # crossed from side to side
+        wire(nose, P['l', SPARS[0]] + UPB * .015 - LEFT * side * .08, tb=.35, r=.0050, reg='wb')   # drag wire from the engine bearer
+        wire(cab[SPARS[0]][0], cab[SPARS[1]][1], r=.0048, tb=.12); wire(cab[SPARS[1]][0], cab[SPARS[0]][1], r=.0048, tb=.12)
+        for x in SPARS: wire(cab[x][0], cab[x][1] * [1, -1, 1], r=.0048, tb=.16)       # crossed from side to side
         # aileron horns, the wire that joins the two ailerons, and the pull wire down the strut
         y1 = 3.86
         H = {}
@@ -345,7 +347,7 @@ def rigging():
                 f = base - AIR * .13
                 V = np.array([base + AIR * .02, f, tip - AIR * .012, tip + AIR * .012]); n = LEFT * .004
                 for s_ in (1, -1): add(B, V + n * s_, [np.array([[0, 1, 2, 3]])[:, ::(1 if (np.cross(V[1] - V[0], V[2] - V[0]) @ LEFT) * s_ > 0 else -1)]], uv('st', np.array([.02, .15, .14, .11]), np.array([.02, .02, .15, .15])), HARD, .7)
-        wire(H['l', True], H['u', False], r=.0030, tb=.4)
+        wire(H['l', True], H['u', False], r=.0042, tb=0)
         pull = on_wing('l', side, y, SPARS[1] - .12, False, .02)
         wire(H['l', False], pull, r=.0028, tb=0); wire(pull, W(2.02, side * .40, -.41), r=.0028, tb=0)
         wire(H['u', True], on_wing('u', side, y, SPARS[1] - .35, True, .02), r=.0028, tb=0)
@@ -390,7 +392,7 @@ def body():
         if not LOD: y = y + .004 * np.sin(D * 7 + side)[:, None] * np.sin(np.pi * k) * (D > 2.05)[:, None]
         P = W(D[:, None], side * y, z)
         o = lambda C: C - np.stack([C[:, 0], C[:, 1] * 0, np.interp(-C[:, 0], -np.array([7.6, .3])[::1], [1.6, .85])], -1)
-        for lo, hi, reg, mat in ((.6, 1.171, 'me', HARD), (1.17, 2.021, 'pl', HARD), (2.02, 9, 'fsL' if side > 0 else 'fsR', BODY)):
+        for lo, hi, reg, mat in ((.6, 1.171, 'me', HARD), (1.17, 9, 'fsL' if side > 0 else 'fsR', BODY)):
             q = (D >= lo) & (D <= hi)
             grid(B, P[q], uv(reg, D[q][:, None], -z[q] if reg != 'me' else -z[q]), mat, 1., out=o)
         # bottom
@@ -547,7 +549,7 @@ def fit_out():
     P = np.array([W(2.80, .37, -.40), W(2.745, .42, -.60)]); tube(B, P, CIRC(4), .008, AIR, 'st', HARD, 1.1)
     # exposed control cables along the tail
     for side in (1, -1):
-        for d, h, e in ((5.62, -.02, ELEV[side, True]), (5.85, .10, ELEV[side, False]), (5.74, .035, RUD[side])):
+        for d, h, e in ((5.98, .02, ELEV[side, True]), (6.20, -.10, ELEV[side, False]), (6.05, .02, RUD[side])):
             w_ = np.interp(d, KD, KW); wire(W(d, side * (w_ + .004), h), e, r=.0030, tb=.5)
 
 
@@ -588,8 +590,8 @@ def tailplane():
                 V = np.array([base + AIR * .015, base - AIR * .12, tip - AIR * .012, tip + AIR * .010])
                 for q in (1, -1): add(B, V + LEFT * .004 * q, [np.array([[0, 1, 2, 3]])[:, ::(1 if (np.cross(V[1] - V[0], V[2] - V[0]) @ LEFT) * q > 0 else -1)]], uv('st', np.array([.02, .15, .14, .11]), np.array([.02, .02, .15, .15])), HARD)
         # struts below, wires above
-        for d, y, z, q in ((6.36, 1.22, .60, 6.80), (6.70, 1.22, .72, 6.95)): wire(W(d, side * y, hz(d) + .02), W(q, side * .03, z), r=.0030, tb=.2)
-        wire(W(6.70, side * 1.22, hz(6.7) - .02), W(6.85, side * .05, -.27), r=.0030, tb=.2)
+        for d, y, z, q in ((6.36, 1.22, .60, 6.80), (6.70, 1.22, .72, 6.95)): wire(W(d, side * y, hz(d) + .02), W(q, side * .03, z), r=.0045, tb=.2)
+        wire(W(6.70, side * 1.22, hz(6.7) - .02), W(6.85, side * .05, -.27), r=.0045, tb=.2)
         strut(W(6.38, side * .12, -.29), W(6.44, side * 1.12, hz(6.44) - .018), .042, .022, 's2', fit=.035, n=3)
     # fin and a rounded rudder
     def slab(D0, D1, Z, col=1., thick=.016, mdz=None, gap=(False, False)):
@@ -655,37 +657,33 @@ def cowl():
     n = 12 if LOD else 48
     half = math.radians(141)                                                    # open at the bottom, where the oil goes
     th = np.linspace(-half, half, n + 1)
-    pr = np.array([(.045, .424), (.016, .428), (.0, .441), (.004, .457), (.018, .468), (.055, .475), (.11, .476), (.17, .476), (.24, .475), (.31, .473), (.36, .470), (.40, .467)]) if not LOD else np.array([(.02, .43), (.0, .45), (.05, .474), (.40, .467)])
-    # the lip stands .215 behind the propeller, just ahead of the cylinders
-    rr, dd = pr[:, 1][:, None] * np.ones(n + 1), pr[:, 0][:, None] + .215 - .0 * th
+    pr = np.array([(.040, .352), (.012, .354), (.0, .366), (.003, .384), (.014, .408), (.034, .434), (.064, .457), (.105, .474), (.155, .482), (.22, .484), (.29, .484), (.36, .483), (.42, .481), (.462, .479)]) if not LOD else np.array([(.02, .36), (.0, .37), (.05, .45), (.15, .482), (.462, .479)])
+    # the lip stands .15 behind the propeller; the cylinders show in the mouth and through the open bottom
+    rr, dd = pr[:, 1][:, None] * np.ones(n + 1), pr[:, 0][:, None] + .150 - .0 * th
     y0 = np.clip((np.abs(th) - math.radians(112)) / math.radians(29), 0, 1)
     dd = dd + (.110 * y0 ** 1.6)[None] * np.clip(1.15 - pr[:, 0] / .35, 0, 1)[:, None]     # lower corners swept back
     if not LOD:
         x_ = pr[:, 0][:, None]
-        dn = .0030 * np.sin(th * 5 + 1)[None] * np.cos(x_ * 14) + .0022 * np.sin(th * 11 + 2)[None]
+        dn = .0014 * np.sin(th * 5 + 1)[None] * np.cos(x_ * 14) + .0008 * np.sin(th * 11 + 2)[None]
         g = np.random.default_rng(11)
-        for a, x, q, amt in ((.6, .22, .10, .011), (-1.1, .15, .08, .010), (1.75, .28, .10, .011), (-1.9, .10, .08, .011), *[(g.uniform(-2.3, 2.3), g.uniform(.03, .36), g.uniform(.035, .06), g.uniform(.004, .008)) for _ in range(16)]): dn = dn - amt * np.exp(-(((th - a) * .47)[None] ** 2 + (x_ - x) ** 2) / q ** 2)
-        rr = rr + dn; dd = dd + (.004 * np.sin(th * 7 + .5) + .003 * np.sin(th * 15))[None] * np.clip(1 - x_ / .06, 0, 1)
+        for a, x, q, amt in ((.6, .30, .09, .005), (-1.1, .25, .08, .005), (1.75, .33, .10, .006), (-1.9, .22, .08, .005), *[(g.uniform(-2.3, 2.3), g.uniform(.03, .36), g.uniform(.035, .06), g.uniform(.0015, .004)) for _ in range(9)]): dn = dn - amt * np.exp(-(((th - a) * .47)[None] ** 2 + (x_ - x) ** 2) / q ** 2)
+        rr = rr + dn
     P = W(dd, rr * np.sin(th)[None], rr * np.cos(th)[None])
     U = uv('cw', (th[None] / half * .5 + .5) * 2.9, np.concatenate([[0], np.cumsum(np.hypot(*np.diff(pr, axis=0).T))])[:, None])
     ctr = lambda C: C - (HUB + ((C - HUB) @ AIR)[:, None] * AIR) * 1.
     grid(B, P[2:] if not LOD else P, U[2:] if not LOD else U, BODY, 1., out=ctr)
     if LOD: return
     grid(B, P[:3], U[:3], BODY, .6, out=lambda C: -ctr(C))
-    k = [2, 6, 11]; Pi = W(dd[k], (rr[k] - .010) * np.sin(th), (rr[k] - .010) * np.cos(th)); grid(B, Pi, U[k], BODY, .25, out=lambda C: -ctr(C))
+    k = [2, 7, 13]; Pi = W(dd[k], (rr[k] - .010) * np.sin(th), (rr[k] - .010) * np.cos(th)); grid(B, Pi, U[k], BODY, .25, out=lambda C: -ctr(C))
     for s_, i in ((-1, 0), (1, -1)): tube(B, P[2:, i], CIRC(5), .008, AIR, 'ca', HARD, .8)          # wired edges
-    # retaining cable round the back with its tension screw, a leather-lined strap with a buckle in front of it
-    a = th[::2]; tube(B, W(.612, .476 * np.sin(a), .476 * np.cos(a)), CIRC(4), .0050, AIR, 'st', HARD, 1.0); box(B, W(.612, .476 * math.sin(1.35), .476 * math.cos(1.35)) + LEFT * .004, np.stack([UPB, LEFT, AIR]), (.10, .016, .018), 'br', HARD, .8)
-    a = np.linspace(-half, half, 41); rs = np.interp(.545 - .215, pr[4:, 0], pr[4:, 1]) + .002; V = np.stack([W(.545 + o, (rs + .002) * np.sin(a), (rs + .002) * np.cos(a)) for o in (-.011, .011)], 1)
-    grid(B, V, uv('st', np.array([[.02, .05]]), (.02 + .26 * np.abs(np.arange(41) / 40 * 6 % 2 - 1))[:, None]), HARD, .75, out=ctr)
-    for a in (-1.25, 1.1): q = unit(math.sin(a) * LEFT + math.cos(a) * UPB); box(B, W(.545, 0, 0) + q * (rs + .008), np.stack([np.cross(q, AIR), AIR, q]), (.055, .034, .012), 'br', HARD, .85)
+    a = th[::2]; tube(B, W(.575, .486 * np.sin(a), .486 * np.cos(a)), CIRC(5), .0055, AIR, 'st', HARD, .8); box(B, W(.575, .486 * math.sin(1.35), .486 * math.cos(1.35)) + LEFT * .004, np.stack([UPB, LEFT, AIR]), (.10, .016, .018), 'br', HARD, .8)    # the cable that holds it on
 
 
 def propeller():
     """Built about the hub in the airframe's axes; the node hangs in a tilted parent, so it turns true about its own x."""
     node = 'prop'
-    park = math.radians(38)
-    r = np.array([.05, .4, .8, 1.25]) if LOD else np.array([.0, .08, .16, .26, .40, .58, .78, .98, 1.12, 1.20, 1.235, 1.25])
+    park = math.radians(56)
+    r = np.array([.05, .4, .8, 1.11]) if LOD else np.array([.0, .08, .16, .26, .38, .54, .70, .86, .98, 1.05, 1.09, 1.11])
     ch, an, th, sw = blade(r)
     k = np.array([-1., 0, 1]) if LOD else np.array([-1., -.55, .1, .75, 1.])
     for b in (0, 1):
@@ -709,10 +707,10 @@ def propeller():
         a = j / 8 * 2 * np.pi + park + .2; p = X * .072 + .061 * np.array([0, math.cos(a), math.sin(a)]); tube(node, np.array([p, p + X * .012]), CIRC(6, a), .0095, Zp, 'st', HARD, 1.7, caps=(0, 1)); tube(node, np.array([p + X * .012, p + X * .019]), CIRC(5), .005, Zp, 'br', HARD, 1., caps=(0, 1))
 
 
-def tiedown():
-    """Chocks at the wheels, ropes from the strut feet and the skid to iron pickets. A node by itself: hide it when the machine moves."""
+def chocks():
+    """Chocks at the wheels. A node by itself: hide it when the machine moves."""
     if LOD: return
-    node = 'tiedown'
+    node = 'chocks'
     X, Y_, Z = np.eye(3)
     G = lambda x, y: np.array([x, y, 0.])
     def rope(P, r=.0095, col=1.): P = np.asarray(P, float); tube(node, P, CIRC(5), r, (0.12, .3, 1), 'we', HARD, col, uvr=(0, 1))
@@ -726,15 +724,6 @@ def tiedown():
             for q, d in ((V[:5], -1), (V[5:], 1)): fan(node, q, uv('ck', .5 + q[:, 0] - w[0], .4 + q[:, 2]), FAB, .8, nrm=Y_ * d)
         s = np.sign(w[1]); y = w[1] + s * .165                                    # the two are tied together outside the wheel
         rope([[w[0] - .345, y - s * .02, .10], [w[0] - .33, y + s * .02, .03], [w[0] - .15, y + s * .05, .010], [w[0] + .05, y + s * .03, .009], [w[0] + .22, y + s * .06, .010], [w[0] + .33, y + s * .02, .035], [w[0] + .345, y - s * .02, .10]])
-    pegs = [(on_wing('l', s, STRUT, SPARS[0], False, .02) + LEFT * s * .02, G(5.95, s * 4.05)) for s in (1, -1)] + [(np.array([.52, 0., .185]), G(.42, -.62))]
-    for a, g in pegs:
-        t = unit(g + Z * .16 - a); g1 = g + Z * .15; m = (a + g1) / 2 - Z * .06
-        rope([a + Z * .03, a - Z * .02, a + (m - a) * .5 - Z * .006, m, m + (g1 - m) * .5 - Z * .006, g1])
-        k = a + (g1 - a) * .22; rope([k - t * .035, k + t * .035], .021, .9)          # hitch, with the loose end hanging
-        u = unit(np.cross(t, X) + .2 * X); rope([k + u * .012, k + u * .04 - Z * .05, k + u * .035 - Z * .17, k + u * .055 - Z * .30], .0085)
-        q = np.linspace(0, 2.3 * 2 * np.pi, 15); rope(np.stack([g[0] + (.05 + .008 * q) * np.cos(q) + .10, g[1] + (.05 + .007 * q) * np.sin(q) - .05 * np.sign(g[1]), .012 + .0011 * q], -1))      # the rest lies coiled on the grass
-        d = unit(np.array([.10, .22 * np.sign(g[1] + 1e-9), 1.])); tube(node, np.array([g - d * .03, g + d * .22]), CIRC(6), .013, X, 'st', HARD, .8, caps=(0, 1)); lathe(node, g + d * .235, Y_, [(-.007, .016), (-.007, .032), (.007, .032), (.007, .016), (-.007, .016)], 10, 'st', HARD, .8)
-        rope([g1 + X * .02, g1 + Y_ * .02 + Z * .006, g1 - X * .02, g1 - Y_ * .02 - Z * .006, g1 + X * .02], .010)
 
 
 # ------------------------------------------------------------------------------------------------ undercarriage
@@ -755,7 +744,7 @@ def gear():
     for x in (-.052, .052): tube(B, np.array([a0 + [x, -.64, -.012], a0 + [x, 0, -.008], a0 + [x, .64, -.012]]), CIRC(6), .016, (1, 0, 0), 's2', HARD, .8)
     P = np.array([a0 + [-.012, y, -.0] for y in (-.60, -.2, .2, .60)]); tube(B, P, FOIL, np.array([[.175, .055]] * 4), (-1, 0, 0), 's1', HARD, .75, caps=(1, 1))     # fairing board
     for s in (1, -1):
-        for d in (1.02, 2.00): wire(W(d, s * .34, -.43), a0 + [.05 if d < 1.5 else -.05, -s * .63, .05], tb=.25, r=.0036)
+        for d in (1.02, 2.00): wire(W(d, s * .34, -.43), a0 + [.05 if d < 1.5 else -.05, -s * .63, .05], tb=.25, r=.0055)
         # linch pin and washer outside each wheel
         lathe(B, ax[s] + [0, s * .062, 0], [0, s, 0], [(0, .034), (.006, .034), (.007, .02), (.03, .02), (.032, .001)] if True else 0, 10, 'st', HARD, 1.3)
 
@@ -787,7 +776,7 @@ def build():
         for w in 'ul': wing(w, s)
     body(); tailplane(); engine(); cowl(); rigging(); gear()
     for i in (0, 1): cockpit(i)
-    fit_out(); propeller(); tiedown()
+    fit_out(); propeller(); chocks()
     for n in WHEEL: wheel(n)
     # a few cloth patches doped on by hand, different on each side
     if not LOD:
@@ -913,11 +902,11 @@ def main():
     for n in WHEEL: ob[f'wheel_{n}'].location = WHEEL[n]
     bpy.context.view_layer.update()
     near = [o for n, o in ob.items() if not n.endswith('_lod')]; far = [ob['body_lod']]
-    tie = [ob['tiedown']]; near = [o for o in near if o not in tie]                 # it can be hidden, so nothing else may carry its shade
+    tie = [ob['chocks']]; near = [o for o in near if o not in tie]                 # it can be hidden, so nothing else may carry its shade
     bake_ao(near, far + tie); bake_ao(far, near + tie); bake_ao(tie, far)
     root = bpy.data.objects.new(ID, None); sc.collection.objects.link(root)
     for k, v in ex.get(ID, {}).items(): root[k] = v
-    names = {'body': ID + '_body', 'prop': 'propeller', 'body_lod': ID + '_lod', 'tiedown': ID + '_tiedown', 'wheel_left': f'{ID}_mv_wheel_left', 'wheel_right': f'{ID}_mv_wheel_right'}
+    names = {'body': ID + '_body', 'prop': 'propeller', 'body_lod': ID + '_lod', 'chocks': ID + '_chocks', 'wheel_left': f'{ID}_mv_wheel_left', 'wheel_right': f'{ID}_mv_wheel_right'}
     off = np.array([0, Y0, 0])
     for n, o in ob.items():
         o.name = names[n]; o.data.name = names[n]
