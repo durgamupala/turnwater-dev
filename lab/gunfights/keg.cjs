@@ -1,0 +1,6 @@
+/* Is the powder in sight, wherever it stands? One picture per place, a keg on each side. */
+const { chromium } = require('playwright'); const T = { save: 1, wagons: 1, gun: 1, night: 1 };
+(async () => { const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await (await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true })).newPage(); p.on('pageerror', (e) => console.log(e.message));
+  await p.addInitScript((s) => localStorage.setItem('tw.town', JSON.stringify(s)), { v: 1, story: { day: 2, beats: ['street'] }, drawer: { street: { n: 4, town: T, wood: 9, own: { keg: 1 }, at: ['keg', '', ''] } } });
+  await p.goto('http://127.0.0.1:5201/guns.html?town&shot'); await p.waitForFunction('window.__g&&__g.ready', null, { timeout: 90000 });
+  for (const j of ['save', 'wagons', 'gun', 'night']) for (const s of [0, 1, 2]) { await p.evaluate(([j, s]) => { __g.P.at = ['', '', '']; __g.P.at[s] = 'keg'; __g.prepare(j); __g.step(0.05); }, [j, s]); await p.waitForTimeout(j === 'save' && !s ? 4000 : 1500); await p.evaluate(() => { for (let i = 0; i < 40; i++) __g.step(0.05); __g.render(); }); await p.screenshot({ path: `/tmp/keg_${j}${s}.png` }); } await b.close(); })();

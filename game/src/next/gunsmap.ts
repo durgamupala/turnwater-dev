@@ -3,7 +3,7 @@ import * as K from '../ui/battlecanvas';
 import type { Hud } from './gunshud';
 import { FOUR, TUNE, type GunSim, type Job, type Made } from './gunsim';
 import { ACTS, after, hut, left, QUIET, tale, wayIn } from './gunstale';
-import { actNow, isDoorNext, isHutEve, ONE, DAWN, day, isDoorDawn, isDoorEve, people, PLOT, RADIO, slot, WON, type Progress, type Won } from './gunstown';
+import { actNow, isDoorNext, isHutEve, ONE, SQUARE, DAWN, day, isDoorDawn, isDoorEve, people, PLOT, RADIO, slot, WON, type Progress, type Won } from './gunstown';
 
 /* What the jobs and the town add to the overlay: the picture and few words of a job, the count of what you need, and the town screen with the two roads to pick from. */
 type P2 = { x: number; y: number }; type To = (x: number, y: number, z: number) => P2; const GOLD = '#ffc44d', BLUE = '#6fb0ff', RED = '#ff4a35', INK = 'rgba(14,16,20,.8)', GREEN = '#7ee08a';
@@ -48,7 +48,7 @@ export function work(h: Hud, S: GunSim, to: To, first: boolean) {
     else if (S.job === 'wagons') { const f = S.foes.find((o) => (o.kind === 'wagon' || o.kind === 'iron') && o.state !== 'dead' && Math.abs(o.x) < 9); if (f && S.caught < 2) { if (f.kind === 'iron') { if (!gun) h.finger(at('gun')); } else h.finger(k === 'rifle' ? to(f.x, 1.7, f.z) : at('rifle')); } }
     else if (S.job === 'night' && S.lit <= 0 && S.t > 3 && S.used.gun === undefined) h.finger(gun ? to(0, 1, 20) : at('gun')); }
   if (S.broke > (S.pia ? 5 : 0) && S.squad > 1 && S.stopped <= 0) { const n = S.most - S.broke, hot = n <= 4 && Math.floor(t * 4) % 2; K.chip(g, W / 2, S.need || S.pia ? 90 : 70, `${n} more over your sandbags and you lose`, hot ? '#fff' : '#ffc9bf', 'red'); }
-  if (S.t < 4.6 && S.round > 1 && !S.firing) { const a = Math.min(1, S.t * 3, (4.6 - S.t) * 2), y = 84; g.globalAlpha = a; h.panel(18, y, W - 36, 86, 'navy', true); jobIcon(h, S.job, 66, y + 44, 1.7); const n = S.act ? [ACTS[S.act].name, ACTS[S.act].job] : JOB[S.job]; h.text(n[0], 116, y + 31, 25, GOLD, 'left'); h.text(n[1], 116, y + 60, 17, '#fff', 'left'); g.globalAlpha = 1; }
+  if (S.t < 4.6 && S.round > 1 && !S.firing) { const a = Math.min(1, S.t * 3, (4.6 - S.t) * 2), y = 84; g.globalAlpha = a; /* the way home stands at the left edge when the page was opened from the square */ const l = SQUARE ? 58 : 18, tx = SQUARE ? 136 : 116; h.panel(l, y, W - l - (SQUARE ? 8 : 18), 86, 'navy', true); jobIcon(h, S.job, (l + tx - 10) / 2 + 4, y + 44, SQUARE ? 1.5 : 1.7); const n = S.act ? [ACTS[S.act].name, ACTS[S.act].job] : JOB[S.job]; h.text(n[0], tx, y + 31, 25, GOLD, 'left'); h.text(n[1], tx, y + 60, 17, '#fff', 'left'); g.globalAlpha = 1; }
 }
 
 /** the iron gun: a gold ring and a shrinking bar while it can be hurt, a red band on the ground where its shots pass */

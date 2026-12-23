@@ -24,7 +24,7 @@ export function play(kind: string, mode: Mode, round: number, seed: number, job:
     if (S.job === 'night' && S.lit < 0.5 && live.filter((f) => !S.seen(f)).length > 2 && R() < p.smart) { const g = S.stations.find((x) => x.kind === 'gun')!; if (g.load <= 0) { if (at('gun')) { S.press({ x: 0, z: 22, id: 0 }); rel = S.t + 0.5; } continue; } }
     // a man down: send help
     if (S.squad > 1) { const d = S.men.findIndex((m) => m.down && !m.dead); if (d >= 0 && !S.men.some((m) => m.helping >= 0) && R() < p.smart) { S.go(S.men[d].at); continue; } }
-    const keg = S.kegs.find((q) => q.n > 2); if (keg && R() < p.smart) { S.press({ x: keg.w.x, z: 13.4, id: -1 - S.works.indexOf(keg.w) }); rel = S.t + 0.3; continue; }
+    const keg = S.kegs.find((q) => q.n > 2); if (keg && R() < p.smart) { S.press({ x: keg.w.x, z: 8.8, id: -1 - S.works.indexOf(keg.w) }); rel = S.t + 0.3; continue; }
     const bomb = S.bombs.find((b) => Math.abs(b.x - me.x) < 1.8); if (bomb && R() < p.smart && S.squad === 1) { S.go([1, 2, 0].sort((a, b) => Math.abs(S.stations[b].x - bomb.x) - Math.abs(S.stations[a].x - bomb.x))[0]); continue; }
     const aiming = live.filter((f) => f.state === 'aim' && f.kind !== 'sentry').length, rush = live.filter((f) => f.kind === 'rush' && f.z < 26), cart = live.find((f) => f.kind === 'cart'), sharp = live.find((f) => f.kind === 'sharp');
     if (sky && !noBalloon && rush.length < 3 && !cart && R() < p.smart) { if (at('rifle') && S.station.load <= 0) { S.press({ x: sky.x, z: sky.z, id: sky.id }); rel = S.t + 0.2 + p.hold; } continue; }
