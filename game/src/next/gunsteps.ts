@@ -8,7 +8,7 @@ import type { Progress } from './gunstown';
 /* New things that arrive day by day, the same day for every player. Each comes with a card: what it does for you, and what the enemy does with his. */
 type G = THREE.BufferGeometry; export type New = keyof typeof STEP; const GOLD = '#ffc44d', GREEN = '#7ee08a', RED = '#ff8372', INK = 'rgba(14,16,20,.95)';
 const CARD: Record<New, [name: string, you: [string, string], they: [string, string]]> = {
-  balloon: ['A balloon', ['Your man up there sees behind cover.', 'Your rifle can hit men who hide.'], ['Theirs calls shells down on you.', 'Shoot it when it is near, or send its shell back.']],
+  balloon: ['A balloon', ['Your man up there sees behind cover.', 'Your rifle can hit men who hide.'], ['Theirs calls shells down on you.', 'Shoot it, or send its shell back.']],
   breech: ['Faster rifles', ['All your rifles load', 'in half the time.'], ['Their riflemen shoot twice.', 'Stay behind the wall for both.']],
   medics: ['Field medics', ['A medic picks up your fallen men.', 'Nobody has to leave his gun.'], ['Theirs do the same,', 'so more of them keep coming.']],
 };

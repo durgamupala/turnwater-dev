@@ -1,1 +1,1 @@
-The owner's page is commit 75093b6e plus on_75093b6e.patch (nobody shoots from outside the picture; a shell on the ring stops the wagon also when a soldier stands beside it). The newer code on the branch has day 3, which has not passed its test yet.
+The owner's page is built from this branch (build_guns.sh). on_75093b6e.patch was the page before day 3 (1798030270-fe7f).
