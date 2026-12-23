@@ -1496,7 +1496,7 @@ Source note: household files are origin/claude/project-thread-j3sr4e tools/pipes
   as black holes.
 - mb.add(local, M) with a left-handed frame (x = up x d) turns every shell inside out: glb_audit 'inverted' catches it.
 - build.sh: delete the raws before building; a failed build used to pack the last good raw silently.
-### Round 2 (23 Dec, batch11_home review)
+### 1905 home round 2 (23 Dec, batch11_home review, household/period1905.py)
 - Clear glass under alpha blending: the colour must be near-neutral and DARKISH (~0.35) at alpha ~0.06. A pale colour (or a
   grey-green at 0.2) seen through four faces (outer + inner, front + back) adds up to a milky plastic haze. A 2 mm denser
   rim line plus a faint water-surface disc gives the edges; flat-shaded panels under alpha read as ghost streaks, so the
