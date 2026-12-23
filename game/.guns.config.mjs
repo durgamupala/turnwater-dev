@@ -1,1 +1,0 @@
-export default { base: './', publicDir: false, build: { target: 'es2022', assetsInlineLimit: 0, outDir: '/home/user/pub/town/street', emptyOutDir: false, modulePreload: { polyfill: false }, rollupOptions: { input: ['guns.html'] } } }
