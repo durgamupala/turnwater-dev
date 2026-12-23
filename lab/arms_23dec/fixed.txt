@@ -1,0 +1,66 @@
+
+== newcomer {"winRate":0.79,"daysNothingNewPerPlayer":0,"threeLossesInARow":0.2,"avgBestStreak":8.8,"weeklyGoal4of7":0.86}
+  day 1 FIRST LIGHT won 2 lost 1 streak 1 | new enemy: FIRST LIGHT, town builds battery
+  day 2 RIDERS      won 1 lost 2 streak 2 | new enemy: RIDERS, town builds armoured
+  day 3 TWO GUNS    won 1 lost 2 streak 3 | new enemy: TWO GUNS, town builds jets2
+  day 4 THE HILL    won 2 lost 1 streak 4 | new enemy: THE HILL, town builds foundry
+  day 5 ARMOURED TRAIN won 2 lost 1 streak 4 | new enemy: ARMOURED TRAIN, town builds barracks
+  day 6 BIPLANES    won 3 lost 0 streak 1 | new enemy: BIPLANES, town builds mast
+  day 7 BOSS        won 2 lost 1 streak 2 | new enemy: BOSS, town builds watch
+  day 8 SIEGE       won 3 lost 0 streak 3 | new enemy: SIEGE, town builds invention 8
+  day 9 NIGHT RAID  won 3 lost 0 streak 4 | new enemy: NIGHT RAID, town builds invention 9
+  day 10 TWO GUNS    won 1 lost 2 streak 5 | town builds invention 10
+  day 11 ARMOURED TRAIN won 3 lost 0 streak 6 | town builds invention 11
+  day 12 NIGHT RAID  won 3 lost 0 streak 7 | town builds invention 12
+  day 13 TWO GUNS    won 2 lost 1 streak 8 | town builds invention 13
+  day 14 THE HILL    won 3 lost 0 streak 9 | town builds invention 14
+
+== expert {"winRate":0.98,"daysNothingNewPerPlayer":0,"threeLossesInARow":0,"avgBestStreak":13.3,"weeklyGoal4of7":1}
+  day 1 FIRST LIGHT won 3 lost 0 streak 1 | new enemy: FIRST LIGHT, town builds battery
+  day 2 RIDERS      won 3 lost 0 streak 2 | new enemy: RIDERS, town builds armoured
+  day 3 TWO GUNS    won 3 lost 0 streak 3 | new enemy: TWO GUNS, town builds jets2
+  day 4 THE HILL    won 3 lost 0 streak 4 | new enemy: THE HILL, town builds foundry
+  day 5 ARMOURED TRAIN won 3 lost 0 streak 5 | new enemy: ARMOURED TRAIN, town builds barracks
+  day 6 BIPLANES    won 3 lost 0 streak 6 | new enemy: BIPLANES, town builds mast
+  day 7 BOSS        won 3 lost 0 streak 7 | new enemy: BOSS, town builds watch
+  day 8 SIEGE       won 3 lost 0 streak 8 | new enemy: SIEGE, town builds invention 8
+  day 9 NIGHT RAID  won 3 lost 0 streak 9 | new enemy: NIGHT RAID, town builds invention 9
+  day 10 TWO GUNS    won 3 lost 0 streak 10 | town builds invention 10
+  day 11 ARMOURED TRAIN won 3 lost 0 streak 11 | town builds invention 11
+  day 12 NIGHT RAID  won 3 lost 0 streak 12 | town builds invention 12
+  day 13 TWO GUNS    won 3 lost 0 streak 13 | town builds invention 13
+  day 14 THE HILL    won 3 lost 0 streak 14 | town builds invention 14
+
+== losesOften {"winRate":0.49,"daysNothingNewPerPlayer":0.6,"threeLossesInARow":1.9,"avgBestStreak":3.7,"weeklyGoal4of7":0.46}
+  day 1 FIRST LIGHT won 1 lost 2 streak 0 | new enemy: FIRST LIGHT, town builds battery
+  day 2 RIDERS      won 1 lost 2 streak 0 | new enemy: RIDERS, town builds armoured
+  day 3 TWO GUNS    won 2 lost 1 streak 1 | new enemy: TWO GUNS, town builds jets2
+  day 4 THE HILL    won 1 lost 2 streak 1 | new enemy: THE HILL, town builds foundry
+  day 5 ARMOURED TRAIN won 0 lost 2 streak 0 | new enemy: ARMOURED TRAIN
+  day 6 BIPLANES    won 3 lost 0 streak 1 | new enemy: BIPLANES, town builds barracks
+  day 7 BOSS        won 0 lost 2 streak 1 | new enemy: BOSS
+  day 8 SIEGE       won 2 lost 1 streak 1 | new enemy: SIEGE, town builds mast
+  day 9 NIGHT RAID  won 1 lost 2 streak 1 | new enemy: NIGHT RAID, town builds watch
+  day 10 TWO GUNS    won 2 lost 1 streak 0 | town builds invention 8
+  day 11 ARMOURED TRAIN won 0 lost 2 streak 0 | NOTHING NEW
+  day 12 NIGHT RAID  won 2 lost 1 streak 0 | town builds invention 9
+  day 13 TWO GUNS    won 2 lost 1 streak 0 | town builds invention 10
+  day 14 THE HILL    won 2 lost 1 streak 0 | town builds invention 11
+
+== weekends {"winRate":0.72,"daysNothingNewPerPlayer":0,"threeLossesInARow":0,"avgBestStreak":2.2,"weeklyGoal4of7":0}
+  day 1 FIRST LIGHT won 1 lost 2 streak 0 | new enemy: FIRST LIGHT, town builds battery
+  day 2 RIDERS      won 2 lost 1 streak 0 | new enemy: RIDERS, town builds armoured
+  day 3 TWO GUNS    won 3 lost 0 streak 1 | new enemy: TWO GUNS, town builds jets2
+  day 9 THE HILL    won 2 lost 1 streak 1 | new enemy: THE HILL, town builds foundry
+  day 10 ARMOURED TRAIN won 2 lost 1 streak 2 | new enemy: ARMOURED TRAIN, town builds barracks
+
+== backAfterWeek {"winRate":0.77,"daysNothingNewPerPlayer":0,"threeLossesInARow":0,"avgBestStreak":3.5,"weeklyGoal4of7":0,"backWinsWithin2Tries":0.98}
+  day 1 FIRST LIGHT won 0 lost 2 streak 0 | new enemy: FIRST LIGHT
+  day 2 RIDERS      won 2 lost 1 streak 1 | new enemy: RIDERS, town builds battery
+  day 3 TWO GUNS    won 1 lost 2 streak 2 | new enemy: TWO GUNS, town builds armoured
+  day 11 THE HILL    won 3 lost 0 streak 1 | new enemy: THE HILL, town builds jets2
+  day 12 ARMOURED TRAIN won 3 lost 0 streak 2 | new enemy: ARMOURED TRAIN, town builds foundry
+  day 13 BIPLANES    won 3 lost 0 streak 3 | new enemy: BIPLANES, town builds barracks
+  day 14 SIEGE       won 3 lost 0 streak 4 | new enemy: SIEGE, town builds mast
+
+dawn kinds next 14 days: TWO GUNS, RIDERS, RIDERS, THE HILL, TWO GUNS, RIDERS, TWO GUNS, THE HILL, THE HILL, THE HILL, RIDERS, THE HILL, RIDERS, RIDERS
