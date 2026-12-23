@@ -110,3 +110,18 @@ All real photos were called real every time.
 - A two-wheeled cart must rest on its shafts, its tail or a prop. Level shafts in the air were the first reason given.
 - The car fails where the cart passes, so the car model is at fault: no visible windscreen glass, paint and brass without reflections of the
   place, wheels, tyres and trunk all the same brown, no road dust, plain spare ring.
+
+### After the ground fix (e784ad05) and car round 5 (4a305892)
+
+| Item | place | size | verdict |
+|---|---|---|---|
+| Motor car, round 5 | orchard | phone | spotted 58 % ("a little better than a coin toss") |
+| Motor car, round 5 | woodside | phone | spotted 77 % |
+| Ox cart, round 3 | lane | phone | spotted 90 % |
+| Ox cart, round 3 | farm_road | phone | spotted 88 % |
+| Ox cart, round 3 | dirt_road | phone | spotted 75 % |
+| Ox cart, round 3 | woodside | large | spotted 85 % |
+
+- Cart: the yoke end was the first reason on both overcast roads (on both, the view puts it in the foreground), and second at large size.
+  Then no readable hub or axle end, side and front boards that do not meet in a corner, vague bindings, one grey-brown for everything.
+- Car: no readable front axle, springs or steering; short squashed tub; clean even bodywork; nothing else around it.
