@@ -9,7 +9,7 @@ const free = () => new Promise((ok) => { const s = createServer().listen(0, '127
 export async function start(port = 0, { origins = 'http://game.test', opens = 1000 } = {}) {
   port ||= await free();
   /* the same settings, but no address of our own here, and another limit where a test asks for it */
-  const dir = mkdtempSync(tmpdir() + '/live-'), conf = readFileSync(root + 'wrangler.toml', 'utf8').replace(/^routes = .*$/m, '').replace('main = "src/index.js"', `main = ${JSON.stringify(root + 'src/index.js')}`).replace('limit = 120', `limit = ${opens}`);
+  const dir = mkdtempSync(tmpdir() + '/live-'), conf = readFileSync(root + 'wrangler.toml', 'utf8').replace(/^routes = .*$/m, '').replace('main = "src/index.js"', `main = ${JSON.stringify(root + 'src/index.js')}`).replace(/limit = \d+/, `limit = ${opens}`);
   writeFileSync(dir + '/wrangler.toml', conf);
   const p = spawn(process.execPath, [root + 'node_modules/wrangler/bin/wrangler.js', 'dev', '--config', dir + '/wrangler.toml', '--ip', '127.0.0.1', '--port', String(port), '--inspector-port', String(await free()), '--var', 'ALLOWED_ORIGINS:' + origins, '--show-interactive-dev-session=false'], { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, WRANGLER_SEND_METRICS: 'false', CI: '1' } });
   process.on('exit', () => p.kill('SIGTERM')); let said = ''; p.stdout.on('data', (d) => { said += d; }); p.stderr.on('data', (d) => { said += d; });

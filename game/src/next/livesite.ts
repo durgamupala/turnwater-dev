@@ -22,7 +22,7 @@ export class Line implements Link {
   private told = 0; private toldAt = 0; private put(m: string) { const s = this.came + m; this.told = this.came; this.toldAt = performance.now(); this.sent += s.length; this.ws!.send(s); }
   private drop() { const w = this.ws; this.ws = null; this.open = false; if (w) { w.onopen = w.onmessage = w.onclose = w.onerror = null; try { w.close(); } catch { /* never opened */ } } }
   private dial() {
-    if (this.shut) return; clearTimeout(this.again); this.drop(); this.heard = performance.now(); this.asked = this.sent = this.there = this.came = this.told = 0;
+    if (this.shut || document.hidden) return; /* asleep: woke() dials */ clearTimeout(this.again); this.drop(); this.heard = performance.now(); this.asked = this.sent = this.there = this.came = this.told = 0;
     let w: WebSocket; try { w = new WebSocket(`${this.api}/s/${this.street}?k=${this.secret}`); } catch { this.redial(); return; } this.ws = w; w.onmessage = (e) => { if (typeof e.data === 'string') this.read(e.data); };
     w.onclose = (e) => { this.drop(); if (e.code === FULL) { this.full = true; return; } this.redial(e.code === NOISY ? 10000 : 0); }; }
   private redial(least = 0) { if (this.shut || this.full) return; const wait = Math.max(least, Math.min(8000, 250 * 2 ** this.tries++) * (0.7 + Math.random() * 0.6)); clearTimeout(this.again); this.again = window.setTimeout(() => this.dial(), wait); }
@@ -33,7 +33,7 @@ export class Line implements Link {
     this.heard = performance.now(); this.asked = 0; if (s === 'p' || s.length > 6000) return; const k = s[0], id = s.slice(1);
     if (k === '=') { const [me, ...others] = id.split(' '); clearTimeout(this.late); this.id = me; this.here = new Set(others); for (const o of this.got.keys()) if (!this.here.has(o)) this.got.delete(o); this.list = null; this.open = true; this.tries = 0; return; }
     if (k === '+') { this.here.add(id); return; } if (k === '-') { this.here.delete(id); this.got.delete(id); this.list = null; return; }
-    const i = s.indexOf('\n'); if (i < 1) return; const [from, n] = s.slice(0, i).split(' '); this.came += s.length - i - 1; this.there = Math.max(this.there, Number(n) || 0); if (this.came > this.told + 2500 && this.heard - this.toldAt > 60 && this.ws?.bufferedAmount === 0) this.put(''); /* say at once what arrived: the server holds the next words back until it knows */ if (!this.here.has(from)) return; try { this.got.set(from, { id: from, msg: JSON.parse(s.slice(i + 1)) }); this.list = null; } catch { /* rubbish */ } }
+    const i = s.indexOf('\n'); if (i < 1) return; const [from, n] = s.slice(0, i).split(' '); this.came += s.length - i - 1; const there = Number(n) || 0; if (there < this.there) this.sent = there; /* the server slept while we were alone, and counts from the start again */ this.there = there; if (this.came > this.told + 2500 && this.heard - this.toldAt > 60 && this.ws?.bufferedAmount === 0) this.put(''); /* say at once what arrived: the server holds the next words back until it knows */ if (!this.here.has(from)) return; try { this.got.set(from, { id: from, msg: JSON.parse(s.slice(i + 1)) }); this.list = null; } catch { /* rubbish */ } }
 }
 
 /** on our own site: the street in the address, or a new one */
@@ -42,7 +42,7 @@ export function meetOnSite(api: string): Meeting {
   /** the street in a link that he has not entered yet */ let asked = read(), last = ''; try { /* this page again: his own street, no friend's */ last = sessionStorage.getItem('live.street') ?? ''; } catch { /* private window */ } if (asked?.fight === last) asked = null; else if (asked) last = '';
   addEventListener('hashchange', () => { const r = read(); if (r && r.fight !== last) asked = r; });
   return { name: keep('live.name'), ready: true, site: true, open: () => asked, tell() { /* nobody looks for streets here */ }, coming: () => false,
-    call(nm: string) { this.name = clean(nm); keep('live.name', this.name); },
+    call(nm: string) { this.name = clean(nm) || 'Friend'; keep('live.name', this.name); },
     address(fight: string) { return location.href.split('#')[0] + '#' + fight + (this.name ? '/' + encodeURIComponent(this.name) : ''); },
     async enter(want?: string): Promise<Found> {
       for (let fight = want === 'new' ? '' : want ?? (asked?.fight || last); ; fight = '') { fight ||= 'f-' + letters(10); asked = null; last = fight; try { sessionStorage.setItem('live.street', fight); } catch { /* private window */ } history.replaceState(null, '', location.pathname + location.search + '#' + fight);

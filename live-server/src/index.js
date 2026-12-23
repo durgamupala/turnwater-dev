@@ -1,5 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
-import { AGAIN, BURST, FULL, MAX_PHONES, MAX_TEXT, NOISY, ON_THE_WAY, PATIENCE, PER_SECOND, STUCK } from './limits.js';
+import { AGAIN, BURST, DEAD, FULL, MAX_PHONES, MAX_TEXT, NOISY, ON_THE_WAY, PATIENCE, PER_SECOND, STUCK } from './limits.js';
 
 /* One street is one room. A phone says what it has to say, and everybody else in that street hears it. That is all.
    The game decides what is true (game/src/next/livefight.ts); here nothing is read, kept or written down.
@@ -41,13 +41,19 @@ export class Street extends DurableObject {
     super(ctx, env);
     /** each line: how much it may still say, and what is on its way to it. Gone after a sleep, and then everybody starts afresh */
     this.lines = new Map();
+    this.swept = 0;
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('p', 'p'));
   }
 
   /** everybody with a living line, but not this one */
   others(not) { return this.ctx.getWebSockets().filter((w) => w !== not && w.readyState === WebSocket.OPEN && !w.deserializeAttachment()?.gone); }
   tell(list, text) { for (const w of list) try { w.send(text); } catch { /* his line broke just now; its close follows */ } }
-  line(w) { let l = this.lines.get(w); if (!l) this.lines.set(w, l = { n: BURST, t: Date.now(), bad: 0, came: 0, sent: 0, got: 0, at: 0, wait: new Map() }); return l; }
+  /** phones that vanished make room, and nobody goes on talking to them */
+  sweep() {
+    const now = Date.now(); if (now - this.swept < 10000) return; this.swept = now;
+    for (const w of this.others(null)) if (now - Math.max(this.line(w).heard, this.ctx.getWebSocketAutoResponseTimestamp(w)?.getTime() ?? 0) > DEAD) { const { id } = w.deserializeAttachment(); this.shut(w, 1001, 'silent'); this.gone(w, id); }
+  }
+  line(w) { let l = this.lines.get(w); if (!l) this.lines.set(w, l = { n: BURST, t: Date.now(), bad: 0, heard: Date.now(), came: 0, sent: 0, got: 0, at: 0, wait: new Map() }); return l; }
   /** hand on what waits, as far as his line can take it */
   pass(w) {
     const l = this.line(w), now = Date.now();
@@ -61,6 +67,7 @@ export class Street extends DurableObject {
 
   async fetch(req) {
     const id = await nameOf(new URL(req.url).searchParams.get('k')), { 0: client, 1: mine } = new WebSocketPair();
+    this.sweep();
     let here = this.others(null);
     const before = here.filter((w) => w.deserializeAttachment()?.id === id);
     for (const w of before) this.shut(w, AGAIN, 'came back');
@@ -77,7 +84,8 @@ export class Street extends DurableObject {
     const a = w.deserializeAttachment();
     if (!a || a.gone) return;
     const now = Date.now(), b = this.line(w);
-    b.n = Math.min(BURST, b.n + ((now - b.t) / 1000) * PER_SECOND); b.t = now;
+    b.n = Math.min(BURST, b.n + ((now - b.t) / 1000) * PER_SECOND); b.t = b.heard = now;
+    this.sweep();
     /* too much, too long or not from the game: not passed on, and after a while the line is closed */
     const cut = typeof text === 'string' && text.length <= MAX_TEXT ? /^[0-9]{1,12}(?=\{|$)/.exec(text)?.[0].length ?? -1 : -1;
     if (cut > 0) { /* counted also when it is not passed on, or the two ends would disagree for good */ b.came += text.length; b.got = Math.max(b.got, Number(text.slice(0, cut))); if (b.got > b.sent) b.sent = b.got; /* we slept and forgot */ }

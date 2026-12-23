@@ -5,9 +5,9 @@ It lets the phones in one street hear each other (The Street, live fights). A Cl
 It has no secrets, stores nothing and keeps no logs. A street is known only by the random letters in its link.
 
 ## Limits
-Set in `src/limits.js` (8 phones a street of which 4 fight, 60 messages a second each, 5,000 letters a message) and `wrangler.toml` (120 new lines a minute from one address; only pages of turnwater.app may use it).
+Set in `src/limits.js` (8 phones a street of which 4 fight, 60 messages a second each, 5,000 letters a message) and `wrangler.toml` (60 new lines a minute from one address; only pages of turnwater.app may use it).
 
-On Cloudflare's free plan it can never cost anything: past the day's limit it stops until midnight UTC, and then everybody plays with computer men. Nothing is sent while somebody is alone in his street.
+On Cloudflare's free plan it can never cost anything: past the day's limit it stops until midnight UTC, and until then everybody plays with computer men. Two players use about 3,700 of the 100,000 free requests in an hour (20 messages count as one), so a day holds about 26 hours of two-player fights for everybody together. Nothing is sent while somebody is alone in his street, and a phone that nobody touches for some minutes leaves by itself. The limit is for the whole Cloudflare account: other Workers in it share it.
 
 ## Set it up once (Cloudflare dashboard, Workers Free plan)
 1. Open https://dash.cloudflare.com/?to=/:account/workers-and-pages/create and choose GitHub, then `turnwater-dev`.

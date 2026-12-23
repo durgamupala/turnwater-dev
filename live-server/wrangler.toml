@@ -2,7 +2,7 @@
 name = "turnwater-live"
 main = "src/index.js"
 compatibility_date = "2026-12-17"
-workers_dev = true          # also answers on its free *.workers.dev address
+workers_dev = false         # one address only, the one below
 preview_urls = false
 
 # our own address; Cloudflare makes the DNS record itself (turnwater.app is a zone in the same account)
@@ -24,7 +24,7 @@ new_sqlite_classes = ["Street"]   # the kind that the free plan allows. Nothing 
 name = "OPENS"
 namespace_id = "2001"
   [ratelimits.simple]
-  limit = 120
+  limit = 60
   period = 60
 
 [observability]
