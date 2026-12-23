@@ -12,7 +12,7 @@ const rnd = (w: number) => (Math.random() - 0.5) * w;
 /** What the town built, seen fighting: a battery dug in behind your men, and a pair of biplanes that dive on their line. */
 export class Allies {
   readonly group = new THREE.Group();
-  private guns: THREE.Vector3[] = []; private recoil: number[] = []; private gunMesh?: THREE.InstancedMesh;
+  private guns: THREE.Vector3[] = []; private recoil: number[] = []; private gunMesh?: THREE.InstancedMesh; private bags?: THREE.Mesh;
   private shells: { t: number; from: THREE.Vector3; to: THREE.Vector3 }[] = []; private shellMesh: THREE.InstancedMesh; private landed?: () => void;
   private planes: { o: THREE.Object3D; prop?: THREE.Object3D; lag: number; side: number }[] = [];
   private run = { t: -1, from: V(), at: V(), done: false, hit: () => {} };
@@ -30,8 +30,11 @@ export class Allies {
     this.guns = [-14, -9, -3.5, 1.5].map((x) => V(x, this.on(x, z), z)); this.recoil = this.guns.map(() => 0);
     this.gunMesh = new THREE.InstancedMesh(gunGeo(), mat, this.guns.length); this.gunMesh.castShadow = true; this.gunMesh.frustumCulled = false;
     const bags = new THREE.Mesh(join(this.guns.map((g) => sandbagGeo(4).clone().translate(g.x, g.y, g.z + 2.6))), dirt); bags.castShadow = bags.receiveShadow = true;
-    this.group.add(this.gunMesh, bags); airOn(this.gunMesh); airOn(bags); this.pose();
+    this.bags = bags; this.group.add(this.gunMesh, bags); airOn(this.gunMesh); airOn(bags); this.pose();
   }
+
+  /** show or hide the battery (it only stands when it fights today) */
+  batteryShow(on: boolean) { if (this.gunMesh) { this.gunMesh.visible = on; if (this.bags) this.bags.visible = on; } }
 
   async air() {
     if (this.planes.length) return;
