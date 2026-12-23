@@ -13,8 +13,16 @@ cp "$R/lab/preview/town_shell.html" "$OUT/index.html"
 if [ -z "${KEEP:-}" ]; then bash "$2/lab/preview/build_battle.sh" "$OUT/wall"
 bash "$3/lab/gunfights/build_guns.sh" "$OUT/street"; else cp -r "$KEEP/wall" "$KEEP/street" "$OUT/"; fi  # KEEP=<earlier out> takes the fights from it
 python3 - "$OUT" <<'P'
-import glob, os, re, sys
-o = sys.argv[1]; s = open(o + '/square.html').read(); assert s.lower().startswith('<!doctype')
+import base64, glob, json, os, re, sys
+o = sys.argv[1]
+# an artifact takes 256 files at a time: each fight's recordings travel as one file, unpacked by its fetch when the first one is asked for
+SND = '<script>(()=>{const real=window.fetch.bind(window);let all;window.fetch=async(u,o)=>{const url=String(u?.url??u),m=/([^?]*\\.mp3)$/.exec(url);if(!m)return real(u,o);all??=real("sounds.json").then((r)=>r.json());const b=(await all)[0][m[1].replace(/^\\.\\//,"")];return b?new Response(Uint8Array.from(atob(b),(c)=>c.charCodeAt(0))):new Response("",{status:404})}})()</script>'
+for k in ('wall', 'street'):
+    d = f'{o}/{k}'; fs = glob.glob(d + '/**/*.mp3', recursive=True)
+    if not fs: continue
+    json.dump([{os.path.relpath(f, d): base64.b64encode(open(f, 'rb').read()).decode() for f in fs}], open(d + '/sounds.json', 'w')); [os.remove(f) for f in fs]
+    h = open(d + '/index.html').read(); assert '<title>' in h; i = h.index('<title>'); open(d + '/index.html', 'w').write(h[:i] + SND + h[i:])
+s = open(o + '/square.html').read(); assert s.lower().startswith('<!doctype')
 js = open(glob.glob(o + '/assets/square-*.js')[0]).read(); used = set(re.findall(r'next/[\w/]+\.(?:mp3|woff2)', js + s)); miss = [f for f in used if not os.path.exists(f'{o}/{f}')]; assert not miss, miss
 P
 du -sh "$OUT"/*; find "$OUT" -type f | wc -l

@@ -10,7 +10,8 @@ for l in ('eve', 'dawn'):
         t = np.where(zd, 1, np.where((a - B).max(2) > .03, t, 0))   # what stands there, and what got brighter: its own picture
         solid = np.asarray(Image.fromarray((t * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.MinFilter(5)).filter(ImageFilter.GaussianBlur(.7)), np.float32) / 255
         # a shadow on the ground is only a darkening, so it falls rightly on whatever stands there later
-        dark = 1 - ((a + .02) / (B + .02)).min(2); dark = np.asarray(Image.fromarray((dark.clip(0, 1) * 255 * m).astype(np.uint8)).filter(ImageFilter.MedianFilter(5)).filter(ImageFilter.GaussianBlur(.8)), np.float32) / 255; dark = dark * ((dark - .04) / .06).clip(0, 1); tone = ((a - (1 - dark[..., None]) * B) / np.maximum(dark, .05)[..., None]).clip(0, .5)
+        dark = 1 - ((a + .02) / (B + .02)).min(2); dark = np.asarray(Image.fromarray((dark.clip(0, 1) * 255 * m).astype(np.uint8)).filter(ImageFilter.MedianFilter(5)).filter(ImageFilter.GaussianBlur(.8)), np.float32) / 255; dark = dark * ((dark - .04) / .06).clip(0, 1); fx_, fy_ = AT['at']['fire']; yy, xx = np.mgrid[:h, :w]; dark = dark * (1 if site(n) == 'kitchen' else ((np.hypot(xx - fx_ * w, (yy - fy_ * h) * 1.4) / (.035 * w)) - .7).clip(0, 1));  # no shadow lies on the cooking fire
+        tone = ((a - (1 - dark[..., None]) * B) / np.maximum(dark, .05)[..., None]).clip(0, .5)
         A = solid + (1 - solid) * dark; C = (solid[..., None] * a.clip(0, 1) + ((1 - solid) * dark)[..., None] * tone) / np.maximum(A, 1e-3)[..., None]; al[n, l] = (A * 255).astype(np.uint8); im[n, l] = a; cut[n, l] = np.where(A[..., None] > .004, C, a)
 for n in names:
     m = np.maximum(al[n, 'eve'], al[n, 'dawn']) > 12; ys, xs = np.where(m.any(1))[0], np.where(m.any(0))[0]; x0, x1, y0, y1 = xs[0], xs[-1] + 1, ys[0], ys[-1] + 1; box[n] = [round(float(v), 5) for v in (x0 / w, y0 / h, (x1 - x0) / w, (y1 - y0) / h)]
