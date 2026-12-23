@@ -158,12 +158,12 @@ def glass_mat():
   def mk():
     n = 256; m, nt, bs = _img_mat('pressed glass soda-lime'); m['tile'] = 1.0
     vv = 1 - (np.mgrid[0:n, 0:n][0].astype(np.float32) + 0.5) / n
-    a = np.full((n, n), 0.06, np.float32)
-    a = np.where(vv < 0.15, 0.12, a); a = np.where((vv >= 0.15) & (vv < 0.19), 0.12 - (vv - 0.15) / 0.04 * 0.06, a)   # thick base
-    a = np.where(vv > 0.982, 0.50, np.where(vv > 0.968, 0.06 + (vv - 0.968) / 0.014 * 0.44, a))   # rim line (2 mm)
-    col = np.dstack([np.full((n, n), c, np.float32) for c in (0.34, 0.37, 0.36)])   # near-neutral and darkish: through 4 faces a pale colour added a milky haze
-    col = np.where((vv < 0.19)[..., None], np.array((0.32, 0.37, 0.34), np.float32), col)   # the thick base shows the soda-lime green
-    col = np.where((vv > 0.968)[..., None], np.array((0.92, 0.96, 0.95), np.float32), col)
+    a = np.full((n, n), 0.08, np.float32)
+    a = np.where(vv < 0.15, 0.13, a); a = np.where((vv >= 0.15) & (vv < 0.19), 0.13 - (vv - 0.15) / 0.04 * 0.05, a)   # thick base
+    a = np.where(vv > 0.988, 0.17, a)   # the rim: the same clear glass, a hair denser and brighter (r2: a 0.5 white ring read as a plastic cup)
+    col = np.dstack([np.full((n, n), c, np.float32) for c in (0.40, 0.43, 0.42)])   # near-neutral and darkish: through 4 faces a pale colour added a milky haze
+    col = np.where((vv < 0.19)[..., None], np.array((0.40, 0.52, 0.45), np.float32), col)   # thick base: a faint green edge   # the thick base shows the soda-lime green
+    col = np.where((vv > 0.988)[..., None], np.array((0.80, 0.84, 0.83), np.float32), col)
     t = _img_node(nt, np.dstack([col, a]).astype(np.float32), 'pressed glass_d', False)
     nt.links.new(t.outputs[0], bs.inputs['Base Color']); nt.links.new(t.outputs[1], bs.inputs['Alpha'])
     bs.inputs['Roughness'].default_value = 0.03; bs.inputs['Specular IOR Level'].default_value = 0.6; bs.inputs['IOR'].default_value = 1.52
@@ -179,7 +179,7 @@ def bottle_glass_mat():   # a pint bottle: thicker glass than a tumbler; in game
     n = 256; m, nt, bs = _img_mat('bottle glass soda-lime'); m['tile'] = 1.0
     vv = 1 - (np.mgrid[0:n, 0:n][0].astype(np.float32) + 0.5) / n
     a = np.full((n, n), 0.10, np.float32); a = np.where(vv > 0.77, np.clip(0.10 + (vv - 0.77) / 0.03 * 0.20, 0.10, 0.30), a); a = np.where(vv < 0.15, 0.16, a)
-    col = np.dstack([np.full((n, n), c, np.float32) for c in (0.50, 0.58, 0.54)])
+    col = np.dstack([np.full((n, n), c, np.float32) for c in (0.20, 0.25, 0.22)])   # r2: a 0.5 grey veil over the juice washed it to pastel; dark green glass deepens it
     t = _img_node(nt, np.dstack([col, a]).astype(np.float32), 'bottle glass_d', False)
     nt.links.new(t.outputs[0], bs.inputs['Base Color']); nt.links.new(t.outputs[1], bs.inputs['Alpha'])
     bs.inputs['Roughness'].default_value = 0.03; bs.inputs['Specular IOR Level'].default_value = 0.6; bs.inputs['IOR'].default_value = 1.52
@@ -189,7 +189,7 @@ def bottle_glass_mat():   # a pint bottle: thicker glass than a tumbler; in game
   return mat_once('bottleglass1905', mk)
 def water_mat():
   def mk():
-    m, nt, bs = _img_mat('drinking water liquid'); bs.inputs['Base Color'].default_value = (0.26, 0.33, 0.34, 1); bs.inputs['Alpha'].default_value = 0.10   # faint: the glass is clear, water barely tints it
+    m, nt, bs = _img_mat('drinking water liquid'); bs.inputs['Base Color'].default_value = (0.36, 0.42, 0.43, 1); bs.inputs['Alpha'].default_value = 0.06   # faint: the glass is clear, water barely tints it
     bs.inputs['Roughness'].default_value = 0.02; bs.inputs['IOR'].default_value = 1.33; m['tile'] = 1.0
     try: m.surface_render_method = 'BLENDED'
     except Exception: pass
@@ -197,7 +197,7 @@ def water_mat():
   return mat_once('water1905', mk)
 def water_top_mat():   # the water's surface: a brighter line so the water level reads
   def mk():
-    m, nt, bs = _img_mat('drinking water surface'); bs.inputs['Base Color'].default_value = (0.55, 0.64, 0.66, 1); bs.inputs['Alpha'].default_value = 0.12
+    m, nt, bs = _img_mat('drinking water surface'); bs.inputs['Base Color'].default_value = (0.50, 0.57, 0.58, 1); bs.inputs['Alpha'].default_value = 0.10
     bs.inputs['Roughness'].default_value = 0.02; m['tile'] = 1.0
     try: m.surface_render_method = 'BLENDED'
     except Exception: pass
@@ -409,7 +409,7 @@ def r_dining_table_1905():
   # 1905 oak kitchen-dining table, original design: 1.6 x 0.9 m top of four 32 mm boards (each its own run of real
   # grain from the board atlas, no repeat), moulded edge, 22 mm aprons with a bead, turned legs with square blocks.
   # 0.75 m high. Contents: two places laid (1905 banded earthenware, pressed-glass tumblers, plated flatware), a mug.
-  oak = board_atlas_mat('oak table waxed', 'oak_veneer_01', 4, target=(0.41, 0.31, 0.21), rough_add=0.22, spec=0.30, sat=0.72)   # waxed, matte (rough ~0.6): oiled at 0.4 read dark red and glossy in game
+  oak = board_atlas_mat('oak waxed 1905', 'oak_veneer_01', 4, target=(0.41, 0.31, 0.21), rough_add=0.22, spec=0.30, sat=0.72)   # waxed, matte (rough ~0.6): oiled at 0.4 read dark red and glossy in game
   TL, TWd, TH, T = 1.6, 0.9, 0.75, 0.032; parts = []; NB = 4
   top = bmesh.new()
   for k in range(NB):
@@ -447,7 +447,7 @@ def iron_mat():
     n = 512; g = np.random.default_rng(SEED + 55)
     yy, xx = (np.mgrid[0:n, 0:n].astype(np.float32) + 0.5) / n; vv = 1 - yy
     lo = _smooth_noise(n, 6, SEED + 21); mid = _smooth_noise(n, 48, SEED + 22); fine = g.normal(0, 1, (n, n)).astype(np.float32)
-    col = np.array((0.055, 0.052, 0.050), np.float32)[None, None, :] * (1 + 0.15 * lo[..., None] + 0.10 * mid[..., None])
+    col = np.array((0.125, 0.105, 0.088), np.float32)[None, None, :] * (1 + 0.12 * lo[..., None] + 0.05 * mid[..., None])   # warm black-brown (r2: blue-grey slate)
     r = np.clip(0.52 + 0.08 * lo + 0.06 * mid, 0.3, 0.8)
     # left half = inside (cooking face: oil polymerised smooth and darker, a little glossier where the food slides),
     # right half = outside and handle (sand-cast pebble, grey-brown, faint rust bloom on the base edge)
@@ -456,11 +456,11 @@ def iron_mat():
     rust = np.clip((_smooth_noise(n, 14, SEED + 23) - 0.9) * 1.5, 0, 1) * (~ins)
     col = col * (1 - 0.6 * rust[..., None]) + np.array((0.22, 0.10, 0.05), np.float32) * 0.6 * rust[..., None]
     wear = np.exp(-((rr - 0.55) / 0.22) ** 2) * (0.7 + 0.3 * lo)   # the cooking face: polished bare-iron grey where food and the spatula slide
-    col = np.where(ins[..., None], col / 0.85 * (1.25 + 0.9 * wear[..., None]) + 0.012 * np.array((0.9, 1.0, 1.0), np.float32) * wear[..., None], col)
-    r = np.where(ins, np.clip(0.34 + 0.08 * lo - 0.14 * wear + 0.12 * np.clip(rr - 0.9, 0, 1), 0.16, 0.6), r)
+    col = np.where(ins[..., None], col / 0.85 * (1.05 + 0.35 * wear[..., None]), col)
+    r = np.where(ins, np.clip(0.56 + 0.05 * lo - 0.12 * wear + 0.08 * np.clip(rr - 0.9, 0, 1), 0.38, 0.75), r)   # matte seasoning, a slightly glossier worn centre (0.34 mirrored the sky)
     pit = np.clip(g.normal(0, 1, (n, n)) - 2.2, 0, None).astype(np.float32)   # cast pitting
-    h = np.where(ins, 0.15 * mid - 0.35 * pit + 0.05 * fine, 0.25 * mid + 0.10 * fine)   # sand-cast outside is pebbly; the cooking face smooth
-    m = image_mat('pan cast iron seasoned metal', np.dstack([np.clip(col, 0, 1), np.ones((n, n), np.float32)]).astype(np.float32), r.astype(np.float32), metal=0.6, spec=0.5, nrm=height_to_normal(h, 0.5).astype(np.float32))
+    h = np.where(ins, 0.04 * mid - 0.25 * pit + 0.05 * fine, 0.25 * mid + 0.10 * fine)   # sand-cast outside is pebbly; the cooking face smooth
+    m = image_mat('pan cast iron seasoned coat', np.dstack([np.clip(col, 0, 1), np.ones((n, n), np.float32)]).astype(np.float32), r.astype(np.float32), metal=0.25, spec=0.5, nrm=height_to_normal(h, 0.5).astype(np.float32))
     m['tile'] = 1.0; return m
   return mat_once('iron1905', mk)
 def c_pan_1905(nm, parent, loc, rot=(0, 0, 0)):
@@ -484,7 +484,7 @@ def c_pan_1905(nm, parent, loc, rot=(0, 0, 0)):
       l[uvl].uv = ((0.25 if inside else 0.75) + x * s * 0.98, 0.5 + y * s * 0.98)
   # handle: short flat cast handle, one piece with the body: a rounded-edge bar 30 -> 23 mm wide, 10 mm thick, rising
   # 12 deg, 0.6 x the pan's width overall, ending in a round boss with a 15 mm hanging hole
-  hd = bmesh.new(); L = 0.125; x0 = 0.118; seg = 14; ang = math.radians(12)
+  hd = bmesh.new(); L = 0.100; x0 = 0.1235; seg = 14; ang = math.radians(12)   # r2: 20 % shorter
   rows = []
   for i in range(seg + 1):
     t = i / seg; x = x0 + L * t * math.cos(ang); z = 0.040 + L * t * math.sin(ang); w = 0.030 - 0.007 * t; th = 0.010 - 0.001 * t; rr_ = 0.003
@@ -496,6 +496,15 @@ def c_pan_1905(nm, parent, loc, rot=(0, 0, 0)):
   for j in range(seg):
     for k in range(NR): k2 = (k + 1) % NR; hd.faces.new((rows[j][k], rows[j][k2], rows[j + 1][k2], rows[j + 1][k]))
   hd.faces.new(rows[0][::-1]); hd.faces.new(rows[-1])
+  fil = bmesh.new()   # cast fillet: the handle root flares into the wall (r2: it butted on flat, looked stuck on)
+  for i_, (xx_, w_, t_) in enumerate(((0.110, 0.052, 0.024), (0.122, 0.040, 0.016), (0.134, 0.032, 0.0115))):
+    pass
+  fl_rows = []
+  for xx_, w_, t_ in ((0.1245, 0.050, 0.022), (0.134, 0.038, 0.015), (0.145, 0.031, 0.0105)):   # starts in the wall's outer face (r3: 0.112 poked through inside)
+    zc_ = 0.040 + (xx_ - x0) * math.tan(ang); fl_rows.append([fil.verts.new((xx_, sy_ * w_ / 2, zc_ + sz_)) for sy_, sz_ in ((-1, 0.0), (1, 0.0), (1, -t_), (-1, -t_))])
+  for j_ in range(2):
+    for k_ in range(4): fil.faces.new((fl_rows[j_][k_], fl_rows[j_][(k_ + 1) % 4], fl_rows[j_ + 1][(k_ + 1) % 4], fl_rows[j_ + 1][k_]))
+  fil.faces.new(fl_rows[0][::-1]); fil.faces.new(fl_rows[-1]); bm_merge(hd, fil)
   ring = bm_lathe([(0.0075, -0.0095), (0.0170, -0.0095), (0.0182, -0.0083), (0.0182, -0.0012), (0.0170, 0.0), (0.0075, 0.0), (0.0075, -0.0095)], 28)   # boss with the hole
   for v in ring.verts: v.co = Matrix.Rotation(-ang, 3, 'Y') @ v.co
   xe = x0 + (L + 0.010) * math.cos(ang); ze = 0.040 + (L + 0.010) * math.sin(ang)
@@ -528,11 +537,11 @@ def eggshell_mat():
         y1, y2, x1, x2 = max(0, y0 - 12), min(n, y0 + 12), max(0, x0 - 12), min(n, x0 + 12)
         yy_, xx_ = np.mgrid[y1:y2, x1:x2]; dd[y1:y2, x1:x2] = np.minimum(dd[y1:y2, x1:x2], np.hypot(yy_ - y0, xx_ - x0) / rad)
       fr = np.maximum(fr, np.exp(-dd ** 2) * (0.5 + 0.5 * g.random()))
-    brown = np.array((0.70, 0.49, 0.33), np.float32)[None, None, :] * (1 + 0.08 * lo[..., None] + 0.05 * mid[..., None] + 0.015 * fine[..., None]) * (1 - 0.22 * fr[..., None])
+    brown = np.array((0.585, 0.45, 0.35), np.float32)   # r2: -30 % saturation, -10 % lightness (pumpkin orange in game)[None, None, :] * (1 + 0.08 * lo[..., None] + 0.05 * mid[..., None] + 0.015 * fine[..., None]) * (1 - 0.22 * fr[..., None])
     white = np.array((0.90, 0.87, 0.81), np.float32)[None, None, :] * (1 + 0.03 * lo[..., None] + 0.025 * mid[..., None] + 0.012 * fine[..., None])   # cream, faintly mottled
     col = np.where((xx > 0.5)[..., None], white, brown)
-    r = np.clip(0.52 + 0.07 * lo + 0.05 * mid, 0.38, 0.7).astype(np.float32); h = 0.5 * mid + 0.06 * fine   # pores (0.25 read as golf-ball dimples)
-    m = image_mat('egg shell', np.dstack([np.clip(col, 0, 1), np.ones((n, n), np.float32)]).astype(np.float32), r, spec=0.35, nrm=height_to_normal(h, 0.12).astype(np.float32)); m['tile'] = 1.0; return m
+    r = np.clip(0.52 + 0.07 * lo + 0.05 * mid, 0.38, 0.7).astype(np.float32); h = 0.12 * mid + 0.03 * fine   # fine pores only (r2: still read as stucco)
+    m = image_mat('egg shell', np.dstack([np.clip(col, 0, 1), np.ones((n, n), np.float32)]).astype(np.float32), r, spec=0.35, nrm=height_to_normal(h, 0.06).astype(np.float32)); m['tile'] = 1.0; return m
   return mat_once('egg1905', mk)
 EGG_L, EGG_W = 0.057, 0.044
 def _egg_r(x):   # x -1 (blunt end) .. +1 (pointed end): a hen's egg, widest 40 % of the way from the blunt end
@@ -625,6 +634,14 @@ def scan_apple(name, parent, loc=(0, 0, 0), width=0.074, yaw=0.0, tilt=0.0):
     me.transform(Matrix.Translation((0, 0, 0)) @ Matrix.Diagonal((k, k, k, 1)) @ Matrix.Translation((-(max(xs) + min(xs)) / 2, -(max(ys) + min(ys)) / 2, -min(zs))))
     for o in new: bpy.data.objects.remove(o, do_unlink=True)
     me.name = 'apple_scan'; mt = me.materials[0]; mt.name = 'apple skin scan'; mt['tile'] = 1.0
+    # held fruit: the 2K photo albedo (1K went soft at 3.5x), 12 % less saturated (the yellow back glowed orange in game)
+    p2 = os.path.join(d, 'textures', 'food_apple_01_diff_2k.jpg'); p2d = os.path.join(d, 'textures', 'food_apple_01_diff_2k_d.png')
+    if not os.path.exists(p2): get('https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/food_apple_01/food_apple_01_diff_2k.jpg', p2)
+    from PIL import Image
+    im_ = np.asarray(Image.open(p2).convert('RGB'), np.float32) / 255.0; l_ = (im_ @ np.array([0.2126, 0.7152, 0.0722], np.float32))[..., None]
+    Image.fromarray((np.clip(l_ + (im_ - l_) * 0.88, 0, 1) * 255).astype(np.uint8)).save(p2d)
+    for nd in mt.node_tree.nodes:
+      if nd.type == 'TEX_IMAGE' and any(lk.to_socket.name == 'Base Color' for o_ in nd.outputs for lk in o_.links): nd.image = bpy.data.images.load(p2d); nd.image.name = 'food_apple_01_diff_2k'
     for p_ in me.polygons: p_.use_smooth = True
     info['sources'].append('polyhaven:' + APPLE_SCAN['asset'] + ' (CC0)'); META.setdefault('credits', []).append(APPLE_SCAN['credit'])
     _apple_me.append(me)
@@ -636,21 +653,18 @@ def r_icebox_apple():
   n = content('apple0', 'apple', 'food', ['wash', 'cut', 'eat'], ROOT, (0, 0, 0), credit=APPLE_SCAN['credit'], licence=APPLE_SCAN['licence'])
   scan_apple(n.name + '_fruit', n, (0, 0, 0), 0.074, yaw=rnd.uniform(0, 6.28))
   META.update(era='1905', type='food')
-def juice_mat():
-  def mk():
-    m, nt, bs = _img_mat('orange juice liquid'); bs.inputs['Base Color'].default_value = (0.80, 0.21, 0.006, 1); bs.inputs['Alpha'].default_value = 0.90
-    bs.inputs['Roughness'].default_value = 0.12; m['tile'] = 1.0
-    try: m.surface_render_method = 'BLENDED'
-    except Exception: pass
-    return m
-  return mat_once('juice1905', mk)
+def juice_mat():   # r2: alpha 0.9 juice was a pastel peach solid with the horizon banding through it. Fresh orange juice
+  # is all but opaque: OPAQUE deep amber on the walls, the lit surface a lighter orange (a crisp level line)
+  return mat_once('juice1905', lambda: flat_mat('orange juice liquid', (0.42, 0.105, 0.004), rough=0.22, spec=0.5, micro=False))
+def juice_top_mat():
+  return mat_once('juicetop1905', lambda: flat_mat('orange juice surface liquid', (0.62, 0.20, 0.012), rough=0.12, spec=0.5, micro=False))
 @_recipe
 def r_icebox_juice():
   # a pint glass bottle of orange juice with a cork: round shoulder, short neck with a lip; juice to the shoulder
   n = content('juice', 'bottle of orange juice', 'drink', ['open', 'pour', 'drink'], ROOT, (0, 0, 0), liquid='orange juice', volume_l=0.5, close='cork')
   Rb, H = 0.036, 0.205
-  outer = [(0.0, 0.003), (0.030, 0.001), (0.034, 0.0)] + cr_profile([(0.0355, 0.004), (Rb, 0.012), (Rb, 0.125), (0.031, 0.150), (0.016, 0.170), (0.0135, 0.188)], 2)[1:] + [(0.0150, 0.192), (0.0152, 0.200), (0.0138, H), (0.0105, H)]
-  inner = [(0.0105, H - 0.004), (0.0110, 0.186)] + list(reversed([(r - 0.0028, z) for r, z in cr_profile([(Rb, 0.016), (Rb, 0.125), (0.031, 0.150), (0.016, 0.170)], 2)])) + [(0.025, 0.010), (0.0, 0.009)]
+  outer = [(0.0, 0.0045), (0.012, 0.0040), (0.028, 0.0012), (0.033, 0.0)] + cr_profile([(0.0355, 0.003), (Rb, 0.010), (Rb, 0.125), (0.031, 0.150), (0.016, 0.170), (0.0135, 0.188)], 2)[1:] + [(0.0150, 0.192), (0.0152, 0.200), (0.0138, H), (0.0105, H)]
+  inner = [(0.0105, H - 0.004), (0.0110, 0.186)] + list(reversed([(r - 0.0028, z) for r, z in cr_profile([(Rb, 0.010), (Rb, 0.125), (0.031, 0.150), (0.016, 0.170)], 2)])) + [(0.029, 0.0062), (0.012, 0.0085), (0.0, 0.0092)]   # 5 mm base with a kick-up (r2: a 15 mm puck)
   bm = bmesh.new(); prof = outer + inner; seg = 40; rows = []
   for r_, z in prof:
     rows.append([bm.verts.new((math.cos(2 * math.pi * k / seg) * r_, math.sin(2 * math.pi * k / seg) * r_, z)) for k in range(seg)])
@@ -660,18 +674,19 @@ def r_icebox_juice():
   bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-7); bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); bm.normal_update()
   uvl = bm.loops.layers.uv.verify()
   for f in bm.faces:
-    for l, u in zip(f.loops, _seam_u(f)): l[uvl].uv = (u, 0.25 + 0.6 * min(1, l.vert.co.z / H) if l.vert.co.z > 0.013 else 0.01 + 0.13 * math.hypot(l.vert.co.x, l.vert.co.y) / Rb)
+    for l, u in zip(f.loops, _seam_u(f)): l[uvl].uv = (u, 0.25 + 0.6 * min(1, l.vert.co.z / H) if l.vert.co.z > 0.0065 else 0.01 + 0.13 * math.hypot(l.vert.co.x, l.vert.co.y) / Rb)
   mesh_obj(n.name + '_bottle', bm, bottle_glass_mat(), parent=n, uv=False)
   # juice to 145 mm, its skin 0.4 mm inside the glass all the way up into the shoulder, a meniscus climbing 1.5 mm at
   # the wall (the level line reads), then a flat surface
-  zl = 0.145; wall_ = [(r - 0.0028 - 0.0004, z) for r, z in cr_profile([(Rb, 0.016), (Rb, 0.125), (0.031, 0.150), (0.016, 0.170)], 6) if z <= zl + 0.0015]
+  zl = 0.145; wall_ = [(r - 0.0028 - 0.0004, z) for r, z in cr_profile([(Rb, 0.010), (Rb, 0.125), (0.031, 0.150), (0.016, 0.170)], 6) if z <= zl + 0.0015]
   def wr_(z):
     for (r0, z0), (r1, z1) in zip(wall_, wall_[1:]):
       if z0 <= z <= z1: return r0 + (r1 - r0) * (z - z0) / max(z1 - z0, 1e-9)
     return wall_[-1][0]
-  jp = [(0.0, 0.0094), (0.024, 0.0104), (Rb - 0.0032, 0.016)] + [(r, z) for r, z in wall_ if 0.016 < z < zl] + [(wr_(zl + 0.0015), zl + 0.0015), (wr_(zl) - 0.0025, zl + 0.0003), (wr_(zl) - 0.006, zl), (0.0, zl)]
-  jb = bm_lathe(jp, 40); bmesh.ops.recalc_face_normals(jb, faces=jb.faces[:])
-  mesh_obj(n.name + '_juice', jb, juice_mat(), parent=n)
+  jp = [(0.0, 0.0096), (0.012, 0.0089), (0.029, 0.0066), (Rb - 0.0032, 0.0105)] + [(r, z) for r, z in wall_ if 0.0105 < z < zl]   # the juice sits on the glass floor + [(wr_(zl + 0.0015), zl + 0.0015), (wr_(zl) - 0.0025, zl + 0.0003), (wr_(zl) - 0.006, zl), (0.0, zl)]
+  jb = bm_lathe(jp, 40); bmesh.ops.recalc_face_normals(jb, faces=jb.faces[:]); jb.normal_update()
+  for f in jb.faces: f.material_index = 1 if (f.normal.z > 0.5 and f.calc_center_median().z > zl - 0.003) else 0
+  mesh_obj(n.name + '_juice', jb, juice_mat(), parent=n, mats=[juice_mat(), juice_top_mat()])
   cap = empty(n.name + '_cap', (0, 0, H - 0.012), n, {'use': 'open', 'joint': 'lift', 'axis': [0, 0, 1], 'travel_m': 0.03, 'detach': True})
   ck = bm_lathe(cr_profile([(0.0, 0.0), (0.0100, 0.0), (0.0108, 0.012), (0.0122, 0.020), (0.0115, 0.022), (0.0, 0.0225)], 2), 20); bmesh.ops.recalc_face_normals(ck, faces=ck.faces[:])
   def cork_():   # cork: tan granules with dark pores (a flat tan read as plastic)
@@ -702,14 +717,14 @@ def paint_mat(name, rgb=(0.062, 0.100, 0.085)):
   the grain axis of uv_project). A flat colour read as a featureless blur at 3.5x."""
   def mk():
     n = 1024; grain = _aniso_noise(n, 6.0, 160.0, SEED + 61); brush = _aniso_noise(n, 3.5, 70.0, SEED + 62); lo = _smooth_noise(n, 4, SEED + 63)   # wide soft strokes: 1-2 px lines read as brushed metal in the hall
-    col = np.array(rgb, np.float32)[None, None, :] * (1 + 0.035 * grain[..., None] + 0.025 * brush[..., None] + 0.04 * lo[..., None])
+    col = np.array(rgb, np.float32)[None, None, :] * (1 + 0.012 * grain[..., None] + 0.012 * lo[..., None])   # r2: colour streaks read as stained grained wood; opaque lead paint: the strokes live in the normal
     r = np.clip(0.70 + 0.04 * brush - 0.03 * lo, 0.55, 0.85).astype(np.float32)
-    m = image_mat(name, np.dstack([_srgb(np.clip(col, 0, 1)), np.ones((n, n), np.float32)]).astype(np.float32), r, spec=0.30, nrm=height_to_normal(0.5 * grain + 0.35 * brush, 0.2).astype(np.float32))   # image_mat takes sRGB; rgb is linear (as flat_mat)
-    m['tile'] = 0.9; return m
+    m = image_mat(name, np.dstack([_srgb(np.clip(col, 0, 1)), np.ones((n, n), np.float32)]).astype(np.float32), r, spec=0.30, nrm=height_to_normal(0.15 * grain + 0.6 * brush, 0.3).astype(np.float32))   # image_mat takes sRGB; rgb is linear (as flat_mat)
+    m['tile'] = 0.5; return m
   return mat_once('paint1905', mk)
 def steel_mat():   # carbon-steel cook's knife: darker and rougher than plate (plate went white in the game's window light)
-  return mat_once('steel1905', lambda: flat_mat('knife carbon steel metal', (0.42, 0.42, 0.43), rough=0.38, metal=1.0, spec=0.5, bump=0.3))
-def brass_mat(): return mat_once('brass', lambda: flat_mat('tap brass metal', (0.78, 0.60, 0.30), rough=0.24, metal=1.0, bump=0.4))
+  return mat_once('steel1905', lambda: flat_mat('knife carbon steel metal', (0.50, 0.50, 0.51), rough=0.50, metal=1.0, spec=0.5, bump=0.3))
+def brass_mat(): return mat_once('brass', lambda: flat_mat('tap brass metal', (0.62, 0.45, 0.20), rough=0.34, metal=1.0, bump=0.4))   # r2: 0.78 brass blew white in the sun
 @_recipe
 def r_kitchen_dresser_1905():
   # 1905 painted kitchen dresser, 1.50 x 0.48 m, 2.0 m: base with three drawers over two fielded-panel doors, a scrubbed
@@ -718,7 +733,7 @@ def r_kitchen_dresser_1905():
   # Two materials for the whole carcass (paint, oak). Banded china on the rack, a bread crock and a milk jug on top.
   parts = []
   paint = paint_mat('dresser paint green')   # matte eggshell (0.56 shone in hotspots); WEATHER=0 for this item (the bake blotched the back)
-  oak = board_atlas_mat('dresser oak scrubbed', 'oak_veneer_01', 4, target=(0.47, 0.37, 0.27), rough_add=0.18, spec=0.25, soft=0.6, sat=0.7)
+  oak = board_atlas_mat('oak waxed 1905', 'oak_veneer_01', 4, target=(0.41, 0.31, 0.21), rough_add=0.22, spec=0.30, sat=0.72)
   Wd, Dp, Hb, T = 1.5, 0.48, 0.88, 0.022
   for sx in (-1, 1): parts.append(mesh_obj(ID + '_side%d' % sx, bm_box(T, Dp, Hb - 0.03, (sx * (Wd / 2 - T / 2), 0, (Hb - 0.03) / 2), bevel=0.002), paint, grain=2))
   parts.append(mesh_obj(ID + '_plinth', bm_box(Wd - 2 * T, 0.02, 0.08, (0, -Dp / 2 + 0.03, 0.04), bevel=0.002), paint, grain=0))
@@ -741,7 +756,7 @@ def r_kitchen_dresser_1905():
   bb = bmesh.new(); nbk = 12; bwk = (Wd - 0.04) / nbk
   for k in range(nbk):
     bm_merge(bb, bm_box(bwk - 0.003, 0.012, Hr - Hb - 0.08, (-Wd / 2 + 0.02 + bwk * (k + 0.5), Dp / 2 - 0.006, Hb + (Hr - Hb - 0.08) / 2), bevel=0.0015, seg=1))
-  parts.append(mesh_obj(ID + '_rback', bb, paint, grain=2))
+  parts.append(mesh_obj(ID + '_rback', bb, paint, grain=2, smooth=False))   # flat boards, the chamfered V-joint (smooth shading read as inflated tubes)
   parts.append(mesh_obj(ID + '_rbackfill', bm_box(Wd - 0.045, 0.004, Hr - Hb - 0.09, (0, Dp / 2 - 0.0015, Hb + (Hr - Hb - 0.08) / 2)), paint))   # behind the V-joints: no light through
   cor = bm_box(Wd + 0.02, Dr + 0.04, 0.05, (0, yb - 0.02, Hr - 0.025), bevel=0.006, seg=2); bm_merge(cor, bm_box(Wd - 0.01, Dr + 0.01, 0.035, (0, yb - 0.005, Hr - 0.067), bevel=0.012, seg=3))
   parts.append(mesh_obj(ID + '_cornice', cor, paint, grain=0))
@@ -772,14 +787,25 @@ def r_kitchen_dresser_1905():
     pn = bm_box(ddw - 2 * S + 0.01, 0.012, dhh - 2 * S + 0.01, (cx, -0.008, dhh / 2), bevel=0.0, seg=1)
     bm_merge(fr, pn); bm_merge(fr, bm_box(ddw - 2 * S - 0.06, 0.008, dhh - 2 * S - 0.06, (cx, -0.016, dhh / 2), bevel=0.012, seg=2))   # raised field
     mesh_obj(h.name + '_slab', fr, paint, parent=h, grain=2)
-    hw = bmesh.new()   # two brass butt-hinge knuckles at the hinge edge and an escutcheon plate under the knob
-    for zh in (0.10, dhh - 0.10):
-      bm_merge(hw, bm_turned((side * 0.002, -0.021, zh - 0.035), (side * 0.002, -0.021, zh + 0.035), [(0.0, 0.006), (0.03, 0.008), (0.97, 0.008), (1.0, 0.006)], seg=10))   # the knuckle shows at the front corner; the leaves are hidden in the joint
-    es = bm_lathe([(0.0, 0.0), (0.011, 0.0), (0.0115, 0.0008), (0.010, 0.0016), (0.0, 0.0016)], 20)
-    for v in es.verts: v.co = Vector((v.co.x * 0.75, -v.co.z, v.co.y * 1.3))
-    hole = bm_box(0.003, 0.0006, 0.009, (0, -0.0017, -0.002)); bm_merge(es, hole)
-    bmesh.ops.translate(es, verts=es.verts, vec=(-side * (ddw - 0.035), -0.022, dhh * 0.62 - 0.045)); bm_merge(hw, es)
-    bmesh.ops.recalc_face_normals(hw, faces=hw.faces[:]); mesh_obj(h.name + '_hinges', hw, brass_mat(), parent=h)
+    hw = bmesh.new()   # r2: brass butterfly hinges on the door face at the hinge edge (knuckle + two wings), a keyhole escutcheon
+    for zh in (0.11, dhh - 0.11):
+      bm_merge(hw, bm_turned((-side * 0.006, -0.0235, zh - 0.04), (-side * 0.006, -0.0235, zh + 0.04), [(0.0, 0.008), (0.04, 0.011), (0.96, 0.011), (1.0, 0.008)], seg=12))
+      wg = bmesh.new(); pts_ = [(0.0, -0.035), (0.042, -0.022), (0.050, 0.0), (0.042, 0.022), (0.0, 0.035)]
+      top_ = [wg.verts.new((-side * (0.006 + px), -0.0222 - 0.0018, zh + pz)) for px, pz in pts_]; bot_ = [wg.verts.new((v.co.x, -0.0222, v.co.z)) for v in top_]
+      wg.faces.new(top_); wg.faces.new(bot_[::-1])
+      for i_ in range(5): j_ = (i_ + 1) % 5; wg.faces.new((bot_[i_], bot_[j_], top_[j_], top_[i_]))
+      bm_merge(hw, wg)
+    ex_, ez_ = -side * (ddw - 0.035), dhh * 0.62 - 0.05
+    es = bmesh.new(); sh_ = [(0.0, 0.022), (0.011, 0.016), (0.012, -0.004), (0.006, -0.020), (0.0, -0.024), (-0.006, -0.020), (-0.012, -0.004), (-0.011, 0.016)]   # shield plate
+    tp_ = [es.verts.new((ex_ + px, -0.0222 - 0.0016, ez_ + pz)) for px, pz in sh_]; bt_ = [es.verts.new((v.co.x, -0.0222, v.co.z)) for v in tp_]
+    es.faces.new(tp_); es.faces.new(bt_[::-1])
+    for i_ in range(len(sh_)): j_ = (i_ + 1) % len(sh_); es.faces.new((bt_[i_], bt_[j_], tp_[j_], tp_[i_]))
+    bm_merge(hw, es)
+    kh = bm_lathe([(0.0, 0.0), (0.0032, 0.0), (0.0032, 0.0006), (0.0, 0.0006)], 12)   # keyhole: a dark round hole and a slot below
+    for v in kh.verts: v.co = Vector((v.co.x + ex_, -0.0222 - 0.0017 - v.co.z, v.co.y + ez_ + 0.006))
+    bm_merge(kh, bm_box(0.0026, 0.0006, 0.009, (ex_, -0.0222 - 0.0020, ez_ + 0.0005)))
+    bmesh.ops.recalc_face_normals(kh, faces=kh.faces[:]); mesh_obj(h.name + '_keyhole', kh, mat_once('dark', lambda: flat_mat('overflow recess dark glaze', (0.04, 0.04, 0.04), rough=0.5)), parent=h)
+    bmesh.ops.recalc_face_normals(hw, faces=hw.faces[:]); mesh_obj(h.name + '_hinges', hw, mat_once('hwbrass', lambda: flat_mat('hinge brass old metal', (0.55, 0.40, 0.19), rough=0.5, metal=1.0, bump=0.6)), parent=h)   # dulled cabinet brass: flat plates at 0.34 mirrored the sky (gate blown)
     kb = bm_turned((0, 0, 0), (0, 0, 0.026), [(0.0, 0.020), (0.15, 0.018), (0.45, 0.014), (0.7, 0.030), (0.9, 0.034), (1.0, 0.026)], seg=16)
     for v in kb.verts: v.co = Vector((v.co.x, -v.co.z, v.co.y))
     kb.normal_update(); uv_board(kb, oak, 2, 1); kn = mesh_obj(h.name + '_knob', kb, oak, parent=h, uv=False); kn.location = (-side * (ddw - 0.035), -0.022, dhh * 0.62)
@@ -832,9 +858,14 @@ def r_sink_unit_1905():
   Wd, Dp = 0.80, 0.60; Hc = 0.655; parts = []   # Hc: cupboard top (the sink stands on it, the rim at ~0.905)
   paint = paint_mat('cupboard paint green')   # matte eggshell: the back showed a blotchy sheen
   clay = mat_once('fireclay', lambda: flat_mat('sink fireclay glaze', (0.86, 0.85, 0.81), rough=0.07, spec=0.6, bump=0.15))   # glossy glaze (0.14 + bump read chalky)
-  brass = mat_once('brass', lambda: flat_mat('tap brass metal', (0.78, 0.60, 0.30), rough=0.24, metal=1.0, bump=0.4))
-  oak = board_atlas_mat('drainer oak', 'oak_veneer_01', 4, target=(0.47, 0.38, 0.28), rough_add=0.2, spec=0.25, soft=0.6, sat=0.7)
-  water = flat_mat('water stream glass', (0.9, 0.95, 1.0), rough=0.02, transmission=1.0)
+  brass = brass_mat()
+  oak = board_atlas_mat('oak waxed 1905', 'oak_veneer_01', 4, target=(0.41, 0.31, 0.21), rough_add=0.22, spec=0.30, sat=0.72)
+  def _sw():
+    m_ = flat_mat('water stream liquid', (0.45, 0.55, 0.60), rough=0.05, alpha=0.30)
+    try: m_.surface_render_method = 'BLENDED'
+    except Exception: pass
+    return m_
+  water = mat_once('streamw', _sw)   # see-through water, not a transmission 'chrome rod' (the home hides the stream until the tap is on)
   T = 0.022
   for sx in (-1, 1): parts.append(mesh_obj(ID + '_side%d' % sx, bm_box(T, Dp - 0.02, Hc, (sx * (Wd / 2 - T / 2), 0.01, Hc / 2), bevel=0.002), paint, grain=2))
   parts.append(mesh_obj(ID + '_back', bm_box(Wd - 2 * T - 0.002, 0.012, Hc - 0.03, (0, Dp / 2 - 0.006, (Hc - 0.03) / 2)), paint))   # back to the floor: from behind the base was open
@@ -985,7 +1016,7 @@ def r_counter_1905():
   # On it: an oak chopping board with a cook's knife, a banded china bowl of apples. In the drawer: a wooden tray of
   # plated flatware. Materials: paint, oak, china, apple skin, silver.
   paint = paint_mat('cupboard paint green')
-  oak = board_atlas_mat('counter oak top', 'oak_veneer_01', 4, target=(0.45, 0.35, 0.25), rough_add=0.2, spec=0.25, soft=0.6, sat=0.7)   # scrubbed oak (0.50/0.39/0.26 read as orange pine)
+  oak = board_atlas_mat('oak waxed 1905', 'oak_veneer_01', 4, target=(0.41, 0.31, 0.21), rough_add=0.22, spec=0.30, sat=0.72)   # scrubbed oak (0.50/0.39/0.26 read as orange pine)
   Wd, Dp, Hc, T = 1.2, 0.6, 0.87, 0.034; parts = []; S = 0.022
   for sx in (-1, 1): parts.append(mesh_obj(ID + '_side%d' % sx, bm_box(S, Dp - 0.02, Hc - T, (sx * (Wd / 2 - S / 2), 0.01, (Hc - T) / 2), bevel=0.002), paint, grain=2))
   parts.append(mesh_obj(ID + '_back', bm_box(Wd - 2 * S - 0.002, 0.012, Hc - T, (0, Dp / 2 - 0.006, (Hc - T) / 2)), paint))   # back to the floor
@@ -1052,6 +1083,40 @@ def r_counter_1905():
     ap_ = scan_apple(na.name + '_fruit', na, (0, 0, 0), 0.072); ap_.scale = (1 + 0.03 * k,) * 3   # the real scan (was a lathe: swirly)
   META.update(era='1905', type='counter', mass_kg=55, front=[0, -1])
 
+def _spow(x, e): return math.copysign(abs(x) ** e, x)
+def c_pillow_1905(nm, parent, loc, rot=(0, 0, 0), w=0.66, d=0.44, th=0.15):
+  """1905 feather pillow (r2: the two-grid pillow had a knife-thin seam and pinched paper corners in game): one closed
+  superellipsoid, boxy in plan, a full rounded welt all round, sat on a flattened underside, soft rumples and a dent
+  where the head lies. Linen case (the counterpane's weave)."""
+  n = content(nm, 'pillow', 'tool', ['rest', 'hold'], parent, loc, rot)
+  NU, NV = 56, 22; bm_ = bmesh.new(); rows = []; a_, b_, c_ = w / 2, d / 2, th / 2
+  for j in range(NV + 1):
+    v = -math.pi / 2 + math.pi * j / NV; row = []
+    for i in range(NU):
+      u = 2 * math.pi * i / NU; cv = _spow(math.cos(v), 0.75)
+      x = a_ * cv * _spow(math.cos(u), 0.42); y = b_ * cv * _spow(math.sin(u), 0.42); z = c_ * _spow(math.sin(v), 0.75)
+      z = z * (0.42 if z < 0 else 1.0)   # resting: the underside flattened
+      ex = (abs(x) / a_) ** 6 * (abs(y) / b_) ** 6; x *= 1 + 0.05 * ex; y *= 1 + 0.05 * ex   # the corners pull out a little
+      if z > 0:
+        z *= 1 - 0.22 * math.exp(-((x / (a_ * 0.45)) ** 2 + (y / (b_ * 0.5)) ** 2))   # head dent
+        z += 0.004 * noise.noise(Vector((x * 9, y * 9, 0.6))) * min(1.0, z / 0.02)
+      row.append((x, y, z))
+    rows.append(row)
+  vs = []
+  for j, row in enumerate(rows):
+    if j in (0, NV): vs.append([bm_.verts.new((0.0, 0.0, sum(p[2] for p in row) / NU))] * NU)
+    else: vs.append([bm_.verts.new(p) for p in row])
+  for j in range(NV):
+    for i in range(NU):
+      q = [vs[j][i], vs[j][(i + 1) % NU], vs[j + 1][(i + 1) % NU], vs[j + 1][i]]; q2 = []
+      for x_ in q:
+        if x_ not in q2: q2.append(x_)
+      if len(q2) >= 3: bm_.faces.new(q2)
+  bmesh.ops.recalc_face_normals(bm_, faces=bm_.faces[:]); bm_.normal_update()
+  zmin = min(v.co.z for v in bm_.verts)
+  for v in bm_.verts: v.co.z -= zmin
+  lin = mat_once('linen1905', lambda: scan_mat('bed linen', 'rough_linen', '1k', rough_min=0.8, sat=0.3, target=(0.80, 0.79, 0.75)))
+  mesh_obj(n.name + '_pad', bm_, lin, parent=n); return n
 def bedstead_1905(W_, L_, fz):
   """1905 iron bedstead parts (static, parented to ROOT by the caller's finish_static): black-enamelled tube posts with
   brass ball finials, an arched top rail, spindles, angle-iron side rails and a woven-wire spring base under the

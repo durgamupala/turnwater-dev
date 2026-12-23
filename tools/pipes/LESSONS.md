@@ -1546,3 +1546,20 @@ Source note: household files are origin/claude/project-thread-j3sr4e tools/pipes
 - A sag of 10 cm at the ridge alone still reads ruler-straight, because the eye follows the eaves. Let the wall heads settle about 35 % as much, and add a wobble along the ridge. Measure the sag from the final vertices against the designed ridge line, with stacks excluded, and gate it at 2 cm or more.
 - Blender exports Specular IOR Level x2 as KHR_materials_specular. Use 0.2 to get 0.4. The gate fails glass specular above 0.5.
 - Views sheets must come from the shipped pipeline glbs (w_*.glb: after low_spec and webp, before meshopt, which bpy cannot decode here), not from the raw builds.
+
+### 1905 home round 3 (23 Dec, batch14_home_r2 review)
+- Pillows: Blender's soft render hid what the game showed. Two height grids joined at a knife-thin seam, with pulled
+  corners, gave 3 % of the edges creases over 40 deg, and the game's hard sun drew them as paper folds. Smooth vertex
+  normals survived packing (checked on the unpacked game file). The 1905 pillow is now one closed superellipsoid with a
+  rounded welt. Gate: tableware_gate `soft`, run on both the _bl.glb and the unpack.mjs output of the packed glb.
+- Liquids: alpha 0.9 juice is the worst of both. It reads as a pastel solid, and the horizon still bands through it.
+  Juice is opaque deep amber with a lighter surface (the level line), inside a dark green bottle glass. A 0.5 grey veil
+  at alpha 0.1 over four faces washed it to peach. Gate: `liquid`.
+- Tumbler rim: an albedo ring (alpha 0.5, white) reads as a plastic cup. Keep the rim the same clear glass, only a hair
+  denser.
+- Flat metal faces at roughness < 0.45 (cook's knife, brass hinge plates) mirror the game sky as a white sheet.
+  Gate: `blown` (> 50 cm2 coplanar). Old cabinet brass is 0.55 / rough 0.5.
+- image_mat colours are sRGB: seasoned iron at linear-looking 0.046 came out 0.003 (glb_audit `dark`). Iron is now
+  metallic 0.25 and rough 0.55, named 'coat' (the seasoning is a polymer coat), so it no longer reflects a blue sky.
+- Opaque lead paint: put the brush strokes in the normal map only. Colour streaks read as stained, grained wood.
+- tableware_gate reads packed game files: EXT_texture_webp sources, normalized (quantized) accessors, node scale.

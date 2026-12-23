@@ -14,10 +14,19 @@ Rules
   eggs    no two *_egg<n>_LOD0 meshes overlap: no vertex of one egg lies inside the other (its own lathe profile about its long axis, 2 % margin)
           ("eggs sinking into each other").
   credit  a material named *scan* needs a node whose tw extras carry a credit and a CC0/CC-BY licence.
+  soft    (r3, "pillows hard facets in game") every *pillow*/cushion/bolster LOD0: NORMAL attribute present, vertex normals
+          smooth (mean dot with the area-weighted face normals >= 0.97), and <= 0.5 % of its edges creased over 40 deg
+          (a knife-thin seam or pinched corners). Drapes (duvet/throw/sheet): NORMAL present, flat-shaded share <= 0.4.
+          Run it on the GAME file too (unpack.mjs output of the packed glb) so it proves the normals survive packing.
+  blown   a metal (metallic >= 0.9) with roughness < 0.45 and a coplanar region over 50 cm2 mirrors the sky flat white in
+          game (the cook's knife at 0.38).
+  liquid  a liquid material (juice/water/milk/liquid in its name): blended alpha between 0.35 and 0.97 bands the
+          background through it (r2 juice: a peach solid with a horizon step); an opaque coloured liquid must be deep
+          (linear luminance <= 0.25, saturation >= 0.6), not pastel. Milk / white is exempt from the colour rule.
   morph   every mesh with morph targets ships default weights 0 (bpy 5.x left a new shape key at 1: the apple, the eggs
           and the juice were exported in their 'eaten/used' state).
 """
-import json, struct, sys, re
+import json, struct, sys, re, math
 import numpy as np
 CT = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}
 NC = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4}
@@ -28,7 +37,11 @@ def acc(g, bin_, i):
   a = g['accessors'][i]; bv = g['bufferViews'][a['bufferView']]; n = NC[a['type']]; dt = CT[a['componentType']]
   off = bv.get('byteOffset', 0) + a.get('byteOffset', 0); st = bv.get('byteStride', 0) or n * np.dtype(dt).itemsize
   raw = np.frombuffer(bin_, np.uint8, count=st * (a['count'] - 1) + n * np.dtype(dt).itemsize, offset=off)
-  return np.lib.stride_tricks.as_strided(raw.view(dt) if st == n * np.dtype(dt).itemsize else np.frombuffer(raw.tobytes() + b'\0' * 8, dt), shape=(a['count'], n), strides=(st, np.dtype(dt).itemsize)).astype(np.float64)
+  v = np.lib.stride_tricks.as_strided(raw.view(dt) if st == n * np.dtype(dt).itemsize else np.frombuffer(raw.tobytes() + b'\0' * 8, dt), shape=(a['count'], n), strides=(st, np.dtype(dt).itemsize)).astype(np.float64)
+  if a.get('normalized'): v = np.maximum(v / float(np.iinfo(dt).max), -1.0)   # packed (KHR_mesh_quantization) game files
+  return v
+def _src(t):   # the packed game file carries webp textures under EXT_texture_webp
+  return t['source'] if 'source' in t else t['extensions']['EXT_texture_webp']['source']
 def check(p):
   g, bin_ = load(p); out = []; nodes = g['nodes']
   for m in g.get('meshes', []):
@@ -41,7 +54,7 @@ def check(p):
     if 'mesh' not in n or not nm.endswith('_LOD0'): continue
     pr = g['meshes'][n['mesh']]['primitives']
     P = np.vstack([acc(g, bin_, q['attributes']['POSITION']) for q in pr]); t = np.array(n.get('translation', [0, 0, 0]))
-    P = P + t   # make.py exports content meshes with identity rotation/scale under their content node
+    P = P * np.array(n.get('scale', [1, 1, 1])) + t   # packed files quantize positions: the node scale carries the size   # make.py exports content meshes with identity rotation/scale under their content node
     if re.search(r'_c_plate\d*_plate_LOD0$', nm):
       r = np.hypot(P[:, 0], P[:, 2]); y = P[:, 1]; R = r.max(); H = y.max() - y.min()
       if H < 0.015: out.append('plate: %s only %.1f mm high (a flat disc)' % (nm, H * 1000))
@@ -57,17 +70,63 @@ def check(p):
         ti = mat.get('pbrMetallicRoughness', {}).get('baseColorTexture', {}).get('index')
         if ti is not None:
           import io; from PIL import Image
-          im = g['images'][g['textures'][ti]['source']]; bv = g['bufferViews'][im['bufferView']]; o_ = bv.get('byteOffset', 0)
+          im = g['images'][_src(g['textures'][ti])]; bv = g['bufferViews'][im['bufferView']]; o_ = bv.get('byteOffset', 0)
           A = np.asarray(Image.open(io.BytesIO(bin_[o_:o_ + bv['byteLength']])).convert('RGBA'), np.float64) / 255.0; h_ = A.shape[0]
           band = A[int(0.2 * h_):int(0.6 * h_)]; al = band[..., 3].mean(); lum = ((band[..., :3] ** 2.2) @ [0.2126, 0.7152, 0.0722]).mean()
           if al > 0.12 or al * lum > 0.05: out.append('clear: %s %s mid-wall alpha %.2f, alpha x luminance %.3f: reads frosted/milky, not clear glass' % (nm, mat.get('name'), al, al * lum))
       r = np.hypot(P[:, 0], P[:, 2]); y = P[:, 1]; mid = np.abs(y - (y.min() + y.max()) / 2) < 0.3 * (y.max() - y.min())
       rs = np.unique(np.round(r[mid], 4))
       if len(rs) < 2 or rs.max() - rs.min() < 0.0015: out.append('glass: %s has no wall thickness (single skin)' % nm)
+  for n in nodes:
+    nm = n.get('name', '')
+    if 'mesh' not in n or not nm.endswith('_LOD0'): continue
+    stuffed = re.search(r'pillow|cushion|bolster', nm); drape_ = re.search(r'duvet|throw|knit|topsheet|blanket|counterpane|quilt', nm)
+    if not (stuffed or drape_): continue
+    for q in g['meshes'][n['mesh']]['primitives']:
+      if 'NORMAL' not in q['attributes']: out.append('soft: %s has no NORMAL attribute (flat-shaded in game)' % nm); continue
+      P = acc(g, bin_, q['attributes']['POSITION']) * np.array(n.get('scale', [1, 1, 1])); N = acc(g, bin_, q['attributes']['NORMAL']); N = N[:, :3] / (np.linalg.norm(N[:, :3], axis=1, keepdims=True) + 1e-12); I = acc(g, bin_, q['indices']).astype(int).reshape(-1, 3)
+      fn = np.cross(P[I[:, 1]] - P[I[:, 0]], P[I[:, 2]] - P[I[:, 0]]); key = np.round(P / 1e-4).astype(np.int64); _, vid = np.unique(key, axis=0, return_inverse=True); vid = vid.ravel()
+      acc_n = np.zeros((vid.max() + 1, 3)); np.add.at(acc_n, vid[I].ravel(), np.repeat(fn, 3, axis=0)); acc_n /= np.linalg.norm(acc_n, axis=1, keepdims=True) + 1e-12
+      fu = fn / (np.linalg.norm(fn, axis=1, keepdims=True) + 1e-12); flat = (np.einsum('ij,ikj->ik', fu, N[I]) > 0.99995).all(1).mean()
+      if stuffed:
+        sm = float(np.mean(np.einsum('ij,ij->i', N, acc_n[vid])))
+        if sm < 0.97: out.append('soft: %s vertex normals not smooth (mean dot %.3f): faceted in game' % (nm, sm))
+        E = {}
+        for f, tri in enumerate(vid[I]):
+          for a_, b_ in ((tri[0], tri[1]), (tri[1], tri[2]), (tri[2], tri[0])): E.setdefault((min(a_, b_), max(a_, b_)), []).append(f)
+        d = np.array([fu[fs[0]] @ fu[fs[1]] for fs in E.values() if len(fs) == 2]); cr = float((d < math.cos(math.radians(40))).mean()) if len(d) else 0.0
+        if cr > 0.005: out.append('soft: %s %.1f %% of edges creased over 40 deg (knife seam / pinched corners)' % (nm, cr * 100))
+      elif flat > 0.4: out.append('soft: %s %.0f %% flat-shaded triangles' % (nm, flat * 100))
+  def tex_mean(mat, slot):
+    ti = mat.get('pbrMetallicRoughness', {}).get(slot, {}).get('index')
+    if ti is None: return None
+    import io; from PIL import Image
+    im = g['images'][_src(g['textures'][ti])]; bv = g['bufferViews'][im['bufferView']]; o_ = bv.get('byteOffset', 0)
+    return np.asarray(Image.open(io.BytesIO(bin_[o_:o_ + bv['byteLength']])).convert('RGBA'), np.float64).reshape(-1, 4).mean(0) / 255.0
+  for n in nodes:
+    nm = n.get('name', '')
+    if 'mesh' not in n or not nm.endswith('_LOD0'): continue
+    for q in g['meshes'][n['mesh']]['primitives']:
+      mat = g['materials'][q['material']] if 'material' in q else {}; pb = mat.get('pbrMetallicRoughness', {}); mname = (mat.get('name') or '').lower()
+      met = pb.get('metallicFactor', 1.0); ro = pb.get('roughnessFactor', 1.0); tm = tex_mean(mat, 'metallicRoughnessTexture')
+      if tm is not None: met *= tm[2]; ro *= tm[1]
+      if met >= 0.9 and ro < 0.45:
+        P = acc(g, bin_, q['attributes']['POSITION']) * np.array(n.get('scale', [1, 1, 1])); I = acc(g, bin_, q['indices']).astype(int).reshape(-1, 3)
+        fn = np.cross(P[I[:, 1]] - P[I[:, 0]], P[I[:, 2]] - P[I[:, 0]]); ar = np.linalg.norm(fn, axis=1) / 2; fu = fn / (2 * ar[:, None] + 1e-12)
+        k_ = np.hstack([np.round(fu / 0.03), np.round((np.einsum('ij,ij->i', fu, P[I[:, 0]]) / 0.002))[:, None]]).astype(np.int64)
+        _, inv = np.unique(k_, axis=0, return_inverse=True); big = np.bincount(inv.ravel(), ar).max()
+        if big > 0.005: out.append('blown: %s %s metal rough %.2f with a %.0f cm2 flat face: mirrors the sky white in game' % (nm, mat.get('name'), ro, big * 1e4))
+      if re.search(r'juice|water|milk|liquid', mname):
+        bc = np.array(pb.get('baseColorFactor', [1, 1, 1, 1]), np.float64); tb = tex_mean(mat, 'baseColorTexture')
+        if tb is not None: bc = bc * np.r_[tb[:3] ** 2.2, tb[3]]
+        if mat.get('alphaMode') == 'BLEND' and 0.35 < bc[3] < 0.97: out.append('liquid: %s %s alpha %.2f: half-opaque liquid bands the background through it' % (nm, mat.get('name'), bc[3]))
+        elif (mat.get('alphaMode') in (None, 'OPAQUE') or bc[3] >= 0.97) and not re.search(r'milk|white', mname):
+          lum = float(bc[:3] @ [0.2126, 0.7152, 0.0722]); sat = float((bc[:3].max() - bc[:3].min()) / max(bc[:3].max(), 1e-6))
+          if lum > 0.25 or sat < 0.6: out.append('liquid: %s %s opaque liquid lum %.2f sat %.2f: pastel solid, not a liquid' % (nm, mat.get('name'), lum, sat))
   eggs = []
   for n in nodes:
     if 'mesh' in n and re.search(r'_egg\d+_LOD0$', n.get('name', '')):
-      P = np.vstack([acc(g, bin_, q['attributes']['POSITION']) for q in g['meshes'][n['mesh']]['primitives']]) + np.array(n.get('translation', [0, 0, 0]))
+      P = np.vstack([acc(g, bin_, q['attributes']['POSITION']) for q in g['meshes'][n['mesh']]['primitives']]) * np.array(n.get('scale', [1, 1, 1])) + np.array(n.get('translation', [0, 0, 0]))
       c = P.mean(0); _, _, Vt = np.linalg.svd(P - c, full_matrices=False); ax_ = Vt[0]   # the egg's long axis
       t = (P - c) @ ax_; rr = np.linalg.norm((P - c) - np.outer(t, ax_), axis=1); bins = np.linspace(t.min(), t.max(), 41)
       idx = np.clip(np.digitize(t, bins) - 1, 0, 39); rp = np.array([rr[idx == b].max() if (idx == b).any() else 0.0 for b in range(40)])

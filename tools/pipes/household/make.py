@@ -1467,6 +1467,7 @@ elif RECIPE in ('bed_double', 'bed_single', 'bed_double_1905'):
   if B1905:
     duv = scan_mat('counterpane cotton', 'rough_linen', '1k', rough_min=0.8, sat=0.5, target=(0.76, 0.72, 0.63))
     thr = scan_mat('blanket wool', 'knitted_fleece', '1k', rough_min=0.85, sat=0.8, target=(0.34, 0.15, 0.12))
+    sheet = mat_once('linen1905', lambda: scan_mat('bed linen', 'rough_linen', '1k', rough_min=0.8, sat=0.3, target=(0.80, 0.79, 0.75)))   # r2: sheets and cases in the counterpane's weave
     parts += bedstead_1905(W_, L_, fz)
   for sx in ((-1, 1) if not B1905 else ()): parts.append(mesh_obj(ID + '_rail%d' % sx, bm_box(0.04, L_ - 0.06, 0.16, (sx * (W_ / 2 - 0.02), -0.01, fz - 0.08), bevel=0.004), oak, grain=1))
   if not B1905: parts.append(mesh_obj(ID + '_footrail', bm_box(W_, 0.04, 0.16, (0, -L_ / 2 + 0.02, fz - 0.08), bevel=0.004), oak, grain=0))
@@ -1551,12 +1552,16 @@ elif RECIPE in ('bed_double', 'bed_single', 'bed_double_1905'):
   DUV = ((LOFT, RUM, yt, 0.0),)
   drape(n.name + '_turn', yt - 0.32, yt - 0.005, 0.002 + 0.03 + 0.002, NXd, 10, sheet, th=0.012, loft=0.004, rum=0.0, drop=0.2, foot=False, fold=0.008, seed=1.3, under=DUV)
   n = content('throw', 'knitted throw across the foot', 'tool', ['cover', 'hold'], ROOT, (0, 0, top), drapes=True)
-  drape(n.name + '_knit', None, CY + 0.42, 0.002 + 0.03 + 0.002, NXd, 24, thr, th=0.012, loft=0.004, rum=0.004, drop=0.12 if B1905 else 0.16, fold=0.01, seed=2.1, under=DUV)   # 1905: 12 cm drop keeps the blanket's hem above the iron side rails
+  drape(n.name + '_knit', None, CY + 0.42, 0.002 + 0.03 + 0.002, NXd, 24, thr, th=0.012, loft=0.004, rum=0.004, drop=0.12 if B1905 else 0.16, fold=0.034 if B1905 else 0.01, seed=2.1, under=DUV)   # 1905: 12 cm drop keeps the blanket's hem above the iron side rails
   # sleeping pillows flat; a second pair stands leaning on the headboard behind them (70 deg)
   PA = math.radians(70); PD = 0.44
   for k, x in enumerate((-W_ / 4, W_ / 4) if W_ > 1 else (0,)):
-    c_pillow('pillow%d' % k, ROOT, (x, hy - 0.215 - PD / 2 - 0.012, mtop + 0.001), plump=1.25 if B1905 else 1.0)
-    c_pillow('pillowback%d' % k, ROOT, (x, hy - 0.05 - PD / 2 * math.cos(PA) - 0.004, mtop + 0.001 + PD / 2 * math.sin(PA) + PILLOW_LEAN), rot=(PA, 0, 0.02 * (1 if k else -1)), plump=1.25 if B1905 else 1.0)
+    if B1905:
+      c_pillow_1905('pillow%d' % k, ROOT, (x, hy - 0.215 - PD / 2 - 0.012, mtop + 0.001))
+      c_pillow_1905('pillowback%d' % k, ROOT, (x, hy - 0.06 - PD / 2 * math.cos(PA) - 0.01, mtop + 0.001 + PD / 2 * math.sin(PA) + PILLOW_LEAN - 0.01), rot=(PA, 0, 0.02 * (1 if k else -1)))
+      continue
+    c_pillow('pillow%d' % k, ROOT, (x, hy - 0.215 - PD / 2 - 0.012, mtop + 0.001))
+    c_pillow('pillowback%d' % k, ROOT, (x, hy - 0.05 - PD / 2 * math.cos(PA) - 0.004, mtop + 0.001 + PD / 2 * math.sin(PA) + PILLOW_LEAN), rot=(PA, 0, 0.02 * (1 if k else -1)))
   use_point('lie', (0, -0.05, mtop + 0.03), 'lie', head=[0, L_ / 2 - 0.3], length=round(L_ - 0.12, 2))
   use_point('sit_edge', (0, -L_ / 2 + 0.08, top), 'sit', seat_h=round(top, 3), facing=[0, -1], low=False)
   META.update(era='1905' if B1905 else 'VI', type='bed', mass_kg=70 if W_ > 1 else 42, front=[0, -1], sleeps=2 if W_ > 1 else 1)
