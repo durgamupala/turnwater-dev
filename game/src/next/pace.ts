@@ -15,7 +15,7 @@ export const STEPS: Step[] = [
 const KEY = 'next.light', SLOW = 21, WINDOW = 40;
 export interface Parts { cine: Cine; sun: THREE.DirectionalLight; crowd: () => Crowd | null | undefined; /** small plants that can be thinned */ grass?: THREE.InstancedMesh[]; /** things whose shadow falls far from the action */ far?: () => THREE.Object3D[] }
 export class Pace {
-  level = 0; private n = 0; private seen: number[] = []; private skip = 45; private first = 0; private from = 0; private sum = 0; private good = 0; private climbed = false; private fixed = false; private full: { dpr: number; shadow: number; shafts: number; grass: number[] }; private men: { of: Crowd; budget: number; heroes: number; far: number } | null = null; private shaded = new Set<THREE.Object3D>();
+  level = 0; private n = 0; private seen: number[] = []; private skip = 45; private first = 0; private from = 0; private sum = 0; private good = 0; private climbed = false; private fixed = false; private full: { dpr: number; shadow: number; shafts: number; grass: number[] }; private men: { of: Crowd; heroes: number; far: number } | null = null; private shaded = new Set<THREE.Object3D>();
   constructor(private p: Parts) {
     this.full = { dpr: p.cine.dpr, shadow: p.sun.shadow.mapSize.x, shafts: p.cine.grade.shafts, grass: (p.grass ?? []).map((g) => g.count) };
     const q = new URLSearchParams(location.search), l = q.get('light'); if (l !== null) { this.fixed = true; this.apply(Number(l) || 0); return; } if (q.has('shot')) { this.fixed = true; return; }
@@ -27,11 +27,11 @@ export class Pace {
     if (cine.dpr !== dpr) { cine.dpr = dpr; cine.fit(); } if (sun.shadow.mapSize.x !== map) { sun.shadow.mapSize.setScalar(map); sun.shadow.map?.dispose(); sun.shadow.map = null; }
     cine.light = this.level; cine.grade.shafts = s.shafts ? f.shafts : 0; cine.renderer.shadowMap.autoUpdate = s.every === 1; cine.renderer.shadowMap.needsUpdate = true; this.p.grass?.forEach((g, i) => { g.count = Math.round(f.grass[i] * s.grass); }); if (this.men) this.thin(); this.shade();
   }
-  private thin() { const m = this.men!, s = STEPS[this.level]; m.of.budget = m.budget * s.men; m.of.heroes = Math.round(m.heroes * s.heroes); m.of.shadowFar = m.far * s.far; }
+  private thin() { const m = this.men!, s = STEPS[this.level]; m.of.ease = s.men; m.of.heroes = Math.round(m.heroes * s.heroes); m.of.shadowFar = m.far * s.far; }
   private shade() { const on = STEPS[this.level].trees; if (on) { for (const o of this.shaded) o.castShadow = true; this.shaded.clear(); } else for (const o of this.p.far?.() ?? []) if (o.castShadow) { o.castShadow = false; this.shaded.add(o); } }
   /** once a frame, before drawing. ms = since the last one */
   frame(ms: number) {
-    const c = this.p.crowd(); if (c && this.men?.of !== c) { this.men = { of: c, budget: c.budget, heroes: c.heroes, far: c.shadowFar }; this.thin(); this.shade(); }
+    const c = this.p.crowd(); if (c && this.men?.of !== c) { this.men = { of: c, heroes: c.heroes, far: c.shadowFar }; this.thin(); this.shade(); }
     const e = STEPS[this.level].every; this.n++; if (e > 1 && this.n % e === 0) this.p.cine.renderer.shadowMap.needsUpdate = true;
     if (this.fixed || document.hidden || ms <= 0 || ms > 400) { if (ms > 400) this.skip = Math.max(this.skip, 10); return; } if (this.skip > 0) { this.skip--; return; }
     this.seen.push(ms); this.sum += ms; if (this.seen.length < WINDOW && (this.sum < 1300 || this.seen.length < 12)) return; const mid = this.seen.sort((a, b) => a - b)[this.seen.length >> 1]; this.seen = []; this.sum = 0;

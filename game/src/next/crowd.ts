@@ -83,7 +83,7 @@ export class Crowd {
   /** brightness of the muzzle flash, in the scene's light units */
   glow = { value: 1 };
   /** towards the sun, for the lit edge */ rim = { value: new THREE.Vector3(0, 0.3, -1) };
-  private max: number; shadowFar: number; /** can be raised for a moment when little else is drawn */ budget: number; /** full detail inside this many metres, whatever the budget says */ close = 16; private bias = 1; private t = 0; private top = 0; private free: number[] = []; private alive = 0;
+  private max: number; shadowFar: number; /** can be raised for a moment when little else is drawn */ budget: number; /** share of that budget a slow phone gets (pace.ts) */ ease = 1; /** full detail inside this many metres, whatever the budget says */ close = 16; private bias = 1; private t = 0; private top = 0; private free: number[] = []; private alive = 0;
   private P: Float32Array; private Q: Float32Array; private look: Float32Array; private row: Float32Array; private from: Float32Array; private fade: Float32Array; private kit: Float32Array; private size: Float32Array; private fxv: Float32Array; private kind: Uint8Array; private clip: Uint8Array; private col: Float32Array;
   private infos: ClipInfo[] = []; private ids: Record<string, number> = {}; private draws: Draw[] = []; private casts: Draw[] = []; /** the detailed soldier: closest, then close */ private hero: Draw[] = []; /** pixels tall at which he gets all his detail, and how many may have it at once */ heroPx = 170; heroes = 14; /** which detailed person each body is, -1 for none */ private who: Int8Array; private army = false; private kin: Kin[] = []; private lean: Float32Array; private frustum = new THREE.Frustum(); private pv = new THREE.Matrix4(); private ball = new THREE.Sphere(); private screen = new THREE.Vector2(); private c = new THREE.Color();
 
@@ -178,7 +178,7 @@ export class Crowd {
       if (dist < sf) { this.put(this.casts[k], i); S.shadows++; }
     }
     for (const d of [...this.draws, ...this.hero]) { d.mesh.visible = d.n > 0; d.geo.instanceCount = d.n; if (d.n) S.calls++; this.send(d); } for (const d of this.casts) { d.mesh.visible = d.n > 0; this.send(d); }
-    if (S.tris > this.budget) this.bias = Math.max(0.12, this.bias * 0.9); else if (S.tris < this.budget * 0.8 && this.bias < 1) this.bias = Math.min(1, this.bias * 1.02);
+    const cap = this.budget * this.ease; if (S.tris > cap) this.bias = Math.max(0.12, this.bias * 0.9); else if (S.tris < cap * 0.8 && this.bias < 1) this.bias = Math.min(1, this.bias * 1.02);
   }
   private put(d: Draw, i: number) {
     const a = d.buf.array as Float32Array, P = this.P, Q = this.Q, p = i * 3, q = i * 4; let o = d.n++ * STRIDE; const f = this.fade[i];

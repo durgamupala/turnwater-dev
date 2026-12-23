@@ -1,3 +1,4 @@
+import { Pace } from './pace';
 import * as THREE from 'three';
 import { Cine } from './cine';
 import { Hud } from './hud';
@@ -109,9 +110,9 @@ const el = cine.renderer.domElement; let finger = -1;
 el.addEventListener('pointerdown', (e) => { snd.wake(); if (!sim || strike) return; if (arrival?.on) { arrival.touch(); return; } if (sim.over) { if (sim.real - endAt > (sim.over === 'won' && !sim.held ? 3.2 : 1.6) + 0.8 && !duel.open) { if (rival && sim.over === 'won') hitBack(); else if (sim.over === 'won' && sim.simple && wins() === 1) loot(); else start(); } return; } if (finger >= 0) return; finger = e.pointerId; el.setPointerCapture(finger); view.home(); if (opening.on) { early = opening.late; opening.skip(sim); finger = -1; return; } sim.down(e.clientX, e.clientY); });
 el.addEventListener('pointermove', (e) => { if (e.pointerId === finger) sim.aim(e.clientX, e.clientY); });
 for (const k of ['pointerup', 'pointercancel']) el.addEventListener(k, (e) => { if ((e as PointerEvent).pointerId === finger) { finger = -1; sim.up(); } });
-void Promise.all([view.load(), figure.load().catch(() => undefined)]).then(async () => { if (DAY) { try { if (home().built.includes('jets2')) { await allies.air(); flyers = true; } const A = new (await import('./arrive')).Arrival(st, view.crowd, view.puffs, home().built); await A.load(); const d = due(); if (d) A.news = [`${d.name.toUpperCase()} IS BACK AT THE BRIDGE`, 'Tap to ride out and meet him']; arrival = A; } catch (e) { console.warn(e); } } start(); Object.assign(window as any, { __ready: 1 }); if (!q.has('manual')) { let l = performance.now(); let slow = 0; cine.renderer.setAnimationLoop((n) => { const ms = n - l, dt = Math.max(0, Math.min(0.05, ms / 1000)); l = n;
-  // a phone that cannot keep up gets fewer pixels first, then no light shafts and smaller shadows
-  if (ms > 0 && ms < 250) slow = Math.max(-1, slow + (ms > 21 ? ms : -ms * 0.5) / 1000); if (slow > 1.2) { slow = 0; if (cine.dpr > 0.8) { cine.dpr = Math.max(0.8, cine.dpr * 0.84); cine.fit(); } else if (cine.grade.shafts) { cine.grade.shafts = 0; st.cheapShadows(); } }
+void Promise.all([view.load(), figure.load().catch(() => undefined)]).then(async () => { if (DAY) { try { if (home().built.includes('jets2')) { await allies.air(); flyers = true; } const A = new (await import('./arrive')).Arrival(st, view.crowd, view.puffs, home().built); await A.load(); const d = due(); if (d) A.news = [`${d.name.toUpperCase()} IS BACK AT THE BRIDGE`, 'Tap to ride out and meet him']; arrival = A; } catch (e) { console.warn(e); } } start(); Object.assign(window as any, { __ready: 1 }); if (!q.has('manual')) { const pace = new Pace({ cine, sun: st.sun, crowd: () => view.crowd }); let l = performance.now(); cine.renderer.setAnimationLoop((n) => { const ms = n - l, dt = Math.max(0, Math.min(0.05, ms / 1000)); l = n;
+  // a phone that cannot keep up gets a lighter picture, step by step (pace.ts)
+  pace.frame(ms);
   frame(dt); cine.render(st.scene, cam); }); } });
 Object.assign(window as any, { __d: { snd, st, cine, cam, opening, figure, view, hud, THREE, GATE, start, get sim() { return sim; }, frame, hitBack, get strike() { return strike; }, draw: () => { cine.render(st.scene, cam); return cine.renderer.info.render; },
   /** for photographs: run until f() is true, or for n seconds */ run: (f: number | (() => boolean), max = 60) => { let t = 0; while (typeof f === 'number' ? t < f : !f() && t < max) { frame(1 / 30); t += 1 / 30; } return t; },

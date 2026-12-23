@@ -122,7 +122,6 @@ export class Stage {
   watchtower(g: THREE.BufferGeometry, m: THREE.Material) { const t = this.tower.children[0] as THREE.Mesh; t.geometry = g; t.material = m; t.position.y = 75; airOn(t); }
   bare() { this.lines.forEach((l) => { if (l) l.visible = false; }); for (const o of [this.gate, this.tower, this.far, this.steel, this.rig, ...this.panes, ...this.falls, ...this.mist]) o.visible = false; }
   /** last resort on a slow phone */
-  cheapShadows() { const S = this.sun.shadow; S.mapSize.setScalar(1024); S.map?.dispose(); S.map = null; }
   fit() { const c = this.camera, a = innerWidth / innerHeight; c.aspect = a; c.fov = this.fovNow = a < 0.62 ? this.fovBase : Math.max(30, this.fovBase - (a - 0.62) * 16); c.updateProjectionMatrix(); }
   /** looking back from the enemy's side: the evening has to lie behind the bridge too */
   /** what stands behind each fortress: a city, snow peaks with airships at their masts, a foundry that never sleeps */ lines: (THREE.Group | undefined)[] = [new THREE.Group()]; private land = 0; private skies: ReturnType<typeof paintSky>[] = [];
