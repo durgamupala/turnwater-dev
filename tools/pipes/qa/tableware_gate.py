@@ -9,7 +9,8 @@ Rules
   glass   every material on a *glass*/*bottle* content mesh named glass: alphaMode BLEND with base alpha < 1 (the home's
           renderer turns transmission into a flat 22 % film, so a transmission-only glass barely reads); walls: the
           mesh has an inner surface (vertices at >= 2 radii at mid height, >= 1.5 mm apart).
-  clear   (round 2, "milky grey-green plastic cup") the glass/bottle base-colour image at mid height (v 0.4-0.8): mean
+  clear   (round 2, "milky grey-green plastic cup") the glass/bottle base-colour image where the mid-wall (25-50 % of the
+          height) samples it (from the mesh UVs; r4, so a denser shoulder/neck/lip is allowed): mean
           alpha <= 0.12 and alpha x luminance <= 0.05 (a pale or grey fill at alpha reads frosted, not clear).
   eggs    no two *_egg<n>_LOD0 meshes overlap: no vertex of one egg lies inside the other (its own lathe profile about its long axis, 2 % margin)
           ("eggs sinking into each other").
@@ -72,7 +73,13 @@ def check(p):
           import io; from PIL import Image
           im = g['images'][_src(g['textures'][ti])]; bv = g['bufferViews'][im['bufferView']]; o_ = bv.get('byteOffset', 0)
           A = np.asarray(Image.open(io.BytesIO(bin_[o_:o_ + bv['byteLength']])).convert('RGBA'), np.float64) / 255.0; h_ = A.shape[0]
-          band = A[int(0.2 * h_):int(0.6 * h_)]; al = band[..., 3].mean(); lum = ((band[..., :3] ** 2.2) @ [0.2126, 0.7152, 0.0722]).mean()
+          # r4: judge the rows the MID-WALL actually samples (UVs of vertices at 25-50 % of the height), not a fixed
+          # image band: a bottle's shoulder and neck may be denser on purpose (glass seen at a slant reads as glass from
+          # above) and their rows fell inside the old fixed band
+          T_ = acc(g, bin_, q['attributes']['TEXCOORD_0']); Pq = acc(g, bin_, q['attributes']['POSITION']); yq = Pq[:, 1]
+          sel = (yq > yq.min() + 0.25 * (yq.max() - yq.min())) & (yq < yq.min() + 0.5 * (yq.max() - yq.min()))
+          v0, v1 = (np.clip(T_[sel, 1].min(), 0, 1), np.clip(T_[sel, 1].max(), 0, 1)) if sel.any() else (0.2, 0.6)
+          band = A[int(v0 * h_):max(int(v1 * h_), int(v0 * h_) + 1)]; al = band[..., 3].mean(); lum = ((band[..., :3] ** 2.2) @ [0.2126, 0.7152, 0.0722]).mean()
           if al > 0.12 or al * lum > 0.05: out.append('clear: %s %s mid-wall alpha %.2f, alpha x luminance %.3f: reads frosted/milky, not clear glass' % (nm, mat.get('name'), al, al * lum))
       r = np.hypot(P[:, 0], P[:, 2]); y = P[:, 1]; mid = np.abs(y - (y.min() + y.max()) / 2) < 0.3 * (y.max() - y.min())
       rs = np.unique(np.round(r[mid], 4))

@@ -1467,7 +1467,7 @@ elif RECIPE in ('bed_double', 'bed_single', 'bed_double_1905'):
   if B1905:
     duv = scan_mat('counterpane cotton', 'rough_linen', '1k', rough_min=0.8, sat=0.5, target=(0.76, 0.72, 0.63))
     thr = scan_mat('blanket wool', 'knitted_fleece', '1k', rough_min=0.85, sat=0.8, target=(0.34, 0.15, 0.12))
-    sheet = mat_once('linen1905', lambda: scan_mat('bed linen', 'rough_linen', '1k', rough_min=0.8, sat=0.3, target=(0.80, 0.79, 0.75)))   # r2: sheets and cases in the counterpane's weave
+    sheet = linen_mat()   # r2: sheets and cases in the counterpane's weave
     parts += bedstead_1905(W_, L_, fz)
   for sx in ((-1, 1) if not B1905 else ()): parts.append(mesh_obj(ID + '_rail%d' % sx, bm_box(0.04, L_ - 0.06, 0.16, (sx * (W_ / 2 - 0.02), -0.01, fz - 0.08), bevel=0.004), oak, grain=1))
   if not B1905: parts.append(mesh_obj(ID + '_footrail', bm_box(W_, 0.04, 0.16, (0, -L_ / 2 + 0.02, fz - 0.08), bevel=0.004), oak, grain=0))
@@ -1532,7 +1532,7 @@ elif RECIPE in ('bed_double', 'bed_single', 'bed_double_1905'):
           if B1905:   # soft drape: irregular folds of mixed width that deepen toward the hem, the hem itself wavy
             fw = 0.55 * math.sin(along * 2 * math.pi / 0.26 + seed) + 0.30 * math.sin(along * 2 * math.pi / 0.13 + 1.7 * seed + 0.8) + 0.35 * noise.noise(Vector((along * 5.0, seed, 0.4)))
             out = R + fold * 1.5 * (t_ ** 0.8) * (0.5 + 0.5 * max(-1.0, min(1.0, fw))) + 0.010 * t_
-            z_hem = 0.012 * t_ * t_ * noise.noise(Vector((along * 4.0, seed + 3.0, 0.9)))
+            z_hem = 0.03 * t_ * t_ * noise.noise(Vector((along * 3.0, seed + 3.0, 0.9)))   # r3: a livelier hem
           else:
             out = R + fold * min(1.0, t_ * 1.6) * (0.5 + 0.5 * math.sin(along * 2 * math.pi / 0.21 + seed)) + 0.006 * t_; z_hem = 0.0
           if under: out += 0.032 * min(1.0, (s - arc) / 0.05)   # clear the folds of the layer hanging beneath (same arc centre, so same depth)
@@ -1550,15 +1550,16 @@ elif RECIPE in ('bed_double', 'bed_single', 'bed_double_1905'):
   drape(n.name + '_cover', None, yt, 0.002, (NXd + 30) if not B1905 else 72, 80 if not B1905 else 60, duv, th=0.03, loft=LOFT, rum=RUM, drop=0.15, fold=0.02)   # ends 2 cm above the frame rails
   n = content('topsheet', 'top sheet turned down over the duvet', 'tool', ['cover', 'sleep'], ROOT, (0, 0, top), drapes=True)
   DUV = ((LOFT, RUM, yt, 0.0),)
-  drape(n.name + '_turn', yt - 0.32, yt - 0.005, 0.002 + 0.03 + 0.002, NXd, 10, sheet, th=0.012, loft=0.004, rum=0.0, drop=0.2, foot=False, fold=0.008, seed=1.3, under=DUV)
+  drape(n.name + '_turn', yt - 0.32, yt - 0.005, 0.002 + 0.03 + 0.002, NXd, 10, sheet, th=0.005 if B1905 else 0.012, loft=0.004, rum=0.0, drop=0.13 if B1905 else 0.2, foot=False, fold=0.03 if B1905 else 0.008, seed=1.3, under=DUV)   # r3 1905: a thin sheet that falls in folds
   n = content('throw', 'knitted throw across the foot', 'tool', ['cover', 'hold'], ROOT, (0, 0, top), drapes=True)
-  drape(n.name + '_knit', None, CY + 0.42, 0.002 + 0.03 + 0.002, NXd, 24, thr, th=0.012, loft=0.004, rum=0.004, drop=0.12 if B1905 else 0.16, fold=0.034 if B1905 else 0.01, seed=2.1, under=DUV)   # 1905: 12 cm drop keeps the blanket's hem above the iron side rails
+  drape(n.name + '_knit', None, CY + 0.42, 0.002 + 0.03 + 0.002, NXd, 24, thr, th=0.012, loft=0.004, rum=0.004, drop=0.12 if B1905 else 0.16, fold=0.06 if B1905 else 0.01, seed=2.1, under=DUV)   # 1905: 12 cm drop keeps the blanket's hem above the iron side rails
   # sleeping pillows flat; a second pair stands leaning on the headboard behind them (70 deg)
   PA = math.radians(70); PD = 0.44
   for k, x in enumerate((-W_ / 4, W_ / 4) if W_ > 1 else (0,)):
     if B1905:
-      c_pillow_1905('pillow%d' % k, ROOT, (x, hy - 0.215 - PD / 2 - 0.012, mtop + 0.001))
-      c_pillow_1905('pillowback%d' % k, ROOT, (x, hy - 0.06 - PD / 2 * math.cos(PA) - 0.01, mtop + 0.001 + PD / 2 * math.sin(PA) + PILLOW_LEAN - 0.01), rot=(PA, 0, 0.02 * (1 if k else -1)))
+      # r3: both lie flat, one on the other, the top one a little propped and turned (upright + flat read as a car seat)
+      c_pillow_1905('pillowback%d' % k, ROOT, (x, hy - 0.06 - PD / 2, mtop + 0.001), rot=(0, 0, 0.03 * (1 if k else -1)))
+      c_pillow_1905('pillow%d' % k, ROOT, (x + 0.01 * (1 if k else -1), hy - 0.10 - PD / 2, mtop + 0.088), rot=(math.radians(-7), 0, -0.04 * (1 if k else -1)))
       continue
     c_pillow('pillow%d' % k, ROOT, (x, hy - 0.215 - PD / 2 - 0.012, mtop + 0.001))
     c_pillow('pillowback%d' % k, ROOT, (x, hy - 0.05 - PD / 2 * math.cos(PA) - 0.004, mtop + 0.001 + PD / 2 * math.sin(PA) + PILLOW_LEAN), rot=(PA, 0, 0.02 * (1 if k else -1)))

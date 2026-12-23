@@ -1587,3 +1587,20 @@ Source note: household files are origin/claude/project-thread-j3sr4e tools/pipes
 - LOD1 height must match LOD0 to 1.5 % (gate tightened from 3 %): give pots their own RNG so the stack count of
   random draws before them cannot change pot height between LODs.
 - tw placement rule: town_house_b's +X side wall is a blank party wall; terrace only, never exposed.
+
+### 1905 home round 4 (23 Dec, batch17_home_r3 review)
+- Judge colour in the HALL (game) render, not Blender. Paint at linear (0.062, 0.100, 0.085) was sage in Cycles but
+  turquoise teal in the game sun. Warm grey sage is linear (0.150, 0.165, 0.118). The albedo is flat, and the strokes
+  sit only in a 0.10 normal.
+- Big painted box faces: smooth shading spreads the bevel corners' normals over the whole face, which draws a
+  dark-to-light band in the sun. flat_big() shades faces over 15 cm2 flat and keeps the bevels smooth. Thin steel
+  blades must be flat-shaded too, or the smooth normals tilt the face and it mirrors the sky white.
+- An opaque juice went near-black in back light (cola). A faint emission of its own colour (0.09) stands in for the
+  light it would pass. Rough 0.4 removes the sky's hard band across the top third.
+- A bottle must read from above. The glass seen at a slant (shoulder, neck, lip) is denser and lighter, the body clear,
+  the base as clear as the body. tableware_gate `clear` now samples the mid-wall rows from the mesh UVs, so a dense
+  shoulder is allowed and a milky body still fails.
+- Pillow welt: a hard 0.42 flattening step at the equator plus 22 rows creased (gate `soft` 1 %). Blend the
+  flattening with tanh and use 30 rows.
+- Table only: the board atlas can be 2048 from the 4k scan (N / res parameters) for the apron; it packs to 671 kB at
+  webp q68.
