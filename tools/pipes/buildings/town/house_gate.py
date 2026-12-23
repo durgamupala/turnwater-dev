@@ -128,14 +128,33 @@ def main():
     if Wt.get('sooted_stacks', 0) < Wt.get('stacks', 0): I.append('%s: unsooted chimney stacks' % hid)
     if not Wt.get('roof_moss'): I.append('%s: no roof moss / lichen' % hid)
     if (R.get('shop') or {}).get('see_through_back_windows'): I.append('%s: shop glass looks through to a ground-floor back window' % hid)
+    # round 3 (review batch13): steps and pots read as albedo outliers; ridges ruler-straight; blown sky panes
+    Al = R.get('albedo') or {}; sl = Al.get('step_lin'); pl_ = Al.get('pot_lin'); h['albedo'] = Al
+    if not sl or max(sl) > 0.25: I.append('%s: step albedo %s lin (want <= 0.25: worn stone, not a near-white slab)' % (hid, sl))
+    if pl_:
+      sat = (max(pl_) - min(pl_)) / max(1e-6, max(pl_))
+      if sat > 0.72 or max(pl_) > 0.3: I.append('%s: chimney pot albedo %s (saturation %.2f > 0.72 or too light): desaturate, soot' % (hid, pl_, sat))
+    else: I.append('%s: no pot albedo record' % hid)
+    rs = R.get('ridge_sag_measured_m', 0.0); h['ridge_sag_m'] = rs
+    if rs < 0.02: I.append('%s: ridge sag %.3f m measured (< 0.02: ruler-straight)' % (hid, rs))
+    for m in j0.get('materials', []):
+      if m.get('name') == 'window_glass':
+        sp = ((m.get('extensions') or {}).get('KHR_materials_specular') or {}).get('specularFactor', 1.0)
+        if sp > 0.5: I.append('%s: window_glass specular %.2f > 0.5 (panes blow out white against the sky)' % (hid, sp))
     Dd = R.get('door') or {}; h['door'] = Dd; h['windows'] = R.get('windows')
+    rep.setdefault('_alb', []).append((tuple(sl or ()), Al.get('pot_shape'), tuple(Al.get('sash') or ())))
     rep.setdefault('_set', []).append((Dd.get('style'), Dd.get('fan'), Dd.get('step'), R.get('windows'), R.get('sill'), R.get('head')))
   for L in (0, 1):
     if len(atl[L]) > 1: I.append('LOD%d: %d different atlas images across the houses (want one shared)' % (L, len(atl[L])))
   rep['atlas_images'] = {L: sorted(v) for L, v in atl.items()}
+  al = rep.pop('_alb', [])
+  if len(al) >= 6:
+    for i, (k, want) in enumerate((('step stones', 3), ('pot shapes', 2), ('sash colours', 3))):
+      n = len({x[i] for x in al}); rep.setdefault('variety', {})[k] = n
+      if n < want: I.append('set: %d %s (want >= %d)' % (n, k, want))
   st = rep.pop('_set', [])
   if len(st) >= 6:   # the whole street: the reviewer's variety minimums
-    v = {k: len({x[i] for x in st if x[i]}) for i, k in enumerate(('door_styles', 'fanlights', 'steps', 'windows', 'sills', 'heads'))}; rep['variety'] = v
+    v = {k: len({x[i] for x in st if x[i]}) for i, k in enumerate(('door_styles', 'fanlights', 'steps', 'windows', 'sills', 'heads'))}; rep.setdefault('variety', {}).update(v)
     for k, want in (('door_styles', 4), ('fanlights', 3), ('steps', 3), ('windows', 3), ('sills', 2), ('heads', 3)):
       if v[k] < want: I.append('set: %d %s (want >= %d)' % (v[k], k, want))
   rep['verdict'] = 'FAIL' if I else 'PASS'

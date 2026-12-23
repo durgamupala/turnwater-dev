@@ -1538,3 +1538,11 @@ Source note: household files are origin/claude/project-thread-j3sr4e tools/pipes
   with wandering inner edges; any single quad across the core made a flat plywood riser.
 - A bevelled rblock still has one flat face per side: keep the faces < 0.06 m2 where they face the player.
 - build.sh: a mtime stamp, not rm *_raw.glb, guards against packing a stale raw (rm removed the other groups' raws).
+
+### Town houses round 3 (review batch13: c BLOCK on toy goods; set MINORs)
+- Shop goods built from primitives in saturated colours read as toy blocks. Period stock is muted and has parts: a parcel needs its string, a tin its plain paper band and lid, a jar real glass with its contents inside, and sacks need a bulge and a rolled top. Vary sizes and spacing.
+- "White slab inside the room" was the sky seen straight through the room via a back or side ground window, plus a 0.9-tinted fireplace. Non-front ground windows get a closed net across the pane, and interior props stay below about 0.45 tint.
+- Steps and pots are albedo outliers that the game grade makes worse. Record tint x atlas-cell mean (CELL_MEAN) in tw. The gate fails a step above 0.25 linear and a pot that is too saturated or too light.
+- A sag of 10 cm at the ridge alone still reads ruler-straight, because the eye follows the eaves. Let the wall heads settle about 35 % as much, and add a wobble along the ridge. Measure the sag from the final vertices against the designed ridge line, with stacks excluded, and gate it at 2 cm or more.
+- Blender exports Specular IOR Level x2 as KHR_materials_specular. Use 0.2 to get 0.4. The gate fails glass specular above 0.5.
+- Views sheets must come from the shipped pipeline glbs (w_*.glb: after low_spec and webp, before meshopt, which bpy cannot decode here), not from the raw builds.

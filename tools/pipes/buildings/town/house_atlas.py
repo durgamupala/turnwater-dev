@@ -59,8 +59,10 @@ def draw_window(w, h):
   for (y0, y1) in ((f, m - f // 3), (m + f // 3, H_ - f)):
     for (x0, x1) in ((f, W_ // 2 - f // 4), (W_ // 2 + f // 4, W_ - f)):
       for yy in range(y0, y1):
-        t = (yy - y0) / max(1, y1 - y0); c = (int(22 + 30 * (1 - t)), int(26 + 32 * (1 - t)), int(30 + 34 * (1 - t)))
+        t = (yy - y0) / max(1, y1 - y0); c = (int(62 + 38 * (1 - t)), int(68 + 40 * (1 - t)), int(76 + 42 * (1 - t)))   # the LOD0 glass + room average: sky sheen over a lit room, not black
         d.line([(x0, yy), (x1, yy)], fill=c)
+    cw = int((W_ // 2 - f) * 0.28)   # drawn curtains at the outer edges of each pane pair
+    d.rectangle([f, f, f + cw, H_ - f], fill=(112, 96, 78)); d.rectangle([W_ - f - cw, f, W_ - f, H_ - f], fill=(112, 96, 78))
   d.rectangle([0, 0, W_ - 1, f // 2], fill=(150, 146, 138)); d.rectangle([0, H_ - f // 2, W_ - 1, H_ - 1], fill=(120, 116, 108))
   a = np.asarray(im.resize((w, h), Image.LANCZOS)).astype(np.float32) / 255.0
   return a
@@ -68,7 +70,7 @@ def draw_window(w, h):
 def draw_door(w, h):
   """far panelled door with a fanlight (LOD1): four panels; light paint base tinted by COLOR_0"""
   S = 4; W_, H_ = w * S, h * S; im = Image.new('RGB', (W_, H_), (150, 146, 140)); d = ImageDraw.Draw(im)
-  fan = int(H_ * 0.18); d.rectangle([0, 0, W_, fan], fill=(26, 30, 34)); d.rectangle([0, fan - 6, W_, fan + 6], fill=(170, 166, 158))
+  fan = int(H_ * 0.18); d.rectangle([0, 0, W_, fan], fill=(70, 78, 86)); d.rectangle([0, fan - 6, W_, fan + 6], fill=(170, 166, 158))   # fanlight reads as glass at range
   for i in range(1, 6): d.line([(W_ // 2, fan), (int(W_ * i / 6), 0)], fill=(150, 146, 138), width=5)
   bw = int(W_ * 0.12)
   for (y0, y1) in ((fan + bw, fan + (H_ - fan) * 0.45), (fan + (H_ - fan) * 0.45 + bw, H_ - bw)):
@@ -146,10 +148,10 @@ def build(out, src):
           r = np.full((ih, iw), 0.72, np.float32); n = 0.5 + (n - 0.5) * 0.4; n[..., 2] = 1.0
         else:                  # terracotta chimney pots, sooty at the top of the cell (v up = the rim)
           g = noise2(ih, iw, 14, 17); yy = np.linspace(1, 0, ih)[:, None]
-          base = np.array([0.36, 0.14, 0.07]) * (0.8 + 0.35 * g[..., None])
+          base = np.array([0.30, 0.165, 0.11]) * (0.8 + 0.35 * g[..., None])   # weathered terracotta, ~15 % less saturated than new
           soot = np.clip((0.6 - yy) * 2.0, 0, 1)[..., None] * 0.0 + np.clip((yy - 0.55) * 2.2, 0, 1)[..., None] * 0.0
           top = np.clip((np.linspace(0, 1, ih)[:, None] - 0.0), 0, 1)
-          sootT = np.clip(1.0 - np.linspace(0, 1, ih)[:, None] * 3.0, 0, 1)[..., None] * 0.75   # image top rows = cell v 1 = rim
+          sootT = np.clip(1.0 - np.linspace(0, 1, ih)[:, None] * 2.0, 0, 1)[..., None] ** 0.7 * 0.9 * (0.8 + 0.3 * g[..., None])   # image top rows = cell v 1 = rim: soot runs half way down
           d = srgb(base * (1 - sootT) + np.array([0.03, 0.028, 0.026]) * sootT); r = np.full((ih, iw), 0.88, np.float32)
           n = 0.5 + (n - 0.5) * 0.35; n[..., 2] = 1.0
       elif name == 'canvas':   # shop awning: faded broad stripes, cream and a dye (darker stripe tinted with the cream by COLOR_0)

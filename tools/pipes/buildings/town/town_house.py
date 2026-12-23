@@ -32,6 +32,10 @@ AT = K.Atlas(CELLS)
 # ---------------------------------------------------------------- the six houses
 # colours are linear COLOR_0 multipliers of the neutral atlas cells (render ~0.42 lin, paint ~0.52 lin)
 WHITE, CREAM = (0.929, 0.906, 0.854), (0.892, 0.817, 0.684)
+STEP = {'town_house_a': (0.3, 0.3, 0.29), 'town_house_b': (0.37, 0.31, 0.24), 'town_house_c': (0.33, 0.32, 0.3),
+        'town_house_d': (0.34, 0.33, 0.31), 'town_house_e': (0.25, 0.26, 0.28), 'town_house_f': (0.35, 0.3, 0.25)}   # granite, sandstone, slate...
+POTS = {'town_house_a': ('roll', (0.8, 0.8, 0.8)), 'town_house_b': ('tall', (0.95, 0.92, 0.88)), 'town_house_c': ('crown', (0.88, 0.84, 0.8)),
+        'town_house_d': ('tall', (0.75, 0.74, 0.74)), 'town_house_e': ('roll', (0.9, 0.85, 0.8)), 'town_house_f': ('crown', (0.82, 0.8, 0.78))}
 SPECS = {
   'town_house_a': dict(   # two-storey rubble house, three bays, central door, slate gable roof, end stacks
     name='stone house, three bays', seed=11, W=8.6, D=7.2, floors=[3.05, 2.85], zst=-0.22, T=0.5, rv=0.2,
@@ -42,12 +46,12 @@ SPECS = {
     frame=WHITE, door_col=(0.126, 0.223, 0.156), sill='stone', head='lintel', bars='6/6',
     front=[('win', -2.75, 0.82, 1.05, 1.62), ('door', 0.0, 0.0, 1.02, 2.2), ('win', 2.75, 0.82, 1.05, 1.62),
            ('win', -2.75, 3.85, 1.0, 1.5), ('win', 0.0, 3.85, 1.0, 1.5), ('win', 2.75, 3.85, 1.0, 1.5)],
-    back=[('win', -1.6, 0.95, 0.9, 1.3), ('win', 1.9, 3.9, 0.9, 1.3)], left=[('win', 0.9, 3.95, 0.7, 1.1)], right=[],
+    back=[('win', -1.6, 0.95, 0.9, 1.3), ('win', 1.9, 3.9, 0.9, 1.3)], left=[('win', 0.9, 3.95, 0.7, 1.1)], right=[('win', -0.9, 3.95, 0.7, 1.1)],
     curtains={1: (0.5, 0.17, 0.13), 3: (0.6, 0.55, 0.42), 5: (0.5, 0.17, 0.13)}, fan='rect', macro=0.1),
   'town_house_b': dict(   # tall narrow brick town house, three storeys + dormer, side door, tall party stacks
     name='brick town house, two bays', seed=12, W=5.8, D=8.6, floors=[3.2, 3.0, 2.8], zst=-0.48, T=0.42, rv=0.13,
     bands=[(None, None, 'brick', (1.0, 1.0, 1.0))], quoins=None, plinth=0.62, string=[3.2],
-    roof=dict(kind='gable', pitch=36, cover='slate', ov=0.32, vo=0.06, verge='stone', tint=(0.62, 0.64, 0.7), sag=0.03, moss=0.4),
+    roof=dict(kind='gable', pitch=36, cover='slate', ov=0.32, vo=0.06, verge='stone', tint=(0.62, 0.64, 0.7), sag=0.045, moss=0.4),
     door=dict(style='6panel', fan='sunburst', step='flight', iron=('centre_knob', 'brass_letter', 'brass')),
     ghost=dict(face='left', u0=-2.6, u1=1.6, z0=6.2, z1=8.6, col=(0.42, 0.3, 0.24), edge=(0.78, 0.72, 0.6)), soot_faces=('right',), macro=0.2,
     chimneys=[dict(x=-2.5, y=0.6, w=0.72, d=1.3, up=1.3, cell='brick', pots=4), dict(x=2.5, y=0.6, w=0.72, d=1.3, up=1.3, cell='brick', pots=4)],
@@ -61,20 +65,20 @@ SPECS = {
   'town_house_c': dict(   # rendered shop house, timber shop front with awning, clay tile roof, two dormers
     name='rendered shop house', seed=13, W=7.4, D=7.6, floors=[3.5, 2.9], zst=-0.14, T=0.45, rv=0.12,
     bands=[(None, None, 'render', (0.894, 0.732, 0.488))], quoins=None, plinth=0.42, string=[3.5],
-    roof=dict(kind='gable', pitch=46, cover='tiles', ov=0.34, vo=0.22, verge='barge', tint=(0.78, 0.66, 0.62), sag=0.04, moss=0.7),
+    roof=dict(kind='gable', pitch=46, cover='tiles', ov=0.34, vo=0.22, verge='barge', tint=(0.78, 0.66, 0.62), sag=0.055, moss=0.7),
     ghost=dict(face='right', u0=-2.3, u1=2.1, z0=3.9, z1=5.9, col=(0.6, 0.6, 0.44), edge=(0.92, 0.85, 0.68)), back_col=(0.26, 0.33, 0.28), macro=0.08,
     door=dict(style='glazed', fan=None, step='single', iron=('brass_knob', None, None)),   # the shop door (built by shop_front) and its long step
     chimneys=[dict(x=-3.25, y=0.0, w=0.62, d=0.95, up=0.95, cell='brick', pots=2), dict(x=2.0, y=0.35, w=0.62, d=0.7, up=0.9, cell='brick', pots=1)],
     dormers=[dict(u=-1.7, w=1.15, h=1.1), dict(u=1.7, w=1.15, h=1.1)],
-    frame=(0.854, 0.840, 0.780), door_col=(0.149, 0.223, 0.238), sill='stone', head='architrave', bars='2/2',
+    frame=(0.16, 0.27, 0.21), door_col=(0.149, 0.223, 0.238), sill='stone', head='architrave', bars='2/2',   # dark green sashes
     pipe_x=3.6, shop=dict(u0=-3.25, u1=3.25, door_u=2.15, door_w=1.0, col=(0.075, 0.12, 0.105), awning=(0.52, 0.2, 0.17)),
     front=[('win', -2.4, 4.3, 1.0, 1.55), ('win', 0.0, 4.3, 1.0, 1.55), ('win', 2.4, 4.3, 1.0, 1.55)],
-    back=[('door2', -1.9, 0.0, 0.95, 2.1), ('win', -1.5, 4.4, 0.9, 1.3)], left=[('win', 1.6, 1.0, 0.8, 1.25), ('win', -1.0, 4.3, 0.9, 1.3)], right=[],
+    back=[('door2', -1.9, 0.0, 0.95, 2.1), ('win', -1.5, 4.4, 0.9, 1.3), ('win', 1.6, 4.4, 0.9, 1.3)], left=[('win', 1.6, 1.0, 0.8, 1.25), ('win', -1.0, 4.3, 0.9, 1.3)], right=[],
     curtains={0: (0.58, 0.5, 0.36), 2: (0.36, 0.4, 0.5)}, fan=None),
   'town_house_d': dict(   # detached rendered villa, five bays, hipped slate roof, central stacks, quoins, door hood
     name='detached rendered house, five bays', seed=14, W=10.8, D=8.4, floors=[3.15, 2.9], zst=-0.32, T=0.48, rv=0.13,
     bands=[(None, None, 'render', (0.6, 0.66, 0.5))], quoins='dressed', plinth=0.55, string=None,
-    roof=dict(kind='hip', pitch=31, cover='slate', ov=0.42, tint=(0.74, 0.76, 0.8), sag=0.025, moss=0.4, grid=(1.5, 1.2)), grid=(1.5, 1.0),
+    roof=dict(kind='hip', pitch=31, cover='slate', ov=0.42, tint=(0.74, 0.76, 0.8), sag=0.045, moss=0.4, grid=(1.5, 1.2)), grid=(1.5, 1.0),
     door=dict(style='double', fan='grid', step='flight', case='pilasters', iron=('brass_knob', 'brass_letter', None)), macro=0.06,
     chimneys=[dict(x=-2.2, y=0.0, w=0.66, d=1.1, up=1.15, cell='brick', pots=3), dict(x=2.2, y=0.0, w=0.66, d=1.1, up=1.15, cell='brick', pots=3)],
     frame=WHITE, door_col=(0.089, 0.104, 0.126), sill='stone', head='architrave', bars='6/6', hood=True,
@@ -89,7 +93,7 @@ SPECS = {
     roof=dict(kind='gable_front', pitch=50, cover='tiles', ov=0.3, vo=0.32, verge='barge', tint=(0.72, 0.6, 0.56), sag=0.1, moss=1.0, barge=(0.52, 0.47, 0.42)),
     door=dict(style='glazed', fan=None, step='flag', iron=('brass_knob', 'iron_letter', None)), macro=0.22, back_col=(0.3, 0.24, 0.2),
     chimneys=[dict(x=0.0, y=2.6, w=0.95, d=0.62, up=1.0, cell='brick', pots=2)],
-    frame=(0.892, 0.877, 0.817), door_col=(0.186, 0.238, 0.312), sill='brick', head='soldier', bars='casement',
+    frame=(0.32, 0.22, 0.15), door_col=(0.186, 0.238, 0.312), sill='brick', head='soldier', bars='casement',   # brown-grained casements
     front=[('door', -1.5, 0.0, 0.98, 2.2), ('win', 1.3, 0.8, 1.2, 1.65), ('win', -1.4, 3.75, 0.95, 1.5), ('win', 1.3, 3.75, 0.95, 1.5), ('win', 0.0, 6.35, 0.7, 1.05)],
     back=[('win', 0.0, 0.95, 0.9, 1.3), ('win', 0.0, 3.85, 0.9, 1.3)], left=[('win', 1.6, 0.9, 0.9, 1.4), ('win', -2.0, 3.85, 0.85, 1.3)], right=[('win', -1.2, 3.85, 0.85, 1.3)],
     curtains={1: (0.6, 0.53, 0.38), 2: (0.5, 0.2, 0.2), 3: (0.3, 0.34, 0.4)}, fan=None),
@@ -99,7 +103,7 @@ SPECS = {
     roof=dict(kind='hip', pitch=30, cover='tiles', ov=0.5, tint=(0.74, 0.62, 0.58), sag=0.08, moss=0.9, grid=(1.6, 1.3)), grid=(1.0, 0.8),
     door=dict(style='4panel', fan='rect', step='flight', iron=('brass_knob', 'brass_letter', 'ring')), macro=0.08,
     chimneys=[dict(x=-2.6, y=1.2, w=0.6, d=0.9, up=1.0, cell='render', pots=2), dict(x=2.6, y=1.2, w=0.6, d=0.9, up=1.0, cell='render', pots=2)],
-    frame=(0.854, 0.832, 0.773), door_col=(0.253, 0.178, 0.119), sill='slate', head='lintel', bars='1/1', shutters=(0.312, 0.409, 0.371),
+    frame=(0.86, 0.79, 0.63), door_col=(0.253, 0.178, 0.119), sill='slate', head='lintel', bars='1/1', shutters=(0.312, 0.409, 0.371),
     front=[('win', -2.5, 0.8, 1.0, 1.6), ('door', 0.0, 0.0, 1.1, 2.3), ('win', 2.5, 0.8, 1.0, 1.6),
            ('win', -2.5, 4.0, 0.95, 1.55), ('win', 0.0, 4.0, 0.95, 1.55), ('win', 2.5, 4.0, 0.95, 1.55),
            ('win', -2.5, 6.95, 0.9, 1.35), ('win', 0.0, 6.95, 0.9, 1.35), ('win', 2.5, 6.95, 0.9, 1.35)],
@@ -164,10 +168,10 @@ def W(p, n):
         if sf != fc or not (sa - 0.05 <= a <= sb + 0.05) or not (zt - L - 0.01 <= z <= zt + 0.02): continue
         e = min(smooth((a - sa + 0.04) / 0.08), smooth((sb + 0.04 - a) / 0.08)); h = smooth((z - (zt - L)) / L) ** 0.7
         f = max(0.0, min(1.0, s * e * h * (0.85 + 0.3 * noise.noise(Vector((a * 7.0, z * 0.7, 3.0))))))
-        r *= 1 - 0.62 * f; g *= 1 - 0.6 * f; b *= 1 - 0.55 * f
+        r *= 1 - 0.72 * f; g *= 1 - 0.68 * f; b *= 1 - 0.64 * f
     for (x0, y0, x1, y1, zt) in CHIM:                             # chimney stacks: soot darkening up to the cap
       if x0 - 0.12 <= p.x <= x1 + 0.12 and y0 - 0.12 <= p.y <= y1 + 0.12 and ZE < z <= zt + 0.01:
-        f = 0.72 * smooth((z - (zt - 2.0)) / 2.0) ** 0.8 * (0.85 + 0.25 * noise.noise(p * 3.0)); r *= 1 - f; g *= 1 - f; b *= 1 - f * 0.95
+        f = 0.78 * smooth((z - (zt - 1.0)) / 1.0) ** 0.8 * (0.85 + 0.25 * noise.noise(p * 3.0)); r *= 1 - f; g *= 1 - f; b *= 1 - f * 0.95
   else:
     up = max(0.0, n.z)
     if z > ZE - 0.3 and up < 0.95 and RF.get('moss'):          # roof slopes: moss / lichen patches, heaviest low on the slope and facing north
@@ -179,7 +183,7 @@ def W(p, n):
       if RF['cover'] == 'tiles': r *= 1 - 0.55 * mo; g *= 1 - 0.25 * mo; b *= 1 - 0.68 * mo     # green-brown moss cushions on tiles
       else: r *= 1 + 0.55 * mo; g *= 1 + 0.45 * mo; b *= 1 - 0.05 * mo                         # pale yellow-grey lichen on slate
     elif z > 0.1 or z < -0.02:
-      l = up * (0.3 + 0.3 * noise.noise(p * 3.1)); l = max(0.0, l); r *= 1 + 0.06 * l; g *= 1 + 0.03 * l; b *= 1 - 0.3 * l   # lichen on sills, steps, copings
+      l = up * (0.3 + 0.3 * noise.noise(p * 3.1)); l = max(0.0, l); r *= 1 - 0.08 * l; g *= 1 - 0.05 * l; b *= 1 - 0.3 * l   # lichen and grime on sills, steps, copings
   c = TINT[0]
   return (max(0.03, min(1.0, r * c[0])), max(0.03, min(1.0, g * c[1])), max(0.03, min(1.0, b * c[2])))
 class tinted:
@@ -365,7 +369,14 @@ def window(o):
   bars = S['bars'] if (face == 'front' or S['bars'] == 'casement') else '1/1'   # glazing bars on the street front; plain sashes behind
   (casement if bars == 'casement' else sash_window)(pl, u, zs, w, h, rv, bars, S['frame'])
   cur = (S.get('curtains') or {}).get(o['idx']) if face == 'front' else (rnd.choice([(0.5, 0.45, 0.34), (0.34, 0.38, 0.44), (0.45, 0.25, 0.2)]) if rnd.random() < 0.4 else None)
-  if cur: curtains(pl, u, zs, w, h, rv, cur)
+  if face != 'front' and o['storey'] == 0:   # back / side ground windows: a closed net across the whole pane, so the street
+    with tinted((0.46, 0.44, 0.39)):          # windows never look through the room to the sky beyond (the 'white slab' inside)
+      wc = -rv - 0.1
+      for fl_ in (0, 1):
+        pts = [pl.p(u - w / 2 + 0.003, zs + 0.04, wc), pl.p(u + w / 2 - 0.003, zs + 0.04, wc), pl.p(u + w / 2 - 0.003, zs + h - 0.003, wc), pl.p(u - w / 2 + 0.003, zs + h - 0.003, wc)]
+        if fl_: pts = [p - pl.N * 0.004 for p in pts][::-1]
+        quad(TW, pts, 'curtain', ((0, 0), (1.0, 0), (1.0, 1.0), (0, 1.0)))
+  elif cur: curtains(pl, u, zs, w, h, rv, cur)
   elif o['storey'] == 0:   # a cafe curtain on a rod across the lower sash (net, off-white, not bright)
     with tinted(rnd.choice([(0.58, 0.56, 0.5), (0.5, 0.52, 0.48)])):
       wc = -rv - 0.1; zc = zs + h * 0.45
@@ -384,9 +395,11 @@ def window(o):
     with tinted(S['shutters']):
       for sg in (-1, 1):
         a_, b_ = sorted((u + sg * (w / 2 + 0.03), u + sg * (w / 2 + 0.03 + w / 2)))
-        BOX(pl, a_, b_, zs + 0.02, zs + h, 0.003, 0.035, 'paint', skip=(4,))
-        for k in range(1, 3):   # ledges
-          zz = zs + h * k / 3; BOX(pl, a_ + 0.03, b_ - 0.03, zz - 0.03, zz + 0.03, 0.035, 0.05, 'paint', skip=(4,))
+        BOX(pl, a_, b_, zs + 0.02, zs + h, 0.003, 0.035, 'oak', skip=(4,))   # boarded: the plank scan's grain and joints under the paint tint
+        ho = u + sg * (w + 0.12)   # an iron hold-back on the wall just past the open leaf
+        with tinted((0.6, 0.55, 0.5)): BOX(pl, ho - 0.02, ho + 0.02, zs + h * 0.3 - 0.05, zs + h * 0.3 + 0.05, 0.0, 0.06, 'iron', skip=(4,))
+        for k in ():   # (ledges dropped: the grain carries the boards; the hold-backs carry the budget)
+          pass
         hx_ = u + sg * (w / 2 + 0.02); BOX(pl, hx_ - 0.03, hx_ + 0.03, zs + h * 0.8 - 0.015, zs + h * 0.8 + 0.015, 0.0, 0.05, 'iron', skip=(4,))
   # room behind
   if o['storey'] > 0 or face != 'front' or True:
@@ -437,7 +450,7 @@ def door(o):
         zm = (gz0 + gz1) / 2; BOX(pl, u - w / 2, u + w / 2, zm - 0.014, zm + 0.014, gw + 0.03, gw + 0.045, 'paint', skip=(3, 5))
   # steps from the street
   ns = max(1, round(-ZST / 0.16)); rise = -ZST / ns; sw = w / 2 + e + (0.28 if main else 0.15)
-  with tinted((0.5, 0.49, 0.46)):   # worn grey stone, not new-white
+  with tinted(STEP[ID]):   # worn stone, a different stone per house, never new-white
     if DS['step'] == 'flight' and ns > 1:
       for k in range(ns):
         steps_block(pl, u - sw - 0.06 * k, u + sw + 0.06 * k, ZST, -k * rise, 0.34 * k, 0.34 * (k + 1), dip=0.004)
@@ -478,6 +491,7 @@ def door(o):
   else:
     leaf('door' if main else 'door_back', pl, u - w / 2 + 0.045, -T + 0.07, w - 0.05, h, col, style=DS['style'], iron=DS['iron'], enter=ent)
 
+BRASS = [None]
 def leaf(name, pl, hu, wl, lw, h, col, style='4panel', iron=('brass_knob', 'brass_letter', None), enter=None, flip=False, glazed=None):
   """a door leaf on its own hinge node at (hu, wl) in the face frame pl, opening inward. style: 4panel | 6panel |
   glazed (upper half glass) | ledged (vertical boards on ledges, strap hinges, thumb latch); flip: hinged on the right"""
@@ -525,17 +539,18 @@ def leaf(name, pl, hu, wl, lw, h, col, style='4panel', iron=('brass_knob', 'bras
   KM = Vector((0, 0, 1)).rotation_difference(pl.N).to_matrix()
   fo = th + (0.0 if style != 'ledged' else -0.007)   # outer face offset
   knob, letter, knock = (iron + (None, None, None))[:3]
-  with tinted((1, 1, 1)):
+  BRASS[0] = (0.42, 0.33, 0.15)
+  with tinted(BRASS[0]):
     if knob == 'brass_knob':
-      K.lathe(DL, AT, 'pot', tuple(lp.p(lw - 0.075, 1.02, fo * wsg)), [(0.012, 0.0), (0.012, 0.03), (0.028, 0.045), (0.028, 0.065), (0.0, 0.075)], n=8, cap_bot=False, cap_top=False, frame=KM)
+      K.lathe(DL, AT, 'iron' if BRASS[0] is None else 'paint', tuple(lp.p(lw - 0.075, 1.02, fo * wsg)), [(0.012, 0.0), (0.012, 0.03), (0.028, 0.045), (0.028, 0.065), (0.0, 0.075)], n=8, cap_bot=False, cap_top=False, frame=KM)
     elif knob == 'centre_knob':   # big brass knob in the middle of the lock rail
-      K.lathe(DL, AT, 'pot', tuple(lp.p(lw / 2, 1.0 if style != '6panel' else 0.88, fo * wsg)), [(0.016, 0.0), (0.016, 0.03), (0.04, 0.05), (0.04, 0.075), (0.0, 0.085)], n=8, cap_bot=False, cap_top=False, frame=KM)
+      K.lathe(DL, AT, 'iron' if BRASS[0] is None else 'paint', tuple(lp.p(lw / 2, 1.0 if style != '6panel' else 0.88, fo * wsg)), [(0.016, 0.0), (0.016, 0.03), (0.04, 0.05), (0.04, 0.075), (0.0, 0.085)], n=8, cap_bot=False, cap_top=False, frame=KM)
     elif knob == 'iron_latch':     # Suffolk-type thumb latch: a grip on a back plate, and a pair of strap hinges
-      LB(lw - 0.11, lw - 0.07, 0.92, 1.22, fo, fo + 0.01, skip=(4,), cell='iron')
+      LB(lw - 0.11, lw - 0.07, 0.92, 1.22, fo, fo + 0.01, skip=(4,), cell='iron')   # (iron cell: black paint with rust)
       LB(lw - 0.105, lw - 0.075, 0.99, 1.15, fo + 0.01, fo + 0.045, skip=(4,), cell='iron')
       for zz in (0.25, zt - 0.25): LB(0.0, lw * 0.62, zz - 0.022, zz + 0.022, fo, fo + 0.006, skip=(4,), cell='iron')
     if letter == 'brass_letter':
-      LB(lw / 2 - 0.16, lw / 2 + 0.16, 1.03 if style != '6panel' else 0.81, 1.11 if style != '6panel' else 0.89, fo, fo + 0.012, skip=(4,), cell='pot')
+      LB(lw / 2 - 0.16, lw / 2 + 0.16, 1.03 if style != '6panel' else 0.81, 1.11 if style != '6panel' else 0.89, fo, fo + 0.012, skip=(4,), cell='paint')
     elif letter == 'iron_letter':
       LB(lw / 2 - 0.12, lw / 2 + 0.12, 1.04 if style != '6panel' else 0.82, 1.1 if style != '6panel' else 0.88, fo, fo + 0.01, skip=(4,), cell='iron')
     if knock == 'ring':
@@ -544,8 +559,8 @@ def leaf(name, pl, hu, wl, lw, h, col, style='4panel', iron=('brass_knob', 'bras
       ring = [c0 + pl.U * sU * (0.065 * math.sin(2 * math.pi * k / 10)) + Vector((0, 0, -0.07 + 0.065 * math.cos(2 * math.pi * k / 10))) for k in range(10)]
       for k in range(10): K.tube(DL, AT, 'iron', tuple(ring[k]), tuple(ring[(k + 1) % 10]), 0.008, n=5, caps=False)
     elif knock == 'brass':
-      kz = 1.5; LB(lw / 2 - 0.04, lw / 2 + 0.04, kz - 0.12, kz + 0.06, fo, fo + 0.014, skip=(4,), cell='pot')
-      LB(lw / 2 - 0.03, lw / 2 + 0.03, kz - 0.1, kz - 0.06, fo + 0.014, fo + 0.035, skip=(4,), cell='pot')
+      kz = 1.5; LB(lw / 2 - 0.04, lw / 2 + 0.04, kz - 0.12, kz + 0.06, fo, fo + 0.014, skip=(4,), cell='paint')
+      LB(lw / 2 - 0.03, lw / 2 + 0.03, kz - 0.1, kz - 0.06, fo + 0.014, fo + 0.035, skip=(4,), cell='paint')
   K.to_blender(DL, MAT, parent=nd, matrix=Matrix.Translation(H0))
   if DG.F: K.to_blender(DG, GMAT, parent=nd, matrix=Matrix.Translation(H0), colors=False)
   DOOR_NODES.append(nd)
@@ -628,11 +643,11 @@ def shop_front():
     lwd = fb - fa - 0.12
     leaf('door', pl, fa + 0.06 + 0.045, -rec, lwd - 0.05, dh, col, style='glazed', iron=('brass_knob', None, None), enter=('use_enter', pl.p(du, 0.0, -0.2)))
   # lobby floor and soffit, the shop's inner frame at the door
-  with tinted((0.62, 0.6, 0.57)):   # lobby floor: smooth worn stone
+  with tinted(tuple(c * 0.9 for c in STEP[ID])):   # lobby floor: smooth worn stone
     R(K.Plane(pl.p(0, 0.0, 0), pl.U, -pl.N), d0 + 0.03, d1 - 0.03, 0.0, T, 'render', grid=(2.0, 2.0))   # the room's boards carry on behind
   # (the lobby head block's underside is the soffit)
   # steps: one low stone step across the shop front
-  with tinted((0.5, 0.49, 0.46)): steps_block(pl, a - 0.2, b + 0.2, ZST, 0.0, 0.0, 0.32)
+  with tinted(STEP[ID]): steps_block(pl, a - 0.2, b + 0.2, ZST, 0.0, 0.0, 0.32)
   # awning: canvas on two iron arms, valance at the front; both faces (seen from under it on the pavement)
   aw0 = H_ - 0.42; out = 1.55; drop = 0.55
   if True:
@@ -665,19 +680,56 @@ def shop_front():
     BOX(pl, xa, xb, 0.0, 0.74, -1.05, -0.24, 'oak', skip=(0,))
     BOX(pl, xa, xb, 0.74, 1.06, -1.05, -0.62, 'oak', skip=(0,))
   if L0:
-    goods = [(0.78, 0.22, 0.16), (0.2, 0.36, 0.6), (0.85, 0.72, 0.3), (0.3, 0.52, 0.3), (0.9, 0.86, 0.76), (0.55, 0.25, 0.45)]
-    for (zt_, w0_, w1_) in ((0.74, -0.58, -0.3), (1.06, -0.98, -0.68)):
-      x = xa + 0.08
-      while x < xb - 0.3:
-        kind = rnd.randrange(3); col_ = rnd.choice(goods); wc = (w0_ + w1_) / 2
-        with tinted(col_):
-          if kind == 0:   # a box or a stack of tins
-            bw_ = rnd.uniform(0.14, 0.24); BOX(pl, x, x + bw_, zt_, zt_ + rnd.uniform(0.12, 0.32), wc - 0.09, wc + 0.09, 'paint', skip=(0,)); x += bw_
-          elif kind == 1:   # a jar
-            c0 = pl.p(x + 0.07, zt_, wc); K.lathe(TW, AT, 'paint', tuple(c0), [(0.06, 0.0), (0.065, 0.14), (0.04, 0.18), (0.045, 0.21), (0.0, 0.21)], n=7, cap_bot=False); x += 0.14
-          else:             # a bolt of cloth lying front to back
-            K.tube(TW, AT, 'canvas', tuple(pl.p(x + 0.075, zt_ + 0.075, w0_ + 0.02)), tuple(pl.p(x + 0.075, zt_ + 0.075, w1_ - 0.02)), 0.073, n=7); x += 0.15
-        x += rnd.uniform(0.08, 0.16)
+    # 1905 stock, muted and unbranded (no text): paper parcels tied with string, tins with plain paper bands, glass jars
+    # with their contents, burlap sacks, bolts of cloth, a small crate; varied sizes, set out irregularly in two rows
+    TINS = [(0.2, 0.27, 0.21), (0.36, 0.15, 0.11), (0.2, 0.23, 0.3), (0.12, 0.11, 0.1), (0.42, 0.34, 0.2)]
+    FILL = [(0.55, 0.3, 0.1), (0.32, 0.2, 0.12), (0.62, 0.56, 0.4), (0.4, 0.12, 0.1), (0.45, 0.42, 0.3)]
+    CLOTH = [(0.42, 0.3, 0.24), (0.3, 0.33, 0.38), (0.55, 0.5, 0.4), (0.34, 0.36, 0.28)]
+    def tin(x, z, wc, r, hh):
+      with tinted(rnd.choice(TINS)):
+        K.lathe(TW, AT, 'paint', tuple(pl.p(x, z, wc)), [(r, 0.0), (r, hh), (r * 0.94, hh + 0.008), (0.0, hh + 0.008)], n=6, cap_bot=False)
+      with tinted((0.62, 0.57, 0.45)):   # plain paper band, no print
+        K.lathe(TW, AT, 'curtain', tuple(pl.p(x, z + hh * 0.3, wc)), [(r + 0.003, 0.0), (r + 0.003, hh * 0.4)], n=6, cap_bot=False, cap_top=False)
+    def jar(x, z, wc, r, hh):
+      with tinted(rnd.choice(FILL)):     # the contents (sweets, tea, rice, pickles) up to two thirds
+        K.lathe(TW, AT, 'paint', tuple(pl.p(x, z, wc)), [(r - 0.006, 0.0), (r - 0.006, hh * 0.68), (0.0, hh * 0.68)], n=6, cap_bot=False)
+      K.lathe(GL, AT, 'winfar', tuple(pl.p(x, z, wc)), [(r, 0.0), (r, hh * 0.85), (r * 0.7, hh), (0.0, hh)], n=6, cap_bot=False)
+      with tinted((0.3, 0.27, 0.22)):
+        K.lathe(TW, AT, 'iron', tuple(pl.p(x, z + hh, wc)), [(r * 0.72, 0.0), (r * 0.72, 0.02), (0.0, 0.02)], n=6, cap_bot=False)
+    def parcel(x, z, wc, a_, d_, hh):
+      with tinted(rnd.choice([(0.55, 0.44, 0.3), (0.5, 0.42, 0.33), (0.6, 0.52, 0.38)])):
+        BOX(pl, x - a_ / 2, x + a_ / 2, z, z + hh, wc - d_ / 2, wc + d_ / 2, 'curtain', skip=(0,))
+      with tinted((0.7, 0.64, 0.5)):     # string tied round it
+        BOX(pl, x - 0.006, x + 0.006, z, z + hh + 0.003, wc - d_ / 2 - 0.003, wc + d_ / 2 + 0.003, 'paint', skip=(0,))
+    def sack(x, z, wc, r, hh):
+      with tinted((0.52, 0.43, 0.3)):
+        K.lathe(TW, AT, 'curtain', tuple(pl.p(x, z, wc)), [(r * 0.9, 0.0), (r, hh * 0.35), (r * 0.92, hh * 0.8), (r * 0.7, hh * 0.92), (r * 0.76, hh), (0.0, hh * 0.97)], n=7, cap_bot=False)
+    # front row (low tier): tins, jars and parcels, irregular
+    x = xa + 0.1
+    while x < xb - 0.25:
+      k = rnd.random(); wc = rnd.uniform(-0.5, -0.4)
+      if k < 0.35:
+        r = rnd.uniform(0.04, 0.065); tin(x + r, 0.74, wc, r, rnd.uniform(0.09, 0.2))
+        x += 2 * r
+      elif k < 0.7: r = rnd.uniform(0.05, 0.075); jar(x + r, 0.74, wc, r, rnd.uniform(0.16, 0.26)); x += 2 * r
+      else:
+        a_ = rnd.uniform(0.16, 0.3); hh = rnd.uniform(0.08, 0.16); parcel(x + a_ / 2, 0.74, wc, a_, rnd.uniform(0.12, 0.2), hh)
+        if rnd.random() < 0.5: parcel(x + a_ / 2 + 0.01, 0.74 + hh, wc, a_ * 0.7, 0.1, hh * 0.8)
+        x += a_
+      x += rnd.uniform(0.04, 0.18)
+    # back row (high tier): sacks, bolts of cloth standing, a crate
+    x = xa + 0.15
+    while x < xb - 0.35:
+      k = rnd.random(); wc = rnd.uniform(-0.86, -0.8)
+      if k < 0.35: r = rnd.uniform(0.11, 0.15); sack(x + r, 1.06, wc, r, rnd.uniform(0.3, 0.42)); x += 2 * r
+      elif k < 0.7:
+        with tinted(rnd.choice(CLOTH)): K.tube(TW, AT, 'curtain', tuple(pl.p(x + 0.06, 1.06, wc)), tuple(pl.p(x + 0.06 + rnd.uniform(-0.04, 0.04), 1.06 + rnd.uniform(0.42, 0.6), wc + 0.05)), 0.055, n=6)
+        x += 0.12
+      else:
+        a_ = rnd.uniform(0.3, 0.4)
+        with tinted((0.55, 0.45, 0.34)): BOX(pl, x, x + a_, 1.06, 1.06 + rnd.uniform(0.2, 0.28), wc - 0.14, wc + 0.14, 'oak', skip=(0,))
+        x += a_
+      x += rnd.uniform(0.05, 0.15)
   # inside the shop: a counter and shelves on the back wall (seen through the glass)
   with tinted((0.8, 0.7, 0.6)):
     y_back = HD - T
@@ -686,8 +738,8 @@ def shop_front():
       HXb(K.box8(-3.0, y_back - 0.32, 0.6 + k * 0.45, -0.75, y_back, 0.63 + k * 0.45), 'oak', skip=())
     for k in range(14 if L0 else 0):   # goods on the shelves (tins, jars, boxes): small blocks
       x = -2.9 + (k % 7) * 0.31 + rnd.uniform(-0.02, 0.02); kk = (k * 3 + k // 7) % 4; z = 0.63 + kk * 0.45
-      with tinted(rnd.choice([(0.9, 0.3, 0.2), (0.3, 0.45, 0.6), (0.9, 0.8, 0.5), (0.4, 0.6, 0.35)])):
-        HXb(K.box8(x, y_back - 0.26, z, x + 0.2, y_back - 0.08, z + rnd.uniform(0.15, 0.3)), 'paint', skip=(0,))
+      with tinted(rnd.choice([(0.55, 0.44, 0.3), (0.2, 0.27, 0.21), (0.36, 0.15, 0.11), (0.5, 0.47, 0.38)])):
+        HXb(K.box8(x, y_back - 0.26, z, x + 0.2, y_back - 0.08, z + rnd.uniform(0.15, 0.3)), rnd.choice(['curtain', 'paint']), skip=(0,))
 
 # ---------------------------------------------------------------- walls, plinth, quoins, ground room
 def walls():
@@ -749,22 +801,23 @@ def walls():
         if not L0 and k > 100: break
 
 def ghost_sign():
-  """a faded painted advertisement panel on a blank side wall: ground colour, a lighter border and two plain bands
-  (no lettering: weathered past reading), mottled by the weathering map"""
+  """a faded painted advertisement on a blank side wall, weathered past reading: the paint is a thin skin 4 mm proud,
+  its outline eroded by noise (broken edges), its colour half-way back to the wall's, patchy; two faint abstract
+  shapes in a second faded colour (no lettering)"""
   g = S.get('ghost')
   if not g: return
-  pl = FP(g['face']); cell = band_at((g['z0'] + g['z1']) / 2)[0]
-  MACRO[0] = 0.45
-  with tinted(g['col']): R(pl, g['u0'], g['u1'], g['z0'], g['z1'], cell, w=0.004, grid=(0.6, 0.5) if L0 else (6.0, 6.0))
-  MACRO[0] = 0.15
-  with tinted(g['edge']):
-    bw = 0.09; w_ = 0.007
-    for (a, b, c, d) in ((g['u0'], g['u1'], g['z0'], g['z0'] + bw), (g['u0'], g['u1'], g['z1'] - bw, g['z1']), (g['u0'], g['u0'] + bw, g['z0'] + bw, g['z1'] - bw), (g['u1'] - bw, g['u1'], g['z0'] + bw, g['z1'] - bw)):
-      R(pl, a, b, c, d, cell, w=w_, grid=(1.0, 1.0) if L0 else (9.0, 9.0))
-    if L0:
-      hz = g['z1'] - g['z0']
-      for f in (0.34, 0.6):
-        zc = g['z0'] + hz * f; R(pl, g['u0'] + 0.3, g['u1'] - 0.3, zc - 0.05, zc + 0.05, cell, w=w_, grid=(0.8, 1.0))
+  pl = FP(g['face']); cell, wt = band_at((g['z0'] + g['z1']) / 2)
+  mix = lambda c, k: tuple(wt[i] * (1 - k) + c[i] * k for i in range(3))
+  u0, u1, z0, z1 = g['u0'], g['u1'], g['z0'], g['z1']
+  def keep(cu, cv, inset=0.0, sd=0.0):
+    d = min(cu - u0, u1 - cu, cv - z0, z1 - cv) - inset
+    return d > 0.32 * (0.5 + noise.noise(Vector((cu * 2.3, cv * 2.3, SEED + sd))))
+  MACRO[0] = 0.5
+  with tinted(mix(g['col'], 0.55)): R(pl, u0, u1, z0, z1, cell, w=0.004, grid=(0.3, 0.25) if L0 else (6.0, 6.0), keep=keep if L0 else None)
+  if L0:
+    with tinted(mix(g['edge'], 0.45)):
+      for (a_, b_, c_, d_) in ((u0 + 0.4, u0 + (u1 - u0) * 0.45, z0 + (z1 - z0) * 0.5, z1 - 0.35), (u0 + (u1 - u0) * 0.3, u1 - 0.4, z0 + 0.35, z0 + (z1 - z0) * 0.42)):
+        R(pl, a_, b_, c_, d_, cell, w=0.007, grid=(0.25, 0.2), keep=lambda cu, cv, a_=a_, b_=b_, c_=c_, d_=d_: min(cu - a_, b_ - cu, cv - c_, d_ - cv) > 0.18 * (0.5 + noise.noise(Vector((cu * 3.1, cv * 3.1, SEED + 7)))))
   MACRO[0] = 0.0
 
 def gable(pl, h_, cell, holes):
@@ -802,8 +855,9 @@ def ground_room():
     for k in range(0, len(xs) - 1, 2):
       if xs[k + 1] - xs[k] > 0.05: HXb(K.box8(xs[k], iy - 0.02, 0.0, xs[k + 1], iy, 0.18), 'oak', skip=(0, 4))
   if not S.get('shop'):
-    with tinted((0.9, 0.86, 0.8)):
-      fx = -ix; HXb(K.box8(fx, -0.75, 0.0, fx + 0.32, 0.75, 1.15), 'dressed', skip=(0, 5))
+    with tinted((0.42, 0.37, 0.33)):   # (it was 0.9: through the glass it read as a white slab)
+      fx = -ix; HXb(K.box8(fx, -0.75, 0.0, fx + 0.32, 0.75, 1.1), 'ashlar', skip=(0, 5))
+    with tinted((0.45, 0.33, 0.22)): HXb(K.box8(fx, -0.85, 1.1, fx + 0.4, 0.85, 1.16), 'oak', skip=(5,))   # mantel shelf
     with tinted((0.15, 0.13, 0.12)): HXb(K.box8(fx + 0.318, -0.38, 0.0, fx + 0.322, 0.38, 0.75), 'iron', skip=(0, 1, 2, 4, 5))
     with tinted((0.6, 0.45, 0.32)):
       HXb(K.box8(-0.7, 0.2, 0.0, 0.5, 1.0, 0.74), 'oak', skip=(0,))   # a table
@@ -929,10 +983,12 @@ def chimneys():
     corners = [(x - w / 2, y - d / 2), (x + w / 2, y - d / 2), (x + w / 2, y + d / 2), (x - w / 2, y + d / 2)]
     zlo = min(zroof(a, b) for a, b in corners); zhi = max(zroof(a, b) for a, b in corners)
     ztop = max(zhi, ZR) + ch['up']; cell = ch['cell']
-    tint = (0.9, 0.88, 0.85) if cell == 'brick' else band_at(ZE)[1]
+    tint = (0.9, 0.88, 0.85) if cell == 'brick' else tuple(c * 0.78 for c in band_at(ZE)[1])   # stacks weather darker than the walls
     CHIM.append((x - w / 2, y - d / 2, x + w / 2, y + d / 2, ztop))
     with tinted(tint):
-      HXb(K.box8(x - w / 2, y - d / 2, zlo - 0.3, x + w / 2, y + d / 2, ztop - 0.3), cell, skip=(0, 1))
+      zs_ = ztop - 0.85   # two lifts: the upper carries the soot gradient
+      HXb(K.box8(x - w / 2, y - d / 2, zlo - 0.3, x + w / 2, y + d / 2, zs_), cell, skip=(0, 1))
+      HXb(K.box8(x - w / 2, y - d / 2, zs_, x + w / 2, y + d / 2, ztop - 0.3), cell, skip=(0, 1))
     with tinted(tuple(c * 0.75 for c in tint)):   # corbelled cap: two oversailing courses, sooty
       HXb(K.box8(x - w / 2 - 0.05, y - d / 2 - 0.05, ztop - 0.3, x + w / 2 + 0.05, y + d / 2 + 0.05, ztop - 0.16), cell if cell != 'render' else 'ashlar', skip=())
       HXb(K.box8(x - w / 2 - 0.09, y - d / 2 - 0.09, ztop - 0.16, x + w / 2 + 0.09, y + d / 2 + 0.09, ztop - 0.06), cell if cell != 'render' else 'ashlar', skip=())
@@ -943,11 +999,16 @@ def chimneys():
     for k in range(n):
       f = (k + 0.5) / n
       px = x - w / 2 + w * f if along_x else x; py = y if along_x else y - d / 2 + d * f
-      hgt = rnd.choice([0.45, 0.55, 0.62]); r0 = 0.12
-      with tinted((1, 1, 1)):
-        prof = [(r0, 0.0), (r0 * 0.92, hgt * 0.75), (r0 * 0.82, hgt * 0.86), (r0 * 0.98, hgt * 0.9), (r0 * 0.98, hgt), (r0 * 0.7, hgt)]
+      hgt = rnd.choice([0.45, 0.55, 0.62]); r0 = 0.12; ps, pt = POTS[ID]
+      with tinted(tuple(c * rnd.uniform(0.9, 1.0) for c in pt)):
+        if ps == 'tall':    # tall tapered pot with a plain rim
+          hgt *= 1.35; prof = [(r0, 0.0), (r0 * 0.78, hgt * 0.9), (r0 * 0.88, hgt * 0.93), (r0 * 0.88, hgt), (r0 * 0.64, hgt)]
+        elif ps == 'crown':  # waisted pot flaring to a crown top
+          prof = [(r0 * 0.95, 0.0), (r0 * 0.74, hgt * 0.55), (r0 * 1.12, hgt * 0.93), (r0 * 1.12, hgt), (r0 * 0.72, hgt)]
+        else:                # roll-top
+          prof = [(r0, 0.0), (r0 * 0.92, hgt * 0.75), (r0 * 0.82, hgt * 0.86), (r0 * 0.98, hgt * 0.9), (r0 * 0.98, hgt), (r0 * 0.7, hgt)]
         K.lathe(TW, AT, 'pot', (px, py, ztop), prof, n=7 if L0 else 5, cap_bot=False, cap_top=False)
-        K.lathe(TW, AT, 'soot', (px, py, ztop + hgt), [(r0 * 0.7, 0.0), (0.0, -0.05)], n=7 if L0 else 5, cap_bot=False, cap_top=False) if L0 else None
+        K.lathe(TW, AT, 'soot', (px, py, ztop + hgt), [(prof[-1][0], 0.0), (0.0, -0.05)], n=7 if L0 else 5, cap_bot=False, cap_top=False) if L0 else None
       with tinted(tuple(c * 0.8 for c in tint)):   # mortar flaunching round the pot
         K.lathe(TW, AT, 'ashlar', (px, py, ztop), [(r0 + 0.08, 0.0), (r0 + 0.01, 0.07)], n=7 if L0 else 5, cap_bot=False, cap_top=False)
 
@@ -1022,7 +1083,7 @@ def lod1():
     for o in OPEN:
       if o['face'] != face: continue
       if o['kind'] == 'win':
-        with tinted(S['frame']): quad(TW, [pl.p(o['u'] - o['w'] / 2, o['zs'], 0.012), pl.p(o['u'] + o['w'] / 2, o['zs'], 0.012), pl.p(o['u'] + o['w'] / 2, o['zs'] + o['h'], 0.012), pl.p(o['u'] - o['w'] / 2, o['zs'] + o['h'], 0.012)], 'winfar')
+        with tinted((0.85, 0.84, 0.82)): quad(TW, [pl.p(o['u'] - o['w'] / 2, o['zs'], 0.012), pl.p(o['u'] + o['w'] / 2, o['zs'], 0.012), pl.p(o['u'] + o['w'] / 2, o['zs'] + o['h'], 0.012), pl.p(o['u'] - o['w'] / 2, o['zs'] + o['h'], 0.012)], 'winfar')
         with tinted((1, 1, 1)): BOX(pl, o['u'] - o['w'] / 2 - 0.1, o['u'] + o['w'] / 2 + 0.1, o['zs'] - 0.1, o['zs'], 0.0, 0.07, 'dressed', skip=(0, 4))
         if S.get('shutters') and o['storey'] > 0 and face in ('front', 'right'):
           with tinted(S['shutters']):
@@ -1032,7 +1093,7 @@ def lod1():
         with tinted(S['door_col'] if o['kind'] == 'door' else S['frame']):
           quad(TW, [pl.p(o['u'] - o['w'] / 2, 0.0, 0.012), pl.p(o['u'] + o['w'] / 2, 0.0, 0.012), pl.p(o['u'] + o['w'] / 2, o['hh'], 0.012), pl.p(o['u'] - o['w'] / 2, o['hh'], 0.012)], 'doorfar')
         ns = max(1, round(-ZST / 0.16)); sw = o['w'] / 2 + 0.35
-        with tinted((0.5, 0.49, 0.46)):
+        with tinted(STEP[ID]):
           for k in range(ns if o['kind'] == 'door' else 1): steps_block(pl, o['u'] - sw - 0.05 * k, o['u'] + sw + 0.05 * k, ZST, -k * (-ZST / ns), 0.36 * k, 0.36 * (k + 1) if o['kind'] == 'door' else 0.34)
     if face == 'front' and S.get('shop'):
       sp = S['shop']
@@ -1083,11 +1144,22 @@ def make_glass():
   m = bpy.data.materials.new('window_glass'); m.use_nodes = True; bs = m.node_tree.nodes['Principled BSDF']
   bs.inputs['Base Color'].default_value = (0.05, 0.06, 0.065, 1.0); bs.inputs['Roughness'].default_value = 0.14; bs.inputs['Metallic'].default_value = 0.0
   bs.inputs['Alpha'].default_value = 0.16
+  try: bs.inputs['Specular IOR Level'].default_value = 0.2; bs.inputs['IOR'].default_value = 1.45   # old crown glass, dull: no blown sky panes
+  except Exception: pass
   try: m.surface_render_method = 'BLENDED'
   except Exception: m.blend_method = 'BLEND'
   return m
 
 # ---------------------------------------------------------------- build
+def CELL_MEAN(cell):
+  """linear mean base colour of an atlas cell (from the 1024 atlas png), for the albedo record the gate checks"""
+  from PIL import Image
+  import numpy as np
+  im = np.asarray(Image.open(os.path.join(ATL, 'house_atlas_1024_d.png')).convert('RGB')).astype(np.float32) / 255.0
+  u0, v0, u1, v1 = AT.c[cell]['uv'] if hasattr(AT, 'c') else json.load(open(CELLS))['cells'][cell]['uv']
+  H_, W_ = im.shape[:2]; px = im[int(v0 * H_):int(v1 * H_), int(u0 * W_):int(u1 * W_)].reshape(-1, 3)
+  lin = np.where(px <= 0.04045, px / 12.92, ((px + 0.055) / 1.055) ** 2.4)
+  return [float(x) for x in lin.mean(0)]
 bpy.ops.wm.read_factory_settings(use_empty=True)
 MAT = make_mat(int(os.environ.get('HOUSE_TEX', '2048')) if L0 else 1024); GMAT = make_glass()
 root = bpy.data.objects.new(ID if L0 else ID + '_lod1', None); bpy.context.scene.collection.objects.link(root)
@@ -1135,14 +1207,24 @@ def sag_roof(mb):
   out = []
   for v in mb.V:
     x, y, z = v
-    if z <= ZE + 1e-4: out.append(v); continue
+    if z <= ZE - 0.5 + 1e-4: out.append(v); continue
     lx = y if GABLE_FRONT else x
     a = max(0.0, math.cos(0.5 * math.pi * min(1.0, abs(lx) / RHX)))
-    hgt = min(1.0, (z - ZE) / max(0.3, ZR - ZE))
-    dz = -sg_ * (a * hgt + 0.12 * noise.noise(Vector((x * 0.6, y * 0.6, SEED))) * a * hgt)
+    # the wall heads settle a little too (the eaves line dips ~35 % of the ridge), the ridge most, with a wobble along it
+    hgt = 0.35 * smooth((z - (ZE - 0.5)) / 0.5) if z < ZE else 0.35 + 0.65 * min(1.0, (z - ZE) / max(0.3, ZR - ZE))
+    wob = 0.18 * noise.noise(Vector((lx * 0.9, 0.0, SEED))) + (0.12 * noise.noise(Vector((lx * 4.0, 1.0, SEED))) if z > ZR - 0.3 else 0.0)
+    dz = -sg_ * a * hgt * (1.0 + wob)
     out.append((x, y, z + dz))
   mb.V[:] = out
+def ridge_sag_measured():
+  """how far the ridge top at mid-span sits below its as-designed line (ZR plus the ridge roll), from the final vertices
+  (stacks excluded); the gate reads it"""
+  rr = 0.085 if RF['cover'] == 'tiles' else 0.05
+  pts = [v[2] for v in TW.V if abs(v[0] if GABLE_FRONT else v[1]) < 0.15 and abs(v[1] if GABLE_FRONT else v[0]) < 0.2 * RHX and ZR - 0.5 < v[2] < ZR + 0.2
+         and all(not (c_[0] - 0.3 < v[0] < c_[2] + 0.3 and c_[1] - 0.3 < v[1] < c_[3] + 0.3) for c_ in CHIM)]
+  return round(ZR - 0.02 + rr - max(pts), 3) if pts else 0.0
 if L0 or True: sag_roof(TW); sag_roof(GL)
+RIDGE_SAG = ridge_sag_measured()
 objs = [K.to_blender(TW, MAT, parent=root)]
 if GL.F: objs.append(K.to_blender(GL, GMAT, parent=root, colors=False))
 for o in list(bpy.context.scene.objects):
@@ -1161,7 +1243,10 @@ tw = {'id': ID, 'kind': 'building', 'type': 'town_house', 'name': S['name'], 'er
       'lod': {'lod1': ID + '_lod1.glb', 'beyond_m': 40},
       'uses': [{'use': 'enter', 'node': 'use_enter', 'door': 'door'}] + ([{'use': 'enter', 'node': 'use_enter_back', 'door': 'door_back'}] if any(o['kind'] == 'door2' for o in OPEN) else []),
       'door': {k: (v if not isinstance(v, tuple) else list(v)) for k, v in dict(DOOR_DEF, **(S.get('door') or {})).items()}, 'windows': S['bars'], 'sill': S.get('sill', 'stone'), 'head': S.get('head'),
-      'roof_sag_m': RF.get('sag', 0.0),
+      'roof_sag_m': RF.get('sag', 0.0), 'ridge_sag_measured_m': RIDGE_SAG,
+      'albedo': {'step_tint': list(STEP[ID]), 'pot_tint': list(POTS[ID][1]), 'pot_shape': POTS[ID][0], 'sash': list(S['frame']),
+                 'step_lin': [round(STEP[ID][i] * CELL_MEAN('render')[i], 3) for i in range(3)], 'pot_lin': [round(POTS[ID][1][i] * CELL_MEAN('pot')[i], 3) for i in range(3)]},
+      'glass_specular': 0.4,
       'weathering': {'windows': sum(1 for o in OPEN if o['kind'] == 'win'), 'sill_streaks': sum(1 for o in OPEN if o['kind'] == 'win' and any(st[0] == o['face'] and st[1] <= o['u'] - o['w'] / 2 and st[2] >= o['u'] + o['w'] / 2 for st in STAINS)),
                      'stains': len(STAINS), 'sooted_stacks': len(CHIM), 'stacks': len(S.get('chimneys', [])), 'roof_moss': RF.get('moss', 0.0), 'algae_north': True},
       'shop': ({'see_through_back_windows': sum(1 for o in OPEN if o['face'] == 'back' and o['kind'] == 'win' and o['storey'] == 0)} if S.get('shop') else None),
