@@ -437,7 +437,7 @@ def door(o):
         zm = (gz0 + gz1) / 2; BOX(pl, u - w / 2, u + w / 2, zm - 0.014, zm + 0.014, gw + 0.03, gw + 0.045, 'paint', skip=(3, 5))
   # steps from the street
   ns = max(1, round(-ZST / 0.16)); rise = -ZST / ns; sw = w / 2 + e + (0.28 if main else 0.15)
-  with tinted((0.66, 0.65, 0.61)):   # worn grey stone, not new-white
+  with tinted((0.5, 0.49, 0.46)):   # worn grey stone, not new-white
     if DS['step'] == 'flight' and ns > 1:
       for k in range(ns):
         steps_block(pl, u - sw - 0.06 * k, u + sw + 0.06 * k, ZST, -k * rise, 0.34 * k, 0.34 * (k + 1), dip=0.004)
@@ -632,7 +632,7 @@ def shop_front():
     R(K.Plane(pl.p(0, 0.0, 0), pl.U, -pl.N), d0 + 0.03, d1 - 0.03, 0.0, T, 'render', grid=(2.0, 2.0))   # the room's boards carry on behind
   # (the lobby head block's underside is the soffit)
   # steps: one low stone step across the shop front
-  with tinted((0.66, 0.65, 0.61)): steps_block(pl, a - 0.2, b + 0.2, ZST, 0.0, 0.0, 0.32)
+  with tinted((0.5, 0.49, 0.46)): steps_block(pl, a - 0.2, b + 0.2, ZST, 0.0, 0.0, 0.32)
   # awning: canvas on two iron arms, valance at the front; both faces (seen from under it on the pavement)
   aw0 = H_ - 0.42; out = 1.55; drop = 0.55
   if True:
@@ -1032,7 +1032,7 @@ def lod1():
         with tinted(S['door_col'] if o['kind'] == 'door' else S['frame']):
           quad(TW, [pl.p(o['u'] - o['w'] / 2, 0.0, 0.012), pl.p(o['u'] + o['w'] / 2, 0.0, 0.012), pl.p(o['u'] + o['w'] / 2, o['hh'], 0.012), pl.p(o['u'] - o['w'] / 2, o['hh'], 0.012)], 'doorfar')
         ns = max(1, round(-ZST / 0.16)); sw = o['w'] / 2 + 0.35
-        with tinted((0.66, 0.65, 0.61)):
+        with tinted((0.5, 0.49, 0.46)):
           for k in range(ns if o['kind'] == 'door' else 1): steps_block(pl, o['u'] - sw - 0.05 * k, o['u'] + sw + 0.05 * k, ZST, -k * (-ZST / ns), 0.36 * k, 0.36 * (k + 1) if o['kind'] == 'door' else 0.34)
     if face == 'front' and S.get('shop'):
       sp = S['shop']
