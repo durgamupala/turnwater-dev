@@ -13,7 +13,7 @@ export function play(o: { draw: (t: number) => { calls: number; triangles: numbe
   const HOLD = .3, S = { t: HOLD, real: 0, state: 'held' as How, since: 0, pace: .05, /** tests on slow machines: this many steps to one picture */ fast: 1 }, HANG = o.TI + OVER, DUE = HANG - .62, LATE = HANG + .24;
   let said = 0; const say = (a = '', b = '') => { const h = a ? `${a}${b ? `<small>${b}</small>` : ''}` : '', c = $('cap'); if (c.dataset.h !== h) { c.dataset.h = h; c.innerHTML = h; $('shade').style.opacity = a ? '1' : '0'; said = S.real; } const u = Math.min(1, (S.real - said) / .13); c.style.transform = `scale(${1 + .5 * (1 - u) * (1 - u)})`; c.style.opacity = String(Math.min(1, u * 2)); };
   const go = (s: How) => { S.state = s; S.since = 0; };
-  const pace = () => { const a = S.t - o.TI; if (S.state === 'held') return S.t < HOLD + .12 ? .04 : 0; if (S.state === 'caught') return .3 * Math.exp(-S.since * 9) + .03; if (S.state === 'back') return S.t < o.ev.hurl + FLY ? .75 + .5 * S.since : S.t < o.ev.hurl + FLY + .1 ? .3 : .9; if (S.state === 'lost') return 1;
+  const pace = () => { const a = S.t - o.TI; if (S.state === 'held') return S.t < HOLD + .12 ? .04 : 0; if (S.state === 'caught') return .3 * Math.exp(-S.since * 9) + .03; if (S.state === 'back') return S.t < o.ev.hurl + FLY ? (S.since < .12 ? .12 : .8) : S.t < o.ev.hurl + FLY + .06 ? .25 : .85; if (S.state === 'lost') return 1;
     if (a < 0) return 1 + 1.9 * ss(HOLD, o.TI, S.t); if (a < .03) return .16; if (a < .12) return .6; if (a < .55) return .46; if (S.t < DUE) return .5 + .75 * ss(.55, .9, a); return 1.25 - .62 * ss(DUE, DUE + .35, S.t); };
   const px = (p: THREE.Vector3) => { const q = p.project(o.cam); return [(q.x * .5 + .5) * innerWidth, (-q.y * .5 + .5) * innerHeight]; };
   const ringAt = (p: THREE.Vector3, k: number) => { const [x, y] = px(p), r = $('ring'); r.hidden = false; r.style.left = `${x}px`; r.style.top = `${y}px`; (r.firstChild as HTMLElement).style.transform = `scale(${1 + 1.4 * k})`; };
@@ -25,12 +25,12 @@ export function play(o: { draw: (t: number) => { calls: number; triangles: numbe
     if (S.state === 'caught' && S.since < .55) { const [x, y] = px(grip()); w.style.left = `${x}px`; w.style.top = `${y}px`; w.style.opacity = String(1 - S.since / .55); w.style.transform = `scale(${1 + 26 * (1 - (1 - S.since / .55) ** 3)})`; }
     if (S.state === 'held') { say('TAP TO THROW IT', 'Put the train through their airship'); ringAt(V(0, 3, 0).applyMatrix4(o.ev.car(0, S.t)), .1 + .12 * Math.cos(S.real * 5)); }
     else if (S.state === 'lost') { if (S.since > .3) say('TOO LATE', 'It came down on you'); }
-    else if (S.state === 'caught') { if (S.since < .55) say('STOPPED'); else { say('NOW THROW IT BACK'); ringAt(o.ev.gate.clone(), .1 + .12 * Math.cos(S.real * 7)); } }
-    else if (S.state === 'back') { if (after > .25 && after < 2.1) say('GATE DESTROYED'); else if (after >= 2.1) say('TAP TO PLAY AGAIN'); else say(); }
+    else if (S.state === 'caught') { if (S.since < .55) say('STOPPED'); else { say('THROW IT BACK'); ringAt(V(CUT + 12, 0, 0).applyMatrix4(o.ev.nose(S.t)), .1 + .12 * Math.cos(S.real * 7)); } }
+    else if (S.state === 'back') { if (after > .8 && after < 2.9) say('GATE DESTROYED'); else if (after >= 2.9) say('TAP TO PLAY AGAIN'); else say(); }
     else if (a > .03 && a < .42) say('DIRECT HIT'); else if (S.t > DUE) { say('TAP TO STOP IT'); ringAt(V(CUT + 14, 0, 0).applyMatrix4(o.ev.nose(S.t)), Math.max(0, (LATE - S.t) / (LATE - DUE))); } else say(); }
   function hurl() { o.ev.hurl = S.t; go('back'); }
   function reset() { go('held'); S.t = HOLD; S.real = said = 0; o.ev.hurl = 1e9; }
-  function tap() { if (S.state === 'held') go('thrown'); else if (S.state === 'thrown' && S.t > DUE - .15) go('caught'); else if (S.state === 'caught' && S.since > .45) hurl(); else if (S.state === 'back' && S.t > o.ev.hurl + FLY + 1.2) reset(); }
+  function tap() { if (S.state === 'held') go('thrown'); else if (S.state === 'thrown' && S.t > DUE - .15) go('caught'); else if (S.state === 'caught' && S.since > .45) hurl(); else if (S.state === 'back' && S.t > o.ev.hurl + FLY + 1.6) reset(); }
   addEventListener('pointerdown', tap); Object.assign(window, { __s: { S, step, tap, reset, DUE, LATE } });
   if (o.shot) { if (o.at !== undefined) { S.t = o.at; if (o.at > HOLD) S.state = 'thrown'; o.draw(S.t); look(S.t - o.TI); } else step(0); return; }
   let last = performance.now(), f = 0, shown = last; const tick = (now: number) => { requestAnimationFrame(tick); const dt = Math.min(.05, (now - last) / 1000); last = now; for (let k = 1; k < S.fast; k++) step(dt, false); step(dt); f++; if (note && now - shown > 500) { note.textContent = `${(f * 1000 / (now - shown)).toFixed(0)} fps  ${o.info!()}`; shown = now; f = 0; } }; requestAnimationFrame(tick);
