@@ -30,7 +30,7 @@ def canvas_col(p, kind='out', hem=0.0, seam=0.0, top=3.0):
   c = 0.88 + 0.12 * fbm(x + 3, y + z, 0.6, 2)
   streak = sstep(0.62, 0.85, vn(math.atan2(y, x) * 3.0, 0.0, 0.11, 4)) * sstep(0.2, 1.6, z) * 0.16
   c = (c - streak, c - streak * 1.05, c - streak * 1.2)
-  c = mul3(c, (1 - 0.30 * seam,) * 3)
+  c = mul3(c, (1 - 0.15 * seam,) * 3)
   m = sstep(0.32, 0.0, z) * (0.55 + 0.45 * vn(x * 2, y * 2 + z, 0.12, 7))
   c = lerp3(c, mul3(c, MUD), min(1.0, m * 1.2))
   g = sstep(0.10, 0.0, z) * sstep(0.45, 0.75, vn(x * 3, y * 3, 0.2, 17)) * 0.8   # grass stain where it lay on the turf
@@ -47,6 +47,11 @@ def shell(mb, AT, rings, closed=True, colfn=None, inner=True, uscale=1.0, seam_e
   # arc-length coordinates
   vacc = [0.0]
   for i in range(1, len(rings)): vacc.append(vacc[-1] + (rings[i][0] - rings[i - 1][0]).length)
+  uacc = []; ulen = []
+  for ring in rings:
+    acc_ = [0.0]
+    for k in range(1, n): acc_.append(acc_[-1] + (ring[k] - ring[k - 1]).length)
+    uacc.append(acc_); ulen.append(acc_[-1] + (ring[0] - ring[-1]).length)
   for side in ('out', 'in') if inner else ('out',):
     idx = [[mb.v(p) for p in ring] for ring in rings]
     for i in range(len(rings) - 1):
@@ -55,18 +60,13 @@ def shell(mb, AT, rings, closed=True, colfn=None, inner=True, uscale=1.0, seam_e
         if skip and skip(i, k): continue
         q = [(i, k), (i, k2), (i + 1, k2), (i + 1, k)]
         if side == 'in': q = q[::-1]
-        # each quad maps into the cell at world scale (2 m cell): local window from its own corner
+        # continuous world-scale uv, mirrored every 2 m cell (a fresh window per quad column striped the marquee roof
+        # like corrugated sheet in low sun, review batch15): u by arc length round the ring, v by slope length
         P = [rings[a][b] for a, b in q]
-        u0 = (k * 0.37) % 0.5; v0 = (vacc[i] % 1.0) * 0.5
-        # project the corners on the quad's own frame (hip quads collapse an edge to the ridge point)
-        e1 = (P[1] - P[0]) if (P[1] - P[0]).length > 1e-4 else (P[2] - P[3]); e1 = e1.normalized()
-        nn = (P[2] - P[0]).cross(P[3] - P[1]); e2 = nn.cross(e1).normalized() if nn.length > 1e-9 else Vector((0, 0, 1))
-        if e2.dot(P[3] - P[0]) < 0 and e2.dot(P[2] - P[1]) < 0: e2 = -e2
-        uvs_ = [((p - P[0]).dot(e1), (p - P[0]).dot(e2)) for p in P]
-        mu = min(a for a, _ in uvs_); mv = min(b for _, b in uvs_); uvs_ = [(a - mu, b - mv) for a, b in uvs_]
-        w = max(a for a, _ in uvs_); h = max(b for _, b in uvs_)
-        sc = max(1.0, (u0 * S + w) / S, (v0 * S + h) / S)
-        uvs = [AT.uv('canvas', u0 + a / S / sc, v0 + b / S / sc) for a, b in uvs_]
+        def tri(x): x = x % 2.0; return x if x <= 1.0 else 2.0 - x
+        uvs = [AT.uv('canvas', 0.02 + 0.96 * tri(uacc[a][b] / S), 0.02 + 0.96 * tri(vacc[a] / S)) for a, b in q]
+        if k == n - 1 and closed:   # the seam quad of a closed ring: its far edge is the ring start (arc = full length)
+          uvs = [AT.uv('canvas', 0.02 + 0.96 * tri((uacc[a][b] if b != 0 else ulen[a]) / S), 0.02 + 0.96 * tri(vacc[a] / S)) for a, b in q]
         cs = []
         for a, b in q:
           p = rings[a][b]; sm = 1.0 if (seam_every and b % seam_every == 0) else 0.0
@@ -203,7 +203,7 @@ def marquee(AT, root, mat):
     us = [(-X + 2 * X * i / (nu - 1)) if face < 2 else (-Y + 2 * Y * i / (nu - 1)) for i in range(nu)]
     rings = [[roof_pt(u, j / nv, face) for u in us] for j in range(nv + 1)]
     rings = [ring[::-1] for ring in rings] if face in (2, 3) else rings   # outside out (0/2 were inside out: dark slopes)
-    shell(mb, AT, rings, closed=False, seam_every=2)
+    shell(mb, AT, rings, closed=False, seam_every=0)   # no seam darkening: even dark lines every 0.6 m striped the roof
   # valance: a 0.28 m strip hanging from the eave all round, scalloped lower edge (darker trim band)
   corners = [Vector((-X, -Y, 0)), Vector((X, -Y, 0)), Vector((X, Y, 0)), Vector((-X, Y, 0))]
   for c in range(4):

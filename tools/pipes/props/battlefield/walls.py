@@ -378,7 +378,7 @@ def rubble(mb, AT, c0, c1, prof):
     s = r.choice((0.12, 0.15, 0.18, 0.22, 0.26, 0.32, 0.40)) if r.random() < 0.85 else r.uniform(0.42, 0.5)
     if not ok(x, y, s): continue
     placed.append((x, y, s))
-    h = H(x, y); vis = s * r.uniform(0.35, 0.6); top = h + vis
+    h = 0.25 * H(x, y); vis = s * r.uniform(0.4, 0.6); top = h + vis   # no mound surface now: stones lie on the ground, a few stacked higher near the wall
     sx, sy = s, s * r.uniform(0.55, 0.85)
     tone = mul3(stone_tone(r), (0.95, 0.93, 0.9))
     kit.rblock(mb, AT, 'stone', (x, y, top / 2), (sx, sy, top), Matrix.Rotation(r.uniform(0, math.pi), 3, 'Z'), tone, r,
@@ -394,7 +394,7 @@ def rubble(mb, AT, c0, c1, prof):
     if any(math.hypot(x - a, y - b) < (c + 0.06) * 0.6 for a, b, c in placed): continue
     s = r.uniform(0.05, 0.10); h = H(x, y); placed.append((x, y, s))
     tone = stone_tone(r)
-    kit.rblock(mb, AT, 'stone', (x, y, (h + s * 0.5) / 2), (s, s * 0.7, h + s * 0.5), Matrix.Rotation(r.uniform(0, 3), 3, 'Z'), tone, r,
+    kit.rblock(mb, AT, 'stone', (x, y, s * 0.25), (s, s * 0.7, s * 0.5), Matrix.Rotation(r.uniform(0, 3), 3, 'Z'), tone, r,
                bevel=0.012, jitter=0.006, skip_bottom=True)
     k += 1
   # two copes thrown clear of the mound, lying on their sides
