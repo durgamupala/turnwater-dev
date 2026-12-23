@@ -24,10 +24,14 @@ call gives the same picture and another seed another framing. Each part can be s
   shift (-1..1, item off the middle; 0 is centred), tilt (degrees of camera roll), company (a Poly Haven model or a .glb/.gltf path
   standing near the frame's edge, "" for none; none by default on bare ground), company_at [distance over the item's distance, place across the frame 0..1+],
   tracks (false for none, or the heading in degrees; else read from the wheels' own contact patches), dust (0-1, the place's dust on
-  the lowest part), rut_depth (m, bare ground: how deep wheels stand in it), fresh (0-1, how much darker the soil is that they turn up),
+  the lowest part, and on bare ground a thin film over the rest), rut_depth (m, bare ground: how deep wheels stand in it), fresh (0-1, how much darker the soil is that they turn up),
   crisp (0-2, fine contrast given back to the panorama; 0 on grass, 1 to 1.5 on bare ground), rough (how much stones or blades hide the low sky from the ground, 0 is a flat sheet), foreground (0 is none, 1-3:
   a few stalks out of focus at a lower corner; easily read as scratches in small pictures), probe (true writes what qa needs to measure
   the ground's brightness and the item's sharpness against the empty place: _probe.npz, _pair.png, _mask.npz).
+On a road (places with "park": lane, farm_road, dirt_road) an item smaller than a building is parked on the road's edge, along the road,
+with its tracks toward the camera and the verge's own grass at its wheels. That sets view and az, and happens only when none of view,
+sky_rot and look is given; a given az picks the nearer of the two ways round. Keys: park (false for none, "left", "right", or true to
+force it), skew (degrees its front turns to the verge, 6), verge_h (m, height of the verge's 3D grass, 0 for none), road (panorama column where the road runs away).
 """
 import math, os, zlib
 import bpy
@@ -59,13 +63,13 @@ PLACES = {
         (50, 80, 'soft front light', 'pruned vines and fruit trees from 9 m'),
         (315, 340, 'soft side light', 'open rows; ground clear to 9 m'),
         (150, 165, 'soft back light', 'open rows')]),
-    'dirt_road': dict(hdri='lonely_road_afternoon', use='farm: broad earth road between fields, very low warm sun', grass=.05, blade=.05, litter=.15, stones=1., rim=.012, sink=.01, views=[
+    'dirt_road': dict(hdri='lonely_road_afternoon', use='farm: broad earth road between fields, very low warm sun', grass=.05, blade=.05, litter=.15, stones=1., rim=.012, sink=.01, road=357, verge_h=0., park=[(1, 3.1, -.2)], views=[
         (345, 370, 'front light', 'road running to the horizon, flat fields'),
         (320, 340, 'side light', 'grass verge, far trees')]),
-    'farm_road': dict(hdri='farm_road', use='farm: red gravel road, grey cloud, soft light', grass=.05, blade=.05, litter=.15, stones=1.2, rim=.012, sink=.01, crisp=1.5, views=[
+    'farm_road': dict(hdri='farm_road', use='farm: red gravel road, grey cloud, soft light', grass=.05, blade=.05, litter=.15, stones=1.2, rim=.012, sink=.01, crisp=1.5, road=318, verge_h=.34, park=[(1, 2.0, .1), (-1, 7.5, -1.5)], views=[
         (290, 325, 'soft side light', 'road to the horizon, flat-topped hill'),
         (140, 165, 'soft light', 'road and far hills')]),
-    'lane': dict(hdri='smelting_tower_02', use='farm: pale stone lane between gorse banks, bright cloud', grass=.05, blade=.06, litter=.2, stones=1.6, rim=.006, sink=.006, views=[
+    'lane': dict(hdri='smelting_tower_02', use='farm: pale stone lane between gorse banks, bright cloud', grass=.05, blade=.06, litter=.2, stones=1.6, rim=.006, sink=.006, road=332, verge_h=.24, park=[(-1, 2.6, .0), (1, 1.75, .0)], views=[
         (325, 345, 'soft side light', 'lane 4 m wide running down to the hills; not for buildings'),
         (140, 165, 'soft light', 'open gravel, conifers; a small sign at column 162: hide it behind the item (needs "shift": 0)')]),
     'churchyard': dict(hdri='red_church', use='village: cobbled yard, winter sun', grass=.03, blade=.03, litter=.35, stones=.25, rim=.0, sink=.0, views=[
@@ -86,7 +90,7 @@ PLACES = {
 }
 TURF = (.45, .60)       # colour strength of the photo's ground: bare gravel below the first, growth above the second
 BASE = dict(grass=1., blade=.07, litter=1., stones=.3, rim=.015, spread=.28, sink=.015, matted=.5, blade_gain=1.25, shade_grass=2600., shade_detail=None, hide=(),
-            natural=True, shift=None, company=None, company_at=None, tracks=None, dust=None, foreground=None, rough=None, rut_depth=None, crisp=None, fresh=None)
+            natural=True, shift=None, company=None, company_at=None, tracks=None, dust=None, foreground=None, rough=None, rut_depth=None, crisp=None, fresh=None, park=None, road=None, verge_h=0.)
 FARM, YARD = ('wine_barrel_01', 'wine_barrel_01', 'wooden_bucket_02'), ('wooden_military_crate', 'wine_barrel_01')
 
 
@@ -298,7 +302,7 @@ def ribbons(root, head, lean, length, width, segs, curl, rng):
 
 def shoot(glb, out, over, DEF, load, drop_lods, world_points):
     place = PLACES[over['place']] if over.get('place') else {}
-    c = {**DEF, **BASE, 'ev': 0, **{k: v for k, v in place.items() if k not in ('views', 'use', 'mend')}}
+    c = {**DEF, **BASE, 'ev': 0, **{k: v for k, v in place.items() if k not in ('views', 'use', 'mend', 'park')}}
     amount = {k: c[k] * over.get(k, 1) for k in ('grass', 'litter', 'stones')}
     c.update(over)
     c.update(amount)
@@ -327,7 +331,7 @@ def shoot(glb, out, over, DEF, load, drop_lods, world_points):
         low = float(world_points(sub)[:, 2].min())
     c['rut'] = 0.
     if dirt:
-        c['rut'] = c['rut_depth'] if c['rut_depth'] is not None else (.013 if c['stones'] > 1.3 else .021)
+        c['rut'] = c['rut_depth'] if c['rut_depth'] is not None else (.018 if c['stones'] > 1.3 else .024)
     if light and 'sink' not in over:
         c['sink'] = ({True: .018, False: c['rut']} if c['natural'] else {True: .022, False: .013})[c['grass'] > .3] if c['sink'] else 0.
     if light and 'rim' not in over and c['rim']:
@@ -338,8 +342,11 @@ def shoot(glb, out, over, DEF, load, drop_lods, world_points):
     root.location.z = 0 if -1.5 < low < -.05 else -low - c['sink']
     bpy.context.view_layer.update()
     p = world_points(sub)
+    spot = None
+    if light and c['natural'] and place.get('park') and (c['park'] or c['park'] is None and not {'view', 'sky_rot', 'look'} & set(over)):
+        spot = parked(c, over, place, p, tail)
     if c['dust'] is None:
-        c['dust'] = (.18 if c['grass'] > .3 else .5) if c['natural'] and light and c['rim'] else 0.
+        c['dust'] = (.18 if c['grass'] > .3 else .7) if c['natural'] and light and c['rim'] else 0.
     lo, hi = p.min(0), p.max(0)
     size = float(np.linalg.norm(hi - lo))
     look = Vector(c['look'] or ((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, lo[2] + (hi[2] - lo[2]) * .45))
@@ -355,7 +362,7 @@ def shoot(glb, out, over, DEF, load, drop_lods, world_points):
     small = panorama(c['hdri'], '4k')
     E, sun_col, sun_el, sun_E = light_of(small)
     if 'view' in over or 'sky_rot' not in over:
-        v = over.get('view', place['views'][0][0] if place else sun_col + 135)
+        v = spot['view'] if spot else over.get('view', place['views'][0][0] if place else sun_col + 135)
         rot = 90 - c['az'] - v
     else:
         rot = c['sky_rot']
@@ -363,6 +370,11 @@ def shoot(glb, out, over, DEF, load, drop_lods, world_points):
     rel = (v - sun_col + 180) % 360 - 180
     print(f'PHOTO_GROUND {c["hdri"]} view {v % 360:.0f} sky_rot {rot:.0f}; sun column {sun_col:.0f}, height {sun_el:.0f}, '
           f'{abs(rel):.0f} degrees off the view (180 = behind the camera)')
+    c['road_dir'] = math.pi - math.radians(rot) - math.radians(c['road']) if c['road'] is not None else None
+    if spot:
+        out_ = c['road_dir'] - spot['side'] * math.pi / 2                       # across the road toward the verge
+        across = lambda q: (q[:, :2] - [cam.x, cam.y]) @ [math.cos(out_), math.sin(out_)]
+        print(f"parked {'left' if spot['side'] < 0 else 'right'}: az {c['az']:.0f}, view {v % 360:.0f}, middle {across(np.array([look]))[0]:.1f} m off the camera's line, road edge {spot['edge']} m")
     cd = bpy.data.cameras.new('cam')
     co = bpy.data.objects.new('cam', cd)
     s.collection.objects.link(co)
@@ -563,7 +575,7 @@ def shoot(glb, out, over, DEF, load, drop_lods, world_points):
         k = np.flatnonzero((d < 1.4) & pixels(np.stack([x, y, z], 1))[2])
         cav[k] = cavity(small, rot, rough, np.stack([x, y, z], 1)[k], tree, rng, sun_col, sun_el)
         cav = gaussian_filter(cav.reshape(ny, nx), 1.).ravel()
-    marks, mark_box = ground_marks(c, paths, look, no, sharp)
+    marks, mark_box = ground_marks(c, paths, look, no, sharp, *((across, spot['edge']) if spot else ()))
     soft_im = bpy.data.images.new('plate_soft', 2 * w, 2 * h, float_buffer=True, is_data=True)
     soft_im.pixels.foreach_set(np.concatenate([gaussian_filter(big, (5, 5, 0))[::-1], np.ones((2 * h, 2 * w, 1), 'f4')], -1).ravel())
     soft_im.pack()
@@ -737,26 +749,30 @@ def shoot(glb, out, over, DEF, load, drop_lods, world_points):
             vv, ff = pebbles(q, rng, *((.0045, .022, .5) if c['natural'] else (.0052, .019)))
             col = tint(q, .02, (1, 4), .84)
             mesh('clods', vv, ff, np.repeat(col, len(vv) // len(q), 0), material('clods', attr_colour)[0])
+    if spot and c['verge_h']:
+        verge_plants(c, spot, across, con, own, tree, pixels, big, alb, leaf, look, cam, rng, h, w)
     if dirt and paths:                                                          # crumbs and stones thrown out on the lips of the ruts
         P = []
         for t, s_, hd, wd in paths:
-            m_ = int(700 if c['rut'] > .015 else 420)
+            m_ = 3600 if c['stones'] > 1.3 else 1800
             i_ = np.minimum((rng.random(m_) ** 1.5 * len(t) * .75).astype(int), len(t) - 1)
-            o_ = rng.choice([-1, 1], m_) * (np.clip(wd, .045, .16) / 2 + np.abs(rng.normal(.03, .026, m_)))
+            o_ = rng.choice([-1, 1], m_) * (np.clip(wd, .045, .16) / 2 + np.abs(rng.normal(.032, .022, m_)))
             P.append(np.stack([t[i_, 0] - np.sin(hd[i_]) * o_, t[i_, 1] + np.cos(hd[i_]) * o_], 1))
         q = np.concatenate(P)
-        q = q[rng.random(len(q)) < np.clip(.6 + .8 * no(q[:, 0], q[:, 1], .22, 1), .05, 1)]
+        q = q[rng.random(len(q)) < np.clip(.75 + .7 * no(q[:, 0], q[:, 1], .22, 1), .08, 1)]
+        if spot and c['verge_h']:
+            q = q[across(q) < spot['edge'] + .05]
         q = np.concatenate([q, (height(q[:, 0], q[:, 1], kd.query(q)[0]) - .001)[:, None]], 1)
         q = q[pixels(q)[2]]
         if len(q):
-            vv, ff = pebbles(q, rng, .0046, .017, .5)
-            mesh('crumbs', vv, ff, np.repeat(tint(q, .03, (1, 5), .9), len(vv) // len(q), 0), material('crumbs', attr_colour)[0])
+            vv, ff = pebbles(q, rng, *((.0066, .026) if c['stones'] > 1.1 else (.0050, .018)), .4, .2)
+            mesh('crumbs', vv, ff, np.repeat(tint(q, .03, (2, 5), 1.05 - .5 * sharp), len(vv) // len(q), 0), material('crumbs', attr_colour)[0]).data.polygons.foreach_set('use_smooth', np.zeros(len(ff), bool))
 
     if c['dust']:
         r, k, ok = pixels(con)
         if ok.sum() > 5:
             place_col = np.median(big[r[ok].clip(0, 2 * h - 1).astype(int), k[ok].clip(0, 2 * w - 1).astype(int)] * alb, 0)
-            dusty(own, place_col.clip(.02, .6), c['dust'], min(.34, size * .16))
+            dusty(own, (place_col * (1.2 if dirt else 1)).clip(.02, .6), c['dust'], min(.45 if dirt else .34, size * .16), .3 * c['dust'] if dirt else 0.)
             if sub is not own:                                                  # the company has stood out in all weathers
                 dusty(mate, (.45 * place_col + .55 * place_col.mean()).clip(.02, .5), .62, 1.7)
     if c['foreground'] is None:
@@ -828,7 +844,7 @@ def neighbour(asset, load, drop_lods, cam, a, dist, tx, side, sx, p, c, pick):
     pts = np.concatenate([np.array([o.matrix_world @ v.co for v in o.data.vertices]) for o in objs if o.type == 'MESH'])
     mid, half = (pts.min(0) + pts.max(0)) / 2, np.ptp(pts[:, :2], axis=0).max() / 2
     fwd, right = Vector((-math.sin(a), math.cos(a), 0)), Vector((math.cos(a), math.sin(a), 0))
-    at = c['company_at'] or (float(pick.uniform(.9, 1.3)), float(pick.uniform(.93, 1.08)))   # distance over the item's, place across the frame
+    at = c['company_at'] or (float(pick.uniform(.9, 1.3)), float(pick.uniform(.98, 1.05)))   # distance over the item's, place across the frame
     base = bpy.data.objects.new('company', None)
     bpy.context.collection.objects.link(base)
     for o in objs:
@@ -837,7 +853,7 @@ def neighbour(asset, load, drop_lods, cam, a, dist, tx, side, sx, p, c, pick):
     turn = Matrix.Rotation(float(pick.uniform(0, 6.3)), 4, 'Z')
     for far in np.arange(0, 6, .3):                                             # step back until it stands clear of the item
         dd = dist * at[0] + far
-        t = Vector((cam.x, cam.y, 0)) + fwd * dd - right * (side * (at[1] + sx) * tx * dd)
+        t = Vector((cam.x, cam.y, 0)) + fwd * dd - right * (side * math.tan(math.atan(sx * tx) + math.atan(at[1] * tx)) * dd)
         if np.hypot(p[:, 0] - t.x, p[:, 1] - t.y).min() > half * 1.15 + .12:
             break
     base.matrix_world = Matrix.Translation((t.x, t.y, -pts[:, 2].min() - .012)) @ turn @ Matrix.Translation((-mid[0], -mid[1], 0))
@@ -881,7 +897,7 @@ def track_paths(c, wheels, look, cam, pixels, p):
     th = float(np.mean([w[3] - wheels[0][3] if abs(w[3] - wheels[0][3]) < 1 else 0 for w in wheels])) + wheels[0][3]
     if isinstance(c['tracks'], (int, float)) and c['tracks'] is not True:
         th = math.radians(c['tracks'])
-    away = math.atan2(look.y - cam.y, look.x - cam.x)
+    away = c['road_dir'] if c.get('road_dir') is not None else math.atan2(look.y - cam.y, look.x - cam.x)
     dirt = c['rut'] > 0
     # a two-wheeled cart is pulled by its shafts, so its tracks lie behind the other end
     mid = np.mean([q[:2] for q in wheels], 0)
@@ -895,12 +911,17 @@ def track_paths(c, wheels, look, cam, pixels, p):
     def run(th, bend):
         s = np.arange(0, 7.5, .04)
         want = (away - th + math.pi) % (2 * math.pi) - math.pi
-        if dirt and not bend:                                                   # toward the camera the way the place runs is the other way
+        if c.get('road_dir') is not None:                                       # along the road, whichever way is nearer
+            want = (want + math.pi / 2) % math.pi - math.pi / 2
+        elif dirt and not bend:                                                   # toward the camera the way the place runs is the other way
             want = (want + 2 * math.pi) % (2 * math.pi) - math.pi
         hd = th + (np.sign(want) * np.minimum(abs(want), np.maximum(s - base, 0) * .085) if bend or dirt else .035 * s)
         return s, hd
     best = None
-    for t in {0: (th, th + math.pi), 1: (th + math.pi,), -1: (th,)}[pulled]:
+    ways = {0: (th, th + math.pi), 1: (th + math.pi,), -1: (th,)}[pulled]
+    if c.get('parked') and pulled == 0:
+        ways = [min(ways, key=lambda t: math.cos(t - math.atan2(look.y - cam.y, look.x - cam.x)))]
+    for t in ways:
         back = math.cos(t - away) > 0
         s, hd = run(t, back)
         paths = [(np.stack([w[0] + np.cumsum(np.cos(hd)) * .04, w[1] + np.cumsum(np.sin(hd)) * .04], 1), s, hd, w[2]) for w in wheels]
@@ -908,6 +929,73 @@ def track_paths(c, wheels, look, cam, pixels, p):
         if best is None or seen * (1.25 if back else 1) > best[0]:
             best = (seen * (1.25 if back else 1), paths)
     return best[1]
+
+
+def parked(c, over, place, p, tail):
+    """Pulled over: on the road's edge, roughly along the road, its front turned a little toward the verge. Sets c['az'] and c['dist'];
+    a given az picks the nearer of the two ways round, a given dist is kept as far as the edge allows it."""
+    want = c['park'] if isinstance(c['park'], str) else None
+    side, edge, k = next((o for o in place['park'] if want in (None, 'left' if o[0] < 0 else 'right')), place['park'][0])
+    lo, hi = p.min(0), p.max(0)
+    sizes = (hi - lo)[:2]
+    ax = int(sizes[1] > sizes[0])
+    mid = edge + k * min(sizes.min(), 2.) / 2
+    size = float(np.linalg.norm(hi - lo))
+    c['dist'] = max(c['dist'] or size * 1.35 * c['lens'] / 35, mid * 1.1)
+    off = math.degrees(math.asin(mid / c['dist']))                              # how far beside the road's far end it stands
+    view = place['road'] + side * off
+    skew = c['skew'] if c.get('skew') is not None else 6.
+    if sizes.max() > 1.25 * sizes.min():
+        c['parked'] = True
+        to_cam = lambda q: Vector((math.sin(math.radians(q)), -math.cos(math.radians(q)), 0))
+        azs = [place['road'] - view - 90 + 90 * ax + 180 * k_ for k_ in (0, 1)]
+        azs = [(q + side * skew * (1 if tail is None or tail.dot(to_cam(q)) > 0 else -1) + 180) % 360 - 180 for q in azs]
+        if 'az' in over:
+            az = min(azs, key=lambda q: abs((q - over['az'] + 180) % 360 - 180))
+        elif tail is not None:                                                  # its tracks lie toward the camera, its shafts point away
+            az = max(azs, key=lambda q: tail.dot(to_cam(q)))
+        else:
+            az = azs[c['seed'] % 2]
+        c['az'] = az
+    return dict(side=side, edge=edge, view=view)
+
+
+def verge_plants(c, spot, across, con, own, tree, pixels, big, alb, leaf, look, cam, rng, h, w):
+    """Grass and weeds of the road's edge standing round and in front of what is parked there, coloured by the photo's own verge."""
+    edge, H = spot['edge'], c['verge_h']
+    q = con[rng.integers(0, len(con), 900), :2] + rng.normal(0, .24, (900, 2))
+    ext = con[rng.integers(0, len(con), 900), :2]                               # and between camera and item
+    to = np.array([cam.x, cam.y]) - ext
+    ext = ext + to / np.linalg.norm(to, axis=1, keepdims=True) * rng.uniform(.03, .5, (900, 1)) + rng.normal(0, .2, (900, 2))
+    q = np.concatenate([q, ext])
+    q = q[rng.random(len(q)) < 1 / (1 + np.exp(-(across(q) - edge - .05) / .10))]
+    q = q[np.array([tree.find_nearest(Vector((*t, .06)))[3] > .035 for t in q], bool)] if len(q) else q
+    q = q[rng.permutation(len(q))[:190]]
+    if len(q) < 4:
+        return
+    # colours: real pixels of the verge beside it, from root to tip
+    u = np.array([math.cos(c['road_dir']), math.sin(c['road_dir'])])
+    out = np.array([math.cos(c['road_dir'] - spot['side'] * math.pi / 2), math.sin(c['road_dir'] - spot['side'] * math.pi / 2)])
+    m = 20000
+    s0 = np.array([look.x, look.y]) - out * across(np.array([look]))[0]
+    t = s0 + u * rng.uniform(-2.5, 2.5, (m, 1)) + out * (edge + rng.uniform(.1, .9, (m, 1)))
+    r, k, ok = pixels(np.concatenate([t, rng.uniform(.0, H, (m, 1))], 1))
+    px = big[r[ok].astype(int), k[ok].astype(int)]
+    n = rng.integers(14, 46, len(q))
+    root = np.repeat(q, n, 0)
+    N_ = len(root)
+    tall = np.repeat(rng.lognormal(-.25, .4, len(q)).clip(.3, 1.5), n)
+    o = rng.normal(0, .028, (N_, 2))
+    head = np.arctan2(o[:, 1], o[:, 0]) + rng.normal(0, .5, N_)
+    root = np.concatenate([root + o, np.full((N_, 1), -.004)], 1)
+    ln = H * tall * rng.uniform(.45, 1.15, N_)
+    vv, ff = ribbons(root, head, np.abs(rng.normal(.12, .14, N_)), ln, rng.uniform(.0025, .0055, N_), 6, rng.normal(.75, .4, N_), rng)
+    col = px[rng.integers(0, len(px), N_)] * alb
+    base = np.repeat(px[rng.integers(0, len(px), len(q))] * alb, n, 0)          # a tuft is mostly of one colour
+    col = (.45 * col + .55 * base) * c['blade_gain'] * 2.5
+    up = np.repeat(np.linspace(.6, 1.12, 7), 2)[None, :, None]
+    mesh('verge', vv, ff, (col[:, None] * up).reshape(-1, 3).clip(0, .8), leaf)
+    print('verge blades', N_, 'in', len(q), 'tufts')
 
 
 def settle(root, objs, world_points):
@@ -988,7 +1076,7 @@ def ruts(c, paths, look, no):
         e = np.maximum(d - wd / 2, 0)
         deep = np.where(fore, .0, 1.) / (1 + (e / .011) ** 4)
         lip = np.exp(-((e - .032) / .019) ** 2) * np.clip(clod[k], 0, 2)
-        h = old * D * (-deep + .85 * lip)
+        h = old * D * (-deep + 1.1 * lip)
         a = np.zeros(n * n)
         a[k] = h
         H = np.where(np.abs(a) > np.abs(H), a, H)
@@ -1006,7 +1094,7 @@ def ruts(c, paths, look, no):
     return at
 
 
-def ground_marks(c, paths, look, no, sharp):
+def ground_marks(c, paths, look, no, sharp, across=None, edge=0.):
     S, n = 18., 1500
     M = np.zeros((n, n, 4))
     M[..., 0] = M[..., 3] = 1
@@ -1024,7 +1112,7 @@ def ground_marks(c, paths, look, no, sharp):
         e = d[ok] / (wd / 2 + .02) * (1 + .22 * no(X.ravel()[ok], Y.ravel()[ok], .12, 1))
         fade = np.clip(1 - s[i] / 7.4, 0, 1) ** .6 * np.clip((.92 if c['rut'] else .72) + (.3 if c['rut'] else .5) * no(X.ravel()[ok], Y.ravel()[ok], .45, 2), .15, 1.1)
         a = np.zeros(n * n)
-        a[ok] = fade / (1 + np.maximum(e, 0) ** 6)
+        a[ok] = fade / (1 + np.maximum(e, 0) ** (12 if c['rut'] else 6))
         core = np.maximum(core, a.reshape(n, n))
         a = np.zeros(n * n)
         a[ok] = fade * np.exp(-((e - 1.5) / .38) ** 2)
@@ -1038,10 +1126,14 @@ def ground_marks(c, paths, look, no, sharp):
         M[..., 1], M[..., 2] = .7 * core, -.014 * core
     else:
         # the shape is ruts(); a wheel breaks the dry pale skin, and what it turns up below is darker: deep in earth, little in gravel
-        fresh = .16 if c['rut'] < .015 else .26 + .26 * sharp                   # under cloud the skin is damp too and hides less
+        # under cloud the tone does the work, no sun draws the rut
+        fresh = .44 if c['rut'] < .02 else .44 + .08 * sharp
         fresh = c['fresh'] if c['fresh'] is not None else fresh
+        if across is not None and c['verge_h']:
+            soft = 1 - .7 / (1 + np.exp(-(across(np.stack([X.ravel(), Y.ravel()], 1)).reshape(n, n) - edge) / .08))
+            core, ridge = core * soft, ridge * soft
         M[..., 0] = 1 - fresh * core - .45 * fresh * ridge
-        M[..., 1] = .4 * core
+        M[..., 1] = (.38 if c['stones'] > 1.3 else .45) * core                  # gravel keeps its grain, earth is rolled smooth
     return M, box
 
 
@@ -1077,8 +1169,9 @@ def cavity(pan, rot, rough, q, tree, rng, sun_col, sun_el, n=80):
     return (((see * G).mean(1) + .05 * low) / G.mean() / (see.mean(1) + .05)).clip(.1, 1.2)
 
 
-def dusty(objs, col, amount, top):
-    """Dust and dried splashes of the place's own ground on the lowest part of the item."""
+def dusty(objs, col, amount, top, film=0.):
+    """Dust and dried splashes of the place's own ground on the lowest part of the item; film: a thin coat of road dust all over, most on
+    what faces up."""
     done = set()
     for m in {sl.material for o in objs if o.type == 'MESH' for sl in o.material_slots if sl.material and sl.material.use_nodes}:
         N, L = m.node_tree.nodes, m.node_tree.links
@@ -1097,7 +1190,20 @@ def dusty(objs, col, amount, top):
             L.new(no.outputs[0], nz.inputs[0])
             L.new(ra.outputs[0], ml.inputs[0])
             L.new(nz.outputs[0], ml.inputs[1])
-            L.new(ml.outputs[0], mx.inputs[0])
+            if film:
+                sn, up, f1, f2 = (N.new('ShaderNode' + k) for k in ('SeparateXYZ', 'MapRange', 'Math', 'Math'))
+                for k, v in (('From Min', -.2), ('From Max', 1.), ('To Min', film * .35), ('To Max', film)):
+                    up.inputs[k].default_value = v
+                f1.operation, f2.operation = 'MULTIPLY', 'MAXIMUM'
+                L.new(g.outputs['Normal'], sn.inputs[0])
+                L.new(sn.outputs[2], up.inputs[0])
+                L.new(up.outputs[0], f1.inputs[0])
+                L.new(nz.outputs[0], f1.inputs[1])
+                L.new(f1.outputs[0], f2.inputs[0])
+                L.new(ml.outputs[0], f2.inputs[1])
+                L.new(f2.outputs[0], mx.inputs[0])
+            else:
+                L.new(ml.outputs[0], mx.inputs[0])
             i = b.inputs['Base Color']
             if i.links:
                 L.new(i.links[0].from_socket, mx.inputs[6])
@@ -1141,8 +1247,9 @@ def camera(lin, out, ev=0., seed=0, quality=90):
     glow = np.stack([gaussian_filter(np.minimum(x[..., k], 8), ww / 90) for k in range(3)], -1)
     x = x * .982 + glow * .018
     x = np.stack([gaussian_filter(x[..., k], .42) for k in range(3)], -1)
+    x = np.minimum(x, 4.)                                                       # the sensor is full
     soft = np.stack([gaussian_filter(x[..., k], .9) for k in range(3)], -1)
-    x = np.clip(x + .6 * np.clip(x - soft, -.25 * soft, .25 * soft), 0, None)
+    x = x + .6 * np.clip(x - soft, -.25 * np.minimum(x, soft), .25 * soft)       # a pixel beside a sun glint loses a share of its own light, not of the glint's
     shot = rng.normal(size=x.shape).astype('f4')
     shot = .6 * shot + .8 * np.stack([gaussian_filter(shot[..., k], .7) for k in range(3)], -1)
     x = np.clip(x + .45 * shot * np.sqrt(np.maximum(x, 0) * 2.2e-4 + 1.2e-6), 0, None)
@@ -1212,16 +1319,18 @@ def twigs(q, rng):
     return _place(a, q, rng, .1, 0.), (np.array(f)[None] + np.arange(k)[:, None, None] * 20).reshape(-1, 4)
 
 
-def pebbles(q, rng, size=.0035, most=.016, odd=.28):
+def pebbles(q, rng, size=.0035, most=.016, odd=.28, broken=0.):
     import bmesh
     b = bmesh.new()
-    bmesh.ops.create_icosphere(b, subdivisions=2, radius=1)
+    bmesh.ops.create_icosphere(b, subdivisions=1 if broken else 2, radius=1)
     v = np.array([x.co[:] for x in b.verts])
     f = np.array([[x.index for x in y.verts] for y in b.faces])
     b.free()
     k = len(q)
     r = (size * rng.lognormal(0, .6, (k, 1, 1))).clip(.002, most)
     a = v[None] * (1 + odd * np.einsum('kc,vc->kv', rng.normal(size=(k, 3)), v)[..., None].clip(-1, 1)) * np.array([1, .8, .55]) * r
+    if broken:
+        a = a * (1 + rng.normal(0, broken, (k, len(v), 1)).clip(-.45, .45))
     return _place(a, q, rng, .3, 0.), (f[None] + np.arange(k)[:, None, None] * len(v)).reshape(-1, 3)
 
 

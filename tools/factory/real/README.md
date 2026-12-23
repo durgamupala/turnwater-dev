@@ -74,6 +74,31 @@ low cars), the one clean open cart .08 .25 .49 .27; two others read .67 at the c
   item too sharp: `crisper()` lifts the photo's own fine contrast. Broader contrast (1-5 px) is still 2.1 against 1.9.
 - No second object on bare ground by default.
 
+## Roads, fourth round of 23 Dec (not blind-tested yet)
+
+| ground brightness: contact / 5 cm / 20 cm / under | before | now |
+|---|---|---|
+| lane: ox cart, same view | .13 .39 .79 .28 | .14 .39 .68 .26 |
+| farm_road: ox cart, same view | .08 .31 .67 .16 | .23 .43 .67 .15 |
+
+The lighter contact on farm_road is the new verge grass standing in front of the contact line; without it (`"verge_h":0`) it is .09 .30 .70 .16.
+
+- Parking is the default on `lane`, `farm_road` and `dirt_road`: on the road's edge, along the road, tracks toward the camera, grass of the
+  verge at the wheels. **It only happens when `view`, `sky_rot` and `look` are left out**, so drop `view` from test calls
+  (`{"place":"lane","dist":5}`). `"park":"left"` or `"right"` picks the side, `"park":false` turns it off.
+- Where the panorama does not allow it: `dirt_road` has a bare sand bank beside it, so no plants, and no place on its left (that edge is
+  in the photo's own shade). `farm_road` left has a wide bare shoulder, grass starts 7.5 m out, so the item is small there; right is the default.
+- Tracks: ruts 18 mm (gravel) or 24 mm (earth) deep with a higher lip, more and angular thrown-out stones, crisper edge, darker turned-up soil.
+  They fade where a wheel stands on the verge. On farm_road and dirt_road they read at 420 px; in the lane the stones at the wheel do, the track itself only weakly.
+- A four-wheeler's tracks also lie toward the camera, so a car seen from the front was backed in.
+- Item against ground, contrast at 1-5 px: lane .24 to .23 (ground .11), farm_road .25 to .24 (ground .09). That is the ox cart's own cracked-wood
+  texture; dust hardly moves it, and blurring it would hide it. Contrast in large shapes is not higher than the ground's (1.41 against 1.74, 1.45 against 1.45 stops).
+- Colour, blue over green on the lower third: farm_road .71 to .66 (ground .51), lane .70 to .68 (ground .71). Road dust is .7 low down plus a thin film all over.
+- Sun glints gave white dots with black rings: the sharpening in `camera()` and in `camera_finish.py` took a share of the glint's light from
+  its neighbours. Now light is capped at 4 times white first, and a pixel loses at most a share of its own. `"natural": false` pictures
+  therefore change very slightly (mean 0.9 of 255); the default scene without a place is identical byte for byte.
+- Company in the orchard is cut by the frame's edge. The barrel's shadow was right (sun behind the camera on the left): it falls to the right and away, out of the picture.
+
 ## Blind results so far (23 Dec) and what they mean
 
 One of ours among five real photos per pack, a fresh reviewer each time. "phone" = 420 px wide, no enlarging; "large" = 1000 px, enlarging allowed.

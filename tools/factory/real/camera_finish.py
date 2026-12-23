@@ -24,8 +24,9 @@ def finish(lin, out, ev=0., seed=0, quality=90, phone=0.):
     shot = rng.normal(size=x.shape).astype('f4')
     shot = .6 * shot + .8 * np.stack([gaussian_filter(shot[..., k], .7) for k in range(3)], -1)
     if phone:
+        x = np.minimum(x, 4.)
         soft = np.stack([gaussian_filter(x[..., k], .9) for k in range(3)], -1)
-        x = np.clip(x + .55 * phone * np.clip(x - soft, -.25 * soft, .25 * soft), 0, None)
+        x = np.clip(x + .55 * phone * np.clip(x - soft, -.25 * np.minimum(x, soft), .25 * soft), 0, None)
     x = np.clip(x + shot * (1 + .5 * phone) * np.sqrt(np.maximum(x, 0) * 2.2e-4 + 1.2e-6), 0, None)
     y = x * (2.51 * x * .75 + .03) / (x * .75 * (2.43 * x * .75 + .59) + .14) * .75      # filmic shoulder, scaled for mid grey
     y = np.clip(y, 0, 1)
