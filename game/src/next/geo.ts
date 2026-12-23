@@ -144,8 +144,13 @@ export function bridgeSteel(L: number, W: number) {
 }
 /** pylons + main cables + hangers, pylons at x = +-px */
 export function bridgeRig(L: number, W: number, px: number, h: number) {
-  const g: G[] = [], S = 0xb0b7ba, K = 0x4a5257, V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z); const y = (x: number) => { const a = Math.abs(x); return a < px ? 1.5 + (h - 1.5) * Math.pow(a / px, 2) : h - (h - 1) * Math.pow((a - px) / (L / 2 - px), 0.8); };
+  const g: G[] = [], S = 0xb0b7ba, K = 0x4a5257, V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
   for (const sx of [-1, 1]) { for (const s of [-1, 1]) { g.push(beam(V(sx * px, -34, s * (W / 2 + 1.7)), V(sx * px, h + 1.5, s * (W / 2 + 0.55)), 1.15, S), part(box(1.7, 1.0, 1.7), K, { p: [sx * px, h + 1.6, s * (W / 2 + 0.55)] }), part(new THREE.SphereGeometry(0.24, 8, 6), 0xff5030, { p: [sx * px, h + 2.4, s * (W / 2 + 0.55)], emit: 3 })); } for (const yy of [h - 1.2, h * 0.62, -4.2]) g.push(part(box(0.9, 1.0, W + 2.2), S, { p: [sx * px, yy, 0] })); }
+  return join(g);
+}
+/** the main cables and their hangers, apart from the towers: from the player's own side they would hang across the whole fight */
+export function bridgeCables(L: number, W: number, px: number, h: number) {
+  const g: G[] = [], V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z); const y = (x: number) => { const a = Math.abs(x); return a < px ? 1.5 + (h - 1.5) * Math.pow(a / px, 2) : h - (h - 1) * Math.pow((a - px) / (L / 2 - px), 0.8); };
   for (const s of [-1, 1]) { const z = s * (W / 2 + 0.4), N = 60; for (let i = 0; i < N; i++) { const a = -L / 2 + i * L / N, b = a + L / N; g.push(beam(V(a, y(a), z), V(b, y(b), z), 0.2, 0x8f979a, true)); } for (let x = -L / 2 + 2.5; x < L / 2; x += 2.5) if (y(x) > 1.8) g.push(beam(V(x, 0, z), V(x, y(x), z), 0.045, 0x7d8588, true)); }
   return join(g);
 }
