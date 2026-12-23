@@ -3,7 +3,7 @@
    BRIDGE: their armoured train is crossing. Break the middle leg WHILE THE TRAIN IS ON IT. Too early and it stops short; too late and it is through.
    TOWER: night. Airships bomb the town. You only see them in your searchlight; stop a bomb and throw it back up. */
 export type Kind = 'bridge' | 'tower'; export type Why = 'fell' | 'short' | 'clear' | 'through' | 'men' | 'burnt' | 'time';
-export interface Help { rifles: boolean; siege: boolean; light: boolean; bread: boolean }
+export interface Help { rifles: boolean; siege: boolean; light: boolean; bread: boolean; cannon?: boolean; /** what your scouts found on the map: one more man each */ scouts?: number }
 /** something flying at us. k = 0..1 of its way; from = which wagon or ship; big = shell or bomb */
 export interface Shot { id: number; k: number; dur: number; big: boolean; n: number; from: number; lane: number; held: boolean; gone: boolean; /** caught at the last moment: it goes back harder */ late?: boolean }
 export type Ev = { k: 'fire'; s: Shot } | { k: 'hold'; s: Shot } | { k: 'slip' } | { k: 'soon' } | { k: 'send'; s: Shot; at: Aim } | { k: 'hit'; at: Aim; dmg: number; by: 'throw' | 'gun' | 'siege' } | { k: 'gun'; at: Aim } | { k: 'dry' } | { k: 'ready' } | { k: 'siege'; at: Aim } | { k: 'land'; s: Shot; n: number } | { k: 'ship'; i: number } | { k: 'over'; won: boolean; why: Why };
@@ -15,9 +15,9 @@ export const back = (i: number) => (i ? 21.6 + (i - 1) * WAGON : 8);
 export interface Ship { x: number; y: number; hp: number; next: number; dir: number; fell: number }
 export class Fight {
   t = 0; ev: Ev[] = []; shots: Shot[] = []; men: number; readonly menMax: number; hp: number; readonly hpMax: number; /** the train's nose, metres past the middle leg */ nose = -50; quiet = new Array(WAGONS).fill(0) as number[]; ships: Ship[] = [];
-  /** the cannon: seconds until it is loaded */ cd = 0; readonly load = 8; over: '' | 'won' | 'lost' = ''; why: Why = 'time'; caught = 0; held: Shot | null = null; heldT = 0; private id = 0; private next = 2.2; private big = 9; private siege = 7; private fly: { at: Aim; dmg: number; by: 'throw' | 'gun' | 'siege'; t: number }[] = []; private R: () => number;
+  /** the cannon: seconds until it is loaded */ cd = 0; readonly load: number; over: '' | 'won' | 'lost' = ''; why: Why = 'time'; caught = 0; held: Shot | null = null; heldT = 0; private id = 0; private next = 2.2; private big = 9; private siege = 7; private fly: { at: Aim; dmg: number; by: 'throw' | 'gun' | 'siege'; t: number }[] = []; private R: () => number;
   constructor(public kind: Kind, public level: number, public help: Help, R: () => number = Math.random) {
-    this.R = R; this.menMax = this.men = (kind === 'bridge' ? 30 : 8) + (help.bread ? (kind === 'bridge' ? 8 : 2) : 0); this.hpMax = this.hp = kind === 'bridge' ? 8 + Math.min(4, level - 1) : 3;
+    this.R = R; this.load = help.cannon ? 5.5 : 8; this.menMax = this.men = (kind === 'bridge' ? 30 : 8) + (help.bread ? (kind === 'bridge' ? 8 : 2) : 0) + (kind === 'bridge' ? help.scouts ?? 0 : (help.scouts ?? 0) > 2 ? 1 : 0); this.hpMax = this.hp = kind === 'bridge' ? 8 + Math.min(4, level - 1) : 3;
     if (kind === 'tower') this.ships = [[-.2, .62, 0], [1.15, .80, 4], [-.6, .93, 8]].slice(0, 3).map(([x, y, n], i) => ({ x, y, hp: this.hpMax + (level > 2 && i === 0 ? 1 : 0), next: 2.5 + n, dir: x < 0 ? 1 : -1, fell: 0 }));
   }
   get speed() { return 2.7 + Math.min(.8, .15 * (this.level - 1)); }

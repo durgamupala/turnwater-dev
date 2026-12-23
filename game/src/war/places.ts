@@ -1,0 +1,13 @@
+import type { Place, Prize } from '../town/save';
+/* WHERE THE WAR IS: every place you can be called to, what it asks of you, what it gives, and where it lies on the picture (0..1 from the top left). */
+export interface Spot { id: Place; name: string; /** what you do there, one line */ ask: string; /** what is happening, for the call */ news: string; gives: Prize; prize: string; does: string; art: string; /** what the enemy gains when nobody goes */ lost: string; at: readonly [number, number]; night: boolean; page?: string; /** the shape of its card's picture */ pic?: string }
+export const SPOTS: Record<'bridge' | 'wall' | 'tower' | 'street' | 'farms', Spot> = {
+  bridge: { id: 'bridge', name: 'THE BRIDGE', news: 'Their armoured train is crossing the gorge', ask: 'Break the middle leg while the train is on it', gives: 'siege', prize: 'SIEGE GUN', does: 'It fires for you in every fight', art: 'ui/kit/gun.webp', lost: 'The train rolled into the valley', at: [.757, .30], night: false },
+  wall: { id: 'wall', name: 'THE WALL', news: 'Their whole line is coming at your wall', ask: 'Hold the wall for one minute', gives: 'rifles', prize: 'NEW RIFLES', does: 'Their bullets take fewer of your men', art: 'ui/kit/rifle.webp', lost: 'They came over the wall', at: [.30, .77], night: true, page: 'battle.html?town=valley' },
+  tower: { id: 'tower', name: 'CLOCK TOWER', news: 'Airships are over the town', ask: 'Throw their bombs back up at them', gives: 'light', prize: 'SEARCHLIGHT', does: 'You see their shots sooner, so they come slower', art: 'war/light.webp', lost: 'The town burned all night', at: [.249, .59], night: true },
+  street: { id: 'street', name: 'THE STREET', news: 'They are coming up the main street', ask: 'Hold the street. Tap a man to shoot him', gives: 'cannon', prize: 'THEIR CANNON', does: 'Your cannon loads faster in every fight', art: 'ui/kit/gun.webp', lost: 'They sleep in your houses tonight', at: [.245, .70], night: false, page: 'guns.html?town=valley&job=hold' },
+  farms: { id: 'farms', name: 'THE FARMS', news: 'Soldiers are dragging your neighbours away', ask: 'Shoot the soldiers. Spare the neighbours', gives: 'bread', prize: 'THE BAKER', does: 'He feeds more men: a longer line in every fight', art: 'war/bread.webp', lost: 'The neighbours were taken', at: [.46, .525], night: false, page: 'guns.html?town=valley&job=save' },
+};
+export type Key = keyof typeof SPOTS;
+/** things to come upon when you look around. Each one puts a man more in your fights */
+export interface Find { id: string; at: readonly [number, number]; name: string; note: string }
