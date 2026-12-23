@@ -56,12 +56,17 @@ async function opening() {
 }
 
 async function night() {
-  const [pic, far] = await Promise.all([blob('kitchen/evening.webp').then(bitmap), blob('kitchen/far.webp').then(bitmap)]), P = room.tex(pic); room.bind(P, P, room.tex(far)); u.uDusk = 1; u.uWhole = 1; let dial = 0, talk = 0; const say_ = evening();
-  step = (t, dt) => { u.uDial += (dial * (.75 + (talk > t ? .5 * Math.abs(Math.sin(t * 13) * Math.sin(t * 7.3)) : .06 * Math.sin(t * 5))) - u.uDial) * Math.min(1, dt * 9); };
-  up(); await wait(1.2); dial = .45; const [x, y] = room.toScreen(330, 352); hand.style.left = `${x}px`; hand.style.top = `${y}px`; const late = setTimeout(() => hand.classList.add('on'), 1800), touch = () => new Promise<void>((r) => addEventListener('pointerdown', () => r(), { once: true }));
-  await touch(); clearTimeout(late); hand.classList.remove('on'); hush.wake(); hush.radio(true); dial = 1; await wait(1.1);
+  const say_ = evening(), pic = (n: string) => blob(`kitchen/${n}.webp`).then(bitmap), [all, far, near, page] = await Promise.all([pic('evening'), pic('far'), pic('night_close'), pic(`page_${say_.page}`)]), P = room.tex(all); room.bind(P, P, room.tex(far), room.tex(near), room.tex(page)); u.uDusk = 1; u.uWhole = 1; u.uPage = 1; let dial = 0, talk = 0;
+  // the eye rests on the room, or on the notebook
+  const seat = { x: 0, y: 0, z: 1 }, book = { x: .115, y: room.wide ? .355 : .311, z: 2.65 }; let lean = 0, to = 0; const look = (on: boolean) => { to = on ? 1 : 0; return wait(1.5); };
+  step = (t, dt) => { u.uDial += (dial * (.75 + (talk > t ? .5 * Math.abs(Math.sin(t * 13) * Math.sin(t * 7.3)) : .06 * Math.sin(t * 5))) - u.uDial) * Math.min(1, dt * 9); lean += Math.sign(to - lean) * Math.min(Math.abs(to - lean), dt / 1.4); const s = lean * lean * (3 - 2 * lean); room.cam.x = seat.x + (book.x - seat.x) * s; room.cam.y = seat.y + (book.y - seat.y) * s; room.cam.z = 1 / (1 + (1 / book.z - 1) * s); u.uClose = Math.min(1, Math.max(0, s * 2 - .6)); };
+  up(); await wait(1.2); dial = .45; const [x, y] = room.toScreen(330, 352); hand.style.left = `${x}px`; hand.style.top = `${y}px`; const touch = () => new Promise<PointerEvent>((r) => addEventListener('pointerdown', r, { once: true }));
+  // a tap on the notebook opens it, the next one puts it back; a tap anywhere else is the radio
+  for (;;) { const late = setTimeout(() => hand.classList.add('on'), 1800), e = await touch(), [px, py] = room.toPicture(e.clientX, e.clientY); clearTimeout(late); hand.classList.remove('on'); hush.wake(); if (px < 160 || px > 335 || py < 725) break; await look(true); await touch(); await look(false); }
+  hush.radio(true); dial = 1; await wait(1.1);
   for (const [who, text] of say_.lines) { line(who, text); const len = who === 'THE RADIO' ? hush.murmur(text) ?? 0 : 0; talk = performance.now() / 1000 + (len || 1.4); await Promise.race([wait(Math.max(len + 1.5, 1.6 + text.length * .055)), wait(.5).then(touch)]); }
-  hush.radio(false); dial = 0; quiet(); await button('SLEEP'); say_.keep(); cv.classList.remove('on'); await wait(.6); if (Q.has('town')) goHome(); else location.reload();
+  // last thing before bed: what she wrote about today
+  hush.radio(false); dial = 0; quiet(); await wait(.5); await look(true); await wait(1.2); await button('SLEEP'); say_.keep(); cv.classList.remove('on'); await wait(.6); if (Q.has('town')) goHome(); else location.reload();
 }
 for (const w of [600, 800]) void document.fonts.load(`${w} 25px Deadstill`).catch(() => {}); // the first line must not change its letters while it is read
 void (Q.get('part') === 'evening' ? night() : opening());
