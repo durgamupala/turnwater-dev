@@ -9,6 +9,11 @@ Rules
   glass   every material on a *glass*/*bottle* content mesh named glass: alphaMode BLEND with base alpha < 1 (the home's
           renderer turns transmission into a flat 22 % film, so a transmission-only glass barely reads); walls: the
           mesh has an inner surface (vertices at >= 2 radii at mid height, >= 1.5 mm apart).
+  clear   (round 2, "milky grey-green plastic cup") the glass/bottle base-colour image at mid height (v 0.4-0.8): mean
+          alpha <= 0.12 and alpha x luminance <= 0.05 (a pale or grey fill at alpha reads frosted, not clear).
+  eggs    no two *_egg<n>_LOD0 meshes overlap: no vertex of one egg lies inside the other (its own lathe profile about its long axis, 2 % margin)
+          ("eggs sinking into each other").
+  credit  a material named *scan* needs a node whose tw extras carry a credit and a CC0/CC-BY licence.
   morph   every mesh with morph targets ships default weights 0 (bpy 5.x left a new shape key at 1: the apple, the eggs
           and the juice were exported in their 'eaten/used' state).
 """
@@ -49,9 +54,37 @@ def check(p):
         mat = g['materials'][q['material']]; a = mat.get('pbrMetallicRoughness', {}).get('baseColorFactor', [1, 1, 1, 1])[3]
         tex_alpha = 'baseColorTexture' in mat.get('pbrMetallicRoughness', {})
         if mat.get('alphaMode') != 'BLEND' or (a >= 1 and not tex_alpha): out.append('glass: %s material %s is not see-through by alpha (mode %s): in the home it renders as a flat film' % (nm, mat.get('name'), mat.get('alphaMode')))
+        ti = mat.get('pbrMetallicRoughness', {}).get('baseColorTexture', {}).get('index')
+        if ti is not None:
+          import io; from PIL import Image
+          im = g['images'][g['textures'][ti]['source']]; bv = g['bufferViews'][im['bufferView']]; o_ = bv.get('byteOffset', 0)
+          A = np.asarray(Image.open(io.BytesIO(bin_[o_:o_ + bv['byteLength']])).convert('RGBA'), np.float64) / 255.0; h_ = A.shape[0]
+          band = A[int(0.2 * h_):int(0.6 * h_)]; al = band[..., 3].mean(); lum = ((band[..., :3] ** 2.2) @ [0.2126, 0.7152, 0.0722]).mean()
+          if al > 0.12 or al * lum > 0.05: out.append('clear: %s %s mid-wall alpha %.2f, alpha x luminance %.3f: reads frosted/milky, not clear glass' % (nm, mat.get('name'), al, al * lum))
       r = np.hypot(P[:, 0], P[:, 2]); y = P[:, 1]; mid = np.abs(y - (y.min() + y.max()) / 2) < 0.3 * (y.max() - y.min())
       rs = np.unique(np.round(r[mid], 4))
       if len(rs) < 2 or rs.max() - rs.min() < 0.0015: out.append('glass: %s has no wall thickness (single skin)' % nm)
+  eggs = []
+  for n in nodes:
+    if 'mesh' in n and re.search(r'_egg\d+_LOD0$', n.get('name', '')):
+      P = np.vstack([acc(g, bin_, q['attributes']['POSITION']) for q in g['meshes'][n['mesh']]['primitives']]) + np.array(n.get('translation', [0, 0, 0]))
+      c = P.mean(0); _, _, Vt = np.linalg.svd(P - c, full_matrices=False); ax_ = Vt[0]   # the egg's long axis
+      t = (P - c) @ ax_; rr = np.linalg.norm((P - c) - np.outer(t, ax_), axis=1); bins = np.linspace(t.min(), t.max(), 41)
+      idx = np.clip(np.digitize(t, bins) - 1, 0, 39); rp = np.array([rr[idx == b].max() if (idx == b).any() else 0.0 for b in range(40)])
+      eggs.append((n['name'], P, c, ax_, bins, rp))
+  for i in range(len(eggs)):
+    for j in range(len(eggs)):
+      if i == j: continue
+      _, _, c, ax_, bins, rp = eggs[j]; Q = eggs[i][1] - c; t = Q @ ax_; rr = np.linalg.norm(Q - np.outer(t, ax_), axis=1)
+      inside = (t > bins[0]) & (t < bins[-1]) & (rr < 0.98 * np.interp(t, (bins[:-1] + bins[1:]) / 2, rp)); k = int(inside.sum())
+      if k: out.append('eggs: %d vertices of %s inside %s (eggs overlap)' % (k, eggs[i][0], eggs[j][0]))
+  if any('scan' in (m.get('name') or '').lower() for m in g.get('materials', [])):
+    ok = False
+    for n in nodes:
+      try: t_ = json.loads((n.get('extras') or {}).get('tw', '{}'))
+      except Exception: t_ = {}
+      if isinstance(t_, dict) and t_.get('credit') and re.match(r'CC0|CC-BY', str(t_.get('licence', ''))): ok = True
+    if not ok: out.append('credit: a scan material ships without a node carrying credit + CC0/CC-BY licence')
   return out
 if __name__ == '__main__':
   bad = 0

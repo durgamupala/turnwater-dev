@@ -333,7 +333,7 @@ def c_books(nm, parent, loc, width, rot=(0, 0, 0), lean=0.0):
     mesh_obj(n.name + '_b%d' % k, bm_box(t - 0.001, d, h, (x + t / 2, 0, h / 2), bevel=0.0015), mats[rnd.randrange(len(mats))], parent=n); x += t; k += 1
   d_ = json.loads(n['tw']); d_['count'] = k; n['tw'] = json.dumps(d_); CONTENTS[-1]['count'] = k
   return n
-def c_pillow(nm, parent, loc, w=0.66, d=0.44, rot=(0, 0, 0)):
+def c_pillow(nm, parent, loc, w=0.66, d=0.44, rot=(0, 0, 0), plump=1.0):
   # 13 Dec: plump pillow (was a bevelled box that read as a slab): domed top, flattened underside that it rests on,
   # thin seamed edge, sides drawn in where it is thickest, corners pulled out into ears, soft surface rumple
   n = content(nm, 'pillow', 'tool', ['rest', 'hold'], parent, loc, rot)
@@ -344,9 +344,9 @@ def c_pillow(nm, parent, loc, w=0.66, d=0.44, rot=(0, 0, 0)):
       v_ = -1 + 2 * j / NY; row = []
       for i in range(NX + 1):
         u_ = -1 + 2 * i / NX
-        h = 0.068 * ((1 - abs(u_) ** 2.4) * (1 - abs(v_) ** 2.4)) ** 0.5
+        h = 0.068 * plump * ((1 - abs(u_) ** 2.4) * (1 - abs(v_) ** 2.4)) ** (0.5 / plump)   # plump > 1: a feather pillow, fuller to the edges
         h *= 1.0 if sgn > 0 else 0.32
-        h += (0.003 * noise.noise(Vector((u_ * 2.5, v_ * 2.5, 0.7 if sgn > 0 else 3.1)))) * min(1.0, h / 0.02)
+        h += (0.003 * plump ** 3 * noise.noise(Vector((u_ * 2.5, v_ * 2.5, 0.7 if sgn > 0 else 3.1)))) * min(1.0, h / 0.02)
         pull = 1 - 0.07 * (1 - abs(v_) ** 2) * abs(u_) ** 3; pullv = 1 - 0.09 * (1 - abs(u_) ** 2) * abs(v_) ** 3
         row.append(c.verts.new((u_ * w / 2 * pull, v_ * d / 2 * pullv, sgn * max(0.0, h))))
       g_.append(row)

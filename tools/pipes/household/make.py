@@ -1485,7 +1485,18 @@ elif RECIPE in ('bed_double', 'bed_single', 'bed_double_1905'):
   m = bm_box(W_ - 0.06, L_ - 0.12, mt, (0, -0.03, mz + mt / 2), bevel=0.04, seg=4)
   for v in m.verts:
     if v.co.z > mz + mt - 0.01: v.co.z -= 0.006 * (1 - (2 * v.co.x / W_) ** 2) * (1 - (2 * (v.co.y + 0.03) / L_) ** 2)
-  parts.append(mesh_obj(ID + '_mattress', m, sheet)); top = mz + mt - 0.006
+  if B1905:   # 1905 flock mattress in blue-and-white striped ticking (the sides show under the counterpane)
+    def tick_():
+      n_ = 1024; xx_ = (np.arange(n_) + 0.5) / n_ * 200.0   # mm across 0.2 m
+      ph = xx_ % 25.0; st = ((ph < 6.0) | ((ph > 9.0) & (ph < 10.5)) | ((ph > 13.0) & (ph < 14.5))).astype(np.float32)
+      g_ = np.random.default_rng(SEED + 81); wv = (np.sin(np.arange(n_)[:, None] * 2.1) * np.sin(np.arange(n_)[None, :] * 2.1) * 0.5 + 0.5).astype(np.float32)
+      col = np.array((0.80, 0.78, 0.71), np.float32)[None, None, :] * (1 - st[:, None, None]) + np.array((0.11, 0.15, 0.30), np.float32)[None, None, :] * st[:, None, None]   # stripes run along v (= the mattress length)
+      col = col * (0.94 + 0.08 * wv[..., None] + 0.02 * g_.normal(0, 1, (n_, n_, 1)).astype(np.float32))
+      return image_mat('mattress ticking cotton', np.dstack([np.clip(col, 0, 1), np.ones((n_, n_), np.float32)]).astype(np.float32), np.full((n_, n_), 0.82, np.float32), spec=0.3, nrm=height_to_normal((wv - 0.5) * 0.4, 0.4).astype(np.float32))
+    tk = mat_once('ticking1905', tick_); tk['tile'] = 0.2
+    for f in m.faces: f.material_index = 1 if f.calc_center_median().z > mz + mt - 0.035 else 0   # the bottom sheet over the top, tucked 3 cm down the sides
+    parts.append(mesh_obj(ID + '_mattress', m, tk, grain=1, mats=[tk, sheet])); top = mz + mt - 0.006
+  else: parts.append(mesh_obj(ID + '_mattress', m, sheet)); top = mz + mt - 0.006
   finish_static(parts)
   mtop = mz + mt; my0 = -0.03 - (L_ - 0.12) / 2; mxh = W_ / 2 - 0.03
   CX = mxh - 0.04; CY = my0 + 0.04   # edge of the flat mattress top (bevel 0.04 rounds from there)
@@ -1517,9 +1528,14 @@ elif RECIPE in ('bed_double', 'bed_single', 'bed_double_1905'):
           ph = s / R; out = R * math.sin(ph); z = mtop - 0.04 + R * math.cos(ph)
         else:
           t_ = (s - arc) / drop; along = (yy if dx >= dy else xx)
-          out = R + fold * min(1.0, t_ * 1.6) * (0.5 + 0.5 * math.sin(along * 2 * math.pi / 0.21 + seed)) + 0.006 * t_
+          if B1905:   # soft drape: irregular folds of mixed width that deepen toward the hem, the hem itself wavy
+            fw = 0.55 * math.sin(along * 2 * math.pi / 0.26 + seed) + 0.30 * math.sin(along * 2 * math.pi / 0.13 + 1.7 * seed + 0.8) + 0.35 * noise.noise(Vector((along * 5.0, seed, 0.4)))
+            out = R + fold * 1.5 * (t_ ** 0.8) * (0.5 + 0.5 * max(-1.0, min(1.0, fw))) + 0.010 * t_
+            z_hem = 0.012 * t_ * t_ * noise.noise(Vector((along * 4.0, seed + 3.0, 0.9)))
+          else:
+            out = R + fold * min(1.0, t_ * 1.6) * (0.5 + 0.5 * math.sin(along * 2 * math.pi / 0.21 + seed)) + 0.006 * t_; z_hem = 0.0
           if under: out += 0.032 * min(1.0, (s - arc) / 0.05)   # clear the folds of the layer hanging beneath (same arc centre, so same depth)
-          z = mtop - 0.04 - (s - arc)
+          z = mtop - 0.04 - (s - arc) + z_hem
         row.append(bm_.verts.new((ex + ux * out, ey + uy * out, z - top)))
       rows.append(row)
     for j in range(NY):
@@ -1530,17 +1546,17 @@ elif RECIPE in ('bed_double', 'bed_single', 'bed_double_1905'):
   NXd = 60 if W_ > 1 else 44
   n = content('duvet', 'duvet folded back', 'tool', ['cover', 'sleep'], ROOT, (0, 0, top), drapes=True)
   LOFT, RUM = 0.035, 0.014
-  drape(n.name + '_cover', None, yt, 0.002, NXd + 30, 80, duv, th=0.03, loft=LOFT, rum=RUM, drop=0.15, fold=0.02)   # ends 2 cm above the frame rails
+  drape(n.name + '_cover', None, yt, 0.002, (NXd + 30) if not B1905 else 72, 80 if not B1905 else 60, duv, th=0.03, loft=LOFT, rum=RUM, drop=0.15, fold=0.02)   # ends 2 cm above the frame rails
   n = content('topsheet', 'top sheet turned down over the duvet', 'tool', ['cover', 'sleep'], ROOT, (0, 0, top), drapes=True)
   DUV = ((LOFT, RUM, yt, 0.0),)
   drape(n.name + '_turn', yt - 0.32, yt - 0.005, 0.002 + 0.03 + 0.002, NXd, 10, sheet, th=0.012, loft=0.004, rum=0.0, drop=0.2, foot=False, fold=0.008, seed=1.3, under=DUV)
   n = content('throw', 'knitted throw across the foot', 'tool', ['cover', 'hold'], ROOT, (0, 0, top), drapes=True)
-  drape(n.name + '_knit', None, CY + 0.42, 0.002 + 0.03 + 0.002, NXd, 24, thr, th=0.012, loft=0.004, rum=0.004, drop=0.16, fold=0.01, seed=2.1, under=DUV)
+  drape(n.name + '_knit', None, CY + 0.42, 0.002 + 0.03 + 0.002, NXd, 24, thr, th=0.012, loft=0.004, rum=0.004, drop=0.12 if B1905 else 0.16, fold=0.01, seed=2.1, under=DUV)   # 1905: 12 cm drop keeps the blanket's hem above the iron side rails
   # sleeping pillows flat; a second pair stands leaning on the headboard behind them (70 deg)
   PA = math.radians(70); PD = 0.44
   for k, x in enumerate((-W_ / 4, W_ / 4) if W_ > 1 else (0,)):
-    c_pillow('pillow%d' % k, ROOT, (x, hy - 0.215 - PD / 2 - 0.012, mtop + 0.001))
-    c_pillow('pillowback%d' % k, ROOT, (x, hy - 0.05 - PD / 2 * math.cos(PA) - 0.004, mtop + 0.001 + PD / 2 * math.sin(PA) + PILLOW_LEAN), rot=(PA, 0, 0.02 * (1 if k else -1)))
+    c_pillow('pillow%d' % k, ROOT, (x, hy - 0.215 - PD / 2 - 0.012, mtop + 0.001), plump=1.25 if B1905 else 1.0)
+    c_pillow('pillowback%d' % k, ROOT, (x, hy - 0.05 - PD / 2 * math.cos(PA) - 0.004, mtop + 0.001 + PD / 2 * math.sin(PA) + PILLOW_LEAN), rot=(PA, 0, 0.02 * (1 if k else -1)), plump=1.25 if B1905 else 1.0)
   use_point('lie', (0, -0.05, mtop + 0.03), 'lie', head=[0, L_ / 2 - 0.3], length=round(L_ - 0.12, 2))
   use_point('sit_edge', (0, -L_ / 2 + 0.08, top), 'sit', seat_h=round(top, 3), facing=[0, -1], low=False)
   META.update(era='1905' if B1905 else 'VI', type='bed', mass_kg=70 if W_ > 1 else 42, front=[0, -1], sleeps=2 if W_ > 1 else 1)

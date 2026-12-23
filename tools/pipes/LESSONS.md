@@ -1496,3 +1496,22 @@ Source note: household files are origin/claude/project-thread-j3sr4e tools/pipes
   as black holes.
 - mb.add(local, M) with a left-handed frame (x = up x d) turns every shell inside out: glb_audit 'inverted' catches it.
 - build.sh: delete the raws before building; a failed build used to pack the last good raw silently.
+### Round 2 (23 Dec, batch11_home review)
+- Clear glass under alpha blending: the colour must be near-neutral and DARKISH (~0.35) at alpha ~0.06. A pale colour (or a
+  grey-green at 0.2) seen through four faces (outer + inner, front + back) adds up to a milky plastic haze. A 2 mm denser
+  rim line plus a faint water-surface disc gives the edges; flat-shaded panels under alpha read as ghost streaks, so the
+  tumbler is plain round. A bright water-surface disc whitens the whole glass seen from above. Gate: tableware_gate `clear`.
+- The weather bake (2048 atlas re-projected by smart_project) smeared the oak apron and blotched painted backs: board-atlas
+  and painted items build with WEATHER=0.
+- image_mat takes sRGB pixels and flat_mat takes linear colour. Paint built as an image from the flat_mat's linear values
+  came out near-black (glb_audit `dark`). Wrap the colour in _srgb().
+- Eggs: a true egg profile (widest 40 % from the blunt end), then a settle: each egg tries ~400 rests and keeps the lowest
+  one with no overlap against the bowl profile and the eggs already in. Hand-placed poses sank into each other.
+  Gate: tableware_gate `eggs`.
+- Apples: a procedural skin could not lose its marble swirl. The CC0 Poly Haven scan (food_apple_01) carries the real
+  streaks, lenticels and stalk cavity. Credit and licence go in the node tw extras (gate `credit`). One mesh per content:
+  a mesh shared by three apples shipped their eaten-state shape keys at weight 1 (gate `morph`).
+- Painted 1905 joinery: a flat colour reads as a featureless blur at 3.5x. paint_mat adds faint brush strokes and grain
+  along the uv_project grain axis, at rough 0.7 (eggshell).
+- Belfast sink front: smooth normals across a flat front between rounded corners smear one blocky highlight. Extra
+  vertex columns 15 mm from each corner keep the shading flat.
