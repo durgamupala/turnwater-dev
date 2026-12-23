@@ -252,3 +252,17 @@ All real photos were called real every time.
 | Biplane | orchard | spotted 72 % (wires, strut layout) |
 
 - Seen from the front, both machines are still weaker than from the side or rear.
+
+### Stone cottage round 5 (cd01c2e5), against 14 real thatched houses without modern clutter
+
+| place | size | verdict |
+|---|---|---|
+| woodside | phone | **photo 72 %** |
+| orchard | phone | spotted 80 % |
+| orchard, other side | phone | spotted 80 % |
+| rail_yard | phone | spotted 88 % (house darker and browner than the washed-out yard) |
+| orchard, other side | large | spotted 93 % |
+
+- Thatch and stone still too even: real roofs show repairs, plants on the ridge, patches; real walls show big corner stones and stones of different colour.
+- Rig: the shadow at the left of the orchard view has a ruler-straight lower edge and crosses the tree trunk as a flat tint.
+- Several reviewers recognised the real museum houses, which helps them. Mix in less famous ones.
