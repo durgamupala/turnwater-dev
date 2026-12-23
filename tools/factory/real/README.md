@@ -48,6 +48,32 @@ and barrels, points placed by hand, spread is wide; ours: 3 + 3 before, 4 + 5 af
 - Controls: `/tmp/cur/scan_cart.glb` (scan, has white patches), Poly Haven `tree_stump_01` (scan) and `wine_barrel_01` (made by
   hand at high quality, **not** a scan: it is clean and even, so a failure on it may be the barrel's).
 
+## Bare ground, third round of 23 Dec (not blind-tested yet)
+
+Ground brightness over open ground, read from the finished pictures, contact / 5 cm / 20 cm / under. Real overcast: .06 .25 .53 .04 (mostly
+low cars), the one clean open cart .08 .25 .49 .27; two others read .67 at the contact, so real carts vary a lot.
+
+| | before | now |
+|---|---|---|
+| lane: ox cart | .23 .45 .81 .21 | .13 .42 .82 .20 |
+| lane: scan wagon | .23 .45 .83 .33 | .15 .34 .66 .36 |
+| lane: scan stump | .62 .66 .87 | .41 .61 .92 |
+| farm_road: ox cart | .18 .41 .82 .17 | .09 .34 .79 .15 |
+| farm_road: scan wagon | .12 .32 .70 .32 | .08 .23 .60 .32 |
+| farm_road: scan stump | .58 .66 .88 | .41 .56 .94 |
+| dirt_road (sun): ox cart | .73 .61 .91 .60 | .36 .45 .74 .60 |
+| dirt_road (sun): scan wagon | .66 .88 .98 .53 | .47 .95 .95 .55 |
+
+- Causes: wheels stood only 5 mm deep, and the tracks were drawn 30 % lighter right at the wheel. The ground's own colour was fine (0.10-0.14).
+  Now wheels stand 13 mm (gravel) or 21 mm (earth) deep in ruts that are real geometry with pressed-up lips and crumbs (`ruts()`), lit by the scene.
+- 20 cm out and under a cart hardly moved. That is what an open cart under a wide sky gives; nothing was painted on.
+- Tracks follow the item's own wheels. A two-wheeled cart's tracks lie on the side away from its shafts, and it is framed to leave them room.
+- `settle()` tips any two-wheeled cart until its shafts or tail touch, and prints the gaps. The ox cart always did rest on its yoke
+  (3 mm off, now 0); from behind (az -40) the shafts are foreshortened and only look level.
+- Item against ground, fine contrast from pixel to pixel: 13 real photos 1.25, ours 2.0 before, 1.3 now. The panorama was too soft, not the
+  item too sharp: `crisper()` lifts the photo's own fine contrast. Broader contrast (1-5 px) is still 2.1 against 1.9.
+- No second object on bare ground by default.
+
 ## Blind results so far (23 Dec) and what they mean
 
 One of ours among five real photos per pack, a fresh reviewer each time. "phone" = 420 px wide, no enlarging; "large" = 1000 px, enlarging allowed.

@@ -22,11 +22,12 @@ the photo's sunlit fine contrast stays in the shadow), hide (list of name parts:
 A natural picture is the default (natural: false gives the older plain view). It is chosen by seed, item, place and az, so the same
 call gives the same picture and another seed another framing. Each part can be set by hand:
   shift (-1..1, item off the middle; 0 is centred), tilt (degrees of camera roll), company (a Poly Haven model or a .glb/.gltf path
-  standing near the frame's edge, "" for none), company_at [distance over the item's distance, place across the frame 0..1+],
+  standing near the frame's edge, "" for none; none by default on bare ground), company_at [distance over the item's distance, place across the frame 0..1+],
   tracks (false for none, or the heading in degrees; else read from the wheels' own contact patches), dust (0-1, the place's dust on
-  the lowest part), rough (how much stones or blades hide the low sky from the ground, 0 is a flat sheet), foreground (0 is none, 1-3:
+  the lowest part), rut_depth (m, bare ground: how deep wheels stand in it), fresh (0-1, how much darker the soil is that they turn up),
+  crisp (0-2, fine contrast given back to the panorama; 0 on grass, 1 to 1.5 on bare ground), rough (how much stones or blades hide the low sky from the ground, 0 is a flat sheet), foreground (0 is none, 1-3:
   a few stalks out of focus at a lower corner; easily read as scratches in small pictures), probe (true writes what qa needs to measure
-  the ground's brightness against the empty place: _probe.npz and _pair.png).
+  the ground's brightness and the item's sharpness against the empty place: _probe.npz, _pair.png, _mask.npz).
 """
 import math, os, zlib
 import bpy
@@ -61,7 +62,7 @@ PLACES = {
     'dirt_road': dict(hdri='lonely_road_afternoon', use='farm: broad earth road between fields, very low warm sun', grass=.05, blade=.05, litter=.15, stones=1., rim=.012, sink=.01, views=[
         (345, 370, 'front light', 'road running to the horizon, flat fields'),
         (320, 340, 'side light', 'grass verge, far trees')]),
-    'farm_road': dict(hdri='farm_road', use='farm: red gravel road, grey cloud, soft light', grass=.05, blade=.05, litter=.15, stones=1.2, rim=.012, sink=.01, views=[
+    'farm_road': dict(hdri='farm_road', use='farm: red gravel road, grey cloud, soft light', grass=.05, blade=.05, litter=.15, stones=1.2, rim=.012, sink=.01, crisp=1.5, views=[
         (290, 325, 'soft side light', 'road to the horizon, flat-topped hill'),
         (140, 165, 'soft light', 'road and far hills')]),
     'lane': dict(hdri='smelting_tower_02', use='farm: pale stone lane between gorse banks, bright cloud', grass=.05, blade=.06, litter=.2, stones=1.6, rim=.006, sink=.006, views=[
@@ -85,8 +86,8 @@ PLACES = {
 }
 TURF = (.45, .60)       # colour strength of the photo's ground: bare gravel below the first, growth above the second
 BASE = dict(grass=1., blade=.07, litter=1., stones=.3, rim=.015, spread=.28, sink=.015, matted=.5, blade_gain=1.25, shade_grass=2600., shade_detail=None, hide=(),
-            natural=True, shift=None, company=None, company_at=None, tracks=None, dust=None, foreground=None, rough=None)
-FARM, YARD = ('wooden_crate_01', 'wine_barrel_01', 'wooden_bucket_02'), ('wooden_military_crate', 'wine_barrel_01', 'wooden_crate_01')
+            natural=True, shift=None, company=None, company_at=None, tracks=None, dust=None, foreground=None, rough=None, rut_depth=None, crisp=None, fresh=None)
+FARM, YARD = ('wine_barrel_01', 'wine_barrel_01', 'wooden_bucket_02'), ('wooden_military_crate', 'wine_barrel_01')
 
 
 def show_places():
@@ -168,6 +169,19 @@ def backplate(pan, view, m, tan_x, tan_y, w, h, mend=()):
     return np.stack([map_coordinates(part[..., k], [row - r0, cc - a], order=1, mode='nearest') for k in range(3)], -1)
 
 
+def crisper(big, tx, w, asked, usual):
+    """Gives the photo back the fine contrast that ground has in a real picture of this size (measured on 13 real photos: brightness
+    steps of 0.17 in log light from pixel to pixel, against 0.06-0.10 here). It never invents: it only lifts what is there."""
+    k = asked if asked is not None else usual if usual is not None else 0.
+    if not k:
+        return big
+    s = w / 1200
+    lum = np.log(np.maximum(big @ np.array([.2126, .7152, .0722], 'f4'), 1e-5))
+    fine, mid = lum - gaussian_filter(lum, 1.7 * s), gaussian_filter(lum, 1.7 * s) - gaussian_filter(lum, 6 * s)
+    up = k * np.clip(fine, -.35, .35) + .25 * k * np.clip(mid, -.3, .3)
+    return (big * np.exp(up)[..., None]).astype('f4')
+
+
 def contact_points(objs, rng, top=.07):
     """Points spread over the item's surface where it is within `top` of the ground."""
     out = []
@@ -193,7 +207,8 @@ def contact_points(objs, rng, top=.07):
         f = a + b > 1
         a, b = np.where(f, 1 - a, a), np.where(f, 1 - b, b)
         p = T[:, 0] + a * (T[:, 1] - T[:, 0]) + b * (T[:, 2] - T[:, 0])
-        out.append(p[(p[:, 2] < top)])
+        p = p[p[:, 2] < top]
+        out.append(p[p[:, 2] > -.035] if (p[:, 2] > -.035).any() else p[:0])      # roots or footings deep in the ground are not where it meets the air
     p = np.concatenate(out)
     p = p[np.unique((p[:, :2] * 100).round().astype(int), axis=0, return_index=True)[1]]                 # one per cm
     # a floor touches the ground all over; only the outline of the footing meets the open ground
@@ -305,11 +320,21 @@ def shoot(glb, out, over, DEF, load, drop_lods, world_points):
     low = float(pw[:, 2].min())
     span = float(np.ptp(pw[:, :2], axis=0).max())
     light = span < 7 and not -1.5 < low < -.05 or c['natural'] and span < 2.5             # a cart or an object, not a building
+    dirt = light and c['natural'] and c['grass'] <= .3 and c['rim'] > 0                    # earth or gravel that wheels sink into
+    tail = None
+    if light and c['natural'] and not -1.5 < low < -.05:
+        tail = settle(root, sub, world_points)                                  # which way the tracks of a two-wheeled cart lie
+        low = float(world_points(sub)[:, 2].min())
+    c['rut'] = 0.
+    if dirt:
+        c['rut'] = c['rut_depth'] if c['rut_depth'] is not None else (.013 if c['stones'] > 1.3 else .021)
     if light and 'sink' not in over:
-        c['sink'] = ({True: .018, False: .005} if c['natural'] else {True: .022, False: .013})[c['grass'] > .3] if c['sink'] else 0.
+        c['sink'] = ({True: .018, False: c['rut']} if c['natural'] else {True: .022, False: .013})[c['grass'] > .3] if c['sink'] else 0.
     if light and 'rim' not in over and c['rim']:
         # firm ground hardly bulges: a high rim fills the dark wedge under a tyre, and the wheel looks set on top
         c['rim'] = {True: .010, False: min(c['rim'] * .4, .005)}[c['grass'] > .3] if c['natural'] else max(c['rim'] * 1.9, .022)
+    if dirt:
+        c['rim'] = .007
     root.location.z = 0 if -1.5 < low < -.05 else -low - c['sink']
     bpy.context.view_layer.update()
     p = world_points(sub)
@@ -348,6 +373,9 @@ def shoot(glb, out, over, DEF, load, drop_lods, world_points):
     aim = lambda sx: (look - cam + Vector((math.cos(a), math.sin(a), 0)) * (-sx * tx * (look - cam).length)).to_track_quat('-Z', 'Y').to_matrix() @ Matrix.Rotation(math.radians(c['tilt']), 3, 'Z')
     sx = c['shift'] if c['shift'] is not None else hand * float(pick.uniform(.18, .34)) if c['natural'] and not c['look'] else 0.
     hand = 1 if sx >= 0 else -1
+    if tail is not None and dirt and c['shift'] is None and abs(tail.dot(Vector((math.cos(a), math.sin(a), 0)))) > .2:
+        sx = abs(sx) * (-1 if tail.dot(Vector((math.cos(a), math.sin(a), 0))) > 0 else 1)     # leave room where it came from
+        hand = 1 if sx >= 0 else -1
     for _ in range(12):
         R = aim(sx)
         q = (p[::7] - np.array(cam)) @ np.array(R)
@@ -359,6 +387,8 @@ def shoot(glb, out, over, DEF, load, drop_lods, world_points):
     s.camera = co
     to_pan = lambda ang: np.pi - ang - math.radians(rot)
     big = backplate(panorama(c['hdri'], c.get('photo_res', '16k')), to_pan, np.array(R), tx, ty, w * 2, h * 2, place.get('mend', ()))
+    if c['natural']:                                                            # a stitched panorama has lost the finest contrast that the lens saw
+        big = crisper(big, tx, w, over.get('crisp'), c['crisp'] if c['crisp'] is not None else 1. if dirt else 0.)
     plate = big.reshape(h, 2, w, 2, 3).mean((1, 3))
     # the sky's share of the light gets part of the white balance too, on the item and the ground alike, so the item's shaded side
     # is no bluer than the shade it stands in; where the light is nearly all sky the photo is balanced for it already
@@ -379,7 +409,7 @@ def shoot(glb, out, over, DEF, load, drop_lods, world_points):
     # --- something else ordinary standing about, partly out of the frame, on the same ground with the same contact
     own = sub
     if c['company'] is None:
-        c['company'] = str(pick.choice([k for k in (YARD if 'military' in place.get('use', '') else FARM) if k not in glb])) if c['natural'] and light else ''
+        c['company'] = str(pick.choice([k for k in (YARD if 'military' in place.get('use', '') else FARM) if k not in glb])) if c['natural'] and light and c['grass'] > .3 else ''          # on a bare road or yard a lone box reads as a prop
     if c['company']:
         mate = neighbour(c['company'], load, drop_lods, cam, a, dist, tx, hand, abs(sx), p, c, pick)
         sub = own + mate
@@ -387,14 +417,24 @@ def shoot(glb, out, over, DEF, load, drop_lods, world_points):
 
     # --- ground mesh: fine near the item, coarse outward to the end of its shadow
     con = contact_points(own, rng)
-    wheels = wheel_marks(con) if light and c['rim'] and c['natural'] and c['tracks'] is not False else []
+    wheels = wheel_marks(con, p) if light and c['rim'] and c['natural'] and c['tracks'] is not False else []
     if sub is not own:
         con = np.concatenate([con, contact_points(mate, rng)])
     kd = cKDTree(con[:, :2])
     tree = BVHTree.FromPolygons(*_soup(sub), epsilon=0)
     no = Noise(rng)
+    paths = track_paths(c, wheels, look, cam, pixels, p) if wheels else []
+    relief = ruts(c, paths, look, no) if dirt else None
     reach = min(60., (hi[2] - lo[2]) / math.tan(math.radians(max(sun_el, 8))) + 4)
     fine = max(.018, max(hi[0] - lo[0], hi[1] - lo[1]) / 420)
+
+    flo, fhi = lo.copy(), hi.copy()
+    if dirt and paths:
+        fine = .013
+        q = np.concatenate([q[s_ < 4.6] for q, s_, *_ in paths])
+        q = q[pixels(np.concatenate([q, np.zeros((len(q), 1))], 1))[2]]
+        if len(q):
+            flo[:2], fhi[:2] = np.minimum(lo[:2], q.min(0) + .3), np.maximum(hi[:2], q.max(0) - .3)
 
     def axis(a, b):
         t, g, x = [], fine, 0
@@ -404,7 +444,7 @@ def shoot(glb, out, over, DEF, load, drop_lods, world_points):
             t.append(x)
         t = np.array(t)
         return np.concatenate([(a - .5 - t)[::-1], np.arange(a - .5, b + .5, fine), b + .5 + t])
-    X, Y = np.meshgrid(axis(lo[0], hi[0]), axis(lo[1], hi[1]))
+    X, Y = np.meshgrid(axis(flo[0], fhi[0]), axis(flo[1], fhi[1]))
     x, y = X.ravel(), Y.ravel()
     d = kd.query(np.stack([x, y], 1), distance_upper_bound=1.5)[0]
     d = np.where(np.isfinite(d), d, 1.5)
@@ -417,7 +457,9 @@ def shoot(glb, out, over, DEF, load, drop_lods, world_points):
     load = np.ones(len(con))                       # a wheel presses the ground up, a rod lying on it does not
     if light:
         load = np.array([(lambda t: t[0].z if t[0] else 0.)(tree.ray_cast(Vector((*q[:2], 9.)), Vector((0, 0, -1)))) for q in con])
-        load = np.clip((load - .14) / .25, .12, 1)
+        load = np.clip((load - .14) / .25, .8 if dirt else .12, 1)
+        if dirt and wheels:                        # the soil at the wheels is shaped by ruts() instead
+            load[np.min([np.hypot(con[:, 0] - q[0], con[:, 1] - q[1]) for q in wheels], 0) < .34] = 0
 
     if light and c['grass'] > .3:
         bump *= .3                                 # real blades stand in the shadow and break its edge
@@ -426,7 +468,8 @@ def shoot(glb, out, over, DEF, load, drop_lods, world_points):
         lump = 1 + .55 * no(x, y, .22, 0) + (.75 if light else .5) * no(x, y, .07, 1)
         z = c['rim'] * load[kd.query(np.stack([np.ravel(x), np.ravel(y)], 1))[1]] * np.exp(-(np.maximum(d - .012, 0) / (.05 + .025 * no(x, y, .4, 2))) ** 2) * np.maximum(lump, .1)
         # rough footing: breaks up the shadow's edge the way turf and clods do; shaded as level ground (see below)
-        return z + bump * no(x, y, .09, 3) * np.clip(d / .1, 0, 1)
+        z = z + bump * no(x, y, .09, 3) * np.clip(d / .1, 0, 1) * (.4 if dirt else 1)
+        return z + relief(x, y)[0] if dirt else z
     z = height(x, y, d)
     ang = math.pi - math.radians(rot) - math.radians(sun_col)
     share = float((sun_E / E).mean())
@@ -444,11 +487,28 @@ def shoot(glb, out, over, DEF, load, drop_lods, world_points):
             v = Vector((math.cos(ang + da) * math.cos(el), math.sin(ang + da) * math.cos(el), math.sin(el)))
             o += [tree.ray_cast(Vector((*p[:2], p[2] + .012)), v)[0] is not None for p in q]
         return o / rays * sharp
+    lit = np.ones(len(x))
+    if dirt and paths and sharp:                                                # where the photo's ground already lies in shade no sun may draw our ruts
+        r, k, ok = pixels(np.stack([x, y, z], 1))
+        soft = gaussian_filter(big.mean(-1), w / 50)[r.clip(0, 2 * h - 1).astype(int), k.clip(0, 2 * w - 1).astype(int)]
+        lit = np.where(ok, np.clip((soft / np.percentile(soft[ok & (d < 1.4)], 70) - .42) / .25, 0, 1), 1)
+        lit = 1 - sharp * (1 - lit)
+        z = z - relief(x, y)[0] * (1 - lit) * .8
     shade, d_grid = np.zeros(len(x)), d
     k = pixels(np.stack([x, y, z], 1))[2] | (d < .3)
     shade[k] = in_shade(np.stack([x, y, z], 1)[k])
     if c.get('probe'):
         probe(os.path.splitext(out)[0] + '_probe.npz', x, y, z, d, shade, cam, pixels, tree, con[kd.query(np.stack([x, y], 1))[1], :2])
+        first = BVHTree.FromPolygons(*_soup(own), epsilon=0)
+        what, far = np.zeros((h // 2, w // 2), 'i1'), np.zeros((h // 2, w // 2), 'f4')     # 1 the item, 2 the company, every other pixel
+        for r in range(h // 2):
+            for k in range(w // 2):
+                v = R @ Vector((((2 * k + 1) / w * 2 - 1) * tx, (1 - (2 * r + 1) / h * 2) * ty, -1))
+                t = tree.ray_cast(cam, v)[3]
+                if t:
+                    f = first.ray_cast(cam, v)[3]
+                    what[r, k], far[r, k] = 1 if f and f < t + .01 else 2, t
+        np.savez_compressed(os.path.splitext(out)[0] + '_mask.npz', what=what, far=far)
     ny, nx = X.shape
     i = (np.arange(ny - 1)[:, None] * nx + np.arange(nx - 1)[None]).ravel()
     plate_im = bpy.data.images.new('plate', 2 * w, 2 * h, float_buffer=True, is_data=True)
@@ -497,13 +557,13 @@ def shoot(glb, out, over, DEF, load, drop_lods, world_points):
         return k.outputs[0]
     # stones and blades hide the low sky from the ground between them, so ground that has lost the high sky goes darker than a flat
     # sheet would: ratio of the light a rough and a flat surface get here, from the sky that the item leaves open
-    rough = c['rough'] if c['rough'] is not None else (3. if c['grass'] > .3 else 2.2 if c['rim'] else 1.2)
+    rough = c['rough'] if c['rough'] is not None else (3. if c['grass'] > .3 else 3. if dirt else 2.2 if c['rim'] else 1.2)
     cav = np.ones(len(x))
     if c['natural'] and rough:
         k = np.flatnonzero((d < 1.4) & pixels(np.stack([x, y, z], 1))[2])
         cav[k] = cavity(small, rot, rough, np.stack([x, y, z], 1)[k], tree, rng, sun_col, sun_el)
         cav = gaussian_filter(cav.reshape(ny, nx), 1.).ravel()
-    marks, mark_box = ground_marks(c, wheels, look, cam, pixels, no, h, w)
+    marks, mark_box = ground_marks(c, paths, look, no, sharp)
     soft_im = bpy.data.images.new('plate_soft', 2 * w, 2 * h, float_buffer=True, is_data=True)
     soft_im.pixels.foreach_set(np.concatenate([gaussian_filter(big, (5, 5, 0))[::-1], np.ones((2 * h, 2 * w, 1), 'f4')], -1).ravel())
     soft_im.pack()
@@ -528,9 +588,11 @@ def shoot(glb, out, over, DEF, load, drop_lods, world_points):
     L.new(nrm.outputs[0], bu.inputs['Normal'])
     L.new(bu.outputs[0], bs.inputs['Normal'])
     near = np.exp(-(np.maximum(d - .01, 0) / .045) ** 2)[:, None]
-    soil = np.array(c.get('soil', (.42, .40, .36) if c['natural'] and light and c['grass'] > .3 else (.76, .73, .69)))   # between pressed blades it is dark
+    soil = np.array(c.get('soil', (.42, .40, .36) if c['natural'] and light and c['grass'] > .3 else (.58, .55, .51) if dirt else (.76, .73, .69)))   # between pressed blades it is dark
     gm = mesh('ground', np.stack([x, y, z], 1), np.stack([i, i + 1, i + 1 + nx, i + nx], 1), (1 - near * (1 - soil)) * cav[:, None], m)
     lv = 1 - .75 * near[:, 0]
+    if dirt:
+        lv = np.minimum(lv, 1 - relief(x, y)[1] * lit)                                # ruts and lips are lit for real
     gm.data.attributes.new('level', 'FLOAT', 'POINT').data.foreach_set('value', lv.astype('f'))
 
     gm.data.attributes.new('shade', 'FLOAT', 'POINT').data.foreach_set('value', shade.astype('f'))
@@ -636,7 +698,7 @@ def shoot(glb, out, over, DEF, load, drop_lods, world_points):
             mesh('shade_blades', vv, ff, (col[:, None] * np.repeat(np.linspace(.6, 1.12, 6), 2)[None, :, None]).reshape(-1, 3), leaf)
             print('blades in the shadow', k)
     if wheels and turf:
-        q, head = track_points(c, wheels, look, cam, pixels, rng)
+        q, head = track_points(paths, pixels, rng)
         k = rng.random(len(q)) < growing(q) if len(q) else []
         if len(q) and k.sum() > 20:
             q, head = q[k], head[k]
@@ -675,6 +737,20 @@ def shoot(glb, out, over, DEF, load, drop_lods, world_points):
             vv, ff = pebbles(q, rng, *((.0045, .022, .5) if c['natural'] else (.0052, .019)))
             col = tint(q, .02, (1, 4), .84)
             mesh('clods', vv, ff, np.repeat(col, len(vv) // len(q), 0), material('clods', attr_colour)[0])
+    if dirt and paths:                                                          # crumbs and stones thrown out on the lips of the ruts
+        P = []
+        for t, s_, hd, wd in paths:
+            m_ = int(700 if c['rut'] > .015 else 420)
+            i_ = np.minimum((rng.random(m_) ** 1.5 * len(t) * .75).astype(int), len(t) - 1)
+            o_ = rng.choice([-1, 1], m_) * (np.clip(wd, .045, .16) / 2 + np.abs(rng.normal(.03, .026, m_)))
+            P.append(np.stack([t[i_, 0] - np.sin(hd[i_]) * o_, t[i_, 1] + np.cos(hd[i_]) * o_], 1))
+        q = np.concatenate(P)
+        q = q[rng.random(len(q)) < np.clip(.6 + .8 * no(q[:, 0], q[:, 1], .22, 1), .05, 1)]
+        q = np.concatenate([q, (height(q[:, 0], q[:, 1], kd.query(q)[0]) - .001)[:, None]], 1)
+        q = q[pixels(q)[2]]
+        if len(q):
+            vv, ff = pebbles(q, rng, .0046, .017, .5)
+            mesh('crumbs', vv, ff, np.repeat(tint(q, .03, (1, 5), .9), len(vv) // len(q), 0), material('crumbs', attr_colour)[0])
 
     if c['dust']:
         r, k, ok = pixels(con)
@@ -770,7 +846,7 @@ def neighbour(asset, load, drop_lods, cam, a, dist, tx, side, sx, p, c, pick):
     return objs
 
 
-def wheel_marks(con):
+def wheel_marks(con, p):
     """Contact patches of wheels: long and narrow, two or more lying the same way. [(x, y, width)], heading."""
     from scipy.ndimage import binary_dilation, label
     ij = np.floor((con[:, :2] - con[:, :2].min(0)) / .02).astype(int) + 4
@@ -778,9 +854,10 @@ def wheel_marks(con):
     m[ij[:, 0], ij[:, 1]] = True
     lab = label(binary_dilation(m, iterations=2))[0][ij[:, 0], ij[:, 1]]
     out = []
+    tall = cKDTree(p[p[:, 2] > .3][:, :2]) if (p[:, 2] > .3).any() else None
     for k in np.unique(lab):
         q = con[lab == k, :2]
-        if len(q) < 12:
+        if len(q) < 12 or tall is None or np.median(tall.query(q)[0]) > .05:        # a wheel stands up above its mark, a yoke or a shaft does not
             continue
         mid = q.mean(0)
         v = np.linalg.svd(q - mid, full_matrices=False)[2]
@@ -795,24 +872,35 @@ def wheel_marks(con):
     if best.sum() < 2:
         return []
     out = [o for o, k in zip(out, best) if k]
-    print('wheels found', len(out), 'heading', round(math.degrees(out[0][3])))
+    print('wheels found', len(out), [tuple(np.round(o, 2).tolist()) for o in out], 'heading', round(math.degrees(out[0][3])))
     return out
 
 
-def track_paths(c, wheels, look, cam, pixels):
+def track_paths(c, wheels, look, cam, pixels, p):
     """Where each wheel came from: points every 4 cm with the heading there. The track bends slowly toward the way the place runs."""
     th = float(np.mean([w[3] - wheels[0][3] if abs(w[3] - wheels[0][3]) < 1 else 0 for w in wheels])) + wheels[0][3]
     if isinstance(c['tracks'], (int, float)) and c['tracks'] is not True:
         th = math.radians(c['tracks'])
     away = math.atan2(look.y - cam.y, look.x - cam.x)
+    dirt = c['rut'] > 0
+    # a two-wheeled cart is pulled by its shafts, so its tracks lie behind the other end
+    mid = np.mean([q[:2] for q in wheels], 0)
+    u = np.array([math.cos(th), math.sin(th)])
+    along = np.array([(np.array(q[:2]) - mid) @ u for q in wheels])
+    e = (p[:, :2] - mid) @ u
+    pulled = 0 if np.ptp(along) > .6 or not dirt else 1 if e.max() > -1.3 * e.min() else -1 if -e.min() > 1.3 * e.max() else 0
+
+    base = float(np.ptp(along)) + .25 if dirt else 0.                           # straight on until the hind wheels have rolled over it too
 
     def run(th, bend):
         s = np.arange(0, 7.5, .04)
         want = (away - th + math.pi) % (2 * math.pi) - math.pi
-        hd = th + (np.sign(want) * np.minimum(abs(want), s * .085) if bend else .035 * s)
+        if dirt and not bend:                                                   # toward the camera the way the place runs is the other way
+            want = (want + 2 * math.pi) % (2 * math.pi) - math.pi
+        hd = th + (np.sign(want) * np.minimum(abs(want), np.maximum(s - base, 0) * .085) if bend or dirt else .035 * s)
         return s, hd
     best = None
-    for t in (th, th + math.pi):
+    for t in {0: (th, th + math.pi), 1: (th + math.pi,), -1: (th,)}[pulled]:
         back = math.cos(t - away) > 0
         s, hd = run(t, back)
         paths = [(np.stack([w[0] + np.cumsum(np.cos(hd)) * .04, w[1] + np.cumsum(np.sin(hd)) * .04], 1), s, hd, w[2]) for w in wheels]
@@ -822,23 +910,119 @@ def track_paths(c, wheels, look, cam, pixels):
     return best[1]
 
 
-def ground_marks(c, wheels, look, cam, pixels, no, h, w):
+def settle(root, objs, world_points):
+    """Lets a thing with two wheels tip about its axle until its shafts (or its tail) lie on the ground; says what touches."""
+    p = world_points(objs)
+    p = p - [0, 0, p[:, 2].min()]
+    foot = p[p[:, 2] < .012]
+    if len(p) < 200 or len(foot) < 2:
+        return
+    sizes = np.ptp(p, axis=0)
+    ax = 0 if sizes[0] > sizes[1] else 1                                        # the long way of the cart
+    if sizes[ax] < 1.2 * sizes[1 - ax] or sizes[ax] < 1.2:
+        return
+    # the wheels: the lowest spot on each side of the middle line
+    m = np.median(p[:, 1 - ax])
+    low, tall = np.flatnonzero(p[:, 2] < .05), p[p[:, 2] > .3]
+    if not len(tall):
+        return
+    near = np.zeros(len(p), bool)                                               # a wheel stands up above the spot it touches, a shaft does not
+    near[low] = cKDTree(tall[:, :2]).query(p[low, :2])[0] < .06
+    sides = [p[near & (np.sign(p[:, 1 - ax] - m) == k)] for k in (-1, 1)]
+    if min(map(len, sides)) < 5:
+        return
+    lowest = [q[np.argsort(q[:, 2])[:12]].mean(0) for q in sides]
+    if abs(lowest[0][ax] - lowest[1][ax]) > .15:
+        return
+    hub = np.mean(lowest, 0)
+    e = p[:, ax] - hub[ax]
+    if ((np.abs(e) > .45) & (p[:, 2] < .05)).any() and _two_axles(p, e):
+        return                                                                  # stands on four wheels
+    way = 1 if e.max() > -e.min() else -1
+    far = p[e * way > .5 * abs(e * way).max()]
+    f = np.stack([(far[:, ax] - hub[ax]) * way, far[:, 2]], 1)
+    f = f[f[:, 0] > .5]
+    drop = np.arctan2(f[:, 1], f[:, 0]).min()                                    # angle down to the first point that lands
+    axis = Vector((0, 1, 0)) if ax == 0 else Vector((-1, 0, 0))
+    if abs(drop) > math.radians(.02) and drop < math.radians(40):
+        T = Matrix.Translation(Vector((float(hub[0]), float(hub[1]), 0)))
+        root.matrix_world = T @ Matrix.Rotation(way * drop, 4, axis) @ T.inverted() @ root.matrix_world
+        bpy.context.view_layer.update()
+    q = world_points(objs)
+    q[:, 2] -= q[:, 2].min()
+    e = (q[:, ax] - hub[ax]) * way
+    s = np.sign(q[:, 1 - ax] - m)
+    w = np.abs(e) < .3
+    print(f'two-wheeled: tipped {math.degrees(drop):.1f} degrees, rests on its {"long" if way else ""} end; gap to level ground, mm: '
+          f'wheels {q[w & (s < 0), 2].min() * 1000:.0f} {q[w & (s > 0), 2].min() * 1000:.0f}, shaft end {q[e > .5 * e.max(), 2].min() * 1000:.0f}')
+    return Vector((-way, 0, 0)) if ax == 0 else Vector((0, -way, 0))
+
+
+def _two_axles(p, e):
+    """True when both sides also touch well away from the first axle, with something wheel-high above the touching spot."""
+    k = (np.abs(e) > .45) & (p[:, 2] < .02)
+    at = e[k]
+    return any(p[(np.abs(e - t) < .12), 2].min() < .02 and ((np.abs(e - t) < .06) & (p[:, 2] > .25)).sum() > 20 for t in np.unique(at.round(1)))
+
+
+def ruts(c, paths, look, no):
+    """The ground's shape where wheels rolled: a rut as deep as the wheels stand in it, soil pressed up in broken lips beside it and
+    a little pushed up ahead of the wheel. Gives f(x, y) -> height (m), 0..1 where the shape is."""
+    S, n = 15., 2000
+    g = (np.arange(n) + .5) / n * S - S / 2
+    X, Y = np.meshgrid(g + look.x, g + look.y)
+    x, y = X.ravel(), Y.ravel()
+    D = c['rut']
+    H, M, rut = np.zeros(n * n), np.zeros(n * n), np.zeros(n * n)
+    clod = .95 + .34 * no(X, Y, .30, 0).ravel() + .22 * no(X, Y, .07, 1).ravel()
+    patch = np.clip(.9 + .45 * no(X, Y, .7, 2).ravel(), .25, 1.2)
+    for q, s, hd, wd in paths:
+        wd = float(np.clip(wd, .045, .16))
+        ahead = np.stack([q[0, 0] - np.cos(hd[0]) * np.arange(.04, .15, .02), q[0, 1] - np.sin(hd[0]) * np.arange(.04, .15, .02)], 1)
+        d, i = cKDTree(np.concatenate([q, ahead])).query(np.stack([x, y], 1), distance_upper_bound=.3)
+        k = np.flatnonzero(np.isfinite(d))
+        i, d = i[k], d[k]
+        fore = i >= len(q)
+        t = np.where(fore, 0, s[np.minimum(i, len(q) - 1)])
+        old = np.clip(1.15 - t / 6.5, 0, 1) * np.where(t < .5, 1, patch[k])       # it loses itself farther back, unevenly
+        e = np.maximum(d - wd / 2, 0)
+        deep = np.where(fore, .0, 1.) / (1 + (e / .011) ** 4)
+        lip = np.exp(-((e - .032) / .019) ** 2) * np.clip(clod[k], 0, 2)
+        h = old * D * (-deep + .85 * lip)
+        a = np.zeros(n * n)
+        a[k] = h
+        H = np.where(np.abs(a) > np.abs(H), a, H)
+        a = np.zeros(n * n)
+        a[k] = np.exp(-(np.maximum(e - .05, 0) / .02) ** 2)
+        M = np.maximum(M, a)
+        # soil pushed up just ahead
+        f = np.hypot(x - (q[0, 0] - math.cos(hd[0]) * (.05 + math.sqrt(.9 * D))), y - (q[0, 1] - math.sin(hd[0]) * (.05 + math.sqrt(.9 * D))))
+        H = np.maximum(H, D * .7 * np.exp(-(f / .05) ** 2) * np.clip(clod, 0, 1.6)) if len(q) else H
+    H, M = H.reshape(n, n), M.reshape(n, n)
+
+    def at(px, py):
+        r, k = (np.asarray(py) - look.y + S / 2) / S * n - .5, (np.asarray(px) - look.x + S / 2) / S * n - .5
+        return [map_coordinates(m, [r, k], order=1, mode='constant') for m in (H, M)]
+    return at
+
+
+def ground_marks(c, paths, look, no, sharp):
     S, n = 18., 1500
     M = np.zeros((n, n, 4))
     M[..., 0] = M[..., 3] = 1
     box = (look.x, look.y, S)
-    if not wheels:
+    if not paths:
         return M, box
     g = (np.arange(n) + .5) / n * S - S / 2
     X, Y = np.meshgrid(g + look.x, g + look.y)
     turf = c['grass'] > .3
     core, ridge = np.zeros((n, n)), np.zeros((n, n))
-    for q, s, hd, wd in track_paths(c, wheels, look, cam, pixels):
+    for q, s, hd, wd in paths:
         d, i = cKDTree(q).query(np.stack([X.ravel(), Y.ravel()], 1), distance_upper_bound=.35)
         ok = np.isfinite(d)
         i = i[ok]
         e = d[ok] / (wd / 2 + .02) * (1 + .22 * no(X.ravel()[ok], Y.ravel()[ok], .12, 1))
-        fade = np.clip(1 - s[i] / 7.4, 0, 1) ** .6 * np.clip(.72 + .5 * no(X.ravel()[ok], Y.ravel()[ok], .45, 2), .15, 1.1)
+        fade = np.clip(1 - s[i] / 7.4, 0, 1) ** .6 * np.clip((.92 if c['rut'] else .72) + (.3 if c['rut'] else .5) * no(X.ravel()[ok], Y.ravel()[ok], .45, 2), .15, 1.1)
         a = np.zeros(n * n)
         a[ok] = fade / (1 + np.maximum(e, 0) ** 6)
         core = np.maximum(core, a.reshape(n, n))
@@ -853,14 +1037,17 @@ def ground_marks(c, wheels, look, cam, pixels, no, h, w):
         M[..., 0] = 1 + .26 * core - .24 * ridge
         M[..., 1], M[..., 2] = .7 * core, -.014 * core
     else:
-        M[..., 0] = 1 + .30 * core - .13 * ridge
-        M[..., 1], M[..., 2] = .5 * core, -.005 * core + .005 * ridge
+        # the shape is ruts(); a wheel breaks the dry pale skin, and what it turns up below is darker: deep in earth, little in gravel
+        fresh = .16 if c['rut'] < .015 else .26 + .26 * sharp                   # under cloud the skin is damp too and hides less
+        fresh = c['fresh'] if c['fresh'] is not None else fresh
+        M[..., 0] = 1 - fresh * core - .45 * fresh * ridge
+        M[..., 1] = .4 * core
     return M, box
 
 
-def track_points(c, wheels, look, cam, pixels, rng):
+def track_points(paths, pixels, rng):
     P, H = [], []
-    for q, s, hd, wd in track_paths(c, wheels, look, cam, pixels):
+    for q, s, hd, wd in paths:
         n = 1500
         i = np.minimum((rng.random(n) ** 1.3 * len(q)).astype(int), len(q) - 1)
         o = rng.normal(0, wd * .45 + .012, n)
