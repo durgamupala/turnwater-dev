@@ -1,13 +1,23 @@
 import { change, load, total } from '../town/save';
 /* WHAT THE RADIO SAYS. An old woman's voice from a radio nobody remembers buying. She knows more than she tells: she warns, she never helps.
-   A line that fits the day comes from what the save knows; the day moves on only when the player goes to sleep. */
+   One evening for each of the first seven days, fitted to what the save knows. Sleeping here is the only thing in the game that moves the day on. */
 type Line = ['THE RADIO' | 'PIA', string];
+const R = (text: string): Line => ['THE RADIO', text], P = (text: string): Line => ['PIA', text];
+interface Told { day: number; train?: 'down' | 'across'; brother?: string; rook?: string; radio?: string; evening?: number }
 export function evening(): { lines: Line[]; keep(): void } {
-  const s = load(), st = { day: 1, ...s.story } as { day: number; train?: 'down' | 'across'; brother?: string; rook?: string; evening?: number }, today = s.log.slice(-3), lost = today.filter((l) => !l.won).length, guns = today.reduce((a, l) => a + l.guns, 0); let L: Line[];
-  if (st.day <= 1) L = [['PIA', 'Whose radio is that?'], ['THE RADIO', "Good. You're alive."], ['THE RADIO', 'Sleep. Tomorrow they bring a train.']];
-  else if (st.day === 2 && st.train === 'down') L = [['THE RADIO', 'The train is down.'], ['THE RADIO', 'He told you it went another way. He is not lying.'], ['PIA', 'How does she know what he said?'], ['THE RADIO', 'The bridge is shut to them now. Tomorrow they come by the goat path.']];
-  else if (st.day === 2 && st.train === 'across') L = [['THE RADIO', 'The train got over. You are both still breathing.'], ['THE RADIO', 'It is enough. It was enough the first time.'], ['PIA', 'What first time?'], ['THE RADIO', 'Riders tomorrow. By the goat path.']];
-  else { const how: Line = lost >= 2 ? ['THE RADIO', 'A bad day. I have had worse ones, in that same chair.'] : guns ? ['THE RADIO', guns > 1 ? `${guns} of their cannons in your square. He will count them.` : 'One of their cannons in your square. He will count it.'] : ['THE RADIO', 'You held. They will write it down as weather.'];
-    const after: Line[] = st.rook === 'free' ? [['THE RADIO', 'You let Rook go. Good. Look for the hut he marks.']] : st.brother ? [['THE RADIO', `Be kind to ${st.brother}. He still sets two plates.`]] : [['THE RADIO', 'Keep the lamp low tonight. They look for windows.']]; L = [how, ...after, ['PIA', 'She sounds like she misses us.'], ['THE RADIO', 'Sleep.']]; }
-  return { lines: L, keep: () => void change((v) => { const old = { ...v.story, day: st.day }; v.story = { ...old, day: st.day + 1, radio: L.filter((l) => l[0] === 'THE RADIO').at(-1)![1], evening: total(v) } as typeof v.story; }) };
+  const s = load(), st: Told = { day: 1, ...(s.story as Partial<Told> | undefined) }, today = s.log.slice(-3), lost = today.filter((l) => !l.won).length, guns = today.reduce((a, l) => a + l.guns, 0);
+  const how = lost >= 2 ? R('A bad day. I have had worse ones, in that same chair.') : guns > 1 ? R(`${guns} of their cannons in your square. He will count them.`) : guns ? R('One of their cannons in your square. He will count it.') : R('You held. They will write it down as weather.');
+  const dead = st.brother === 'Corin' ? 'Tam' : st.brother === 'Tam' ? 'Corin' : '';
+  const day: Record<number, Line[]> = {
+    1: [P('Whose radio is that?'), R("Good. You're alive."), R('Sleep. Tomorrow they bring a train.')],
+    2: [...(st.train === 'across' ? [R('The train got over. You are both still breathing.'), R('It is enough. It was enough the first time.'), P('What first time?')] : st.train === 'down' ? [R('The train is down.'), R('He told you it went another way. He was not lying.'), P('How does she know what he said?')] : [how]), R('Tomorrow they come for this radio. Do not open the door.')],
+    3: [...(dead ? [R(`Write ${dead}'s name down, Pia. Tonight. Press hard.`), R(`And be kind to ${st.brother}. He will set two plates.`)] : [how]), ...(st.rook === 'free' ? [R('You let Rook go. He will remember who opened the door.')] : st.rook ? [R('Give Rook some soup. Hungry men lie.')] : []), R('Sleep. Tomorrow it is all of them.')],
+    4: [R('Osk ran. He will tell them there were more of you.'), P('Can we get bread from Bram in the morning?'), R('...'), R('Go early.')],
+    5: [P('Nobody remembers the bakery.'), R('You do.'), P('Bram does not even remember Bram baking.'), R('Write down the things you love, Pia. In pen.')],
+    6: [P('The note in the hut. It is about you.'), R('The voice comes in through their clock tower. Tomorrow.'), P('Are you in the clock tower?'), R('No, love. It is only where you hear me best.')],
+    7: [R('The tower is still there. So am I.'), P('What is your name?'), R('...'), R('Ask me when you are older.')],
+  };
+  const lines = day[Math.max(1, st.day)] ?? [how, st.brother ? R(`Is ${st.brother} still setting two plates? Let him.`) : R('Keep the lamp low tonight. They look for windows.'), P('She sounds like she misses us.'), R('Sleep.')];
+  const last = lines.filter((l) => l[0] === 'THE RADIO' && l[1] !== '...').at(-1)![1];
+  return { lines, keep: () => void change((v) => { v.story = { ...v.story, day: st.day + 1, radio: last, evening: total(v) } as typeof v.story; }) };
 }
