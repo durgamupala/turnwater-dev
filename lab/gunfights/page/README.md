@@ -1,1 +1,1 @@
-The owner's page 1798024657-2e0e is commit 75093b6e plus on_75093b6e.patch (nobody shoots from outside the picture). The newer code on the branch has the balloon, which failed its test.
+The owner's page is commit 75093b6e plus on_75093b6e.patch (nobody shoots from outside the picture; a shell on the ring stops the wagon also when a soldier stands beside it). The newer code on the branch has day 3, which has not passed its test yet.
