@@ -5,7 +5,7 @@
 export type Part = 'wall' | 'street' | 'live' | 'raid' | 'map';
 /** the places on the valley map, and the big things a win can bring home to stand in the square */
 export type Place = 'street' | 'wall' | 'bridge' | 'camp' | 'tower' | 'toll'; export type Prize = 'cannon' | 'siege' | 'light' | 'rifles' | 'bread';
-export type Site = 'forge' | 'tower' | 'kitchen' | 'big'; /** the three buildings to choose from */ export const SITES: Site[] = ['forge', 'tower', 'kitchen']; export const TOP = 3;
+export type Site = 'forge' | 'tower' | 'kitchen' | 'big'; /** the three buildings to choose from */ export const SITES: Exclude<Site, 'big'>[] = ['forge', 'tower', 'kitchen']; export const TOP = 3;
 /** what must stand in the square before a level can be built: cannons taken at the wall, neighbours brought home from the street. The first level of a building asks for nothing; the big gun is one level and the long goal */
 export const NEEDS: Record<Site, { guns: number; home: number }[]> = { forge: [{ guns: 0, home: 0 }, { guns: 2, home: 0 }, { guns: 3, home: 1 }], tower: [{ guns: 0, home: 0 }, { guns: 1, home: 1 }, { guns: 2, home: 3 }], kitchen: [{ guns: 0, home: 0 }, { guns: 0, home: 2 }, { guns: 1, home: 4 }], big: [{ guns: 3, home: 3 }] };
 /** how one fight went. id is made here, so a report sent twice counts once */
