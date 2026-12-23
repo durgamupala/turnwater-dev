@@ -1,0 +1,52 @@
+sloppy 1000 {"won":false,"held":false,"t":44,"ours":28,"foes":114,"near":4,"top":"stop","topPct":35,"kills":[28,24,5]}
+sloppy 1037 {"won":false,"held":false,"t":56,"ours":23,"foes":74,"near":6,"top":"stop","topPct":33,"kills":[34,28,5]}
+sloppy 1074 {"won":false,"held":false,"t":49,"ours":24,"foes":115,"near":2,"top":"w0","topPct":38,"kills":[32,24,5]}
+sloppy 1111 {"won":false,"held":false,"t":45,"ours":27,"foes":108,"near":4,"top":"stop","topPct":34,"kills":[26,28,5]}
+sloppy 1148 {"won":false,"held":true,"t":60,"ours":36,"foes":81,"near":4,"top":"w0","topPct":37,"kills":[38,28,5]}
+sloppy 1185 {"won":true,"held":true,"t":60,"ours":35,"foes":59,"near":5,"top":"stop","topPct":33,"kills":[34,32,5]}
+sloppy 1222 {"won":false,"held":false,"t":49,"ours":28,"foes":119,"near":4,"top":"w0","topPct":35,"kills":[28,28,5]}
+sloppy 1259 {"won":false,"held":false,"t":43,"ours":21,"foes":103,"near":2,"top":"stop","topPct":27,"kills":[20,28,15]}
+sloppy 1296 {"won":true,"held":true,"t":60,"ours":31,"foes":62,"near":4,"top":"stop","topPct":32,"kills":[36,36,5]}
+sloppy 1333 {"won":false,"held":false,"t":49,"ours":22,"foes":102,"near":6,"top":"stop","topPct":34,"kills":[32,28,5]}
+== sloppy: won 2/10, late 8, near avg 4.1
+new 1000 {"won":true,"held":false,"t":54,"ours":41,"foes":51,"near":4,"top":"stop","topPct":32,"kills":[42,32,5]}
+new 1037 {"won":true,"held":false,"t":52,"ours":47,"foes":49,"near":6,"top":"stop","topPct":36,"kills":[40,32,5]}
+new 1074 {"won":true,"held":false,"t":53,"ours":50,"foes":47,"near":6,"top":"w0","topPct":34,"kills":[46,28,5]}
+new 1111 {"won":true,"held":false,"t":54,"ours":32,"foes":54,"near":7,"top":"stop","topPct":33,"kills":[42,32,5]}
+new 1148 {"won":true,"held":false,"t":54,"ours":54,"foes":51,"near":6,"top":"stop","topPct":35,"kills":[46,32,5]}
+new 1185 {"won":true,"held":false,"t":54,"ours":44,"foes":54,"near":5,"top":"stop","topPct":34,"kills":[43,32,5]}
+new 1222 {"won":true,"held":false,"t":52,"ours":42,"foes":52,"near":6,"top":"stop","topPct":35,"kills":[44,28,5]}
+new 1259 {"won":true,"held":false,"t":52,"ours":51,"foes":54,"near":6,"top":"stop","topPct":36,"kills":[40,32,5]}
+new 1296 {"won":true,"held":false,"t":56,"ours":37,"foes":53,"near":3,"top":"w0","topPct":32,"kills":[44,32,5]}
+new 1333 {"won":false,"held":false,"t":60,"ours":21,"foes":66,"near":7,"top":"w0","topPct":35,"kills":[46,36,5]}
+== new: won 9/10, late 10, near avg 5.6
+expert 1000 {"won":true,"held":false,"t":33,"ours":120,"foes":53,"near":10,"top":"w0","topPct":33,"kills":[30,20,5]}
+expert 1037 {"won":true,"held":false,"t":32,"ours":120,"foes":53,"near":9,"top":"w0","topPct":33,"kills":[30,20,5]}
+expert 1074 {"won":true,"held":false,"t":33,"ours":115,"foes":54,"near":9,"top":"w0","topPct":36,"kills":[32,20,5]}
+expert 1111 {"won":true,"held":false,"t":33,"ours":120,"foes":45,"near":10,"top":"w0","topPct":33,"kills":[30,20,5]}
+expert 1148 {"won":true,"held":false,"t":33,"ours":120,"foes":53,"near":8,"top":"w0","topPct":33,"kills":[30,20,5]}
+expert 1185 {"won":true,"held":false,"t":32,"ours":120,"foes":51,"near":9,"top":"w0","topPct":31,"kills":[28,20,5]}
+expert 1222 {"won":true,"held":false,"t":34,"ours":120,"foes":49,"near":10,"top":"w0","topPct":34,"kills":[32,20,5]}
+expert 1259 {"won":true,"held":false,"t":34,"ours":120,"foes":47,"near":10,"top":"w0","topPct":33,"kills":[32,20,5]}
+expert 1296 {"won":true,"held":false,"t":32,"ours":120,"foes":48,"near":9,"top":"w0","topPct":33,"kills":[30,20,5]}
+expert 1333 {"won":true,"held":false,"t":33,"ours":115,"foes":52,"near":8,"top":"w0","topPct":35,"kills":[30,20,5]}
+== expert: won 10/10, late 0, near avg 9.2
+random 1000 {"won":false,"held":false,"t":26,"ours":24,"foes":235,"near":0,"top":"w0","topPct":44,"kills":[6,0,0]}
+random 1037 {"won":false,"held":false,"t":30,"ours":20,"foes":229,"near":0,"top":"w0","topPct":36,"kills":[6,4,0]}
+random 1074 {"won":false,"held":false,"t":26,"ours":25,"foes":227,"near":0,"top":"w0","topPct":41,"kills":[4,0,10]}
+random 1111 {"won":false,"held":false,"t":31,"ours":13,"foes":228,"near":0,"top":"stop","topPct":36,"kills":[4,8,0]}
+random 1148 {"won":false,"held":false,"t":30,"ours":26,"foes":233,"near":0,"top":"stop","topPct":32,"kills":[0,4,5]}
+random 1185 {"won":false,"held":false,"t":30,"ours":22,"foes":213,"near":0,"top":"w0","topPct":29,"kills":[8,8,10]}
+random 1222 {"won":false,"held":false,"t":33,"ours":19,"foes":223,"near":0,"top":"w0","topPct":24,"kills":[0,8,10]}
+random 1259 {"won":false,"held":false,"t":32,"ours":23,"foes":226,"near":0,"top":"stop","topPct":32,"kills":[6,8,0]}
+random 1296 {"won":false,"held":false,"t":30,"ours":19,"foes":231,"near":0,"top":"stop","topPct":31,"kills":[2,4,0]}
+node:internal/process/promises:394
+    triggerUncaughtException(err, true /* fromPromise */);
+    ^
+
+page.waitForTimeout: Target page, context or browser has been closed
+    at /tmp/arms/bots.cjs:14:146 {
+  log: []
+}
+
+Node.js v22.23.5
