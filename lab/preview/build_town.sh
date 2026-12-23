@@ -10,8 +10,8 @@ C
 cp -r "$G/public/town" "$OUT/town"; mkdir -p "$OUT/next/font" "$OUT/next/arms_sfx"; cp "$G"/public/next/font/bc{600,800}.woff2 "$OUT/next/font/"
 for n in wood_1 wood_2 wood_3 wood_4 metal_1 earth_1 cannon_1 cannon_2 cannon_3 hurrah_1 bell_2; do cp "$G/public/next/arms_sfx/$n.mp3" "$OUT/next/arms_sfx/"; done
 cp "$R/lab/preview/town_shell.html" "$OUT/index.html"
-bash "$2/lab/preview/build_battle.sh" "$OUT/wall"
-bash "$3/lab/gunfights/build_guns.sh" "$OUT/street"
+if [ -z "${KEEP:-}" ]; then bash "$2/lab/preview/build_battle.sh" "$OUT/wall"
+bash "$3/lab/gunfights/build_guns.sh" "$OUT/street"; else cp -r "$KEEP/wall" "$KEEP/street" "$OUT/"; fi  # KEEP=<earlier out> takes the fights from it
 python3 - "$OUT" <<'P'
 import glob, os, re, sys
 o = sys.argv[1]; s = open(o + '/square.html').read(); assert s.lower().startswith('<!doctype')

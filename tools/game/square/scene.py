@@ -91,7 +91,7 @@ hills()
 # the gun's place: a low stone step with nothing on it
 GX, GY = 0, 1.2
 cyl(GX, GY, .09, 2.75, .18, STONE, 2.7, n=64); cyl(GX, GY, .26, 2.35, .17, STONE, 2.3, n=64)
-if 'gun' in STATE: put('town_field_gun', GX + .1, GY, float(A.get('gyaw', 330)), .35, 1.12)
+if 'gun' in STATE: put('town_field_gun', GX + .1, GY, float(A.get('gyaw', 302)), .35, 1.12)
 def flag(x, y, z, h, m, s=1):
     cyl(x, y, z + h / 2, .035, h, WOODD); n = 14; v = []; f = []
     for i in range(n + 1):
@@ -100,8 +100,8 @@ def flag(x, y, z, h, m, s=1):
     o = mesh(v, f, m); [setattr(p, 'use_smooth', True) for p in o.data.polygons]
 if 'big' in STATE: put('town_field_gun', GX + .3, GY + .2, float(A['gyaw']) if 'gyaw' in A else 296, .35, 1.75)
 if STATE & {'gun', 'big'}: flag(GX - 2.0, GY + 1.0, .3, 3.6, BLUE)
-if 'gun2' in STATE: put('town_field_gun', -4.7, 2.6, 335, 0, .95)
-if 'gun3' in STATE: put('town_field_gun', 5.0, 2.2, 325, 0, .95)
+if 'gun2' in STATE: put('town_field_gun', -4.4, 2.6, 318, 0, .95)
+if 'gun3' in STATE: put('town_field_gun', 5.0, 2.2, 304, 0, .95)
 # ---------- people: the game's own, posed (folk.py)
 sys.path.insert(0, HERE); import folk, numpy as np
 def dyed(kind, coat, gear=(.12, .09, .06)):
@@ -121,7 +121,7 @@ def man(kind, x, y, yaw, clip, t, coat, z=0, s=1, o=None, kit=None):
     o.matrix_world = Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(yaw), 4, 'Z') @ Matrix.Scale(s, 4); return o
 BLU = (.022, .042, .10)
 if 'folk' in STATE:
-    man('sol_a', -2.0, .2, 20, 'Ready', 1, BLU, .33); man('sol_b', 2.1, .1, -25, 'Ready', 2.2, BLU, .33); man('sol_c', 3.0, -1.6, -140, 'Stand', 1, BLU); man('w_young', 2.2, -2.3, 30, 'Stand', 2, (.30, .10, .07)); man('m_heavy', -3.2, -2.0, 60, 'Stand', 3, (.16, .11, .06)); man('w_old', -2.5, -1.5, -60, 'Stand', 1, (.09, .12, .16)); man('m_young', -1.2, 13, 170, 'Walk', .8, (.14, .10, .05)); man('w_young', -3.0, 24, 10, 'Walk', 1.6, (.10, .15, .20))
+    man('sol_a', -2.35, .95, 20, 'Ready', 1, BLU, .33); man('sol_b', 2.1, .1, -25, 'Ready', 2.2, BLU, .33); man('sol_c', 3.0, -1.6, -140, 'Stand', 1, BLU); man('w_young', 2.2, -2.3, 30, 'Stand', 2, (.30, .10, .07)); man('m_heavy', -3.2, -2.0, 60, 'Stand', 3, (.16, .11, .06)); man('w_old', -2.5, -1.5, -60, 'Stand', 1, (.09, .12, .16)); man('m_young', -1.2, 13, 170, 'Walk', .8, (.14, .10, .05)); man('w_young', -3.0, 24, 10, 'Walk', 1.6, (.10, .15, .20))
 # neighbours who came home from The Street, one more each time
 HOME = [('m_heavy', -3.4, 5.4, 25, 'Stand', 1.4, (.62, .56, .46)), ('w_young', 1.6, 5.6, -20, 'Wave', .7, (.10, .20, .34)), ('w_old', .1, 6.6, 8, 'Stand', 2.4, (.30, .08, .06)), ('m_young', -1.7, 7.2, 15, 'Stand', .4, (.12, .22, .12))]
 for i, q in enumerate(HOME):
