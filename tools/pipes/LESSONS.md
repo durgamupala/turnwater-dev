@@ -1632,3 +1632,6 @@ Source note: household files are origin/claude/project-thread-j3sr4e tools/pipes
 - Copies of one pillow read as identical loaves. c_pillow_1905 draws size, dent place and depth, rumple seed and
   fullness per pillow (_PILLOW_N, two shapes: the packer shares identical meshes and four shapes cost 50 kB), and adds a piped seam at the welt that is wide enough (14 mm) to stay under the
   `soft` crease limit.
+- Glossy surfaces that face down (a bottle's rounded heel) mirror the hall's bright lower sky as a thin white ring
+  where they meet the ground, which reads as a coaster. Make the heel and the lowest 12 mm matte (rough 0.62).
+- The scan apple's yellow hues (25-75 deg): -15 % value and saturation still glowed in the hall sun. -28 / -30 % works.

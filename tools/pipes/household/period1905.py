@@ -187,7 +187,7 @@ def bottle_glass_mat():   # r5: a period cordial bottle in thick dark-green glas
     col = np.where((np.abs(vv - vf) < 0.006)[..., None], full * 0.75, col)   # the level line (the meniscus seen through the wall)
     col = np.where((vv > 0.82)[..., None], lip, col); col = np.where((vv < 0.15)[..., None], np.array((0.012, 0.034, 0.016), np.float32), col)   # rolled lip; the thick base heel
     col = col * (1 + 0.04 * lo[..., None])   # faint seeds and waves in old glass
-    m = image_mat('cordial bottle coloured glass', np.dstack([_srgb(np.clip(col, 0, 1)), np.ones((n, n), np.float32)]).astype(np.float32), np.full((n, n), 0.05, np.float32), spec=0.5)
+    m = image_mat('cordial bottle coloured glass', np.dstack([_srgb(np.clip(col, 0, 1)), np.ones((n, n), np.float32)]).astype(np.float32), np.where(vv < 0.29, 0.62, 0.05).astype(np.float32), spec=0.5)   # the heel and lowest 12 mm matte: glossy, the down-facing heel mirrored the bright lower sky as a white ring (a coaster again)
     m['tile'] = 1.0; return m
   return mat_once('bottleglass1905', mk)
 def water_mat():
@@ -665,14 +665,14 @@ def scan_apple(name, parent, loc=(0, 0, 0), width=0.074, yaw=0.0, tilt=0.0):
     for o in new: bpy.data.objects.remove(o, do_unlink=True)
     me.name = 'apple_scan'; mt = me.materials[0]; mt.name = 'apple skin scan'; mt['tile'] = 1.0
     # held fruit: the 2K photo albedo (1K went soft at 3.5x), 12 % less saturated (the yellow back glowed orange in game)
-    p2 = os.path.join(d, 'textures', 'food_apple_01_diff_2k.jpg'); p2d = os.path.join(d, 'textures', 'food_apple_01_diff_2k_d5.png')
+    p2 = os.path.join(d, 'textures', 'food_apple_01_diff_2k.jpg'); p2d = os.path.join(d, 'textures', 'food_apple_01_diff_2k_d5b.png')
     if not os.path.exists(p2): get('https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/food_apple_01/food_apple_01_diff_2k.jpg', p2)
     from PIL import Image
     im_ = np.asarray(Image.open(p2).convert('RGB'), np.float32) / 255.0; l_ = (im_ @ np.array([0.2126, 0.7152, 0.0722], np.float32))[..., None]
     im_ = l_ + (im_ - l_) * 0.78
     import colorsys; mx = im_.max(-1); mn = im_.min(-1); hue = np.where(mx - mn > 1e-4, np.where(im_[..., 0] >= mx, ((im_[..., 1] - im_[..., 2]) / np.maximum(mx - mn, 1e-4)) % 6, np.where(im_[..., 1] >= mx, (im_[..., 2] - im_[..., 0]) / np.maximum(mx - mn, 1e-4) + 2, (im_[..., 0] - im_[..., 1]) / np.maximum(mx - mn, 1e-4) + 4)) * 60, 0)
     yel = np.clip(1 - np.abs(hue - 50) / 25, 0, 1)[..., None]   # r5: hue 25-75 deg (the straw-yellow back) went hot orange in the game sun
-    l2 = (im_ @ np.array([0.2126, 0.7152, 0.0722], np.float32))[..., None]; im_ = im_ * (1 - 0.15 * yel); im_ = im_ + ((l2 * (1 - 0.15 * yel)) - im_) * 0.15 * yel
+    l2 = (im_ @ np.array([0.2126, 0.7152, 0.0722], np.float32))[..., None]; im_ = im_ * (1 - 0.28 * yel); im_ = im_ + ((l2 * (1 - 0.28 * yel)) - im_) * 0.30 * yel   # 15 % still glowed in the hall sun
     Image.fromarray((np.clip(im_, 0, 1) * 255).astype(np.uint8)).save(p2d)   # r3: 22 % less saturated (the yellow back still glowed)
     pr_ = os.path.join(d, 'textures', 'food_apple_01_rough_1k.jpg'); prd = os.path.join(d, 'textures', 'food_apple_01_rough_1k_r.png')
     rr_ = np.asarray(Image.open(pr_).convert('L'), np.float32) / 255.0; Image.fromarray((np.clip(0.46 + 0.5 * (rr_ - rr_.mean()), 0.35, 0.8) * 255).astype(np.uint8)).save(prd)   # r3: natural bloom ~0.46 (the scan's gloss blew a waxy highlight)
