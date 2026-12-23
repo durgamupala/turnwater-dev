@@ -9,7 +9,7 @@ def mend(o):   # a sliver of sky showed where the wall meets the picture's right
 def back(k):
     f=f'{B}rew_{k:03d}.exr'
     if not os.path.exists(f): return None
-    C,_=rd(f);far=farmask(f'{B}m_{k:03d}.exr',C.shape[:2]);age=float(np.clip((qs[k]-.45)/.55,0,1));return webp(mend(grade(shot(C,far,age))),66,624)
+    C,_=rd(f);far=farmask(f'{B}m_{k:03d}.exr',C.shape[:2]);age=float(np.clip((qs[k]-.45)/.55,0,1));return webp(mend(grade(shot(C,far,age))),73,624)
 def idle(k):
     f=f'{B}idle_{k:03d}.exr'
     if not os.path.exists(f): return None

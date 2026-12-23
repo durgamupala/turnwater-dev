@@ -1,6 +1,6 @@
 . /tmp/lab/kitchen/env.sh
 Q=$(python3 -c "print(','.join(['%.4f'%(1-(k/38)**2.1) for k in range(39)]+['%.4f'%(-.35*(1-(1-u/8)**2)) for u in range(1,9)]))")
-I=$(python3 -c "print(','.join('%.4f'%(1+.03*(k/7)) for k in range(8)))")
+I=$(python3 -c "print(','.join('%.4f'%(1+.0007*k) for k in range(6)))")
 python3 /tmp/lab/kitchen/rfilm.py o=idle pc=100 spp=48 thr=.02 q=1 max=9999
 python3 /tmp/lab/kitchen/rfilm.py o=close noshell=1 crop=.38,.84,.58,1 pc=250 spp=48 thr=.02 q=-.35 max=9999
 python3 /tmp/lab/kitchen/rfilm.py o=whole noshell=1 pc=100 spp=56 thr=.02 q=-.35 max=9999

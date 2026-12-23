@@ -27,7 +27,7 @@ async function opening() {
     born ||= t; if (u.uRip >= 0) { u.uRip += dt; if (u.uRip > 1.6) u.uRip = -1; }
     if (phase === 'held') { // the second strains to go on and cannot: the pieces creep and are pulled back
       const s = (.5 - .5 * Math.cos(t * 1.15)) * (still.length - 1.001), k = Math.floor(s); room.bind(still[k], still[k + 1], F); u.uMix = s - k; const age = t - born; u.uHint += ((age > 2.2 ? 1 : 0) - u.uHint) * Math.min(1, dt * 2.5); if (age > 4.5) { const [x, y] = room.toScreen(246, 276); hand.style.left = `${x}px`; hand.style.top = `${y}px`; hand.classList.add('on'); }
-    } else if (phase === 'back') { u.uHint *= .8; const k = Math.max(0, Math.min(N - 1, Math.floor((t - from) * FPS))); need(k + 1); if (k !== shown && ready[k]) { room.tex(ready[k]!, live); room.bind(live, live, F); u.uMix = 0; shown = k; for (let i = 0; i < k; i++) { ready[i]?.close(); ready[i] = undefined; } } u.uWhole = Math.min(1, Math.max(0, (k / N - .6) / .3)); room.cam.x = Math.sin(t * 71) * .0016 * (k / N); room.cam.y = Math.sin(t * 57) * .0012 * (k / N); if (t - from > N / FPS + .06) { phase = 'whole'; room.bind(W, W, F, C); u.uWhole = 1; done(); } }
+    } else if (phase === 'back') { u.uHint *= .8; const k = Math.max(0, Math.min(N - 1, Math.floor((t - from) * FPS))); need(k + 1); if (k !== shown && ready[k]) { room.tex(ready[k]!, live); room.bind(live, live, F); u.uMix = 0; shown = k; for (let i = 0; i < k; i++) { ready[i]?.close(); ready[i] = undefined; } } u.uWhole = Math.min(1, Math.max(0, (k / N - .6) / .3)); room.cam.x = Math.sin(t * 71) * .0016 * (k / N); room.cam.y = Math.sin(t * 57) * .0012 * (k / N); if (t - from > N / FPS + .06) { phase = 'whole'; u.uHint = 0; room.bind(W, W, F, C); u.uWhole = 1; done(); } }
     else if (u.uBoom >= 0) { u.uBoom += dt; const e = Math.exp(-Math.max(0, u.uBoom - .2) * 3.2) * (u.uBoom > .2 ? 1 : 0); room.cam.x = near.x + Math.sin(t * 63) * .0042 * e; room.cam.y = near.y + Math.sin(t * 47) * .0034 * e; room.cam.z = near.z + .006 * e; }
   };
   const near = { x: 0, y: 0, z: 1 }; up();
@@ -50,4 +50,5 @@ async function night() {
   for (const [who, text] of say_.lines) { line(who, text); const len = who === 'THE RADIO' ? hush.murmur(text) ?? 0 : 0; talk = performance.now() / 1000 + (len || 1.4); await Promise.race([wait(Math.max(len + 1.5, 1.6 + text.length * .055)), wait(.5).then(touch)]); }
   hush.radio(false); dial = 0; quiet(); await button('SLEEP'); say_.keep(); cv.classList.remove('on'); await wait(.6); if (Q.has('town')) goHome(); else location.reload();
 }
+for (const w of [600, 800]) void document.fonts.load(`${w} 25px Deadstill`).catch(() => {}); // the first line must not change its letters while it is read
 void (Q.get('part') === 'evening' ? night() : opening());
