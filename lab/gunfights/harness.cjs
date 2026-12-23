@@ -1,0 +1,19 @@
+// Paused play server for blind players, one browser each: node harness.cjs <port> <out dir> <guns page base> <firefight base>
+//   /start?g=A|B|C    /act?x=&y=&hold=<ms>&ms=<ms>[&x2=&y2=]   touch, keep the finger down for hold ms (sliding to x2,y2), then let ms pass
+// The answer's picture is three moments of that time, left to right. Players see letters only.
+const http = require('http'), { chromium } = require('playwright'), url = require('url'), fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
+const [PORT, OUT, G, FF] = process.argv.slice(2), MAP = JSON.parse(process.env.MAP || '{"A":"solo","B":"team","C":"ff"}'); fs.mkdirSync(OUT, { recursive: true }); let page, kind, n = 0, log = [];
+(async () => {
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); page = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+  const step = (ms) => page.evaluate(([k, ff]) => { for (let i = 0; i < k; i++) (ff ? window.__ff : window.__g).step(0.05); }, [Math.max(1, Math.round(ms / 50)), kind === 'ff']);
+  const snap = async () => { await page.evaluate((ff) => (ff ? window.__ff : window.__g).render(), kind === 'ff'); return page.screenshot({ type: 'png' }); };
+  const strip = (shots) => { const f = path.join(OUT, `f${String(n++).padStart(4, '0')}.jpg`), t = shots.map((s, i) => { const p = path.join(OUT, `_t${i}.png`); fs.writeFileSync(p, s); return p; }); execFileSync('python3', ['-c', "import sys\nfrom PIL import Image\nims=[Image.open(p).convert('RGB') for p in sys.argv[2:]]\nc=Image.new('RGB',(400*len(ims)-10,844))\nfor i,m in enumerate(ims): c.paste(m,(i*400,0))\nc.save(sys.argv[1],quality=85)", f, ...t]); return f; };
+  const state = () => page.evaluate((ff) => { if (ff) { const F = window.__ff.F; return { over: !!F.over, result: F.over || '' }; } const s = window.__g.state(); return { over: s.over, result: s.res }; }, kind === 'ff');
+  http.createServer(async (req, res) => { const q = url.parse(req.url, true).query, p = url.parse(req.url).pathname; let out;
+    try {
+      if (p === '/start') { kind = MAP[q.g]; if (!kind) throw new Error('game must be one of ' + Object.keys(MAP)); if (kind === 'ff') { await page.goto(FF + 'firefight.html?day&arms&easy&shot&dpr=1&q=0.5'); await page.evaluate(() => localStorage.clear()); await page.reload(); await page.waitForFunction('window.__ff && window.__ff.F && window.__ff.F.foes.length', null, { timeout: 90000 }); await page.waitForTimeout(3000); }
+        else { await page.goto(G + 'guns.html?shot&dpr=1&mode=' + kind); await page.evaluate(() => localStorage.clear()); await page.reload(); await page.waitForFunction('window.__g && window.__g.ready', null, { timeout: 90000 }); await page.waitForTimeout(1200); } await step(100); const a = await snap(); await step(1200); out = { img: strip([a, await snap()]), ...(await state()) }; }
+      else if (p === '/act') { const hold = Math.min(4000, Number(q.hold ?? 120)), ms = Math.min(3000, Math.max(50, Number(q.ms ?? 600))), shots = []; if (q.x !== undefined) { await page.mouse.move(+q.x, +q.y); await page.mouse.down(); await step(hold / 2); if (q.x2 !== undefined) await page.mouse.move(+q.x2, +q.y2); shots.push(await snap()); await step(hold / 2); await page.mouse.up(); } else shots.push(await snap()); await step(ms / 2); shots.push(await snap()); await step(ms / 2); shots.push(await snap()); out = { img: strip(shots), ...(await state()) }; log.push({ g: q.g ?? kind, ...q, ...out }); fs.writeFileSync(path.join(OUT, 'log.json'), JSON.stringify(log)); }
+      else throw new Error('use /start or /act');
+    } catch (e) { out = { error: String(e.message || e) }; } res.setHeader('content-type', 'application/json'); res.end(JSON.stringify(out)); }).listen(Number(PORT), () => console.log('on', PORT));
+})();
