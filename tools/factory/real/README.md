@@ -221,3 +221,16 @@ All real photos were called real every time.
 - Biplane: struts that do not pair up, hardly any wires, a plain metal drum for a nose, no lettering, plain slab wings.
 - Cottage: thatch one even fur without ridge, fixings or moss; near-identical small openings, no chimney, no sign of use.
 - Rig: in `farmhouse` the sun shadows are nearly solid black with no grass in them.
+
+### Third pass, 23 Dec: car round 8 (f428bcf2), cart round 5 (fee96651), biplane round 2 (f97f67eb), cottage round 4 (2b99f0ac)
+
+| Item | phone | phone | large |
+|---|---|---|---|
+| Motor car | woodside spotted 66 % | farm_road spotted 75 % | orchard spotted 93 % |
+| Ox cart | dirt_road **photo 64 %** | farm_road spotted 82 % (seen from the tail, tipped: "a jumble of planks") | woodside spotted 70 % |
+| Biplane | farmhouse spotted 58 % ("coin toss") | gravel_yard spotted 82 % | gravel_yard spotted 93 % |
+| Stone cottage | rail_yard spotted 74 % | orchard spotted 88 % | orchard spotted 92 % |
+
+- Phone size keeps improving. Large size does not: car 98, 95, 92, 93, 93; biplane 95, 93; cottage 93, 96, 92. Only the cart moved (92, 87, 85, 82, 70).
+  So modelling by recipe is aimed at phone size; close-ups of complex machines need real scans or another method.
+- Cottage comparisons all show modern clutter (aerials, bins, signs), which gives ours away by itself. Use open-air museum houses instead.
