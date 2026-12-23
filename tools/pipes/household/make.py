@@ -1466,7 +1466,7 @@ elif RECIPE in ('bed_double', 'bed_single', 'bed_double_1905'):
   fz = 0.28   # frame rail top
   if B1905:
     duv = scan_mat('counterpane cotton', 'rough_linen', '1k', rough_min=0.8, sat=0.5, target=(0.76, 0.72, 0.63))
-    thr = scan_mat('blanket wool', 'knitted_fleece', '1k', rough_min=0.85, sat=0.8, target=(0.45, 0.14, 0.10))
+    thr = scan_mat('blanket wool', 'knitted_fleece', '1k', rough_min=0.85, sat=0.8, target=(0.34, 0.15, 0.12))
     parts += bedstead_1905(W_, L_, fz)
   for sx in ((-1, 1) if not B1905 else ()): parts.append(mesh_obj(ID + '_rail%d' % sx, bm_box(0.04, L_ - 0.06, 0.16, (sx * (W_ / 2 - 0.02), -0.01, fz - 0.08), bevel=0.004), oak, grain=1))
   if not B1905: parts.append(mesh_obj(ID + '_footrail', bm_box(W_, 0.04, 0.16, (0, -L_ / 2 + 0.02, fz - 0.08), bevel=0.004), oak, grain=0))

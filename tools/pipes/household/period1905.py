@@ -611,7 +611,7 @@ def r_kitchen_dresser_1905():
   # cornice. Paint: one satin green-grey with the wear the weather pass adds; inside, the top and the shelves bare oak.
   # Two materials for the whole carcass (paint, oak). Banded china on the rack, a bread crock and a milk jug on top.
   parts = []
-  paint = mat_once('dpaint', lambda: flat_mat('dresser paint green', (0.062, 0.100, 0.085), rough=0.42, spec=0.45, bump=0.4))
+  paint = mat_once('dpaint', lambda: flat_mat('dresser paint green', (0.062, 0.100, 0.085), rough=0.56, spec=0.45, bump=0.4))
   oak = board_atlas_mat('dresser oak scrubbed', 'oak_veneer_01', 4, target=(0.52, 0.42, 0.30), rough_add=0.12, spec=0.25)
   Wd, Dp, Hb, T = 1.5, 0.48, 0.88, 0.022
   for sx in (-1, 1): parts.append(mesh_obj(ID + '_side%d' % sx, bm_box(T, Dp, Hb - 0.03, (sx * (Wd / 2 - T / 2), 0, (Hb - 0.03) / 2), bevel=0.002), paint, grain=2))
@@ -716,14 +716,14 @@ def r_sink_unit_1905():
   # on its right, sloping into the sink; a brass bib tap on a brass supply pipe up the back, crutch handle on top
   # (the lever node: rotates about x, 0-70 deg). Materials: paint, fireclay glaze, brass, oak, water (+ soap, bristle).
   Wd, Dp = 0.80, 0.60; Hc = 0.655; parts = []   # Hc: cupboard top (the sink stands on it, the rim at ~0.905)
-  paint = mat_once('dpaint', lambda: flat_mat('cupboard paint green', (0.062, 0.100, 0.085), rough=0.42, spec=0.45, bump=0.4))
+  paint = mat_once('dpaint', lambda: flat_mat('cupboard paint green', (0.062, 0.100, 0.085), rough=0.56, spec=0.45, bump=0.4))
   clay = mat_once('fireclay', lambda: flat_mat('sink fireclay glaze', (0.80, 0.79, 0.75), rough=0.14, spec=0.5, bump=0.5))
   brass = mat_once('brass', lambda: flat_mat('tap brass metal', (0.78, 0.60, 0.30), rough=0.24, metal=1.0, bump=0.4))
   oak = board_atlas_mat('drainer oak', 'oak_veneer_01', 4, target=(0.50, 0.40, 0.28), rough_add=0.1, spec=0.25)
   water = flat_mat('water stream glass', (0.9, 0.95, 1.0), rough=0.02, transmission=1.0)
   T = 0.022
   for sx in (-1, 1): parts.append(mesh_obj(ID + '_side%d' % sx, bm_box(T, Dp - 0.02, Hc, (sx * (Wd / 2 - T / 2), 0.01, Hc / 2), bevel=0.002), paint, grain=2))
-  parts.append(mesh_obj(ID + '_back', bm_box(Wd, 0.012, Hc - 0.1, (0, Dp / 2 - 0.006, 0.1 + (Hc - 0.1) / 2)), paint))
+  parts.append(mesh_obj(ID + '_back', bm_box(Wd - 2 * T - 0.002, 0.012, Hc - 0.03, (0, Dp / 2 - 0.006, (Hc - 0.03) / 2)), paint))   # back to the floor: from behind the base was open
   parts.append(mesh_obj(ID + '_bottom', bm_box(Wd - 2 * T, Dp - 0.04, T, (0, 0.01, 0.1 + T / 2), bevel=0.0015), paint))
   parts.append(mesh_obj(ID + '_plinth', bm_box(Wd - 0.01, 0.02, 0.1, (0, -Dp / 2 + 0.05, 0.05), bevel=0.002), paint))
   parts.append(_boards(ID + '_top', oak, -Wd / 2, Wd / 2, -Dp / 2, Dp / 2, Hc - 0.028, Hc, 3, 0, 0, 0.003))   # the sink and drainer stand on this
@@ -840,11 +840,11 @@ def r_counter_1905():
   # a plain oak top of three boards (board atlas), a full-width drawer over two fielded doors, turned oak knobs.
   # On it: an oak chopping board with a cook's knife, a banded china bowl of apples. In the drawer: a wooden tray of
   # plated flatware. Materials: paint, oak, china, apple skin, silver.
-  paint = mat_once('dpaint', lambda: flat_mat('cupboard paint green', (0.062, 0.100, 0.085), rough=0.42, spec=0.45, bump=0.4))
+  paint = mat_once('dpaint', lambda: flat_mat('cupboard paint green', (0.062, 0.100, 0.085), rough=0.56, spec=0.45, bump=0.4))
   oak = board_atlas_mat('counter oak top', 'oak_veneer_01', 4, target=(0.50, 0.39, 0.26), rough_add=0.1, spec=0.28)
   Wd, Dp, Hc, T = 1.2, 0.6, 0.87, 0.034; parts = []; S = 0.022
   for sx in (-1, 1): parts.append(mesh_obj(ID + '_side%d' % sx, bm_box(S, Dp - 0.02, Hc - T, (sx * (Wd / 2 - S / 2), 0.01, (Hc - T) / 2), bevel=0.002), paint, grain=2))
-  parts.append(mesh_obj(ID + '_back', bm_box(Wd, 0.012, Hc - T - 0.1, (0, Dp / 2 - 0.006, 0.1 + (Hc - T - 0.1) / 2)), paint))
+  parts.append(mesh_obj(ID + '_back', bm_box(Wd - 2 * S - 0.002, 0.012, Hc - T, (0, Dp / 2 - 0.006, (Hc - T) / 2)), paint))   # back to the floor
   parts.append(mesh_obj(ID + '_bottom', bm_box(Wd - 2 * S, Dp - 0.04, S, (0, 0.01, 0.1 + S / 2), bevel=0.0015), paint))
   parts.append(_boards(ID + '_shelf', oak, -Wd / 2 + S, Wd / 2 - S, -Dp / 2 + 0.05, Dp / 2 - 0.012, 0.47, 0.47 + S, 2, 0, 1, 0.0015, 0.3))
   parts.append(mesh_obj(ID + '_plinth', bm_box(Wd - 0.01, 0.02, 0.1, (0, -Dp / 2 + 0.04, 0.05), bevel=0.002), paint))
