@@ -9,7 +9,7 @@ export function evening(): { lines: Line[]; keep(): void } {
   const how = lost >= 2 ? R('A bad day. I have had worse ones, in that same chair.') : guns > 1 ? R(`${guns} of their cannons in your square. He will count them.`) : guns ? R('One of their cannons in your square. He will count it.') : R('You held. They will write it down as weather.');
   const baked = !!(s.story as { bakery?: string[] } | undefined)?.bakery?.length, dead = st.brother === 'Corin' ? 'Tam' : st.brother === 'Tam' ? 'Corin' : '';
   const day: Record<number, Line[]> = {
-    1: [P('Whose radio is that?'), R("Good. You're alive."), R('Sleep. Tomorrow they bring a train.')],
+    1: [P('That radio never worked before.'), R("Good. You're alive."), R('Sleep. Tomorrow they bring a train.')],
     2: [...(st.train === 'across' ? [R('The train got over. You are both still breathing.'), R('It is enough. It was enough the first time.'), P('What first time?')] : st.train === 'down' ? [R('The train is down.'), R('He told you it went another way. He was not lying.'), P('How does she know what he said?')] : [how]), R('Tomorrow they come for this radio. Do not open the door.')],
     3: [...(dead ? [R(`Write ${dead}'s name down, Pia. Tonight. Press hard.`), R(`And be kind to ${st.brother}. He will set two plates.`)] : [how]), ...(st.rook === 'free' ? [R('You let Rook go. He will remember who opened the door.')] : st.rook ? [R('Give Rook some soup. Hungry men lie.')] : []), R('Sleep. Tomorrow it is all of them.')],
     4: [R('Osk ran. He will tell them there were more of you.'), ...(baked ? [P('Bram smells of flour now.'), R('Good. Let him not know why.')] : [P('Can we get bread from Bram in the morning?'), R('...'), R('Go early.')])],

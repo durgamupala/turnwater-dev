@@ -1,0 +1,2 @@
+What to run after batch.sh for the view out of the window: girl.py, girlpost.py, kite.py, kite.py whole, batch3.sh (the blast and the finer window),
+rfilm.py o=gap mask=1 noshell=1 crop=.15,.75,.19,.585 pc=230 spp=16 q=-.35 (what is glass and what is wood), night.py, then pack.py <folder>.
