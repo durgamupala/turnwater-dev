@@ -101,8 +101,8 @@ The lighter contact on farm_road is the new verge grass standing in front of the
 
 ## Light, dust and props, fifth round of 23 Dec (not blind-tested yet)
 
-- `farmhouse` shadows: the photo's own (beehive, plane tree) are .19 to .26 of the sunlit lawn; ours were .12, now .18 to .21 at the cart and
-  biplane (`shade_lift` 1.6 there). `woodside` .18 against .11 to .20 in its photo; `orchard` .25 to .28 against .44 and more, but that is half-shade under trees.
+- `farmhouse` shadows: the photo's own (beehive, plane tree) are .19 to .26 of the sunlit lawn; ours were .12, now .16 (biplane) to
+  .18 (cart), so still slightly darker (`shade_lift` 1.6 there). `woodside` .18 against .11 to .20 in its photo; `orchard` .25 to .28 against .44 and more, but that is half-shade under trees.
 - Exposure is now also metered on the empty place, so a dark thatched cottage no longer burns out the lawn. Where the sun gives over 75 % of the
   light the camera opens large dark areas a little, as phones do (`fill`, .45). Both act on the whole picture.
 - `farmhouse`: items longer than about 7 m (diagonal) stand by default at column 92 (past the fallen log), where the lawn is clear to 18 m. At 285-345 the reeds begin at 9 m, and
