@@ -16,5 +16,19 @@ open(f, 'w').write(s); h = open(o + '/war.html').read().replace('viewport-fit=co
 h = re.sub(r'(<title>.*?</title>)', lambda m: m.group(1) + '<meta name="claude:search" content="A phone war game around 1905 on one valley seen from above. Drag and pinch to look around, then choose between two places that need you: a gorge bridge with an armoured train, farms, a street, a wall, a clock tower under airships. The place you leave falls and burns on the map. Each fight takes about a minute and is played with taps.">', h, count=1)
 open(o + '/index.html', 'w').write(h if h.lower().startswith('<!doctype') else '<!DOCTYPE html>' + h); os.remove(o + '/war.html')
 miss = [x for x in set(re.findall(r'''["'`]((?:next|ui|proof|war)/[\w/.-]+\.(?:webp|mp3|woff2|json))''', s + h)) if not os.path.exists(f'{o}/{x}')]; assert not miss, miss
+# the wall and the street use the page's own copy of what all three share: fewer files to load and to publish
+import shutil
+for sub in ('wall', 'street'):
+    for d in ['next/arms_sfx/', 'next/font/', 'ui/kit/'] + (['proof/fx_'] if sub == 'street' else []):
+        same = glob.glob(f'{o}/{sub}/{d}*')
+        if not same: continue
+        for x in same:
+            top = o + x[len(f'{o}/{sub}'):]
+            if os.path.exists(top): assert open(top, 'rb').read() == open(x, 'rb').read(), x
+            else: shutil.copy(x, top)
+            os.remove(x)
+        for x in glob.glob(f'{o}/{sub}/assets/*.js') + [f'{o}/{sub}/index.html']:
+            t = open(x).read(); u = re.sub(r'(?<![\w/.])' + d, '../' + d, t)
+            if u != t: open(x, 'w').write(u)
 P
 du -sh "$OUT" "$OUT"/*; find "$OUT" -type f | wc -l; find "$OUT" -size +16M
