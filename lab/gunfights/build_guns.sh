@@ -8,6 +8,7 @@ C
 (cd "$G" && npx vite build --config .guns.config.mjs --logLevel error); rm "$G/.guns.config.mjs"
 mkdir -p "$OUT"/{next/font,tex/pbr,film,basis}; for f in "$G"/public/next/*.{bin,glb,lod,webp}; do if grep -q "$(basename "$f")" "$OUT"/assets/*.js; then cp "$f" "$OUT/next/"; fi; done; cp "$G"/public/next/font/*.woff2 "$OUT/next/font/"
 if grep -q 'next/sfx' "$OUT"/assets/*.js; then cp -r "$G/public/next/sfx" "$OUT/next/"; fi
+if grep -q 'next/arms_sfx' "$OUT"/assets/*.js; then cp -r "$G/public/next/arms_sfx" "$OUT/next/"; fi
 for f in "$G"/public/tex/pbr/*_[dn].webp; do n=$(basename "$f" .webp); if grep -q "$n" "$OUT"/assets/*.js; then cp "$f" "$OUT/tex/pbr/"; fi; done
 mkdir -p "$OUT/next/home"; for n in cobble plaster brick slate; do cp "$G"/public/next/home/${n}_[dn].webp "$OUT/next/home/"; done  # named in code by template, so the grep above can't see them
 cp "$R/lab/preview/day_shim.js" "$OUT/shim.js"
