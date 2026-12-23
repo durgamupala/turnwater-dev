@@ -12,15 +12,15 @@ export type BEv = Ev
 /** something single that comes at us: their shell, the airship's bomb. k = 0..1 of its way */
 interface Threat { on: boolean; k: number; dur: number; frozen: boolean; ht: number; thrown: boolean; ft: number; x: number; next: number }
 const threat = (next: number): Threat => ({ on: false, k: 0, dur: 6, frozen: false, ht: 0, thrown: false, ft: 0, x: 0, next });
-export interface Setup { round: number; /** guns taken in earlier wins, 0..2 */ cap: number; /** the town's guns, after a battle you did not win */ help: boolean; vet: number; R?: () => number }
+export interface Setup { round: number; /** how much faster the cannon loads, 0..3 */ cap: number; /** the town's guns behind us, 0 = none, 1..3 = the more often */ guns: number; /** extra men on our line */ men?: number; /** levels built in the town, 0..9 */ town?: number; vet: number; R?: () => number }
 export class Battle {
-  F: Fire; men = 120; readonly total = 120; ev: BEv[] = []; cd = [0, 0, 0]; /** weapons shown so far */ open: number; kills = [0, 0, 0]; caught = 0; took = false;
+  F: Fire; men: number; readonly total: number; ev: BEv[] = []; cd = [0, 0, 0]; /** weapons shown so far */ open: number; kills = [0, 0, 0]; caught = 0; took = false;
   shell = threat(22); bomb = threat(26); bombHp = 3; guns: { x: number; down: boolean }[]; turn = 0;
   /** 0 = show the catch, 1 = show the throw, 2 = free */ lesson: number; private shots: { w: number; x: number; t: number; gun: number; air: boolean }[] = []; private used = 0; private warned = false; private town: number; private told = false; private R: () => number;
   constructor(public s: Setup) {
-    const R = (this.R = s.R ?? Math.random), F = (this.F = new Fire(R, s.round === 1, 120, s.round === 1 ? 150 : 250, { total: 120, alive: () => this.men, aim: (r) => (this.men ? { x: (r() - .5) * 26, z: OUR_Z + 3 } : null), hit: (_x, _z, n) => (n && this.men ? (this.men--, 1) : 0) }));
+    this.men = this.total = 120 + (s.men ?? 0); const R = (this.R = s.R ?? Math.random), F = (this.F = new Fire(R, s.round === 1, this.total, s.round === 1 ? 150 : 250 + 7 * Math.min(9, s.town ?? 0) /* they come in greater numbers as the town grows */, { total: this.total, alive: () => this.men, aim: (r) => (this.men ? { x: (r() - .5) * 26, z: OUR_Z + 3 } : null), hit: (_x, _z, n) => (n && this.men ? (this.men--, 1) : 0) }));
     Object.assign(F, { kill: .4, rate: .8, breakAt: .3, winAt: .3, landP: .55, spd: .6, calm: 15, vet: s.vet, hold: () => this.shell.on || (this.bomb.on && !this.bomb.thrown) });
-    this.lesson = s.round === 1 ? 0 : 2; this.open = s.round === 1 ? 1 : 3; this.town = s.help ? 7 : 1e9; this.guns = [{ x: 9, down: false }, ...(s.round > 2 ? [{ x: -13, down: false }] : [])];
+    this.lesson = s.round === 1 ? 0 : 2; this.open = s.round === 1 ? 1 : 3; this.town = s.guns ? 7 : 1e9; this.guns = [{ x: 9, down: false }, ...(s.round > 2 ? [{ x: -13, down: false }] : [])];
   }
   get goal() { return Math.round(this.F.foes.length * this.F.breakAt); }
   get left() { return this.F.alive(this.F.foes); }
@@ -67,7 +67,7 @@ export class Battle {
       if (o.thrown) { o.ft += real; if (o.ft >= .55) { o.on = false; if (what === 'bomb') o.next = F.t + 14; const gun = what === 'shell' ? this.guns.findIndex((g) => !g.down && Math.abs(g.x - o.x) < 7) : -1; if (gun >= 0) this.guns[gun].down = true; const n = this.drop(o.x, 12, what === 'bomb' ? 16 : 14, what); this.ev.push({ k: 'back', what, x: o.x, n, gun }); } }
       else if (o.frozen) { o.ht += real; if (o.ht > 3.5) o.frozen = false; }
       else if ((o.k += dt / o.dur) >= 1) { o.on = false; if (what === 'bomb') o.next = F.t + 14; const n = Math.min(this.men, F.easy ? (what === 'shell' ? 14 : 10) : what === 'shell' ? 22 : 18); this.men -= n; this.ev.push({ k: 'burst', what, n }); } }
-    if (F.t > this.town && !this.hanging) { this.town = F.t + 10; const x = this.thickest().x, n = this.drop(x, 16, 4, 'town'); this.ev.push({ k: 'town', x, n, first: !this.told }); this.told = true; }
+    if (F.t > this.town && !this.hanging) { this.town = F.t + [10, 14, 10, 7][this.s.guns]; const x = this.thickest().x, n = this.drop(x, 16, 4, 'town'); this.ev.push({ k: 'town', x, n, first: !this.told }); this.told = true; }
   }
   stars() { const l = this.men / this.total; return this.over === 'won' ? (l > .75 ? 3 : l > .45 ? 2 : 1) : 0; }
 }
