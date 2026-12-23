@@ -98,7 +98,7 @@ def g(a,x,y): return a[int(np.clip((y-Y0)/RES,0,ny-1)),int(np.clip((x-X0)/RES,0,
 cnt=0
 for k in range(26000):
     x=rnd.uniform(X0+8,X1-8);y=rnd.uniform(Y0+4,Y1-8);z=H(x,y);sl=g(slope,x,y);n=float(F1(x,y)[0])
-    if off(x,y)<18 or sl>1.1 or g(road,x,y)>.02 or z>175 or z<3.2 or g(mud,x,y)>.12 or g(town,x,y)>.03 or math.hypot(x-208,y-505)<60 or (abs(y-BRY)<16 and off(x,y)<120) or math.hypot(x-float(rx(TOLY)),y-TOLY)<30 or (abs(x-92)<36 and 650<y<790): continue
+    if off(x,y)<34 or sl>1.1 or g(road,x,y)>.02 or z>175 or z<3.2 or g(mud,x,y)>.12 or g(town,x,y)>.03 or math.hypot(x-208,y-505)<60 or (abs(y-BRY)<16 and off(x,y)<120) or math.hypot(x-float(rx(TOLY)),y-TOLY)<30 or (abs(x-92)<36 and 650<y<790): continue
     f_=g(farm,x,y);hedge=f_<.4 and z<30 and y<600
     if f_>.35: continue
     if hedge:

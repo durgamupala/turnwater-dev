@@ -29,14 +29,15 @@ if want('map'):   # the valley from above: whole (m0), 4 x 6 sharp tiles (m1), c
     os.makedirs(O + 'map', exist_ok=True); g = lambda im: grade(np.asarray(im.convert('RGB')).astype('f4') / 255, 1.08, 1.06, .02); T = {}
     for j in range(6):
         for i in range(4):
-            f = f'{R}m1_{i}_{j}.png'
+            f = f'{R}m1_{i}_{j}_r.png'   # river.py: no trees in the water
+            f = f if os.path.exists(f) else f'{R}m1_{i}_{j}.png'
             if os.path.exists(f): T[i, j] = Image.open(f).convert('RGB'); save(g(T[i, j]), f'map/m1_{i}_{j}', 80)
     full = Image.open(R + 't1.png').convert('RGB').resize((4440, 6360), Image.LANCZOS)
     for (i, j), im in T.items(): full.paste(im, (i * 1110, j * 1060))
     save(g(full.resize((2220, 3180), Image.LANCZOS)), 'map/m0', 80)
     C = dict(tower=(.16, .33, .35, .47), wall=(.22, .42, .165, .275), street=(.16, .33, .24, .35), bridge=(.67, .84, .65, .77), camp=(.78, .96, .40, .51), wreck=(.76, .92, .14, .23), toll=(.62, .80, .78, .88), wallw=(.03, .22, .165, .275)); crops = []
     for n, (a, b, c, d) in C.items():
-        if os.path.exists(f'{R}m2_{n}.png'): save(g(Image.open(f'{R}m2_{n}.png')), f'map/m2_{n}', 78); w, h = Image.open(f'{R}m2_{n}.png').size; crops.append(dict(n=n, x0=round(a * 8880) / 8880, x1=round(b * 8880) / 8880, y0=1 - round(d * 12720) / 12720, y1=1 - round(c * 12720) / 12720))
+        if os.path.exists(f'{R}m2_{n}.png'): save(g(Image.open(f'{R}m2_{n}_r.png' if os.path.exists(f'{R}m2_{n}_r.png') else f'{R}m2_{n}.png')), f'map/m2_{n}', 78); w, h = Image.open(f'{R}m2_{n}.png').size; crops.append(dict(n=n, x0=round(a * 8880) / 8880, x1=round(b * 8880) / 8880, y0=1 - round(d * 12720) / 12720, y1=1 - round(c * 12720) / 12720))
     if os.path.exists(f'{R}m2_broken.png'): save(g(Image.open(f'{R}m2_broken.png')), 'map/broken', 78)
     random.seed(4); L = [dict(u=round(random.uniform(.08, .37), 4), v=round(random.uniform(.545, .72), 4), s=round(random.uniform(.5, 1.1), 2)) for _ in range(34)] + [dict(u=round(.875 + random.uniform(-.05, .05), 4), v=round(.535 + random.uniform(-.015, .015), 4), s=1.3) for _ in range(9)]
     json.dump(dict(crops=crops, lights=L, fronts=[dict(u=.33, v=.855, w=.29, h=.045, k=1.0), dict(u=.30, v=.777, w=.27, h=.004, k=.6)], smoke=[dict(u=.52, v=.90, s=1.3), dict(u=.10, v=.87, s=1.1), dict(u=.885, v=.868, s=.9)],
