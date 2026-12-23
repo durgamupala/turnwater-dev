@@ -8,7 +8,7 @@ try { const w = localStorage.getItem('day.flags'); if (w && !/[?&](fps|light)\b/
   let open = 0, seen = 0, done = 0, held = home ? null : []; tell('here');
   window.fetch = async (u, o) => {
     const url = String(u?.url ?? u); if (!/\.(bin|glb|lod|ktx2|wasm)$/.test(url)) return real(u, o); open++; seen++;
-    try { const r = await real(url + '.json'); if (!r.ok) return r; const [{ b64 }] = await r.json(), s = atob(b64); return new Response(Uint8Array.from(s, (c) => c.charCodeAt(0))); } finally { open--; done++; if (parent !== window) parent.postMessage({ day: 'part', k: done / Math.max(seen, home ? 26 : 2) }, '*'); }
+    try { const r = await real(url + '.json'); if (!r.ok) return r; const [{ b64, gz }] = await r.json(), s = atob(b64 ?? gz), bytes = Uint8Array.from(s, (c) => c.charCodeAt(0)); return new Response(gz ? new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip')) : bytes); } finally { open--; done++; if (parent !== window) parent.postMessage({ day: 'part', k: done / Math.max(seen, home ? 26 : 2) }, '*'); }
   };
   // the battle and the town do not start their clocks until their people have arrived
   if (held) window.requestAnimationFrame = (f) => (held ? held.push(f) : raf(f));

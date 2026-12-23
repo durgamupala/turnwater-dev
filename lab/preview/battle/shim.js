@@ -6,7 +6,7 @@ window.createImageBitmap = undefined;   // makes three.js read pictures through 
   const step = (url) => { got += SIZES[url.split('/').pop()] ?? 0; const i = $('#open i'); if (i) i.textContent = `Loading ${Math.min(99, Math.round(got / all * 100))}%`; };
   window.fetch = async (u, o) => {
     const url = String(u?.url ?? u); if (!/\.(glb|ktx2|wasm|hdr|bin\.json)$/.test(url)) { const r = await real(u, o); step(url); return r; }
-    const r = await real(url.endsWith('.json') ? url : url + '.json'); if (!r.ok) return r; const [{ b64 }] = await r.json(), s = atob(b64); step(url); return new Response(Uint8Array.from(s, (c) => c.charCodeAt(0)));
+    const r = await real(url.endsWith('.json') ? url : url + '.json'); if (!r.ok) return r; const [{ b64, gz }] = await r.json(), s = atob(b64 ?? gz), bytes = Uint8Array.from(s, (c) => c.charCodeAt(0)); step(url); return new Response(gz ? new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip')) : bytes);
   };
   const stop = (m) => { if (bad || window.__ready) return; bad = true; const i = $('#open i'); if (i) i.textContent = `It stopped loading: ${String(m).slice(0, 120)}`; };
   addEventListener('error', (e) => { if (e.message) stop(e.message); }); addEventListener('unhandledrejection', (e) => stop(e.reason?.message ?? e.reason));
