@@ -3,7 +3,9 @@
 # on the wood, caked mud with thickness, straw left in the bed. Wood, bast rope and rawhide only.
 #   python cart_real.py -- OUT.glb TEXDIR [SEED]     (bpy module; LOD0 + _LOD1/_LOD2 nodes, wheels as own movers)
 # Built level (hitched), x forward from the tail, y across centred, z up; the root then tips the cart about the axle until the
-# yoke lies on the ground (that is the exported rest pose; tw.use_pose lifts it back to the oxen).
+# two prop legs under the poles stand on the ground (that is the exported rest pose; tw.use_pose lifts it back to the oxen).
+# Round 4: yoke on top of the poles with two hanging bows, prop legs, corner posts the boards are pegged to, a longer axle end
+# with a pale linchpin, thicker wheels, timbers of different kinds, calmer grain (LOD0 about 58,000 triangles, as before).
 import bpy, sys, os, math, json
 import numpy as np
 from mathutils import Vector
@@ -112,6 +114,9 @@ def checks(n, rng, size=2048):
             a, b = (y0 + t) % size, xi % size
             D[a, b] = np.maximum(D[a, b], d)
     return D
+
+
+CALM = .36
 
 
 def wood_map():
@@ -237,6 +242,11 @@ def wood_map():
     D *= (1 - .80 * np.clip(C * 1.6, 0, 1) ** 1.3)[..., None]
     N[..., :2] *= 1.25
     N = add_n(N, nrm_from(gaussian_filter(-C, .7, mode='wrap'), 2.6))
+    N = N / np.linalg.norm(N, axis=2, keepdims=True)
+    # the scan's own crack-to-wood contrast is about twice that of ground photographed beside it: draw it in, keep the slow tones
+    L = np.clip(D.mean(2), .004, None)
+    D *= ((L / gaussian_filter(L, 45, mode='wrap')) ** -CALM)[..., None]
+    N[..., :2] *= .72
     N = N / np.linalg.norm(N, axis=2, keepdims=True)
     return D, N, np.clip(Q * .5 + .5, .74, 1), H
 
@@ -371,6 +381,7 @@ class Geo:
         s.n += len(v)
 
 
+TILT0 = math.radians(11.6)          # about how far the cart tips onto its prop legs
 AX, RW, TRK = .80, .45, .655       # axle x, wheel radius, wheel middle from the centre line
 BODY = 'era2_cart_LOD0'
 YOKE = 'era2_cart_yoke_LOD0'
@@ -408,21 +419,22 @@ class Tone:
     def __init__(s, col, age='old', gs=1., mat='wood', damp=1.): s.col, s.age, s.gs, s.mat, s.damp = np.asarray(col, float), age, gs, mat, damp
 
 
-TINT = {'old': (.98, .91, .82), 'silver': (.98, .955, .915), 'new': (.90, .855, .80), 'dark': (.60, .54, .47), 'brown': (.70, .575, .455)}
+TINT = {'old': (.92, .84, .74), 'silver': (.98, .95, .885), 'new': (.90, .855, .80), 'dark': (.45, .375, .30), 'brown': (.70, .575, .455),
+        'ash': (.98, .85, .67), 'honey': (1.0, .79, .55), 'red': (.74, .54, .36)}          # peeled ash, rubbed elm, heartwood
 
 
 def aged(kind, v=1., mat=None, gs=None):
     c = np.array(TINT[kind]) * v * R.uniform(.92, 1.08) * (1 + R.normal(0, .015, 3))
-    return Tone(c, {'dark': 'old', 'brown': 'new'}.get(kind, kind), gs or R.uniform(.78, 1.35), mat or ('fresh' if kind in ('new', 'brown') else 'wood'))
+    return Tone(c, {'dark': 'old', 'brown': 'new', 'ash': 'silver', 'honey': 'silver', 'red': 'old'}.get(kind, kind), gs or R.uniform(.78, 1.35), mat or ('fresh' if kind in ('new', 'brown') else 'wood'))
 
 
 def rest_h(P):
     """Height above the ground when the cart stands tipped."""
     P = np.asarray(P)
-    return (P[..., 2] - RW) * .9615 - (P[..., 0] - AX) * .275 + RW
+    return (P[..., 2] - RW) * math.cos(TILT0) - (P[..., 0] - AX) * math.sin(TILT0) + RW
 
 
-def loft(node, V, along, base, ends=(1, 1), cav=None, win=None, seed=0, capmat=None, spiral=0., dirt=0., mat='wood', strip=None, chop=.004, pith=None, wrap=True, tint=None):
+def loft(node, V, along, base, ends=(1, 1), cav=None, win=None, seed=0, capmat=None, spiral=0., dirt=0., mat='wood', strip=None, chop=.004, pith=None, wrap=True, tint=None, carved=False):
     """V (n stations, m ring points, 3), along (n) metres of grain. Long grain on the skin, end grain on the caps."""
     V = np.asarray(V, float)
     n, m = V.shape[:2]
@@ -472,12 +484,17 @@ def loft(node, V, along, base, ends=(1, 1), cav=None, win=None, seed=0, capmat=N
     jj = (j + 1) % m
     F = np.stack([i * m + j, i * m + jj, (i + 1) * m + jj, (i + 1) * m + j], 1)
     a0, a1, s0, s1 = c[j], c[j + 1], along[i], along[i + 1]
+    if carved:                                     # cut out of a straight log: the shape crosses the grain instead of bending it
+        o_, dn_ = P[:, 0], P[:, 2]
+        side_ = np.abs(np.ptp(dn_[F], axis=1)) > np.abs(np.ptp(o_[F][:, :2], axis=1))
+        A_ = np.where(side_[:, None], dn_[F] + .30, o_[F] + .12)
+        S__ = np.stack([s0, s0, s1, s1], 1) + .02 * n1(A_ * 9, seed)
     if strip:
         per = c[-1]
         v0, v1 = a0 / per, a1 / per
         U = np.stack([s_uv(strip, s0 + win[1], v0), s_uv(strip, s0 + win[1], v1), s_uv(strip, s1 + win[1], v1), s_uv(strip, s1 + win[1], v0)], 1)
     else:
-        U = np.stack([*(w_uv(a_ + spiral * s_, s_, win, age, gs) for a_, s_ in ((a0, s0), (a1, s0), (a1, s1), (a0, s1)))], 1)
+        U = w_uv(A_, S__, win, age, gs) if carved else np.stack([*(w_uv(a_ + spiral * s_, s_, win, age, gs) for a_, s_ in ((a0, s0), (a1, s0), (a1, s1), (a0, s1)))], 1)
     G(node, 'misc' if strip else mat).add(P, [F], [U], col)
     for e, on in zip((0, -1), ends):
         if not on:
@@ -489,14 +506,14 @@ def loft(node, V, along, base, ends=(1, 1), cav=None, win=None, seed=0, capmat=N
         ax = unit(ax - t * (ax @ t))
         ay = np.cross(t, ax)
         out = [ring]
-        cc = [np.clip(col.reshape(n, m, 3)[e] * .92, .02, 1)]
+        cc = [np.clip(col.reshape(n, m, 3)[e] * .74, .02, 1)]
         for s_ in (.52,):
             r2 = ctr + (ring - ctr) * s_
             r2 = r2 + t * (chop * vnoise(r2 * 60 + seed, 3) + chop * .6)[:, None]
             out.append(r2)
-            cc.append(np.clip(np.broadcast_to(base * (.80 if s_ > .5 else .72), (m, 3)) * (1 + .15 * vnoise(r2 * 50, 8))[:, None], .02, 1))
+            cc.append(np.clip(np.broadcast_to(base * (.62 if s_ > .5 else .56), (m, 3)) * (1 + .15 * vnoise(r2 * 50, 8))[:, None], .02, 1))
         out.append((ctr + t * chop * .5)[None])
-        cc.append((base * .7)[None])
+        cc.append((base * .50)[None])
         X = np.vstack(out)
         a = np.arange(m)
         b = (a + 1) % m
@@ -537,7 +554,7 @@ def crack_at(k, s):
     return f * (1 + .35 * n1(s * 22, k['seed'])), .006 * n1(s * 7, k['seed'] + 1) + .002 * n1(s * 30, k['seed'] + 2)
 
 
-def board(node, P, up, w, h, base, cracks=(), rad=.007, nx=4, ny=1, nb=None, rough=1., facet=.0022, step=.045, ragged=.008, dirt=.6, taper=None, chips=3, win=None, notch=(), wear_top=0., rev=1, tint=None, broke=()):
+def board(node, P, up, w, h, base, cracks=(), rad=.007, nx=4, ny=1, nb=None, rough=1., facet=.0022, step=.045, ragged=.008, dirt=.6, taper=None, chips=3, win=None, notch=(), wear_top=0., rev=1, tint=None, broke=(), carved=False):
     """Hewn or split rectangular timber: w, h half sizes (scalar or per station function of 0..1), its corners worn and chipped,
     cracks as real grooves that run out through the ends."""
     P = np.asarray(P, float)
@@ -591,7 +608,7 @@ def board(node, P, up, w, h, base, cracks=(), rad=.007, nx=4, ny=1, nb=None, rou
             u = u + wob + q * (k['w'] * np.maximum(f, 0) + .0008)
             if q == 0:
                 out = out - np.minimum(k['d'] * np.maximum(f, 0), dep * .75)
-                cav[:, j] = .80 * np.clip(f, 0, 1)
+                cav[:, j] = .66 * np.clip(f, 0, 1)
             else:
                 cav[:, j] = .10 * np.clip(f, 0, 1)
         lim = half - .001
@@ -619,7 +636,7 @@ def board(node, P, up, w, h, base, cracks=(), rad=.007, nx=4, ny=1, nb=None, rou
             f = np.clip(1.5 - abs((V[0 if e == 0 else -1, j] - P[0 if e == 0 else -1]) @ (Y[0] if H.mean() > W.mean() else X[0]) / max(H.mean(), W.mean()) - c0) / wd_, 0, 1)
             ds = np.clip(1 - (s if e == 0 else L[-1] - s) / (dep_ * 3.2), 0, 1) ** 1.6
             V[:, j] += T * ((1 if e == 0 else -1) * dep_ * f * ds * (1 + .25 * R.normal()))[:, None]
-    loft(node, V, s * rev, base, cav=cav, win=win, seed=seed, dirt=dirt, tint=tint)
+    loft(node, V, s * rev, base, cav=cav, win=win, seed=seed, dirt=dirt, tint=tint, carved=carved)
     return P
 
 
@@ -676,8 +693,8 @@ def peg(node, c, ax, r=.011, out=.007, deep=.01, base=None):
     r = r * R.uniform(.88, 1.15)
     c = np.asarray(c, float)
     ax = unit(ax + R.normal(0, .06, 3))
-    P = np.stack([c - ax * deep, c + ax * out * .5, c + ax * out])
-    rod(node, P, lambda t: r * np.array([1, 1.06, .80]), tone(.62, .5) if base is None else base, sides=7, up=np.roll(ax, 1), flat_=[(R.uniform(0, 6), .85), (R.uniform(0, 6), .9)], ends=(0, 1), lump=.08, ragged=.0015, dirt=0)
+    P = np.stack([c - ax * deep, c + ax * out * .75])          # cut off nearly flush, eight-sided from the knife
+    rod(node, P, lambda t: r * np.array([1.05, .88]), tone(.62, .5) if base is None else base, sides=8, up=np.roll(ax, 1), flat_=[(R.uniform(0, 6), .85), (R.uniform(0, 6), .9)], ends=(0, 1), lump=.08, ragged=.0015, dirt=0)
 
 
 # ---------------------------------------------------------------- rope and rawhide
@@ -801,26 +818,26 @@ def strap(node, P, w, th, col, tree=None, side=None):
     G(node, 'misc').add(V.reshape(-1, 3), [F, F2], [U, np.broadcast_to(s_uv('hide', np.array([0, .004, .004, 0]) + o, np.array([.2, .2, .4, .4])), (4, 4, 2))], np.clip(C, .02, 1))
 
 
-def knot(node, c, nrm, size, r, col, kind='ropeA'):
+def knot(node, c, nrm, size, r, col, kind='ropeA', tails=(.05, .11)):
     """Pulled-tight overhand knot (a trefoil squeezed flat on the lashing) with two loose ends."""
     nrm = unit(nrm)
     x = unit(np.cross(nrm, [.31, .52, .8]))
     y = np.cross(nrm, x)
-    t = np.linspace(.15, 2 * np.pi - .15, 13)
-    P = np.stack([(np.sin(t) + 2 * np.sin(2 * t)) / 3, (np.cos(t) - 2 * np.cos(2 * t)) / 3, -np.sin(3 * t) * .42 + .55], 1) * size
+    t = np.linspace(.15, 2 * np.pi - .15, 21)
+    P = np.stack([(np.sin(t) + 2 * np.sin(2 * t)) / 3, (np.cos(t) - 2 * np.cos(2 * t)) / 3, -np.sin(3 * t) * .34 + .42], 1) * size * 1.25
     W = np.asarray(c) + P[:, :1] * x + P[:, 1:2] * y + P[:, 2:] * nrm
-    tube(node, W, r, col, kind, sides=4)
+    tube(node, W, r, col, kind, sides=5)
     for e in (0, -1):
         d = unit(W[e] - np.asarray(c) + nrm * size * .2)
-        ln = R.uniform(.04, .10)
+        ln = R.uniform(*tails)
         q = [W[e], W[e] + d * ln * .16 + nrm * .003 - np.array([0, 0, ln * .06]), W[e] + d * ln * .24 - np.array([0, 0, ln * .38]), W[e] + d * ln * .22 + R.normal(0, .004, 3) - np.array([0, 0, ln * .9])]
-        tube(node, smooth_path(q, .028), r * .95, col, kind, sides=4, tail=True)
+        tube(node, smooth_path(q, .024), r * .95, col, kind, sides=5, tail=True)
 
 
-BAST = np.array([.88, .74, .60])
+BAST = np.array([.95, .78, .60])
 
 
-def rope_col(): return BAST * R.uniform(.62, 1.0) * (1 + R.normal(0, .03, 3))
+def rope_col(): return BAST * R.uniform(.80, 1.05) * (1 + R.normal(0, .03, 3))
 
 
 def cross_lash(node, c, dA, a, dB, b, up, ztop, zbot, r, turns, tree, strapw=0, kind='ropeA', knot_at=1, only=None):
@@ -915,7 +932,7 @@ def poles():
         x = np.linspace(-.10 + .03 * side, 3.99 + .035 * side, 48)
         kn = [(R.uniform(.3, 3.9), R.uniform(0, 6.28), R.uniform(.016, .030), R.uniform(.006, .014)) for _ in range(9)]
         cr = [dict(a=a, s0=s0, s1=s1, w=w, d=d, seed=sd()) for a, s0, s1, w, d in ((R.uniform(1.0, 2.2), 1.6, 3.3, .0030, .016), (R.uniform(2.6, 3.4), -.1, 1.0, .0026, .014), (R.uniform(0, .6), 2.4, 4.5, .0028, .015), (R.uniform(5.6, 6.2), 1.2, 2.7, .0024, .012))]
-        rod(BODY, polep(side, x), lambda t: .053 - .017 * t, aged('silver' if side > 0 else 'old', .92 if side > 0 else 1., gs=.95), tint=handled, sides=12, flat_=[(math.pi / 2, .66), (math.pi / 2 + side * 1.55, .84)], knots=kn, cracks=cr, spiral=.07, lump=.09, dirt=.8, pith=(.004, .012))
+        rod(BODY, polep(side, x), lambda t: .053 - .017 * t, aged('ash' if side > 0 else 'honey', .92 if side > 0 else .95, 'wood', gs=.95), tint=handled, sides=12, flat_=[(math.pi / 2, .66), (math.pi / 2 + side * 1.55, .84)], knots=kn, cracks=cr, spiral=.07, lump=.09, dirt=.8, pith=(.004, .012))
         # a cut-off branch, axed close to the trunk
         for q in (R.uniform(2.0, 2.4), R.uniform(2.7, 3.2)):
             c = polep(side, np.array([q]))[0]
@@ -933,28 +950,23 @@ def axle():
     z = RW
     board(BODY, [[AX, -.575, z], [AX + .004, 0, z - .006], [AX, .575, z]], (0, 0, 1), .058, .056, aged('dark', 1.0), cracks=crack_list(4, 1.15, [0, 1, 3], 1.25), rad=.012, nx=2, ny=2, facet=.004, step=.065, chips=4)
     for sgn in (1, -1):
-        y = np.array([.56, .60, .72, .815, .828, .834]) * sgn
+        y = np.array([.56, .60, .72, .845, .864, .872]) * sgn
         P = np.column_stack([np.full(6, AX), y, np.full(6, z)])
-        rod(BODY, P, lambda t: np.array([.040, .037, .0355, .0345, .033, .027]), np.array([.34, .265, .19]), sides=14, ends=(0, 1), lump=.06, flat_=[(1.1, .88), (2.6, .9), (3.9, .87), (5.4, .9)], cracks=[dict(a=2.3 + sgn, s0=.12, s1=.5, w=.0016, d=.012, seed=sd())], ragged=.003, dirt=0, pith=(.002, -.001))
+        rod(BODY, P, lambda t: np.array([.040, .037, .0365, .0365, .035, .028]), aged('ash', .70), sides=14, ends=(0, 1), lump=.06, flat_=[(1.1, .88), (2.6, .9), (3.9, .87), (5.4, .9)], cracks=[dict(a=2.3 + sgn, s0=.18, s1=.5, w=.0016, d=.012, seed=sd())], ragged=.003, dirt=0, pith=(.002, -.001))
         # linchpin: whittled oak, thick head, driven down through the arm outside the nave
-        yy = .7975 * sgn
-        top = np.array([AX + .006, yy + .002 * sgn, z + .104])
-        bot = np.array([AX - .010, yy - .001 * sgn, z - .098])
+        yy = .803 * sgn
+        top = np.array([AX + .010, yy + .003 * sgn, z + .116])
+        bot = np.array([AX - .012, yy - .001 * sgn, z - .108])
         q = np.linspace(0, 1, 12)[:, None]
-        prof = lambda t: np.interp(t, [0, .04, .215, .235, .8, 1], [.0165, .0185, .0175, .0115, .0100, .0065])
-        board(BODY, top * (1 - q) + bot * q, (1, 0, 0), lambda t: prof(t) * .80, lambda t: prof(t) * 1.15, tone(.66, .5), rad=.0022, nx=2, ny=2, step=.013, facet=.0018, ragged=.002, chips=3, rough=.8, cracks=[dict(side=0, c=.1, s0=-.02, s1=.05, w=.0008, d=.005, seed=sd())])
-        # a thong round the pin and the arm, so a lost pin stays with the cart
-        a = np.linspace(0, 2 * np.pi * 1.9, 30)
-        W = np.column_stack([AX + .0405 * np.cos(a), np.full(30, yy + .021 * sgn) + .003 * np.sin(a * 2), z + .0385 * np.sin(a)])
-        W = np.vstack([[AX + .012, yy + .010 * sgn, z + .060], W, [AX - .02, yy + .02 * sgn, z - .058], [AX - .022, yy + .018 * sgn, z - .095]])
-        tube(BODY, smooth_path(W, .022), .0036, np.array([.52, .42, .30]), 'hide', sides=4)
+        prof = lambda t: np.interp(t, [0, .04, .215, .235, .8, 1], [.0205, .0230, .0220, .0140, .0125, .0080])
+        board(BODY, top * (1 - q) + bot * q, (1, 0, 0), lambda t: prof(t) * .80, lambda t: prof(t) * 1.15, aged('honey', 1.05), rad=.0022, nx=2, ny=2, step=.013, facet=.0018, ragged=.002, chips=3, rough=.8, cracks=[dict(side=0, c=.1, s0=-.02, s1=.05, w=.0008, d=.005, seed=sd())])
 
 
-BEAR = (.10, .80, 1.50)
+BEAR = (.060, .80, 1.545)
 FLOOR = .646
 
 
-SIDES = {(False, 0): ('old', .95), (False, 1): ('brown', 1.12), (True, 0): ('dark', 1.25), (True, 1): ('silver', 1.0)}
+SIDES = {(False, 0): ('old', .92), (False, 1): ('red', 1.0), (True, 0): ('dark', 1.2), (True, 1): ('silver', .95)}
 FLOORS = (('dark', 1.1), ('old', 1.0, 'polish'), ('new', .95, 'polish'), ('silver', .88, 'polish'), ('old', .82))
 
 
@@ -991,7 +1003,7 @@ def bed():
     for i in range(5):
         yc = y + w[i] / 2
         y += w[i] + g[i]
-        x0, x1 = -.02 + R.uniform(-.035, .04), 1.60 + R.uniform(-.03, .04)
+        x0, x1 = -.02 + R.uniform(-.018, .018), 1.588 + R.uniform(-.012, .006)
         th = R.uniform(.0145, .0185)
         yy = R.uniform(-.005, .005)
         cup = R.uniform(-.004, .004)
@@ -999,26 +1011,74 @@ def bed():
         for bx in BEAR:
             for q in ((-.28, .27) if w[i] > .2 else (R.uniform(-.2, .2),)):
                 peg(BODY, [bx + R.normal(0, .010), yc + q * w[i], FLOOR + 2 * th - .001], (0, 0, 1), .0125, R.uniform(.002, .007), base=tone(R.choice([.5, .9]), .5))
-    # stakes stand in the bearers, side boards inside them
+    # four square corner posts stand in the bearers, inside the corners; every board is pegged to them, and the head boards run
+    # across the ends of the side boards, so each front corner is a closed lap joint
+    PY_ = .4755
     for s in (1, -1):
-        for i, x in enumerate(BEAR):
-            ln = R.normal(0, .018)
-            top = 1.045 + R.uniform(-.045, .055)
-            P = np.array([[x, s * .548, FLOOR - .085], [x + ln * .5, s * .552, .82], [x + ln, s * (.558 + R.uniform(-.004, .008)), top]])
-            board(BODY, P, (1, 0, 0), .0165, .023, aged(*(('old', .85), ('silver', .9), ('brown', 1.05), ('dark', 1.2), ('old', .7), ('new', .9))[i + 3 * (s > 0)]), cracks=crack_list(1, .48, [0, 2, 1]), rad=.0065, tint=grip(top), nx=2, ny=1, step=.05, facet=.0035, ragged=.006, chips=4, rough=1.3)
-        for x in BEAR:
-            for z in (.722, .984):
-                peg(BODY, [x + R.normal(0, .003), s * (.570 + .006 * (z > .9)), z], (0, s, 0), .0115, R.uniform(.009, .017), deep=.02, base=tone(R.choice([.55, 1.]), .6))
+        for x, top in ((BEAR[0], 1.035), (BEAR[2], 1.085)):
+            top += R.uniform(-.018, .018)
+            P = np.array([[x, s * PY_, FLOOR - .085], [x, s * PY_, .85], [x + R.normal(0, .004), s * (PY_ + R.normal(0, .003)), top]])
+            board(BODY, P, (1, 0, 0), .027, .0265, aged(*{(1, 0): ('red', .95), (1, 1): ('honey', .85), (-1, 0): ('dark', 1.35), (-1, 1): ('red', 1.1)}[(s, int(x > 1))]), cracks=crack_list(2, .5, [0, 2, 1, 3]), rad=.0065, tint=grip(top), nx=2, ny=2, step=.055, facet=.0030, ragged=.004, chips=4, rough=.8)
+        # one stake outside, halfway, tied through the boards
+        x = BEAR[1]
+        top = 1.075 + R.uniform(-.02, .03)
+        P = np.array([[x, s * .548, FLOOR - .085], [x + .006, s * .552, .82], [x + .012, s * .560, top]])
+        board(BODY, P, (1, 0, 0), .0180, .026, aged(*(('honey', .9) if s > 0 else ('silver', .85))), cracks=crack_list(1, .48, [0, 2, 1]), rad=.0065, tint=grip(top), nx=2, ny=1, step=.05, facet=.0035, ragged=.006, chips=4, rough=1.2)
         for lev, (z0, hh) in enumerate(((.690, .078), (.862, .066))):
-            x0, x1 = -.055 + R.uniform(-.05, .05), 1.63 + R.uniform(-.05, .06)
-            dz = R.uniform(-.008, .008)
-            board(BODY, [[x0, s * (.514 + .004 * lev), z0 + hh - dz], [.8, s * .516, z0 + hh + R.uniform(-.005, .004)], [x1, s * (.514 + .004 * lev), z0 + hh + dz]], (0, 0, 1), .0145, hh, aged(*SIDES[(s > 0, lev)]), tint=rubbed(z0 + 2 * hh, z0), broke=[(0, .7, .45, .075)] if (s, lev) == (-1, 1) else [(1, -.7, .4, .05)] if (s, lev) == (1, 0) else [], cracks=crack_list(1 if SIDES[(s > 0, lev)][0] in ('new', 'brown') else 4, 1.7, [1, 3], 1.15), rad=.0050, nx=1, ny=3, facet=.0024, step=.12, chips=5, ragged=.0055, win=R.random(2) * [.05, 1], rev=(1, -1)[(lev + (s > 0)) % 2])
-    # head board, in front, held by two short stakes
-    for lev, (z0, hh) in enumerate(((.688, .080), (.858, .055))):
-        board(BODY, [[1.555, -.492, z0 + hh + R.uniform(-.006, .006)], [1.558, 0, z0 + hh], [1.555, .492, z0 + hh + R.uniform(-.006, .006)]], (0, 0, 1), .0135, hh, aged(*(('silver', .92), ('dark', 1.2))[lev]), tint=rubbed(z0 + 2 * hh, z0), cracks=crack_list(2, .98, [1, 3]), rad=.0050, nx=1, ny=2, facet=.0022, step=.12, chips=4, ragged=.004)
-    for y in (-.24, .26):
-        y_ = y
-        board(BODY, [[1.597, y, .56], [1.597, y + .004, .80], [1.602, y - .006, 1.0 + R.uniform(-.02, .03)]], (0, 1, 0), .016, .022, aged('new' if y > 0 else 'dark', 1.0), tint=grip(1.0), cracks=crack_list(1, .4, [0, 2]), rad=.006, nx=2, ny=1, step=.05, facet=.003, ragged=.006, chips=3, rough=1.3)
+            x0, x1 = -.030 + R.uniform(-.010, .010), 1.600 + R.uniform(-.002, .002)
+            dz = R.uniform(-.004, .004)
+            kd = SIDES[(s > 0, lev)]
+            board(BODY, [[x0, s * (.515 + .002 * lev), z0 + hh - dz], [.8, s * .516, z0 + hh + R.uniform(-.004, .004)], [x1, s * (.515 + .001 * lev), z0 + hh + dz * .4]], (0, 0, 1), .0145, hh, aged(*kd), tint=rubbed(z0 + 2 * hh, z0), broke=[(0, .7, .45, .055)] if (s, lev) == (-1, 1) else [], cracks=crack_list(1 if kd[0] in ('honey', 'red') else 3, 1.7, [1, 3], 1.1), rad=.0050, nx=1, ny=3, facet=.0024, step=.12, chips=4, ragged=.003, win=R.random(2) * [.05, 1], rev=(1, -1)[(lev + (s > 0)) % 2])
+            for x in (BEAR[0], BEAR[2]):
+                for q in (-.42, .42):
+                    peg(BODY, [x + q * .030 + R.normal(0, .002), s * .5290, z0 + hh + q * hh + R.normal(0, .003)], (0, s, 0), .0125, R.uniform(.002, .008), deep=.02, base=aged(R.choice(['ash', 'old', 'dark']), .72))
+    # head boards: across the front, over the ends of the sides, pegged into both posts
+    for lev, (z0, hh) in enumerate(((.655, .095), (.859, .068))):
+        x = 1.6165
+        board(BODY, [[x, -.5335 + R.uniform(-.003, .003), z0 + hh + R.uniform(-.003, .003)], [x + .001, 0, z0 + hh], [x, .5335 + R.uniform(-.003, .003), z0 + hh + R.uniform(-.003, .003)]], (0, 0, 1), .0150, hh, aged(*(('silver', .92), ('honey', .85))[lev]), tint=rubbed(z0 + 2 * hh, z0), cracks=crack_list(2, 1.06, [1, 3]), rad=.0055, nx=1, ny=3, facet=.0022, step=.10, chips=4, ragged=.003)
+        for s in (1, -1):
+            for q in (-.45, .45):
+                peg(BODY, [x + .0145, s * (PY_ + q * .024) + R.normal(0, .002), z0 + hh - q * hh], (1, 0, 0), .0125, R.uniform(.002, .008), deep=.02, base=aged(R.choice(['ash', 'old', 'dark']), .72))
+    for y in (-.20, .215):                         # two cleats keep the head boards in line
+        board(BODY, [[1.6475, y, .668], [1.6475, y + .003, .80], [1.6480, y - .003, .955]], (0, 1, 0), .0165, .026, aged('dark' if y > 0 else 'red', 1.15), cracks=crack_list(1, .3, [0, 2]), rad=.006, nx=2, ny=1, step=.05, facet=.003, ragged=.004, chips=3, rough=.8)
+        for z in (.715, .795, .905):
+            peg(BODY, [1.6635, y + R.normal(0, .006), z], (1, 0, 0), .0120, R.uniform(.005, .010), base=aged('old', .72))
+
+
+LEGX = 3.02
+
+
+def level(x, y, z):
+    """A point given in the rest pose, in the level frame."""
+    c, s = math.cos(TILT0), math.sin(TILT0)
+    return np.array([AX + (x - AX) * c - (z - RW) * s, y, RW + (x - AX) * s + (z - RW) * c])
+
+
+def legs():
+    """Two prop legs tied to the poles: they keep the yoke off the ground when the oxen are out."""
+    t = bvh([BODY])
+    out = []
+    for s in (1, -1):
+        p = polep(s, np.array([LEGX]))[0]
+        rp = .053 - .017 * (LEGX + .1) / 4.05
+        gr = p + np.array([0, s * (rp + .019), 0])
+        x_ = AX + (p[0] - AX) * math.cos(TILT0) + (p[2] - RW) * math.sin(TILT0)
+        foot = level(x_ + .045, gr[1] + s * .185, 0.)
+        d = unit(gr - foot)
+        L = np.linalg.norm(gr - foot)
+        P = foot + np.outer(np.linspace(0, L + .105, 14), d)
+        P += np.column_stack([.006 * np.sin(np.linspace(0, 4, 14) + s), .004 * np.sin(np.linspace(0, 6, 14)), np.zeros(14)]) * np.sin(np.linspace(0, np.pi, 14))[:, None]
+        seed = sd()
+        rod(BODY, P, lambda q: np.interp(q, [0, .04, .5, 1], [.019, .0225, .0225, .0215]), aged('ash' if s < 0 else 'brown', .95), sides=10, up=(1, 0, 0), flat_=[(1.2, .82), (4., .86)], knots=[(R.uniform(.05, .3), R.uniform(0, 6), .015, .004) for _ in range(3)], cracks=[dict(a=.4, s0=.1, s1=.4, w=.0018, d=.008, seed=sd())], lump=.08, ragged=.004)
+        out.append((s, p, gr, d, rp))
+    t = bvh([BODY])
+    for s, p, gr, d, rp in out:                    # each leg tied to its pole: crossed turns, a knot, loose ends
+        ax = unit(polep(s, np.array([LEGX + .1]))[0] - polep(s, np.array([LEGX - .1]))[0])
+        o = unit(np.cross(d, ax))
+        o = o * np.sign(o[1] * s)
+        c = (p + gr) / 2
+        h = (np.linalg.norm(gr - p)) / 2
+        cross_lash(BODY, c, d, rp * .9, ax, .022, o, h + .021, -h - rp, .0098, 3, t, knot_at=1, kind='ropeB')
 
 
 def lashings():
@@ -1026,17 +1086,15 @@ def lashings():
     # poles on the axle
     for s in (1, -1):
         _, y, pz = polep(s, np.array([AX]))[0]
-        cross_lash(BODY, [AX, y, .505], (1, 0, 0), .060, (0, 1, 0), .056, (0, 0, 1), pz + .034 - .505, -.114, .0105, 4, t, knot_at=-s, kind='ropeB', only=-s)
+        cross_lash(BODY, [AX, y, .505], (1, 0, 0), .060, (0, 1, 0), .056, (0, 0, 1), pz + .034 - .505, -.114, .0120, 4, t, knot_at=-s, kind='ropeB', only=-s)
         for x in (BEAR[0], BEAR[2]):              # bearers on the poles
             _, y, pz = polep(s, np.array([x]))[0]
-            cross_lash(BODY, [x, y, FLOOR - .068], (0, 1, 0), .050, (1, 0, 0), .040, (0, 0, 1), .062, pz - .048 - FLOOR + .068, .0085, 3, t, knot_at=1 if x > 1 else -1, only=s)
+            cross_lash(BODY, [x, y, FLOOR - .068], (0, 1, 0), .050, (1, 0, 0), .040, (0, 0, 1), .062, pz - .048 - FLOOR + .068, .0100, 3, t, knot_at=1 if x > 1 else -1, only=s)
     # stakes to side boards: turns through holes in the board
     for s in (1, -1):
-        for x in BEAR:
+        for x in (BEAR[1],):
             for z in (.775, .930):
-                if R.random() < .12:
-                    continue
-                r = .0072
+                r = .0092
                 col = rope_col()
                 xs = np.interp(z, [.56, 1.05], [x, x])
                 P = []
@@ -1051,34 +1109,15 @@ def lashings():
                         if d < .02:
                             Q[i] = np.array(h) + unit(np.array([0, 1 if abs(p[1]) > .545 else -1, 0]) * s * .4 + np.array(nn)) * r * .8
                 Q[1:-1] = (Q[:-2] + 2 * Q[1:-1] + Q[2:]) / 4
-                tube(BODY, Q, r, col, sides=4)
-                if R.random() < .5:
-                    knot(BODY, [xs + .034, s * .537, z - .012], (.5, s, 0), r * 2.5, r * .92, col)
-    # the two poles drawn together behind the yoke
-    x = 3.36
-    a, b = polep(1, np.array([x]))[0], polep(-1, np.array([x]))[0]
-    ra = .053 - .017 * .84
-    th = np.linspace(0, 2 * np.pi, 24, endpoint=False)
-    pts = np.vstack([[p[1] + ra * np.cos(q), p[2] - (a[2] + b[2]) / 2 + ra * np.sin(q)] for p in (a, b) for q in th])
-    d = polep(1, np.array([x - .05, x + .05])) + polep(-1, np.array([x - .05, x + .05]))
-    ax = unit(d[1] - d[0])
-    org = (a + b) / 2
-    org[1] = 0
-    P, col = wrap(BODY, hull2(pts), (org, ax, np.array([0, 1., 0]), unit(np.cross(ax, [0, 1., 0]))), 7.4, .0105, t, 'ropeB', pitch=1.98, step=.030)
-    k = org + np.array([.005, .092, .034])
-    knot(BODY, k, (0, 1, .5), .024, .0095, col, 'ropeB')
-    # crossing turns over the wrapping
-    t2 = bvh([BODY])
-    cz = org + ax * 0
-    for d_ in (1, -1):
-        path = [cz + ax * (d_ * q * .070) + np.array([0, q * .086, 0]) + np.array([0, 0, .062 * (1 - abs(q) ** 3)]) for q in np.linspace(-1, 1, 9)]
-        path += [cz + ax * (d_ * q * .070) + np.array([0, q * .086, 0]) - np.array([0, 0, .062 * (1 - abs(q) ** 3)]) for q in np.linspace(1, -1, 9)]
-        tube(BODY, seat(smooth_path(path, .016), .0098, t2), .0098, col * .95, 'ropeB')
+                tube(BODY, Q, r, col, 'ropeB', sides=5)
+                if z > .8:
+                    knot(BODY, [xs + .034, s * .537, z - .012], (.5, s, 0), r * 2.3, r * .92, col, 'ropeB', tails=(.07, .13))
 
 
 # ---------------------------------------------------------------- yoke (own node: it rolls on its lashing)
-YC = np.array([YX, 0, float(PZ(YX)) - .034 - .046])
-NECK = .345                        # each ox's middle from the cart's
+YH = .066                          # half its depth in the middle
+YC = np.array([YX, 0, float(PZ(YX)) + .024 + YH - .006])
+NECK, YL = .405, .70               # each ox's middle from the cart's, half length
 
 
 ROLLED = []
@@ -1088,83 +1127,66 @@ def yoked(P):
     """Rubbed pale and greasy where the necks go, dark at the lashing."""
     u = np.abs(P[:, 1])
     k, m = np.exp(-((u - NECK) / .10) ** 2), np.exp(-(u / .10) ** 2)
-    return 1 + k[:, None] * np.array([.34, .22, .08]) - m[:, None] * np.array([.30, .34, .38])
+    return 1 + k[:, None] * np.array([.26, .20, .10]) - m[:, None] * np.array([.26, .28, .30]) - np.clip(vnoise(P * [6, 5, 14], 77) + .1, 0, 1)[:, None] * np.array([.42, .42, .40]) - np.clip((u - .56) / .12, 0, 1)[:, None] * np.array([.14, .16, .18])
 
 
 
 
 def yoke(roll):
-    """Built upright (bows down), then rolled by `roll` about its length, so it lies as it falls on the ground."""
-    y = np.linspace(-.605, .605, 40)
+    """A carved beam lying across the poles: deep in the middle, scooped from below over each neck, ends turned down a little and
+    knobbed. A steamed ash bow hangs under each scoop, its two ends up through the beam and keyed on top."""
+    y = np.linspace(-YL, YL, 56)
     u = np.abs(y)
-    arch = np.exp(-((u - NECK) / .105) ** 2)
-    zc = .030 * arch - .022 * sst(.45, .60, u) + .012 * np.cos(y * 2.2) + .004 * np.sin(y * 9)
-    P = np.column_stack([.007 * np.sin(y * 3 + 1), y, zc])
-    H = lambda t: np.interp(t, (y + .605) / 1.21, .047 - .012 * arch - .013 * sst(.46, .60, u))
-    W = lambda t: np.interp(t, (y + .605) / 1.21, .044 - .004 * arch - .010 * sst(.46, .60, u))
+    arch = np.exp(-(np.abs(u - NECK) / .088) ** 2.6)
+    end = sst(.575, .60, u) * (1 - sst(.665, .70, u) * .35)
+    waist = np.exp(-((u - .600) / .018) ** 2)
+    hh = YH - .004 * sst(.06, .20, u) - .021 * arch - .013 * sst(.52, .62, u) - .006 * waist
+    top = YH + .004 * arch - .012 * sst(.05, .22, u) - .022 * sst(.50, .70, u) + .003 * np.sin(y * 9)
+    P = np.column_stack([.006 * np.sin(y * 3 + 1), y, top - hh])
+    H = lambda t: np.interp(t, (y + YL) / (2 * YL), hh)
+    W = lambda t: np.interp(t, (y + YL) / (2 * YL), .050 - .003 * arch - .010 * sst(.50, .62, u) - .005 * waist)
     k0 = {k: len(g.v) for k, g in GEO.items()}
-    board(YOKE, P, (0, 0, 1), W, H, aged('old', 1.0, 'wood', gs=1.1), tint=yoked, cracks=crack_list(5, 1.2, [1, 2, 3, 2], 1.25), rad=.010, nx=3, ny=3, facet=.0048, step=.040, chips=4, ragged=.005, rough=.75)
+    board(YOKE, P, (0, 0, 1), W, H, Tone(np.array([.84, .69, .52]), 'silver', 1.0, 'wood'), win=[.05, .35], carved=True, tint=yoked, rad=.015, nx=4, ny=4, facet=.0036, step=.032, chips=2, ragged=.004, rough=.5)
+    zt = lambda yy: float(np.interp(yy, y, top))
     for s in (1, -1):
-        hw, dp = .118 + R.uniform(-.006, .008), .40 + R.uniform(-.02, .03)
-        t = np.linspace(0, 1, 40)
-        z = np.empty_like(t)
-        x = np.empty_like(t)
-        a = np.pi * np.clip((t - .30) / .40, 0, 1)
-        x = -hw * np.cos(a) * (1 + .12 * np.sin(np.clip(t, 0, 1) * np.pi) * 1)
-        z = np.where(t < .30, .095 - (t / .30) * (dp - .02 - hw * .9), np.where(t > .70, .095 - ((1 - t) / .30) * (dp - .02 - hw * .9), .095 - (dp - .02 - hw * .9) - np.sin(a) * hw * .95))
-        sk = R.normal(0, .010)
-        Q = np.column_stack([.004 + .012 * np.sin(t * 5 + s) * (z < 0) + 0 * t, s * NECK + x + sk * (z < 0) * np.clip(-z * 4, 0, 1) + .005 * np.sin(t * 17), z + .015])
-        Q = Q + np.column_stack([.004 * n1(t * 9 + 40 * s, 61), .006 * n1(t * 7 + 40 * s, 62), .003 * n1(t * 8 + 40 * s, 63)]) * np.sin(np.pi * t)[:, None]      # a bent rod keeps its kinks
-        Q = smooth_path(Q, .027)
-        seed = sd()
+        hw, dp = .124 + R.uniform(-.004, .004), .365 + R.uniform(-.010, .010)          # half width; how far below the beam's middle
+        sk = R.normal(0, .006)
+        zl, zr = zt(s * NECK - hw) + .075, zt(s * NECK + hw) + .075
+        a = np.linspace(0, np.pi, 19)
+        bot = -dp + hw * 1.05
+        Q = np.vstack([np.column_stack([np.zeros(9), np.full(9, -hw * .97) + np.linspace(.004, 0, 9), np.linspace(zl, bot + .02, 9)]),
+                       np.column_stack([np.zeros(19), -hw * np.cos(a), bot - np.sin(a) * hw * 1.05]),
+                       np.column_stack([np.zeros(9), np.full(9, hw * .97) - np.linspace(0, .004, 9), np.linspace(bot + .02, zr, 9)])])
+        Q[:, 0] += .008 * np.sin(Q[:, 2] * 7 + s) * (Q[:, 2] < 0)
+        Q[:, 1] += s * NECK + sk * np.clip(-Q[:, 2] * 4, 0, 1)
+        Q = smooth_path(Q, .024)
+        w_ = np.linspace(0, 1, len(Q))
+        Q = Q + np.column_stack([.007 * n1(w_ * 7, 60 + s), .007 * n1(w_ * 8, 64 + s), 0 * w_]) * np.sin(np.pi * w_)[:, None]
         L_ = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(Q, axis=0), axis=1))])
-        nodes = np.sort(R.uniform(.06, L_[-1] - .06, 7))
-        thick = lambda q: (.0178 - .0078 * q) * (1 + .08 * n1(q * 7, seed))
-        rod(YOKE, Q, thick, np.array([.95, .93, .90]), sides=7, up=(1, 0, 0), lump=.08, spiral=.0, dirt=.2, strip='withy', knots=[(k, R.uniform(0, 6.28), .011, .0036) for k in nodes])
-        T_, X_, Y_ = frames(Q, (1, 0, 0))
-        for k in nodes[::2]:                       # side shoots cut off short
-            i = int(np.argmin(np.abs(L_ - k)))
-            a = R.uniform(0, 6.28)
-            d = unit(X_[i] * math.cos(a) + Y_[i] * math.sin(a) + T_[i] * .9)
-            rr_ = float(thick(L_[i] / L_[-1]))
-            rod(YOKE, np.array([Q[i] + d * rr_ * .4, Q[i] + d * (rr_ + .010), Q[i] + d * (rr_ + R.uniform(.016, .032))]), lambda q: np.array([.0070, .0052, .0044]), np.array([.9, .85, .8]), sides=5, up=T_[i], lump=.1, ends=(0, 1), strip='withy', dirt=0)
-        # a thinner rod twisted round it, as withies are made to hold
-        i0, i1 = np.searchsorted(L_, [.05, L_[-1] - .10])
-        a = np.linspace(R.uniform(0, 6), 0, i1 - i0) + (L_[i0:i1] - L_[i0]) * 2 * np.pi / .26
-        rad_ = np.array([thick(q) for q in L_[i0:i1] / L_[-1]]) + .0040
-        W = Q[i0:i1] + X_[i0:i1] * (np.cos(a) * rad_)[:, None] + Y_[i0:i1] * (np.sin(a) * rad_)[:, None]
-        rod(YOKE, W, lambda q: (.0086 - .0034 * q) * (1 + .1 * n1(q * 15, seed + 3)), np.array([.86, .84, .80]), sides=4, up=(1, 0, 0), lump=.1, spiral=0., dirt=.2, strip='withy')
-        for e in (0, -1):       # a small key through the bow above the beam
-            c = Q[e] - np.array([0, 0, .020])
-            rod(YOKE, np.array([c + [-.030, .002, .001], c + [0, 0, 0], c + [.034, -.003, -.002]]), lambda q: np.array([.0058, .0062, .0045]), tone(.85, .2), sides=6, up=(0, 0, 1), lump=.15)
-    beam, bows = np.vstack([GEO[(YOKE, k)].v[i] for k, i in ((('wood'), 0), ('misc', 0), ('misc', 1))]), None
-    bows = np.vstack([q for k in ('wood', 'misc') for q in GEO[(YOKE, k)].v[1 if k == 'wood' else 2:]])
-    bows = bows[bows[:, 2] < -.15]                 # the loops, not the ends that stick out behind the beam
-    down = lambda v, r_, a: (-v[:, 0] * math.sin(r_ + a) + v[:, 2] * math.cos(r_ + a)).min()     # lowest point below the yoke's middle, cart tipped by a
-    for _ in range(5):                             # tip the cart until the beam lies, roll the yoke until the bows lie too
-        dz = down(beam, roll, TILT0)
-        rs = np.linspace(-2.25, -1.45, 321)
-        dd = np.array([down(bows, q, TILT0) for q in rs])
-        roll = float(rs[np.abs(dd - down(beam, roll, TILT0) - .017).argmin()])
+        seed = sd()
+        rub = lambda P_: 1 + np.clip((-P_[:, 2] - .10) / .10, 0, 1)[:, None] * np.array([.16, .10, .02])
+        rod(YOKE, Q, lambda q: (.0172 - .0022 * np.sin(np.pi * q)) * (1 + .09 * n1(q * 9, seed)), np.array([.80, .68, .54]) * (1 if s > 0 else .86), sides=10, up=(1, 0, 0), lump=.09, spiral=.0, dirt=.5, strip='withy', tint=rub, knots=[(k, R.uniform(0, 6.28), .012, .0030) for k in R.uniform(.1, L_[-1] - .1, 3)])
+        for e in (0, -1):                          # an oak key through the bow, lying on the beam
+            c = Q[e] - np.array([0, 0, .046])
+            rod(YOKE, np.array([c + [-.052, .002, .002], c + [-.02, 0, 0], c + [.02, 0, 0], c + [.056, -.003, -.002]]), lambda q: np.array([.0085, .0095, .0092, .0062]), aged('dark', 1.3), sides=7, up=(0, 0, 1), lump=.1, flat_=[(1.5, .75)])
     ROLLED.append(roll)
     c, s_ = math.cos(roll), math.sin(roll)
     M = np.array([[c, 0, s_], [0, 1, 0], [-s_, 0, c]])
     for k, g in GEO.items():
         if k[0] == YOKE:
             for i in range(k0.get(k, 0), len(g.v)):
-                g.v[i] = g.v[i] @ M.T + YC
+                g.v[i] = (g.v[i] + [0, 0, YH]) @ M.T + YC - [0, 0, YH]                 # it rolls on the poles it lies on
 
 
 def yoke_lash():
-    t = bvh([BODY, YOKE])
+    """The beam sits on both poles, held forward by a stout peg between them and tied down with crossed rope."""
     sl = float(np.arctan2(PZ(YX + .1) - PZ(YX - .1), .2))
-    up = np.array([-math.sin(sl), 0, math.cos(sl)])
-    cross_lash(BODY, YC + up * .046, (math.cos(sl), 0, math.sin(sl)), .050, (0, 1, 0), .072, up, .070, -.094, .0125, 4, t, strapw=.0032)
-    # frapping turns between pole and beam, and the loose ends
-    for y0, dz in ((.10, -.05), (-.095, -.07)):
-        p = YC + np.array([-.052, y0, .03])
-        q = smooth_path([p + [.012, -.01 * np.sign(y0), .02], p + [-.006, 0, .0], p + [-.018, .012 * np.sign(y0), -.03], p + [-.010, .03 * np.sign(y0), -.06 + dz * .3]], .012)
-        strap(BODY, q, .012, .003, np.array([.78, .69, .55]), t)
+    ax, up = np.array([math.cos(sl), 0, math.sin(sl)]), np.array([-math.sin(sl), 0, math.cos(sl)])
+    c = YC - up * YH + ax * .083
+    rod(BODY, c + np.outer([-.11, -.05, .03, .085, .125, .135], up), lambda t: np.array([.014, .0165, .0205, .023, .0225, .015]), aged('ash', .95), sides=10, up=(1, 0, 0), flat_=[(.4, .88), (2.6, .9), (4.4, .86)], lump=.05, ragged=.003)
+    t = bvh([BODY, YOKE])
+    cross_lash(BODY, YC, (0, 1, 0), .072, ax, .050, up, YH, -YH - .064, .0118, 4, t, knot_at=0, kind='ropeB')
+    knot(BODY, YC + up * (YH + .026) + np.array([-.012, .012, 0]), up + [-.35, 0, 0], .030, .0112, BAST * 1.1, 'ropeB', tails=(.12, .19))
 
 
 # ---------------------------------------------------------------- plank wheels
@@ -1181,7 +1203,7 @@ def wheel(node, sgn, turn, tilt, ages):
     """Three thick oak planks (grain along x' in the wheel's own plane), battens let in across them on both faces, pegs, a hewn
     nave driven through the middle plank. Local frame: p along the grain, q across, w out along the axle."""
     seed = sd()
-    HT = .036
+    HT = .043
     ca, sa = math.cos(turn), math.sin(turn)
     tz, tx = tilt
     ax = unit([tx, sgn, tz])                       # the axle direction of this wheel, pointing outwards
@@ -1255,7 +1277,7 @@ def wheel(node, sgn, turn, tilt, ages):
         nr = np.column_stack([tn2[:, 1], -tn2[:, 0]])
         q0, q1 = O[:, 1].min(), O[:, 1].max()
         onrim = np.hypot(O[:, 0], O[:, 1]) > .425
-        bev = np.where(onrim, .0065 + .0045 * n1(np.arctan2(O[:, 1], O[:, 0]) * 11, seed + 3 + pl), .0028 + .0012 * n1(O[:, 0] * 30, seed + 9))
+        bev = np.where(onrim, .0115 + .0060 * n1(np.arctan2(O[:, 1], O[:, 0]) * 11, seed + 3 + pl), .0028 + .0012 * n1(O[:, 0] * 30, seed + 9))
         I = O - nr * bev[:, None]
         loops = {}
         win, age_, gs_ = R.random(2) * [.12 if tn_[pl].age == 'old' else .0, 1], tn_[pl].age, R.uniform(.8, .95)
@@ -1264,7 +1286,7 @@ def wheel(node, sgn, turn, tilt, ages):
         for face in (1, -1):
             # cracks along the grain, some opening through the rim
             cr = []
-            nc = 4 if face == 1 else 2
+            nc = 4 if face == 1 else 1
             for k in range(nc):
                 q = R.uniform(q0 + .03, q1 - .03)
                 if any(abs(q - c['q']) < .016 for c in cr):
@@ -1305,7 +1327,7 @@ def wheel(node, sgn, turn, tilt, ages):
                         vs += [(bp + bs * qe - w, qe), (bp + bs * qe + w, qe)]
                         es.append((k0, k0 + 1))
             # interior points, longer along the grain
-            gx, gy = np.meshgrid(np.arange(-.45, .45, .054 if face > 0 else .080), np.arange(q0, q1, .038 if face > 0 else .055))
+            gx, gy = np.meshgrid(np.arange(-.45, .45, .054 if face > 0 else .100), np.arange(q0, q1, .038 if face > 0 else .055))
             pt = np.column_stack([gx.ravel(), gy.ravel()]) + R.uniform(-.008, .008, (gx.size, 2))
             lim = np.hypot(pt[:, 0], pt[:, 1]) < .428
             if pl > 0:
@@ -1446,19 +1468,19 @@ def wheel(node, sgn, turn, tilt, ages):
             th = R.uniform(.019, .024)
             qs = np.linspace(q0, q1, 5)
             P = W3(bp + bs * qs + R.normal(0, .0015, 5), qs, np.full(5, face * (HT - .013 + th)) + face * .003 * np.sin(qs * 5 + bi))
-            board(node, P, ax * face, lambda t: BW * (1 - .10 * np.abs(t - .5) * 2), th, aged(*(('old', .8), ('brown', 1.1), ('silver', .95), ('old', 1.))[(bi + (sgn > 0) * 2 + (face < 0)) % 4]), cracks=crack_list(3, .6, [2, 2, 1, 3], .95), rad=.007, nx=3 if face > 0 else 1, ny=1, nb=1, step=.055 if face > 0 else .09, facet=.0032, ragged=.004, chips=4, rough=1.2)
+            board(node, P, ax * face, lambda t: BW * (1 - .10 * np.abs(t - .5) * 2), th, aged(*(('ash', .85), ('red', 1.05), ('silver', .95), ('honey', .85))[(bi + (sgn > 0) * 2 + (face < 0)) % 4]), cracks=crack_list(3, .6, [2, 2, 1, 3], .95), rad=.007, nx=3 if face > 0 else 1, ny=1, nb=1, step=.055 if face > 0 else .09, facet=.0032, ragged=.004, chips=4, rough=1.2)
             for q in (-.255, -.18, -.09, .085, .19, .25)[::1 if face > 0 else 2]:
                 q = q + R.normal(0, .006)
                 p = bp + bs * q + R.uniform(-.012, .012)
-                peg(node, W3(np.array(p), np.array(q), np.array(face * (HT - .013 + 2 * th - .001))), ax * face, .0118, R.uniform(.005, .013), base=tone(R.choice([.5, .95]), .5))
+                peg(node, W3(np.array(p), np.array(q), np.array(face * (HT - .013 + 2 * th - .001))), ax * face, .0140, R.uniform(.003, .010), base=aged('old', R.uniform(.62, .85)))
     # nave: a section of trunk, axed round, driven through; its bore worn oval and greasy, its face checked
     n = 30
     TAU_ = 2 * np.pi * .096 / n
     a = np.arange(n) / n * 2 * np.pi
     cks = [(k * .9 + R.uniform(-.3, .3), R.uniform(.6, 1.) if k % 3 else 1.6, R.uniform(.06, .11)) for k in range(7)]
-    prof = [(-.052, .050, 0), (-.054, .080, 0), (-.046, .088, 1), (.0, .101, 1), (.040, .104, 1), (.066, .099, 1), (.098, .093, 1), (.110, .087, 1), (.1145, .079, 2), (.1155, .066, 2), (.1145, .055, 2), (.1115, .0475, 3), (.104, .0440, 3), (.086, .0420, 3), (.030, .0410, 3)]
+    prof = [(-.052, .050, 0), (-.054, .080, 0), (-.046, .088, 1), (.0, .108, 1), (.044, .112, 1), (.066, .104, 1), (.098, .093, 1), (.110, .087, 1), (.1165, .077, 2), (.1175, .062, 2), (.1170, .049, 2), (.1150, .0435, 3), (.108, .0410, 3), (.086, .0400, 3), (.030, .0395, 3)]
     V, C, k = np.empty((len(prof), n, 3)), np.empty((len(prof), n, 3)), len(prof)
-    bt = np.clip(tone(.70, .45), .45, .72) * np.array([1.05, .98, .86])
+    bt = np.array(TINT['old']) * np.array([1.0, .93, .82]) * R.uniform(.88, 1.0)
     sa_ = math.atan2(-gq[2], -gp[2])               # local angle that points down: grease runs that way
     ring = []
     for i, (w, r, kind) in enumerate(prof):
@@ -1469,7 +1491,7 @@ def wheel(node, sgn, turn, tilt, ages):
             fa = (a + .10 * n1(a * 1.5, seed + 95)) % (2 * np.pi / 10) - np.pi / 10            # ten axe-cut flats, worn round on the edges
             r = np.minimum(r, r.mean() * (np.cos(np.pi / 10) * 1.004) / np.cos(fa) * (1 + .018 * n1(a * 1.6 + i * .8, seed + 96)))
         if kind == 3 and i < 13:
-            r = r + .004 * np.clip(n1(a * 5, seed + 91), 0, 1) + .003 * (np.cos(a - sa_) > .3)
+            r = r + .0015 * np.clip(n1(a * 5, seed + 91), 0, 1)
         w = w + (.0025 * n1(a * 4 + i, seed + 92) if kind in (2, 3) else 0)
         dk = np.zeros(n)
         for c, d, l in cks:                        # radial checks, deepest at the face
@@ -1479,14 +1501,14 @@ def wheel(node, sgn, turn, tilt, ages):
                 r = r - f * .007
                 f = f * .55
             else:
-                w = w - f * .016 * np.clip((r - .045) / .02, 0, 1)
+                w = w - f * .016 * np.clip((r - .052) / .02, 0, 1)
             dk = np.maximum(dk, np.minimum(f * .85, .9))
         aa = a.copy()
         V[i] = W3(r * np.cos(aa), r * np.sin(aa), w)
-        g_ = {0: .3, 1: 0., 2: np.clip((.083 - r) / .024, 0, 1), 3: 1.}[kind] * np.ones(n)
+        g_ = {0: .3, 1: 0., 2: np.clip((.062 - r) / .014, 0, 1), 3: 1.}[kind] * np.ones(n)
         g_ = np.clip(g_ + ((.9 if kind == 2 else .7 * (w > .05)) * np.clip(np.cos(a - sa_) * 1.6 - .75, 0, 1)) + .25 * n1(a * 6 + i, seed + 93) * (kind == 2), 0, 1)
         c = bt * (1 + .13 * vnoise(np.stack([np.cos(a) * 5, np.sin(a) * 5, w * 30], 1), seed + 94))[:, None] * (1 - dk)[:, None]
-        C[i] = c * (1 - g_[:, None]) + c * np.array([.20, .145, .095]) * g_[:, None] * (.7 if i > 12 else 1)          # old fat and road dust, dark brown
+        C[i] = c * (1 - g_[:, None]) + c * np.array([.30, .22, .15]) * g_[:, None] * (.6 if i > 12 else 1)          # old fat and road dust, dark brown
         ring.append(r)
     wn = R.random(2)
     for i in range(k - 1):
@@ -1509,6 +1531,9 @@ def wheel(node, sgn, turn, tilt, ages):
             idx = np.argmax(f[:, :, None] == order[:, None, :], axis=2)
             uv = np.take_along_axis(base, idx[..., None], 1)
         G(node, 'misc' if kind == 2 else 'wood').add(X, [f], [uv], np.clip(np.vstack([C[i], C[i + 1]]), .02, 1))
+    a_b = np.linspace(0, 2 * np.pi * 3.05, 74)     # three turns of wet-laid rawhide cord keep the nave from splitting
+    rb = np.interp(np.full(74, .078) + a_b / (2 * np.pi) * .0098, [.066, .098, .110], [.104, .093, .087]) + .0035
+    tube(node, W3(rb * np.cos(a_b), rb * np.sin(a_b), .074 + a_b / (2 * np.pi) * .0098), .0052, np.array([.80, .66, .48]), 'hide', sides=5)
     # mud packed into the joints, sunk or proud of the planks, and grit pressed into the crust
     for k in (0, 1):
         for face in (1, -1) if k == 0 else (1,):
@@ -1526,7 +1551,7 @@ def wheel(node, sgn, turn, tilt, ages):
                 G(node, 'misc').add(X.reshape(-1, 3), [f], [uv[f]], np.clip(np.array([.62, .53, .43]) * (.8 + .3 * vnoise(X.reshape(-1, 3) * 40, 3))[:, None], .02, 1))
     ico = np.array([[0, 0, 1], [.9, 0, .4], [.28, .85, .4], [-.72, .52, .4], [-.72, -.52, .4], [.28, -.85, .4], [.72, .52, -.4], [-.28, .85, -.4], [-.9, 0, -.4], [-.28, -.85, -.4], [.72, -.52, -.4], [0, 0, -1]])
     itri = np.array([[0, 1, 2], [0, 2, 3], [0, 3, 4], [0, 4, 5], [0, 5, 1], [1, 6, 2], [2, 7, 3], [3, 8, 4], [4, 9, 5], [5, 10, 1], [2, 6, 7], [3, 7, 8], [4, 8, 9], [5, 9, 10], [1, 10, 6], [6, 11, 7], [7, 11, 8], [8, 11, 9], [9, 11, 10], [10, 11, 6]])
-    for _ in range(16):
+    for _ in range(11):
         a_, on = R.uniform(0, 2 * np.pi), R.random() < .45
         rs = R.uniform(.004, .0105)
         rr_ = RW - .010 if on else R.uniform(.37, .43)
@@ -1587,21 +1612,21 @@ def straw():
     """Left from the last load: a thin scatter, thick where it slid down against the head board, chaff in the gaps."""
     t = bvh([BODY])
     n = 0
-    while n < 340:
-        x = 1.53 - R.exponential(.34)
+    while n < 270:
+        x = 1.585 - R.exponential(.34)
         y = R.uniform(-.48, .48)
         if x < .02 or (R.random() > .35 + .65 * (vnoise(np.array([[x * 4, y * 4, 5.]]), 3)[0] > -.05)):
             continue
         h = t.ray_cast(Vector((x, y, 1.0)), Vector((0, 0, -1)))
         if h[0] is None or h[0].z < FLOOR - .01:
             continue
-        pile = .035 * np.exp(-(1.53 - x) / .16) * (1 + vnoise(np.array([[y * 5, 1., 2.]]), 9)[0])
+        pile = .035 * np.exp(-(1.585 - x) / .16) * (1 + vnoise(np.array([[y * 5, 1., 2.]]), 9)[0])
         z = h[0].z + .0016 + R.random() * (.004 + pile)
         a = R.uniform(0, np.pi)
         ln = R.choice([R.uniform(.012, .04), R.uniform(.05, .22)], p=[.42, .58])
         d = np.array([math.cos(a), math.sin(a), R.normal(0, .05) + pile * R.uniform(-1, 2.5)])
         e = np.array([x, y, z]) + d * ln
-        if e[0] > 1.535 or abs(e[1]) > .492 or e[0] < -.06:
+        if e[0] > 1.592 or abs(e[1]) > .492 or e[0] < -.06:
             continue
         c = np.array([1., .93, .74]) * R.uniform(.55, 1.)
         blade(BODY, [x, y, z], d, ln, R.uniform(.0011, .0024), c, bend=R.uniform(-.1, .5))
@@ -1622,14 +1647,14 @@ def timed(fn, *a):
 timed(poles)
 timed(axle)
 timed(bed)
-TILT0 = math.radians(16.0)
-ROLL = -(math.pi / 2 - .04 - TILT0)     # bows end up lying forward, a little nose-down in the rest pose
+ROLL = -TILT0 + .07                     # the bows hang when the cart stands on its legs
+timed(legs)
 timed(yoke, ROLL)
 timed(lashings)
 timed(yoke_lash)
 timed(straw)
 WH = {}
-for name, sgn, turn, tilt, ages in (('left', 1, math.radians(71), (-.062, .012), (('brown', 1.1), ('old', .92), ('dark', 1.25))), ('right', -1, math.radians(-27), (-.020, -.030), (('old', .82), ('silver', .97), ('brown', 1.2)))):
+for name, sgn, turn, tilt, ages in (('left', 1, math.radians(71), (-.062, .012), (('red', 1.05), ('old', .92), ('dark', 1.3))), ('right', -1, math.radians(-27), (-.020, -.030), (('dark', 1.35), ('old', .97), ('red', 1.1)))):
     WH[name] = (timed(wheel, f'era2_cart_mv_wheel_{name}_LOD0', sgn, turn, tilt, ages), np.array([AX, sgn * TRK, RW]))
 
 
@@ -1706,7 +1731,7 @@ def material(name, maps, rough=1., bump=1.):
     return m
 
 
-MATS = {'wood': material('weathered_oak', MAPS['wood'], 1., 1.25), 'fresh': material('newer_oak', MAPS['wood'], .92, .8), 'polish': material('worn_smooth_oak', MAPS['wood'], .62, .6), 'misc': material('endgrain_mud_rope_straw', MAPS['misc'])}
+MATS = {'wood': material('weathered_oak', MAPS['wood'], 1., 1.25), 'fresh': material('newer_oak', MAPS['wood'], .92, .8), 'polish': material('worn_smooth_oak', MAPS['wood'], .78, .6), 'misc': material('endgrain_mud_rope_straw', MAPS['misc'])}
 
 
 def to_mesh(name, parts, pivot):
@@ -1779,7 +1804,7 @@ def hinge(n):
 
 for n in WH:
     OBJ[f'era2_cart_mv_wheel_{n}_LOD0']['tw_hinge'] = hinge(n)
-OBJ[YOKE]['tw_yoke'] = json.dumps({'kind': 'yoke', 'axis_blender': [0, 1, 0], 'axis_gltf': [0, 0, -1], 'hitched_deg': round(-math.degrees(ROLLED[0]), 2), 'note': 'rest = fallen forward on the ground; turn by hitched_deg about its own length when hitched so the bows hang'})
+OBJ[YOKE]['tw_yoke'] = json.dumps({'kind': 'yoke', 'axis_blender': [0, 1, 0], 'axis_gltf': [0, 0, -1], 'hitched_deg': round(-math.degrees(ROLLED[0]), 2), 'note': 'rest = cart on its prop legs, bows hanging; turn by hitched_deg about its own length when hitched so the bows still hang'})
 
 SHARE = {1: {'body': .235, 'wheel': .26, 'yoke': .26}, 2: {'body': .058, 'wheel': .075, 'yoke': .085}}
 cnt = {1: 0, 2: 0}
