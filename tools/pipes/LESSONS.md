@@ -1667,3 +1667,20 @@ Source note: household files are origin/claude/project-thread-j3sr4e tools/pipes
 - GUN_MAT_MATCH (field_gun.py): every painted part must bake to metal <= 0.04 and roughness >= 0.85. Round 4 had metal 0.15-0.25 on the barrel and flange chips. Now all paints are metal 0 and rough 0.90-0.92, and iron_band chips are mostly non-metal.
 - The hall sun sits at azimuth 34.9 deg, elevation 8.75 deg (public/sky/sky.json). In three.js that is sunDir (-0.81, 0.15, -0.56). From c_mid (camera yaw 290, on the -X side) the visible wheel's outer face and the -X sides of the barrel and limber pole catch that low sun (n.l about 0.8). The shield's +Z face is in shade (n.l -0.56). With matching material params the remaining pale vs dark in c_mid is direct grazing sun, not sky specular. Work out n.l from the sky file before you change materials.
 - The LOD sheet shows only the far50 views. Close views of the far root read as a defect even though the game never shows it close.
+## Town houses round 6 (review batch22)
+- The render "checker" (3 rounds) was not in the texture or the vertex colours: it was per-tile UV mirroring (flip=2).
+  A mirrored tile flips the normal map's tangent frame, so in the game's lighting every mirrored tile is shaded as if
+  lit from the other side - a hard-edged rectangle per tile. Blender's renders hid it. Never mirror tiles of a
+  normal-mapped cell; recentre / high-pass the normal map too (a mean tilt shades every repeat alike).
+- A texture-statistics gate (std of the blurred tile) cannot catch a lighting fault: gate on the game render. 
+  wall_steps.py finds straight brightness seams (>= 3 % over >= 128 px, sign-consistent) on the hall close-ups of the
+  plain rendered walls; calibrated FAIL on the round-5 captures (c, d, f) and PASS after the fix. Do not run it on
+  brick or rubble (their joints are real straight edges).
+- LOD1 must carry every element visible at 30-60 m: dormer boarding (it pointed at the white paint cell), string
+  courses, window heads, downpipes, the door's own overlight (the door spec's fan, not the house default), the ghost
+  sign (on a fine enough grid to hold the mask), dressed-stone steps. Budget it by simplifying what is not visible far
+  off (one-taper chimney pots, no flaunching).
+- Baked glass on LOD1 cards at LOD0 reflectance: the room and the nets as seen through glass are dark (~0.3 of the
+  unglazed colour), not their own albedo.
+- Door paint wear is a per-vertex function on the leaf (kick zone and hand height); brass needs its own metallic
+  atlas cell - a tinted paint cell reads as flat mustard.

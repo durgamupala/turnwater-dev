@@ -35,7 +35,8 @@ CELLS = {
   'dressed2': ('crop', 'medieval_blocks_03', 512, 1024, 512, 256, 8, (1200, 850, 2010, 1224), None),
   'dressed3': ('crop', 'medieval_blocks_03', 512, 1280, 512, 256, 8, (664, 1274, 1516, 1640), None),
   'room':    ('gen', 'painted_plaster_wall', 1024, 1024, 512, 512, 12, 2.0, None),
-  'curtain': ('gen', None,                   1536, 1024, 256, 256, 8, 1.0, None),
+  'curtain': ('gen', None,                   1536, 1024, 256, 192, 8, 1.0, None),
+  'brass':   ('gen', None,                   1536, 1216, 256, 64, 8, 1.0, None),   # polished-and-tarnished brass, metallic (round 6)
   'iron':    ('gen', 'rusty_metal_02',       1792, 1024, 256, 256, 8, 1.0, None),
   'lead':    ('gen', 'rusty_metal_02',       1536, 1280, 256, 256, 8, 1.0, None),
   'pot':     ('gen', 'rusty_metal_02',       1792, 1280, 256, 256, 8, 1.0, None),
@@ -59,7 +60,7 @@ def grey(L_, k):
 # net / curtain in the lower one, never a blue sky mirror.
 WIN_COL = {'6/6': 0, '2/2': 1, '1/1': 2, 'casement': 3}
 WIN_V = 0.84; FAN_V = 0.86
-FR = (236, 233, 226); ROOM = ((64, 56, 48), (96, 84, 72)); NET = (178, 175, 168)
+FR = (236, 233, 226); ROOM = ((34, 30, 27), (58, 51, 44)); NET = (112, 110, 104)   # round 6: LOD0 reflectance (the glass darkens the room and nets)
 def _sash(d, x0, y0, x1, y1, nx, ny, fr, net):
   """one sash: glass + glazing bars, frame drawn by the caller"""
   for yy in range(y0, y1):
@@ -67,7 +68,7 @@ def _sash(d, x0, y0, x1, y1, nx, ny, fr, net):
     c = NET if net else tuple(int(ROOM[0][k] + (ROOM[1][k] - ROOM[0][k]) * t) for k in range(3))
     d.line([(x0, yy), (x1, yy)], fill=c)
   if net:   # net folds
-    for k in range(1, 12): x = x0 + (x1 - x0) * k / 12; d.line([(x, y0), (x, y1)], fill=(160, 157, 150), width=2)
+    for k in range(1, 12): x = x0 + (x1 - x0) * k / 12; d.line([(x, y0), (x, y1)], fill=(96, 94, 89), width=2)
   for k in range(1, nx): x = x0 + (x1 - x0) * k / nx; d.rectangle([x - fr // 2, y0, x + fr // 2, y1], fill=FR)
   for k in range(1, ny): y = y0 + (y1 - y0) * k / ny; d.rectangle([x0, y - fr // 2, x1, y + fr // 2], fill=FR)
 
@@ -152,7 +153,12 @@ def build(out, src):
         lo = np.asarray(Image.fromarray(np.clip(Y * 255, 0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(18))).astype(np.float32) / 255.0
         hp = np.clip(Y - lo, -0.08, 0.025)   # keep fine trowel / grit, cut the pale vein highlights
         L_ = np.repeat((0.62 + hp * 1.1)[..., None], 3, 2)
-        n = 0.5 + (n - 0.5) * 0.7
+        # the normal map, recentred and high-passed the same way: a mean tilt (or a broad slope) in the tile shades every
+        # repeat of it as one brighter / darker rectangle under a low sun (round 6)
+        for k in (0, 1):
+          ch = n[..., k]; lo_ = np.asarray(Image.fromarray(np.clip(ch * 255, 0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(18))).astype(np.float32) / 255.0
+          n[..., k] = 0.5 + (ch - lo_) * 0.7
+        n[..., 2] = np.maximum(n[..., 2], 0.85)
       if name == 'slate': L_ = L_ * np.array([0.78, 0.84, 0.92])
       if name == 'tiles': L_ = grey(L_, 0.55) * np.array([0.8, 0.8, 0.82])   # weathered plain tiles (the game grade warms them again), not new orange             # weathered plain tiles, not new orange
       if name == 'oak': L_ = L_ * np.array([0.95, 0.82, 0.7]) * 1.05
@@ -202,6 +208,8 @@ def build(out, src):
         base = np.where(st[..., None] > 0.5, np.array([0.5, 0.47, 0.4]), np.array([0.14, 0.2, 0.17]))
         d = srgb(base * (0.88 + 0.14 * g[..., None]) * (0.95 + 0.08 * g2[..., None])); r[:] = 0.9
         n[..., 0] = 0.5 + (g2 - 0.5) * 0.08
+      elif name == 'brass':
+        g = noise2(ih, iw, 10, 81); d = srgb(np.array([0.62, 0.45, 0.2]) * (0.75 + 0.35 * g[..., None])); r[:] = 0.35 + 0.15 * g; metal = 1.0
       elif name == 'winfar': d = draw_window(iw, ih); r[:] = 0.85   # matte: a glossy card mirrors the sky and washes out the bake
       elif name == 'doorfar': d = draw_door(iw, ih); r[:] = 0.8
       elif name == 'shopfar': d = draw_shop(iw, ih); r[:] = 0.5
@@ -212,7 +220,7 @@ def build(out, src):
         d = srgb(np.array([0.05, 0.07, 0.03]) * (0.6 + 0.8 * g[..., None]) * (0.6 + L.mean(2, keepdims=True))); r[:] = 0.95
     if d.ndim == 2: d = np.repeat(d[..., None], 3, 2)
     D[y:y + h, x:x + w] = P(d, pad); N[y:y + h, x:x + w] = P(n, pad)
-    MR[y:y + h, x:x + w, 1] = P(np.clip(r, 0.45 if name not in ('iron', 'lead', 'winfar') else 0.3, 1.0), pad)
+    MR[y:y + h, x:x + w, 1] = P(np.clip(r, 0.45 if name not in ('iron', 'lead', 'winfar', 'brass') else 0.3, 1.0), pad)
     MR[y:y + h, x:x + w, 2] = metal
     meta[name] = {'kind': kind, 'asset': asset, 'uv': [(x + pad) / A, (y + pad) / A, (x + w - pad) / A, (y + h - pad) / A],
                   'size_m': size if kind == 'tile' else None, 'px': [x, y, w, h], 'pad': pad}
