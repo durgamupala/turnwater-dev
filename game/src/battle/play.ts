@@ -8,7 +8,7 @@ import { bot } from './bots';
 import { Foes, midX, toX } from './army';
 import { Front } from './front';
 import { DIRT, DUST, Fx, GREY, HOT, ICE, SOOT, WHITE } from './fx';
-import { Battle, BIG, BOMB_RIPE, RIPE, WEAP } from './rules';
+import { Battle, BIG, BOMB_RIPE, DROP, RIPE, WEAP } from './rules';
 import { makeStage, SHAPE } from './stage';
 import { forWall, fromTown, goHome, homeWord, report } from '../town/save';
 import { war } from '../town/war';
@@ -59,7 +59,7 @@ function events() { for (const e of b.ev.splice(0)) {
   else if (e.k === 'fallen') { const hard = e.why === 'cannon' ? 7 : e.why === 'shell' || e.why === 'bomb' ? 8.5 : e.why === 'town' ? 6 : e.why === 'big' ? 10 : e.why === 'volley' ? 9 : 0; foes.fall(e.ids, e.x, hard, e.why === 'mg' ? .07 : .02); }
   else if (e.k === 'shot') { shotOut(e.w, e.x, e.gun, e.air); }
   else if (e.k === 'land') { snd.event({ k: 'land', w: e.w, n: e.n, gun: e.gun, broke: e.air === 'off' }); const p = e.air ? bay.clone() : e.gun ? guns[b.guns.findIndex((g) => Math.abs(g.x - e.x) < 7)].g.position.clone() : hitAt(e.x);
-    if (e.air) { fx.sparks(p, 30, 8, HOT, .4, .7); fx.puff(p, { fire: true, s: 1.2, grow: 3, life: .5, a: 1, ff: 50 }); shipHit = 1; if (e.air === 'off') { gone = .01; for (let i = 0; i < 6; i++) fx.puff(p.clone().add(V(rd(3), rd(1), rd(2))), { fire: true, s: 1.6, grow: 3.4, life: .8, a: 1, ff: 40 }); fx.light(p, 180, .5); push(1.12, p, .8); fx.sparks(p, 40, 10); fx.puff(p, { s: 3, grow: 3, life: 3, a: .5, tint: SOOT, under: 1 }); kit.say('DRIVEN OFF', 'Their airship turns away', 'gold'); } else kit.say('HIT', 'Again!', 'gold', .8); }
+    if (e.air) { fx.sparks(p, 30, 8, HOT, .4, .7); fx.puff(p, { fire: true, s: 1.2, grow: 3, life: .5, a: 1, ff: 50 }); shipHit = 1; if (e.air === 'off') { gone = .01; for (let i = 0; i < 6; i++) fx.puff(p.clone().add(V(rd(3), rd(1), rd(2))), { fire: true, s: 1.6, grow: 3.4, life: .8, a: 1, ff: 40 }); fx.light(p, 180, .5); push(1.12, p, .8); fx.sparks(p, 40, 10); fx.puff(p, { s: 3, grow: 3, life: 3, a: .5, tint: SOOT, under: 1 }); kit.say('DRIVEN OFF', 'Their airship turns away', 'gold'); } else kit.say('HIT', b.bomb.on && b.bomb.k < DROP ? (b.airChance ? (b.bombHp > 1 ? `${b.bombHp} more hits turn it away` : 'One more turns it away') : 'Now catch its bomb') : '', 'gold', 1.1); }
     else if (e.w === 2) { fx.burst(p, 1.1); foes.knock(e.x, 9, 7); front.duck(.16); push(1.2, p, .6); foes.scatter(e.x, 9, 19); slow = .3; at(.2, () => (slow = 1)); if (e.gun) { gunDown(e.x); kit.say('GUN DESTROYED', e.n ? `${e.n} down with it` : '', 'gold', 1.15); } else down(e.n, e.x); knock(e.x); }
     else { for (let i = 0; i < (e.w ? 0 : 4); i++) fx.kick(p.clone().add(V(rd(1), 0, rd(.8))), .7); foes.flinch(e.x, 5); tally.n += e.n; tally.x = e.x; if (tally.t <= 0) tally.t = e.w ? .7 : .15; } }
   else if (e.k === 'dry') snd.dry(e.w);
@@ -125,6 +125,9 @@ function show(dt: number, real = dt) { t += dt; fx.begin(dt); const extra: { p: 
   hurt *= Math.exp(-dt * 1.9); cold = hang ? Math.min(1, cold + dt * 4) : cold * Math.exp(-dt * 6); hurtE.style.opacity = hurt.toFixed(3); coldE.style.opacity = (cold * .9).toFixed(3);
   hud(ripe, threat, dt); }
 
+/** where the throw is worth most: the thickest crowd the player can see, chosen once and then followed, with the whole ring and its sign on the screen */
+const spot = { c: 0, x: 0, y: 0 }; function crowdSpot(fresh: boolean) { const up = foes.men.filter((m) => !m.down), near = (c: number) => up.filter((m) => Math.abs(m.x - c) < 12 && m.row < 6); const at = (c: number) => scr(hitAt(c).add(V(0, 1.2, 0)));
+  if (fresh || !near(spot.c).length) { let n = -1; for (let c = -46; c <= 46; c += 2) { const s = at(c); if (s.x < 78 || s.x > innerWidth - 78) continue; const k = near(c).length; if (k > n) { n = k; spot.c = c; } } } return at(spot.c); }
 /** where to tap, one thing at a time */
 const aimT = { on: '' as '' | 'volley' | 'shell' | 'bomb', x: 0, y: 0, ok: false };
 function hud(rv: { p: THREE.Vector3; k: number; ok: boolean } | null, th: { p: THREE.Vector3; k: number; ok: boolean; what: 'shell' | 'bomb' } | null, dt: number) { const fight = phase === 'fight', hang = b.hanging, F = b.F; aimT.on = '';
@@ -134,7 +137,7 @@ function hud(rv: { p: THREE.Vector3; k: number; ok: boolean } | null, th: { p: T
   const nx = b.shell.next - F.t, gi = b.guns.findIndex((g, i) => !g.down && (b.guns.length < 2 || i !== b.turn || b.guns[1 - i]?.down)); warnT = fight && !hang && b.lesson === 2 && !b.shell.on && !b.bomb.on && gi >= 0 && nx < 3 && nx > -1.5 ? 1 : 0; if (warnT) { const g = guns[gi].g.position, s = scr(V(g.x, g.y + 2.6, g.z)); warnGun.show(Math.min(innerWidth - 66, Math.max(66, s.x)), s.y - 26, 'GUN TAKES AIM', null, Math.max(0, Math.min(1, nx / 3))); } else warnGun.hide();
   if (fight && b.bomb.on && !b.bomb.frozen && !b.bomb.thrown && b.bomb.k < .45) { const s = scr(bay); warnAir.show(Math.min(innerWidth - 80, Math.max(80, s.x)), Math.max(150, s.y - 46), 'AIRSHIP: SHOOT IT', null, 1 - b.bomb.k / .45); } else warnAir.hide();
   // the throw, and in the first battle the newest weapon, get a pointer
-  let hint = ''; if (fight && hang) { const gx = hang === 'shell' ? b.guns.find((g) => !g.down)?.x : undefined, s = scr(hitAt(gx ?? b.thickest().x).add(V(0, 1.2, 0))); point.show(s.x, s.y, .75 + .25 * Math.sin(t * 7) ** 2, true, gx !== undefined ? 'THROW IT AT THEIR GUN' : b.s.round === 1 || b.caught < 3 ? 'THROW IT BACK' : ''); hint = 'x'; } else point.hide(); hintWas = hint;
+  let hint = ''; if (fight && hang) { const gx = hang === 'shell' ? b.guns.find((g) => !g.down)?.x : undefined, s = gx === undefined ? crowdSpot(!hintWas) : scr(hitAt(gx).add(V(0, 1.2, 0))); s.x = Math.min(innerWidth - 74, Math.max(74, s.x)); Object.assign(spot, s); point.show(s.x, s.y, .75 + .25 * Math.sin(t * 7) ** 2, true, gx !== undefined ? 'THROW IT AT THEIR GUN' : b.s.round === 1 || b.caught < 3 ? 'THROW IT BACK' : ''); hint = 'x'; } else point.hide(); hintWas = hint;
   const teach = fight && b.s.round === 1 && b.lesson === 2 && !hang && !rv && !th; weap.forEach((w, i) => { const l = b.load(i); w.set(1 - b.cd[i] / l, b.cd[i]); w.hint(teach && i === b.open - 1 && b.cd[i] <= 0 && F.t < 34 && (i < 2 || b.guns[0].down === false)); });
   kit.lines(b.men, b.total, b.left, F.foes.length, b.goal); kit.clock(60 - F.t); snd.ring(rv ? rv.k : th ? th.k : -1, !!(rv?.ok || th?.ok)); snd.early('volley', fight ? (F.nextV - F.t) / Math.max(.05, F.pace) : 99); snd.early('gun', warnT ? nx : 99); snd.field(dt, { held: !!hang, shell: b.shell.on && !b.shell.frozen ? b.shell.k : -1, riders: b.bomb.on && !b.bomb.frozen ? b.bomb.k : -1, over: !fight }); }
 void hintWas;
@@ -146,7 +149,7 @@ function finish() { const won = b.over === 'won', cap = store.get('cap'), round 
 const el = st.r.domElement; el.style.touchAction = 'none';
 addEventListener('pointerdown', () => snd.wake(), true); addEventListener('pointerup', () => snd.wake(), true);
 el.addEventListener('pointerdown', (e) => { if (phase !== 'fight') return; if (paused) { paused = false; kit.say('GO', '', 'ice', .5); return; } tap(e.clientX, e.clientY); });
-function tap(x: number, y: number) { const v = st.view, ndc = (v.x0 + x / innerWidth * v.w) * 2 - 1, sim = Math.max(-49, Math.min(49, ndc * 54)), hang = b.hanging; if (hang) { const g = hang === 'shell' ? b.guns.find((o) => !o.down && Math.abs(o.x - sim) < 15) : undefined; if (y < innerHeight * .8) b.send(g?.x ?? sim); return; }
+function tap(x: number, y: number) { const v = st.view, ndc = (v.x0 + x / innerWidth * v.w) * 2 - 1, sim = Math.max(-49, Math.min(49, ndc * 54)), hang = b.hanging; if (hang) { const g = hang === 'shell' ? b.guns.find((o) => !o.down && Math.abs(o.x - sim) < 15) : undefined; if (y < innerHeight * .8) b.send(g?.x ?? (Math.hypot(x - spot.x, y - spot.y) < 62 ? spot.c : sim)); return; /* a touch on the ring goes exactly where the ring stands */ }
   if (aimT.on && Math.hypot(aimT.x - x, aimT.y - y) < 92) { if (aimT.on === 'volley') { const l = b.F.volleys.filter((o) => !o.frozen && !o.done).sort((p, q) => q.t / q.dur - p.t / p.dur)[0]; if (l && b.catchVolley(l)) return; } else if (b.catchThreat(aimT.on)) return; if (!aimT.ok) { kit.pop(x, y - 40, 'TOO EARLY', '#ffb0a4'); snd.dry(0); return; } }
   const s = scr(bay), air = b.bomb.on && Math.hypot(s.x - x, s.y - y) < 120; const line = scr(hitAt(sim)); if (air || (y > line.y - 130 && y < line.y + 90)) b.tapField(sim, air); }
 weap.forEach((w, i) => (w.onTap = () => { snd.wake(); if (phase === 'fight' && !paused) { if (i >= b.open) kit.say('NOT YET', i === 1 ? 'Fire your rifles first' : 'Fire your machine gun first', 'ice', 1.1); else b.fire(i); } }));
@@ -160,4 +163,4 @@ open.classList.add('ready'); open.addEventListener('pointerdown', () => { snd.wa
 if (Q.has('bot') || Q.has('film')) begin();
 for (let k = Number(Q.get('t') ?? 0); k > 0; k -= 1 / 30) step(1 / 30);
 let last = performance.now(); const loop = (now: number) => { const raw = Math.max(0, now - last) / 1000; last = now; if (!Q.has('film')) { step(Math.min(.05, raw)); st.draw(t); if (++frames > 40 && raw < .25) { slowN += raw > 1 / 27 ? 1 : -.6; slowN = Math.max(0, slowN); if (slowN > 45 && sharp > 1) { sharp = Math.max(1, sharp - .34); st.sharp(sharp); slowN = 0; } } requestAnimationFrame(loop); } }; requestAnimationFrame(loop);
-Object.assign(window, { __b: { step(dt: number) { step(dt); }, draw() { st.draw(t); return st.r.info.render; }, get b() { return b; }, get phase() { return phase; }, tap, foes, front, fx, st, get sharp() { return sharp; } }, __ready: 1 });
+Object.assign(window, { __b: { spot, step(dt: number) { step(dt); }, draw() { st.draw(t); return st.r.info.render; }, get b() { return b; }, get phase() { return phase; }, tap, foes, front, fx, st, get sharp() { return sharp; } }, __ready: 1 });
