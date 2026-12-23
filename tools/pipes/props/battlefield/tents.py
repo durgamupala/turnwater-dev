@@ -22,7 +22,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import kit
 from kit import vn, fbm, sstep, lerp3, mul3, clamp3
 
-MUD = (0.55, 0.45, 0.33); IN = (0.55, 0.52, 0.47); WARM = (1.0, 0.95, 0.86)
+MUD = (0.55, 0.45, 0.33); GRASS = (0.62, 0.68, 0.42); IN = (0.95, 0.90, 0.80); WARM = (1.0, 0.92, 0.78)   # warmer duck: the shaded slopes read blue-green under sky light
 
 def canvas_col(p, kind='out', hem=0.0, seam=0.0, top=3.0):
   """weathered duck: mottling, darker seams, rain streaks from above, a grey water line + mud splash at the hem"""
@@ -30,15 +30,17 @@ def canvas_col(p, kind='out', hem=0.0, seam=0.0, top=3.0):
   c = 0.88 + 0.12 * fbm(x + 3, y + z, 0.6, 2)
   streak = sstep(0.62, 0.85, vn(math.atan2(y, x) * 3.0, 0.0, 0.11, 4)) * sstep(0.2, 1.6, z) * 0.16
   c = (c - streak, c - streak * 1.05, c - streak * 1.2)
-  c = mul3(c, (1 - 0.18 * seam,) * 3)
+  c = mul3(c, (1 - 0.30 * seam,) * 3)
   m = sstep(0.32, 0.0, z) * (0.55 + 0.45 * vn(x * 2, y * 2 + z, 0.12, 7))
   c = lerp3(c, mul3(c, MUD), min(1.0, m * 1.2))
+  g = sstep(0.10, 0.0, z) * sstep(0.45, 0.75, vn(x * 3, y * 3, 0.2, 17)) * 0.8   # grass stain where it lay on the turf
+  c = lerp3(c, mul3(c, GRASS), g)
   c = mul3(c, WARM)
   if kind == 'in': c = mul3(c, IN)
   return clamp3(c)
 
 # ------------------------------------------------------------------ shell helpers
-def shell(mb, AT, rings, closed=True, colfn=None, inner=True, uscale=1.0, seam_every=0):
+def shell(mb, AT, rings, closed=True, colfn=None, inner=True, uscale=1.0, seam_every=0, skip=None):
   """rings: list of rings (each a list of Vector, same count), bottom to top; outside faces point away from the axis.
   Writes outside + inside surfaces, uv: canvas cell at world scale (u around by arc length, v up the slope)."""
   n = len(rings[0]); S = AT.size('canvas')[0]
@@ -50,6 +52,7 @@ def shell(mb, AT, rings, closed=True, colfn=None, inner=True, uscale=1.0, seam_e
     for i in range(len(rings) - 1):
       for k in range(n if closed else n - 1):
         k2 = (k + 1) % n
+        if skip and skip(i, k): continue
         q = [(i, k), (i, k2), (i + 1, k2), (i + 1, k)]
         if side == 'in': q = q[::-1]
         # each quad maps into the cell at world scale (2 m cell): local window from its own corner
@@ -96,55 +99,66 @@ def pole(mb, AT, p0, p1, r=0.04):
 
 # ------------------------------------------------------------------ bell tent
 def bell(AT, root, mat):
+  """bell tent as built: a 0.62 m vertical wall pegged at every seam (hem scalloped between pegs), a valance at the eave
+  hoop, a straight cone to the cap; each of the 16 cloths sags between the guy points and creases at each guy; the door
+  is a slit up the cone with both flaps rolled and tied back, so the lit inside shows (groundsheet, pole, bedrolls, kit)."""
   mb = kit.MB('town_camp_tent_a_geo'); r = random.Random(41)
-  N = 32; R0, Re, Ze, H = 2.12, 2.05, 0.72, 2.92; rc, zc = 0.13, H   # hem radius, eave radius + height, apex ring
-  door = (-math.pi / 2, 0.20)   # door at -Y, half-angle of the opening at the hem (rad)
+  N = 32; Re, Ze, H = 2.05, 0.66, 2.95; R0 = Re + 0.03; rc, zc = 0.13, H
+  door = (-math.pi / 2, 0.30)   # door at -Y (glTF +Z), half-angle at the hem
   def ang(k): return 2 * math.pi * k / N
-  def in_door(a):
-    d = math.atan2(math.sin(a - door[0]), math.cos(a - door[0])); return abs(d) < door[1]
-  # roof: rings from eave to apex, sag between seams (every 2nd vertex is a seam: 16 cloths)
-  roof = []
-  NR = 9
+  def dang(a): return abs(math.atan2(math.sin(a - door[0]), math.cos(a - door[0])))
+  # roof: straight cone eave -> cap; cloth sag between seams (odd verts), a crease (pulled out) at each guy seam near the eave
+  NR = 8; roof = []
   for i in range(NR + 1):
-    t = i / NR; rad = Re + (rc - Re) * t; z = Ze + (zc - Ze) * (t ** 0.92) + 0.10 * math.sin(math.pi * t) * 0.5
+    t = i / NR; rad = Re + (rc - Re) * t; z = Ze + (zc - Ze) * t
     ring = []
     for k in range(N):
-      a = ang(k); sag = 0.0 if k % 2 == 0 else 0.045 * math.sin(math.pi * t) * (1 + 0.3 * (vn(k, i, 1, 3) - 0.5))
-      rr = rad - sag * 0.6; zz = z - sag
-      ring.append(Vector((rr * math.cos(a), rr * math.sin(a), zz)))
+      a = ang(k)
+      if k % 2: sg = 0.07 * math.sin(math.pi * min(1.0, t * 1.15)) * (0.85 + 0.3 * vn(k, i, 1, 3))
+      else: sg = -0.025 * max(0.0, 1 - t / 0.35)   # guy pulls the seam out at the eave: a crease
+      nrm = Vector((math.cos(a) * (H - Ze), math.sin(a) * (H - Ze), Re - rc)).normalized()
+      ring.append(Vector((rad * math.cos(a), rad * math.sin(a), z)) - nrm * sg)
     roof.append(ring)
-  shell(mb, AT, roof, seam_every=2)
-  # wall: hem ring to eave ring, the door sector left open (flaps tied back as separate cloth)
+  # door slit: the two cloths either side of -Y open from the hem to ~1.6 m
+  def roof_skip(i, k):
+    return dang(ang(k) + math.pi / N) < 0.30 * (1 - i / 3.2) and i < 3
+  shell(mb, AT, roof, seam_every=2, skip=roof_skip)
+  # wall: vertical, hem pegged at each seam, scalloped (lifted 3 cm) between, a slight belly mid-height
   wall_rings = []
-  for i, (rad, z) in enumerate(((R0, 0.0), ((R0 + Re) / 2 + 0.03, Ze * 0.5), (Re, Ze))):
+  for i, z in enumerate((0.0, Ze * 0.5, Ze)):
     ring = []
     for k in range(N):
-      a = ang(k); bulge = 0.0 if k % 2 == 0 else 0.025 * (i == 1)
-      ring.append(Vector(((rad + bulge) * math.cos(a), (rad + bulge) * math.sin(a), z)))
+      a = ang(k); rad = R0 + (Re - R0) * (z / Ze) + (0.03 if (k % 2 and i == 1) else 0.0)
+      zz = z + (0.03 if (k % 2 and i == 0) else 0.0)
+      ring.append(Vector((rad * math.cos(a), rad * math.sin(a), zz)))
     wall_rings.append(ring)
-  # open wall: emit the wall as an open strip that skips the door cloths
-  kd = [k for k in range(N) if in_door(ang(k) + math.pi / N)]   # quads whose middle is in the door
-  start = (max(kd) + 1) % N
-  order = [(start + j) % N for j in range(N - len(kd) + 1)]
-  shell(mb, AT, [[ring[k] for k in order] for ring in wall_rings], closed=False, seam_every=0)
-  # door flaps tied back: each a triangle-ish cloth folded against the wall beside the opening
+  kd = [k for k in range(N) if dang(ang(k) + math.pi / N) < door[1]]
+  start = (max(kd) + 1) % N; order = [(start + j) % N for j in range(N - len(kd) + 1)]
+  shell(mb, AT, [[ring[k] for k in order] for ring in wall_rings], closed=False)
+  # valance round the eave hoop: 14 cm skirt, scalloped
+  vt = [Vector(((Re + 0.035) * math.cos(ang(k)), (Re + 0.035) * math.sin(ang(k)), Ze + 0.03)) for k in order]
+  vb = [p + Vector((0, 0, -0.14 + (0.04 if kk % 2 else 0.0))) for p, kk in zip(vt, order)]
+  shell(mb, AT, [vb, vt], closed=False, colfn=lambda p, s_, sm: mul3(canvas_col(p, s_), (0.85, 0.83, 0.78)))
+  # door flaps rolled and tied back beside the opening: a canvas roll up each door edge, two ties each
   a0, a1 = ang(min(kd)), ang(max(kd) + 1)
   for aa, sgn in ((a0, -1), (a1, 1)):
-    base = Vector((R0 * math.cos(aa), R0 * math.sin(aa), 0.0)); top = Vector((Re * math.cos(aa), Re * math.sin(aa), Ze))
-    out = Vector((math.cos(aa), math.sin(aa), 0)) * 0.05; tang = Vector((-math.sin(aa), math.cos(aa), 0)) * sgn
-    tie = Vector(((R0 + 0.03) * math.cos(aa), (R0 + 0.03) * math.sin(aa), 0.42)) + tang * 0.42 + out
-    rings = [[base + out * 0.6, base + out * 0.6 + tang * 0.18], [tie - Vector((0, 0, 0.12)), tie + tang * 0.05], [top + out * 0.4, top + out * 0.4 + tang * 0.02]]
-    for side in ('out', 'in'):
-      P = [rings[0][0], rings[0][1], rings[1][1], rings[1][0]]; Q = [rings[1][0], rings[1][1], rings[2][1], rings[2][0]]
-      for F in (P, Q):
-        F_ = F if (side == 'out') == (sgn > 0) else F[::-1]
-        kit.face_uv(mb, AT, 'canvas', F_, (F_[1] - F_[0]).cross(F_[3] - F_[0]).normalized(), canvas_col(F_[0], side), r,
-                    colfn=lambda p, n, s=side: canvas_col(p, s))
-    rope(mb, AT, tie + tang * 0.02, tie + tang * 0.02 + Vector((0, 0, 0.001)) - tang * 0.3 - out, sag=0.0, r=0.007, segs=1)
-  # door: the inside ground shows; a dark groundsheet inside reads the door from 50 m
-  gs = [Vector(((R0 - 0.06) * math.cos(ang(k)), (R0 - 0.06) * math.sin(ang(k)), 0.004)) for k in range(0, N, 2)]
+    d = Vector((math.cos(aa), math.sin(aa), 0)); tang = Vector((-math.sin(aa), math.cos(aa), 0)) * sgn
+    pts = []
+    for z in (0.02, 0.35, Ze, 1.05, 1.45):
+      rad = R0 + (Re - R0) * min(1.0, z / Ze) if z <= Ze else Re + (rc - Re) * (z - Ze) / (zc - Ze)
+      pts.append(Vector((rad * math.cos(aa), rad * math.sin(aa), z)) + d * 0.07 + tang * 0.05)
+    kit.tube(mb, AT, 'canvas', pts, 0.065, n=7, colfn=lambda p, n_: mul3(canvas_col(p), (0.93, 0.92, 0.9)), rfn=lambda i, n_: 0.065 - 0.025 * i / (n_ - 1))
+    for z in (0.45, 1.15):
+      q = pts[1].lerp(pts[2], 0.5) if z < 1 else pts[3]
+      kit.tube(mb, AT, 'rope', [q + d * 0.07 + tang * 0.03, q + d * 0.08 - tang * 0.03, q - d * 0.02 - tang * 0.07], 0.009, n=3, caps=False, col=(0.7, 0.66, 0.58))
+  # inside: groundsheet, two bedrolls and a kit bag in the door's view
+  gs = [Vector(((R0 - 0.05) * math.cos(ang(k)), (R0 - 0.05) * math.sin(ang(k)), 0.004)) for k in range(0, N, 2)]
   for k in range(len(gs)):
-    kit.face_uv(mb, AT, 'earth', [Vector((0, 0, 0.004)), gs[k], gs[(k + 1) % len(gs)]], Vector((0, 0, 1)), (0.8, 0.75, 0.7), r)
+    kit.face_uv(mb, AT, 'straw', [Vector((0, 0, 0.004)), gs[k], gs[(k + 1) % len(gs)]], Vector((0, 0, 1)), (1.0, 0.95, 0.85), r)   # straw on the floor: reads lit through the door
+  for (x, y, yaw, cell, col) in ((-0.75, -0.55, 0.35, 'wool', (1.2, 1.1, 1.0)), (0.7, -0.6, -0.4, 'blanket', (1.0, 1.0, 1.0)), (-0.2, 0.9, 1.4, 'wool', (1.0, 0.95, 0.9))):
+    M = Matrix.Rotation(yaw, 3, 'Z'); c = Vector((x, y, 0.004))
+    kit.tube(mb, AT, cell, [c + M @ Vector((-0.4, 0, 0.11)), c + M @ Vector((0.4, 0, 0.11))], 0.11, n=7, col=col)
+  kit.rblock(mb, AT, 'khaki', (0.25, -1.25, 0.16), (0.38, 0.26, 0.32), Matrix.Rotation(0.3, 3, 'Z'), (1.0, 1.0, 1.0), r, bevel=0.06, jitter=0.01, skip_bottom=True)
   # centre pole, cap (a hood over the apex ring) and finial
   pole(mb, AT, Vector((0, 0, 0.0)), Vector((0, 0, H + 0.22)), 0.045)
   hood = [[Vector(((rc + 0.04) * math.cos(ang(k)), (rc + 0.04) * math.sin(ang(k)), zc - 0.10)) for k in range(0, N, 2)],
@@ -152,20 +166,19 @@ def bell(AT, root, mat):
           [Vector((0.02 * math.cos(ang(k)), 0.02 * math.sin(ang(k)), zc + 0.17)) for k in range(0, N, 2)]]
   shell(mb, AT, hood, inner=False, colfn=lambda p, s, sm: mul3(canvas_col(p, s), (0.86, 0.85, 0.82)))
   kit.tube(mb, AT, 'wood', [Vector((0, 0, H + 0.17)), Vector((0, 0, H + 0.34))], 0.025, n=6, col=(0.6, 0.5, 0.38))
-  # guy ropes: from the eave line at each seam to pegs on a ring, with runners; hem pegs between
+  # guy ropes from each seam at the eave to pegs on a 3.55 m ring (runners); a wall peg at the hem of each seam
   RG = 3.55
   for k in range(0, N, 2):
     a = ang(k)
-    if in_door(a): continue
-    e = Vector(((Re + 0.01) * math.cos(a), (Re + 0.01) * math.sin(a), Ze + 0.01)); d = Vector((math.cos(a), math.sin(a), 0))
-    pg = d * RG
-    top = peg(mb, AT, pg, d, r)
-    rope(mb, AT, e, top, sag=0.03, r=0.006, segs=2)
+    if dang(a) < door[1] + 0.05: continue
+    e = Vector(((Re + 0.02) * math.cos(a), (Re + 0.02) * math.sin(a), Ze + 0.03)); d = Vector((math.cos(a), math.sin(a), 0))
+    top = peg(mb, AT, d * RG, d, r, h=0.22)
+    rope(mb, AT, e, top, sag=0.03, r=0.007, segs=2)
     runner(mb, AT, e.lerp(top, 0.72), top - e, r)
-    hp = d * (R0 + 0.05); kit.box_faces(mb, AT, 'wood', [hp + Vector(v) for v in ((-0.012, -0.012, 0), (0.012, -0.012, 0), (0.012, 0.012, 0), (-0.012, 0.012, 0), (-0.012, -0.012, 0.07), (0.012, -0.012, 0.07), (0.012, 0.012, 0.07), (-0.012, 0.012, 0.07))], (0.7, 0.62, 0.52), r, skip=(0,))
-  tw = {'kind': 'prop', 'type': 'tent', 'style': 'army bell tent (canvas, single centre pole)', 'frame': 'glTF: Y up, metres; origin on the ground at the tent centre, door toward +Z',
+    hp = d * (R0 + 0.06); peg(mb, AT, hp, d, r, h=0.10)
+  tw = {'kind': 'prop', 'type': 'tent', 'style': 'army bell tent (canvas, single centre pole, 0.62 m wall, valance)', 'frame': 'glTF: Y up, metres; origin on the ground at the tent centre, door toward +Z',
         'footprint_m': [2 * RG + 0.1, 2 * RG + 0.1], 'canvas_diameter_m': 2 * R0, 'height_m': H + 0.34, 'sleeps': 8,
-        'door': {'node': 'door', 'width_m': round(2 * R0 * math.sin(door[1]), 2), 'height_m': Ze + 0.6, 'note': 'flaps tied back'},
+        'door': {'node': 'door', 'width_m': round(2 * R0 * math.sin(door[1]), 2), 'height_m': 1.5, 'note': 'flaps rolled and tied back'},
         'uses': [{'use': 'enter', 'from': 'use_enter'}], 'guy_ring_m': RG, 'cover': 'none: canvas stops no bullet'}
   kit.empty('door', root, (0, -R0, 0)); kit.empty('use_enter', root, (0, -R0 + 0.6, 0), (0, 0, math.pi))
   return mb, tw
@@ -182,10 +195,10 @@ def marquee(AT, root, mat):
       p = Vector((xr, s * Y * (1 - v), WH + (RH - WH) * v))
     else:
       s = -1 if face == 2 else 1; p = Vector((s * (X * (1 - v) + RX * v), u * (1 - v), WH + (RH - WH) * v))
-    sag = 0.06 * math.sin(math.pi * v) * abs(math.sin(math.pi * (u / 1.2)))
+    sag = 0.09 * math.sin(math.pi * v) ** 0.7 * abs(math.sin(math.pi * (u / 1.2))) ** 0.8   # 9 cm sag in each bay, creased at the poles
     return p - Vector((0, 0, sag))
   for face in range(4):
-    nu = 17 if face < 2 else 7; nv = 6
+    nu = 25 if face < 2 else 9; nv = 7
     us = [(-X + 2 * X * i / (nu - 1)) if face < 2 else (-Y + 2 * Y * i / (nu - 1)) for i in range(nu)]
     rings = [[roof_pt(u, j / nv, face) for u in us] for j in range(nv + 1)]
     rings = [ring[::-1] for ring in rings] if face in (2, 3) else rings   # outside out (0/2 were inside out: dark slopes)
@@ -194,20 +207,28 @@ def marquee(AT, root, mat):
   corners = [Vector((-X, -Y, 0)), Vector((X, -Y, 0)), Vector((X, Y, 0)), Vector((-X, Y, 0))]
   for c in range(4):
     a, b = corners[c], corners[(c + 1) % 4]; L_ = (b - a).length; n = max(2, round(L_ / 0.45))
-    out = (b - a).cross(Vector((0, 0, 1))).normalized() * -1 * 0.03
+    m_ = (a + b) / 2; out = Vector((m_.x, m_.y, 0)).normalized() * 0.03   # outside the wall on every side
     topr = [a.lerp(b, i / n) + out + Vector((0, 0, WH + 0.02)) for i in range(n + 1)]
     botr = [p + Vector((0, 0, -0.26 + (0.0 if i % 2 == 0 else 0.07))) for i, p in enumerate(topr)]
     shell(mb, AT, [botr[::-1], topr[::-1]], closed=False, colfn=lambda p, s, sm: mul3(canvas_col(p, s), (0.8, 0.78, 0.74)))
   # walls: back + both ends down to the ground; the front long wall rolled up under the eave
   for c in (1, 2, 3):
     a, b = corners[c], corners[(c + 1) % 4]; L_ = (b - a).length; n = max(2, round(L_ / 0.6))
-    rings = [[a.lerp(b, i / n) + Vector((0, 0, z)) + (b - a).cross(Vector((0, 0, 1))).normalized() * (-0.02 if 0 < i < n and z < 1 else 0) for i in range(n + 1)][::-1] for z in (0.0, 0.9, WH)]
+    n = 2 * max(1, round(L_ / 1.8)) * 2   # quarter-bay columns: the hem lifts between the wall-pole pegs (scalloped)
+    def hz(i, z): return z + (0.032 * math.sin(math.pi * ((i / n * L_ / (L_ / (n / 2))) % 1.0)) if z == 0.0 else 0.0)
+    rings = [[a.lerp(b, i / n) + Vector((0, 0, hz(i, z))) + (b - a).cross(Vector((0, 0, 1))).normalized() * (-0.03 * math.sin(math.pi * ((i * 2 / n) % 1.0)) if z > 0 and z < 1 else 0) for i in range(n + 1)][::-1] for z in (0.0, 0.9, WH)]
     shell(mb, AT, rings, closed=False)
   roll_y = -Y - 0.06
-  kit.tube(mb, AT, 'canvas', [Vector((-X + 0.05, roll_y, WH - 0.12)), Vector((0, roll_y - 0.01, WH - 0.14)), Vector((X - 0.05, roll_y, WH - 0.12))], 0.09, n=8,
-           colfn=lambda p, n_: mul3(canvas_col(p), (0.92, 0.92, 0.9)))
+  rp = []   # the rolled wall: a soft roll that sags between its ties (a straight smooth tube read as plastic pipe)
+  ties = (-X + 0.05, -2.4, -0.8, 0.8, 2.4, X - 0.05)
+  for t0, t1 in zip(ties[:-1], ties[1:]):
+    for f in (0.0, 0.25, 0.5, 0.75):
+      x = t0 + (t1 - t0) * f; rp.append(Vector((x, roll_y - 0.012 * math.sin(math.pi * f), WH - 0.11 - 0.05 * math.sin(math.pi * f))))
+  rp.append(Vector((ties[-1], roll_y, WH - 0.11)))
+  kit.tube(mb, AT, 'canvas', rp, 0.07, n=7, rfn=lambda i, n_: 0.055 + 0.02 * ((i % 4) in (1, 2)) + 0.008 * math.sin(i * 2.3),
+           colfn=lambda p, n_: mul3(canvas_col(p), (0.9, 0.88, 0.84)))
   for x in (-2.4, -0.8, 0.8, 2.4):   # roll ties
-    kit.tube(mb, AT, 'rope', [Vector((x, roll_y + 0.03, WH - 0.01)), Vector((x, roll_y - 0.10, WH - 0.12)), Vector((x, roll_y + 0.02, WH - 0.23))], 0.008, n=3, caps=False)
+    kit.tube(mb, AT, 'rope', [Vector((x, roll_y + 0.03, WH - 0.01)), Vector((x, roll_y - 0.08, WH - 0.10)), Vector((x, roll_y + 0.02, WH - 0.19))], 0.008, n=3, caps=False)
   # poles: two ridge poles, a ridge pole between them, wall poles at the corners + every bay, guys from each wall pole
   for x in (-RX, RX): pole(mb, AT, Vector((x, 0, 0)), Vector((x, 0, RH + 0.18)), 0.055)
   kit.tube(mb, AT, 'wood', [Vector((x, 0, RH + 0.30)) for x in (-RX, RX)], 0.0, n=3, caps=False) if False else None
@@ -218,11 +239,11 @@ def marquee(AT, root, mat):
     d = Vector((p.x / X if abs(abs(p.x) - X) < 1e-6 else 0, p.y / Y if abs(abs(p.y) - Y) < 1e-6 else 0, 0)).normalized()
     pp = p - d * 0.0 + d * 0.06
     pole(mb, AT, pp, pp + Vector((0, 0, WH + 0.12)), 0.03)
-    top = pp + Vector((0, 0, WH + 0.06)); pg = pp + d * 1.45
+    top = pp + Vector((0, 0, WH + 0.10)) + d * 0.02; pg = pp + d * 1.9
     pk = peg(mb, AT, pg, d, r)
     rope(mb, AT, top, pk, sag=0.03, segs=2); runner(mb, AT, top.lerp(pk, 0.75), pk - top, r)
   # inside: groundsheet, trestle table + two benches (the mess), seen through the rolled-up front
-  kit.quad_grid(mb, AT, 'earth', [Vector((-X + 0.05, -Y + 0.05, 0.004)), Vector((X - 0.05, -Y + 0.05, 0.004)), Vector((X - 0.05, Y - 0.05, 0.004)), Vector((-X + 0.05, Y - 0.05, 0.004))], Vector((0, 0, 1)), (0.85, 0.8, 0.75), r, step=1.8)
+  kit.quad_grid(mb, AT, 'canvas', [Vector((-X + 0.05, -Y + 0.05, 0.004)), Vector((X - 0.05, -Y + 0.05, 0.004)), Vector((X - 0.05, Y - 0.05, 0.004)), Vector((-X + 0.05, Y - 0.05, 0.004))], Vector((0, 0, 1)), (0.75, 0.70, 0.62), r, step=1.8)
   def blk(c, s, col=(0.85, 0.78, 0.66), cell='wood'):
     c = Vector(c); hx, hy, hz = s[0] / 2, s[1] / 2, s[2] / 2
     kit.box_faces(mb, AT, cell, [c + Vector((sx * hx, sy * hy, sz * hz)) for sz in (-1, 1) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))], col, r)
@@ -233,7 +254,7 @@ def marquee(AT, root, mat):
     blk((0, y, 0.44), (2.8, 0.26, 0.03))
     for x in (-1.2, 1.2): blk((x, y, 0.21), (0.04, 0.2, 0.42))
   tw = {'kind': 'prop', 'type': 'tent', 'style': "officers' mess marquee (canvas, two ridge poles, hipped ends, valance)", 'frame': 'glTF: Y up, metres; origin on the ground at the tent centre, open long side toward +Z',
-        'footprint_m': [2 * X + 3.0, 2 * Y + 3.0], 'canvas_m': [2 * X, 2 * Y], 'height_m': RH + 0.18, 'wall_m': WH,
+        'footprint_m': [2 * X + 4.0, 2 * Y + 4.0], 'canvas_m': [2 * X, 2 * Y], 'height_m': RH + 0.18, 'wall_m': WH,
         'door': {'node': 'door', 'note': 'the front (+Z) wall is rolled up under the eave: walk in anywhere along it between the wall poles', 'clear_height_m': WH - 0.25},
         'uses': [{'use': 'enter', 'from': 'use_enter'}, {'use': 'sit', 'what': 'benches either side of the mess table'}], 'cover': 'none: canvas stops no bullet'}
   kit.empty('door', root, (0, -Y, 0)); kit.empty('use_enter', root, (0.9, -Y + 0.4, 0), (0, 0, math.pi))
@@ -241,7 +262,7 @@ def marquee(AT, root, mat):
 
 def build(which, AT, out):
   bpy.ops.wm.read_factory_settings(use_empty=True)
-  mat = kit.atlas_material(AT); wid = {'a': 'town_camp_tent_a', 'b': 'town_camp_tent_b'}[which]
+  mat = kit.atlas_material(AT, rough=0.95); wid = {'a': 'town_camp_tent_a', 'b': 'town_camp_tent_b'}[which]
   root = kit.empty(wid, size=0.5)
   mb, tw = (bell if which == 'a' else marquee)(AT, root, mat)
   ob = kit.to_blender(mb, mat, root, sharp_deg=55)

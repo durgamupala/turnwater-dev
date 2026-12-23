@@ -159,7 +159,7 @@ def empty(name, parent=None, loc=(0, 0, 0), rot=(0, 0, 0), size=0.2):
   if parent: e.parent = parent
   e.location = loc; e.rotation_euler = rot; return e
 
-def atlas_material(AT, name='battlefield_atlas'):
+def atlas_material(AT, name='battlefield_atlas', rough=0.88):
   import bpy
   m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; N = nt.nodes
   bsdf = N['Principled BSDF']
@@ -169,13 +169,19 @@ def atlas_material(AT, name='battlefield_atlas'):
   ca = N.new('ShaderNodeVertexColor'); ca.layer_name = 'Col'
   mx = N.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; mx.inputs[0].default_value = 1.0
   nt.links.new(td.outputs[0], mx.inputs[6]); nt.links.new(ca.outputs[0], mx.inputs[7]); nt.links.new(mx.outputs[2], bsdf.inputs['Base Color'])
-  bsdf.inputs['Roughness'].default_value = 0.88; bsdf.inputs['Metallic'].default_value = 0.0
+  bsdf.inputs['Roughness'].default_value = rough; bsdf.inputs['Metallic'].default_value = 0.0
   bsdf.inputs['Specular IOR Level'].default_value = 0.15
   m.use_backface_culling = True
   return m
 
+CREDITS = [{'asset': a, 'use': u, 'source': 'Poly Haven', 'url': 'https://polyhaven.com/a/' + a, 'licence': 'CC0 1.0', 'author_credit': 'Poly Haven (CC0, credit kept by choice)'}
+           for a, u in (('rock_face_03', 'stone cell of the shared atlas (graded warm, lichen baked)'), ('weathered_planks', 'wood cell'), ('rough_linen', 'canvas weave'))]
+
 def export(root, path):
-  import bpy
+  import bpy, json as _j
+  try: tw = _j.loads(root.get('tw', '{}'))
+  except Exception: tw = {}
+  tw['credits'] = CREDITS; tw['scans_note'] = 'texture scans only (CC0); all geometry modelled here, no scanned meshes'; root['tw'] = _j.dumps(tw)
   bpy.ops.object.select_all(action='DESELECT'); root.select_set(True)
   for o in root.children_recursive: o.select_set(True)
   bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True, export_extras=True, export_yup=True,
@@ -193,3 +199,21 @@ def quad_grid(mb, AT, cell, P, n, col, rnd, step=0.8, colfn=None):
   for i in range(nu):
     for j in range(nv):
       face_uv(mb, AT, cell, [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)], n, col, rnd, colfn=colfn, along=P[1] - P[0])
+
+def rblock(mb, AT, cell, c, size, R=None, col=(1, 1, 1), rnd=None, bevel=0.025, jitter=0.012, colfn=None, skip_bottom=False, scale=1.0):
+  """rough field-stone block: a box with every edge chamfered (bmesh bevel), corners jittered, each face a window of
+  the cell at world scale (flat facets: the chamfers catch light like rounded arrises). size = (x, y, z) before R."""
+  import bmesh
+  rnd = rnd or random.Random(1); R = R or Matrix.Identity(3); c = Vector(c)
+  bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0)
+  for v in bm.verts: v.co = Vector((v.co.x * size[0], v.co.y * size[1], v.co.z * size[2]))
+  b = min(bevel, 0.3 * min(size))
+  bmesh.ops.bevel(bm, geom=list(bm.edges), offset=b, segments=1, affect='EDGES', profile=0.5)
+  for v in bm.verts:
+    v.co += Vector((rnd.uniform(-jitter, jitter), rnd.uniform(-jitter, jitter), rnd.uniform(-jitter, jitter) if v.co.z > -size[2] / 2 + 1e-4 + b * 0.5 else 0.0))
+  bm.normal_update()
+  for f in bm.faces:
+    P = [c + R @ v.co for v in f.verts]; n = (R @ f.normal).normalized()
+    if skip_bottom and n.z < -0.95: continue
+    face_uv(mb, AT, cell, P, n, col, rnd, scale=scale, colfn=colfn)
+  bm.free()

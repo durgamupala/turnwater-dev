@@ -47,27 +47,35 @@ def beam(mb, AT, cell, p0, p1, w, h, col=(1, 1, 1), rnd=None, up=(0, 0, 1)):
   R = Matrix((a, d, b)).transposed(); blk(mb, AT, cell, (p0 + p1) / 2, (w, L_, h), R, col, rnd)
 
 def rifle(mb, AT, butt, muzzle, rnd, side):
-  """a service rifle leant in a stack: walnut stock (butt to fore-end), blued barrel, a sling hanging loose"""
-  butt, muzzle = Vector(butt), Vector(muzzle); d = (muzzle - butt).normalized(); L_ = (muzzle - butt).length
-  P = lambda t: butt + d * (L_ * t)
-  beam(mb, AT, 'walnut', P(0.0), P(0.30), 0.042, 0.11, rnd=rnd, up=side)       # butt
-  beam(mb, AT, 'walnut', P(0.30), P(0.40), 0.036, 0.05, rnd=rnd, up=side)      # wrist
-  beam(mb, AT, 'walnut', P(0.40), P(0.80), 0.040, 0.055, rnd=rnd, up=side)     # fore-end + action
-  blk(mb, AT, 'steel', P(0.43), (0.05, 0.12, 0.05), Matrix((d.cross(Vector(side)).normalized(), d, d.cross(d.cross(Vector(side))).normalized() * -1)).transposed(), rnd=rnd)
-  kit.tube(mb, AT, 'steel', [P(0.78), P(1.0)], 0.011, n=5, col=(1, 1, 1))
-  kit.tube(mb, AT, 'leather', [P(0.33) + Vector((0, 0, -0.03)), P(0.55) + Vector((0, 0, -0.12)), P(0.74) + Vector((0, 0, -0.02))], 0.008, n=3, caps=False)
+  """a service rifle leant in a stack (generic bolt-action, no maker's pattern): a shaped walnut stock in side profile
+  (deep butt with a heel and toe, slim wrist, pistol grip, fore-end), blued barrel and action, bolt knob, a slung strap"""
+  butt, muzzle = Vector(butt), Vector(muzzle); d = (muzzle - butt).normalized(); Lr = (muzzle - butt).length
+  up = d.cross(Vector(side)).normalized()
+  if up.z < 0: up = -up
+  wx = d.cross(up).normalized()   # right-handed frame (a mirrored one turned every shell inside out)
+  lift = max(0.078 * up.z, 0.05 * up.z) + 0.002 - min(0.0, 0.0)   # the toe of the butt rests on the ground, not below it
+  butt = butt + Vector((0, 0, lift))
+  M = Matrix.Translation(butt) @ Matrix((wx, d, up)).transposed().to_4x4()
+  k = Lr / 1.12; loc = kit.MB('r')
+  prof = [(0.0, -0.075), (0.02, -0.078), (0.30, -0.035), (0.34, -0.045), (0.37, -0.030), (0.40, -0.022), (0.86, -0.018), (0.86, 0.012),
+          (0.40, 0.018), (0.33, 0.016), (0.28, 0.022), (0.0, 0.050)]
+  prof = [(y * k, z) for y, z in prof]
+  kit.prism(loc, AT, 'walnut', prof, -0.021, 0.021, (1.0, 0.95, 0.9), rnd, along=(0, 1, 0))
+  kit.prism(loc, AT, 'steel', [(0.0, -0.077), (0.012, -0.077), (0.012, 0.052), (0.0, 0.052)], -0.022, 0.022, (1, 1, 1), rnd, along=(0, 0, 1))   # butt plate
+  kit.prism(loc, AT, 'steel', [(0.35 * k, 0.012), (0.52 * k, 0.012), (0.52 * k, 0.040), (0.35 * k, 0.040)], -0.016, 0.016, (1, 1, 1), rnd, along=(0, 1, 0))   # action
+  kit.tube(loc, AT, 'steel', [Vector((0, 0.50 * k, 0.026)), Vector((0, 1.12 * k, 0.026))], 0.0095, n=6, col=(1, 1, 1))   # barrel
+  kit.tube(loc, AT, 'steel', [Vector((0, 0.41 * k, 0.03)), Vector((0.06, 0.41 * k, 0.015))], 0.006, n=4, col=(1, 1, 1))  # bolt handle
+  for y in (0.55, 0.78): kit.tube(loc, AT, 'steel', [Vector((0, y * k, -0.022)), Vector((0, y * k + 0.02, -0.022))], 0.024, n=6, col=(1, 1, 1), caps=False)   # barrel bands
+  kit.tube(loc, AT, 'leather', [Vector((0, 0.15 * k, -0.06)), Vector((0, 0.40 * k, -0.16)), Vector((0, 0.62 * k, -0.12)), Vector((0, 0.80 * k, -0.03))], 0.01, n=3, caps=False, col=(0.9, 0.85, 0.8))   # sling
+  mb.add(loc, M)
 
 def stone(mb, AT, c, s, yaw, rnd, tone):
-  M = Matrix.Rotation(yaw, 3, 'Z'); c = Vector(c); pts = []
-  for z in (0, 1):
-    for ix, iy in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
-      j = rnd.uniform(0.75, 0.95) if z else 1.0
-      pts.append(c + M @ Vector((ix * s[0] / 2 * j, iy * s[1] / 2 * j, z * s[2] * rnd.uniform(0.8, 1.1))))
+  """a rounded field stone of the hearth ring (bevelled block), its fire side sooted"""
+  c = Vector(c)
   def cf(p, n):
     soot = sstep(0.45, 0.25, (p.xy - Vector(FIRE[:2])).length) * 0.75   # inner faces blackened by the fire
     return clamp3(lerp3(tone, mul3(tone, (0.25, 0.24, 0.23)), soot))
-  kit.box_faces(mb, AT, 'stone', pts, tone, rnd, skip=(0,), colfn=cf)
-  kit.quad_grid(mb, AT, 'stone', [pts[1], pts[0], pts[3], pts[2]], Vector((0, 0, -1)), mul3(tone, (0.5, 0.5, 0.5)), rnd, step=max(s) / 2.5)
+  kit.rblock(mb, AT, 'stone', (c.x, c.y, s[2] / 2), s, Matrix.Rotation(yaw, 3, 'Z'), tone, rnd, bevel=min(s) * 0.3, jitter=0.012, skip_bottom=True, colfn=cf)
 
 FIRE = (0.75, 0.35, 0.0)
 
@@ -82,12 +90,12 @@ def build(AT, out):
     rifle(mb, AT, b, m + (m - b).normalized() * 0.0, r, (math.cos(a + math.pi / 2), math.sin(a + math.pi / 2), 0))
   # --- crates: two on the ground, one across the top
   def crate(c, s, yaw):
-    R = Matrix.Rotation(yaw, 3, 'Z'); blk(mb, AT, 'crate', c, s, R, (0.62, 0.58, 0.52), r, skip=(0,) if c[2] > s[2] else ())
+    R = Matrix.Rotation(yaw, 3, 'Z'); blk(mb, AT, 'crate', c, s, R, (1, 1, 1), r, skip=(0,) if c[2] > s[2] else (), colfn=lambda p, n_: lerp3((1.05, 1.0, 0.95), (0.6, 0.52, 0.42), sstep(0.12, 0.0, p.z)))   # mud splashed at the foot
     for sx in (-1, 1):   # iron corner straps (vertical bands near each end), rope becket handles
       for sy in (-1, 1):
         blk(mb, AT, 'iron', Vector(c) + R @ Vector((sx * (s[0] / 2 - 0.04), sy * (s[1] / 2 + 0.004), 0)), (0.035, 0.008, s[2] + 0.006), R, rnd=r)
-      kit.tube(mb, AT, 'rope', [Vector(c) + R @ Vector((sx * (s[0] / 2 + 0.012), -0.07, 0.05)), Vector(c) + R @ Vector((sx * (s[0] / 2 + 0.04), 0, 0.0)), Vector(c) + R @ Vector((sx * (s[0] / 2 + 0.012), 0.07, 0.05))], 0.01, n=4, caps=False)
-    blk(mb, AT, 'crate', Vector(c) + Vector((0, 0, s[2] / 2 + 0.006)), (s[0] - 0.02, s[1] - 0.02, 0.012), R, (0.56, 0.53, 0.48), r, skip=(0,))   # lid
+      kit.tube(mb, AT, 'rope', [Vector(c) + R @ Vector((sx * (s[0] / 2 + 0.012), -0.07, 0.05)), Vector(c) + R @ Vector((sx * (s[0] / 2 + 0.04), 0, 0.0)), Vector(c) + R @ Vector((sx * (s[0] / 2 + 0.012), 0.07, 0.05))], 0.01, n=4, caps=False, col=(0.55, 0.5, 0.42))
+    blk(mb, AT, 'crate', Vector(c) + Vector((0, 0, s[2] / 2 + 0.006)), (s[0] - 0.02, s[1] - 0.02, 0.012), R, (0.9, 0.88, 0.85), r, skip=(0,))   # lid
   crate((-0.95, -0.95, 0.18), (0.72, 0.42, 0.36), 0.25)
   crate((-1.78, -0.62, 0.18), (0.72, 0.42, 0.36), 0.05)
   crate((-1.36, -0.78, 0.36 + 0.012 + 0.17), (0.62, 0.38, 0.34), 1.25)
@@ -95,13 +103,18 @@ def build(AT, out):
   fx, fy, _ = FIRE; F = Vector(FIRE)
   for k in range(9):
     a = 2 * math.pi * k / 9 + r.uniform(-0.1, 0.1); rr = 0.42 + r.uniform(-0.02, 0.03)
-    stone(mb, AT, (fx + rr * math.cos(a), fy + rr * math.sin(a), 0), (r.uniform(0.17, 0.24), r.uniform(0.13, 0.18), r.uniform(0.10, 0.15)), a + r.uniform(-0.3, 0.3), r, mul3((0.95, 0.93, 0.9), (r.uniform(0.75, 1.0),) * 3))
-  n = 12; ring = [F + Vector((0.34 * math.cos(2 * math.pi * k / n), 0.34 * math.sin(2 * math.pi * k / n), 0.0)) for k in range(n)]
-  mid = [F + Vector((0.20 * math.cos(2 * math.pi * k / n + 0.2), 0.20 * math.sin(2 * math.pi * k / n + 0.2), 0.03)) for k in range(n)]
-  for k in range(n):
-    k2 = (k + 1) % n; P = [ring[k], ring[k2], mid[k2], mid[k]]
-    kit.face_uv(mb, AT, 'ash', P, (P[1] - P[0]).cross(P[3] - P[0]).normalized(), (1, 1, 1), r)
-  kit.face_uv(mb, AT, 'ember', mid, Vector((0, 0, 1)), (0.9, 0.9, 0.9), r)
+    stone(mb, AT, (fx + rr * math.cos(a), fy + rr * math.sin(a), 0), (r.uniform(0.17, 0.24), r.uniform(0.13, 0.18), r.uniform(0.10, 0.15)), a + r.uniform(-0.3, 0.3), r, mul3((0.78, 0.76, 0.72), (r.uniform(0.75, 1.0),) * 3))
+  # ash bed: a low grey heap, darker charcoal at the middle, a few glowing coals (small spots, not a disc)
+  n = 12; rings_ = [(0.36, 0.0), (0.26, 0.025), (0.14, 0.04)]
+  RG_ = [[F + Vector((rr * math.cos(2 * math.pi * k / n + 0.13 * i), rr * math.sin(2 * math.pi * k / n + 0.13 * i), z + r.uniform(0, 0.01) * (i > 0))) for k in range(n)] for i, (rr, z) in enumerate(rings_)]
+  for i in range(2):
+    for k in range(n):
+      k2 = (k + 1) % n; P = [RG_[i][k], RG_[i][k2], RG_[i + 1][k2], RG_[i + 1][k]]
+      kit.face_uv(mb, AT, 'ash', P, (P[1] - P[0]).cross(P[3] - P[0]).normalized(), (1, 1, 1), r, colfn=lambda p, nn: lerp3((0.62, 0.6, 0.57), (0.25, 0.24, 0.23), sstep(0.3, 0.1, (p.xy - F.xy).length)))
+  kit.face_uv(mb, AT, 'ash', RG_[2], Vector((0, 0, 1)), (0.3, 0.29, 0.28), r)
+  for k in range(7):   # coals
+    a = r.uniform(0, 6.28); rr = r.uniform(0.0, 0.13); c = F + Vector((rr * math.cos(a), rr * math.sin(a), 0.045)); sz = r.uniform(0.025, 0.045)
+    kit.rblock(mb, AT, 'ember' if k % 2 == 0 else 'soot', tuple(c), (sz, sz * 0.8, sz * 0.6), Matrix.Rotation(a, 3, 'Z'), (1, 1, 1), r, bevel=0.006, jitter=0.003)
   for k in range(4):   # charred logs, ends in the embers (a star fire)
     a = 2 * math.pi * k / 4 + 0.5; p0 = F + Vector((0.05 * math.cos(a), 0.05 * math.sin(a), 0.09)); p1 = F + Vector((0.5 * math.cos(a), 0.5 * math.sin(a), 0.045))
     kit.tube(mb, AT, 'wood', [p1, p0], 0.04, n=6, colfn=lambda p, nn: lerp3((0.75, 0.7, 0.62), (0.08, 0.075, 0.07), sstep(0.35, 0.12, (p.xy - F.xy).length)))
@@ -109,7 +122,7 @@ def build(AT, out):
   for k in range(3):   # tripod poles, feet outside the ring
     a = 2 * math.pi * k / 3 + 0.3; foot = F + Vector((0.78 * math.cos(a), 0.78 * math.sin(a), 0.0))
     kit.tube(mb, AT, 'wood', [foot, apex + Vector((0.05 * math.cos(a), 0.05 * math.sin(a), 0.12))], 0.022, n=5, col=(0.78, 0.68, 0.55))
-  kit.tube(mb, AT, 'rope', [apex + Vector((0, 0, -0.04)), apex + Vector((0, 0, 0.06))], 0.04, n=6)   # lashing
+  kit.tube(mb, AT, 'leather', [apex + Vector((0, 0, -0.03)), apex + Vector((0, 0, 0.07))], 0.03, n=6, col=(0.45, 0.4, 0.36))   # lashing: tarred cord wrapped round the crossing (a light block read as a white card)
   pz = 0.36; kit.tube(mb, AT, 'iron', [apex + Vector((0, 0, -0.02)), F + Vector((0, 0, pz + 0.33))], 0.007, n=4, caps=False)
   lathe(mb, AT, 'iron', F + Vector((0, 0, pz)), [(0.0, 0.0), (0.10, 0.01), (0.15, 0.06), (0.16, 0.14), (0.15, 0.20), (0.135, 0.22), (0.145, 0.23)], n=12,
         colfn=lambda p: lerp3((1, 1, 1), (0.55, 0.5, 0.45), sstep(pz + 0.1, pz + 0.0, p.z)))
@@ -119,10 +132,30 @@ def build(AT, out):
   for k, (c, yaw, cell) in enumerate((((1.35, -1.0), 0.3, 'wool'), ((1.55, -0.55), 0.15, 'khaki'), ((1.25, -1.45), 0.45, 'wool'))):
     c = Vector((c[0], c[1], 0.0)); d = Vector((math.cos(yaw), math.sin(yaw), 0)); rr = 0.11
     rings = [c - d * 0.36 + Vector((0, 0, rr)), c + d * 0.36 + Vector((0, 0, rr))]
-    kit.tube(mb, AT, cell, rings, rr, n=10, col=(0.8, 0.78, 0.74) if cell == 'wool' else (0.75, 0.72, 0.66))
-    for t in (-0.22, 0.22): kit.tube(mb, AT, 'leather', [c + d * t + Vector((0, 0, rr))], rr + 0.006, n=10) if False else kit.tube(mb, AT, 'leather', [c + d * (t - 0.02) + Vector((0, 0, rr)), c + d * (t + 0.02) + Vector((0, 0, rr))], rr + 0.007, n=10, caps=False)
-  bl = Vector((0.15, -1.25, 0.004)); dx, dy = Vector((0.95, 0.25, 0)), Vector((-0.2, 0.75, 0))
-  kit.quad_grid(mb, AT, 'wool', [bl, bl + dx, bl + dx + dy, bl + dy], Vector((0, 0, 1)), (0.85, 0.82, 0.78), r, step=0.5)   # grey army blanket (the striped cell tiled into a red/white checker)
+    kit.tube(mb, AT, cell, rings, rr, n=10, caps=False, col=(0.62, 0.64, 0.66) if cell == 'wool' else (0.85, 0.8, 0.66))   # grey army blanket / khaki canvas roll
+    for e, sg in ((rings[0], -1), (rings[1], 1)):   # rolled end: the layers spiral in (alternating rings, centre off-set)
+      a_ = d.cross(Vector((0, 0, 1))).normalized(); b_ = Vector((0, 0, 1)); prev = None
+      for li, (ra, off) in enumerate(((rr, 0.0), (rr * 0.72, 0.012), (rr * 0.45, 0.02), (rr * 0.2, 0.026))):
+        cc = e + a_ * off * 0.5 + b_ * -off * 0.3
+        ringp = [cc + a_ * ra * math.cos(2 * math.pi * q / 10) + b_ * ra * math.sin(2 * math.pi * q / 10) + d * sg * 0.004 * li for q in range(10)]
+        if prev:
+          for q in range(10):
+            q2 = (q + 1) % 10; P = [prev[q], prev[q2], ringp[q2], ringp[q]]
+            if sg < 0: P = P[::-1]
+            kit.face_uv(mb, AT, cell, P, d * sg, (0.35, 0.35, 0.36) if li % 2 else (0.66, 0.67, 0.68), r)
+        prev = ringp
+      kit.face_uv(mb, AT, cell, prev if sg > 0 else prev[::-1], d * sg, (0.5, 0.48, 0.45), r)
+    for t in (-0.22, 0.22): kit.tube(mb, AT, 'leather', [c + d * t + Vector((0, 0, rr))], rr + 0.006, n=10) if False else kit.tube(mb, AT, 'leather', [c + d * (t - 0.02) + Vector((0, 0, rr)), c + d * (t + 0.02) + Vector((0, 0, rr))], rr + 0.007, n=10, caps=False, col=(0.5, 0.42, 0.38))
+  # rubberised groundsheet spread on the turf: rumpled (folds), one corner turned back
+  bl = Vector((0.15, -1.25, 0.0)); dx, dy = Vector((0.95, 0.25, 0)), Vector((-0.2, 0.75, 0)); NX, NY = 6, 5
+  def gz(i, j): return 0.004 + 0.016 * max(0.0, math.sin(i * 1.9 + j * 0.7)) * (0 < i < NX and 0 < j < NY) + 0.01 * vn(i, j, 1, 33) * (0 < i < NX and 0 < j < NY)
+  G_ = [[bl + dx * (i / NX) + dy * (j / NY) + Vector((0, 0, gz(i, j))) for j in range(NY + 1)] for i in range(NX + 1)]
+  G_[NX][NY] = G_[NX][NY].lerp(G_[NX - 1][NY - 1], 1.6) + Vector((0, 0, 0.03))   # turned-back corner
+  for i in range(NX):
+    for j in range(NY):
+      P = [G_[i][j], G_[i + 1][j], G_[i + 1][j + 1], G_[i][j + 1]]
+      kit.face_uv(mb, AT, 'rubber', P, Vector((0, 0, 1)), (1.6, 1.58, 1.5), r)
+      if i == NX - 1 and j == NY - 1: kit.face_uv(mb, AT, 'rubber', P[::-1], Vector((0, 0, -1)), (1.3, 1.25, 1.15), r)   # its underside shows
   ob = kit.to_blender(mb, mat, root, sharp_deg=45)
   kit.empty('fire', root, tuple(F)); kit.empty('use_cook', root, tuple(F + Vector((0.0, -0.85, 0))), (0, 0, 0))
   kit.empty('use_sit', root, (-0.95, -0.95, 0.37)); kit.empty('use_take_rifle', root, tuple(sc + Vector((0.0, -0.75, 0))))

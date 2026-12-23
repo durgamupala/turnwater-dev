@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Tiling preview (capture only, not shipped): pier + straight + breach + straight + pier along X, and a corner run off
-the first pier's side, from the RAW glbs, placed by their snap rules.   python3 row.py OUTDIR [fence]"""
+the first pier's side, from the RAW glbs, placed by their snap rules.   python3 row.py OUTDIR [walls|fence|run40]"""
 import sys, os, math, bpy
-out = sys.argv[1]; fence = len(sys.argv) > 2 and sys.argv[2] == 'fence'
+out = sys.argv[1]; mode = sys.argv[2] if len(sys.argv) > 2 else 'walls'; fence = mode == 'fence'
 bpy.ops.wm.read_factory_settings(use_empty=True)
 def put(id_, x, y=0.0, yaw=0.0, hide=()):
   bpy.ops.import_scene.gltf(filepath=os.path.join(out, 'out', id_ + '_raw.glb'))
@@ -13,7 +13,12 @@ def put(id_, x, y=0.0, yaw=0.0, hide=()):
     if any(o.name.startswith(h) for h in hide): kill |= {o.name} | {c.name for c in o.children_recursive}
   for nm in kill:
     if nm in bpy.data.objects: bpy.data.objects.remove(bpy.data.objects[nm])
-if not fence:
+if mode == 'run40':   # 40 m run: pier, ten 4 m sections (one breach), pier - for the repeat check
+  put('town_stone_wall_end', 0.0)
+  for i in range(10): put('town_stone_wall_breach' if i == 6 else 'town_stone_wall_straight', 4.0 * i)
+  put('town_stone_wall_end', 40.0 + 0.9, yaw=math.pi)
+  name = 'bf_run40_walls'
+elif not fence:
   put('town_stone_wall_end', 0.0)
   put('town_stone_wall_straight', 0.0); put('town_stone_wall_breach', 4.0); put('town_stone_wall_straight', 8.0)
   put('town_stone_wall_end', 12.0 + 0.9, yaw=math.pi)      # closing pier: its snap_px faces back along -X

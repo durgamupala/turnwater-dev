@@ -32,7 +32,10 @@ def wood_col(p, n=None, per=L):
   up = (n.z if n is not None else 0.0)
   lich = sstep(0.55, 0.8, fbm(p.x * 2, p.y + p.z, 0.2, 9, per)) * (0.3 + 0.7 * max(0.0, up))
   c = lerp3(c, mul3(c, (0.72, 0.80, 0.55)), lich * 0.8)
+  low = sstep(0.45, 0.05, p.z) * sstep(0.5, 0.7, fbm(p.x * 4 + p.y, p.z * 4, 0.15, 19, per))
+  c = lerp3(c, mul3(c, (0.70, 0.78, 0.50)), low * 0.9)   # green-grey lichen low down where the grass keeps it damp
   c = lerp3(c, mul3(c, (0.55, 0.47, 0.37)), sstep(0.22, 0.0, p.z))   # damp + mud at the foot
+  c = mul3(c, (1.04, 0.99, 0.92))   # weathered oak: grey with a warm cast, not cold
   return clamp3(c)
 
 def post(mb, AT, x, rnd, w=PW, d=PD, h=PH, bed=0.0, name_rnd=None):
@@ -59,48 +62,59 @@ def post(mb, AT, x, rnd, w=PW, d=PD, h=PH, bed=0.0, name_rnd=None):
       kit.face_uv(mb, AT, 'wood', P, nn, WOOD, rnd, colfn=wood_col, along=(0, 0, 1))
   top = rings[-1]; ctr = sum(top, Vector()) / n
   kit.face_uv(mb, AT, 'wood', top, Vector((0, 0, 1)), WOOD, rnd, colfn=lambda p, nn: mul3(wood_col(p, Vector((0, 0, 1))), (0.8, 0.8, 0.78)))
-  # earth collar: a low mound where the post goes in (reads the post as planted, hides the cut)
-  m = 10; R0, R1 = max(w, d) * 0.95, max(w, d) * 0.42
-  outer = [Vector((x + R0 * math.cos(2 * math.pi * k / m) * r.uniform(0.85, 1.15), R0 * math.sin(2 * math.pi * k / m) * r.uniform(0.85, 1.15), 0.0)) for k in range(m)]
-  inner = [Vector((x + R1 * 1.25 * math.cos(2 * math.pi * k / m), R1 * 1.25 * math.sin(2 * math.pi * k / m), 0.045)) for k in range(m)]
-  for k in range(m):
-    k2 = (k + 1) % m; P = [outer[k], outer[k2], inner[k2], inner[k]]
-    kit.face_uv(mb, AT, 'earth', P, (P[1] - P[0]).cross(P[3] - P[0]).normalized(), (0.9, 0.85, 0.8), rnd)
-  kit.face_uv(mb, AT, 'earth', inner, Vector((0, 0, 1)), (0.9, 0.85, 0.8), rnd)
+  return rings
+
+def lumber(mb, AT, p0, p1, sec, rnd, sag=0.0, per=L, twist=0.0, colmul=(1, 1, 1), step=0.4):
+  """a length of cleft timber from p0 to p1: section sec [(a, b)] in the (side, up) frame, rings every <= step, gently
+  bowed by sag; grain at true scale: the 1.2 m wood cell runs along it, mirrored every 1.2 m (a single window stretched
+  over a 4 m rail turned each split into a long black band)"""
+  p0, p1 = Vector(p0), Vector(p1); D = p1 - p0; Ln = D.length; d = D / Ln
+  side = d.cross(Vector((0, 0, 1))); side = side.normalized() if side.length > 1e-6 else Vector((0, 1, 0))
+  up = side.cross(d).normalized()
+  segs = max(1, math.ceil(Ln / step)); n = len(sec); W = AT.size('wood')[0]
+  rings = []
+  for i in range(segs + 1):
+    t = i / segs; c = p0 + D * t - Vector((0, 0, sag * 4 * t * (1 - t))); a = twist * t
+    ring = []
+    for sy, sz in sec:
+      cs, sn = math.cos(a), math.sin(a); ring.append(c + side * (sy * cs - sz * sn) + up * (sy * sn + sz * cs))
+    rings.append(ring)
+  idx = [[mb.v(p) for p in ring] for ring in rings]
+  lane = rnd.uniform(0.0, 0.5)
+  def U(i):
+    x = Ln * i / segs; k = math.floor(x / W + 1e-9); f = x / W - k
+    if i == segs and f < 1e-6 and k > 0: k -= 1; f = 1.0
+    return f if k % 2 == 0 else 1.0 - f
+  for i in range(segs):
+    if math.floor(Ln * i / segs / W + 1e-9) != math.floor(Ln * (i + 1) / segs / W - 1e-9):   # straddles a 1.2 m mirror line: split
+      pass
+    for k in range(n):
+      k2 = (k + 1) % n; q = [(i, k), (i + 1, k), (i + 1, k2), (i, k2)]
+      P = [rings[a][b] for a, b in q]; nn = (P[1] - P[0]).cross(P[3] - P[0])
+      nn = nn.normalized() if nn.length > 1e-12 else up
+      vv = lambda b: lane + (b if b else (n if b == 0 and k == n - 1 else 0)) / n * 0.45
+      uvs = [AT.uv('wood', U(a), lane + ((k + (1 if b != k else 0)) / n) * 0.45) for a, b in q]
+      mb.f([idx[a][b] for a, b in q], uvs, [mul3(wood_col(rings[a][b], nn, per), colmul) for a, b in q], flat=True)
+  for ring, sg in ((rings[0], -1), (rings[-1], 1)):   # end grain
+    P = ring if sg > 0 else ring[::-1]
+    kit.face_uv(mb, AT, 'wood', P, d * sg, mul3(WOOD, (0.8, 0.78, 0.74)), rnd)
   return rings
 
 def rail(mb, AT, x0, x1, z, rnd, w=0.10, h=0.065, sag=0.012, per=L):
-  """cleft rail: a 5-sided irregular section, gently bowed, twisted a little along its length"""
-  segs = max(2, round((x1 - x0) / 0.5)); n = 5; rot0 = rnd.uniform(0, math.pi)
-  sec = [(math.cos(2 * math.pi * k / n) * w / 2 * rnd.uniform(0.8, 1.05), math.sin(2 * math.pi * k / n) * h / 2 * rnd.uniform(0.8, 1.05)) for k in range(n)]
-  rings = []
-  for i in range(segs + 1):
-    t = i / segs; x = x0 + (x1 - x0) * t; zz = z - sag * 4 * t * (1 - t); yy = 0.005 * math.sin(t * 5 + rot0)
-    tw_ = rot0 * 0.1 + 0.15 * t
-    ring = []
-    for sy, sz in sec:
-      c, s = math.cos(tw_), math.sin(tw_); ring.append(Vector((x, yy + sy * c - sz * s, zz + sy * s + sz * c)))
-    rings.append(ring)
-  S = AT.size('wood')[0]
-  idx = [[mb.v(p) for p in ring] for ring in rings]
-  for i in range(segs):
-    for k in range(n):
-      k2 = (k + 1) % n; q = [(i, k), (i + 1, k), (i + 1, k2), (i, k2)]
-      P = [rings[a][b] for a, b in q]; nn = (P[1] - P[0]).cross(P[3] - P[0]).normalized()
-      # grain along the rail: u = x (period-safe: 1.2 m cell, each segment its own window lane per face)
-      uvs = [AT.uv('wood', 0.02 + 0.96 * (rings[a][0].x - x0) / (x1 - x0), (k + (1 if b != k else 0)) / n * 0.9 + 0.05) for a, b in q]   # grain stretched along the rail
-      mb.f([idx[a][b] for a, b in q], uvs, [wood_col(rings[a][b], nn, per) for a, b in q], flat=True)
-  return rings
+  """cleft rail: a 5-sided irregular section, each rail its own thickness, sag and tilt"""
+  w *= rnd.uniform(0.85, 1.2); h *= rnd.uniform(0.85, 1.25); sag = rnd.uniform(0.01, 0.035); dz = rnd.uniform(-0.03, 0.03)
+  n = 5; sec = [(math.cos(2 * math.pi * k / n) * w / 2 * rnd.uniform(0.8, 1.05), math.sin(2 * math.pi * k / n) * h / 2 * rnd.uniform(0.8, 1.05)) for k in range(n)]
+  return lumber(mb, AT, (x0, rnd.uniform(-0.01, 0.01), z - dz), (x1, rnd.uniform(-0.01, 0.01), z + dz), sec, rnd, sag=sag, per=per, twist=rnd.uniform(-0.2, 0.2))
 
 def gate_leaf(mb, AT, rnd, x0, x1):
   """five-bar gate leaf in the leaf's local frame: hinge axis at x = 0 (local), leaf from x0 to x1, z 0.12..1.2"""
   zb, zt = 0.12, 1.20; gw = 0.09
   def bar(p0, p1, w, h, col=None):
-    p0, p1 = Vector(p0), Vector(p1); d = (p1 - p0).normalized(); a = d.cross(Vector((0, 1, 0))).normalized() if abs(d.y) < 0.9 else Vector((1, 0, 0))
-    b = Vector((0, 1, 0)) * (w / 2); a = a * (h / 2)
-    c8 = [p0 - a - b, p0 + a - b, p0 + a + b, p0 - a + b, p1 - a - b, p1 + a - b, p1 + a + b, p1 - a + b]
-    # box_faces expects bottom ring then top ring: order (p0 ring, p1 ring) works for any direction (normals re-oriented)
-    kit.box_faces(mb, AT, 'wood', c8, WOOD, rnd, colfn=lambda p, n: mul3(wood_col(p, n), (1.03, 1.03, 1.03)))
+    sec = [(-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2)]
+    p0, p1 = Vector(p0), Vector(p1)
+    if abs((p1 - p0).normalized().z) > 0.99:   # stiles: build along x then stand up (lumber's frame wants a horizontal run)
+      sec = [(-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2)]
+    lumber(mb, AT, p0, p1, sec, rnd, colmul=(1.03, 1.03, 1.03), per=0)
   bar((x0, 0, zb), (x0, 0, zt), 0.085, 0.10)            # heel (hinge stile)
   bar((x1, 0, zb), (x1, 0, zt - 0.02), 0.07, 0.08)      # head (latch stile)
   for k in range(5):
@@ -112,9 +126,11 @@ def gate_leaf(mb, AT, rnd, x0, x1):
   for z in (zb + 0.06 + 0.005, zt - 0.06):
     kit.box_faces(mb, AT, 'iron', [Vector(v) for v in ((-0.012, -0.028, z - 0.02), (0.55, -0.028, z - 0.02), (0.55, 0.028, z - 0.02), (-0.012, 0.028, z - 0.02),
                                                         (-0.012, -0.028, z + 0.02), (0.55, -0.028, z + 0.02), (0.55, 0.028, z + 0.02), (-0.012, 0.028, z + 0.02))], (1, 1, 1), rnd)
-  # latch: an iron catch on the head stile
-  kit.box_faces(mb, AT, 'iron', [Vector(v) for v in ((x1 - 0.05, -0.04, 0.98), (x1 + 0.03, -0.04, 0.98), (x1 + 0.02, -0.025, 0.98), (x1 - 0.05, -0.025, 0.98),
-                                                      (x1 - 0.05, -0.04, 1.02), (x1 + 0.02, -0.04, 1.02), (x1 + 0.02, -0.025, 1.02), (x1 - 0.05, -0.025, 1.02))], (1, 1, 1), rnd)
+  # latch: a drop bar pivoted on the head stile (staple + pin), its tail over the stile's end, a hand-grip loop
+  kit.tube(mb, AT, 'iron', [Vector((x1 - 0.30, -0.045, 1.00)), Vector((x1 + 0.065, -0.045, 1.00))], 0.010, n=5, col=(1, 1, 1))   # latch bar
+  kit.tube(mb, AT, 'iron', [Vector((x1 - 0.30, -0.03, 1.00)), Vector((x1 - 0.30, -0.06, 1.00))], 0.013, n=5, col=(1, 1, 1))     # pivot pin
+  kit.tube(mb, AT, 'iron', [Vector((x1 - 0.06, -0.03, 0.965)), Vector((x1 - 0.06, -0.055, 0.965)), Vector((x1 - 0.06, -0.055, 1.035)), Vector((x1 - 0.06, -0.03, 1.035))], 0.006, n=4, caps=False, col=(1, 1, 1))   # guide staple
+  kit.tube(mb, AT, 'iron', [Vector((x1 - 0.12, -0.045, 1.00)), Vector((x1 - 0.12, -0.085, 0.97)), Vector((x1 - 0.17, -0.085, 0.97)), Vector((x1 - 0.17, -0.045, 1.00))], 0.006, n=4, caps=False, col=(1, 1, 1))   # grip
 
 def build(which, AT, out):
   bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -136,11 +152,17 @@ def build(which, AT, out):
   else:
     HW = 0.20; post(posts, AT, 0.0, rnd, w=HW, d=HW, h=1.45, name_rnd=random.Random(3))   # hanging post
     post(endp, AT, L, rnd, name_rnd=random.Random(1))
+    # keeper on the shutting post: an iron hook the latch bar drops into (rides with end_post; a following section's post
+    # carries none, the gate then shuts on its rail ends)
+    kx = L - PW / 2
+    kit.tube(endp, AT, 'iron', [Vector((kx + 0.03, -0.045, 0.975)), Vector((kx - 0.01, -0.045, 0.975)), Vector((kx - 0.012, -0.045, 1.02))], 0.008, n=5, col=(1, 1, 1))
     hx = HW / 2 + 0.075   # hinge pins off the post face: the heel stile (0.085) clears the post closed and swung 95 deg
     # pins (in the post) for the leaf's strap eyes
     for z in (0.185, 1.145):
-      kit.tube(posts, AT, 'iron', [Vector((HW / 2 - 0.05, 0, z)), Vector((hx, 0, z))], 0.012, n=6, col=(1, 1, 1))
-      kit.tube(posts, AT, 'iron', [Vector((hx, 0, z - 0.05)), Vector((hx, 0, z + 0.03))], 0.011, n=6, col=(1, 1, 1))
+      kit.tube(posts, AT, 'iron', [Vector((HW / 2 - 0.05, 0, z)), Vector((hx, 0, z))], 0.016, n=6, col=(1, 1, 1))     # pintle arm driven into the post
+      kit.tube(posts, AT, 'iron', [Vector((hx, 0, z - 0.06)), Vector((hx, 0, z + 0.04))], 0.014, n=6, col=(1, 1, 1))   # the pin the strap eye drops over
+      kit.box_faces(posts, AT, 'iron', [Vector(v) for v in ((HW / 2 - 0.002, -0.03, z - 0.04), (HW / 2 + 0.008, -0.03, z - 0.04), (HW / 2 + 0.008, 0.03, z - 0.04), (HW / 2 - 0.002, 0.03, z - 0.04),
+                                                             (HW / 2 - 0.002, -0.03, z + 0.04), (HW / 2 + 0.008, -0.03, z + 0.04), (HW / 2 + 0.008, 0.03, z + 0.04), (HW / 2 - 0.002, 0.03, z + 0.04))], (1, 1, 1), rnd)   # back plate
     leaf = kit.MB('gate_geo'); gate_leaf(leaf, AT, rnd, 0.0, L - PW / 2 - 0.075 - hx)
     # shutting stop on the next section's post side: the latch keeper lives on end_post (and on a following fence's post)
     ph = PW / 2 * 1.06

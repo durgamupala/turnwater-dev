@@ -7,7 +7,7 @@ so each piece is one material / one draw call and all of them share the same ima
 
 cells.json: {'cells': {name: {'uv': [x0, y0, x1, y1] (image space, v down, usable area inside a 4 px pad),
 'size_m': metres the cell spans (u, v) or None}}} - the same format as buildings/town/mesh.py Atlas reads.
-Sources: Poly Haven CC0 scans (rock_boulder_dry for stone, weathered_planks for timber, rough_linen for the canvas
+Sources: Poly Haven CC0 scans (rock_face_03 for stone, weathered_planks for timber, rough_linen for the canvas
 weave relief); everything else is drawn here. Per-piece tone, mud, moss, lichen and soot ride on COLOR_0 (a linear
 multiplier), so the cells are kept light and fairly neutral: a multiplier can only darken.
 """
@@ -37,12 +37,12 @@ CELLS = {
   'leather': (320, 384, 64, 64, 'gen', None),
   'khaki':  (384, 384, 64, 64, 'gen', None),
   'crate':  (448, 384, 64, 64, 'gen', None),
-  'brass':  (256, 448, 64, 64, 'gen', None),
+  'rubber': (256, 448, 64, 64, 'gen', None),
   'paint':  (320, 448, 64, 64, 'gen', None),
   'straw':  (384, 448, 64, 64, 'gen', None),
   'soot':   (448, 448, 64, 64, 'gen', None),
 }
-SCANS = {'stone': 'rock_boulder_dry', 'wood': 'weathered_planks', 'canvas': 'rough_linen'}
+SCANS = {'stone': 'rock_face_03', 'wood': 'weathered_planks', 'canvas': 'rough_linen'}
 
 def lin(a): return np.where(a <= 0.04045, a / 12.92, ((a + 0.055) / 1.055) ** 2.4)
 def srgb(a): a = np.clip(a, 0, 1); return np.where(a <= 0.0031308, a * 12.92, 1.055 * a ** (1 / 2.4) - 0.055)
@@ -83,7 +83,13 @@ def build(out, src):
     nrm = None
     if kind == 'scan':     # stone: dry boulder scan, a 0.9 m window, regraded to a cool mid grey (linear 0.30)
       s = fetch(src, SCANS[name]); d = lin(rs(s['Diffuse'], w, h)); nrm = rs(s['nor_gl'], w, h)
-      col = grade(d, 0.235, (1.04, 1.0, 0.93), contrast=0.9)   # glb_audit albedo: half the used texels must stay under linear 0.3
+      col = grade(d, 0.205, (1.12, 1.0, 0.84), contrast=0.85)   # round 2: warm weathered gritstone (the cool boulder scan read as blue marble)
+      # crustose lichen: pale grey-green and ochre spots (a COLOR_0 multiplier can only darken, so lichen lives here)
+      sp1 = fbm(h, w, 71, 4, 16); sp2 = fbm(h, w, 72, 3, 24)
+      li = 0.55 * np.clip((sp1 - 0.70) * 9, 0, 1)[..., None]; oc = 0.6 * np.clip((sp2 - 0.76) * 9, 0, 1)[..., None]
+      col = col * (1 - li) + np.array((0.33, 0.34, 0.28), np.float32) * li
+      col = col * (1 - oc) + np.array((0.36, 0.28, 0.12), np.float32) * oc
+      nrm = 0.5 + (nrm - 0.5) * 0.6; nrm[..., 2] = 1.0   # glb_audit albedo: half the used texels must stay under linear 0.3
     elif kind == 'wood':   # silver-grey weathered split/sawn timber, grain along u: anisotropic noise + checks (drawn,
       # the plank scan's joints and nail heads would run along every rail)
       g = np.zeros((h, w), np.float32)
@@ -94,33 +100,39 @@ def build(out, src):
       checks = np.zeros((h, w), np.float32)
       for _ in range(5):   # weather checks: thin dark splits along the grain
         y0 = r.integers(4, h - 4); x0 = r.integers(0, w - 60); L = r.integers(40, 140)
-        checks[y0:y0 + 1, x0:x0 + L] = 1.0
+        checks[y0:y0 + 1, x0:x0 + L] = 0.5
       checks = np.asarray(Image.fromarray((checks * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.6))).astype(np.float32) / 255
-      L_ = 0.22 * (1 + 0.55 * (g - 0.5) + 0.25 * (fine - 0.5)) * (1 - 0.35 * checks)   # 0.75 read as black dashes on gate bars at 2.6 m
-      col = np.clip(L_[..., None] * np.array((1.0, 0.96, 0.90), np.float32), 0, 1)
+      L_ = 0.21 * (1 + 0.85 * (g - 0.5) + 0.35 * (fine - 0.5)) * (1 - 0.35 * checks)   # 0.75 read as black dashes on gate bars at 2.6 m
+      col = np.clip(L_[..., None] * np.array((1.04, 0.97, 0.86), np.float32), 0, 1)   # warmer silver-brown oak
       hgt = g * 0.6 - checks * 1.5; gy, gx = np.gradient(hgt * 6)
       nrm = np.dstack([0.5 - gx * 0.5, 0.5 + gy * 0.5, np.ones_like(gx)]); nrm[..., :2] = np.clip(nrm[..., :2], 0, 1)
     elif kind == 'canvas':   # weathered cotton duck: off-white, broad mottling + faint weave from the linen scan
       s = fetch(src, SCANS[name]); wv = rs(s['Diffuse'], w, h).mean(-1); wv = (wv - wv.mean()) / (wv.std() + 1e-4)
       m = fbm(h, w, 11, 5, 3); st = fbm(h, w, 12, 4, 6)
-      L = 0.27 * (1 + 0.025 * (m - 0.5) * 2 + 0.03 * wv - 0.03 * np.clip(st - 0.62, 0, 1) * 4)   # near-flat: quads map their own windows, so mottling here showed as a patchwork; tone lives in COLOR_0
-      col = np.clip(L[..., None] * np.array((1.0, 0.95, 0.84), np.float32), 0, 1)
+      L = 0.25 * (1 + 0.05 * (m - 0.5) * 2 + 0.07 * wv - 0.08 * np.clip(st - 0.62, 0, 1) * 4)   # round 2: panels map continuously, so weave + stains can live here   # near-flat: quads map their own windows, so mottling here showed as a patchwork; tone lives in COLOR_0
+      col = np.clip(L[..., None] * np.array((1.06, 0.97, 0.80), np.float32), 0, 1)
       nrm = rs(s['nor_gl'], w, h); nrm = 0.5 + (nrm - 0.5) * 0.35; nrm[..., 2] = np.sqrt(np.clip(1 - ((nrm[..., 0] - .5) * 2) ** 2 - ((nrm[..., 1] - .5) * 2) ** 2, 0, 1)) * 0.5 + 0.5
     else:
       n1 = fbm(h, w, r.integers(1e6), 4, 4); n2 = fbm(h, w, r.integers(1e6), 3, 12)
       base = {'moss': (0.13, 0.17, 0.05), 'earth': (0.11, 0.085, 0.06), 'iron': (0.055, 0.052, 0.05), 'rope': (0.40, 0.33, 0.22),
-              'wool': (0.20, 0.19, 0.17), 'blanket': (0.30, 0.07, 0.05), 'ash': (0.30, 0.29, 0.27), 'ember': (0.55, 0.16, 0.03),
-              'walnut': (0.13, 0.065, 0.03), 'steel': (0.09, 0.09, 0.095), 'core': (0.035, 0.033, 0.03), 'leather': (0.16, 0.085, 0.04),
-              'khaki': (0.30, 0.25, 0.16), 'crate': (0.38, 0.29, 0.18), 'brass': (0.45, 0.33, 0.12), 'paint': (0.08, 0.10, 0.07),
+              'wool': (0.16, 0.145, 0.12), 'blanket': (0.30, 0.07, 0.05), 'ash': (0.30, 0.29, 0.27), 'ember': (0.55, 0.16, 0.03),
+              'walnut': (0.075, 0.042, 0.022), 'steel': (0.09, 0.09, 0.095), 'core': (0.035, 0.033, 0.03), 'leather': (0.16, 0.085, 0.04),
+              'khaki': (0.22, 0.19, 0.13), 'crate': (0.20, 0.15, 0.10), 'rubber': (0.06, 0.062, 0.055), 'paint': (0.08, 0.10, 0.07),
               'straw': (0.55, 0.45, 0.24), 'soot': (0.03, 0.028, 0.026)}[name]
       v = 1 + 0.35 * (n1 - 0.5) + 0.25 * (n2 - 0.5)
       if name == 'blanket':   # grey army blanket with a dark red stripe band in the cell's middle third
         yy = np.linspace(0, 1, h)[:, None]; stripe = ((yy > 0.38) & (yy < 0.62)).astype(np.float32)
         b = np.array((0.24, 0.23, 0.21)) * (1 - stripe[..., None]) + np.array(base) * stripe[..., None]
         col = b * v[..., None]
-      elif name == 'crate':   # sawn deal planks across v with dark joints
-        yy = (np.arange(h) % 21)[:, None]; j = (yy < 1).astype(np.float32); g = fbm(h, w, 99, 3, 2)
-        col = np.array(base) * (v * (1 - 0.7 * j) * (0.85 + 0.3 * g))[..., None]
+      elif name == 'crate':   # sawn deal boards (grain along u), dark joints every 16 px, nail heads near the joints
+        gr = np.zeros((h, w), np.float32); rr_ = np.random.default_rng(5)
+        for sy, amp in ((3, 0.5), (12, 0.3), (40, 0.25)):
+          n_ = rr_.random((sy + 1, 4)).astype(np.float32); gr += amp * np.asarray(Image.fromarray((n_ * 255).astype(np.uint8)).resize((w, h), Image.BICUBIC)).astype(np.float32) / 255.0
+        gr /= 1.05; yy = (np.arange(h) % 16)[:, None]; j = (yy < 1).astype(np.float32) * np.ones((1, w), np.float32)
+        nail = np.zeros((h, w), np.float32)
+        for y0 in range(3, h, 16):
+          for x0 in (5, w - 6): nail[y0:y0 + 2, x0:x0 + 2] = 1
+        col = np.array(base) * ((0.75 + 0.5 * gr) * (1 - 0.65 * j) * (1 - 0.5 * nail) * v)[..., None]
       elif name == 'ember':
         col = np.array(base) * (0.6 + 0.8 * n2)[..., None]; col[..., 0] = np.clip(col[..., 0], 0, 1)
       else:

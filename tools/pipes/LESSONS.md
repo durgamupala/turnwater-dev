@@ -1479,3 +1479,20 @@ Source note: household files are origin/claude/project-thread-j3sr4e tools/pipes
 - Ledged doors are thicker on the room side: open them 88 deg, not 95, or the ledges hit the jamb.
 - A sagging roof is a smooth field of position (cos across the ridge, rising from the wall top), applied to every vertex above the eaves: stacks, dormers and ridge rolls move with it, and the wall tops and gable ends stay put.
 - **Gate:** house_gate.py now also fails glass roughness < 0.1, a door node with no leaf, a window with no sill streak, an unsooted stack, no roof moss, a shop that looks through to a back window, and (on the full set of six) fewer than 4 door styles / 3 fanlights / 3 step types / 3 window types / 2 sills / 3 lintel heads.
+
+### Battlefield props, round 2 (23 Dec review batch9_town_field)
+- World-mapped uv must pick its axes from each face's own normal: risers mapped on (x, y) collapsed to a line and read
+  as stretched plywood. Never wrap v with `% 1` per vertex: a quad that crosses the wrap smears the whole cell.
+- One window of a 1.2 m wood cell stretched over a 4 m rail turned every split into a long black band: rails and gate
+  bars now run the cell at true scale, mirrored every 1.2 m (props/battlefield/fences.py lumber()).
+- Hand-made blocks with flat faces read as painted boxes from 10 m: kit.rblock (bmesh bevel on every edge, jittered
+  corners, per-face world-scale uv) gave the pier and the hearth stones relief for ~44 tris a stone.
+- Rubble: a low heightfield mound weighted to the blast's far side with stones standing in it (bottoms on the ground)
+  reads as a slumped breach; scattered flat blocks read as dropped bricks. Leave the flat skirt out (it drew a dark
+  square). grounded.py's rim-gap raster (60 cells over the piece) fails broad bevelled blocks (> 0.4 m both ways):
+  keep fallen slabs narrower than 0.4 m in one plan direction.
+- Shaded canvas under the hall's sky light goes blue-green: warm the duck (vertex multiply ~(1, .92, .78)) and drop
+  specular (LOW_SPEC 0.12, roughness 0.95) for tents; light the inside (straw floor, inner shell ~0.9) or doors read
+  as black holes.
+- mb.add(local, M) with a left-handed frame (x = up x d) turns every shell inside out: glb_audit 'inverted' catches it.
+- build.sh: delete the raws before building; a failed build used to pack the last good raw silently.
