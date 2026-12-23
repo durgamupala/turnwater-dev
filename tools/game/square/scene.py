@@ -98,7 +98,10 @@ def flag(x, y, z, h, m, s=1):
         for j in (0, 1): k = i / n; v.append((x + k * 1.5 * s, y + .16 * math.sin(k * 7) * k, z + h - .08 - j * .95 * s - .16 * k * k))
     for i in range(n): f.append((2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2))
     o = mesh(v, f, m); [setattr(p, 'use_smooth', True) for p in o.data.polygons]
-if 'gun' in STATE: flag(GX - 2.0, GY + 1.0, .3, 3.6, BLUE)
+if 'big' in STATE: put('town_field_gun', GX + .3, GY + .2, float(A['gyaw']) if 'gyaw' in A else 296, .35, 1.75)
+if STATE & {'gun', 'big'}: flag(GX - 2.0, GY + 1.0, .3, 3.6, BLUE)
+if 'gun2' in STATE: put('town_field_gun', -4.7, 2.6, 335, 0, .95)
+if 'gun3' in STATE: put('town_field_gun', 5.0, 2.2, 325, 0, .95)
 # ---------- people: the game's own, posed (folk.py)
 sys.path.insert(0, HERE); import folk, numpy as np
 def dyed(kind, coat, gear=(.12, .09, .06)):
@@ -118,7 +121,11 @@ def man(kind, x, y, yaw, clip, t, coat, z=0, s=1, o=None, kit=None):
     o.matrix_world = Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(yaw), 4, 'Z') @ Matrix.Scale(s, 4); return o
 BLU = (.022, .042, .10)
 if 'folk' in STATE:
-    man('sol_a', -2.0, .2, 20, 'Ready', 1, BLU, .33); man('sol_b', 2.1, .1, -25, 'Ready', 2.2, BLU, .33); man('sol_c', 3.0, -1.6, -140, 'Stand', 1, BLU); man('w_young', 2.2, -2.3, 30, 'Stand', 2, (.30, .10, .07)); man('m_heavy', -3.2, -2.0, 60, 'Stand', 3, (.16, .11, .06)); man('w_old', -2.5, -1.5, -60, 'Stand', 1, (.09, .12, .16)); man('m_young', -1.2, 13, 170, 'Walk', .8, (.14, .10, .05)); man('w_young', -2.3, 18.5, 10, 'Walk', 1.6, (.10, .15, .20))
+    man('sol_a', -2.0, .2, 20, 'Ready', 1, BLU, .33); man('sol_b', 2.1, .1, -25, 'Ready', 2.2, BLU, .33); man('sol_c', 3.0, -1.6, -140, 'Stand', 1, BLU); man('w_young', 2.2, -2.3, 30, 'Stand', 2, (.30, .10, .07)); man('m_heavy', -3.2, -2.0, 60, 'Stand', 3, (.16, .11, .06)); man('w_old', -2.5, -1.5, -60, 'Stand', 1, (.09, .12, .16)); man('m_young', -1.2, 13, 170, 'Walk', .8, (.14, .10, .05)); man('w_young', -3.0, 24, 10, 'Walk', 1.6, (.10, .15, .20))
+# neighbours who came home from The Street, one more each time
+HOME = [('m_heavy', -3.4, 5.4, 25, 'Stand', 1.4, (.62, .56, .46)), ('w_young', 1.6, 5.6, -20, 'Wave', .7, (.10, .20, .34)), ('w_old', .1, 6.6, 8, 'Stand', 2.4, (.30, .08, .06)), ('m_young', -1.7, 7.2, 15, 'Stand', .4, (.12, .22, .12))]
+for i, q in enumerate(HOME):
+    if f'home{i + 1}' in STATE: man(*q)
 # ---------- the three sites
 SITE = {'tower': (-4.7, 9.2), 'kitchen': (4.7, 8.6), 'forge': (3.9, 18.2)}
 def ground(x, y, w, d):
@@ -146,13 +153,23 @@ def building(x, y, w, d, h):
         for j in range(n): a = i * (n + 1) + j; f.append((a, a + 1, a + n + 2, a + n + 1))
     o = mesh(v, f, CANVAS); [setattr(p, 'use_smooth', True) for p in o.data.polygons]
     for i in range(6): box(x - w * .28 + R.uniform(-.1, .1), y - d * .62 + (i % 3) * .2, .08 + (i // 3) * .13, 1.9, .17, .11, WOOD, R.uniform(-4, 4))
+def scaffold(x, y, w, d, h):
+    xs = [x - w / 2, x - w / 6, x + w / 6, x + w / 2]; Y = (y - d / 2, y - d / 2 - .8)
+    for a in xs:
+        for b in Y: beam((a, b, 0), (a, b, h + R.uniform(.3, .9)), .12, WOOD)
+    for lv in (h * .36, h * .7, h):
+        for b in Y: beam((xs[0] - .4, b, lv), (xs[-1] + .4, b, lv), .09, WOOD)
+        for i in range(3): box(x, Y[1] + .14 + i * .26, lv + .07, w + .5, .24, .05, WOOD, R.uniform(-1, 1))
+    beam((xs[0], Y[1], 0), (xs[1], Y[1], h * .7), .07, WOOD); beam((xs[3], Y[1], 0), (xs[2], Y[1], h * .7), .07, WOOD)
+    for i in range(6): box(x + R.uniform(-.1, .1), y - d / 2 - 1.5 + (i % 3) * .2, .08 + (i // 3) * .13, 1.9, .17, .11, WOOD, R.uniform(-4, 4))
 for k, (x, y) in SITE.items():
-    w, d, h = {'tower': (3.6, 3.6, 4.6), 'kitchen': (4.6, 4.2, 3.1), 'forge': (5.0, 4.4, 3.8)}[k]; lv = next((i for i in (3, 2, 1) if f'{k}{i}' in STATE), 0)
+    w, d, h = {'tower': (3.6, 3.6, 4.6), 'kitchen': (4.6, 4.2, 3.1), 'forge': (5.0, 4.4, 3.8)}[k]; lv = next((i for i in (3, 2, 1) if STATE & {f'{k}{i}', f'{k}{i}up'}), 0)
+    if STATE & {k + '1up', k + '2up'}: scaffold(*{'tower': (x, y - .2, 3.4, 4.2, 5.2), 'kitchen': (x + .1, y - .6, 5.0, 4.6, 3.4), 'forge': (x + .3, y - .9, 5.4, 4.4, 5.2)}[k])
     if k + 'job' in STATE: building(x, y, w, d, h); continue
     if not lv: empty(x, y, w, d); continue
     ground(x, y, w, d)
     if k == 'tower':
-        T = 5.4 + lv * .5; r = 1.25
+        T = 4.6 + lv * 1.1; r = 1.25
         for a in (-1, 1):
             for b in (-1, 1): beam((x + a * r * 1.3, y + b * r * 1.3, 0), (x + a * r * .92, y + b * r * .92, T + 1.9), .2, WOODD)
         for z0, z1 in ((.3, T * .5), (T * .5, T)):
@@ -182,8 +199,8 @@ for k, (x, y) in SITE.items():
         for a in (-1.2, 1.2): beam((X + a, Y - .9, 0), (X + a, Y - .9, 2.3), .14, WOODD)
         mesh([(X - 1.5, Y - 1.15, 2.25), (X + 1.5, Y - 1.15, 2.25), (X + 1.5, Y + 1.5, 3.1), (X - 1.5, Y + 1.5, 3.1)], [(0, 1, 2, 3)], SLATE).modifiers.new('s', 'SOLIDIFY').thickness = .07
         box(X, Y + .6, .45, 1.2, .9, .9, BRICK); box(X, Y + .55, .95, .9, .6, .12, FIRE); glow(X, Y + .1, 1.4, 160, (1, .38, .1)); box(X + .9, Y - .7, .55, .5, .2, .16, IRON); box(X + .9, Y - .7, .24, .3, .3, .48, WOODD); wheel(x + 1.4, y - 1.5, .62, .6, 12, -14); wheel(x + 2.0, y - 1.35, .62, .6, -8, -16); barrel(x + 2.7, y - 1.2)
-        if lv > 1: cyl(x + 3.0, y + .6, 2.9, .5, 5.8, BRICK, .36); cyl(x + 3.0, y + .6, 5.85, .42, .2, BRICK); [crate(x + 2.9 + (i % 2) * .7, y - 2.1 + (i // 2) * .7, 0, .62, 8 * i) for i in range(3)]
-        if lv > 2: put('town_field_gun', x - 3.7, y - 2.6, 20, 0, .9); put('town_gun_limber', x - 4.1, y + .8, 15, 0, .85)
+        if lv > 1: put('town_house_e', x - 3.5, y + 2.6, 0, 0, .6); cyl(x - 5.0, y + 2.4, 3.4, .5, 6.8, BRICK, .36); cyl(x - 5.0, y + 2.4, 6.85, .42, .2, BRICK); cyl(x + 3.0, y + .6, 2.9, .5, 5.8, BRICK, .36); cyl(x + 3.0, y + .6, 5.85, .42, .2, BRICK); [crate(x + 2.9 + (i % 2) * .7, y - 2.1 + (i // 2) * .7, 0, .62, 8 * i) for i in range(3)]
+        if lv > 2: put('town_field_gun', x - 3.5, y - 2.4, 20, 0, .95); flag(x + .6, y + .4, 6.4, 3, BLUE, .9); flag(x - 3.5, y + 2.2, 4.2, 2.8, BLUE, .8)
         cyl(x + .5, y - 2.2, .28, .1, 2.2, BRASS, .15, rot=Matrix.Rotation(math.radians(90), 4, 'Y') @ Matrix.Rotation(.2, 4, 'X'))
 # ---------- light: the sun low behind the right-hand roofs, the sky for the rest
 el, az = float(A.get('el', 30)), float(A.get('az', 62)); S = bpy.data.lights.new('sun', 'SUN'); S.energy = float(A.get('sun', 6.5)); S.angle = math.radians(1.2); S.color = (1, .70, .42); so = bpy.data.objects.new('sun', S); sc.collection.objects.link(so)
@@ -200,7 +217,7 @@ def shoot(out):
     z = next(c.pixels for p in OpenEXR.File(out + '.exr').parts for n, c in p.channels.items() if 'Depth' in n); np.save(out + '.npy', np.minimum(z, 1e4).astype(np.float32)); os.remove(out + '.exr')
 def anchors(f):
     from bpy_extras.object_utils import world_to_camera_view as wv; import json; bpy.context.view_layer.update(); pr = lambda x, y, z: (lambda c: [round(c.x, 4), round(1 - c.y, 4)])(wv(sc, co, Vector((x, y, z)))); K = SITE
-    json.dump({'at': {'tower': pr(K['tower'][0], K['tower'][1], 8.6), 'kitchen': pr(K['kitchen'][0], K['kitchen'][1], 4.2), 'forge': pr(K['forge'][0], K['forge'][1], 7.2), 'gun': pr(GX, GY, 1.4), 'fire': pr(K['kitchen'][0] - .9, K['kitchen'][1] - 2.3, .4), 'smoke': pr(K['forge'][0] - 1.9, K['forge'][1] + 1.5, 6.5), 'muzzle': pr(-1.3, -.6, 1.5)}, 'site': {k: pr(x, y - 1, 0) for k, (x, y) in K.items()}}, open(f, 'w'))
+    json.dump({'at': {'tower': pr(K['tower'][0], K['tower'][1], 8.9), 'kitchen': pr(K['kitchen'][0], K['kitchen'][1], 4.2), 'forge': pr(K['forge'][0], K['forge'][1], 7.2), 'gun': pr(GX, GY, 1.4), **{f'home{i + 1}': pr(q[1], q[2], 2.1) for i, q in enumerate(HOME)}, 'fire': pr(K['kitchen'][0] - .9, K['kitchen'][1] - 2.3, .4), 'smoke': pr(K['forge'][0] - 1.9, K['forge'][1] + 1.5, 6.5), 'muzzle': pr(-1.3, -.6, 1.5)}, 'site': {k: pr(x, y - 1, 0) for k, (x, y) in K.items()}}, open(f, 'w'))
 if 'anchors' in A: anchors(A['anchors']); print('DONE'); sys.exit()
 LIGHT = {'eve': (float(A.get('eaz', 232)), float(A.get('eel', 24)), 8.5, 60, 'env_late_afternoon.hdr'), 'dawn': (200, 30, 4.5, 0, 'env_sunrise.hdr')}
 if 'lights' in A:
