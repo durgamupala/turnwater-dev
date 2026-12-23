@@ -1,4 +1,4 @@
-import { change, load, total } from '../town/save';
+import { load, sleep } from '../town/save';
 /* WHAT THE RADIO SAYS. An old woman's voice from a radio nobody remembers buying. She knows more than she tells: she warns, she never helps.
    One evening for each of the first seven days, fitted to what the save knows. Sleeping here is the only thing in the game that moves the day on. */
 type Line = ['THE RADIO' | 'PIA', string];
@@ -19,5 +19,5 @@ export function evening(): { lines: Line[]; keep(): void } {
   };
   const lines = day[Math.max(1, st.day)] ?? [how, st.brother ? R(`Is ${st.brother} still setting two plates? Let him.`) : R('Keep the lamp low tonight. They look for windows.'), P('She sounds like she misses us.'), R('Sleep.')];
   const last = lines.filter((l) => l[0] === 'THE RADIO' && l[1] !== '...').at(-1)![1];
-  return { lines, keep: () => void change((v) => { v.story = { ...v.story, day: st.day + 1, radio: last, evening: total(v) } as typeof v.story; }) };
+  return { lines, keep: () => void sleep(last) };
 }
