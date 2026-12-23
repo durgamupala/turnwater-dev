@@ -8,6 +8,7 @@ C
 (cd "$G" && npx vite build --config .live.config.mjs --logLevel warn); rm "$G/.live.config.mjs"; mv "$OUT/live.html" "$OUT/index.html"
 mkdir -p "$OUT"/{next,scatter,tex/pbr,audio/music}; cp -r "$G/public/next/home" "$OUT/next/"; for f in tree_small_02 shrub_02 shrub_04; do cp "$G/public/scatter/$f.glb" "$OUT/scatter/"; done
 for f in leafy_grass_d leafy_grass_n sparse_grass_d rock_face_03_d; do cp "$G/public/tex/pbr/$f.webp" "$OUT/tex/pbr/"; done; cp "$G/public/audio/music/valley.mp3" "$OUT/audio/music/"
+if [ -f "$G/public/invent/now/index.json" ]; then rm -rf "$OUT/invent"; mkdir "$OUT/invent"; cp -r "$G/public/invent/"{now,scans,stuff.json} "$OUT/invent/"; rm -f "$OUT/invent/now/refused.json"; fi   # the newest inventions, seen only with ?inventions
 # the page host refuses .glb files: they travel as text, and the few lines below turn them back
 python3 - "$OUT" <<'P'
 import base64, glob, json, os, sys

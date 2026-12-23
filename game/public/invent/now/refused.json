@@ -1,0 +1,86 @@
+[
+ {
+  "id": "dry_plain_hote",
+  "day": 6,
+  "why": [
+   "its name is a real name in our world"
+  ]
+ },
+ {
+  "id": "rocky_hill_kute",
+  "day": 1,
+  "why": [
+   "too heavy for a phone: 997 KB"
+  ]
+ },
+ {
+  "id": "forest_flats_bunu",
+  "day": 1,
+  "why": [
+   "its name is a real name in our world"
+  ]
+ },
+ {
+  "id": "forest_flats_hiso",
+  "day": 10,
+  "why": [
+   "the build does not hold together: joint J1: lashing does not reach part P2"
+  ]
+ },
+ {
+  "id": "salt_shore_hopedo",
+  "day": 3,
+  "why": [
+   "the build does not hold together: joint J1: glued faces do not meet"
+  ]
+ },
+ {
+  "id": "salt_shore_dibi",
+  "day": 12,
+  "why": [
+   "the build took longer than 90 s"
+  ]
+ },
+ {
+  "id": "salt_shore_defi",
+  "day": 14,
+  "why": [
+   "the build does not hold together: joint J4: lashing does not reach part P7"
+  ]
+ },
+ {
+  "id": "reed_mere_pafu",
+  "day": 8,
+  "why": [
+   "the build took longer than 90 s"
+  ]
+ },
+ {
+  "id": "reed_mere_hutuso",
+  "day": 2,
+  "why": [
+   "its name is a real name in our world"
+  ]
+ },
+ {
+  "id": "frost_steppe_radofo",
+  "day": 1,
+  "why": [
+   "too heavy for a phone: 997 KB"
+  ]
+ },
+ {
+  "id": "frost_steppe_harovu",
+  "day": 16,
+  "why": [
+   "the build does not hold together: part P3 is not joined to the rest; part P4 is not joined to the rest; part P5 is not joined to the rest"
+  ]
+ },
+ {
+  "id": "frost_steppe_bedu",
+  "day": 1,
+  "why": [
+   "its name is a real name in our world"
+  ]
+ }
+]
