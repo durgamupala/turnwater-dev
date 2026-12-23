@@ -27,7 +27,7 @@ export function kitGeo(k: Kit, lv: number): G {
 }
 /** how high the lookout stands */ export const deck = (lv: number) => 1.7 + lv * 0.25;
 
-export interface PlanBox { x: number; y: number; w: number; h: number; kit?: Kit; act?: 'go' | 'up' }
+export interface PlanBox { x: number; y: number; w: number; h: number; kit?: Kit; act?: 'go' | 'up' | 'ok' }
 export const freshKit = (p: Progress): Kit | '' => KITS.find((k) => p.own[k] && !p.at.includes(k) && p.at.includes('')) ?? KITS.find((k) => !p.own[k] && canBuy(p, k) && p.at.includes('')) ?? '';
 /** the screen before a fight. sel is the thing in your hand; returns what can be touched, the three places are found by the caller */
 export function plan(h: Hud, p: Progress, to: To, title: string, job: Parameters<typeof jobIcon>[1], sides: number[], sel: Kit | '', u: number, busy: boolean): PlanBox[] {
