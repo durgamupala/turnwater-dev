@@ -32,3 +32,11 @@ Their balloon drifts in and drops its first shell before a rifle can reach it. W
 1. Bots, "new" bot with a town of its age: 55 to 80 percent on each of the two new fights and the tower. Idle and random 0 to 5. Expert under 100 on at least one.
 2. On the machine gun, a bot that stays down while it sweeps wins at least 15 points more than one that ignores it.
 3. Three new AI players, the count set so that day 3 is day 5: another go above 7.0 (the version on the page) or the page stays; tomorrow 7 or more; at least one of them loses a fight; each names what was new in fights 8 and 9 without help.
+
+### Round 2 results, 23 Dec
+
+2a (paused clock, three players: shooter / strategy / story): another go 8 / 7 / 6 = 7.0, tomorrow 7 / 8 / 8 = 7.7, exciting 7 / 8 / 7 = 7.3, clear 7, looks 7.3. Fights 9 / 6 / 8, all won. FAIL: not above 7.0, nobody lost.
+2b (0.35 s passes before each touch; balloon touches explained, sides change, the battle's sound): shooter / strategy / story another go 7 / 7 / 8 = 7.3, tomorrow 7 / 8 / 7 = 7.3, exciting 7 / 9 / 8 = 8.0, clear 7, looks 7. Fights 9 / 7 / 9, all won. FAIL: nobody lost a fight, so it stays off the owner's page.
+Cause both rounds named: the machine gun never overheated once the water tank was built (it cooled faster than it heated), and the iron gun fell in one loading window.
+Changed for 2c: the machine gun boils after about 3 s from round 7 (5.9 s with the tank), a steady rifle aim always hits, two shells a window on the iron gun, half broken it sweeps back at once and faster, whoever it hits needs 4.5 s to be brought back, the balloon comes after the title.
+Bots before 2c ("new", 200 fights, day3 / day5 / never ducks): tower 73/81/68, names 71/80/78, iron gun 60/61/44; idle and random 0; sloppy up to 25 on the iron gun (above the 5 to 10 seen elsewhere); expert 96 on the iron gun. Marks 1 and 2 are met.

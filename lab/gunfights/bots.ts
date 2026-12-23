@@ -12,7 +12,7 @@ export function play(kind: string, mode: Mode, round: number, seed: number, job:
     if (kind === 'random') { next = S.t + 0.3 + R() * 0.7; const c = R(); if (c < 0.12) S.stopTime(); else if (c < 0.3) S.go(Math.floor(R() * S.stations.length)); else { const x = (R() - 0.5) * 14, z = 8 + R() * 28, f = live.find((q) => Math.hypot(q.x - x, q.z - z) < 1.3); S.press({ x, z, id: f?.id ?? 0 }); rel = S.t + 0.1 + R() * 0.8; } continue; }
     const p = P[kind], me = S.you; next = S.t + p.react * (0.6 + R() * 0.8); if (!live.length || me.to >= 0) continue; if (R() < p.miss) continue;
     if (S.stopped > 0 && R() < p.watch) { const b = S.bullets.filter((q) => !q.back); if (b.length) { for (const q of b) if (R() < p.smart) S.turn(q); continue; } }
-    const nest = S.nest; if (nest && nest.state !== 'open' && Math.abs(nest.beam - S.you.x) < 3.2 && !noBalloon && R() < Math.max(0.75, p.duck)) { S.release(); (S as unknown as { want: boolean }).want = false; next = S.t + 0.25; continue; }
+    const nest = S.nest; if (nest && nest.state !== 'open' && (S.you.x - nest.beam) * nest.dir > -0.8 && Math.abs(nest.beam - S.you.x) < 2.6 && !noBalloon && R() < Math.max(0.75, p.duck)) { S.release(); (S as unknown as { want: boolean }).want = false; next = S.t + 0.25; continue; }
     // the job of the street comes first
     const at = (kd: string) => { if (S.station.kind === kd) return true; if (S.t - moved < 1.2) return false; const i = S.stations.findIndex((st, k) => st.kind === kd && !S.men.some((m) => m.at === k && m.down && !m.dead)); if (i >= 0) { S.go(i); moved = S.t; } return false; };
     if (S.job === 'gun' && S.watch >= 1 && S.stopped <= 0 && S.bullets.some((b) => b.big && !b.back) && R() < Math.max(0.5, p.watch)) { S.stopTime(); continue; }
