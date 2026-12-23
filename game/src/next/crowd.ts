@@ -10,7 +10,9 @@ import * as THREE from 'three';
 // graphics chip blends between baked frames, so slow motion stays smooth. Needs WebGL2 and three only.
 
 export type Folk = 'soldier' | 'civilian';
-export type SoldierClip = 'Ready' | 'March' | 'Charge' | 'Aim' | 'Fire' | 'Climb' | 'Fall' | 'Tumble';
+export type SoldierClip = 'Ready' | 'March' | 'Charge' | 'Aim' | 'Fire' | 'Climb' | 'Fall' | 'Tumble' | Pose;
+/** the people factory's poses, baked in by tools/game/soldier/clips.py. The three deaths end lying still and may be held */
+export type Pose = 'Kneel' | 'KneelLoad' | 'Load' | 'Stagger' | 'Duck' | 'Peek' | 'Wave' | 'Advance' | 'Crawl' | 'DieBack' | 'DieFront' | 'DieSide';
 export type CivilianClip = 'Stand' | 'Walk' | 'Run' | 'Cower' | 'Fall' | 'Tumble';
 export type Clip = SoldierClip | CivilianClip;
 export interface Dress { coat?: THREE.ColorRepresentation; gear?: THREE.ColorRepresentation; scale?: number }

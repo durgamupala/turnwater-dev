@@ -97,18 +97,19 @@ def shade(P, N, V, F, rays=40, far=0.5):   # how much sky each point sees past t
         open_ += c * ~hit; all_ += c
     return open_ / np.maximum(all_, 1e-6)
 
-src, who = sys.argv[3:5] if len(sys.argv) > 3 else ('soldier_v3', 'soldier'); L = [soldier(json.load(open(f'/tmp/sol/{n}.json')), who) for n in (src, src + '_lod1')]
-# the lighter model lost its helmet's brim, which is what tells a soldier from a man in a cap: it wears the crowd's own helmet, cut to the size of his.
-# (soldier_v3d_lod1 keeps its brim but has 2,585 triangles against 1,424: 40 percent more to draw in a battle's opening, and no difference to see there)
-def helmet(A, fine):
-    lod = h['folk']['soldier'][1]; g = lambda t, k, w, c: np.frombuffer(b, t, c * w, 4 + n + lod[k]).reshape(c, w); v = lod['verts']; S = g('u1', 'S', 4, v)[:, 0] == 4; P = g('<f4', 'P', 3, v).astype(float); N = g('i1', 'N', 4, v)[:, :3] / 127.0; F = g('<u2', 'F', 3, lod['index'] // 3).astype(int); F = F[S[F].all(1)]; F = np.cumsum(S)[F] - 1; P, N = P[S].copy(), N[S]
-    q = fine['P'][fine['S'] == 10]; lo, hi, l, u = q.min(0), q.max(0), P.min(0), P.max(0); P = (P - l) / (u - l) * (hi - lo) + lo; uv = np.median(fine['UV'][fine['S'] == 10], 0)
-    keep = A['S'] != 10; tri = A['F'][keep[A['F']].all(1)]; tri = np.cumsum(keep)[tri] - 1; k = len(P); out = {x: A[x][keep] for x in ('P', 'N', 'UV', 'B', 'W', 'S')}   # the helmet goes first, the rifle stays last
-    return dict(P=np.r_[P, out['P']], N=np.r_[N, out['N']], UV=np.r_[np.tile(uv, (k, 1)), out['UV']], B=np.r_[np.full((k, 2), B['Head']), out['B']], W=np.r_[np.ones(k), out['W']], S=np.r_[np.full(k, 10), out['S']], F=np.r_[F, tri + k], man=k + A['man'] - int((~keep).sum()))
-if who == 'soldier': L[1] = helmet(L[1], L[0])
-C = L[1]; m = C['F'][(C['F'] < C['man']).all(1)]; blob = bytearray(); H = []
-def put(a, t): blob.extend(b'\0' * (-len(blob) % 4)); o = len(blob); blob.extend(np.ascontiguousarray(a, dtype=t).tobytes()); return o
-for A in L:
-    ao = np.ones(len(A['P'])); k = A['man']; ao[:k] = 0.3 + 0.7 * shade(A['P'][:k], A['N'][:k], C['P'], m); Z = 0 * ao
-    H.append(dict(verts=len(ao), index=A['F'].size, P=put(A['P'], '<f4'), N=put(np.c_[np.round(A['N'] * 127), Z], 'i1'), B=put(np.c_[A['B'], np.round(A['W'] * 255), Z], 'u1'), S=put(np.c_[A['S'], np.round(ao * 255), Z, Z], 'u1'), U=put(np.round(np.clip(A['UV'], 0, 1) * 65535), '<u2'), F=put(A['F'].ravel(), '<u2'))); print(H[-1]['verts'], A['F'].shape, A['P'].min(0), A['P'].max(0), {s: int((A['S'] == s).sum()) for s in np.unique(A['S'])}, 'shade', ao[:k].mean())
-j = json.dumps(H).encode(); j += b' ' * (-len(j) % 4); open(sys.argv[2], 'wb').write(struct.pack('<I', len(j)) + j + blob); print('bytes', len(j) + len(blob))
+if __name__ == '__main__':
+    src, who = sys.argv[3:5] if len(sys.argv) > 3 else ('soldier_v3', 'soldier'); L = [soldier(json.load(open(f'/tmp/sol/{n}.json')), who) for n in (src, src + '_lod1')]
+    # the lighter model lost its helmet's brim, which is what tells a soldier from a man in a cap: it wears the crowd's own helmet, cut to the size of his.
+    # (soldier_v3d_lod1 keeps its brim but has 2,585 triangles against 1,424: 40 percent more to draw in a battle's opening, and no difference to see there)
+    def helmet(A, fine):
+        lod = h['folk']['soldier'][1]; g = lambda t, k, w, c: np.frombuffer(b, t, c * w, 4 + n + lod[k]).reshape(c, w); v = lod['verts']; S = g('u1', 'S', 4, v)[:, 0] == 4; P = g('<f4', 'P', 3, v).astype(float); N = g('i1', 'N', 4, v)[:, :3] / 127.0; F = g('<u2', 'F', 3, lod['index'] // 3).astype(int); F = F[S[F].all(1)]; F = np.cumsum(S)[F] - 1; P, N = P[S].copy(), N[S]
+        q = fine['P'][fine['S'] == 10]; lo, hi, l, u = q.min(0), q.max(0), P.min(0), P.max(0); P = (P - l) / (u - l) * (hi - lo) + lo; uv = np.median(fine['UV'][fine['S'] == 10], 0)
+        keep = A['S'] != 10; tri = A['F'][keep[A['F']].all(1)]; tri = np.cumsum(keep)[tri] - 1; k = len(P); out = {x: A[x][keep] for x in ('P', 'N', 'UV', 'B', 'W', 'S')}   # the helmet goes first, the rifle stays last
+        return dict(P=np.r_[P, out['P']], N=np.r_[N, out['N']], UV=np.r_[np.tile(uv, (k, 1)), out['UV']], B=np.r_[np.full((k, 2), B['Head']), out['B']], W=np.r_[np.ones(k), out['W']], S=np.r_[np.full(k, 10), out['S']], F=np.r_[F, tri + k], man=k + A['man'] - int((~keep).sum()))
+    if who == 'soldier': L[1] = helmet(L[1], L[0])
+    C = L[1]; m = C['F'][(C['F'] < C['man']).all(1)]; blob = bytearray(); H = []
+    def put(a, t): blob.extend(b'\0' * (-len(blob) % 4)); o = len(blob); blob.extend(np.ascontiguousarray(a, dtype=t).tobytes()); return o
+    for A in L:
+        ao = np.ones(len(A['P'])); k = A['man']; ao[:k] = 0.3 + 0.7 * shade(A['P'][:k], A['N'][:k], C['P'], m); Z = 0 * ao
+        H.append(dict(verts=len(ao), index=A['F'].size, P=put(A['P'], '<f4'), N=put(np.c_[np.round(A['N'] * 127), Z], 'i1'), B=put(np.c_[A['B'], np.round(A['W'] * 255), Z], 'u1'), S=put(np.c_[A['S'], np.round(ao * 255), Z, Z], 'u1'), U=put(np.round(np.clip(A['UV'], 0, 1) * 65535), '<u2'), F=put(A['F'].ravel(), '<u2'))); print(H[-1]['verts'], A['F'].shape, A['P'].min(0), A['P'].max(0), {s: int((A['S'] == s).sum()) for s in np.unique(A['S'])}, 'shade', ao[:k].mean())
+    j = json.dumps(H).encode(); j += b' ' * (-len(j) % 4); open(sys.argv[2], 'wb').write(struct.pack('<I', len(j)) + j + blob); print('bytes', len(j) + len(blob))
