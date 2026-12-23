@@ -36,7 +36,7 @@ const TODAY: Record<number, string[]> = { 1: ['street', 'wall'], 2: ['train'], 3
 /** is the kitchen window lit: the day's moments are played, or three fights, or eight hours since the last evening */
 export const evening = (s = load(), now = Date.now()) => { const t = s.story ?? { day: 1 }, due = TODAY[t.day]; return (!!due && due.every((m) => t.beats?.includes(m))) || total(s) - (t.evening ?? 0) >= EVENING_FIGHTS || now - (t.slept ?? s.born) >= EVENING_WAIT; };
 /** SLEEP in the kitchen: the only thing that moves the day on */
-export const sleep = (radio?: string, now = Date.now()) => void change((s) => { const t = s.story ?? { day: 1 }; s.story = { ...t, day: t.day + 1, evening: total(s), slept: now, ...(radio ? { radio } : {}) }; });
+export const sleep = (radio?: string, now = Date.now()) => void change((s) => { const t = s.story ?? { day: 1 }; s.story = { ...t, day: t.day + 1, evening: total(s), slept: now, ...(radio ? { radio } : {}) }; if (s.job) s.job.fights = 0; /* the builders work all night */ });
 /** once the kitchen has begun the story, Bram is still the baker until his bakery goes on day 5; a game that found pieces earlier keeps them */
 export const bramLost = (s = load()) => { const t = s.story; return !(t?.beats?.includes('kitchen') || t?.slept) || t.day >= 5 || !!t.bakery?.length; };
 /** Bram's bakery: nothing in it needs a win. One piece a visit (the second comes straight after the first), the next one after any fight or four hours, whichever comes first. When it stands, the same clock gives a warm loaf */

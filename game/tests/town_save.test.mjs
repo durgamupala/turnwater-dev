@@ -26,7 +26,7 @@ test('a story moment is written once and keeps the rest of the story', () => {
 test('evening comes by the moments of the day, by three fights or by eight hours, and only sleep moves the day', () => {
   clear(); S.beat('kitchen'); const t = S.load().born; assert.equal(S.evening(S.load(), t), false); assert.equal(S.evening(S.load(), t + 8 * H), true);
   S.beat('street'); assert.equal(S.evening(S.load(), t), false); S.beat('wall'); assert.equal(S.evening(S.load(), t), true);
-  S.sleep('Tomorrow they bring a train.', t + H); assert.equal(S.story().day, 2); assert.equal(S.evening(S.load(), t + 2 * H), false);
+  S.begin('forge', t); S.sleep('Tomorrow they bring a train.', t + H); assert.equal(S.ready(S.load(), t + H), true); assert.equal(S.story().day, 2); assert.equal(S.evening(S.load(), t + 2 * H), false);
   for (let i = 0; i < 3; i++) S.report({ from: 'wall', won: false }); assert.equal(S.evening(S.load(), t + 2 * H), true); assert.equal(S.story().day, 2);
 });
 test('Bram loses his bakery on day 5 once the story runs, and at once without it', () => {
