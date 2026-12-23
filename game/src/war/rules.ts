@@ -15,14 +15,14 @@ export const RIPE = .42, LATE = .74, WAGONS = 10, WAGON = 9.45, TRAIN = 102;
 export const back = (i: number) => (i ? 21.6 + (i - 1) * WAGON : 8);
 export interface Ship { x: number; y: number; hp: number; next: number; dir: number; fell: number }
 export class Fight {
-  t = 0; ev: Ev[] = []; shots: Shot[] = []; men: number; readonly menMax: number; hp: number; readonly hpMax: number; /** the train's nose, metres past the middle leg */ nose = -50; quiet = new Array(WAGONS).fill(0) as number[]; ships: Ship[] = [];
+  t = 0; ev: Ev[] = []; shots: Shot[] = []; men: number; readonly menMax: number; hp: number; readonly hpMax: number; /** the train's nose, metres past the middle leg */ nose = -36; quiet = new Array(WAGONS).fill(0) as number[]; ships: Ship[] = [];
   /** the cannon: seconds until it is loaded */ cd = 0; readonly load: number; over: '' | 'won' | 'lost' = ''; why: Why = 'time'; caught = 0; held: Shot | null = null; heldT = 0; private id = 0; private next = 2.2; private big = 9; private siege = 7; private idle = 0; private fly: { at: Aim; dmg: number; by: 'throw' | 'gun' | 'siege'; t: number; late?: boolean }[] = []; private R: () => number;
   constructor(public kind: Kind, public level: number, public help: Help, R: () => number = Math.random) {
     this.R = R; const w = help.woe ?? {}; this.load = help.cannon ? 5.5 : w.street ? 11 : 8; this.menMax = this.men = (kind === 'bridge' ? 30 : 8) + (help.bread ? (kind === 'bridge' ? 8 : 2) : w.farms ? (kind === 'bridge' ? -8 : -2) : 0) + (kind === 'bridge' ? help.scouts ?? 0 : (help.scouts ?? 0) > 2 ? 1 : 0); this.hpMax = this.hp = kind === 'bridge' ? 8 + Math.min(8, 1.5 * (level - 1)) | 0 : 4 + (level > 3 ? 1 : 0);
     if (kind === 'tower') this.ships = [[-.2, .62, 0], [1.15, .80, 4], [-.6, .93, 8]].slice(0, 3).map(([x, y, n], i) => ({ x, y, hp: this.hpMax , next: 2.5 + n, dir: x < 0 ? 1 : -1, fell: 0 }));
     else if (help.trick) this.ships = [{ x: -1, y: .8, hp: 3, next: 9, dir: 1, fell: 0 }]; if (w.bridge) this.big = 5;
   }
-  /** what guards you: the armoured ship */ armoured(i: number) { return this.kind === 'tower' && !!this.help.trick && i === 1; }
+  /** what guards you: the armoured ship */ armoured(i: number) { return this.kind === 'tower' && !!this.help.trick && i === 0; }
   /** how hard this day is: the bridge climbs slower than the tower, it is the harder fight */ get hard() { return 1 + (this.level - 1) * (this.kind === 'bridge' ? .7 : 1.3); }
   get speed() { return 2.7 + Math.min(1.1, .16 * (this.hard - 1)); }
   /** the train is over the leg */ get on() { return this.nose > 3 && this.nose < TRAIN; }
@@ -39,7 +39,7 @@ export class Fight {
   private get heavy() { return Math.round((8 + Math.min(6, this.hard)) * (this.help.woe?.bridge ? 1.4 : 1)); }
   private fire(big: boolean, from: number, dur: number, n: number) { const s: Shot = { id: this.id++, k: 0, dur: dur * (this.help.light ? 1.25 : this.help.woe?.tower ? .78 : 1) * (1 - Math.min(.35, .06 * (this.hard - 1))), big, n, from, lane: this.R(), held: false, gone: false }; this.shots.push(s); this.ev.push({ k: 'fire', s }); }
   step(real: number) {
-    for (const f of this.fly) f.t -= real; for (const f of this.fly.filter((q) => q.t <= 0)) this.strike(f.at, f.dmg, f.by, f.late); this.fly = this.fly.filter((q) => q.t > 0); if (this.over) { this.t += real; return; }
+    for (const f of this.fly) { f.t -= real; /* whoever it was meant for is down already: it goes for the next one */ if (f.at.what === 'ship' && this.ships[f.at.i].hp <= 0) { const at = f.at, j = this.ships.findIndex((s, i) => s.hp > 0 && Math.abs(s.x) < 1 && (!this.armoured(i) || f.late || f.by !== 'throw')); if (j >= 0) at.i = j; } } for (const f of this.fly.filter((q) => q.t <= 0)) this.strike(f.at, f.dmg, f.by, f.late); this.fly = this.fly.filter((q) => q.t > 0); if (this.over) { this.t += real; return; }
     if (this.held && (this.heldT += real) > 5) { this.held.held = false; this.held = null; this.ev.push({ k: 'slip' }); }
     const dt = real * this.slow; this.t += dt; if (this.cd > 0 && (this.cd = Math.max(0, this.cd - dt)) === 0) this.ev.push({ k: 'ready' });
     for (const s of this.shots) if (!s.held && !s.gone && (s.k += dt / s.dur) >= 1) { s.gone = true; let n = s.n; if (this.help.rifles && !s.big && this.kind === 'bridge') n = Math.ceil(n * .6); n = Math.min(this.men, n); this.men -= n; this.ev.push({ k: 'land', s, n }); if (this.men <= 0) this.end(false, this.kind === 'bridge' ? 'men' : 'burnt'); }
