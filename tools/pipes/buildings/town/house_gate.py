@@ -141,6 +141,14 @@ def main():
       if m.get('name') == 'window_glass':
         sp = ((m.get('extensions') or {}).get('KHR_materials_specular') or {}).get('specularFactor', 1.0)
         if sp > 0.5: I.append('%s: window_glass specular %.2f > 0.5 (panes blow out white against the sky)' % (hid, sp))
+    # round 4 (review batch16): sky between a straight ridge cap and sagging slopes; near-mirror glass; LOD pop in height
+    gp, dr = R.get('ridge_cap_gap_m'), R.get('ridge_cap_drift_m'); h['ridge_cap'] = [gp, dr]
+    if gp is None or gp > 0.005: I.append('%s: ridge cap underside %s m above the slope apex (> 0.005: sky shows under the cap)' % (hid, gp))
+    if dr is None or dr > 0.03: I.append('%s: ridge cap seating drifts %s m along the span (> 0.03: a straight cap over sagging slopes)' % (hid, dr))
+    for m in j0.get('materials', []):
+      if m.get('name') == 'window_glass' and (m.get('pbrMetallicRoughness') or {}).get('roughnessFactor', 1.0) < 0.4:
+        I.append('%s: window_glass roughness %.2f < 0.40 (mirrors the bright sky: the blown pane)' % (hid, m['pbrMetallicRoughness']['roughnessFactor']))
+    if abs((hi1 - lo1) - (hi0 - lo0)) > 0.015 * (hi0 - lo0): I.append('%s: LOD1 height %.2f vs LOD0 %.2f (> 1.5 %%: pops at the switch)' % (hid, hi1 - lo1, hi0 - lo0))
     Dd = R.get('door') or {}; h['door'] = Dd; h['windows'] = R.get('windows')
     rep.setdefault('_alb', []).append((tuple(sl or ()), Al.get('pot_shape'), tuple(Al.get('sash') or ())))
     rep.setdefault('_set', []).append((Dd.get('style'), Dd.get('fan'), Dd.get('step'), R.get('windows'), R.get('sill'), R.get('head')))

@@ -1572,3 +1572,18 @@ Source note: household files are origin/claude/project-thread-j3sr4e tools/pipes
 - Calibrate look gates on a hall render, not on guessed light: the hall sun is strongly warm (linear pixel / albedo
   1.92, 1.18, 0.57) and the shade nearly neutral (0.36, 0.35, 0.32), so a dull tan reads grey-olive beside the orange
   sunlit side. The shade gate now asks for a saturated tan in shade (S >= 0.42, hue 18-45, within 12 deg of the sun).
+## Town houses round 4 (review batch16)
+- A sag field moves vertices, not lines: a one-segment ridge tube has vertices only at its ends, so it stays straight
+  while the slopes under it dip and sky shows mid-span. Every long piece riding a deformed surface must be segmented
+  (ridge 0.6 m at LOD0, hips 1.2 m / 4 m at LOD1 for budget). Gate: `ridge_cap_gap_m` (cap underside above the slope
+  apex, <= 5 mm) and `ridge_cap_drift_m` (how much that seating changes along the span, <= 3 cm). The gap alone missed
+  it at 6.5 cm sag because the fat tube still hid the apex; drift catches a straight cap (0.063 vs <= 0.015 segmented).
+  Verify a gate by building the known-bad variant and seeing it fail.
+- The "blown pane" (3 rounds) was near-mirror glass (roughness 0.14) reflecting the bright sky at grazing angles,
+  not missing glass or bad normals (alpha-0 and no-sun renders proved it). Glass roughness 0.5; gate >= 0.4.
+- MACRO wall patching only ran on n.z < 0.6, so step treads got one flat tint (cardboard). Treads now take the
+  patching plus a tread-scale grime noise on a 5x3 grid (2x1 at LOD1 to keep LOD1 <= 1700).
+- A glazed back door shows the unlit interior as a black void: back / yard doors are solid ledged leaves.
+- LOD1 height must match LOD0 to 1.5 % (gate tightened from 3 %): give pots their own RNG so the stack count of
+  random draws before them cannot change pot height between LODs.
+- tw placement rule: town_house_b's +X side wall is a blank party wall; terrace only, never exposed.
