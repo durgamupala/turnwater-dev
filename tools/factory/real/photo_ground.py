@@ -16,15 +16,17 @@ Keys on top of photo_scene's: place (PLACES below), view (panorama column in the
 left edge; default is the place's first), sky_rot (used instead of view when given), hdri (any Poly Haven panorama with a flat
 near ground, when no place is given; on bare earth or gravel also set "grass":0.05, or blades of earth colour appear), grass / litter / stones (multipliers of the place's amounts, 0 is none), blade (m, blade
 length), rim (m, height of the pushed-up soil), spread (m, how far the 3D growth reaches from the contact), sink (m),
-blade_gain (brightness of the blades against the photo's grass), shade_grass (blades per m2 in the shadow), shade_detail (0-1, how much of
+blade_gain (brightness of the blades against the photo's grass), shade_grass (blades per m2 in the shadow), shade_lift (times brighter ground in the item's
+shadow, set per place from the photo's own shadows), shade_detail (0-1, how much of
 the photo's sunlit fine contrast stays in the shadow), hide (list of name parts: leaves out the model's own patch of ground, such as ["ground_bank","foot_grass"], where the photo's takes over).
 
 A natural picture is the default (natural: false gives the older plain view). It is chosen by seed, item, place and az, so the same
 call gives the same picture and another seed another framing. Each part can be set by hand:
   shift (-1..1, item off the middle; 0 is centred), tilt (degrees of camera roll), company (a Poly Haven model or a .glb/.gltf path
-  standing near the frame's edge, "" for none; none by default on bare ground), company_at [distance over the item's distance, place across the frame 0..1+],
+  standing near the frame's edge, "" for none; none by default), company_at [distance over the item's distance, place across the frame 0..1+],
   tracks (false for none, or the heading in degrees; else read from the wheels' own contact patches), dust (0-1, the place's dust on
   the lowest part, and on bare ground a thin film over the rest), rut_depth (m, bare ground: how deep wheels stand in it), fresh (0-1, how much darker the soil is that they turn up),
+  fill (0-1, how far the camera opens up large dark areas; by itself only where the sun gives over 75 % of the light),
   crisp (0-2, fine contrast given back to the panorama; 0 on grass, 1 to 1.5 on bare ground), rough (how much stones or blades hide the low sky from the ground, 0 is a flat sheet), foreground (0 is none, 1-3:
   a few stalks out of focus at a lower corner; easily read as scratches in small pictures), probe (true writes what qa needs to measure
   the ground's brightness and the item's sharpness against the empty place: _probe.npz, _pair.png, _mask.npz).
@@ -51,7 +53,7 @@ PLACES = {
         (325, 350, 'side light', 'row of apple trees running to the horizon; ground clear to 20 m'),
         (100, 140, 'side light', 'single trees, open field; ground clear to 14 m'),
         (15, 60, 'front light', 'apple trunk at 8 m: only for items nearer than 7 m')]),
-    'farmhouse': dict(hdri='belfast_farmhouse', use='farm, houses: short dry lawn, low sun', blade=.035, litter=.5, matted=.3, views=[
+    'farmhouse': dict(hdri='belfast_farmhouse', use='farm, houses: short dry lawn, low sun', blade=.035, litter=.5, matted=.3, shade_lift=1.6, big_view=84, views=[
         (285, 345, 'side light', 'reeds, wire fence, open brown hills; ground clear to 9 m'),
         (76, 92, 'front to side light', 'low bank, conifers and palms, fallen trunk on the left; ground clear to 18 m, a house roof at column 100 to hide behind a building'),
         (45, 75, 'front light', 'fallen trunk at 12 m, big trees'),
@@ -63,7 +65,7 @@ PLACES = {
         (50, 80, 'soft front light', 'pruned vines and fruit trees from 9 m'),
         (315, 340, 'soft side light', 'open rows; ground clear to 9 m'),
         (150, 165, 'soft back light', 'open rows')]),
-    'dirt_road': dict(hdri='lonely_road_afternoon', use='farm: broad earth road between fields, very low warm sun', grass=.05, blade=.05, litter=.15, stones=1., rim=.012, sink=.01, road=357, verge_h=0., park=[(1, 3.1, -.2)], views=[
+    'dirt_road': dict(hdri='lonely_road_afternoon', use='farm: broad earth road between fields, very low warm sun', grass=.05, blade=.05, litter=.15, stones=1., rim=.012, sink=.01, road=357, verge_h=0., park=[(-1, 3.2, -.2), (1, 3.1, -.2)], views=[
         (345, 370, 'front light', 'road running to the horizon, flat fields'),
         (320, 340, 'side light', 'grass verge, far trees')]),
     'farm_road': dict(hdri='farm_road', use='farm: red gravel road, grey cloud, soft light', grass=.05, blade=.05, litter=.15, stones=1.2, rim=.012, sink=.01, crisp=1.5, road=318, verge_h=.34, park=[(1, 2.0, .1), (-1, 7.5, -1.5)], views=[
@@ -89,9 +91,8 @@ PLACES = {
         (75, 100, 'front light', 'brick shed with modern windows: only behind a large item')]),
 }
 TURF = (.45, .60)       # colour strength of the photo's ground: bare gravel below the first, growth above the second
-BASE = dict(grass=1., blade=.07, litter=1., stones=.3, rim=.015, spread=.28, sink=.015, matted=.5, blade_gain=1.25, shade_grass=2600., shade_detail=None, hide=(),
-            natural=True, shift=None, company=None, company_at=None, tracks=None, dust=None, foreground=None, rough=None, rut_depth=None, crisp=None, fresh=None, park=None, road=None, verge_h=0.)
-FARM, YARD = ('wine_barrel_01', 'wine_barrel_01', 'wooden_bucket_02'), ('wooden_military_crate', 'wine_barrel_01')
+BASE = dict(grass=1., blade=.07, litter=1., stones=.3, rim=.015, spread=.28, sink=.015, matted=.5, blade_gain=1.25, shade_grass=2600., shade_detail=None, shade_lift=1., big_view=None, hide=(),
+            natural=True, shift=None, company=None, company_at=None, tracks=None, dust=None, foreground=None, rough=None, rut_depth=None, crisp=None, fresh=None, fill=None, park=None, road=None, verge_h=0.)
 
 
 def show_places():
@@ -132,7 +133,7 @@ def light_of(pan):
     return E, (k + .5) / W * 360, math.degrees(el[r]), np.minimum(sun, E * .97)
 
 
-def shaded(big, E, sun, detail, cast=.42):
+def shaded(big, E, sun, detail, cast=.42, lift=1.):
     """The photo's sunlit ground made ready to stand in shade: fine contrast that only the low sun drew is eased out, and most of
     the blue-green cast a pure sky light would give it is taken back."""
     lum = np.maximum(big.mean(-1), 1e-5)
@@ -147,7 +148,7 @@ def shaded(big, E, sun, detail, cast=.42):
     k = (sky.mean() / np.maximum(sky, 1e-3)) ** cast
     out = out * (k / (k @ np.array([.2126, .7152, .0722])))
     g = out.mean(-1, keepdims=True)
-    return (g + (out - g) * .74).astype('f4')
+    return ((g + (out - g) * .74) * lift).astype('f4')
 
 
 def backplate(pan, view, m, tan_x, tan_y, w, h, mend=()):
@@ -331,7 +332,7 @@ def shoot(glb, out, over, DEF, load, drop_lods, world_points):
         low = float(world_points(sub)[:, 2].min())
     c['rut'] = 0.
     if dirt:
-        c['rut'] = c['rut_depth'] if c['rut_depth'] is not None else (.018 if c['stones'] > 1.3 else .024)
+        c['rut'] = c['rut_depth'] if c['rut_depth'] is not None else (.018 if c['stones'] > 1.3 else .024 if c['stones'] > 1.1 else .016)
     if light and 'sink' not in over:
         c['sink'] = ({True: .018, False: c['rut']} if c['natural'] else {True: .022, False: .013})[c['grass'] > .3] if c['sink'] else 0.
     if light and 'rim' not in over and c['rim']:
@@ -346,7 +347,7 @@ def shoot(glb, out, over, DEF, load, drop_lods, world_points):
     if light and c['natural'] and place.get('park') and (c['park'] or c['park'] is None and not {'view', 'sky_rot', 'look'} & set(over)):
         spot = parked(c, over, place, p, tail)
     if c['dust'] is None:
-        c['dust'] = (.18 if c['grass'] > .3 else .7) if c['natural'] and light and c['rim'] else 0.
+        c['dust'] = (.18 if c['grass'] > .3 else .5) if c['natural'] and light and c['rim'] else 0.
     lo, hi = p.min(0), p.max(0)
     size = float(np.linalg.norm(hi - lo))
     look = Vector(c['look'] or ((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, lo[2] + (hi[2] - lo[2]) * .45))
@@ -362,7 +363,7 @@ def shoot(glb, out, over, DEF, load, drop_lods, world_points):
     small = panorama(c['hdri'], '4k')
     E, sun_col, sun_el, sun_E = light_of(small)
     if 'view' in over or 'sky_rot' not in over:
-        v = spot['view'] if spot else over.get('view', place['views'][0][0] if place else sun_col + 135)
+        v = spot['view'] if spot else over.get('view', (c['big_view'] if c['big_view'] is not None and size > 7 else place['views'][0][0]) if place else sun_col + 135)
         rot = 90 - c['az'] - v
     else:
         rot = c['sky_rot']
@@ -421,7 +422,7 @@ def shoot(glb, out, over, DEF, load, drop_lods, world_points):
     # --- something else ordinary standing about, partly out of the frame, on the same ground with the same contact
     own = sub
     if c['company'] is None:
-        c['company'] = str(pick.choice([k for k in (YARD if 'military' in place.get('use', '') else FARM) if k not in glb])) if c['natural'] and light and c['grass'] > .3 else ''          # on a bare road or yard a lone box reads as a prop
+        c['company'] = ''                                                       # blind reviewers named a lone barrel or tub as a prop in 4 of 6 reviews
     if c['company']:
         mate = neighbour(c['company'], load, drop_lods, cam, a, dist, tx, hand, abs(sx), p, c, pick)
         sub = own + mate
@@ -530,7 +531,7 @@ def shoot(glb, out, over, DEF, load, drop_lods, world_points):
     if light and c['grass'] > .3 and 'blade_gain' not in over:
         c['blade_gain'] *= 1 + .8 * share                                      # upright blades catch a low sun at a slant, level ground in the photo did not
     detail = c['shade_detail'] if c['shade_detail'] is not None else (.72 if c['grass'] > .3 else .34)
-    dark = shaded(big, E, sun_E, detail, .42 - cast)
+    dark = shaded(big, E, sun_E, detail, .42 - cast, c['shade_lift'] if c['natural'] else 1.)
     dark_im = bpy.data.images.new('plate_shaded', 2 * w, 2 * h, float_buffer=True, is_data=True)
     dark_im.pixels.foreach_set(np.concatenate([dark[::-1], np.ones((2 * h, 2 * w, 1), 'f4')], -1).ravel())
     dark_im.pack()
@@ -772,7 +773,7 @@ def shoot(glb, out, over, DEF, load, drop_lods, world_points):
         r, k, ok = pixels(con)
         if ok.sum() > 5:
             place_col = np.median(big[r[ok].clip(0, 2 * h - 1).astype(int), k[ok].clip(0, 2 * w - 1).astype(int)] * alb, 0)
-            dusty(own, (place_col * (1.2 if dirt else 1)).clip(.02, .6), c['dust'], min(.45 if dirt else .34, size * .16), .3 * c['dust'] if dirt else 0.)
+            dusty(own, (place_col * (1.2 if dirt else 1)).clip(.02, .6), c['dust'], min(.45 if dirt else .34, size * .16), .34 * c['dust'] if dirt else 0.)
             if sub is not own:                                                  # the company has stood out in all weathers
                 dusty(mate, (.45 * place_col + .55 * place_col.mean()).clip(.02, .5), .62, 1.7)
     if c['foreground'] is None:
@@ -830,7 +831,8 @@ def shoot(glb, out, over, DEF, load, drop_lods, world_points):
     full = px[..., :3] + plate * (1 - px[..., 3:4].clip(0, 1))
     np.save(os.path.splitext(out)[0] + '_plate.npy', plate.astype('f2')) if c.get('keep_plate') else None
     if not c['raw']:
-        finish = camera if c['natural'] else (lambda *a, **k: old_finish(*a, phone=1., **k))
+        fill = c['fill'] if c['fill'] is not None else .45 * float(np.clip((share - .75) / .07, 0, 1))
+        finish = (lambda *a, **k: camera(*a, empty=plate, fill=fill, cap=1.5 - .35 * float(np.clip((share - .55) / .27, 0, 1)), **k)) if c['natural'] else (lambda *a, **k: old_finish(*a, phone=1., **k))
         finish(full, out, ev=c['ev'], seed=c['seed'])
         if c.get('probe'):                                                      # the empty place through the same exposure
             finish(np.concatenate([full, plate], 1), os.path.splitext(out)[0] + '_pair.png', ev=c['ev'], seed=c['seed'])
@@ -1127,7 +1129,7 @@ def ground_marks(c, paths, look, no, sharp, across=None, edge=0.):
     else:
         # the shape is ruts(); a wheel breaks the dry pale skin, and what it turns up below is darker: deep in earth, little in gravel
         # under cloud the tone does the work, no sun draws the rut
-        fresh = .44 if c['rut'] < .02 else .44 + .08 * sharp
+        fresh = .44 if c['rut'] < .02 else .44 - .2 * sharp
         fresh = c['fresh'] if c['fresh'] is not None else fresh
         if across is not None and c['verge_h']:
             soft = 1 - .7 / (1 + np.exp(-(across(np.stack([X.ravel(), Y.ravel()], 1)).reshape(n, n) - edge) / .08))
@@ -1170,47 +1172,43 @@ def cavity(pan, rot, rough, q, tree, rng, sun_col, sun_el, n=80):
 
 
 def dusty(objs, col, amount, top, film=0.):
-    """Dust and dried splashes of the place's own ground on the lowest part of the item; film: a thin coat of road dust all over, most on
-    what faces up."""
-    done = set()
+    """Dust and dried splashes of the place's own ground: most low down, some in corners and on what faces up, thin and even elsewhere.
+    film: how much of it lies on level surfaces higher up."""
     for m in {sl.material for o in objs if o.type == 'MESH' for sl in o.material_slots if sl.material and sl.material.use_nodes}:
         N, L = m.node_tree.nodes, m.node_tree.links
+
+        def new(kind, at=None, **kw):
+            n = N.new('ShaderNode' + kind)
+            for k, v in kw.items():
+                setattr(n, k, v)
+            for k, v in (at or {}).items():
+                if hasattr(v, 'links'):
+                    L.new(v, n.inputs[k])
+                else:
+                    n.inputs[k].default_value = v
+            return n
+        calc = lambda op, a, b: new('Math', {0: a, 1: b}, operation=op).outputs[0]
+        ramp = lambda x, a, b, c0, c1, kind='SMOOTHSTEP': new('MapRange', {'Value': x, 'From Min': a, 'From Max': b, 'To Min': c0, 'To Max': c1}, interpolation_type=kind).outputs[0]
         for b in [n for n in N if n.type == 'BSDF_PRINCIPLED']:
-            g, sp, ra, no, ml, mx, nz = (N.new('ShaderNode' + k) for k in ('NewGeometry', 'SeparateXYZ', 'MapRange', 'TexNoise', 'Math', 'Mix', 'MapRange'))
-            ra.interpolation_type = 'SMOOTHERSTEP'
-            for k, v in (('From Min', 0.), ('From Max', top), ('To Min', amount), ('To Max', 0.)):
-                ra.inputs[k].default_value = v
-            no.inputs['Scale'].default_value, no.inputs['Detail'].default_value = 14., 8.
-            for k, v in (('From Min', .32), ('From Max', .62), ('To Min', .25), ('To Max', 1.25)):
-                nz.inputs[k].default_value = v
-            ml.operation, mx.data_type = 'MULTIPLY', 'RGBA'
-            L.new(g.outputs['Position'], sp.inputs[0])
-            L.new(g.outputs['Position'], no.inputs['Vector'])
-            L.new(sp.outputs[2], ra.inputs[0])
-            L.new(no.outputs[0], nz.inputs[0])
-            L.new(ra.outputs[0], ml.inputs[0])
-            L.new(nz.outputs[0], ml.inputs[1])
+            g = new('NewGeometry')
+            z = new('SeparateXYZ', {0: g.outputs['Position']}).outputs[2]
+            up = new('SeparateXYZ', {0: g.outputs['Normal']}).outputs[2]
+            # the edge of the splashes is uneven, the coat itself is not: broad drift within a tenth, fine grain within a fifth
+            wavy = ramp(new('TexNoise', {'Vector': g.outputs['Position'], 'Scale': 5., 'Detail': 2.}).outputs[0], .3, .7, -.08, .08)
+            fine = ramp(new('TexNoise', {'Vector': g.outputs['Position'], 'Scale': 70., 'Detail': 5.}).outputs[0], .3, .7, .78, 1.18)
+            low = ramp(calc('ADD', z, calc('MULTIPLY', wavy, min(1., top * 2))), 0., top, amount, 0., 'SMOOTHERSTEP')
+            f = low
             if film:
-                sn, up, f1, f2 = (N.new('ShaderNode' + k) for k in ('SeparateXYZ', 'MapRange', 'Math', 'Math'))
-                for k, v in (('From Min', -.2), ('From Max', 1.), ('To Min', film * .35), ('To Max', film)):
-                    up.inputs[k].default_value = v
-                f1.operation, f2.operation = 'MULTIPLY', 'MAXIMUM'
-                L.new(g.outputs['Normal'], sn.inputs[0])
-                L.new(sn.outputs[2], up.inputs[0])
-                L.new(up.outputs[0], f1.inputs[0])
-                L.new(nz.outputs[0], f1.inputs[1])
-                L.new(f1.outputs[0], f2.inputs[0])
-                L.new(ml.outputs[0], f2.inputs[1])
-                L.new(f2.outputs[0], mx.inputs[0])
-            else:
-                L.new(ml.outputs[0], mx.inputs[0])
-            i = b.inputs['Base Color']
-            if i.links:
-                L.new(i.links[0].from_socket, mx.inputs[6])
-            else:
-                mx.inputs[6].default_value = i.default_value
-            mx.inputs[7].default_value = (*map(float, col), 1)
-            L.new(mx.outputs[2], i)
+                nook = ramp(new('AmbientOcclusion', {'Distance': .07}, samples=4, only_local=False).outputs['AO'], .35, .95, film * 1.1, 0.)
+                f = calc('MAXIMUM', f, calc('ADD', ramp(up, .1, 1., film * .22, film), nook))
+            f = calc('MULTIPLY', f, fine)
+            for name, target in (('Base Color', (*map(float, col), 1)), ('Roughness', .92), ('Metallic', 0.), ('Coat Weight', 0.)):
+                i = b.inputs[name]
+                if not i.links and name in ('Metallic', 'Coat Weight') and i.default_value == 0:
+                    continue
+                kind = ('RGBA', 6, 7, 2) if name == 'Base Color' else ('FLOAT', 2, 3, 0)
+                mx = new('Mix', {0: f, kind[1]: i.links[0].from_socket if i.links else i.default_value, kind[2]: target}, data_type=kind[0], clamp_factor=True)
+                L.new(mx.outputs[kind[3]], i)
 
 
 def front_blades(c, cam, R, tx, ty, side, big, alb, leaf, rng, ribbons):
@@ -1227,7 +1225,11 @@ def front_blades(c, cam, R, tx, ty, side, big, alb, leaf, rng, ribbons):
     o.visible_shadow = o.visible_diffuse = o.visible_glossy = False
 
 
-def camera(lin, out, ev=0., seed=0, quality=90):
+def metered(lum, wgt):
+    return min(.175 / np.exp((np.log(lum + 1e-4) * wgt).sum() / wgt.sum()), 2.4 / max(np.percentile(lum, 97), 1e-4))
+
+
+def camera(lin, out, ev=0., seed=0, quality=90, empty=None, fill=0., cap=1.5):
     """An ordinary phone or compact camera, set to what 49 real photos of cars, carts and barrels measure (see README): deeper
     shade and a higher white than camera_finish.py, a touch of clipped sky, less grain, less colour. The same for the whole picture."""
     from PIL import Image
@@ -1240,10 +1242,22 @@ def camera(lin, out, ev=0., seed=0, quality=90):
     yy, xx = np.mgrid[0:hh, 0:ww]
     r2 = ((xx / ww - .5) ** 2 + (yy / hh - .5) ** 2) * 2
     wgt = np.exp(-r2 * 2.5)
-    gain = min(.175 / np.exp((np.log(lum + 1e-4) * wgt).sum() / wgt.sum()), 2.4 / max(np.percentile(lum, 97), 1e-4)) * 2 ** ev
+    gain = metered(lum, wgt) * 2 ** ev
+    if empty is not None:                                                       # a large dark item may not burn out the sunlit place round it
+        g0 = metered(empty @ Yw, wgt) * 2 ** ev
+        print(f'exposure {gain:.2f}, of the empty place {g0:.2f}')
+        gain = min(gain, g0 * cap)
     if ww < w:                                                                  # the same picture twice, side by side
         r2 = np.concatenate([r2] * (w // ww), 1)
     x *= gain * (1 - .16 * r2)[..., None]
+    if fill:                                                                    # a phone opens up large dark areas when sun and shade lie far apart
+        b = np.log2(np.maximum(x @ Yw, 1e-4))
+        r_, e_ = max(ww // 40, 4), .8                                            # guided filter: no halo along the edges
+        m1 = gaussian_filter(b, r_)
+        va = gaussian_filter(b * b, r_) - m1 * m1
+        k_ = va / (va + e_)
+        base = gaussian_filter(k_, r_) * b + gaussian_filter(m1 * (1 - k_), r_)
+        x = x * 2 ** (fill * np.clip(math.log2(.22) - base, 0, 3.5))[..., None]
     glow = np.stack([gaussian_filter(np.minimum(x[..., k], 8), ww / 90) for k in range(3)], -1)
     x = x * .982 + glow * .018
     x = np.stack([gaussian_filter(x[..., k], .42) for k in range(3)], -1)

@@ -99,6 +99,19 @@ The lighter contact on farm_road is the new verge grass standing in front of the
   therefore change very slightly (mean 0.9 of 255); the default scene without a place is identical byte for byte.
 - Company in the orchard is cut by the frame's edge. The barrel's shadow was right (sun behind the camera on the left): it falls to the right and away, out of the picture.
 
+## Light, dust and props, fifth round of 23 Dec (not blind-tested yet)
+
+- `farmhouse` shadows: the photo's own (beehive, plane tree) are .19 to .26 of the sunlit lawn; ours were .12, now .18 to .21 at the cart and
+  biplane (`shade_lift` 1.6 there). `woodside` .18 against .11 to .20 in its photo; `orchard` .25 to .28 against .44 and more, but that is half-shade under trees.
+- Exposure is now also metered on the empty place, so a dark thatched cottage no longer burns out the lawn. Where the sun gives over 75 % of the
+  light the camera opens large dark areas a little, as phones do (`fill`, .45). Both act on the whole picture.
+- `farmhouse`: items longer than about 7 m (diagonal) stand by default at column 84, where the lawn is clear to 18 m. At 285-345 the reeds begin at 9 m, and
+  a photo's upright reeds cannot carry a shadow that lies on flat ground. Pass `view` only for smaller or nearer items.
+- `dirt_road`: the sun stood right behind the camera (170 degrees), which gave flat light and hid the shadow. Items now park on the left: sun from the side
+  (105 to 115 degrees), lit front, long shadow across the road. Ruts 16 mm instead of 24, turned-up soil less dark.
+- Dust: even coat with fine grain, densest low down, some in corners and on what faces up; .5 instead of .7. It also dulls gloss and metal where it lies.
+- No company anywhere by default; `"company":"wine_barrel_01"` still works.
+
 ## Blind results so far (23 Dec) and what they mean
 
 One of ours among five real photos per pack, a fresh reviewer each time. "phone" = 420 px wide, no enlarging; "large" = 1000 px, enlarging allowed.
