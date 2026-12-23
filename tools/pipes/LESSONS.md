@@ -1635,3 +1635,21 @@ Source note: household files are origin/claude/project-thread-j3sr4e tools/pipes
 - Glossy surfaces that face down (a bottle's rounded heel) mirror the hall's bright lower sky as a thin white ring
   where they meet the ground, which reads as a coaster. Make the heel and the lowest 12 mm matte (rough 0.62).
 - The scan apple's yellow hues (25-75 deg): -15 % value and saturation still glowed in the hall sun. -28 / -30 % works.
+## Town houses round 5 (review batch19)
+- Deliver order matters: copy the glbs, wait for the mount, then the sheets (touch them). A sheet whose mtime is a few
+  ms older than its glb is ignored by the reviewer as stale, even if it was captured from that glb.
+- LOD1 cards: one generic "window" picture tinted per house changes the facade at the switch (blue glass, wrong bars,
+  no transom, wrong door colour). The winfar cell now holds one column per LOD0 glazing pattern (6/6, 2/2, 1/1,
+  casement) plus a rectangular transom and a fanlight; doorfar holds a ledged and a panelled leaf. LOD1 picks the
+  column from the house's own `bars` / door style, draws the door case and overlight in sash paint, and rescales the
+  tints so the albedo matches LOD0 (`lod1_bake` record; gate: frame and door within 15 %). Cards must be matte
+  (roughness 0.85): a glossy card mirrors the sky and washes the bake out.
+- Render scan tiles: broad low-frequency tone in the tile makes every tile edge a hard tone step (a checker), and the
+  scan's pale cracks read as marble veins at 12 m. High-pass the tile (keep grit only, clip highlights) and put the
+  broad variation in a continuous world-space vertex field (rain runs from the eaves). Gate: render cell std after a
+  40 px blur <= 0.02.
+- Step treads: laid dressed-stone crops mapped at true scale, one stone per ~0.5 m with a dark recessed joint, tint
+  rescaled to keep the step albedo. Gate: tread cells must be `dressed*`.
+- Back / yard doors: boarded oak leaves in a mid colour (a dark tint on boards still reads as a slab at 12 m).
+- Budget: every added opening costs ~300 tris at LOD0; check the breakdown before adding, and trade grid density on
+  large plain walls rather than detail at the door.

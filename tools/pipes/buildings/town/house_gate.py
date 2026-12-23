@@ -149,6 +149,16 @@ def main():
       if m.get('name') == 'window_glass' and (m.get('pbrMetallicRoughness') or {}).get('roughnessFactor', 1.0) < 0.4:
         I.append('%s: window_glass roughness %.2f < 0.40 (mirrors the bright sky: the blown pane)' % (hid, m['pbrMetallicRoughness']['roughnessFactor']))
     if abs((hi1 - lo1) - (hi0 - lo0)) > 0.015 * (hi0 - lo0): I.append('%s: LOD1 height %.2f vs LOD0 %.2f (> 1.5 %%: pops at the switch)' % (hid, hi1 - lo1, hi0 - lo0))
+    # round 5 (review batch19): LOD1 cards baked from the LOD0 joinery; no tile-sized tone steps in the render; stone treads
+    B = R.get('lod1_bake') or {}; h['lod1_bake'] = B
+    for k_ in ('frame_lin', 'door_lin'):
+      v_ = B.get(k_)
+      if not v_ or abs(v_[1] / max(1e-4, v_[0]) - 1) > 0.15: I.append('%s: LOD1 %s %s differs from LOD0 by > 15 %% (pops at the switch)' % (hid, k_, v_))
+    if B.get('window_card') not in ('6/6', '2/2', '1/1', 'casement'): I.append('%s: LOD1 window card %s does not match a LOD0 glazing pattern' % (hid, B.get('window_card')))
+    lf = R.get('render_tile_lowfreq_std')
+    if lf is not None and lf > 0.02: I.append('%s: render tile low-frequency std %.3f > 0.02 (broad tone in the tile: a hard-edged checker at tile seams)' % (hid, lf))
+    sc = R.get('step_cells') or []
+    if not sc or any(not c_.startswith('dressed') for c_ in sc): I.append('%s: step treads on %s (want laid dressed stone, not a smooth cell)' % (hid, sc))
     Dd = R.get('door') or {}; h['door'] = Dd; h['windows'] = R.get('windows')
     rep.setdefault('_alb', []).append((tuple(sl or ()), Al.get('pot_shape'), tuple(Al.get('sash') or ())))
     rep.setdefault('_set', []).append((Dd.get('style'), Dd.get('fan'), Dd.get('step'), R.get('windows'), R.get('sill'), R.get('head')))

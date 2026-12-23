@@ -52,32 +52,69 @@ CROP_M = {'dressed0': (0.648, 0.364), 'dressed1': (0.732, 0.364), 'dressed2': (0
 def grey(L_, k):
   Y = (L_ * np.array([0.2126, 0.7152, 0.0722])).sum(2, keepdims=True); return L_ * (1 - k) + Y * k
 
-def draw_window(w, h):
-  """far sash window (LOD1): frame white-ish (tinted by COLOR_0), two sashes 2-over-2, dark glass with a sky sheen"""
-  S = 4; W_, H_ = w * S, h * S; im = Image.new('RGB', (W_, H_), (190, 186, 176)); d = ImageDraw.Draw(im)
-  f = int(W_ * 0.09); m = int(H_ * 0.5)
-  for (y0, y1) in ((f, m - f // 3), (m + f // 3, H_ - f)):
-    for (x0, x1) in ((f, W_ // 2 - f // 4), (W_ // 2 + f // 4, W_ - f)):
-      for yy in range(y0, y1):
-        t = (yy - y0) / max(1, y1 - y0); c = (int(62 + 38 * (1 - t)), int(68 + 40 * (1 - t)), int(76 + 42 * (1 - t)))   # the LOD0 glass + room average: sky sheen over a lit room, not black
-        d.line([(x0, yy), (x1, yy)], fill=c)
-    cw = int((W_ // 2 - f) * 0.28)   # drawn curtains at the outer edges of each pane pair
-    d.rectangle([f, f, f + cw, H_ - f], fill=(112, 96, 78)); d.rectangle([W_ - f - cw, f, W_ - f, H_ - f], fill=(112, 96, 78))
-  d.rectangle([0, 0, W_ - 1, f // 2], fill=(150, 146, 138)); d.rectangle([0, H_ - f // 2, W_ - 1, H_ - 1], fill=(120, 116, 108))
-  a = np.asarray(im.resize((w, h), Image.LANCZOS)).astype(np.float32) / 255.0
-  return a
+# LOD1 facade cards, drawn from the LOD0 joinery (round 5: the LOD1 must not change the facade at the switch).
+# winfar: four window columns (lu 0-.25 6/6 sash, .25-.5 2/2, .5-.75 1/1, .75-1 casement) over lv 0-.84, and two
+# overlights over lv .86-1 (lu 0-.5 rectangular 3-light transom, .5-1 radial fanlight). Frames are near-white paint
+# (tinted per house by COLOR_0 to its sash colour); the glass shows the LOD0 look: a dim warm room in the top sash, the
+# net / curtain in the lower one, never a blue sky mirror.
+WIN_COL = {'6/6': 0, '2/2': 1, '1/1': 2, 'casement': 3}
+WIN_V = 0.84; FAN_V = 0.86
+FR = (236, 233, 226); ROOM = ((64, 56, 48), (96, 84, 72)); NET = (178, 175, 168)
+def _sash(d, x0, y0, x1, y1, nx, ny, fr, net):
+  """one sash: glass + glazing bars, frame drawn by the caller"""
+  for yy in range(y0, y1):
+    t = (yy - y0) / max(1, y1 - y0)
+    c = NET if net else tuple(int(ROOM[0][k] + (ROOM[1][k] - ROOM[0][k]) * t) for k in range(3))
+    d.line([(x0, yy), (x1, yy)], fill=c)
+  if net:   # net folds
+    for k in range(1, 12): x = x0 + (x1 - x0) * k / 12; d.line([(x, y0), (x, y1)], fill=(160, 157, 150), width=2)
+  for k in range(1, nx): x = x0 + (x1 - x0) * k / nx; d.rectangle([x - fr // 2, y0, x + fr // 2, y1], fill=FR)
+  for k in range(1, ny): y = y0 + (y1 - y0) * k / ny; d.rectangle([x0, y - fr // 2, x1, y + fr // 2], fill=FR)
 
-def draw_door(w, h):
-  """far panelled door with a fanlight (LOD1): four panels; light paint base tinted by COLOR_0"""
-  S = 4; W_, H_ = w * S, h * S; im = Image.new('RGB', (W_, H_), (150, 146, 140)); d = ImageDraw.Draw(im)
-  fan = int(H_ * 0.18); d.rectangle([0, 0, W_, fan], fill=(70, 78, 86)); d.rectangle([0, fan - 6, W_, fan + 6], fill=(170, 166, 158))   # fanlight reads as glass at range
-  for i in range(1, 6): d.line([(W_ // 2, fan), (int(W_ * i / 6), 0)], fill=(150, 146, 138), width=5)
-  bw = int(W_ * 0.12)
-  for (y0, y1) in ((fan + bw, fan + (H_ - fan) * 0.45), (fan + (H_ - fan) * 0.45 + bw, H_ - bw)):
-    for (x0, x1) in ((bw, W_ // 2 - bw // 2), (W_ // 2 + bw // 2, W_ - bw)):
-      d.rectangle([x0, y0, x1, y1], fill=(118, 114, 108)); d.rectangle([x0 + 8, y0 + 8, x1 - 8, y1 - 8], fill=(140, 136, 130))
-  d.ellipse([int(W_ * 0.78), int(H_ * 0.58), int(W_ * 0.86), int(H_ * 0.62)], fill=(60, 50, 30))
+def draw_window(w, h):
+  S = 4; W_, H_ = w * S, h * S; im = Image.new('RGB', (W_, H_), FR); d = ImageDraw.Draw(im)
+  wy0 = int(H_ * (1 - WIN_V)); cw = W_ / 4
+  for kind, ci in WIN_COL.items():
+    x0 = int(ci * cw); x1 = int((ci + 1) * cw); ww = x1 - x0; f = int(ww * 0.08); bar = max(3, int(ww * 0.025))
+    X0, X1, Y0, Y1 = x0 + f, x1 - f, wy0 + f, H_ - f; ym = (Y0 + Y1) // 2
+    if kind == 'casement':   # two side-hung leaves under a fixed top light
+      yt = Y0 + int((Y1 - Y0) * 0.26); xm = (X0 + X1) // 2
+      _sash(d, X0, Y0, X1, yt - f // 2, 1, 1, bar, False)
+      _sash(d, X0, yt + f // 2, xm - f // 3, Y1, 1, 1, bar, True); _sash(d, xm + f // 3, yt + f // 2, X1, Y1, 1, 1, bar, True)
+    else:
+      nx, ny = {'6/6': (3, 2), '2/2': (2, 1), '1/1': (1, 1)}[kind]
+      _sash(d, X0, Y0, X1, ym - f // 3, nx, ny, bar, False); _sash(d, X0, ym + f // 3, X1, Y1, nx, ny, bar, True)
+      d.rectangle([X0, ym - f // 3, X1, ym + f // 3], fill=FR)   # meeting rails
+    d.rectangle([x0, H_ - f // 2, x1, H_], fill=(205, 202, 195))   # sill shadow line
+  # overlights
+  ty1 = int(H_ * (1 - FAN_V)); f = int(ty1 * 0.12)
+  _sash(d, f, f, W_ // 2 - f, ty1 - f, 3, 1, max(3, f // 2), False)
+  cx, cy = W_ * 3 // 4, ty1 - f; R_ = min((W_ // 4 - 2 * f) / 1.9, ty1 - 2 * f)   # stays inside its half
+  d.rectangle([W_ // 2 + f, f, W_ - f, ty1 - f], fill=FR)
+  d.pieslice([cx - R_ * 1.9, cy - R_, cx + R_ * 1.9, cy + R_], 180, 360, fill=ROOM[0])
+  for k in range(1, 8):
+    an = math.pi * (1 + k / 8); d.line([(cx, cy), (cx + 1.9 * R_ * math.cos(an), cy + R_ * math.sin(an))], fill=FR, width=max(3, f // 3))
   return np.asarray(im.resize((w, h), Image.LANCZOS)).astype(np.float32) / 255.0
+
+# doorfar: lu 0-.5 a ledged board door, .5-1 a four-panel door; leaf only (the overlight comes from winfar), light base
+# tinted per house by COLOR_0 to its door colour
+DOOR_COL = {'ledged': 0, 'panel': 1}
+def draw_door(w, h):
+  S = 4; W_, H_ = w * S, h * S; im = Image.new('RGB', (W_, H_), (205, 201, 194)); d = ImageDraw.Draw(im); hw = W_ // 2
+  g = noise2(H_ // 4, hw // 4, 40, 71)
+  for k in range(6):   # boards + V joints, faint grain
+    x0 = int(hw * k / 6); d.line([(x0, 0), (x0, H_)], fill=(120, 116, 110), width=4)
+  for yy in (int(H_ * 0.16), int(H_ * 0.52), int(H_ * 0.86)): d.rectangle([0, yy - 3, hw, yy + 3], fill=(178, 174, 167))
+  d.rectangle([int(hw * 0.8), int(H_ * 0.48), int(hw * 0.86), int(H_ * 0.56)], fill=(40, 38, 36))   # latch
+  bw = int(hw * 0.13)
+  for (y0, y1) in ((bw, int(H_ * 0.46)), (int(H_ * 0.46) + bw, H_ - bw)):
+    for (x0, x1) in ((hw + bw, hw + hw // 2 - bw // 2), (hw + hw // 2 + bw // 2, W_ - bw)):
+      d.rectangle([x0, y0, x1, y1], fill=(170, 166, 160)); d.rectangle([x0 + 10, y0 + 10, x1 - 10, y1 - 10], fill=(196, 192, 185))
+  d.ellipse([int(hw + hw * 0.78), int(H_ * 0.52), int(hw + hw * 0.86), int(H_ * 0.56)], fill=(90, 72, 36))
+  a = np.asarray(im.resize((w, h), Image.LANCZOS)).astype(np.float32) / 255.0
+  gg = np.asarray(Image.fromarray((g * 255).astype(np.uint8)).resize((w // 2, h))).astype(np.float32) / 255.0
+  a[:, :w // 2] *= (0.92 + 0.12 * gg[..., None])
+  return a
 
 def draw_shop(w, h):
   """far shop front (LOD1): blank fascia, pilasters, a big display window over a stall riser, a recessed door"""
@@ -109,7 +146,12 @@ def build(out, src):
       if name == 'ashlar': L_ = grey(L_, 0.15)
       if name == 'brick': L_ = grey(L_, 0.12) * np.array([0.95, 0.92, 0.9])            # soft, sooty old red brick
       if name == 'render':   # lime render: neutral pale base (tinted by COLOR_0), the scan's patches kept as soft mottle
-        Y = (L_ * np.array([0.2126, 0.7152, 0.0722])).sum(2, keepdims=True); L_ = np.repeat(0.62 + (Y - Y.mean()) * 1.2, 3, 2)
+        # high-passed (round 5): the scan's broad pale patches and crack veins made every tile edge a tone step (a hard-edged
+        # checker) and read as marble at 12 m; the broad variation now comes from the continuous world-space vertex mask
+        Y = (L_ * np.array([0.2126, 0.7152, 0.0722])).sum(2, keepdims=True)[..., 0]
+        lo = np.asarray(Image.fromarray(np.clip(Y * 255, 0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(18))).astype(np.float32) / 255.0
+        hp = np.clip(Y - lo, -0.08, 0.025)   # keep fine trowel / grit, cut the pale vein highlights
+        L_ = np.repeat((0.62 + hp * 1.1)[..., None], 3, 2)
         n = 0.5 + (n - 0.5) * 0.7
       if name == 'slate': L_ = L_ * np.array([0.78, 0.84, 0.92])
       if name == 'tiles': L_ = grey(L_, 0.55) * np.array([0.8, 0.8, 0.82])   # weathered plain tiles (the game grade warms them again), not new orange             # weathered plain tiles, not new orange
@@ -160,8 +202,8 @@ def build(out, src):
         base = np.where(st[..., None] > 0.5, np.array([0.5, 0.47, 0.4]), np.array([0.14, 0.2, 0.17]))
         d = srgb(base * (0.88 + 0.14 * g[..., None]) * (0.95 + 0.08 * g2[..., None])); r[:] = 0.9
         n[..., 0] = 0.5 + (g2 - 0.5) * 0.08
-      elif name == 'winfar': d = draw_window(iw, ih); r[:] = 0.4
-      elif name == 'doorfar': d = draw_door(iw, ih); r[:] = 0.6
+      elif name == 'winfar': d = draw_window(iw, ih); r[:] = 0.85   # matte: a glossy card mirrors the sky and washes out the bake
+      elif name == 'doorfar': d = draw_door(iw, ih); r[:] = 0.8
       elif name == 'shopfar': d = draw_shop(iw, ih); r[:] = 0.5
       elif name == 'soot':     # room boxes behind upper glass: the ashlar scan, very dark
         s = fetch(src, asset); d = srgb(lin(resize(s['d'], iw, ih)) * 0.18); r[:] = 0.9
