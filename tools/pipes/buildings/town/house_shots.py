@@ -37,17 +37,21 @@ cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.ob
 dr = next((o for o in sc.objects if o.name == 'use_enter'), None)
 dp = dr.matrix_world.translation.copy() if dr else Vector((0, -D_ / 2, 1))
 hy = -D_ / 2
+_rid = next((o.name for o in sc.objects if o.name.startswith('town_house_')), 'town_house_a')[11:12]
+WX = -0.9 if _rid == 'c' else dp.x + 2.6   # c: the shop's display window (its door is at the right end)
+UX, UZ = {'a': 0.0, 'b': 1.2, 'c': 0.0, 'd': 0.0, 'e': 1.3, 'f': 0.0}.get(_rid, 0.0), {'a': 4.6, 'b': 4.9, 'c': 5.05, 'd': 4.7, 'e': 4.5, 'f': 4.8}.get(_rid, 4.7)
 VIEWS = {   # name: (camera position, target, lens mm)
   'door_2m': ((dp.x + 0.6, hy - 2.0, 1.6), (dp.x, hy, 1.2), 28),
-  'window_2m': ((dp.x + 2.4, hy - 1.8, 1.65), (dp.x + 2.6, hy, 1.4), 30),
+  'window_2m': ((WX - 0.2, hy - 1.8, 1.65), (WX, hy, 1.4), 30),
   'street_10m': ((2.0, hy - 10.0, 1.7), (0, hy, zr * 0.5), 24),
   'car_7m': ((-W_ / 2 - 3.5, hy - 7.0, 1.3), (0.5, hy, 3.0), 24),
   'corner_8m': ((W_ / 2 + 6.0, hy - 6.5, 1.7), (0, 0, zr * 0.45), 26),
   'up_35m': ((-24, -30, 35), (0, 0, zr * 0.5), 50),
   'eaves_5m_up': ((2.5, hy - 4.5, zr * 0.75), (0, hy + 0.5, zr * 0.82), 24),
   'back_12m': ((-4, D_ / 2 + 12, 3.5), (0, 0, zr * 0.45), 28),
+  'upper_win_2m': ((UX + 0.5, hy - 2.0, UZ + 0.1), (UX, hy, UZ), 32),   # an upstairs window from 2 m (a window across a narrow street)
   'room_in': ((dp.x + 0.3, hy + 0.9, 1.6), (dp.x + 1.5, D_ / 2, 1.0), 16),
-  'nogl_window': ((dp.x + 2.4, hy - 1.8, 1.65), (dp.x + 2.6, hy, 1.4), 30),
+  'nogl_window': ((WX - 0.2, hy - 1.8, 1.65), (WX, hy, 1.4), 30),
 }
 for n, (p, t, lens) in VIEWS.items():
   if ONLY and n not in ONLY: continue

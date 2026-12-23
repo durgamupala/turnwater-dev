@@ -115,9 +115,29 @@ def main():
     for L, jj, bb in ((0, j0, b0), (1, j1, b1)):
       for (mn, hsh, mt) in base_image_hash(jj, bb): atl[L].add(hsh)
     h['atlas'] = [base_image_hash(j0, b0), base_image_hash(j1, b1)]
+    # round 2 (review 23 Dec): glass not a mirror; every hinged leaf owns a mesh; weathering on every sill and stack; a shop
+    # window must not look straight through to a back window (the 'white square'); door / fanlight / step / sash variety (set)
+    for m in j0.get('materials', []):
+      if m.get('name') == 'window_glass' and (m.get('pbrMetallicRoughness') or {}).get('roughnessFactor', 1.0) < 0.1:
+        I.append('%s: window_glass roughness %.2f < 0.10 (blown mirror reflection)' % (hid, m['pbrMetallicRoughness']['roughnessFactor']))
+    for n in j0['nodes']:
+      Dn = tw(n) or {}
+      if Dn.get('use') == 'door' and not any('mesh' in j0['nodes'][c] for c in n.get('children', [])): I.append('%s: door node %s owns no leaf' % (hid, n.get('name')))
+    Wt = R.get('weathering') or {}
+    if Wt.get('sill_streaks', 0) < Wt.get('windows', 1): I.append('%s: %s of %s windows have a rain streak under the sill' % (hid, Wt.get('sill_streaks'), Wt.get('windows')))
+    if Wt.get('sooted_stacks', 0) < Wt.get('stacks', 0): I.append('%s: unsooted chimney stacks' % hid)
+    if not Wt.get('roof_moss'): I.append('%s: no roof moss / lichen' % hid)
+    if (R.get('shop') or {}).get('see_through_back_windows'): I.append('%s: shop glass looks through to a ground-floor back window' % hid)
+    Dd = R.get('door') or {}; h['door'] = Dd; h['windows'] = R.get('windows')
+    rep.setdefault('_set', []).append((Dd.get('style'), Dd.get('fan'), Dd.get('step'), R.get('windows'), R.get('sill'), R.get('head')))
   for L in (0, 1):
     if len(atl[L]) > 1: I.append('LOD%d: %d different atlas images across the houses (want one shared)' % (L, len(atl[L])))
   rep['atlas_images'] = {L: sorted(v) for L, v in atl.items()}
+  st = rep.pop('_set', [])
+  if len(st) >= 6:   # the whole street: the reviewer's variety minimums
+    v = {k: len({x[i] for x in st if x[i]}) for i, k in enumerate(('door_styles', 'fanlights', 'steps', 'windows', 'sills', 'heads'))}; rep['variety'] = v
+    for k, want in (('door_styles', 4), ('fanlights', 3), ('steps', 3), ('windows', 3), ('sills', 2), ('heads', 3)):
+      if v[k] < want: I.append('set: %d %s (want >= %d)' % (v[k], k, want))
   rep['verdict'] = 'FAIL' if I else 'PASS'
   json.dump(rep, open(out, 'w'), indent=1)
   print('HOUSE_GATE', rep['verdict'], ' '.join('%s:%d/%d' % (k, v['lod0_tris'], v['lod1_tris']) for k, v in rep['houses'].items()), '; '.join(I[:8]))

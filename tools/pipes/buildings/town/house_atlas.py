@@ -21,7 +21,8 @@ from atlas import fetch, lin, srgb, wrap_pad, edge_pad, noise2, resize
 A = 2048
 # name: (kind, asset, x, y, w, h, pad, size_m (tile) / crop box (crop), rough range)
 CELLS = {
-  'rubble':  ('tile', 'rustic_stone_wall',   0,    0, 512, 512, 12, 1.52, None),
+  'rubble':  ('tile', 'stone_wall',          0,    0, 512, 512, 12, 2.0, None),    # random rubble, pale (town_house_a)
+  'rubble2': ('tile', 'old_stone_wall',      0, 1536, 512, 512, 12, 2.0, None),    # darker random rubble in lime (town_house_f)
   'brick':   ('tile', 'medieval_red_brick',  512,  0, 512, 512, 12, 2.0, None),
   'render':  ('tile', 'plaster_grey_04',     1024, 0, 512, 512, 12, 1.5, (0.78, 0.95)),
   'slate':   ('tile', 'roof_slates_03',      1536, 0, 512, 512, 12, (3.0, 2.486), (0.6, 0.82)),
@@ -38,13 +39,12 @@ CELLS = {
   'iron':    ('gen', 'rusty_metal_02',       1792, 1024, 256, 256, 8, 1.0, None),
   'lead':    ('gen', 'rusty_metal_02',       1536, 1280, 256, 256, 8, 1.0, None),
   'pot':     ('gen', 'rusty_metal_02',       1792, 1280, 256, 256, 8, 1.0, None),
-  'floor':   ('tile', 'weathered_planks',    0, 1536, 512, 512, 12, 2.0, None),
   'canvas':  ('gen', None,                   512, 1536, 512, 512, 12, 1.0, None),
   'winfar':  ('gen', None,                   1024, 1536, 256, 512, 8, None, None),
   'doorfar': ('gen', None,                   1280, 1536, 256, 512, 8, None, None),
   'soot':    ('gen', 'medieval_blocks_03',   1536, 1536, 256, 256, 8, 2.0, None),
   'shopfar': ('gen', None,                   1536, 1792, 512, 256, 8, None, None),
-  'moss':    ('gen', 'rustic_stone_wall',    1792, 1536, 256, 256, 8, 1.0, None),
+  'floor':   ('tile', 'weathered_planks',    1792, 1536, 256, 256, 8, 2.0, None),
 }
 SRC_BOX = {'slate': (0, 200, 2048, 1897)}
 CROP_M = {'dressed0': (0.648, 0.364), 'dressed1': (0.732, 0.364), 'dressed2': (0.81, 0.374), 'dressed3': (0.852, 0.366)}
@@ -102,7 +102,8 @@ def build(out, src):
       d, n, r = (resize(s[k][bx[1]:bx[3], bx[0]:bx[2]], iw, ih) for k in ('d', 'n', 'r'))
       if rr: r = rr[0] + (rr[1] - rr[0]) * (r - r.min()) / max(1e-6, r.max() - r.min())
       L_ = lin(d)
-      if name == 'rubble': L_ = grey(L_, 0.3)
+      if name == 'rubble': L_ = grey(L_, 0.35) * 0.92
+      if name == 'rubble2': L_ = grey(L_, 0.25) * np.array([0.8, 0.8, 0.82])
       if name == 'ashlar': L_ = grey(L_, 0.15)
       if name == 'brick': L_ = grey(L_, 0.12) * np.array([0.95, 0.92, 0.9])            # soft, sooty old red brick
       if name == 'render':   # lime render: neutral pale base (tinted by COLOR_0), the scan's patches kept as soft mottle
@@ -121,13 +122,13 @@ def build(out, src):
       d, n, r = (resize(s[k][y0:y1, x0:x1], iw, ih) for k in ('d', 'n', 'r')); P = edge_pad
       L_ = grey(lin(d), 0.15)
       bl = lin(np.asarray(Image.fromarray((srgb(L_) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(9))).astype(np.float32) / 255.0)
-      d = srgb((L_ * 0.5 + bl * 0.5) * 0.85); n = 0.5 + (n - 0.5) * 0.45; n[..., 2] = np.maximum(n[..., 2], 0.5)
+      d = srgb((L_ * 0.8 + bl * 0.2) * 0.85); n = 0.5 + (n - 0.5) * 0.7   # crisp tooling, not a soft (melted) blur; n[..., 2] = np.maximum(n[..., 2], 0.5)
     else:
       P = edge_pad; n = np.zeros((ih, iw, 3), np.float32) + (0.5, 0.5, 1.0); r = np.full((ih, iw), 0.8, np.float32)
       if name == 'room':     # inside walls: faded wallpaper, a faint stripe, darker toward the floor (tinted by COLOR_0)
         s = fetch(src, asset); d0 = resize(s['d'], iw, ih); Y = lin(d0).mean(2)
         xx = np.arange(iw)[None, :] / iw; stripe = 0.5 + 0.5 * np.cos(xx * 2 * math.pi * 10)
-        v = 0.11 + 0.025 * stripe + (Y - Y.mean()) * 0.1; d = srgb(np.repeat(v[..., None], 3, 2) * np.array([1.0, 0.92, 0.8])); r[:] = 0.85
+        v = 0.2 + 0.04 * stripe + (Y - Y.mean()) * 0.1; d = srgb(np.repeat(v[..., None], 3, 2) * np.array([1.0, 0.92, 0.8])); r[:] = 0.85
       elif name == 'curtain':   # heavy cloth in vertical folds (light base, tinted)
         xx = np.arange(iw)[None, :] / iw; g = noise2(ih, iw, 30, 41)
         fold = 0.55 + 0.45 * np.sin(xx * 2 * math.pi * 3.5 + 0.8 * np.sin(xx * 9)) ** 2
