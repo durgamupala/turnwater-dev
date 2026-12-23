@@ -2,13 +2,13 @@ import { CHAIR } from './gunstown';
 import * as K from '../ui/battlecanvas';
 import type { Hud } from './gunshud';
 import { FOUR, TUNE, type GunSim, type Job, type Made } from './gunsim';
-import { ACTS, after, hut, QUIET, tale, wayIn } from './gunstale';
-import { actNow, isHutEve, DAWN, day, isDoorDawn, isDoorEve, people, PLOT, RADIO, slot, WON, type Progress, type Won } from './gunstown';
+import { ACTS, after, hut, left, QUIET, tale, wayIn } from './gunstale';
+import { actNow, isDoorNext, isHutEve, ONE, DAWN, day, isDoorDawn, isDoorEve, people, PLOT, RADIO, slot, WON, type Progress, type Won } from './gunstown';
 
 /* What the jobs and the town add to the overlay: the picture and few words of a job, the count of what you need, and the town screen with the two roads to pick from. */
 type P2 = { x: number; y: number }; type To = (x: number, y: number, z: number) => P2; const GOLD = '#ffc44d', BLUE = '#6fb0ff', RED = '#ff4a35', INK = 'rgba(14,16,20,.8)', GREEN = '#7ee08a';
 export const JOB: Record<Job, [string, string]> = { hold: ['Hold the street', 'Stop every attack'], save: ['Save the neighbours', 'Shoot the men who drag them off'], gun: ['Break their cannon', 'Stop time, send its shells back'], wagons: ['Stop the wagons', 'Four must not get away'], night: ['Fight in the dark', 'The big gun lights the sky'], door: ['Bring Pia home', 'Shoot whoever goes for her'] };
-const GET: Record<Won, [string, string]> = { save: ['Bram the baker', '1 more life'], wagons: ['Full stores', '2 more rounds'], gun: ['Their cannon', 'Yours to place'], night: ['The town clock', 'Longer stop'] };
+const GET: Record<Won, [string, string]> = { save: [ONE ? 'Neighbours' : 'Bram the baker', '1 more life'], wagons: ['Full stores', '2 more rounds'], gun: ['Their cannon', 'Yours to place'], night: [ONE ? 'Lamps and oil' : 'The town clock', 'Longer stop'] };
 const MADE: Record<Made, [string, string]> = { bread: ['A bread cart', 'Everyone heals between attacks'], cool: ['A water tank', 'The machine gun stays cool longer'], shield: ['Iron plates', 'Your wall stops more bullets'], bell: ['A bell', 'The watch winds up faster'] };
 
 function lorry(h: Hud, x: number, y: number, k: number, iron: boolean, col = '#c9d2da') { const g = h.g; g.fillStyle = col; g.fillRect(x - 11 * k, y - 7 * k, 14 * k, 9 * k); g.fillRect(x + 4 * k, y - 3 * k, 7 * k, 5 * k); g.fillStyle = iron ? '#5a636c' : '#b98a4a'; if (iron) g.fillRect(x - 10 * k, y - 6 * k, 12 * k, 7 * k); else for (const e of [-9, -3]) g.fillRect(x + e * k, y - 11 * k, 5 * k, 5 * k); g.fillStyle = '#1d2024'; g.strokeStyle = col; g.lineWidth = 1.5 * k; for (const e of [-7, 6]) { g.beginPath(); g.arc(x + e * k, y + 3 * k, 3 * k, 0, 7); g.fill(); g.stroke(); } }
@@ -63,10 +63,11 @@ function iron(h: Hud, S: GunSim, to: To) {
 export interface Box { x: number; y: number; w: number; h: number; go: Won | 'door' | 'hold' | 'sleep'; make?: Made }
 /** the town screen. `news` is what has just been won or made, u how long you have been looking */
 /** held sideways the town keeps the left of the screen and the cards stand in a column on the right */ const COL = 352;
-export function town(h: Hud, p: Progress, to: To, news: string, u: number, speaker: number, line: number): Box[] {
+export function town(h: Hud, p: Progress, to: To, news: string, u: number, speaker: number, line: number, /** opened from the square: where the two brothers stand in the street */ stand: { name: string; x: number; z: number; coat: number }[] = []): Box[] {
   const g = h.g, { W, H } = h, side = W > H * 1.05, bar = side ? 118 : 190, boxes: Box[] = [], a = (from: number) => Math.min(1, Math.max(0, (u - from) * 3)); 
-  if (p.n === 2 && !p.tale.lost && line < QUIET.length && news !== 'heard') { /* the quiet scene: nothing on the screen but the two of them */ const [n, s] = QUIET[line]; for (const w of people(p)) if (!w.coat) { const q = to(w.x, 2.35, w.z); h.text(w.name, q.x, q.y - 6, 22, w.name === n ? GOLD : '#fff'); } g.fillStyle = '#0b0d10'; g.fillRect(0, 0, W, side ? 34 : 64); g.fillRect(0, H - bar, W, bar); g.textAlign = 'center'; h.text(n, W / 2, H - bar + (side ? 22 : 40), 20, GOLD); wrap(s, side ? 80 : 36).forEach((l, i) => h.text(l, W / 2, H - bar + (side ? 50 : 74) + i * 28, 24)); h.text('touch', W / 2, H - (side ? 16 : 34), 16, 'rgba(255,255,255,.55)'); return boxes; }
+  if (isDoorNext(p) && line < QUIET.length && news !== 'heard') { /* the quiet scene: nothing on the screen but the two of them */ const [n, s] = QUIET[line]; for (const w of ONE ? stand : people(p)) if (!w.coat) { const q = to(w.x, 2.35, w.z); h.text(w.name, q.x, q.y - 6, 22, w.name === n ? GOLD : '#fff'); } g.fillStyle = '#0b0d10'; g.fillRect(0, 0, W, side ? 34 : 64); g.fillRect(0, H - bar, W, bar); g.textAlign = 'center'; h.text(n, W / 2, H - bar + (side ? 22 : 40), 20, GOLD); wrap(s, side ? 80 : 36).forEach((l, i) => h.text(l, W / 2, H - bar + (side ? 50 : 74) + i * 28, 24)); h.text('touch', W / 2, H - (side ? 16 : 34), 16, 'rgba(255,255,255,.55)'); return boxes; }
   if (news === 'hut') { const o = hut(h, p.tale, line, u); h.text(o.who, W / 2, H - bar + (side ? 22 : 40), 20, GOLD); wrap(o.says, side ? 80 : 36).forEach((l, i) => h.text(l, W / 2, H - bar + (side ? 50 : 74) + i * 28, 24)); h.text('touch', W / 2, H - (side ? 16 : 34), 16, 'rgba(255,255,255,.55)'); return boxes; }
+  if (ONE) return brief(h, p, to, u, a, boxes);
   // what could stand here
   for (const w of WON) { const [x, z] = PLOT[w], q = to(x, 0.2, z); if (!p.town[w]) { g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 2.5; g.setLineDash([7, 6]); g.beginPath(); g.ellipse(q.x, q.y, 40, 19, 0, 0, 7); g.stroke(); g.setLineDash([]); g.globalAlpha = 0.85; getIcon(h, w, q.x, q.y - 3, 1); g.globalAlpha = 1; } }
   // the day: two streets by daylight, one at dusk
@@ -81,6 +82,12 @@ export function town(h: Hud, p: Progress, to: To, news: string, u: number, speak
   if (dd && u > 3 && u < 9) { g.globalAlpha = a(3) * Math.min(1, (9 - u) * 3); const mx = side ? (W - COL) / 2 : W / 2, my = side ? 150 : 132; h.panel(mx - 150, my, 300, 62, 'green'); h.text(ta.gain[0], mx, my + 20, 22, GOLD); h.text(ta.gain[1], mx, my + 45, 17, GREEN); g.globalAlpha = 1; }
   if (u < 1.4) return boxes; g.globalAlpha = a(1.4); if (!side) return cards(h, p, to, W, boxes);
   g.save(); g.translate(W - COL, 0); cards(h, p, (x, y, z) => { const q = to(x, y, z); return { ...q, x: q.x - W + COL }; }, COL, boxes); g.restore(); for (const b of boxes) b.x += W - COL; return boxes;
+}
+/** opened from the square: no town here, only the street that waits, what somebody says about it, and the fight to take */
+function brief(h: Hud, p: Progress, to: To, u: number, a: (from: number) => number, boxes: Box[]): Box[] {
+  const { g, W, H } = h, side = W > H * 1.05, act = actNow(p), t = p.tale, who = people(p), w0 = who[p.n % who.length], [name, said] = p.offers[0] === 'door' ? ['Tam', 'Corin! Pia is not in the house!'] : act === 'osk' ? ['Pia', after(t, day(p)).dawn] : act === 'names' ? ['Pia', 'A man read names in the lane. I was the last.'] : act === 'nest' ? ['Pia', t.gone && t.gone !== 'Pia' ? `${t.gone} is not back. They have ${t.gone} behind their iron gun.` : 'They are building something out of iron.'] : act === 'camp' ? [left(t), 'If that hut is empty, I want to know why.'] : act === 'tower' ? ['Pia', 'I counted them from the tower. Then I stopped counting.'] : [w0.name, w0.says[p.n % w0.says.length]];
+  if (u > 0.5 && !(t.gone === 'Pia' && name === 'Pia')) { g.globalAlpha = a(0.5); const lines = wrap(said, side ? 58 : 48), hh = 32 + lines.length * 19; K.speech(g, { x: 14, y: side ? H - hh - 16 : H - 292 - hh, w: side ? W - COL - 20 : W - 28, h: hh }, name, lines, 17); g.globalAlpha = 1; }
+  if (u < 0.9) return boxes; g.globalAlpha = a(0.9); if (!side) return cards(h, p, to, W, boxes); g.save(); g.translate(W - COL, 0); cards(h, p, to, COL, boxes); g.restore(); for (const b of boxes) b.x += W - COL; return boxes;
 }
 /** what you can do next: two fights to pick from, the day's big one, or the evening */
 function cards(h: Hud, p: Progress, to: To, W: number, boxes: Box[]): Box[] {
