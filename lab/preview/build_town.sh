@@ -4,7 +4,7 @@
 set -euo pipefail
 R=$(cd "$(dirname "$0")/../.." && pwd); G=$R/game; mkdir "$1"; OUT=$(cd "$1" && pwd)
 cat > "$G/.town.config.mjs" <<C
-export default { base: './', publicDir: false, build: { target: 'es2022', outDir: '$OUT', emptyOutDir: false, modulePreload: { polyfill: false }, rollupOptions: { input: ['square.html', 'war.html', 'bakery.html'] } } }
+export default { base: './', publicDir: false, build: { target: 'es2022', outDir: '$OUT', emptyOutDir: false, modulePreload: { polyfill: false }, rollupOptions: { input: ['square.html', 'war.html', 'bakery.html', 'kitchen.html'] } } }
 C
 (cd "$G" && npx vite build --config .town.config.mjs --logLevel error); rm "$G/.town.config.mjs"
 cp -r "$G/public/town" "$OUT/town"; cp -r "$G/public/war" "$OUT/war"; mkdir -p "$OUT"/{next/font,ui/kit,proof}; cp -r "$G/public/next/arms_sfx" "$OUT/next/"; rm -f "$OUT/next/arms_sfx/credits.json"; cp "$G"/public/ui/kit/{gun,rifle,mg,guns4}.webp "$OUT/ui/kit/"; cp "$G"/public/proof/fx_{steam,fire}_{a,b}.webp "$OUT/proof/"; cp "$G"/public/next/font/bc{600,800}.woff2 "$OUT/next/font/"
@@ -27,5 +27,30 @@ for k in ('', 'wall', 'street'):
 s = open(o + '/square.html').read(); assert s.lower().startswith('<!doctype')
 js = open(glob.glob(o + '/assets/square-*.js')[0]).read(); js += t + open(o + '/war.html').read(); have = json.load(open(o + '/sounds.json'))[0]; used = set(re.findall(r'''(?<![\w/.])(?:next|ui|proof|war)/[\w/.-]+\.(?:mp3|woff2|webp|json)''', js + s)); miss = [f for f in used if f not in have and not os.path.exists(f'{o}/{f}')]; assert not miss, miss
 P
+# what the fights and the square share lies in the page once: a phone loads it once
+python3 - "$OUT" <<'P'
+import glob, os, re, sys
+o = sys.argv[1]
+for k in ('wall', 'street'):
+    d = f'{o}/{k}'; pages = glob.glob(d + '/assets/*.js') + [d + '/index.html']; text = {p: open(p).read() for p in pages}; gone = []
+    for f in sorted(glob.glob(d + '/proof/fx_*.webp') + glob.glob(d + '/next/font/*.woff2') + glob.glob(d + '/ui/kit/*.webp') + [d + '/sounds.json']):
+        r = os.path.relpath(f, d); top = f'{o}/{r}'
+        if not os.path.exists(top) or open(top, 'rb').read() != open(f, 'rb').read(): continue
+        n = os.path.basename(r); full = re.compile(r'(?<![\w/.])' + re.escape(r)); part = re.compile(r'(?<=["\'`])' + re.escape(n)); hits = 0
+        for p in pages:
+            t, a = full.subn('../' + r, text[p]); b = 0
+            if not a and r.startswith('proof/'): t, b = part.subn('../../proof/' + n, t)  # the page puts "proof/" before the name itself
+            text[p] = t; hits += a + b
+        if hits: os.remove(f); gone.append(r)
+    # names that a page puts together itself: only when every file of the group is shared
+    for g in ('proof/fx_', 'ui/kit/'):
+        fs = [os.path.relpath(f, d) for f in glob.glob(f'{d}/{g}*')]; ok = fs and all(os.path.exists(f'{o}/{r}') and open(f'{o}/{r}', 'rb').read() == open(f'{d}/{r}', 'rb').read() for r in fs)
+        if ok and any(re.search(r'(?<=["\'`])' + g + r'(?=["\'`$])', t) for t in text.values()):
+            for p in pages: text[p] = re.sub(r'(?<=["\'`])' + g, '../' + g, text[p])
+            for r in fs: os.remove(f'{d}/{r}'); gone.append(r)
+    for p in pages: open(p, 'w').write(text[p])
+    print(k, 'shares', len(gone), 'files:', ' '.join(gone))
+P
+python3 "$R/lab/preview/pack_kitchen.py" "$OUT"
 python3 "$R/lab/preview/squeeze.py" "$OUT"
 du -sh "$OUT"/*; find "$OUT" -type f | wc -l

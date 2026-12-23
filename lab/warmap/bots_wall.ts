@@ -1,0 +1,4 @@
+// who wins the wall when the valley sends you there, by strength
+import { Battle } from '../../game/src/battle/rules.ts';
+import { bot } from '../../game/src/battle/bots.ts';
+for (const [name, woe, have] of [['alone', {}, []], ['hurt', { tower: true, farms: true }, []], ['helped', {}, ['light', 'bread']]] as const) for (const level of [1, 2, 3, 4, 5, 6]) { let out = `wall L${level} ${name}`.padEnd(16); for (const kind of ['sloppy', 'new', 'expert'] as const) { let w = 0, left = 0; const N = 80; for (let i = 0; i < N; i++) { const b = new Battle({ round: 3, cap: 0, guns: 0, vet: 0, war: { level, woe, have: [...have] } } as never); const p = bot(b, kind) as unknown as (dt: number) => void; let t = 0; while (!b.over && t < 200) { p(.05); b.step(.05); t += .05; } if (b.over === 'won') { w++; left += b.men / b.total; } } out += ` ${kind}:${Math.round(w / N * 100)}% ${w ? Math.round(left / w * 100) + '%men' : ''} |`; } console.log(out); }
