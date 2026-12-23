@@ -4,7 +4,7 @@
    No drawing and no page here. Kept in localStorage 'tw.town'. A field is never renamed; new ones are added with a default. */
 export type Part = 'wall' | 'street' | 'live' | 'raid' | 'map';
 /** the places on the valley map, and the big things a win can bring home to stand in the square */
-export type Place = 'street' | 'wall' | 'bridge' | 'camp' | 'tower' | 'toll'; export type Prize = 'cannon' | 'siege' | 'light' | 'rifles' | 'bread';
+export type Place = 'street' | 'wall' | 'bridge' | 'camp' | 'tower' | 'toll' | 'farms'; export type Prize = 'cannon' | 'siege' | 'light' | 'rifles' | 'bread';
 export type Site = 'forge' | 'tower' | 'kitchen' | 'big'; /** the three buildings to choose from */ export const SITES: Exclude<Site, 'big'>[] = ['forge', 'tower', 'kitchen']; export const TOP = 3;
 /** what must stand in the square before a level can be built: cannons taken at the wall, neighbours brought home from the street. The first level of a building asks for nothing; the big gun is one level and the long goal */
 export const NEEDS: Record<Site, { guns: number; home: number }[]> = { forge: [{ guns: 0, home: 0 }, { guns: 2, home: 0 }, { guns: 3, home: 1 }], tower: [{ guns: 0, home: 0 }, { guns: 1, home: 1 }, { guns: 2, home: 3 }], kitchen: [{ guns: 0, home: 0 }, { guns: 0, home: 2 }, { guns: 1, home: 4 }], big: [{ guns: 3, home: 3 }] };
@@ -17,7 +17,7 @@ export const KEY = 'tw.town', HOURS = [4, 8, 12] as const;
 export const fresh = (now = Date.now()): Save => ({ v: 1, born: now, seen: 0, tally: { wall: { won: 0, lost: 0 }, street: { won: 0, lost: 0 }, live: { won: 0, lost: 0 }, raid: { won: 0, lost: 0 }, map: { won: 0, lost: 0 } }, prizes: [], places: {}, built: { forge: 0, tower: 0, kitchen: 0, big: 0 }, job: null, log: [], drawer: {}, layout: [] });
 
 /** where it is kept. A browser that keeps nothing still gets one sitting: the pages share the outer page's memory */
-const memory = (): { town?: string } => { const w = globalThis as unknown as { __town?: { town?: string }; parent?: { __town?: { town?: string } } }; try { if (w.parent?.__town) return w.parent.__town; } catch { /* another site's frame */ } return (w.__town ??= {}); };
+const memory = (): { town?: string } => { const w = globalThis as unknown as { __town?: { town?: string }; parent?: { __town?: { town?: string } } }; try { if (w.parent?.__town) return w.parent.__town; } catch { /* another site's frame */ } return (w.__town ??= { town: /^\{"v":1/.test((w as { name?: string }).name ?? '') ? (w as { name?: string }).name : undefined }); }; // a page in a frame that may not look at its parent gets the save in its own name
 const raw = () => { try { const s = localStorage.getItem(KEY); if (s) return s; } catch { /* private */ } return memory().town ?? null; };
 export function load(): Save {
   const f = fresh(); try { const s = JSON.parse(raw() ?? 'null') as Partial<Save> | null; if (!s || s.v !== 1) return f;
@@ -52,10 +52,12 @@ export function finish(now = Date.now()): Site | false { let k: Site | false = f
 
 /* ---------- what the town gives each fight */
 /** the wall: cap 0..3 = your cannon loads faster, guns 0..3 = the town's guns fire for you, more often each level (at least 1 after a lost battle), men = extra men on your line, big = the big gun stands */
-export const forWall = (s = load()) => { const last = [...s.log].reverse().find((l) => l.from === 'wall'), guns = Math.max(s.built.tower, last && !last.won ? 1 : 0); return { round: s.tally.wall.won + 1, cap: s.built.forge, guns, help: guns > 0, men: s.built.kitchen * 10, big: s.built.big > 0 }; };
+export const forWall = (s = load()) => { const last = [...s.log].reverse().find((l) => l.from === 'wall'), guns = Math.max(s.built.tower, last && !last.won ? 1 : 0); return { round: s.tally.wall.won + 1, cap: s.built.forge, guns, help: guns > 0, men: s.built.kitchen * 10 + (has(s, 'bread') ? 10 : 0), big: s.built.big > 0 }; };
 /** the street: levels to add to what the street itself has built, and the cannons that stand in the square */
 export const forStreet = (s = load()) => ({ add: { post: s.built.forge, look: s.built.tower, soup: s.built.kitchen }, guns: has(s, 'cannon') });
 
 /* ---------- moving between pages. With ?town in its address a page was opened from the square */
 export const fromTown = () => new URLSearchParams(location.search).has('town');
-export function goHome() { if (window.parent !== window) window.parent.postMessage({ town: 'home' }, '*'); else location.href = 'square.html'; }
+export function goHome() { if (window.parent !== window) window.parent.postMessage({ town: 'home', save: raw() }, '*'); else location.href = 'square.html'; }
+/** what the way home is called: ?town=valley was opened from the valley map */
+export const homeWord = () => (new URLSearchParams(location.search).get('town') === 'valley' ? 'BACK TO THE VALLEY' : 'BACK TO YOUR SQUARE');
