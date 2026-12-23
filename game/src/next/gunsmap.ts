@@ -1,7 +1,7 @@
 import { CHAIR } from './gunstown';
 import type { Hud } from './gunshud';
 import type { GunSim, Job, Made } from './gunsim';
-import { after, tale } from './gunstale';
+import { after, QUIET, tale } from './gunstale';
 import { DAWN, day, isDoorDawn, isDoorEve, people, PLOT, RADIO, slot, WON, type Progress, type Won } from './gunstown';
 
 /* What the jobs and the town add to the overlay: the picture and few words of a job, the count of what you need, and the town screen with the two roads to pick from. */
@@ -40,7 +40,7 @@ export function work(h: Hud, S: GunSim, to: To, first: boolean) {
     else if (S.job === 'gun' && S.watch >= 1 && S.stopped <= 0 && S.turnedBig < 1 && S.bullets.some((b) => b.big)) h.finger(h.watchAt);
     else if (S.job === 'wagons') { const f = S.foes.find((o) => (o.kind === 'wagon' || o.kind === 'iron') && o.state !== 'dead' && Math.abs(o.x) < 9); if (f && S.caught < 2) { if (f.kind === 'iron') { if (!gun) h.finger(at('gun')); } else h.finger(k === 'rifle' ? to(f.x, 1.7, f.z) : at('rifle')); } }
     else if (S.job === 'night' && S.lit <= 0 && S.t > 3 && S.used.gun === undefined) h.finger(gun ? to(0, 1, 20) : at('gun')); }
-  if (S.broke > (S.pia ? 7 : 0) && S.squad > 1 && S.stopped <= 0) { const n = (S.pia ? 16 : 10) - S.broke, hot = n <= 4 && Math.floor(t * 4) % 2; h.text(`${n} more past the wall and it falls`, W / 2, S.need || S.pia ? 84 : 64, 16, hot ? '#fff' : '#ff8372'); }
+  if (S.broke > (S.pia ? 5 : 0) && S.squad > 1 && S.stopped <= 0) { const n = (S.pia ? 12 : 10) - S.broke, hot = n <= 4 && Math.floor(t * 4) % 2; h.text(`${n} more past the wall and it falls`, W / 2, S.need || S.pia ? 84 : 64, 16, hot ? '#fff' : '#ff8372'); }
   if (S.t < 6 && S.round > 1) { const a = Math.min(1, S.t * 3, (6 - S.t) * 2), y = 84; g.globalAlpha = a; g.fillStyle = 'rgba(12,14,18,.88)'; h.rr(18, y, W - 36, 86, 16); g.fill(); g.strokeStyle = GOLD; g.lineWidth = 2.5; g.stroke(); jobIcon(h, S.job, 66, y + 44, 1.7); h.text(JOB[S.job][0], 116, y + 31, 25, GOLD, 'left'); h.text(JOB[S.job][1], 116, y + 60, 17, '#fff', 'left'); g.globalAlpha = 1; }
 }
 
@@ -48,6 +48,7 @@ export interface Box { x: number; y: number; w: number; h: number; go: Won | 'do
 /** the town screen. `news` is what has just been won or made, u how long you have been looking */
 export function town(h: Hud, p: Progress, to: To, news: string, u: number, speaker: number, line: number): Box[] {
   const g = h.g, { W, H } = h, boxes: Box[] = [], a = (from: number) => Math.min(1, Math.max(0, (u - from) * 3)); 
+  if (p.n === 2 && !p.tale.lost && line < QUIET.length && news !== 'heard') { /* the quiet scene: nothing on the screen but the two of them */ const [n, s] = QUIET[line]; for (const w of people(p)) if (!w.coat) { const q = to(w.x, 2.35, w.z); h.text(w.name, q.x, q.y - 6, 22, w.name === n ? GOLD : '#fff'); } g.fillStyle = '#0b0d10'; g.fillRect(0, 0, W, 64); g.fillRect(0, H - 190, W, 190); g.textAlign = 'center'; h.text(n, W / 2, H - 150, 20, GOLD); wrap(s, 36).forEach((l, i) => h.text(l, W / 2, H - 116 + i * 28, 24)); h.text('touch', W / 2, H - 34, 16, 'rgba(255,255,255,.55)'); return boxes; }
   // what could stand here
   for (const w of WON) { const [x, z] = PLOT[w], q = to(x, 0.2, z); if (!p.town[w]) { g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 2.5; g.setLineDash([7, 6]); g.beginPath(); g.ellipse(q.x, q.y, 40, 19, 0, 0, 7); g.stroke(); g.setLineDash([]); g.globalAlpha = 0.85; getIcon(h, w, q.x, q.y - 3, 1); g.globalAlpha = 1; } }
   // the day: two streets by daylight, one at dusk

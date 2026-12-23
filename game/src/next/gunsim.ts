@@ -19,7 +19,7 @@ export type Mode = 'solo' | 'team' | 'grow' | /** grow, with a different job in 
 export type Perk = 'clip' | 'shell' | 'stop' | 'heart';
 export interface Station { /** the marksman's rifle with the glass: never misses a man he can see */ scope?: boolean; kind: Kind; x: number; z: number; ammo: number; load: number; heat: number; hot: boolean }
 export interface Man { x: number; z: number; at: number; to: number; hp: number; max: number; up: number; down: boolean; raise: number; cool: number; hurtT: number; firedT: number; helping: number; /** gone for good: nobody can raise him */ dead?: boolean }
-export interface Foe { id: number; kind: FoeKind; x: number; z: number; tx: number; tz: number; state: 'run' | 'hide' | 'aim' | 'dead'; t: number; hp: number; dead: number; aimAt: number; aimFor: number; cover: boolean; cycles: number; cart: number; how: 'shot' | 'blast'; seed: number; firedT: number; /** blinded by the star for so long */ daze?: number; /** fell to a shot fired in stopped time */ still?: boolean }
+export interface Foe { id: number; kind: FoeKind; x: number; z: number; tx: number; tz: number; state: 'run' | 'hide' | 'aim' | 'dead'; t: number; hp: number; dead: number; aimAt: number; aimFor: number; cover: boolean; cycles: number; cart: number; how: 'shot' | 'blast'; seed: number; firedT: number; /** blinded by the star for so long */ daze?: number; /** fell to a shot fired in stopped time */ still?: boolean; /** she is in: they turn and run */ flee?: boolean }
 export interface Aim { x: number; z: number; id: number }
 /** a shot of ours on its way, or hanging while time is stopped */
 export interface Shot { kind: Kind; from: { x: number; z: number }; aim: Aim; t: number; dur: number; hung: boolean; /** fired while time stood still */ still: boolean; hit: boolean; done: boolean; k: number }
@@ -50,22 +50,22 @@ export class GunSim {
   }
   private deal(): Wave[] { const bag: Wave[] = ['rush', 'sharps', 'cart', 'bombers', 'volley'], o: Wave[] = ['pair']; while (o.length < 5) { const i = Math.floor(this.R() * bag.length); o.push(bag.splice(i, 1)[0]); } o.push('finale'); return o; }
   // the story
-  pia: Pia | null = null; /** how far she has come: 0 to 3 are her hiding places, 4 is the last run */ leg = 0; /** which of your two men is gone (1 or 2) */ fallen = 0; /** the two shots hang and wait for you */ choice = false; /** her shot is still in your hand: the next touch throws it */ throwing = false; /** the man who shot him */ killer = 0; stopLenNow = 12; private legT = -1; private sent = false; private snatchT: number[] = []; private endT = 0;
+  pia: Pia | null = null; /** how far she has come: 0 to 3 are her hiding places, 4 is the last run */ leg = 0; /** which of your two men is gone (1 or 2) */ fallen = 0; /** the two shots hang and wait for you */ choice = false; /** her shot is still in your hand: the next touch throws it */ throwing = false; /** the man who shot him */ killer = 0; stopLenNow = 12; private legT = -1; private sent = false; private snatchT: number[] = []; private endT = 0; private side = 0;
   private fall(i: number) { const m = this.men[i]; if (!m) return; m.hp = 0; m.down = m.dead = true; m.to = m.helping = -1; m.z -= 1.1; this.fallen = i; this.ev.push({ k: 'fallen', m: i }); }
   private say(id: string) { this.ev.push({ k: 'say', id }); }
   /** Pia waits behind her cover until the street in front of her is quiet, then runs to the next. Men come out of the alleys for her: they are yours to stop */
   private tale(dt: number) {
     const p = this.pia!, big = 1.15 * (1 - 0.13 * Math.min(3, this.mercy)), N = (n: number) => Math.max(1, Math.round(n * big)), R = this.R; this.legT += dt; this.waveT += dt; this.wave = this.leg;
-    if (p.state === 'safe') { for (const f of this.foes) if (f.kind === 'sharp' && f.state !== 'dead') { f.state = 'dead'; f.dead = 99; } if (this.left) return; this.endT += dt; if (this.endT > 1.4 && !this.foes.some((f) => f.kind === 'rook')) { const f = this.add('rook', 0.6, 17); f.tz = 8; this.say('rook'); } if (this.endT > 7) this.end(true); return; }
+    if (p.state === 'safe') { const a = this.endT; this.endT += dt; if (a < 3.2 && this.endT >= 3.2) this.say('where'); if (this.endT > 6 && !this.foes.some((f) => f.kind === 'rook')) { const f = this.add('rook', 0.6, 19); f.tz = 9; this.say('rook'); } if (this.endT > 11.5) this.end(true); return; }
     if (this.legT > 0 && !this.sent) { this.sent = true; this.waveT = 0; this.legT = 0; this.say('leg' + this.leg); if (this.leg) for (const m of this.men) if (!m.down && m.hp < m.max && (this.made.includes('bread') || R() < 0.55)) m.hp++;
-      if (this.leg === 0) { for (let i = 0; i < N(2); i++) this.seat(this.add('rifle', (R() - 0.5) * 8)); this.snatchT = [5, 12]; }
-      else if (this.leg === 1) { for (let i = 0; i < N(9); i++) { const f = this.add('rush', -4.5 + R() * 3, FAR + i * 0.9); f.tx = -4.5 + R() * 2.5; } this.seat(this.add('rifle', 4)); this.snatchT = [6, 12]; }
-      else if (this.leg === 2) { this.cart(-3.4, N(4)); this.seat(this.add('rifle', 4)); this.snatchT = [5, 11, 15]; }
-      else if (this.leg === 3) { for (let i = 0; i < N(3); i++) this.seat(this.add('rifle', (i - 1.5) * 2, FAR - 4)); for (let i = 0; i < N(4); i++) this.add('rush', 1 + R() * 3.5, FAR + 5 + i * 1.1).tx = 1 + R() * 3; this.snatchT = [5, 12]; }
-      else { for (let i = 0; i < N(8); i++) this.add('rush', (R() - 0.5) * 7, 26 + i * 1.7).tx = (R() - 0.5) * 5; this.snatchT = [1.2]; } }
-    if (this.sent && this.snatchT.length && this.legT > this.snatchT[0]) { this.snatchT.shift(); const s = R() < 0.5 ? -1 : 1, f = this.add('snatch', s * 6.6, Math.min(27, p.z + 5 + R() * 3)); f.firedT = this.t; this.say('snatch'); }
-    if (p.state === 'hide' && this.sent && !this.snatchT.length && !this.foes.some((f) => f.kind === 'snatch' && f.state !== 'dead') && (this.left <= 1 || this.legT > 26)) { if (this.leg === 3) { this.leg = 4; this.legT = 0; this.sent = false; } this.go2(p); }
-    if (p.state === 'run') { const [tx, tz] = ROUTE[p.at], dx = tx - p.x, dz = tz - p.z, d = Math.hypot(dx, dz), v = (this.leg === 4 ? 2.1 : 3.6) * dt; if (d > v) { p.x += dx / d * v; p.z += dz / d * v; } else { p.x = tx; p.z = tz; if (p.at === 4) { p.state = 'safe'; this.say('home'); for (const f of this.foes) if (f.kind === 'snatch') f.kind = 'rush'; return; } p.state = 'hide'; if (p.at > this.leg) { this.leg = p.at; this.legT = -0.8; this.sent = false; if (this.leg === 3 && !this.fallen && this.squad > 2) this.decide(); } } }
+      if (this.leg === 0) { for (let i = 0; i < N(2); i++) this.seat(this.add('rifle', (R() - 0.5) * 8)); this.snatchT = [4.5]; }
+      else if (this.leg === 1) { for (let i = 0; i < N(14); i++) { const f = this.add('rush', -4.5 + R() * 3, 31 + i * 0.8); f.tx = -4.5 + R() * 2.5; } for (let i = 0; i < N(2); i++) this.seat(this.add('rifle', 4)); this.snatchT = [7]; }
+      else if (this.leg === 2) { this.cart(-3.4, N(4)); for (const f of this.foes) if (f.kind === 'cart' || f.kind === 'pusher') if (f.state !== 'dead') f.z -= 8; for (let i = 0; i < N(2); i++) this.seat(this.add('rifle', 4)); this.snatchT = [6, 6.4]; }
+      else if (this.leg === 3) { for (let i = 0; i < N(4); i++) this.seat(this.add('rifle', (i - 1.5) * 2, 30)); for (let i = 0; i < N(10); i++) this.add('rush', 1 + R() * 3.5, 30 + i * 1).tx = 1 + R() * 3; this.snatchT = [6]; }
+      else { for (let i = 0; i < N(17); i++) this.add('rush', (R() - 0.5) * 7, 25 + i * 1.05).tx = (R() - 0.5) * 5; this.snatchT = [1.2, 3.6]; } }
+    if (this.sent && this.snatchT.length && this.legT > this.snatchT[0]) { this.snatchT.shift(); const s = this.side = this.side ? -this.side : R() < 0.5 ? -1 : 1, f = this.add('snatch', s * 6.6, Math.min(27, p.z + 5 + R() * 3)); f.firedT = this.t; this.say(s < 0 ? 'snatchL' : 'snatchR'); }
+    if (p.state === 'hide' && this.sent && !this.snatchT.length && !this.foes.some((f) => f.kind === 'snatch' && f.state !== 'dead') && (this.left <= 2 || this.legT > 20)) { if (this.leg === 3) { this.leg = 4; this.legT = 0; this.sent = false; } this.go2(p); }
+    if (p.state === 'run') { const [tx, tz] = ROUTE[p.at], dx = tx - p.x, dz = tz - p.z, d = Math.hypot(dx, dz), v = (this.leg === 4 ? 1.75 : 3.6) * dt; if (d > v) { p.x += dx / d * v; p.z += dz / d * v; } else { p.x = tx; p.z = tz; if (p.at === 4) { p.state = 'safe'; this.say('home'); this.bullets = []; this.bombs = []; this.want = this.held = this.due = false; for (const f of this.foes) if (f.state !== 'dead') { if (f.kind === 'sharp') { f.state = 'dead'; f.dead = 99; } else f.flee = true; } return; } p.state = 'hide'; if (p.at > this.leg) { this.leg = p.at; this.legT = -0.8; this.sent = false; if (this.leg === 3 && !this.fallen && this.squad > 2) this.decide(); } } }
     else if (p.state === 'held') { const f = this.foe(p.foe); if (f) { p.x = f.x + 0.5; p.z = f.z - 0.55; } else p.state = 'run'; }
   }
   get route() { return ROUTE[this.pia?.at ?? 0]; }
@@ -93,7 +93,7 @@ export class GunSim {
   foe(id: number) { return this.foes.find((f) => f.id === id && f.state !== 'dead'); }
 
   // ---------- the thumb ----------
-  press(a: Aim) { if (this.over || this.choice) return; if (this.throwing && this.pia?.state === 'safe') this.throwing = false; if (this.throwing && this.stopped <= 0) { this.throwing = false; this.still = true; this.blast(a.x, a.z, 5, true); this.still = false; this.use('throw'); return; } if (this.you.down || this.you.to >= 0) return; this.aim = a; this.held = true; if (!this.want) this.aimT = 0; this.want = true; }
+  press(a: Aim) { if (this.over || this.choice || this.pia?.state === 'safe') return; if (this.throwing && this.stopped <= 0) { this.throwing = false; this.still = true; this.blast(a.x, a.z, 5, true); this.still = false; this.use('throw'); return; } if (this.you.down || this.you.to >= 0) return; this.aim = a; this.held = true; if (!this.want) this.aimT = 0; this.want = true; }
   move(a: Aim) { if (this.held) { if (a.id !== this.aim?.id && this.station.kind === 'rifle') this.aimT = Math.min(this.aimT, 0.15); this.aim = a; } }
   release() { if (this.held) this.due = true; this.held = false; }
   /** go to a weapon: alone you run there, in a team you are now the man who holds it (or you send help if he is down) */
@@ -114,7 +114,7 @@ export class GunSim {
     this.watch = Math.min(1, this.watch + world / (TUNE.watch * (this.job === 'gun' ? 0.38 : 1) * (this.made.includes('bell') ? 0.75 : 1))); this.lit = Math.max(0, this.lit - world);
     for (const s of this.stations) { if (s.load > 0) { s.load -= dt * (this.stopped > 0 && s.kind === 'gun' ? 1.8 : 1); if (s.load <= 0) { s.load = 0; s.ammo = this.clip(s); } } s.heat = Math.max(0, s.heat - dt * 0.3); if (s.hot && s.heat < 0.25) s.hot = false; }
     this.men.forEach((m, i) => this.man(m, i, dt, world)); this.fly(dt); if (world) { for (const f of this.foes) this.think(f, dt); this.incoming(dt); this.spawn(dt); this.work(dt); }
-    if (this.men.every((m) => m.down) || this.broke >= (this.squad === 1 ? 99 : this.job === 'door' ? 16 : 10)) this.end(false);
+    if (this.men.every((m) => m.down) || this.broke >= (this.squad === 1 ? 99 : this.job === 'door' ? 12 : 10)) this.end(false);
   }
   private end(won: boolean) { if (!this.over) { this.over = won ? 'won' : 'lost'; this.ev.push({ k: 'over', won }); } }
 
@@ -189,6 +189,7 @@ export class GunSim {
   private think(f: Foe, dt: number) {
     if (f.state === 'dead') { f.dead += dt; return; } const sp = f.kind === 'cart' || f.kind === 'pusher' ? 1.7 : f.kind === 'rush' ? 3.5 + f.seed * 0.7 : 3.9;
     if (f.kind === 'sentry') return; if (f.daze) { f.daze -= dt; if (f.daze > 0) return; f.daze = 0; }
+    if (f.flee) { f.state = 'run'; f.tx = f.x; f.tz = 60; f.z += dt * 5.5; if (f.z > 44) { f.state = 'dead'; f.dead = 99; } return; }
     if (f.kind === 'rook') { if (f.z > f.tz) f.z -= dt * 2.6; return; }
     if (f.kind === 'snatch') { const p = this.pia!; if (p.state === 'safe') { f.kind = 'rush'; return; } if (p.state === 'held') { f.x += (f.x > 0 ? 1 : -1) * dt * 0.4; return; } const dx = p.x - f.x, dz = p.z - f.z, d = Math.hypot(dx, dz), v = 2.9 * dt; if (d < 0.75) { f.kind = 'taker'; f.tx = f.x > 0 ? 2.5 : -2.5; f.tz = 36; p.state = 'held'; p.foe = f.id; this.say('held'); } else { f.x += dx / d * v; f.z += dz / d * v; } return; }
     if (f.kind === 'taker') { f.x += Math.max(-1, Math.min(1, f.tx - f.x)) * dt * 1.2; f.z += (this.pia ? 1.2 : 1.45 + this.level * 0.12) * dt; if (f.z > 34) { f.state = 'dead'; f.dead = 99; if (this.pia?.foe === f.id) { this.pia.state = 'lost'; this.end(false); return; } const p = this.folk.find((o) => o.foe === f.id); if (p) { p.state = 'lost'; this.taken++; this.ev.push({ k: 'lost', f: p }); if (this.taken > this.spare) this.end(false); } } return; }
