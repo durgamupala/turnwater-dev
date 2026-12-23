@@ -9,16 +9,16 @@ export const PICKS: readonly Pick[] = ['ship', 'gate', 'line'];
 /** seconds of story in the air, by where it goes */
 export const AIR: Record<End, number> = { gate: .8, ship: .85, line: .7, miss: 1.15 };
 /** after the airship is hit: how long until its halves come down on the towers */
-export const DROP = 1.7;
+export const DROP = 1.7, /** where its right half comes to earth, among their men before the gate */ LANDS = V(-3, 0, -146);
 
 const M4 = () => new THREE.Matrix4(), R0 = (i: number) => { const x = Math.sin(i * 53.9 + 17.1) * 43758.5453; return x - Math.floor(x); };
 
 // ---------- the eye. From the stop on it is two still pictures and one move: the choice, then a long lens over your shoulder at what you picked
 type Eye = readonly [x: number, y: number, z: number, yaw: number, pitch: number, roll: number, fov: number];
 export const CHOOSE: Eye = [2.35, 2.6, 4.6, 0, 14.5, -.6, 64];
-const LENS: Record<End, Eye> = { gate: [1.35, 1.75, 5.3, .2, 7.8, 0, 35], ship: [1.35, 1.6, 5.3, 1.5, 17.8, 0, 47], line: [.75, 3.0, 5.3, -5.5, 3.4, 0, 40], miss: [1.35, 2.0, 5.3, 7.5, 9.4, 0, 42] };
+const LENS: Record<End, Eye> = { gate: [1.75, 2.5, 5.3, .6, 7.6, 0, 35], ship: [1.75, 2.4, 5.3, 1.5, 17.0, 0, 48], line: [1.35, 3.3, 5.3, -4, 2.8, 0, 40], miss: [1.7, 2.6, 5.3, 6, 8.6, 0, 42] };
 /** the lens while the end plays: it leans in slowly, and follows what falls */
-export const lens = (e: End, g: number, to: THREE.Vector3): number[] => { const o = [...LENS[e]], late = Math.max(0, g); if (e === 'ship') { const d = ss(.35, DROP, g); o[3] = Math.atan2(o[0] - to.x, o[2] - to.z) * 57.3 * .62; o[4] -= 8.5 * d; o[6] -= 10 * d; o[3] += (1.2 - o[3]) * d; } if (e === 'line') { const d = 1 - Math.exp(-late * 1.1); o[3] += 9.5 * d; o[6] -= 4 * d; } o[6] -= 2.2 * (1 - Math.exp(-late * .35)); return o; };
+export const lens = (e: End, g: number, to: THREE.Vector3): number[] => { const o = [...LENS[e]], late = Math.max(0, g); if (e === 'ship') { const d = ss(.35, DROP, g); o[3] = Math.atan2(o[0] - to.x, o[2] - to.z) * 57.3 * .62; o[4] -= 8.5 * d; o[6] -= 10 * d; o[3] += (1.2 - o[3]) * d; } if (e === 'line') { const d = 1 - Math.exp(-late * 1.1); o[3] += 8.2 * d; o[6] -= 4 * d; } o[6] -= 2.2 * (1 - Math.exp(-late * .35)); return o; };
 
 // ---------- the second airship: it drifts over their gate while you choose
 const S2 = .62, HOME = V(-34, 101, -205), Q2 = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 2.72, .04));
@@ -29,7 +29,7 @@ export class Second {
   whole() { return M4().compose(this.at(), Q2, V(S2, S2, S2).multiplyScalar(.5 + .5 * this.near)); }
   /** half a (0 tail, 1 nose) g seconds after the blow: both hang a moment, then come down on a tower each */
   half(i: number, g: number) {
-    const m = this.whole(); if (g <= 0) return m; const c = V(i ? 36 : -14, 0, 0).applyMatrix4(m), out = V(i ? 1 : -1, 0, 0).transformDirection(m), side = out.x > 0 ? 1 : -1, land = side > 0 ? V(10, 38, -210) : V(-27, 48, -210), u = Math.min(1, g / DROP), sink = Math.max(0, g - DROP);
+    const m = this.whole(); if (g <= 0) return m; const c = V(i ? 36 : -14, 0, 0).applyMatrix4(m), out = V(i ? 1 : -1, 0, 0).transformDirection(m), side = out.x > 0 ? 1 : -1, land = side > 0 ? LANDS.clone().setY(6) : V(-27, 48, -210), u = Math.min(1, g / DROP), sink = side > 0 ? 0 : Math.max(0, g - DROP);
     const p = c.clone().lerp(land, u); p.y = c.y + 9 * u - (c.y + 9 - land.y) * u * u - Math.min(60, 9 * sink * sink + 6 * sink); const q = new THREE.Quaternion().setFromAxisAngle(V(.25, .2 * side, 1).normalize(), -side * (.95 * u * u + .22 * Math.min(1, sink)));
     return m.premultiply(M4().makeTranslation(-c.x, -c.y, -c.z)).premultiply(M4().makeRotationFromQuaternion(q)).premultiply(M4().makeTranslation(p.x, p.y, p.z));
   }
@@ -53,8 +53,8 @@ const SOOT = [.085, .08, .08] as const, EARTH = [.36, .29, .22] as const;
 /** one hard burst: a short white heart, fire that turns to soot, r metres across */
 export function burst(L: Card[], p: THREE.Vector3, g: number, r: number, rn: (i: number) => number, seed: number, n = 14) {
   if (g <= 0 || g > 2.6) return; const e = 1 - Math.exp(-g * 7);
-  if (g < 1) for (let i = 0; i < n; i++) { const b = g - (i % 4) * .025, an = i * 2.4 + seed, q = Math.sqrt((i + .5) / n); if (b > 0) L.push({ fire: true, p: p.clone().add(V(Math.cos(an) * q * r * e, Math.sin(an) * q * r * .8 * e + b * r * .3, rn(i + seed) * r * .3)), s: r * (.18 + .30 * e) * (1 + .5 * rn(i * 3 + seed)), f: 9 + b * 44, glow: 2 + 7 * Math.exp(-b * 6), a: ss(0, .02, b) * ss(.65, .2, b), tint: SOOT, flip: i % 2 ? 1 : -1, rot: rn(i * 5 + seed) * 1.5, under: 2 }); }
-  for (let i = 0; i < 9; i++) { const b = g - .1 - (i % 4) * .05; if (b > 0) L.push({ p: p.clone().add(V(rn(i * 7 + seed) * r * .8 * e, rn(i * 7 + seed + 1) * r * .5 * e + b * r * .35, -2)), s: r * (.25 + .4 * e) * (1 + .3 * rn(i + seed)), f: 7 + b * 9, a: .8 * ss(0, .12, b) * ss(2.4, 1, b), tint: SOOT, flip: i % 2 ? 1 : -1, rot: rn(i + seed + 9), under: 5 * Math.exp(-b * 3) }); }
+  if (g < 1) for (let i = 0; i < n; i++) { const b = g - (i % 4) * .025, an = i * 2.4 + seed, q = Math.sqrt((i + .5) / n); if (b > 0) L.push({ fire: true, p: p.clone().add(V(Math.cos(an) * q * r * e, Math.sin(an) * q * r * .8 * e + b * r * .3, rn(i + seed) * r * .3)), s: r * (.18 + .30 * e) * (1 + .5 * rn(i * 3 + seed)), f: 9 + b * 44, glow: 1.5 + 6 * Math.exp(-b * 9), a: ss(0, .02, b) * ss(.55, .15, b), tint: SOOT, flip: i % 2 ? 1 : -1, rot: rn(i * 5 + seed) * 1.5, under: 2 }); }
+  for (let i = 0; i < 9; i++) { const b = g - .1 - (i % 4) * .05; if (b > 0) L.push({ p: p.clone().add(V(rn(i * 7 + seed) * r * .8 * e, rn(i * 7 + seed + 1) * r * .5 * e + b * r * .35, -2)), s: r * (.25 + .4 * e) * (1 + .3 * rn(i + seed)), f: 7 + b * 9, a: .6 * ss(0, .12, b) * ss(1.7, .6, b), tint: SOOT, flip: i % 2 ? 1 : -1, rot: rn(i + seed + 9), under: 5 * Math.exp(-b * 3) }); }
 }
 /** earth thrown up where something heavy strikes the ground */
 export function earth(L: Card[], p: THREE.Vector3, g: number, r: number, rn: (i: number) => number, seed: number, n = 8) { if (g <= 0 || g > 2.8) return; const e = 1 - Math.exp(-g * 4); for (let i = 0; i < n; i++) { const an = i / n * 6.28 + seed; L.push({ p: p.clone().add(V(Math.cos(an) * r * e, 1.5 + r * .45 * e * Math.abs(rn(i + seed)), Math.sin(an) * r * .5 * e)), s: r * (.22 + .5 * e), f: 7 + g * 7, a: .72 * ss(2.8, 1, g) * ss(0, .05, g), tint: EARTH, flip: i % 2 ? 1 : -1, rot: rn(i * 5 + seed), under: 3 * Math.exp(-g * 2) }); } }
