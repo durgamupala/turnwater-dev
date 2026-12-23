@@ -8,8 +8,8 @@ let S; before(async () => { S = await start(); }); after(() => S.stop());
 const secret = (s) => (s + 'x'.repeat(16)).slice(0, 20), wait = (ms) => new Promise((r) => setTimeout(r, ms));
 /** a phone: everything it hears, in order */
 async function phone(street, who, { origin = 'http://game.test' } = {}) {
-  const ws = new WebSocket(`ws://${S.url.host}/s/${street}?k=${secret(who)}`, { origin }), o = { ws, heard: [], code: 0, /** the server's goodbye; the line itself may close some seconds later */ said: 0, status: 0, me: '', here: [] };
-  ws.on('message', (d) => { const s = String(d); if (s[0] === '=') { const [me, ...here] = s.slice(1).split(' '); Object.assign(o, { me, here }); } else o.heard.push(s); });
+  const ws = new WebSocket(`ws://${S.url.host}/s/${street}?k=${secret(who)}`, { origin }), o = { ws, heard: [], came: 0, code: 0, /** the server's goodbye; the line itself may close some seconds later */ said: 0, status: 0, me: '', here: [] };
+  ws.on('message', (d) => { const s = String(d); if (s[0] === '=') { const [me, ...here] = s.slice(1).split(' '); Object.assign(o, { me, here }); } else o.heard.push(s); if (s.includes('\n')) o.came += s.length - s.indexOf('\n') - 1; });
   ws.on('open', () => ws._receiver.on('conclude', (c) => { o.said = c; })); ws.on('close', (c) => { o.code = c; }); ws.on('error', () => {}); ws.on('unexpected-response', (_q, r) => { o.status = r.statusCode; ws.terminate(); });
   const t = Date.now(); while (!o.me && !o.code && !o.status && Date.now() - t < 4000) await wait(5);
   return o;
@@ -19,14 +19,14 @@ const until = async (f, ms = 3000) => { const t = Date.now(); while (!f()) { if 
 test('two phones in one street hear each other, and only each other', async () => {
   const a = await phone('f-one', 'a'), b = await phone('f-one', 'b'), c = await phone('f-two', 'c');
   assert.deepEqual(a.here, []); assert.deepEqual(b.here, [a.me]); await until(() => a.heard.includes('+' + b.me));
-  a.ws.send('{"hello":1}'); await until(() => b.heard.length); assert.deepEqual(b.heard, [a.me + '\n{"hello":1}']);
+  a.ws.send('0{"hello":1}'); await until(() => b.heard.length); assert.deepEqual(b.heard, [a.me + ' 0\n{"hello":1}']);
   await wait(60); assert.deepEqual(c.heard, []); assert.ok(!a.heard.some((s) => s.includes('hello')), 'never your own words');
   b.ws.close(); await until(() => a.heard.includes('-' + b.me)); a.ws.close(); c.ws.close();
 });
 test('a line that breaks and comes back keeps its name; the others are not told that he left', async () => {
   const a = await phone('f-back', 'a'), b = await phone('f-back', 'b'), again = await phone('f-back', 'b');
   assert.equal(again.me, b.me); assert.deepEqual(again.here, [a.me]); await until(() => b.said); assert.equal(b.said, AGAIN);
-  again.ws.send('{"n":2}'); await until(() => a.heard.some((s) => s.endsWith('{"n":2}'))); assert.ok(!a.heard.includes('-' + b.me));
+  again.ws.send('0{"n":2}'); await until(() => a.heard.some((s) => s.endsWith('{"n":2}'))); assert.ok(!a.heard.includes('-' + b.me));
   assert.equal(a.heard.filter((s) => s === '+' + b.me).length, 1); a.ws.close(); again.ws.close();
 });
 test('a line cut without a word is noticed', async () => {
@@ -34,15 +34,22 @@ test('a line cut without a word is noticed', async () => {
 });
 test('rubbish and too long texts are not passed on; noise closes the line', async () => {
   const a = await phone('f-bad', 'a'), b = await phone('f-bad', 'b');
-  for (const x of ['', 'hello', '=x y', '+' + b.me, '-' + b.me, Buffer.from('{"bin":1}'), '{' + 'x'.repeat(MAX_TEXT)]) a.ws.send(x);
-  a.ws.send('{"ok":1}'); await until(() => b.heard.length); assert.deepEqual(b.heard, [a.me + '\n{"ok":1}']);
-  for (let i = 0; i < PATIENCE + BURST + 200; i++) a.ws.send('{"i":' + i + '}');
+  for (const x of ['', 'hello', '=x y', '+' + b.me, '-' + b.me, Buffer.from('0{"bin":1}'), '{"no number":1}', '1'.repeat(20) + '{}', '0{' + 'x'.repeat(MAX_TEXT)]) a.ws.send(x);
+  a.ws.send('0{"ok":1}'); await until(() => b.heard.length); assert.deepEqual(b.heard, [a.me + ' 0\n{"ok":1}']);
+  for (let i = 0; i < PATIENCE + BURST + 200; i++) a.ws.send('0{"i":' + i + '}');
   await until(() => a.code); assert.equal(a.code, NOISY); await until(() => b.heard.includes('-' + a.me));
   assert.ok(b.heard.length < BURST + 60, 'passed on ' + b.heard.length); assert.equal(b.heard.filter((s) => s === '-' + a.me).length, 1); b.ws.close();
 });
 test('an ordinary fight is never held back: 30 a second for 6 seconds', async () => {
-  const a = await phone('f-fair', 'a'), b = await phone('f-fair', 'b'); let n = 0; for (const t = Date.now(); Date.now() - t < 6000; n++) { a.ws.send('{"i":' + n + '}'); await wait(1000 / 30); }
-  await until(() => b.heard.length === n); a.ws.close(); b.ws.close();
+  const a = await phone('f-fair', 'a'), b = await phone('f-fair', 'b'); let n = 0; for (const t = Date.now(); Date.now() - t < 6000; n++) { a.ws.send('0{"i":' + n + '}'); if (n % 4 === 0) b.ws.send(b.came + '{}'); await wait(1000 / 30); }
+  await until(() => b.heard.length === n); assert.equal(b.code, 0); a.ws.close(); b.ws.close();
+});
+test('a phone that is slow to take things in gets the newest, not a queue', async () => {
+  const a = await phone('f-slow', 'a'), b = await phone('f-slow', 'b'), pad = 'x'.repeat(980); for (let i = 0; i < 40; i++) { a.ws.send(`0{"i":${i},"p":"${pad}"}`); await wait(25); }
+  await wait(100); const n = b.heard.length; assert.ok(n >= 6 && n <= 8, 'without an answer only so much is sent: ' + n);
+  b.ws.send(b.came + '{"b":1}'); await until(() => b.heard.length === n + 1); assert.match(b.heard.at(-1), /"i":39,/); await until(() => a.heard.some((s) => /^\S+ [0-9]{5}\n\{"b":1\}$/.test(s)));
+  for (let i = 0; i < 9; i++) a.ws.send(`0{"j":${i},"p":"${pad}"}`); await wait(100); const h = b.heard.length; b.ws.send(String(b.came)); await until(() => b.heard.length === h + 1); assert.match(b.heard.at(-1), /"j":8,/, 'only a number is an answer too'); b.ws.send(String(b.came)); assert.ok(!a.heard.some((s) => s.endsWith('\n')), 'and is not passed on');
+  a.ws.send('0{"i":40}'); await until(() => b.heard.at(-1).endsWith('{"i":40}')); a.ws.close(); b.ws.close();
 });
 test('is the line alive', async () => { const a = await phone('f-ping', 'a'); a.ws.send('p'); await until(() => a.heard.includes('p')); a.ws.close(); });
 test('a street holds so many and no more', async () => {
