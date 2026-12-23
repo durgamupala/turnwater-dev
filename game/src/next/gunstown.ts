@@ -4,11 +4,12 @@ import { box, cyl, join, part, solid } from './geo';
 import { gable } from './fields';
 import { fieldGunGeo } from './gunsprops';
 import type { Job, Made, Perk } from './gunsim';
+import { after, BROTHERS, left, type Tale } from './gunstale';
 
 /* The town behind the street fights: what each street wins stands here for good, and every night your people make something from it.
    Rough on purpose (the final look is decided elsewhere). x runs left to right as in the rules, so meshes sit at -x. */
 type G = THREE.BufferGeometry;
-export type Won = Exclude<Job, 'hold'>; export const WON: Won[] = ['save', 'wagons', 'gun', 'night'];
+export type Won = Exclude<Job, 'hold' | 'door'>; export const WON: Won[] = ['save', 'wagons', 'gun', 'night'];
 /** which street gives what: the same four things in the town, on the cards and in the fights */
 export const GIVES: Record<Won, Perk> = { save: 'heart', wagons: 'clip', gun: 'shell', night: 'stop' };
 /** what they can make once you own the place it is made in */
@@ -16,23 +17,31 @@ export const MAKES: Record<Won, Made> = { save: 'bread', wagons: 'cool', gun: 's
 /** where everything stands */
 export const PLOT: Record<Won | 'bench' | 'men', [number, number]> = { save: [-5.6, 17], wagons: [5.6, 17], gun: [0, 5.5], night: [0, 27], bench: [0, 13.5], men: [0, 10] };
 
-export interface Progress { /** streets won */ n: number; town: Record<Won, number>; made: Made[]; last: Won | ''; offers: Won[]; /** the third street of a day is won and nobody has slept yet */ eve: boolean; next: Made | ''; /** the two things they could make tonight */ ideas: Made[]; /** lost the same street so many times running */ lost: number }
-const KEY = 'guns.home', fresh = (): Progress => ({ n: 0, town: { save: 0, wagons: 0, gun: 0, night: 0 }, made: [], last: '', offers: [], eve: false, next: '', ideas: [], lost: 0 });
+export interface Progress { /** streets won */ n: number; town: Record<Won, number>; made: Made[]; last: Won | ''; offers: (Won | 'door')[]; /** what the story remembers */ tale: Tale; /** the third street of a day is won and nobody has slept yet */ eve: boolean; next: Made | ''; /** the two things they could make tonight */ ideas: Made[]; /** lost the same street so many times running */ lost: number }
+const KEY = 'guns.home', fresh = (): Progress => ({ n: 0, town: { save: 0, wagons: 0, gun: 0, night: 0 }, made: [], last: '', offers: [], eve: false, next: '', ideas: [], lost: 0, tale: { lost: '', rook: '', at: 0 } });
 export function load(): Progress { try { const p = JSON.parse(localStorage.getItem(KEY) ?? 'null'); return p ? { ...fresh(), ...p } : fresh(); } catch { return fresh(); } }
 const keep = (p: Progress) => { try { localStorage.setItem(KEY, JSON.stringify(p)); } catch { /* private */ } };
 export const day = (p: Progress) => Math.floor((p.n - (p.eve ? 1 : 0)) / 3) + 1, slot = (p: Progress) => (p.eve ? 3 : p.n % 3);
-export const perksOf = (p: Progress): Perk[] => WON.flatMap((w) => Array.from({ length: Math.min(2, p.town[w]) }, () => GIVES[w]));
+/** one alone, then the two brothers; when one falls his place stays empty for a street, then a new man takes it */
+export const squadOf = (p: Progress) => (p.n < 1 ? 1 : p.tale.lost ? (p.n <= p.tale.at ? 2 : p.n < p.tale.at + 4 ? 3 : 4) : p.n < 6 ? 3 : 4);
+export const namesOf = (p: Progress): string[] => (p.n < 1 ? [] : p.tale.lost ? ['', left(p.tale)] : ['', ...BROTHERS]);
+/** the evening it happened, and the morning after */ export const isDoorEve = (p: Progress) => !!p.tale.lost && p.eve && p.tale.at === p.n, isDoorDawn = (p: Progress) => !!p.tale.lost && !p.eve && p.tale.at === p.n;
+export const CHAIR: [number, number] = [3.4, 10.4];
+/** the last of theirs: what you did with him */ export function settle(p: Progress, lost: Tale['lost'], rook: Tale['rook']) { p.tale = { lost, rook, at: p.n }; keep(p); }
+/** his map keeps some of them off you for a day */ export const mapped = (p: Progress) => (p.tale.rook === 'free' && !p.eve && p.n < p.tale.at + 3 ? 1 : 0);
+export const perksOf = (p: Progress): Perk[] => [...(p.tale.rook === 'held' ? ['clip' as const] : []), ...WON.flatMap((w) => Array.from({ length: Math.min(2, p.town[w]) }, () => GIVES[w]))];
 /** two roads to pick from: what you have least of first; the last street of a day can be a night */
-function offer(p: Progress): Won[] { const least = (l: Won[]) => l.filter((w) => w !== p.last).sort((a, b) => p.town[a] - p.town[b]); return p.n % 3 === 2 ? ['night', least(['gun', 'save', 'wagons'])[0]] : least(['save', 'wagons', 'gun']).slice(0, 2); }
-export function win(p: Progress, job: Job) { p.n++; p.lost = 0; if (job !== 'hold') { p.town[job]++; p.last = job; } p.eve = p.n % 3 === 0; plan(p); p.offers = offer(p); keep(p); }
+function offer(p: Progress): Progress['offers'] { if (p.n % 3 === 2 && !p.tale.lost) return ['door']; const least = (l: Won[]) => l.filter((w) => w !== p.last).sort((a, b) => p.town[a] - p.town[b]); return p.n % 3 === 2 ? ['night', least(['gun', 'save', 'wagons'])[0]] : least(['save', 'wagons', 'gun']).slice(0, 2); }
+export function win(p: Progress, job: Job) { p.n++; p.lost = 0; if (job !== 'hold' && job !== 'door') { p.town[job]++; p.last = job; } p.eve = p.n % 3 === 0; plan(p); p.offers = offer(p); keep(p); }
 /** what they will have ready in the morning: decided by the first thing you own that they have not used yet */ function plan(p: Progress) { const can = WON.filter((w) => !p.made.includes(MAKES[w])).sort((a, b) => Math.min(1, p.town[b]) - Math.min(1, p.town[a])); p.ideas = can.slice(0, 2).map((w) => MAKES[w]); p.next = p.ideas[0] ?? ''; }
 export function lose(p: Progress) { p.lost++; keep(p); } export function forget(p: Progress) { p.lost = 0; keep(p); }
-/** the neighbours who stand in the square, each once you have won their street, and what they have to say. It carries the story: who is taking people, and why */
+/** the neighbours who stand in the square (a man of yours has no coat of his own), each once you have won their street, and what they have to say. It carries the story: who is taking people, and why */
 export interface Who { name: string; x: number; z: number; coat: number; says: string[] }
 export function people(p: Progress): Who[] {
-  const d = day(p), o: Who[] = [{ name: 'Pia', x: -2.7, z: 7.6, coat: 0xe0b040, says: [p.town.save ? 'I wrote it all down. Every name.' : 'They took Bram up the lane! I saw it.', 'Why do they all want our radio?', 'The old lady on the radio knows my name.', 'I drew a map. Nobody sleeps on it now.'] }];
+  const d = day(p), t = p.tale, ta = after(t, d), o: Who[] = []; if (p.n && !t.lost) { o.push({ name: 'Corin', x: -0.8, z: 10.4, coat: 0, says: ['We heard shooting. I am Corin. That is Tam.', 'Tam is my brother. He talks. I aim.'] }, { name: 'Tam', x: 0.8, z: 10.4, coat: 0, says: p.n === 2 ? ['Corin! Pia is not in the house!', 'She ran for the radio on her own.'] : ['When this is over we fix that roof. Corin holds the ladder.', 'Corin bets I miss. Corin owes me nine loaves.'] }); if (p.n === 2) return [o[1], o[0]]; } else if (t.lost) o.push({ name: left(t), x: -0.8, z: 10.4, coat: 0, says: ta.brother });
+  o.push({ name: 'Pia', x: -2.7, z: 7.6, coat: 0xe0b040, says: t.lost ? [...ta.pia, 'The old lady on the radio knows my name.'] : [p.town.save ? 'I wrote it all down. Every name.' : 'They took Bram up the lane! I saw it.', 'Why do they all want our radio?', 'The old lady on the radio knows my name.', 'I drew a map. Nobody sleeps on it now.'] }); if (isDoorDawn(p)) o.unshift(o.pop()!);
   if (p.town.save) o.push({ name: 'Bram', x: -1.7, z: 17, coat: 0xf2ead8, says: ['They only asked me one thing: where is the radio?', 'I still wake at four. The bread is for everyone.', 'Take a loaf. Hold on to it. I mean it.'] }); if (p.town.wagons) o.push({ name: 'Fenn', x: 2.9, z: 13.4, coat: 0x4a6f9a, says: ['Every crate has a small red kite painted on it.', 'That paint is old. Someone painted it with care.', 'With wheels like these we could go to them.'] });
-  if (p.town.gun) o.push({ name: 'Rook', x: 3.2, z: 7.4, coat: 0x9a3a2e, says: ['I fired that gun. Colonel Osk said nobody lived here.', 'The Marshal does not know Osk sent us.', 'I know the way into the camp. Ask me later.'] }); if (p.town.night) o.push({ name: 'Wick', x: 1.9, z: 22, coat: 0x6a5a8a, says: ['I lit the lamps. Somebody over there lit one back.', 'It answers every night. Same lamp. Same window.', 'Tonight it blinked twice. That means danger.'] }); return o.map((w) => ({ ...w, says: [...w.says.slice((d - 1) % w.says.length), ...w.says] })); }
+  if (t.rook === 'held') o.push({ name: 'Rook', x: 5.4, z: 9, coat: 0x9a3a2e, says: ['You locked the door. I would have too.', 'The soup is good. Nobody there gives soup.'] }); if (p.town.night) o.push({ name: 'Wick', x: 1.9, z: 22, coat: 0x6a5a8a, says: ['I lit the lamps. Somebody over there lit one back.', 'It answers every night. Same lamp. Same window.', 'Tonight it blinked twice. That means danger.'] }); return o.map((w) => ({ ...w, says: [...w.says.slice((d - 1) % w.says.length), ...w.says] })); }
 /** the radio on the kitchen shelf, in an old woman's voice, last thing at night */
 /** what the new day finds: the story moves whether you fight or not */
 export const DAWN = ['There is a hole under the old oak. They dug all night and found nothing.', 'A red kite was tied to our door. It has a name sewn in it: Sefi.', 'One of Osk\'s men came over at dawn. He says they are looking for a voice.', 'The house by the oak is gone. Only I remember who lived there.'];
@@ -70,6 +79,7 @@ export class Town {
   /** set it out as it stands today; `fresh` rises out of the ground */
   show(p: Progress, fresh: string) {
     for (const g of this.parts.values()) this.group.remove(g); this.parts.clear(); this.grow = null; this.t = 0; for (const k of WON) if (p.town[k]) { const g = this.build(k, Math.min(3, p.town[k])); this.parts.set(k, g); this.group.add(g); if (k === fresh) this.grow = g; }
+    if (p.tale.lost) { /* his chair, his cap on it */ const o = new THREE.Group(), t: G[] = []; for (const [a, b] of [[-0.42, -0.42], [0.42, -0.42], [-0.42, 0.42], [0.42, 0.42]]) t.push(part(box(0.1, 0.9, 0.1), wood2, { p: [a, 0.45, b] })); t.push(part(box(1, 0.1, 1), wood2, { p: [0, 0.92, 0] }), part(box(1, 0.12, 0.1), wood2, { p: [0, 1.9, 0.45] }), part(box(1, 0.12, 0.1), wood2, { p: [0, 1.5, 0.45] })); for (const e of [-0.42, 0.42]) t.push(part(box(0.1, 1.1, 0.1), wood2, { p: [e, 1.4, 0.45] })); t.push(part(cyl(0.36, 0.4, 0.26, 16), 0x35609a, { p: [0, 1.1, -0.05] }), part(cyl(0.42, 0.42, 0.05, 16), 0x1d2a3c, { p: [0, 1.0, -0.18] })); this.put(o, [[], [], t, []]); o.position.set(-CHAIR[0], 0, CHAIR[1]); this.parts.set('chair', o); this.group.add(o); }
     p.made.forEach((m, i) => { const g = this.thing(m); g.position.set([3.2, -3.2, 3.4, -3.4][i], 0, [12, 12, 9, 9][i]); if (m === fresh) { g.position.set(0, 0, PLOT.bench[1]); g.scale.setScalar(1.6); this.grow = g; } this.parts.set(m, g); this.group.add(g); });
     if (p.eve && p.next) { const o = new THREE.Group(); this.put(o, [[], [], [part(new THREE.SphereGeometry(1.5, 14, 10), 0x8a8064, { p: [0, 0.6, 0], s: [1, 0.95, 0.8] }), part(box(3, 0.25, 2.2), wood2, { p: [0, 0.12, 0] })], []]); o.position.set(0, 0, PLOT.bench[1]); this.parts.set('cloth', o); this.group.add(o); }
   }
