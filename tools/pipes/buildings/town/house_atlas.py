@@ -40,7 +40,8 @@ CELLS = {
   'iron':    ('gen', 'rusty_metal_02',       1792, 1024, 256, 256, 8, 1.0, None),
   'lead':    ('gen', 'rusty_metal_02',       1536, 1280, 256, 256, 8, 1.0, None),
   'pot':     ('gen', 'rusty_metal_02',       1792, 1280, 256, 256, 8, 1.0, None),
-  'canvas':  ('gen', None,                   512, 1536, 512, 512, 12, 1.0, None),
+  'canvas':  ('gen', None,                   512, 1536, 512, 256, 12, 1.0, None),
+  'paintworn': ('gen', 'painted_plaster_wall', 512, 1792, 512, 256, 12, 0.6, None),   # door paint: chips to the wood, grime (round 7)
   'winfar':  ('gen', None,                   1024, 1536, 256, 512, 8, None, None),
   'doorfar': ('gen', None,                   1280, 1536, 256, 512, 8, None, None),
   'soot':    ('gen', 'medieval_blocks_03',   1536, 1536, 256, 256, 8, 2.0, None),
@@ -150,8 +151,8 @@ def build(out, src):
         # high-passed (round 5): the scan's broad pale patches and crack veins made every tile edge a tone step (a hard-edged
         # checker) and read as marble at 12 m; the broad variation now comes from the continuous world-space vertex mask
         Y = (L_ * np.array([0.2126, 0.7152, 0.0722])).sum(2, keepdims=True)[..., 0]
-        lo = np.asarray(Image.fromarray(np.clip(Y * 255, 0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(18))).astype(np.float32) / 255.0
-        hp = np.clip(Y - lo, -0.08, 0.025)   # keep fine trowel / grit, cut the pale vein highlights
+        lo = np.asarray(Image.fromarray(np.clip(Y * 255, 0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(5))).astype(np.float32) / 255.0
+        hp = np.clip(Y - lo, -0.06, 0.02)   # round 7: radius 5 - the scan's trowel arcs (10-30 px) repeated every tile   # keep fine trowel / grit, cut the pale vein highlights
         L_ = np.repeat((0.62 + hp * 1.1)[..., None], 3, 2)
         # the normal map, recentred and high-passed the same way: a mean tilt (or a broad slope) in the tile shades every
         # repeat of it as one brighter / darker rectangle under a low sun (round 6)
@@ -202,6 +203,15 @@ def build(out, src):
           sootT = np.clip(1.0 - np.linspace(0, 1, ih)[:, None] * 2.0, 0, 1)[..., None] ** 0.7 * 0.9 * (0.8 + 0.3 * g[..., None])   # image top rows = cell v 1 = rim: soot runs half way down
           d = srgb(base * (1 - sootT) + np.array([0.03, 0.028, 0.026]) * sootT); r = np.full((ih, iw), 0.88, np.float32)
           n = 0.5 + (n - 0.5) * 0.35; n[..., 2] = 1.0
+      elif name == 'paintworn':   # an old painted door: light paint (tinted by COLOR_0), small chips down to grey primer / wood,
+        # fine crazing, a grimy patina in streaks; strong enough to read at 2 m
+        s_ = fetch(src, asset); d0 = resize(s_['d'], iw, ih); Y = lin(d0).mean(2)
+        g = noise2(ih, iw, 7, 91); g2 = noise2(ih, iw, 26, 92); g3 = noise2(ih, iw, 60, 93)
+        chips = np.clip((g2 - 0.72) / 0.06, 0, 1) * np.clip((g - 0.45) / 0.1, 0, 1)
+        base = 0.68 + (Y - Y.mean()) * 0.25 - 0.08 * np.clip((g3 - 0.5) / 0.3, 0, 1)
+        v = base * (1 - chips) + 0.2 * chips
+        d = srgb(np.repeat(v[..., None], 3, 2) * np.where(chips[..., None] > 0.5, np.array([1.0, 0.85, 0.65]), np.array([1.0, 1.0, 1.0]))); r[:] = 0.6 + 0.25 * chips
+        n = 0.5 + (n - 0.5) * 0.2; n[..., 0] += (g2 - 0.5) * 0.05 * 0; n[..., 2] = np.maximum(n[..., 2], 0.85)
       elif name == 'canvas':   # shop awning: faded broad stripes, cream and a dye (darker stripe tinted with the cream by COLOR_0)
         xx = np.arange(iw)[None, :] / iw; g = noise2(ih, iw, 20, 51); g2 = noise2(ih, iw, 90, 52)
         st = (np.floor(xx * 8) % 2 == 0).astype(np.float32); st = np.broadcast_to(st, (ih, iw))

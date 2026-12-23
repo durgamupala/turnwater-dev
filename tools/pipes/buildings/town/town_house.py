@@ -53,7 +53,7 @@ SPECS = {
     bands=[(None, None, 'brick', (1.0, 1.0, 1.0))], quoins=None, plinth=0.62, string=[3.2],
     roof=dict(kind='gable', pitch=36, cover='slate', ov=0.32, vo=0.06, verge='stone', tint=(0.62, 0.64, 0.7), sag=0.045, moss=0.4),
     door=dict(style='6panel', fan='sunburst', step='flight', iron=('centre_knob', 'brass_letter', 'brass')),
-    ghost=dict(face='left', u0=-2.6, u1=1.6, z0=6.2, z1=8.6, col=(0.42, 0.3, 0.24), edge=(0.78, 0.72, 0.6), grid=(0.22, 0.2), grid1=(0.6, 0.5), k=0.7, border=0.85), soot_faces=('right',), macro=0.2, placement_rules=['terrace only: the right (+X, hall s090) side wall is a blank party wall and must always abut a neighbour; never place it exposed'],
+    ghost=dict(face='left', u0=-2.6, u1=1.6, z0=6.2, z1=8.6, col=(0.95, 0.8, 0.46), edge=(0.78, 0.72, 0.6), grid=(0.22, 0.2), grid1=(0.6, 0.5), k=0.8, border=0.95),   # faded ochre-cream pigment (round 7: brown read as soot) soot_faces=('right',), macro=0.2, placement_rules=['terrace only: the right (+X, hall s090) side wall is a blank party wall and must always abut a neighbour; never place it exposed'],
     chimneys=[dict(x=-2.5, y=0.6, w=0.72, d=1.3, up=1.3, cell='brick', pots=4), dict(x=2.5, y=0.6, w=0.72, d=1.3, up=1.3, cell='brick', pots=4)],
     dormers=[dict(u=0.95, w=1.25, h=1.15)],
     frame=CREAM, door_col=(0.312, 0.074, 0.059), sill='stone', head='keystone', bars='2/2',
@@ -499,15 +499,16 @@ def door(o):
   with tinted((0.9, 0.88, 0.85)):
     BOX(pl, u - w / 2 - e, u + w / 2 + e, -0.12, 0.0, -T - 0.0, 0.0, 'ashlar', skip=(0, 2))   # threshold stone (its street face would lie on the wall below the door)
   with tinted(S['frame']):
-    wf0, wf1 = -T, -T + 0.12
+    TB = T if main else min(T, 0.23)   # yard doors: frame, beads and leaf set near the face (round 7: deep in the reveal the jamb's shadow read as an open slot)
+    wf0, wf1 = -TB, -TB + 0.12
     BOX(pl, u - w / 2 - e + 0.002, u - w / 2, 0.0, hh - 0.002, wf0 + 0.002, wf1, 'paint', skip=(0, 1)); BOX(pl, u + w / 2, u + w / 2 + e - 0.002, 0.0, hh - 0.002, wf0 + 0.002, wf1, 'paint', skip=(0, 1))
     BOX(pl, u - w / 2, u + w / 2, hh - 0.06, hh - 0.002, wf0 + 0.002, wf1, 'paint', skip=(3, 5, 1))
-    sb0, sb1 = -T + 0.107, -T + 0.125   # stop beads on the street side of the leaf
+    sb0, sb1 = -TB + 0.107, -TB + 0.125   # stop beads on the street side of the leaf
     BOX(pl, u - w / 2, u - w / 2 + 0.06, 0.0, h, sb0, sb1, 'paint', skip=(0, 1)); BOX(pl, u + w / 2 - (0.06 if DS['style'] == 'double' else 0.04), u + w / 2, 0.0, h, sb0, sb1, 'paint', skip=(0, 1))
     BOX(pl, u - w / 2 + 0.06, u + w / 2 - (0.06 if DS['style'] == 'double' else 0.04), h - 0.04, h, sb0, sb1, 'paint', skip=(3, 5))
     if fh:
       BOX(pl, u - w / 2, u + w / 2, h, h + 0.07, wf0, wf1 + 0.02, 'paint', skip=(3, 5))   # transom
-      gz0, gz1, gw = h + 0.07, hh - 0.06, -T + 0.06
+      gz0, gz1, gw = h + 0.07, hh - 0.06, -TB + 0.06
       GL.face([tuple(pl.p(u - w / 2, gz0, gw)), tuple(pl.p(u + w / 2, gz0, gw)), tuple(pl.p(u + w / 2, gz1, gw)), tuple(pl.p(u - w / 2, gz1, gw))], [AT.uv('winfar', 0.5, 0.5)] * 4)
       if DS['fan'] == 'sunburst':
         for k in range(1, 5):
@@ -562,8 +563,12 @@ def door(o):
     leaf('door', pl, u - w / 2 + 0.045, -T + 0.07, lw2, h, col, style='6panel', iron=DS['iron'], enter=ent)
     leaf('door_b', pl, u + w / 2 - 0.045, -T + 0.07, lw2, h, col, style='6panel', iron=(DS['iron'][0], None, None), flip=True)
   else:
-    leaf('door' if main else 'door_back', pl, u - w / 2 + 0.045, -T + 0.07, w - 0.05, h, col, style=DS['style'] if main else 'ledged', iron=DS['iron'], enter=ent)   # back / yard doors: solid boarded (a glazed back door read as a black void)
+    leaf('door' if main else 'door_back', pl, u - w / 2 + 0.045, -T + 0.07 if main else -min(T, 0.23) + 0.07, w - 0.05, h, col, style=DS['style'] if main else 'ledged', iron=DS['iron'], enter=ent)   # yard doors near the face: deep in the reveal the jamb's shadow made the leaf read as an open slot   # back / yard doors: solid boarded (a glazed back door read as a black void)
 
+def rot8(c, deg):
+  """a box8 turned about its own vertical axis (shop goods set down by hand, not on a grid)"""
+  cx = sum(p[0] for p in c) / 8; cy = sum(p[1] for p in c) / 8; a = math.radians(deg); ca, sa = math.cos(a), math.sin(a)
+  return [(cx + (p[0] - cx) * ca - (p[1] - cy) * sa, cy + (p[0] - cx) * sa + (p[1] - cy) * ca, p[2]) for p in c]
 def back_door_col():
   """yard door: boarded, a mid paint so the boards and grain read at 12 m (a dark back_col read as a slab)"""
   return tuple(min(1.0, c * 1.7) for c in S.get('back_col', (0.3, 0.3, 0.27)))
@@ -581,7 +586,7 @@ def leaf(name, pl, hu, wl, lw, h, col, style='4panel', iron=('brass_knob', 'bras
   lp = K.Plane(H0, pl.U * sU, (0, 0, 1))   # leaf frame: u away from the hinge, v up; lp.N = sU * face normal
   wsg = sU   # +w in lp frame = outward when not flipped; flipped: lp.N points inward, so outward = -w
   th = 0.025
-  def LB(a, b, c, d, w0, w1, skip=(), cell='paint'):
+  def LB(a, b, c, d, w0, w1, skip=(), cell='paintworn'):   # round 7: worn, chipped door paint
     w0, w1 = sorted((w0 * wsg, w1 * wsg)); K.hexa(DL, AT, K.frame8(lp, a, b, c, d, w0, w1), cell, rnd, skip=skip)
   zt = h - 0.012
   with tinted(col):
@@ -849,8 +854,8 @@ def shop_front():
           if rnd.random() < 0.22: x += rnd.uniform(0.15, 0.35); continue   # a gap
           wq = rnd.uniform(0.16, 0.34); hq = rnd.uniform(0.1, 0.3); dq = rnd.uniform(0.12, 0.22)
           with tinted(rnd.choice([(0.62, 0.5, 0.34), (0.24, 0.32, 0.25), (0.45, 0.2, 0.15), (0.6, 0.57, 0.46), (0.3, 0.33, 0.42)])):
-            HXb(K.box8(x, y_back - 0.04 - dq, z, x + wq, y_back - 0.04, z + hq), rnd.choice(['curtain', 'oak', 'lead']), skip=(0,))
-            if hq < 0.18 and rnd.random() < 0.4: HXb(K.box8(x + 0.02, y_back - 0.04 - dq * 0.8, z + hq, x + wq * 0.8, y_back - 0.06, z + hq + rnd.uniform(0.06, 0.14)), 'curtain', skip=(0,))
+            HXb(rot8(K.box8(x, y_back - 0.04 - dq, z, x + wq, y_back - 0.04, z + hq), rnd.uniform(-14, 14)), rnd.choice(['curtain', 'oak', 'lead']), skip=(0,))
+            if hq < 0.18 and rnd.random() < 0.4: HXb(rot8(K.box8(x + 0.02, y_back - 0.04 - dq * 0.8, z + hq, x + wq * 0.8, y_back - 0.06, z + hq + rnd.uniform(0.06, 0.14)), rnd.uniform(-20, 20)), 'curtain', skip=(0,))
           x += wq + rnd.uniform(0.01, 0.08)
 
 # ---------------------------------------------------------------- walls, plinth, quoins, ground room
@@ -1073,7 +1078,7 @@ def ridge_roll(a, b, r, seg=None):
 def rcell_is_tile(): return RF['cover'] == 'tiles'
 
 def gutters(ze, zs):
-  if not L0: return
+  if not L0 and not FACADE: return
   ov = RF['ov']; hip = RF['kind'] == 'hip'
   ex = (RHX + RF.get('vo', ov)) if not hip else RHX + ov
   with tinted((1, 1, 1)):
@@ -1085,11 +1090,11 @@ def gutters(ze, zs):
         xe = S.get('pipe_x', RHX - 0.3) * (1 if (sg < 0) else -1)   # on the wall, not out at the eaves corner (hip overhangs are wide)
         wall_y = sg * RHD; yy = wall_y + sg * 0.055
         top = RX((xe, y, z - 0.06)); mid = RX((xe, yy, z - 0.5)); bot = RX((xe, yy, ZST + 0.2)); shoe = RX((xe, yy + sg * 0.14, ZST + 0.035))
-        K.tube(TW, AT, 'iron', tuple(top), tuple(mid), 0.042, n=6)
-        K.tube(TW, AT, 'iron', tuple(mid), tuple(bot), 0.042, n=6)
-        K.tube(TW, AT, 'iron', tuple(bot), tuple(shoe), 0.042, n=6)
+        K.tube(TW, AT, 'iron', tuple(top), tuple(mid), 0.042, n=6 if L0 else 4)
+        K.tube(TW, AT, 'iron', tuple(mid), tuple(bot), 0.042, n=6 if L0 else 4)
+        K.tube(TW, AT, 'iron', tuple(bot), tuple(shoe), 0.042, n=6 if L0 else 4)
         zb = ZST + 0.6
-        while zb < z - 0.6:   # pipe ears nailed to the wall
+        while L0 and zb < z - 0.6:   # pipe ears nailed to the wall
           c0 = RX((xe - 0.07, wall_y, zb)); c1 = RX((xe + 0.07, wall_y + sg * 0.1, zb + 0.06))
           HXb(K.box8(min(c0.x, c1.x), min(c0.y, c1.y), zb, max(c0.x, c1.x), max(c0.y, c1.y), zb + 0.05), 'iron')
           zb += 1.8
@@ -1272,6 +1277,54 @@ def lod1():
           for sg in (-1, 1):
             x = o['u'] + sg * (o['w'] / 2 + e + 0.13); BOX(pl, x - 0.1, x + 0.1, hh - 0.3, hh + 0.12, 0.0, 0.3, 'ashlar', skip=(4, 1))
 
+FACADE = os.environ.get('FACADE')   # LOD1: <bake>.json from bake_facades.py (its png beside it)
+def facade_mat(png):
+  # the bake of painted render + painted joinery (unlit albedo, no light baked): glb_audit's white_ok class by name
+  m = bpy.data.materials.new('house_facade_painted_plaster'); m.use_nodes = True; nt = m.node_tree; bs = nt.nodes['Principled BSDF']
+  t = nt.nodes.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(png); nt.links.new(t.outputs['Color'], bs.inputs['Base Color'])
+  bs.inputs['Roughness'].default_value = 0.85; bs.inputs['Metallic'].default_value = 0.0
+  try: bs.inputs['Specular IOR Level'].default_value = 0.3
+  except Exception: pass
+  return m
+FC = K.MB('house_facade', lambda p, n: (1, 1, 1))
+def lod1_baked():
+  """LOD1 from the LOD0 bake: each wall (and gable) is a few quads carrying the orthographic albedo render of the LOD0
+  facade, so every colour and feature within 0.3 m of the wall matches LOD0 by construction. What stands further out
+  stays 3D: steps, the shop awning, the door hood, gutters and downpipes (built from the atlas)."""
+  B = json.load(open(FACADE)); SZ = B['size']
+  for face in FACES:
+    f = B['faces'][face]; x, y, w, h = f['rect']; pl = FP(face, 0.0); h_ = OTHER[face]
+    def uv(u, z): return ((x + (u - f['u0']) / (f['u1'] - f['u0']) * w) / SZ, 1.0 - (y + (f['z1'] - z) / (f['z1'] - f['z0']) * h) / SZ)
+    nc = max(1, int(round(2 * h_ / 1.5))); us = [-h_ + 2 * h_ * k / nc for k in range(nc + 1)]; zs = [ZST, ZST + 0.03, ZE - 0.5, ZE]   # a 3 cm foot row: grounded samples big quads at random, the foot keeps the outline on the ground
+    for i in range(nc):
+      for j in range(3):
+        q = [(us[i], zs[j]), (us[i + 1], zs[j]), (us[i + 1], zs[j + 1]), (us[i], zs[j + 1])]
+        FC.face([tuple(pl.p(a, b, 0.0)) for a, b in q], [uv(a, b) for a, b in q])
+    if f['gable']:
+      top = ZE + h_ * PITCH; q = [(-h_, ZE), (h_, ZE), (0.0, top)]
+      FC.face([tuple(pl.p(a, b, 0.0)) for a, b in q], [uv(a, b) for a, b in q])
+    for o in OPEN:   # the steps stand out from the wall: 3D, dressed stone
+      if o['face'] != face or o['kind'] == 'win': continue
+      ns = max(1, round(-ZST / 0.16)); sw = o['w'] / 2 + 0.35
+      with tinted(STEP[ID]):
+        for k in range(ns if o['kind'] == 'door' else 1): steps_block(pl, o['u'] - sw - 0.05 * k, o['u'] + sw + 0.05 * k, ZST, -k * (-ZST / ns), 0.36 * k, 0.36 * (k + 1) if o['kind'] == 'door' else 0.34)
+  if S.get('shop'):   # the awning: segmented like LOD0 so the stripes match; its step
+    sp = S['shop']; pl = FP('front'); a, b = sp['u0'] - 0.1, sp['u1'] + 0.1; aw0 = SHOP_H - 0.42
+    with tinted(STEP[ID]): steps_block(pl, sp['u0'] - 0.2, sp['u1'] + 0.2, ZST, 0.0, 0.0, 0.32)
+    with tinted(sp['awning']):
+      # from the wall (the fascia is in the bake): a canvas starting 0.2 m out hung in the air
+      p0a, p0b = pl.p(a, aw0 + 0.08, 0.0), pl.p(b, aw0 + 0.08, 0.0); p1a, p1b = pl.p(a, aw0 - 0.55, 1.55), pl.p(b, aw0 - 0.55, 1.55)
+      for k in range(6):
+        f0, f1 = k / 6, (k + 1) / 6; A0 = p0a.lerp(p0b, f0); A1 = p0a.lerp(p0b, f1); B0 = p1a.lerp(p1b, f0); B1 = p1a.lerp(p1b, f1)
+        quad(TW, [B0, B1, A1, A0], 'canvas'); quad(TW, [A0 + Vector((0, 0, -0.006)), A1 + Vector((0, 0, -0.006)), B1 + Vector((0, 0, -0.006)), B0 + Vector((0, 0, -0.006))], 'canvas', ((0, 1), (1, 1), (1, 0), (0, 0)))
+        V0, V1 = B0 + Vector((0, 0, -0.22)), B1 + Vector((0, 0, -0.22)); quad(TW, [V0, V1, B1, B0], 'canvas', ((0, 0), (1, 0), (1, 0.15), (0, 0.15)))
+  if S.get('hood'):
+    for o in OPEN:
+      if o['kind'] != 'door': continue
+      pl = FP(o['face']); hh = o['hh']; e = 0.07
+      with tinted((0.95, 0.93, 0.9)):
+        BOX(pl, o['u'] - o['w'] / 2 - e - 0.34, o['u'] + o['w'] / 2 + e + 0.34, hh + 0.12, hh + 0.36, 0.0, 0.42, 'ashlar', skip=(4,))
+
 # ---------------------------------------------------------------- material
 def make_mat(size):
   m = bpy.data.materials.new('house_atlas'); m.use_nodes = True; nt = m.node_tree; bs = nt.nodes['Principled BSDF']
@@ -1337,8 +1390,14 @@ else:
       DORM.append(dict(u=u, w=w, v0=(yf + HD + ov) / c, v1=(ye + HD + ov) / c)); yr = yf + (zr - zb) / t
       with tinted(tuple(c * 0.72 for c in S['frame'])):   # weathered boarding, as LOD0 (round 6: it was a white box at LOD1)
         pl = K.Plane((0, yf, 0), (1, 0, 0), (0, 0, 1)); R(pl, u - w / 2, u + w / 2, zb - 0.05, zw, 'oak', grid=(4.0, 4.0)); Pl(pl, [(u - w / 2, zw), (u + w / 2, zw), (u, zr)], 'oak')
+      with tinted(S['frame']):   # the painted sash round the lights and its cross bars, as LOD0 (round 7: lod_match, b's dormer read dark)
+        xa, xb, za, zb_ = u - w / 2 + 0.1, u + w / 2 - 0.1, zb + 0.15, zb + 0.22 + dm['h']
+        quad(TW, [pl.p(xa, za, 0.008), pl.p(xb, za, 0.008), pl.p(xb, zb_, 0.008), pl.p(xa, zb_, 0.008)], 'paint', ((0.1, 0.1), (0.2, 0.1), (0.2, 0.3), (0.1, 0.3)))
       with tinted(LOD1_WIN_TINT()):
-        quad(TW, [pl.p(u - w / 2 + 0.14, zb + 0.2, 0.01), pl.p(u + w / 2 - 0.14, zb + 0.2, 0.01), pl.p(u + w / 2 - 0.14, zb + 0.15 + dm['h'], 0.01), pl.p(u - w / 2 + 0.14, zb + 0.15 + dm['h'], 0.01)], 'winfar', WINQ())
+        quad(TW, [pl.p(u - w / 2 + 0.17, zb + 0.22, 0.012), pl.p(u + w / 2 - 0.17, zb + 0.22, 0.012), pl.p(u + w / 2 - 0.17, zb + 0.15 + dm['h'], 0.012), pl.p(u - w / 2 + 0.17, zb + 0.15 + dm['h'], 0.012)], 'winfar', WINQ())
+      with tinted(S['frame']):
+        zm = zb + 0.185 + dm['h'] / 2; quad(TW, [pl.p(xa, zm - 0.025, 0.016), pl.p(xb, zm - 0.025, 0.016), pl.p(xb, zm + 0.025, 0.016), pl.p(xa, zm + 0.025, 0.016)], 'paint', ((0.1, 0.1), (0.2, 0.1), (0.2, 0.3), (0.1, 0.3)))
+        quad(TW, [pl.p(u - 0.025, za, 0.016), pl.p(u + 0.025, za, 0.016), pl.p(u + 0.025, zb_, 0.016), pl.p(u - 0.025, zb_, 0.016)], 'paint', ((0.1, 0.1), (0.2, 0.1), (0.2, 0.3), (0.1, 0.3)))
       with tinted(RF['tint']):
         for sg in (-1, 1):
           x = u + sg * w / 2; P = [Vector((x, yf, zb - 0.05)), Vector((x, ye + 0.05, zw)), Vector((x, yf, zw))]
@@ -1349,7 +1408,8 @@ else:
           n_ = (P[1] - P[0]).cross(P[2] - P[0])
           if n_.z < 0: P = P[::-1]
           quad(TW, P, RF['cover'], ((0, 0), (0.4, 0), (0.4, 0.5), (0, 0.5)))
-  step(lod1); step(ghost_sign); step(roof); step(chimneys)
+  if FACADE: step(lod1_baked); step(roof); step(chimneys)
+  else: step(lod1); step(ghost_sign); step(roof); step(chimneys)
 bpy.context.view_layer.update()
 def sag_roof(mb):
   """old roofs settle: the ridge dips between the gables (zero at the gable / hip ends and at the wall tops), with a faint
@@ -1375,7 +1435,7 @@ def ridge_sag_measured():
   pts = [v[2] for v in TW.V if abs(v[0] if GABLE_FRONT else v[1]) < 0.15 and abs(v[1] if GABLE_FRONT else v[0]) < 0.2 * RHX and ZR - 0.5 < v[2] < ZR + 0.2
          and all(not (c_[0] - 0.3 < v[0] < c_[2] + 0.3 and c_[1] - 0.3 < v[1] < c_[3] + 0.3) for c_ in CHIM)]
   return round(ZR - 0.02 + rr - max(pts), 3) if pts else 0.0
-if L0 or True: sag_roof(TW); sag_roof(GL)
+if L0 or True: sag_roof(TW); sag_roof(GL); sag_roof(FC)
 RIDGE_SAG = ridge_sag_measured()
 def ridge_gap_measured():
   """largest open gap between the ridge cap's underside and the slope tops below it: both read from the final vertices
@@ -1406,9 +1466,10 @@ def ridge_gap_measured():
 RIDGE_GAP, RIDGE_DRIFT = ridge_gap_measured() or (None, None)
 objs = [K.to_blender(TW, MAT, parent=root)]
 if GL.F: objs.append(K.to_blender(GL, GMAT, parent=root, colors=False))
+if FC.F: objs.append(K.to_blender(FC, facade_mat(os.path.splitext(FACADE)[0] + '.png'), parent=root))   # white COLOR_0 (renderers that multiply it)
 for o in list(bpy.context.scene.objects):
   if o.type == 'EMPTY' and o.parent is None and o != root: o.parent = root
-tris = TW.tris() + GL.tris()
+tris = TW.tris() + GL.tris() + FC.tris()
 for o in bpy.context.scene.objects:
   if o.type == 'MESH' and o.parent and o.parent.name.startswith('door'): tris += sum(len(p.vertices) - 2 for p in o.data.polygons)
 bpy.context.view_layer.update()
@@ -1435,5 +1496,12 @@ tw = {'id': ID, 'kind': 'building', 'type': 'town_house', 'name': S['name'], 'er
       'material': 'one shared house atlas (Poly Haven CC0: rustic_stone_wall, medieval_red_brick, plaster_grey_04, roof_slates_03, clay_roof_tiles_02, medieval_blocks_03, weathered_planks, painted_plaster_wall, rusty_metal_02) + window_glass',
       'made_by': 'tools/pipes/buildings/town/town_house.py', 'lod_level': LOD}
 root['tw'] = json.dumps(tw)
+if L0:   # facade frames for the LOD1 bake (bake_facades.py)
+  fr = {}
+  for face in FACES:
+    N = FACES[face]; h_ = OTHER[face]; gab = (GABLE_FRONT and face in ('front', 'back')) or (RF['kind'] == 'gable' and face in ('left', 'right'))
+    fr[face] = {'N': list(N), 'U': list(Vector((0, 0, 1)).cross(N)), 'half': HALF[face], 'u0': -h_ - 0.12, 'u1': h_ + 0.12,
+                'z0': ZST - 0.02, 'z1': (ZE + h_ * PITCH + 0.12) if gab else ZE + 0.25, 'gable': gab, 'depth': 2 * HALF[face]}
+  json.dump({'id': ID, 'faces': fr}, open(os.path.splitext(OUT)[0] + '_frames.json', 'w'), indent=1)
 bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', export_image_format='AUTO', export_extras=True, export_vertex_color='ACTIVE', export_yup=True)
 print('HOUSE_DONE', ID, OUT, 'LOD', LOD, 'tris', tris, json.dumps(BUDGET), 'wall', TW.tris(), 'glass', GL.tris())

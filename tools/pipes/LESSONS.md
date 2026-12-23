@@ -1684,3 +1684,24 @@ Source note: household files are origin/claude/project-thread-j3sr4e tools/pipes
   unglazed colour), not their own albedo.
 - Door paint wear is a per-vertex function on the leaf (kick zone and hand height); brass needs its own metallic
   atlas cell - a tinted paint cell reads as flat mustard.
+
+## Town houses round 7 (review batch24_houses_r6)
+- Hand-building an LOD1 that "looks like" LOD0 failed for four rounds (shopfront slab, teal shutters, white door
+  frames, missing jambs): every element was a separate guess at a colour. LOD1 walls are now baked from LOD0:
+  bake_facades.py renders each LOD0 face orthographic (unlit albedo x vertex colour, back faces off, clip 0.3 m in
+  front of the face) into one 2048 atlas, and town_house.py (FACADE=) maps it onto a few quads per face. Colours and
+  features within 0.3 m of the wall match by construction; only what stands further out stays 3D (steps, awning,
+  hood, gutters, dormers).
+- Gate: lod_match.py renders LOD0 and LOD1 unlit from the 4 sides at 40 m and compares an 8 x 8 grid (fails on > 8 %
+  of the cell's brightness, 0.06 floor, or a 25 % coverage change). The old hand-built LOD1 of a failed it (4 front
+  cells), the bake passes. Its first catch: b's dormer sash, which sits on the roof and so is not in the bake.
+  LODM_KEEP=dir keeps the renders.
+- A baked facade is unlit albedo of painted render and joinery, so the material says so (house_facade_painted_plaster):
+  glb_audit judges an atlas multiplied by vertex colour on its raw texels, a bake carries the full colour.
+- grounded.py samples big triangles at random (<= 400 points): a 6 m wall quad's outline cells get only high points
+  and read as a rim gap. A 3 cm foot row of quads puts samples on the ground.
+- A door leaf 0.43 m back in a deep reveal reads as an open slot in the hall: the jamb's shadow covers it. Yard doors
+  now sit with their frame 0.23 m from the face.
+- Door wear needs texture, not only vertex tint: the 'paintworn' cell (chips to primer and wood at the edges, grime).
+- Shop goods on a shelf are turned +-14 deg each (rot8); rigid rows read as a render.
+- Repeating arcs on a render tile came from the high-pass keeping trowel-scale lows (blur 18): blur 5, clipped.

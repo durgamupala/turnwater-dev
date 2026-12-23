@@ -111,9 +111,11 @@ def main():
     # one atlas material (+ glass)
     mats0 = set(tm0); mats1 = set(tm1)
     if mats0 - {'house_atlas', 'window_glass'}: I.append('%s: LOD0 materials %s (want house_atlas + window_glass)' % (hid, sorted(mats0)))
-    if mats1 - {'house_atlas', 'window_glass'}: I.append('%s: LOD1 materials %s' % (hid, sorted(mats1)))
+    if mats1 - {'house_atlas', 'window_glass', 'house_facade_painted_plaster'}: I.append('%s: LOD1 materials %s' % (hid, sorted(mats1)))
+    if 'house_facade_painted_plaster' not in mats1: I.append('%s: LOD1 has no house_facade (the walls must carry the LOD0 facade bake, round 7)' % hid)
     for L, jj, bb in ((0, j0, b0), (1, j1, b1)):
-      for (mn, hsh, mt) in base_image_hash(jj, bb): atl[L].add(hsh)
+      for (mn, hsh, mt) in base_image_hash(jj, bb):
+        if mn == 'house_atlas': atl[L].add(hsh)   # the facade bake is per house by design
     h['atlas'] = [base_image_hash(j0, b0), base_image_hash(j1, b1)]
     # round 2 (review 23 Dec): glass not a mirror; every hinged leaf owns a mesh; weathering on every sill and stack; a shop
     # window must not look straight through to a back window (the 'white square'); door / fanlight / step / sash variety (set)
@@ -151,10 +153,7 @@ def main():
     if abs((hi1 - lo1) - (hi0 - lo0)) > 0.015 * (hi0 - lo0): I.append('%s: LOD1 height %.2f vs LOD0 %.2f (> 1.5 %%: pops at the switch)' % (hid, hi1 - lo1, hi0 - lo0))
     # round 5 (review batch19): LOD1 cards baked from the LOD0 joinery; no tile-sized tone steps in the render; stone treads
     B = R.get('lod1_bake') or {}; h['lod1_bake'] = B
-    for k_ in ('frame_lin', 'door_lin'):
-      v_ = B.get(k_)
-      if not v_ or abs(v_[1] / max(1e-4, v_[0]) - 1) > 0.15: I.append('%s: LOD1 %s %s differs from LOD0 by > 15 %% (pops at the switch)' % (hid, k_, v_))
-    if B.get('window_card') not in ('6/6', '2/2', '1/1', 'casement'): I.append('%s: LOD1 window card %s does not match a LOD0 glazing pattern' % (hid, B.get('window_card')))
+    # (round 7: the LOD1 walls are a bake of LOD0; the colour match is gated on renders by lod_match.py)
     lf = R.get('render_tile_lowfreq_std')
     if lf is not None and lf > 0.02: I.append('%s: render tile low-frequency std %.3f > 0.02 (broad tone in the tile: a hard-edged checker at tile seams)' % (hid, lf))
     sc = R.get('step_cells') or []

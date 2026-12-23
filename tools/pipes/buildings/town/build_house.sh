@@ -8,9 +8,12 @@ PY=${PY:-python3}; mkdir -p "$OUT/gates"
 [ -f "$OUT/atlas/cells.json" ] || nice -n 10 $PY "$HERE/house_atlas.py" "$OUT/atlas" --src "${PH_SRC:-$OUT/atlas/src}"
 st=0
 for ID in "$@"; do
-  for L in 0 1; do
-    nice -n 10 $PY "$HERE/town_house.py" -- "$OUT/atlas/cells.json" "$OUT/atlas" "$OUT/raw_${ID}_$L.glb" $ID $L 2>&1 | grep -E 'HOUSE_DONE|Error|Traceback' | cut -c1-260
-  done
+  rm -f "$OUT/raw_${ID}_0.glb" "$OUT/raw_${ID}_1.glb" "$OUT/facade_${ID}.json" "$OUT/gates/${ID}_lod_match.json"   # round 7: a failed build left the old glbs and every gate passed on them
+  # LOD0, then the LOD1 facade bake from it (orthographic unlit albedo per facade), then the LOD1 on that bake
+  nice -n 10 $PY "$HERE/town_house.py" -- "$OUT/atlas/cells.json" "$OUT/atlas" "$OUT/raw_${ID}_0.glb" $ID 0 2>&1 | grep -E 'HOUSE_DONE|Error|Traceback' | cut -c1-260
+  nice -n 10 $PY "$HERE/bake_facades.py" -- "$OUT/raw_${ID}_0.glb" "$OUT/raw_${ID}_0_frames.json" "$OUT/facade_${ID}.png" "$OUT/facade_${ID}.json" ${FACADE_SIZE:-2048} 2>&1 | grep -E 'FACADE_BAKE|Error|Traceback' | cut -c1-260
+  FACADE="$OUT/facade_${ID}.json" nice -n 10 $PY "$HERE/town_house.py" -- "$OUT/atlas/cells.json" "$OUT/atlas" "$OUT/raw_${ID}_1.glb" $ID 1 2>&1 | grep -E 'HOUSE_DONE|Error|Traceback' | cut -c1-260
+  if [ ! -s "$OUT/raw_${ID}_0.glb" ] || [ ! -s "$OUT/raw_${ID}_1.glb" ]; then echo "BUILD FAIL $ID: no fresh raw glb"; st=1; continue; fi
   $PY "$QA/low_spec.py" "$OUT/raw_${ID}_0.glb" "$OUT/raw_${ID}_1.glb" >/dev/null
   for L in 0 1; do
     N=$ID; [ $L = 1 ] && N=${ID}_lod1
@@ -25,6 +28,7 @@ for ID in "$@"; do
   (cd "$QA" && UNPACK_CWD=/tmp/gt BLENDER_CMD=${BLENDER_CMD:-/tmp/e1/bin/blender} $PY world_rules.py -- "$OUT/gates/${ID}_world_rules.json" "$OUT/$ID.glb" building 2>&1 | grep -E '^WORLD_RULES' | cut -c1-600) || st=1
   grep -q '"verdict": "PASS"' "$OUT/gates/${ID}_world_rules.json" || st=1
   $PY "$HERE/house_gate.py" gates/${ID}_house_gate.json $ID.glb ${ID}_lod1.glb || st=1
+  nice -n 10 $PY "$HERE/lod_match.py" -- "$OUT/gates/${ID}_lod_match.json" "$OUT/w_${ID}_0.glb" "$OUT/w_${ID}_1.glb" 2>&1 | grep -E "^LOD_MATCH|Error" | cut -c1-300; grep -q '"verdict": "PASS"' "$OUT/gates/${ID}_lod_match.json" || st=1
   cd - >/dev/null
 done
 exit $st
