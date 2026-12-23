@@ -6,7 +6,7 @@ import { GunSim, sidesOf, type Act2, type Act, type Ev, type Job, type Made } fr
    When a friend's touch arrives late, `shown` is made again from `sure`; that takes less than a millisecond.
    A phone that goes silent gives its man back to the computer. If the keeper goes silent, the next phone takes over from its own `sure`.
    Nothing here knows about the screen or about how messages travel: see livelink.ts. Everything that arrives is checked, never trusted. */
-export const HZ = 60, WINDOW = 24, SEATS = 4, BUILD = 'street-live-1'; const SILENT = 2600, TAKEOVER = 2100, ALONE = 4500, PIECE = 1500, LOG = 1500, TICK = 1000 / HZ;
+export const HZ = 60, WINDOW = 24, SEATS = 4, /** new number whenever the rules in gunsim.ts change: phones with different rules must never share a street */ BUILD = 'street-live-2'; const SILENT = 2600, TAKEOVER = 2100, ALONE = 4500, PIECE = 1500, LOG = 1500, TICK = 1000 / HZ;
 /** which fight this is; every phone can build its first moment from it */
 export interface Setup { m: number; seed: number; round: number; job: Job; act: Act; made: Made[]; mercy: number; day: number; /** lost here so many times running */ lost: number }
 type Entry = [t: number, p: number, ...a: Act2]; type Mine = [seq: number, t: number, ...a: Act2];
