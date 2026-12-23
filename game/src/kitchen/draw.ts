@@ -3,7 +3,7 @@
 const VS = `#version 300 es
 void main(){ vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); gl_Position = vec4(p * 2. - 1., 0., 1.); }`;
 const FS = `#version 300 es
-precision highp float; out vec4 o; uniform sampler2D uA, uB, uFar, uNear, uWin, uGap, uBlast, uSpr; uniform float uMix, uT, uWhole, uKite, uBoom, uHint, uRip, uDusk, uDial, uWarm, uMid, uClose, uPane, uFire, uTorn; uniform vec4 uFly; uniform vec2 uRes, uFit, uTap; uniform vec4 uCam;
+precision highp float; out vec4 o; uniform sampler2D uA, uB, uFar, uNear, uWin, uGap, uBlast, uSpr; uniform float uMix, uT, uWhole, uKite, uBoom, uHint, uRip, uDusk, uDial, uWarm, uMid, uClose, uPane, uFire, uTorn, uPage; uniform vec4 uFly; uniform vec2 uRes, uFit, uTap; uniform vec4 uCam;
 const vec2 S = vec2(390., 844.), GUN = vec2(224.6, 240.5), AIM = vec2(236., 254.), GIRL = vec2(189., 272.);
 float h(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + 1.), f.x), f.y); }
@@ -14,6 +14,7 @@ vec4 spr(vec2 q, float x0, float x1){ vec2 k = q + .5; if (k.x < 0. || k.x > 1. 
 void main(){
   vec2 px = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y) / uRes, q = (px - .5) * uFit; q = q / uCam.z + vec2(.5, uMid) + uCam.xy; vec2 uv = q, edge = smoothstep(vec2(-.02), vec2(.02), q) * smoothstep(vec2(1.02), vec2(.98), q); uv = clamp(uv, .001, .999);
   vec3 c = mix(texture(uA, uv).rgb, texture(uB, uv).rgb, uMix); if (uClose > 0.) { vec2 k = (uv - vec2(.38, .58)) / vec2(.46, .42), g = smoothstep(vec2(0.), vec2(.05), k) * smoothstep(vec2(1.), vec2(.95), vec2(k.x, k.y - .06)); c = mix(c, texture(uNear, clamp(k, 0., 1.)).rgb, g.x * g.y * uClose); } // the notebook, drawn again finer
+  if (uPage > 0.) { vec2 k = (uv - vec2(.6155, .8770)) / vec2(.1964, .0817), g = smoothstep(vec2(0.), vec2(.03), k) * smoothstep(vec2(1.), vec2(.97), k); c = mix(c, texture(uWin, clamp(k, 0., 1.)).rgb, g.x * g.y * uPage); } // what Pia wrote tonight
   vec2 p = uv * S, f2 = texture(uFar, uv).rg; float far = mix(f2.r, f2.g, uWhole);
   if (uPane > 0.) { vec2 k = (uv - vec2(.15, .19)) / vec2(.60, .395), g = smoothstep(vec2(0.), vec2(.05), k) * smoothstep(vec2(1.), vec2(.95), k); float w = g.x * g.y * uPane; c = mix(c, texture(uWin, clamp(k, 0., 1.)).rgb, w); far = mix(far, texture(uGap, clamp(k, 0., 1.)).r, w); } // the window, drawn again finer
   if (uFire > 0. && far > .004) { vec2 k = (uv - vec2(.20, .235)) / vec2(.50, .325), g = smoothstep(vec2(0.), vec2(.02), k) * smoothstep(vec2(1.), vec2(.98), k); c = mix(c, texture(uBlast, clamp(k, 0., 1.)).rgb, g.x * g.y * uFire * far); }
@@ -33,9 +34,9 @@ void main(){
   if (uDusk > 0.) { float fk = .965 + .035 * sin(uT * 9.) * sin(uT * 3.7) + .03 * (n2(vec2(uT * 6., 1.)) - .5); c *= mix(1., fk, uDusk * uWarm); vec2 d = p - vec2(361., 339.); c += vec3(1., .58, .20) * uDial * (.55 * smoothstep(1.2, .4, length(d / vec2(21., 8.))) + .20 * exp(-length(d) / 34.)); }
   if (edge.x < 1.) { vec2 m = vec2(q.x < .5 ? -q.x : 2. - q.x, q.y); vec3 b = vec3(0.); for (int i = 0; i < 24; i++) { float r = sqrt((float(i) + .5) / 24.) * .16, k = float(i) * 2.4 + h(gl_FragCoord.xy) * .6; b += texture(uA, clamp(vec2(.22 * m.x + (q.x < .5 ? .02 : .76), m.y) + r * vec2(cos(k), sin(k) * .46), .01, .99)).rgb; } float off = abs(q.x - .5) - .5; c = mix(b / 24. * mix(.42, .10, clamp(off * .9, 0., 1.)), c, edge.x); }
   c *= edge.y; c += (h(gl_FragCoord.xy + fract(uT) * 61.) - .5) * .018; o = vec4(c, 1.); }`;
-export type Uni = 'uMix' | 'uT' | 'uWhole' | 'uKite' | 'uBoom' | 'uHint' | 'uRip' | 'uDusk' | 'uDial' | 'uWarm' | 'uClose' | 'uPane' | 'uFire' | 'uTorn';
+export type Uni = 'uMix' | 'uT' | 'uWhole' | 'uKite' | 'uBoom' | 'uHint' | 'uRip' | 'uDusk' | 'uDial' | 'uWarm' | 'uClose' | 'uPane' | 'uFire' | 'uTorn' | 'uPage';
 export class Room {
-  gl: WebGL2RenderingContext; private at: Record<string, WebGLUniformLocation | null> = {}; u: Record<Uni, number> = { uMix: 0, uT: 0, uWhole: 0, uKite: 0, uBoom: -1, uHint: 0, uRip: -1, uDusk: 0, uDial: 0, uWarm: 1, uClose: 0, uPane: 0, uFire: 0, uTorn: 0 }; /** the kite: where it is, how it is turned, how long */ fly = [188, 231, .3, 15]; tap = [0, 0]; /** where the eye leans: across, down, how near */ cam = { x: 0, y: 0, z: 1 }; private fit = [1, 1]; private mid = .5; /** the phone lies on its side */ wide = false;
+  gl: WebGL2RenderingContext; private at: Record<string, WebGLUniformLocation | null> = {}; u: Record<Uni, number> = { uMix: 0, uT: 0, uWhole: 0, uKite: 0, uBoom: -1, uHint: 0, uRip: -1, uDusk: 0, uDial: 0, uWarm: 1, uClose: 0, uPane: 0, uFire: 0, uTorn: 0, uPage: 0 }; /** the kite: where it is, how it is turned, how long */ fly = [188, 231, .3, 15]; tap = [0, 0]; /** where the eye leans: across, down, how near */ cam = { x: 0, y: 0, z: 1 }; private fit = [1, 1]; private mid = .5; /** the phone lies on its side */ wide = false;
   constructor(private cv: HTMLCanvasElement) {
     const gl = this.gl = cv.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'high-performance' })!, p = gl.createProgram()!;
     for (const [k, s] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]] as const) { const h = gl.createShader(k)!; gl.shaderSource(h, s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS)) throw new Error('kitchen: ' + gl.getShaderInfoLog(h)); gl.attachShader(p, h); }

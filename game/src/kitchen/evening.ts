@@ -4,7 +4,7 @@ import { load, sleep } from '../town/save';
 type Line = ['THE RADIO' | 'PIA', string];
 const R = (text: string): Line => ['THE RADIO', text], P = (text: string): Line => ['PIA', text];
 interface Told { day: number; train?: 'down' | 'across'; brother?: string; rook?: string; radio?: string; evening?: number }
-export function evening(): { lines: Line[]; keep(): void } {
+export function evening(): { lines: Line[]; /** the page Pia fills tonight: kitchen/page_<this>.webp (lab/kitchen/nights.py) */ page: string; keep(): void } {
   const s = load(), st: Told = { day: 1, ...(s.story as Partial<Told> | undefined) }, today = s.log.slice(-3), lost = today.filter((l) => !l.won).length, guns = today.reduce((a, l) => a + l.guns, 0);
   const how = lost >= 2 ? R('A bad day. I have had worse ones, in that same chair.') : guns > 1 ? R(`${guns} of their cannons in your square. He will count them.`) : guns ? R('One of their cannons in your square. He will count it.') : R('You held. They will write it down as weather.');
   const baked = !!(s.story as { bakery?: string[] } | undefined)?.bakery?.length, dead = st.brother === 'Corin' ? 'Tam' : st.brother === 'Tam' ? 'Corin' : '';
@@ -19,5 +19,6 @@ export function evening(): { lines: Line[]; keep(): void } {
   };
   const lines = day[Math.max(1, st.day)] ?? [how, st.brother ? R(`Is ${st.brother} still setting two plates? Let him.`) : R('Keep the lamp low tonight. They look for windows.'), P('She sounds like she misses us.'), R('Sleep.')];
   const last = lines.filter((l) => l[0] === 'THE RADIO' && l[1] !== '...').at(-1)![1];
-  return { lines, keep: () => void sleep(last) };
+  const day_ = Math.max(1, st.day), page = day_ > 7 ? '8' : day_ === 3 && !dead ? '3b' : String(day_);
+  return { lines, page, keep: () => void sleep(last) };
 }
