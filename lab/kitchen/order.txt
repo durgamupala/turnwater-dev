@@ -1,0 +1,3 @@
+After batch.sh, for the view out of the window: girl3.py, kite.py, kite.py whole, batch3.sh (the blast), batch5.sh (window and notebook in sharp focus),
+rfilm.py o=gap mask=1 noshell=1 crop=.15,.75,.19,.585 pc=230 spp=16 q=-.35 (what is glass and what is wood), night.py o=night2 pc=100 spp=56 thr=.022, then pack.py <folder>.
+Notebook pages for the evenings: nights.py (drawings), batch7.sh (the lamplit notebook, and where its right page lies), npack.py <folder>.
