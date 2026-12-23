@@ -249,10 +249,11 @@ if GG:
     ax=g.math('ADD',ax,g.math('MULTIPLY',g.math('SUBTRACT',g.noise(p,.5,6,.65),.5),4.));gm=g.rng(ax,3.6,5.0);x=g.n('ShaderNodeTexImage',image=img(GG,'Diffuse',True));g.link(g.pos(1/3.1),x.inputs[0]);gc=g.mix(1.,x.outputs[0],{'village':(.50,.74,.30),'mill':(.90,.90,.50),'camp':(.55,.55,.40),'town':(.24,.42,.12)}[P],'MULTIPLY');gc=g.mix(g.rng(g.noise(p,.16,4),.4,.65,0,.6),gc,{'village':(.10,.13,.035),'mill':(.26,.21,.09),'camp':(.075,.075,.04),'town':(.05,.08,.02)}[P]);c=g.mix(gm,c,gc)
 wet=g.math('MULTIPLY',g.rng(g.noise(g.pos(1.,(40,7,0)),.42,4,.5),float(A.get('wet',.55)),float(A.get('wet',.55))+.05),g.rng(hh,.40,.72,1,.12));c=g.mix(g.math('MULTIPLY',wet,.6),c,(.02,.017,.014));rr=g.mix(wet,(.78,)*3,(.05,)*3)
 MA['ground']=g.set(Base_Color=c,Roughness=rr,Specular_IOR_Level=.5,Normal=g.bump(hh,.03,.6))
+GW=15 if float(A.get('asp',.5))>1 else 9
 if P=='town':
     ground(-20,20,-32,34,.05,'g0',.06);ground(-60,60,33.9,130,.25,'g1',.0)
 elif P!='quay':
-    ground(-9,9,-17,20.2,.03,'g0',.075);ground(-12,12,20,45,.05,'g1',.075);ground(-40,40,43.9,100,.1,'g2',.03);ground(-60,-12,20,44,.25,'g3',0);ground(12,60,20,44,.25,'g4',0)
+    ground(-GW,GW,-17,20.2,.03,'g0',.075);ground(-12,12,20,45,.05,'g1',.075);ground(-40,40,43.9,100,.1,'g2',.03);ground(-60,-12,20,44,.25,'g3',0);ground(12,60,20,44,.25,'g4',0)
 else:
     ground(-7.4,9,-17,20.2,.03,'g0',.075);ground(-7.4,12,20,43.7,.05,'g1',.075);ground(-4.6,40,43.6,100,.1,'g2',.03)
 # pavement kerbs along the houses

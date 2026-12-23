@@ -16,4 +16,4 @@ def haze(col,z,J,D=.0085,cool=(.30,.37,.48),warm=(1.8,1.0,.48),fall=.045):
 def tone(c,ex=.8):
     c=np.maximum(c*ex,0);c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);c=np.clip(c,0,1);l=(c*[.2126,.7152,.0722]).sum(-1,keepdims=True);c=l+(c-l)*1.1;c=np.clip(c,0,1)**(1/2.2);return np.clip(.5+(c-.5)*1.08,0,1)
 if __name__=='__main__':
-    n=sys.argv[1];c,z=load(f'out_{n}.exr');J=json.load(open(f'out_{n}.json'));kw=dict(a.split('=') for a in sys.argv[2:]);c=haze(c,z,J,float(kw.get('D',.0085)));Image.fromarray((tone(c,float(kw.get('ex',.8)))*255).astype('u1')).save(f'/tmp/v_{n}.jpg',quality=93);print(z.min(),np.median(c))
+    n=sys.argv[1];c,z=load(f'out_{n}.exr');J=json.load(open(f'out_{n}.json'));kw=dict(a.split('=') for a in sys.argv[2:]);c=haze(c,z,J,J.get('airD',.0035),J.get('airC',(.34,.42,.54)),J.get('airW',(2,1.1,.52)));Image.fromarray((tone(c,J.get('ex',.9)*.95)*255).astype('u1')).save(f'/tmp/v_{n}.jpg',quality=93);print(z.min(),np.median(c))

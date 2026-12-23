@@ -18,7 +18,7 @@ export const GIVES: Record<Won, Perk> = { save: 'heart', wagons: 'clip', gun: 's
 /** what they can make once you own the place it is made in */
 export const MAKES: Record<Won, Made> = { save: 'bread', wagons: 'cool', gun: 'shield', night: 'bell' };
 /** where everything stands */
-export const PLOT: Record<Won | 'bench' | 'men', [number, number]> = { save: [-5.6, 17], wagons: [5.6, 17], gun: [0, 5.5], night: [0, 27], bench: [0, 13.5], men: [0, 10] };
+export const PLOT: Record<Won | 'bench' | 'men', [number, number]> = { save: [-5.6, 17], wagons: [5.6, 17], gun: [0, 5.5], night: [0, 28.5], bench: [0, 13.5], men: [0, 10] };
 
 export interface Progress { /** streets won */ n: number; town: Record<Won, number>; made: Made[]; last: Won | ''; offers: (Won | 'door' | 'hold')[]; /** what the story remembers */ tale: Tale; /** the third street of a day is won and nobody has slept yet */ eve: boolean; next: Made | ''; /** the two things they could make tonight */ ideas: Made[]; /** lost the same street so many times running */ lost: number; /** what the fights bring in, how strong each thing is (0: not built), and what stands left, middle and right */ wood: number; own: Record<Kit, number>; at: (Kit | '')[]; /** which new things they have been told about */ told: string[]; /** 0 to 3: how cleanly you have been winning. They hear of it and send more */ edge: number }
 /** a cannon won in the one-minute battle stands here too */ const bigCannon = () => { try { return Math.min(1, Number(localStorage.getItem('ff.cap')) || 0); } catch { return 0; } };
