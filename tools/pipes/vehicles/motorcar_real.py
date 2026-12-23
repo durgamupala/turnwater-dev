@@ -28,7 +28,7 @@ body_z = lambda z: np.interp(z, ZA, ZB)
 rail_z = lambda z: np.interp(z, [-9, 1.0, 2.30, 9], [-9, 1.0, 2.30 + AX, 9 + AX])
 board_z = lambda z: np.interp(z, [-9, .945, 1.815, 9], [-9, .945, 1.815 + AX, 9 + AX])
 LONG = ('tub', 'roll', 'scut', 'bside', 'btop', 'strap', 'hrod', 'floor', 'shaft', 'manif', 'sump')
-MOVE = dict(fx=0, wing1=AX, wingu1=AX, wbead1=AX, stay1=AX, spring0=AX, axlef=AX, king=AX, sarm=AX, tie=AX, crossf=AX, spare=.06, sprim=.06, spst=.06, sprest=.06, quad=0, tool=.30, tlatch=.30, tstrap=.30, gen=0, lev=0, knob=0, gate=0, gshaft=0, horn=0, bulb=0, col=0, crank=0, plate=0, drag=0, muff=.10, tail=0)
+MOVE = dict(fx=0, wing1=AX, wingu1=AX, wbead1=AX, stay1=AX, spring0=AX, axlef=AX, king=AX, sarm=AX, tie=AX, crossf=AX, tyref=.06, rimf=.06, felf=.06, spokef=.06, hubf=.06, hboltf=.06, valvef=.06, fhub=.06, spst=.06, sprest=.06, quad=0, tool=.30, tlatch=.30, tstrap=.30, gen=0, lev=0, knob=0, gate=0, gshaft=0, horn=0, bulb=0, col=0, crank=0, plate=0, drag=0, muff=.10, tail=0)
 def setout(parts):
     for nm, (g, piv) in parts.items():
         d = AX if 'wheel_front' in nm else None; g.q = [np.array(p) for p in g.p]; groups = {}
@@ -271,7 +271,7 @@ def build():
         nt = 17; _t = [q for q in shell(2.8, .036)[4:] if q[0] >= 0][::-1]; _tk = ([q[0] for q in _t], [q[1] for q in _t])
         for i in range(nt):
             x = -hw + 2 * hw * i / (nt - 1); g = loft(f'rtube{i % 4}', [[ln((x + a, y, 2.806 + b)) for a, b in ((-.0055, 0), (-.0045, .013), (0, .017), (.0045, .013), (.0055, 0))] for y in (y0 - .02, y1)], 'tubes', skip=(4,), smooth=True); G.add(g, uniq=None if i < 4 else False)
-        G.add(sheet('tankt', [[ln((x, y, z)) for x, y, z in ((a, 1.112, 2.824), (a, 1.122, 2.834), (a, float(np.interp(abs(a), *_tk)), 2.834))] for a in np.linspace(-.246, .246, 9)], 'brass', lambda P: P * 0 + A([0, 0, 1])))
+        G.add(sheet('tankt', [[ln((x, y, z)) for x, y, z in ((a, 1.112, 2.824), (a, 1.122, 2.834), (a, float(np.interp(abs(a), *_tk)), 2.834))] for a in np.linspace(-.246, .246, 9)], 'brass', lambda P: P * 0 + A([0, 0, 1]), den=2.6))
         G.add(sheet('tankb', [[ln((x, y, z)) for x, y, z in ((a, .640, 2.834), (a, .672, 2.834), (a, .682, 2.824))] for a in (-.262, 0, .262)], 'brass', lambda P: P * 0 + A([0, 0, 1])))
         ap = [(.616, 3.150), (.600, 3.178), (.560, 3.186), (.520, 3.172), (.488, 3.130), (.470, 3.060), (.466, 2.960)]
         G.add(sheet('fxapron', [[(x, y + .012 * (abs(x) / .33) ** 3 * (y < .55), z - .030 * (abs(x) / .33) ** 4) for y, z in ap] for x in np.linspace(-.325, .325, 13)], 'black', lambda P: P * 0 + A([0, -.3, 1]), den=1.1))
@@ -282,12 +282,6 @@ def build():
         hx_, hy_ = .052, .378; G.add(tube('fxcrank', [(0, .548, cb + .05), (0, .548, cb + .086), (.004, .540, cb + .102), (hx_ * .55, .462, cb + .110), (hx_ * .95, hy_ + .012, cb + .116), (hx_, hy_, cb + .130), (hx_, hy_, cb + .160)], [.0155, .0165, .0175, .0140, .0145, .0145, .012], 10, 'iron')); G.add(tube('fxgrip', [(hx_, hy_, cb + z) for z in (.146, .150, .180, .215, .250, .264, .268)], [.012, .0175, .0205, .0215, .0200, .0160, .008], 10, 'swood', caps='01'))
         yp = .012; G.add(box('platef', (-.150, .628 + yp, 3.176), (.150, .708 + yp, 3.1795), 0, 'plate', caps='01', den=2.9))
         for x in (-.118, .118): G.add(box('fxpir', (x - .010, .600, 3.166), (x + .010, .690 + yp, 3.176), 1, 'iron', caps='01'), uniq=x < 0); G.add(lathe('fxpbolt', (x * 1.16, .668 + yp, 3.1795), (0, 0, 1), [(0, .0070), (.003, .0066), (.005, .004)], 8, 'iron', caps='1', crease=30), uniq=x < 0)
-        # the maker's name in brass wire, soldered to the tubes: an invented word, one stroke per word
-        UN = 'Ellner'; GX = dict(E=(1.05, [(.80, 1.50), (.62, 1.74), (.28, 1.66), (.22, 1.22), (.52, .98), (.20, .78), (.06, .36), (.34, .0), (.78, .12), (1.02, .42)]), l=(.52, [(.30, 1.05), (.36, 1.62), (.20, 1.66), (.12, 1.0), (.16, .22), (.32, .0), (.50, .30)]), n=(.80, [(.12, .80), (.16, .06), (.26, .62), (.46, .84), (.54, .50), (.56, .10), (.68, .0), (.80, .30)]), e=(.62, [(.32, .56), (.34, .84), (.18, .86), (.08, .44), (.22, .02), (.44, .06), (.62, .34)]), r=(.72, [(.10, .82), (.20, .96), (.24, .74), (.44, .78), (.40, .24), (.52, .0), (.74, .22)]))
-        Q, x_ = [], 0.
-        for ch in UN: w_, q_ = GX[ch]; Q += [(x_ + a, b) for a, b in q_]; x_ += w_
-        Q = A(Q); k_ = np.r_[0, np.cumsum(np.hypot(*np.diff(Q, axis=0).T))]; from scipy.interpolate import CubicSpline as CS; Q = CS(k_, Q)(np.linspace(0, k_[-1], 150)); un = .300 / x_; Q = (Q - [x_ / 2, .6]) * un; ca, sa = math.cos(.10), math.sin(.10)
-        G.add(tube('fxname', [(lambda x, y: (x, y, 2.8285 + .30 - (y - .62) * .045))(a * ca - b * sa + .16 * b, 1.010 + b * ca + a * sa) for a, b in Q], .0040, 5, 'brass', caps='01'))
         G.add(box('plateb', (-.215, .505, -.835), (.215, .610, -.827), 0, 'plate', caps='01', den=2.4)); [G.add(box('plateh', (x - .010, .60, -.832), (x + .010, .646, -.826), 1, 'iron'), uniq=x > 0) for x in (-.15, .15)]
     G.add(lathe('radcap', ln((0, 1.232, 2.80)), (0, 1, -.045), [(0, .040), (.022, .036), (.026, .046), (.034, .049), (.050, .049), (.056, .040), (.060, .016), (.074, .014), (.080, .008)], 14, 'brass', caps='1', crease=35, lod=([0, 4, 5], 3)))
     # ---- lamps and their irons
@@ -303,12 +297,12 @@ def build():
     # ---- windscreen: slim brass tube, clear glass in two panes, mahogany foot, stays
     ws = lambda x, y: A([x, y, 1.600 - (y - 1.30) * .20]); hw, yb, yt, ym = .462, 1.322, 1.700, 1.500
     cr = [(hw - .055 + .055 * math.cos(a), yt - .055 + .055 * math.sin(a)) for a in np.linspace(0, math.pi / 2, 4)]; fr = [(hw, yb)] + cr; fr = fr + [(-x, y) for x, y in fr[::-1]]
-    G.add(tube('wsf', [ws(hw, 1.12)] + [ws(x, y) for x, y in fr] + [ws(-hw, 1.12)], .0125, 8, 'brass', caps='', lod=([0, 3, 7, 10], [0, 3, 5, 8]), den=1.2))
+    G.add(tube('wsf', [ws(hw, 1.12)] + [ws(x, y) for x, y in fr] + [ws(-hw, 1.12)], .0098, 8, 'dbrass', caps='', lod=([0, 3, 7, 10], [0, 3, 5, 8]), den=1.2))
     if not L:
-        G.add(tube('wsb', [ws(-hw, yb), ws(hw, yb)], .0105, 8, 'brass', den=1.2))
+        G.add(tube('wsb', [ws(-hw, yb), ws(hw, yb)], .0085, 8, 'dbrass', den=1.2))
         for s in (1, -1):
             for y in (ym, yb): G.add(lathe('wsk', ws(s * (hw + .004), y), (s, 0, 0), [(0, .013), (.012, .013), (.014, .017), (.026, .015)], 8, 'brass', caps='1'), uniq=None if s > 0 and y == ym else False)
-            G.add(tube('stayw', [ws(s * (hw + .012), ym), A([s * .455, 1.150, 1.880])], .0095, 8, 'brass'), uniq=None if s > 0 else False); u_ = None if s > 0 else False
+            G.add(tube('stayw', [ws(s * (hw + .012), ym), A([s * .455, 1.150, 1.880])], .0105, 8, 'brass'), uniq=None if s > 0 else False); u_ = None if s > 0 else False
             G.add(lathe('stayf', (s * .440, 1.140, 1.886), (s * .9, .45, 0), [(0, .026), (.006, .025), (.008, .015), (.024, .013), (.028, .006)], 12, 'brass', caps='1', crease=35), uniq=u_)
             f_ = ws(s * hw, 1.17); G.add(box('wsft', (min(s * .470, s * .512), 1.095, f_[2] - .022), (max(s * .470, s * .512), 1.190, f_[2] + .022), 1, 'brass', caps='01', crease=20) if 0 else loft('wsft', [rect((s * x, 1.140, f_[2]), (0, 0, 1), (0, 1, 0), a, b) for x, a, b in ((.440, .060, .120), (.504, .060, .120), (.508, .050, .110))], 'brass', caps='01', crease=20), uniq=u_)
             for y in (1.098, 1.182): G.add(lathe('wsfb', (s * .507, y, f_[2]), (s, 0, 0), [(0, .009), (.007, .008)], 6, 'iron', caps='1', crease=30), uniq=u_ if y < 1.1 else False)
@@ -328,46 +322,43 @@ def build():
         zd = dz - .001
         def dial(nm, x, y, r, mat='gauge'): G.add(lathe('dr' + nm, (x, y, zd), (0, 0, -1), [(0, r + .010), (.010, r + .010), (.015, r + .004), (.009, r)], 16, 'brass', crease=35)); G.add(lathe('df' + nm, (x, y, zd - .008), (0, 0, -1), [(0, r + .001), (.0005, r)], 16, mat, caps='1', skip=range(16))); GL.add(glassdisc((x, y, zd - .012), (0, 0, -1), r, .004, 12))
         dial('a', -.02, 1.165, .043); dial('b', .30, 1.14, .030)
-        G.add(box('oilb', (.075, 1.165, dz - .045), (.225, 1.205, dz), 0, 'brass', caps='01'))         # four drip-feed oilers in a row
-        for i in range(4): x = .096 + i * .036; G.add(lathe('oilg', (x, 1.165, dz - .024), (0, -1, 0), [(0, .010), (.006, .010), (.008, .0075), (.040, .0075), (.042, .010), (.050, .008), (.062, .004)], 8, 'oiler', caps='1', crease=30), uniq=i == 0); G.add(lathe('oilk', (x, 1.205, dz - .024), (0, 1, 0), [(0, .006), (.010, .006), (.011, .010), (.017, .009)], 7, 'brass', caps='1'), uniq=i == 0)
         G.add(lathe('sw', (-.40, 1.10, zd), (0, 0, -1), [(0, .028), (.016, .026), (.020, .010), (.022, .010)], 12, 'brass', caps='1')); G.add(box('swl', (-.405, 1.095, dz - .034), (-.395, 1.135, dz - .020), 1, 'brass', caps='01'))
         for i, x in enumerate((-.36, -.25, -.15)): G.add(tube(f'ped{i}', [(x, .68, 1.80), (x, .755, 1.70), (x, .80, 1.655)], .008, 6, 'iron')); G.add(loft('pedp', [rect(A([x, .815, 1.648]) + unit((0, .55, -.83)) * d, (1, 0, 0), (0, .83, .55), w, h) for d, w, h in ((0, .062, .082), (.010, .058, .078))], 'iron', caps='1', crease=20), uniq=i == 0)
-        G.add(tube('oilpipe', [(.15, 1.118, dz - .01), (.15, 1.02, dz + .02), (.17, .86, 1.84)], .004, 5, 'brass'))
     # ---- seats
     sx = .485
     def tuft(P, N, u, v, du, dv, d):
         """diamond buttoning pressed into a sheet of points"""
         a, b = u / du, v / dv; f = np.abs(np.sin(math.pi * (a + b) / 2) * np.sin(math.pi * (a - b) / 2)); return P + N * (d * (f ** .55 - .6))[..., None]
-    if L: G.add(sheet('cushion', [[(x, y, z) for y, z in ((.70, .90), (.985, .90), (1.0, .55), (.985, .22))] for x in (-sx, sx)], 'leather', (0, .7, .5), lod=()))
+    if L: G.add(sheet('cushion', [[(x, y, z) for y, z in ((.70, .90), (.985, .90), (1.0, .55), (.985, .22))] for x in (-sx, sx)], 'seatl', (0, .7, .5), lod=()))
     else:
         cz = [(.72, .905), (.86, .925), (.965, .925), (1.018, .890), (1.032, .80), (1.034, .715), (1.030, .63), (1.024, .545), (1.016, .46), (1.004, .375), (.995, .29)]
         X = np.linspace(-sx, sx, 33); vq = np.linspace(0, 10, 21); cz = np.c_[PI(range(11), [q[0] for q in cz])(vq), PI(range(11), [q[1] for q in cz])(vq)]
         P = A([[(x, y, z) for y, z in cz] for x in X]); a = np.abs(X)[:, None]; g = (P[..., 1] > .95); P[..., 1] -= g * (.030 * ss(.40, .485, a) + .026 * np.exp(-((P[..., 0] + .25) / .13) ** 2 - ((P[..., 2] - .56) / .16) ** 2) + .014 * np.exp(-((P[..., 0] - .26) / .15) ** 2 - ((P[..., 2] - .52) / .17) ** 2)) + .016 * np.exp(-(P[..., 0] / .012) ** 2) * g
-        v = vq - 4; N = np.zeros_like(P); N[..., 1] = 1; w = np.where((v >= 0), 1., 0)[None, :] * (np.abs(X)[:, None] < .47); P2 = tuft(P, N * w[..., None], np.linspace(0, 12, 33)[:, None] * np.ones((1, 21)), v[None] * np.ones((33, 1)), 2., 2., .017); G.add(sheet('cushion', P2, 'leather', (0, .7, .5), den=1.1))
+        v = vq - 4; N = np.zeros_like(P); N[..., 1] = 1; w = np.where((v >= 0), 1., 0)[None, :] * (np.abs(X)[:, None] < .47); P2 = tuft(P, N * w[..., None], np.linspace(0, 12, 33)[:, None] * np.ones((1, 21)), v[None] * np.ones((33, 1)), 2., 2., .017); G.add(sheet('cushion', P2, 'seatl', (0, .7, .5), den=1.1))
     # back squab follows the body round, its flutes leaning with it
     s0, s1 = .80, LEN - .80; ns, nv = (41, 9) if L else (97, 19); Sb = np.linspace(s0, s1, ns); vs = np.linspace(0, 1, nv); P, N = np.zeros((ns, nv, 3)), np.zeros((ns, nv, 3))
     for i, s in enumerate(Sb):
         for j, v in enumerate(vs): h = float(sy(s)); lo, hi = float(LOW(h)), float(RIM(h)); y = .97 + (hi + .030 - .97) * v; q = (y - lo) / (hi - lo); p, n = tub(s, q, .032 + np.interp(h, [.80, .95, 1.2], [.014, .040, .050]) * math.sin(math.pi * min(1, .18 + v * .86)) ** .5); P[i, j] = p; N[i, j] = -n
     if not L: P = tuft(P, N, np.linspace(0, 32, ns)[:, None] * np.ones((1, nv)), 0 * np.linspace(0, 6, nv)[None] * np.ones((ns, 1)), 2., 2., .016); P -= N * (.020 * np.exp(-((P[..., 0] + .25) / .13) ** 2 - ((P[..., 1] - 1.14) / .11) ** 2))[..., None]
-    G.add(sheet('squab', P, 'leather', lambda P: A([0, 1.1, .9]) - P, den=1.1, lod=([0, 8, 15, 25, 32, 40], [0, 8])))
+    G.add(sheet('squab', P, 'seatl', lambda P: A([0, 1.1, .9]) - P, den=1.1, lod=([0, 8, 15, 25, 32, 40], [0, 8])))
     if not L:                # the back proper: a deep buttoned squab with its own roll, standing in front of the body
-        nu, nv = 61, 31; uu = np.linspace(0, 20, nu); vv = np.linspace(0, 10, nv); P, N = np.zeros((nu, nv, 3)), np.zeros((nu, nv, 3)); wb = .455
+        nu, nv = 61, 21; uu = np.linspace(0, 20, nu); vv = np.linspace(0, 10, nv); P, N = np.zeros((nu, nv, 3)), np.zeros((nu, nv, 3)); wb = .455
         for i, u in enumerate(uu):
             for j, v in enumerate(vv):
                 x = (u / 20 * 2 - 1); y = .985 + .455 * min(v, 9.) / 9; bow = .105 * (1 - abs(x) ** 3.5) ** .5 * (1 - .75 * max(0, (v - 7.6) / 2.4) ** 2); zb = .345 - .115 * (y - .985) / .455 + .030 * x * x
                 P[i, j] = (x * wb, y + .010 * math.sin(math.pi * v / 10) * (1 - x * x), zb + bow * (.55 + .45 * math.sin(math.pi * min(1, .12 + v / 11)) ) - .10 * max(0, v - 9.)); n = unit((x ** 5 * .9, .15 + .5 * max(0, v - 8) / 2, 1)); N[i, j] = n
-        ed = ss(0, 1., np.minimum(uu, 20 - uu))[:, None] * (ss(0, .8, vv) * ss(10., 9., vv))[None]; P = tuft(P, N * ed[..., None], uu[:, None] * np.ones((1, nv)), vv[None] * np.ones((nu, 1)), 2., 2., .036); P -= N * (.018 * np.exp(-((P[..., 0] + .25) / .13) ** 2 - ((P[..., 1] - 1.16) / .12) ** 2))[..., None]
-        G.add(sheet('backsq', P, 'leather', lambda P: P * 0 + A([0, .1, 1]), den=1.2)); G.add(tube('backroll', [(x * wb, 1.440 - .014 * x * x * x * x, .262 + .040 * x * x + .035 * (1 - abs(x) ** 3.5) ** .5) for x in np.linspace(-1, 1, 15)], .024, 9, 'leather', caps='01'))
+        ed = ss(0, 1., np.minimum(uu, 20 - uu))[:, None] * (ss(0, .8, vv) * ss(10., 9., vv))[None]; P = tuft(P, N * ed[..., None], uu[:, None] * np.ones((1, nv)), vv[None] * np.ones((nu, 1)), 2., 2., .017); P -= N * (.010 * np.exp(-((P[..., 0] + .25) / .13) ** 2 - ((P[..., 1] - 1.16) / .12) ** 2))[..., None]
+        G.add(sheet('backsq', P, 'seatl', lambda P: P * 0 + A([0, .1, 1]), den=1.2)); G.add(tube('backroll', [(x * wb, 1.440 - .014 * x * x * x * x, .262 + .040 * x * x + .035 * (1 - abs(x) ** 3.5) ** .5) for x in np.linspace(-1, 1, 15)], .024, 9, 'seatl', caps='01'))
     # ---- steering
     c = A([-.2509, 1.3751, .9540]); ax = unit((0, -.54, .84)); X = A([1., 0, 0]); Y = np.cross(X, ax); Y = Y if Y[1] > 0 else -Y; W = Geo()
     if not L:
-        W.add(torus('swrim', c, ax, .2030, .0135, 36, 8, 'swood', rep=1, den=1.4))
+        W.add(torus('swrim', c, ax, .2080, .0160, 40, 8, 'rimwood', rep=1, den=1.4))
         for i in range(4): a = math.pi / 4 + i * math.pi / 2; o = X * math.cos(a) + Y * math.sin(a); q = unit(np.cross(ax, o)); W.add(loft('sspk', [[p + q * u * w + ax * v * .004 for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for p, w in ((c + ax * .045 + o * .028, .011), (c + ax * .038 + o * .09, .0085), (c + ax * .010 + o * .165, .0075), (c + o * .194, .010))], 'brass', crease=40), uniq=i == 0)
         W.add(lathe('swhub', c + ax * .064, -ax, [(0, .026), (.006, .034), (.028, .034), (.036, .026), (.040, .016), (.052, .014), (.056, .008)], 12, 'brass', caps='1', crease=40)); 
         for i, a in enumerate((.35, 2.6)): o = X * math.cos(a) + Y * math.sin(a); W.add(tube(f'slev', [c + ax * .020 + o * .018, c + ax * .016 + o * .075, c + ax * .006 + o * .105], [.0035, .0035, .008], 6, 'brass', caps='1'), uniq=i == 0)
-        G.add(tube('col', [c + ax * .066, c + ax * .40, c + ax * 1.18], [.019, .019, .021], 10, 'black', den=.8)); G.add(lathe('colb', c + ax * .70, ax, [(0, .024), (.006, .034), (.030, .034), (.036, .024)], 12, 'brass', crease=35))
+        G.add(tube('col', [c + ax * .066, c + ax * .40, c + ax * 1.18], [.021, .021, .023], 10, 'dbrass', den=.8)); G.add(lathe('colb', c + ax * .70, ax, [(0, .024), (.006, .034), (.030, .034), (.036, .024)], 12, 'brass', crease=35))
         G.add(loft('colbr', [rect((-.2509, 1.02, 1.768), (1, 0, 0), (0, 0, 1), .05, .03), rect(c + ax * .90, (1, 0, 0), (0, 0, 1), .03, .02)], 'iron'))
-    else: W.add(torus('swrim', c, ax, .2030, .014, 5, 3, 'swood', lod=()), uniq=False)
+    else: W.add(torus('swrim', c, ax, .2080, .016, 8, 4, 'rimwood', lod=()), uniq=False)
     parts['steering'] = (W, tuple(c))
     # ---- outside right: gear and brake levers, bulb horn, spare tyre;  outside left: tool box, acetylene maker
     if not L:
@@ -376,8 +367,7 @@ def build():
             d = A([0, math.cos(a), -math.sin(a)]); q = A([0, math.sin(a), math.cos(a)]); o = A([x, py, pz]); K = [o + d * h * t + A([-.030 * ss(.35, 1., t), 0, 0]) for t in (-.16, 0, .25, .55, .85, 1.)]
             G.add(loft(nm, [rect(k, (1, 0, 0), q, .011, w) for k, w in zip(K, (.024, .040, .032, .026, .022, .020))], 'iron', caps='01', crease=20)); return K, d
         K0, d0 = lever('lev0', -.612, .10, .640, 0); K1, d1 = lever('lev1', -.640, -.16, .690, 1)
-        G.add(lathe('knob', K0[-1] - d0 * .004, d0, [(0, .010), (.008, .018), (.026, .024), (.044, .018), (.050, .008)], 12, 'swood', caps='1', crease=70)); G.add(tube('lev1h', [K1[-1] - d1 * .10, K1[-1] - d1 * .095, K1[-1] - d1 * .03, K1[-1] + d1 * .012, K1[-1] + d1 * .018], [.012, .0155, .0165, .0150, .008], 9, 'swood', caps='01'))
-        f_ = A([0, 0, .034]); G.add(tube('lev1g', [K1[-1] - d1 * .02 + f_, K1[-1] - d1 * .10 + f_ * .9, K1[-1] - d1 * .16 + f_ * .5], .0050, 6, 'steelp', caps='01')); G.add(tube('lev1r', [K1[-1] - d1 * .16 + f_ * .5, K1[2] + d1 * .02 + f_ * .5], .0038, 5, 'steelp'))
+        for nm_, K_, d_ in (('lev0h', K0, d0), ('lev1h', K1, d1)): G.add(tube(nm_, [K_[-1] + d_ * q for q in (-.110, -.105, -.070, -.030, .010, .022, .026)], [.011, .0150, .0165, .0168, .0172, .0145, .007], 10, 'swood', caps='01'))
         for i, x in enumerate((-.592, -.660)):       # two open sectors, teeth on top, legs down to the pivot boss
             th = np.linspace(math.radians(48), math.radians(132), 23); G.add(loft(f'quad{i}', [rect((x, py + rr_ * math.sin(b), pz + rr_ * math.cos(b)), (0, math.sin(b), math.cos(b)), (1, 0, 0), .030 - .009 * (k_ % 2), .007) for k_, b in enumerate(th) for rr_ in (.205 - .0045 * (k_ % 2),)], 'quadp', caps='01', crease=25))
             for k_, b in enumerate((th[1], th[-2])): G.add(loft(f'quadl{i}{k_}', [rect((x, py + q * math.sin(b), pz + q * math.cos(b)), (0, -math.cos(b), math.sin(b)), (1, 0, 0), w, .007) for q, w in ((.0, .030), (.10, .018), (.195, .022))], 'iron', caps='01'))
@@ -387,19 +377,18 @@ def build():
         dhx = float(tub(float(np.interp(-1.12, -PZ(np.linspace(0, .7, 200)), np.linspace(0, .7, 200))), .72)[0][0])
         G.add(lathe('dhr', (dhx - .004, 1.015, 1.105), (1, 0, 0), [(0, .020), (.004, .019), (.006, .009), (.026, .008)], 10, 'brass', caps='1', crease=35)); G.add(tube('dhl', [(dhx + .022, 1.015, 1.105), (dhx + .026, 1.012, 1.14), (dhx + .024, 1.004, 1.185)], [.0085, .0070, .0055], 7, 'brass', caps='01'))
         for i, y in enumerate((.76, .99)): G.add(tube('dhg', [(.516 + (y - .76) * .06, y - .032, 1.478), (.516 + (y - .76) * .06, y + .032, 1.478)], .0085, 7, 'black', caps='01'), uniq=i == 0)
-        hx = -.590; G.add(lathe('bulb', (hx, 1.165, .78), (0, 0, 1), [(-.045, .010), (-.035, .026), (-.010, .037), (.020, .036), (.050, .022), (.066, .013)], 12, 'rubber', caps='0', crease=80)); G.add(tube('horn', [(hx, 1.165, .845), (hx, 1.165, .865), (hx, 1.165, 1.02), (hx, 1.165, 1.16), (hx, 1.165, 1.215), (hx, 1.165, 1.245), (hx, 1.165, 1.258)], [.013, .0085, .011, .019, .034, .053, .064], 14, 'brass')); G.add(lathe('hornm', (hx, 1.165, 1.258), (0, 0, -1), [(0, .062), (.020, .045), (.055, .028), (.12, .014)], 14, 'brass', crease=80))
-        G.add(loft('hornb', [rect((-.535, 1.10, 1.0), (0, 0, 1), (0, 1, 0), .05, .03), rect((hx, 1.158, 1.0), (0, 0, 1), (0, 1, 0), .02, .02)], 'brass'))
-        so = A([-.672, .394 + .392, 1.575]); q = rx(.6) @ rz(0); sp = ring('spare', [(-.030, .304), (-.049, .326), (-.050, .358), (-.036, .386), (.0, .398), (.036, .386), (.050, .358), (.049, .326), (.030, .304), (.0, .316)], 36, 'rubber', crease=70); G.add(sp, rz(-.05) @ q, so); G.add(ring('sprim', [(-.026, .286), (-.036, .296), (-.036, .322), (.036, .322), (.036, .296), (.026, .286)], 36, 'rimsteel', skip=(2,), crease=30, den=.7), rz(-.05), so)
+        hx = -.445; hz_ = .13; G.add(lathe('bulb', (hx, 1.075, .78 + hz_), (0, 0, 1), [(-.045, .010), (-.035, .026), (-.010, .037), (.020, .036), (.050, .022), (.066, .013)], 12, 'rubber', caps='0', crease=80)); G.add(tube('horn', [(hx, 1.075, .845 + hz_), (hx, 1.075, .865 + hz_), (hx, 1.075, 1.02 + hz_), (hx, 1.075, 1.16 + hz_), (hx, 1.075, 1.215 + hz_), (hx, 1.075, 1.245 + hz_), (hx, 1.075, 1.258 + hz_)], [.013, .0085, .011, .019, .034, .053, .064], 14, 'brass')); G.add(lathe('hornm', (hx, 1.075, 1.258 + hz_), (0, 0, -1), [(0, .062), (.020, .045), (.055, .028), (.12, .014)], 14, 'brass', crease=80))
+        so = A([-.672, .400 + R, 1.575]); G.add(wheel(0), R180 @ rx(.35), so, uniq=False)
         for i, a in enumerate((-.62, .62, math.pi - .5)):          # straps: two to irons on the board, one up to the body
-            o = A([0, -math.cos(a), math.sin(a)]); m = o * .354; t = A([1., 0, 0]); K = [ngon(m, t, o, .050, 8, math.pi / 8 + j) for j in (0,)][0]; w = unit(np.cross(t, o)); G.add(loft(f'spst{i}', [[p * 1 + (p - m) * k + w * z for z, k in ((-.020, .02), (.020, .02), (.020, .13), (-.020, .13))] for p in K + K[:1]], 'leather', crease=50, closed=True), rz(-.05), so)
+            o = A([0, -math.cos(a), math.sin(a)]); m = o * .378; t = A([1., 0, 0]); K = [ngon(m, t, o, .0565, 8, math.pi / 8 + j) for j in (0,)][0]; w = unit(np.cross(t, o)); G.add(loft(f'spst{i}', [[p * 1 + (p - m) * k + w * z for z, k in ((-.020, .02), (.020, .02), (.020, .13), (-.020, .13))] for p in K + K[:1]], 'leather', crease=50, closed=True), None, so)
         for i, a in enumerate((-.42, .42)):       # shaped saddles that cup the tyre
-            o_ = A([0, -math.cos(a), math.sin(a)]); z = float(so[2] + o_[2] * .40); G.add(loft(f'sprest{i}', [[(x, y, z + q) for x, y in ((-.745, .394), (-.745, .56), (-.732, .56), (-.722, .45), (-.622, .45), (-.612, .56), (-.599, .56), (-.599, .394))] for q in (-.020, .020)], 'iron', caps='01', crease=20))
-        o = rz(-.05) @ A([0, -math.cos(math.pi - .5), math.sin(math.pi - .5)]); G.add(strap('spst9', [so + o * .335, A([-.60, 1.045, 1.655]), A([-.507, 1.055, 1.66])], [(0, 1, 0)] * 3, .036, .006, wd=(0, 0, 1)))
+            o_ = A([0, -math.cos(a), math.sin(a)]); z = float(so[2] + o_[2] * .42); G.add(loft(f'sprest{i}', [[(x, y, z + q) for x, y in ((-.745, .394), (-.745, .56), (-.732, .56), (-.722, .45), (-.622, .45), (-.612, .56), (-.599, .56), (-.599, .394))] for q in (-.020, .020)], 'iron', caps='01', crease=20))
+        o = A([0, -math.cos(math.pi - .5), math.sin(math.pi - .5)]); G.add(strap('spst9', [so + o * .36, A([-.60, 1.060, 1.690]), A([-.507, 1.055, 1.66])], [(0, 1, 0)] * 3, .036, .006, wd=(0, 0, 1)))
         tb = Geo(); tb.add(box('tool', (.535, .394, 1.36), (.735, .572, 1.74), 2, 'toolbox', caps='01')); tb.add(loft('toollid', [[(.530, .572, z), (.742, .572, z), (.742, .584, z), (.735, .596, z), (.540, .600, z), (.530, .592, z)] for z in (1.350, 1.75)], 'toolbox', caps='01', crease=30)); tb.add(box('tlatch', (.735, .535, 1.53), (.746, .588, 1.57), 1, 'brass', caps='01')); G.add(tb)
         for i, z in enumerate((1.42, 1.68)): G.add(strap(f'tstrap{i}', [(.738, .394, z), (.738, .560, z), (.745, .588, z), (.735, .5985, z), (.60, .6015, z)], [(1, 0, 0), (1, 0, 0), (1, .6, 0), (.2, 1, 0), (0, 1, 0)], .024, .004, wd=(0, 0, 1), crease=40))
         G.add(lathe('gen', (.630, .394, 2.215), (0, 1, 0), [(0, .068), (.012, .070), (.016, .062), (.120, .062), (.126, .067), (.142, .067), (.148, .062), (.225, .060), (.240, .046), (.248, .022), (.262, .020), (.266, .028), (.282, .026)], 16, 'brass', caps='1', crease=35)); G.add(tube('genh', [(.630, .60, 2.280), (.630, .70, 2.270), (.630, .715, 2.215), (.630, .70, 2.160), (.630, .60, 2.150)], .0045, 5, 'brass')); G.add(tube('genp', [(.590, .62, 2.215), (.500, .635, 2.24), (.415, .640, 2.40), (.385, .640, 2.95), (.36, .62, 3.00)], .006, 5, 'rubber'))
     else:
-        G.add(ring('spare', [(-.040, .315), (-.040, .39), (.040, .39), (.040, .315)], 9, 'rubber', skip=(3,)), t=(-.672, .394 + .392, 1.575), uniq=False); G.add(box('tool', (.535, .394, 1.36), (.735, .60, 1.74), 2, 'toolbox', caps='01', skip=(0,)), uniq=False)
+        G.add(wheel(0), R180, (-.672, .400 + R, 1.575), uniq=False); G.add(box('tool', (.535, .394, 1.36), (.735, .60, 1.74), 2, 'toolbox', caps='01', skip=(0,)), uniq=False)
     # ---- the hood, folded down and strapped behind the seat
     s0, s1 = .97, LEN - .97; ns = 33; Sh = np.linspace(s0, s1, ns); rr = np.random.default_rng(12); S = []; NL = 24; wob = rr.normal(0, 1, (ns, NL)); wob = gaussian_filter(wob, (1.4, .7), mode=('nearest', 'wrap')); wob /= wob.std(); Hc = []
     PIN = (5, 16, 27); Cp = A([tub(q, .9)[0] for q in Sh]); Cn = A([tub(q, .9)[1] for q in Sh]); cs = Cp + Cn * .10; k_ = np.linspace(-1, 1, ns); cs = np.c_[gaussian_filter(cs[:, 0], 3.2, mode='nearest'), cs[:, 1], gaussian_filter(cs[:, 2], 3.2, mode='nearest') - .030 * (1 - k_ ** 2)]
@@ -429,11 +418,6 @@ def build():
         tl = Geo(); tl.add(box('tlamp', (-.036, -.05, -.03), (.036, .05, .03), 1, 'brass', caps='01')); tl.add(lathe('tlch', (0, .05, 0), (0, 1, 0), [(0, .024), (.014, .022), (.017, .029), (.028, .012)], 8, 'brass', caps='1')); tl.add(lathe('tlr', (0, 0, -.030), (0, 0, -1), [(0, .028), (.010, .027), (.010, .022)], 12, 'brass')); tl.add(lathe('tleye', (0, 0, -.032), (0, 0, -1), [(0, .024), (.002, .023)], 12, 'redeye', caps='1', skip=range(12))); G.add(tl, ry(0), (-.40, .80, -.44)); G.add(tube('tlbr', [(-.355, .77, -.37), (-.40, .735, -.40), (-.40, .75, -.44)], .008, 6, 'iron'))
     hp = [[(sx_ * (.320 + k), y, z) for sx_, z in ((-1, -.500 + k), (1, -.500 + k), (1, -.770 - k), (-1, -.770 - k))] for y, k in ((.662, -.008), (.667, 0), (.72, .0), (.829, .0), (.830, .006), (.860, .006), (.884, -.002), (.896, -.03))]
     G.add(loft('hamper', hp, 'trunk', caps='1', crease=30, den=1.0, lod=([0, 5, 7], 1)))
-    # ---- a rug left folded on the passenger's side
-    if not L:
-        rg = []; X = np.linspace(.09, .43, 9); 
-        for i, x in enumerate(X): e = .010 * math.sin(i * 1.3); q = .008 * math.sin(i * 2.1 + 1); rg.append([(x, 1.012, .40 + e), (x, 1.016, .74 + e), (x, 1.040 + q, .762 + e), (x + .004, 1.066 + q, .742 + e), (x + .003, 1.076 + q * .5, .58), (x + .002, 1.072, .41 - e), (x, 1.045, .388 - e)])
-        G.add(loft('rug', rg, 'wool', smooth=False, crease=60, caps='01', den=.9), ry(.10), (-.05, .003, .03))
     # ---- engine stays hidden, everything else goes through the culling
     parts[ID] = (G, (0, 0, 0)); parts['_glass'] = (GL, (0, 0, 0)); return setout(parts)
 
@@ -474,7 +458,6 @@ def p_fxleaf(c): c.oil += .25 * ss(-.4, 1., nz(1, c.U, c.V, .3)); c.rust += .20;
 def p_fxapron(c): c.low = .16 + .30 * ss(.57, .47, c.Y); c.dings(3, (.012, .03)); c.wear += .08
 def p_fxstrip(c): c.wear += .30; c.dustx += .12
 def p_tubsill(c): c.wear += .10; c.low *= .5
-def p_fxname(c): c.low *= 0; c.touch += .5; c.wear += .2
 def p_fxcrank(c): c.low *= .4; c.steel += .22; c.oil += .15
 def p_fxgrip(c): c.low *= 0; c.wear += .45
 def p_fxaxle(c): c.low *= .55; c.mud += .10; c.oil += .3 * ss(.5, .57, abs(c.X))
@@ -526,8 +509,15 @@ def p_mirror(c): r = np.hypot(abs(c.X) - .448, c.Y - 1.01); c.tone *= 1 - .22 * 
 def p_radsh(c): c.dings(5, (.008, .02)); c.dustx += .1 * ss(.9, .65, c.Y); c.touch = np.maximum(c.touch, .7 * ss(1.18, 1.23, c.Y) * ss(.2, .0, abs(c.X))); c.bolt(c.X, c.Y, [(x, .64) for x in (-.2, -.07, .07, .2)], .006, .003, c.nz > .6); c.wear += .10
 def p_radcap(c): c.touch += .8; c.wear += .2; c.h += .0016 * (np.sin(np.arctan2(c.X, c.Z - 2.77) * 24) > 0) * c.m(c.Y, 1.268, 1.280, c.U, -9, 9, .002)
 def p_tank(c): c.dings(2, (.006, .015)); c.wear += .05
+def p_tankt(c):
+    """top tank: the invented maker's name in raised cast capitals on a dark ground"""
+    from PIL import ImageDraw, ImageFont; from scipy.ndimage import map_coordinates
+    c.dings(2, (.006, .015)); c.wear += .05; W, H, k = 900, 200, 4000.; im = Image.new('L', (W, H)); d = ImageDraw.Draw(im); f = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf', 150); xs = 20
+    for ch in 'ELLNER': b = d.textbbox((0, 0), ch, font=f); d.text((xs - b[0], 25 - b[1]), ch, fill=255, font=f); xs += b[2] - b[0] + 24
+    m = lambda s_: map_coordinates(gaussian_filter(np.asarray(im, float), s_), [(1.176 - c.Y) * k + 0, c.X * k + xs / 2], order=1) / 255; t = np.clip(m(3) * 1.3, 0, 1); q = np.maximum(abs(c.X) - .100, 0); g = ss(.004, .0, np.hypot(q, np.maximum(abs(c.Y - 1.1555) - .012, 0)) - .012)
+    c.over.append(('black', g * (1 - t))); c.h += .0016 * t - .0006 * g
 def p_core(c): y = c.Y; f = abs((y / .0065) % 1 - .5) * 2; c.void = .55 + .35 * ss(.3, .8, f); c.h += .001 * f
-def p_rtube(c): f = abs((c.Y / .0065) % 1 - .5) * 2; c.h += .0016 * f; c.tone *= .72 + .40 * f; c.dustx += .25 * ss(-.3, 1.3, nz(2, c.X * 3, c.Y, .5)); c.tone *= 1 + .10 * nz(1, c.X * 2, c.Y, .4) + c.rnd.normal(0, .05); c.mud += .10 * ss(.85, .65, y_(c))
+def p_rtube(c): f = abs((c.Y / .0065) % 1 - .5) * 2; c.h += .0016 * f; c.tone *= .45 + .75 * f; c.dustx += .25 * ss(-.3, 1.3, nz(2, c.X * 3, c.Y, .5)); c.tone *= 1 + .10 * nz(1, c.X * 2, c.Y, .4) + c.rnd.normal(0, .05); c.mud += .10 * ss(.85, .65, y_(c))
 def y_(c): return c.Y
 def p_dash(c):
     f = c.nz < 0; c.touch = np.maximum(c.touch, .5 * np.exp(-(((c.X + .38) / .07) ** 2 + ((c.Y - 1.10) / .06) ** 2)) + .4 * np.exp(-((c.X - .15) / .10) ** 2 - ((c.Y - 1.15) / .06) ** 2)); d = c.Y - 1.018; c.h += .002 * line(d, .006); c.bolt(c.X, c.Y, [(x, 1.03) for x in np.linspace(-.42, .42, 7)], .005, .001); c.oil += .5 * np.exp(-((c.X - .15) / .06) ** 2) * ss(1.11, 1.06, c.Y)
@@ -539,13 +529,13 @@ def p_tubin(c): c.low *= 0; c.h += .001 * nz(1, c.U, c.V, .4)
 def tufts(c, bu, d=2.):
     u, v = ix(c); return u, v
 def p_cushion(c):
-    c.low *= 0; u, v = ix(c); u = u * .375; v = v * .5; b = v - 4; top = ss(-.3, .1, b); p, q = (u + b) / 2, (u - b) / 2; dp, dq = abs(p - np.round(p)), abs(q - np.round(q)); cr = np.minimum(dp, dq); c.h += .009 * top * (np.abs(np.sin(math.pi * p) * np.sin(math.pi * q)) ** .45); c.h -= .002 * top * ss(.05, .0, cr); c.dustx += .10 * top * ss(.05, .0, cr); c.tone *= 1 - .45 * top * ss(.14, 0., cr)
-    k = top * ss(.085, .06, np.hypot(dp, dq)); c.h += .003 * k; c.wear += .35 * np.exp(-((c.X + .25) / .15) ** 2 - ((c.Z - .60) / .20) ** 2) + .14 * np.exp(-((c.X - .26) / .16) ** 2 - ((c.Z - .55) / .2) ** 2) + .20 * ss(.86, .90, c.Z) * ss(.94, 1., c.Y); pipe = ss(.010, .004, abs(c.Y - .945)) * (c.Z > .87); c.h += .004 * pipe; c.wear += .2 * pipe
+    c.low *= 0; u, v = ix(c); u = u * .375; v = v * .5; b = v - 4; top = ss(-.3, .1, b); p, q = (u + b) / 2, (u - b) / 2; dp, dq = abs(p - np.round(p)), abs(q - np.round(q)); cr = np.minimum(dp, dq); c.h += .009 * top * (np.abs(np.sin(math.pi * p) * np.sin(math.pi * q)) ** .45); c.h -= .002 * top * ss(.05, .0, cr); c.dustx += .10 * top * ss(.05, .0, cr); c.tone *= 1 - .28 * top * ss(.10, 0., cr)
+    k = top * ss(.085, .06, np.hypot(dp, dq)); c.h += .003 * k; c.wear += .12 * np.exp(-((c.X + .25) / .15) ** 2 - ((c.Z - .60) / .20) ** 2) + .14 * np.exp(-((c.X - .26) / .16) ** 2 - ((c.Z - .55) / .2) ** 2) + .20 * ss(.86, .90, c.Z) * ss(.94, 1., c.Y); pipe = ss(.010, .004, abs(c.Y - .945)) * (c.Z > .87); c.h += .004 * pipe; c.wear += .2 * pipe
     folds(c, .0016)
 def folds(c, a): n = nz(2, c.U + .02 * nz(3, c.U, c.V, .4), c.V, .22); c.h -= a * ss(.12, .0, abs(n)) * ss(-.6, 1., nz(1, c.U, c.V, .6))
 def p_squab(c): c.low *= 0; u, v = ix(c); f = np.abs(np.sin(math.pi * u / 6)); c.tone *= 1 - .45 * ss(.25, .0, f); c.h += .006 * f ** .5; c.dustx += .06 * ss(.2, 0, f); c.wear += .10; folds(c, .0010)
 def p_backsq(c):
-    c.low *= 0; u, v = ix(c); u, v = u / 3, v / 3; p, q = (u + v) / 2, (u - v) / 2; dp, dq = abs(p - np.round(p)), abs(q - np.round(q)); cr = np.minimum(dp, dq); c.h += .008 * np.abs(np.sin(math.pi * p) * np.sin(math.pi * q)) ** .45; c.dustx += .06 * ss(.05, 0, cr); c.tone *= 1 - .50 * ss(.13, 0., cr); k = ss(.085, .06, np.hypot(dp, dq)); c.h += .003 * k; c.wear += .34 * np.exp(-((c.X + .25) / .16) ** 2 - ((c.Y - 1.20) / .12) ** 2) + .10 * ss(1.36, 1.42, c.Y) + .04; folds(c, .0012)
+    c.low *= 0; u, v = ix(c); u, v = u / 3, v / 2; p, q = (u + v) / 2, (u - v) / 2; dp, dq = abs(p - np.round(p)), abs(q - np.round(q)); cr = np.minimum(dp, dq); c.h += .005 * np.abs(np.sin(math.pi * p) * np.sin(math.pi * q)) ** .45; c.dustx += .06 * ss(.05, 0, cr); c.tone *= 1 - .30 * ss(.10, 0., cr); k = ss(.085, .06, np.hypot(dp, dq)); c.h += .003 * k; c.wear += .10 * np.exp(-((c.X + .25) / .20) ** 2 - ((c.Y - 1.20) / .16) ** 2) + .10 * ss(1.36, 1.42, c.Y) + .04; folds(c, .0012)
 def p_backroll(c): c.low *= 0; c.wear += .22; folds(c, .0012)
 def p_roll(c): c.low *= 0; folds(c, .0014); c.wear += .10 + .35 * np.exp(-((c.Z - 1.15) / .18) ** 2) + .15 * ss(1.0, .5, c.Z) * ss(-.2, 1.2, nz(3, c.U, c.V, .5)); c.h += .001 * np.sin(c.U / .018 * 2 * math.pi) * line(c.V - c.H * .30, .003) - .002 * line(c.V - c.H * .32, .0015)
 def p_hood(c):
@@ -563,7 +553,7 @@ def p_hornm(c): c.soot += .4 * ss(1.24, 1.18, c.Z)
 def p_bulb(c): c.touch += .7; c.low *= 0
 def p_lev(c): c.touch += .7 * ss(.8, 1.0, c.Y); c.steel += .10 + .5 * ss(.8, 1.05, c.Y); c.wear += .1
 def p_knob(c): c.touch += 1.; c.low *= 0
-def p_swrim(c): c.low *= 0; d = c.c['w']; c.wear += .30 + .08 * nz(1, c.U, c.V, 2.); c.touch += .9; [c.__setattr__('void', np.maximum(c.void, .5 * line(c.U - d * q, .0006, .0012))) for q in (.12, .45, .80)]
+def p_swrim(c): c.low *= 0; d = c.c['w']; c.touch += .5; [c.__setattr__('void', np.maximum(c.void, .5 * line(c.U - d * q, .0006, .0012))) for q in (.12, .45, .80)]
 def p_swhub(c): c.low *= 0; c.touch += .5
 p_sspk = p_slev = p_swhub
 def p_dfa(c):
@@ -610,7 +600,7 @@ def fin(c, ao):
     else:
         for e in C['eu']: d = np.minimum(d, abs(c.U - e))
         for e in C['ev']: d = np.minimum(d, abs(c.V - e))
-    soft = c.mat in ('cloth', 'leather', 'dstrap', 'rubber', 'wool', 'wicker', 'mirror', 'gauge', 'trim'); edge = np.zeros_like(U) if soft or not (d < .5).any() else ss(.008, .0, d + .003 * n2 + .002 * n3); c.h -= .002 * (1 - np.clip(d / .004, 0, 1)) ** 2 * (not soft)
+    soft = c.mat in ('cloth', 'leather', 'seatl', 'rimwood', 'dstrap', 'rubber', 'wool', 'wicker', 'mirror', 'gauge', 'trim'); edge = np.zeros_like(U) if soft or not (d < .5).any() else ss(.008, .0, d + .003 * n2 + .002 * n3); c.h -= .002 * (1 - np.clip(d / .004, 0, 1)) ** 2 * (not soft)
     if c.mat in ('coach', 'black'): c.h += .00075 * nq(D.SM[1], U, V, 2.3) + .00035 * nq(D.SM[2], U, V, 1.1)
     hp = c.h - G(c.h, .010); conv, cav = np.clip(hp / .0022, 0, 1), np.clip(-hp / .0022, 0, 1); occ = np.exp(-np.clip(G(c.h, .022) - c.h, 0, 1) / .011); lum = 1 + .025 * n1 + .02 * n2; touch = np.clip(c.touch, 0, 1); sc = D.tx('rusty_metal_04', U, V, 1.0)[..., 2]; mk = 1 - np.clip((sc - .15) / .45, 0, 1); swirl = nq(D.FN, U * 1.6 + .2 * n2, V * .35, .8)
     streak = ss(1.5, 2.4, nq(D.NZ[4], U, V, 1.6, .045)) + ss(1.7, 2.5, nq(D.NZ[5], U, V, .05, 1.4))
@@ -629,12 +619,15 @@ def fin(c, ao):
         elif k == 'mat': t = np.sin(c.X / .010 * 2 * math.pi) * np.sin(c.Z / .014 * 2 * math.pi + 1.5 * np.sin(c.X / .010 * math.pi)); col = A([.36, .285, .19]) * (1 + .18 * t + .08 * n3)[..., None]; rough = .95 + 0 * U; hh = .0012 * t
         elif k == 'rimsteel': w = ss(-.2, 1.6, n2 + .5 * n3); col = mix(A([.50, .485, .455]) * lum[..., None], A([.30, .235, .175]) * one, .55 * w); rough = .34 + .30 * w; metal = .75 - .5 * w
         elif k == 'dstrap': col = mix(A([.115, .082, .060]) * lum[..., None], A([.27, .19, .13]) * one, .5 * edge + .3 * ss(.5, 1.8, n2)); rough = .45 + .05 * n2
+        elif k == 'seatl': g = lum_('brown_leather', U, V, .55).mean(-1); b = ss(.1, .8, np.clip(c.wear, 0, 1) + .06 * n1); col = mix(A([.112, .080, .064]) * one, A([.200, .148, .118]) * one, b * .6) * (1 + .25 * (g - 1) + .03 * n1)[..., None]; rough = .62 + .04 * ss(0, 1.5, n2) - .05 * np.clip(c.wear, 0, 1); hh = .0004 * (g - 1)
+        elif k == 'rimwood': g = lum_('oak_veneer_01', V, U, .6); col = A([.60, .375, .185]) * (1 + (g - 1) * .8) * lum[..., None]; rough = .20 + .05 * ss(0, 1.5, n2)
+        elif k == 'dbrass': col = mix(A([.50, .385, .205]) * lum[..., None], A([.70, .56, .31]) * one, np.clip(.35 * touch + .5 * edge + .20 * ss(0, 1.5, n2), 0, 1)); rough = .30 + .06 * n2; metal = .95 + 0 * U
         elif k == 'ash': g = lum_('oak_veneer_01', V, U, .7); col = A([.33, .245, .160]) * (1 + (g - 1) * 1.1) * lum[..., None]; rough = .50 + .05 * n2
         elif k in ('iron', 'quadp', 'leafs'): b = ss(.45, .8, c.steel + .2 * edge + .1 * n3 + .1 * n2 + .3 * touch); col = mix(A([.155, .148, .138]) * lum[..., None], A([.42, .405, .38]) * (1 + .1 * n3)[..., None], b); rough = .58 - .20 * b + .05 * n2; metal = .8 * b + .15; c.rust += .10 * ss(.4, 1.6, n2 + .4 * n3)
         elif k in ('brass', 'tubes'):
             bright = ss(.0, .8, .92 + .3 * touch + .3 * edge - 1.1 * cav - .9 * (1 - occ) - .45 * (1 - ao) - .10 * ss(.8, 2., n1)); col = mix(A([.44, .33, .18]) * lum[..., None], A([.895, .765, .475]) * one, bright); spots = ss(1.9, 2.7, nz(4, U, V, .45)); col = mix(col, A([.52, .40, .24]) * one, .4 * spots); fp = touch * ss(.2, 1.2, nz(5, U, V, .25))
             rough = .34 - .25 * bright + .03 * ss(0, 2, n2) + .07 * fp + .10 * spots; metal = .85 + .15 * bright
-            if k == 'tubes': col = A([.115, .105, .092]) * lum[..., None] * (1 + .5 * conv)[..., None]; rough = .38 + 0 * U; metal = .3 + 0 * U
+            if k == 'tubes': col = A([.300, .272, .225]) * lum[..., None] * (1 + .5 * conv)[..., None]; rough = .38 + 0 * U; metal = .3 + 0 * U
         elif k == 'mirror': col = A([.80, .785, .72]) * lum[..., None]; s_ = ss(1.2, 2., nz(4, U, V, .16)); col = mix(col, A([.42, .36, .27]) * one, .5 * s_); rough = .05 + .25 * s_ + .04 * ss(0, 2, n2); metal = 1 - .3 * s_
         elif k == 'rubber': t = ss(-.4, 1.6, n1 + .6 * n2); col = mix(A([.125, .122, .120]) * one, A([.180, .175, .168]) * one, .5 * t + .3 * np.clip(c.wear, 0, 1)); rough = .52 + .05 * n2; hh = .0002 * n3
         elif k == 'leather':
@@ -644,7 +637,7 @@ def fin(c, ao):
         elif k == 'wicker': col = A([.415, .315, .200]) * (lum * (1 + .10 * n3 * .6 + .08 * n2))[..., None]; rough = .66 + .06 * n2
         elif k == 'trunk': g = nz(1, U, V, .12); col = A([.105, .082, .066]) * (lum * (1 + .05 * g))[..., None]; w = ss(.4, .7, .6 * edge + c.wear + .1 * n3); col = mix(col, A([.36, .24, .15]) * one, .7 * w); rough = .34 + .15 * w; hh = .0003 * g
         elif k == 'glassedge': col = A([.62, .74, .68]) * one; rough = .08 + 0 * U
-        elif k == 'axlepaint': g = ss(-.3, 1.4, n2 + .5 * n3); col = mix(A([.30, .275, .24]) * lum[..., None], A([.54, .49, .41]) * one, .45 * g + .35 * edge); rough = .42 + .2 * g
+        elif k == 'axlepaint': g = ss(-.3, 1.4, n2 + .5 * n3); col = mix(A([.40, .365, .315]) * lum[..., None], A([.54, .49, .41]) * one, .45 * g + .35 * edge); rough = .42 + .2 * g
         elif k == 'steelp': col = A([.60, .585, .555]) * (lum * (1 + .05 * n3))[..., None]; w = ss(.5, 1.8, n2); col = mix(col, A([.36, .30, .24]) * one, .6 * w); rough = .24 + .25 * w; metal = .95 - .3 * w
         elif k == 'plate': t = plate(c); col = mix(A([.045, .045, .05]) * one, A([.84, .82, .76]) * one, t); rough = .22 + .15 * t; hh = .0006 * t
         elif k == 'wool': col = A([.375, .345, .300]) * (lum * (1 + .05 * n3))[..., None]; rough = .97 + 0 * U
@@ -704,7 +697,7 @@ def ao_bake(g, own, away):
     return np.repeat(np.repeat(r, 2, 0), 2, 1)
 def extras():
     b = open(OLD, 'rb').read(); j = json.loads(b[20:20 + struct.unpack('<I', b[12:16])[0]]); ex = {n.get('name'): n.get('extras') for n in j['nodes']}; tw = json.loads(ex[ID]['tw'])
-    at = dict(head_lamp_right=(3.335, .352, 1.01), head_lamp_left=(3.335, 1.248, 1.01), side_lamp_right=(2.075, .280, 1.133), side_lamp_left=(2.075, 1.320, 1.133), horn=(1.0, .210, 1.165), hand_brake=(1.155, .172, 1.27), gear_lever=(.950, .145, 1.26), toolbox=(1.85, 1.435, .60), luggage_basket=(-.635, .80, .90), starting_crank=(3.40, .852, .378), crank=(3.40, .852, .378), fuel_cap=(3.075, .80, 1.30), hood=(.08, .80, 1.33), bonnet=(float(body_z(2.3743)), .80, 1.2246), door=(1.40, 1.33, 1.05))   # game frame, z up, as the old extras
+    at = dict(head_lamp_right=(3.335, .352, 1.01), head_lamp_left=(3.335, 1.248, 1.01), side_lamp_right=(2.075, .280, 1.133), side_lamp_left=(2.075, 1.320, 1.133), horn=(1.13, .355, 1.075), hand_brake=(1.155, .130, 1.15), gear_lever=(.98, .158, 1.10), toolbox=(1.85, 1.435, .60), luggage_basket=(-.635, .80, .90), starting_crank=(3.40, .852, .378), crank=(3.40, .852, .378), fuel_cap=(3.075, .80, 1.30), hood=(.08, .80, 1.33), bonnet=(float(body_z(2.3743)), .80, 1.2246), door=(1.40, 1.33, 1.05))   # game frame, z up, as the old extras
     for k, nk in (('uses', 'from'), ('feature_detail', 'name')):
         for q in tw[k]:
             if q.get(nk) in at: q['pos_m'] = list(at[q[nk]])
@@ -747,8 +740,9 @@ def glb(path, near, far, imgs, ex):
 def film():
     """what makes clear glass visible: sky glare and road film on the outside (left half), a nearly clean inside (right half); plain alpha"""
     n = 256; u, v = np.meshgrid((np.arange(n) + .5) / n, (np.arange(n) + .5) / n); out = np.zeros((n, n, 4)); x = np.where(u < .47, (u - .02) / .40, (u - .52) / .40); y = v; e = np.minimum(np.minimum(x * .92, (1 - x) * .92), np.minimum(y, 1 - y) * .55); N = D.fb(n, 77, 2, 60, 1.2); F = D.fb(n, 78, 20, 120, .5)
-    t = x * .9 + (1 - y) * .55 + .012 * N; glare = .11 * ss(.52, .60, t + .02 * np.sin(y * 5)) * ss(.90, .80, t) * ss(1.1, .1, y) + .05 * ss(.98, 1.01, t) * ss(1.12, 1.08, t); rub = ss(.75, 1.05, np.hypot((x - .52) / .36, (y - .42) / .34) + .05 * N); dust = .36 * ss(.060, .0, e + .012 * N) + (.050 + .016 * F) * rub + .13 * ss(.80, 1.0, y + .05 * N) * rub
-    a = np.where(u < .47, .022 + glare + dust, .05 + .45 * dust); a = np.where(u > .94, .16, a); out[..., :3] = A([.66, .70, .70]) + (A([.62, .55, .44]) - A([.66, .70, .70])) * np.clip(dust / .12, 0, 1)[..., None]; out[..., 3] = np.clip(a, .012, .6); return Image.fromarray((np.clip(out, 0, 1) * 255 + .5).astype(np.uint8), 'RGBA')
+    t = x * .85 + (1 - y) * .55; sky = ss(.60, .66, t + .035 * N) * ss(1.02, .94, t + .02 * N); trees = ss(.60, .54, t + .035 * N) * ss(1.02, .55, y + .06 * N) * ss(-.02, .10, x)
+    dirt = .34 * ss(.040, .0, e + .010 * N) + .10 * ss(.88, 1.0, y + .05 * N) + .010 * F; la, da = .065 * sky, .120 * trees; a_ = la + da + dirt + .012; colr = (la[..., None] * A([.80, .85, .88]) + da[..., None] * A([.13, .16, .13]) + dirt[..., None] * A([.52, .47, .39]) + .012 * A([.6, .65, .65])) / a_[..., None]
+    a = np.where(u < .47, a_, .7 * a_); a = np.where(u > .94, .16, a); out[..., :3] = np.where((u > .94)[..., None], A([.66, .70, .70]), colr); out[..., 3] = np.clip(a, .010, .6); return Image.fromarray((np.clip(out, 0, 1) * 255 + .5).astype(np.uint8), 'RGBA')
 def main():
     near = build(); cull(near); D.FAR = True; far = build(); cull(far); D.FAR = False
     if '--geo' in sys.argv: print('near', sum(len(g.p) for g, _ in near.values()), 'far', sum(len(g.p) for g, _ in far.values())); return near, far
@@ -768,7 +762,7 @@ def main():
         else: ao = ao_bake(whole, own, away); np.save(f, ao)
         X = [np.zeros((T, T, 3), np.float32) for _ in range(3)]; X[1][..., 2] = 1; X[0][:] = .2; X[2][:] = (1, .8, 0)
         for n in D.CH:
-            c = D.Cv(n, Pm, Nm, ok); zz = np.zeros(c.U.shape); c.stripe, c.touch, c.dustx, c.scr, c.soot = [zz.copy() for _ in range(5)]; c.low = np.clip((.50 + .16 * nz(1, c.X + c.Z, c.Y + c.X, .5) + .10 * nz(2, c.Z, c.Y + c.X, .16)) * ss(.76, .44, c.Y + .05 * nz(3, c.X + c.Z, c.Y, 1.1)) + .24 * np.exp(-((c.Z - 1.86) / .17) ** 2 - ((c.Y - .60) / .20) ** 2) + .35 * np.exp(-((c.Z + .10) / .25) ** 2 - ((c.Y - .66) / .14) ** 2), 0, 1); c.flat = False; b = n.rstrip('#'); st = b.rstrip('0123456789'); fn = None
+            c = D.Cv(n, Pm, Nm, ok); zz = np.zeros(c.U.shape); c.stripe, c.touch, c.dustx, c.scr, c.soot = [zz.copy() for _ in range(5)]; c.low = np.clip((.50 + .16 * nz(1, c.X + c.Z, c.Y + c.X, .5) + .10 * nz(2, c.Z, c.Y + c.X, .16)) * ss(.76, .44, c.Y + .05 * nz(3, c.X + c.Z, c.Y, 1.1)) + .24 * np.exp(-((c.Z - 1.86) / .17) ** 2 - ((c.Y - .60) / .20) ** 2) + .35 * np.exp(-((c.Z + .10) / .25) ** 2 - ((c.Y - .66) / .14) ** 2), 0, 1); c.flat = False; b = n.rstrip('#'); c.dustx += (.24 * (b.startswith('fx') and c.mat in ('iron', 'leafs', 'steelp', 'axlepaint')) + .20 * (b[:4] == 'rail') * ss(2.45, 2.70, c.Z)); st = b.rstrip('0123456789'); fn = None
             for q in (b, st, b[:-1] if b[-1:] in 'lr' else b, st[:-1] if st[-1:] in 'lrfp' else st, st.rstrip('lr').rstrip('0123456789'), st[:6], st[:5], st[:4], st[:3]):
                 for t in ((q + '_', q) if n.endswith('#') else (q,)): fn = fn or globals().get('p_' + t)
             if fn: fn(c)
