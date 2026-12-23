@@ -16,6 +16,8 @@ export class Hush {
   }
   /** the hill, far off: first the light, then this */
   boom(at: number) { this.noise(at, 2.6, 'lowpass', 420, 45, .6, [[.015, 1.5], [.25, .8], [2.6, 0]]); this.noise(at + .10, 1.6, 'bandpass', 900, 120, .8, [[.02, .3], [1.6, 0]]); this.ping(at, 46, 1.1, .8); for (let i = 0; i < 15; i++) this.ping(at + .14 + i * .045 + Math.random() * .02, 1500 + Math.random() * 1700, .05, .055 * (1 - i / 16)); }
+  /** light wood and cloth against the window */
+  tap() { this.noise(0, .09, 'bandpass', 900, 420, 1.4, [[.003, .5], [.09, 0]]); this.ping(0, 310, .07, .16); this.noise(.13, .07, 'bandpass', 1100, 600, 1.4, [[.003, .22], [.07, 0]]); this.noise(.2, .7, 'bandpass', 2600, 1500, .8, [[.05, .05], [.7, 0]]); }
   /** the room breathes again */
   birds() { for (let i = 0; i < 9; i++) { const c = this.c; if (!c) return; const t = c.currentTime + i * .9 + Math.random() * .6, o = c.createOscillator(), g = c.createGain(), f = 2900 + Math.random() * 1300; o.frequency.setValueAtTime(f, t); o.frequency.linearRampToValueAtTime(f * 1.25, t + .06); o.frequency.linearRampToValueAtTime(f * .9, t + .14); this.env(g, t, [[.02, .016], [.10, .010], [.15, 0]]); o.connect(g).connect(this.out); o.start(t); o.stop(t + .2); } }
   /** the radio warms up and hums */
