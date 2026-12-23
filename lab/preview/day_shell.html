@@ -22,5 +22,10 @@ addEventListener('message', (e) => {
   if (day === 'leave') cover('');
   if (day === 'ready') { clearTimeout(slow); over.classList.add('gone'); frame.focus(); setTimeout(() => { for (const f of NEXT.splice(0)) fetch(f, { priority: 'low' }).catch(() => {}); }, 6000); }
 });
+// the speed readout: ?fps (and ?light=0..4) on this address, or hold the title for two seconds while a part loads and let go; the same again takes it away
+const FLAGS = 'day.flags', flags = (v) => { try { if (v === undefined) return localStorage.getItem(FLAGS) || ''; if (v) localStorage.setItem(FLAGS, v); else localStorage.removeItem(FLAGS); } catch { /* private */ } return v || ''; };
+{ const q = new URLSearchParams(location.search), v = [q.has('fps') && 'fps', /^[0-4]$/.test(q.get('light') || '') && 'light=' + q.get('light')].filter(Boolean).join('&'); if (v) flags(v); }
+let hold = 0; over.addEventListener('pointerdown', (e) => { hold = e.timeStamp; });   // timed by the touches themselves: a loading part can keep every timer waiting
+over.addEventListener('contextmenu', (e) => e.preventDefault()); addEventListener('pointerup', (e) => { const d = hold && e.timeStamp - hold; hold = 0; if (d < 1200) return; word.textContent = flags(flags() ? '' : 'fps') ? 'Speed readout on' : 'Speed readout off'; over.classList.remove('gone'); setTimeout(() => { frame.src = at; }, 700); });
 cover(WORD[at]); frame.src = at; document.body.prepend(frame);
 </script></body></html>

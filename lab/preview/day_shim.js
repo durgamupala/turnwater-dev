@@ -1,5 +1,7 @@
 // Runs first in each part of the day. The page host refuses .bin and .glb files, so they arrive as text; the clock waits for them.
 window.createImageBitmap = undefined;   // makes three.js read model textures through <img>, which the page's rules allow
+// ?fps and ?light=0..4 on the outer page, or a long press on the title while it loads, are kept by the shell and handed to every part here
+try { const w = localStorage.getItem('day.flags'); if (w && !/[?&](fps|light)\b/.test(location.search)) history.replaceState(null, '', location.pathname + (location.search ? location.search + '&' : '?') + w); } catch { /* private window */ }
 (() => {
   const real = window.fetch.bind(window), raf = window.requestAnimationFrame.bind(window), tell = (day) => { if (parent !== window) parent.postMessage({ day, page }, '*'); };
   const page = location.pathname.split('/').pop() + (/[?&]evening/.test(location.search) ? '?evening' : /[?&]day/.test(location.search) ? '?day' : ''), home = page.startsWith('day');
