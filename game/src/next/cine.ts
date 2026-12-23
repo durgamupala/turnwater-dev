@@ -17,7 +17,7 @@ export class Cine {
   private rt: THREE.WebGLRenderTarget; private mips: THREE.WebGLRenderTarget[] = []; private ups: THREE.WebGLRenderTarget[] = []; private shaft: THREE.WebGLRenderTarget;
   private quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); private qs = new THREE.Scene(); private qc = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   private mBright: THREE.ShaderMaterial; private mDown: THREE.ShaderMaterial; private mUp: THREE.ShaderMaterial; private mShaft: THREE.ShaderMaterial; private mOut: THREE.ShaderMaterial; private t = 0; private real?: RealCam;
-  constructor(public dpr = Math.min(devicePixelRatio, 1.6)) {
+  constructor(public dpr = Math.min(devicePixelRatio, 1.6), /** the size of the picture, for a page that does not fill the window */ private size: () => [number, number] = () => [innerWidth, innerHeight]) {
     this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: new URLSearchParams(location.search).has('shot') });
     const r = this.renderer; r.toneMapping = THREE.NoToneMapping; r.outputColorSpace = THREE.LinearSRGBColorSpace; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.info.autoReset = false;
     const H = { type: THREE.HalfFloatType, depthBuffer: false };
@@ -58,7 +58,7 @@ export class Cine {
       d.textContent = `${((all.length - 1) * 1000 / (t - all[0].t)).toFixed(0)} fps   slow ${s[Math.floor(s.length * 0.95)].toFixed(0)} ms\n${i.calls} draws  ${(i.triangles / 1000).toFixed(0)}k tris\n${this.rt.width} x ${this.rt.height}  light ${this.light}`; };
   })() : null; /** how far the picture has been lightened (pace.ts) */ light: number | string = '-';
   fit() {
-    const r = this.renderer; r.setPixelRatio(this.dpr); r.setSize(innerWidth, innerHeight); const s = r.getDrawingBufferSize(new THREE.Vector2()); this.rt.setSize(s.x, s.y);
+    const r = this.renderer; r.setPixelRatio(this.dpr); r.setSize(...this.size()); const s = r.getDrawingBufferSize(new THREE.Vector2()); this.rt.setSize(s.x, s.y);
     for (let i = 0; i < 5; i++) { const w = Math.max(2, s.x >> (i + 2)), h = Math.max(2, s.y >> (i + 2)); this.mips[i].setSize(w, h); this.ups[i].setSize(w, h); } this.shaft.setSize(s.x >> 3, s.y >> 3); (this.mOut.uniforms.res.value as THREE.Vector2).copy(s);
   }
   private run(m: THREE.ShaderMaterial, to: THREE.WebGLRenderTarget | null) { this.quad.material = m; this.renderer.setRenderTarget(to); this.renderer.render(this.qs, this.qc); }
