@@ -254,6 +254,8 @@ if P=='town':
     ground(-20,20,-32,34,.05,'g0',.06);ground(-60,60,33.9,130,.25,'g1',.0)
 elif P!='quay':
     ground(-GW,GW,-17,20.2,.03,'g0',.075);ground(-12,12,20,45,.05,'g1',.075);ground(-40,40,43.9,100,.1,'g2',.03);ground(-60,-12,20,44,.25,'g3',0);ground(12,60,20,44,.25,'g4',0)
+    if GW>9:
+        for k,q in enumerate((-1,1)): [ground(min(q*a,q*b),max(q*a,q*b),z0,z1,st,f'gw{k}{j}',am) for j,(a,b,z0,z1,st,am) in enumerate(((GW-.1,60,-17,20.3,.1,.05),(59.8,160,-17,44.2,.6,0),(39.8,160,43.9,100,.6,0)))]
 else:
     ground(-7.4,9,-17,20.2,.03,'g0',.075);ground(-7.4,12,20,43.7,.05,'g1',.075);ground(-4.6,40,43.6,100,.1,'g2',.03)
 # pavement kerbs along the houses
