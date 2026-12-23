@@ -1,0 +1,24 @@
+/* Two small panels over the picture, for the only things a canvas can't do well: typing your name, and handing a link to a friend. */
+const CSS = `.lvs{position:fixed;inset:0;z-index:50;display:grid;place-items:start center;padding:max(9vh,14px) 14px 14px;background:rgba(5,8,11,.72);font-family:BC,sans-serif;color:#fff;touch-action:manipulation;overflow:auto}
+.lvs form{width:min(392px,100%);box-sizing:border-box;background:linear-gradient(#22313c,#141d24);border:2px solid #0a0f13;box-shadow:0 0 0 1px #6f8494 inset,0 14px 40px rgba(0,0,0,.6);border-radius:12px;padding:20px 18px 18px;display:grid;gap:13px}
+.lvs h2{margin:0;font-weight:800;font-size:27px;line-height:1.1;text-align:center}.lvs p{margin:0;font-weight:600;font-size:17px;line-height:1.3;text-align:center;color:#c3ccd3;overflow-wrap:anywhere}
+.lvs input{font:800 24px BC,sans-serif;color:#fff;background:#0a1015;border:2px solid #5b6f7d;border-radius:8px;padding:11px 12px;text-align:center;width:100%;box-sizing:border-box;user-select:text;-webkit-user-select:text;outline:0}.lvs input:focus{border-color:#ffc247}.lvs input::placeholder{color:#75848f}
+.lvs button{font:800 25px BC,sans-serif;border:3px solid #150d02;border-radius:10px;padding:13px;color:#241603;background:linear-gradient(#ffe7a6,#ffc247 46%,#ee9d1c 52%,#ffbe45);cursor:pointer}.lvs button.b{color:#fff;font-size:19px;padding:10px;background:linear-gradient(#4a5e6e,#33444f 46%,#263540 52%,#2f3f4b)}.lvs button:active{filter:brightness(.88)}
+@media (max-height:480px){.lvs{padding-top:10px}.lvs form{gap:8px;padding:12px 16px}}`;
+let css: HTMLStyleElement | null = null, up: HTMLElement | null = null;
+function sheet(title: string, text: string, ok: string, no: string, then: () => void, not: () => void): [HTMLInputElement, () => void] {
+  if (!css) { css = document.createElement('style'); css.textContent = CSS; document.head.append(css); } up?.remove();
+  const box = document.createElement('div'), f = document.createElement('form'), h = document.createElement('h2'), p = document.createElement('p'), i = document.createElement('input'), a = document.createElement('button'), b = document.createElement('button');
+  box.className = 'lvs'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', title); h.textContent = title; p.textContent = text; a.textContent = ok; b.textContent = no; b.type = 'button'; b.className = 'b'; f.append(h, p, i, a, b); box.append(f); document.body.append(box); up = box;
+  /* a touch here is not a touch on the street */ for (const k of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'keydown', 'keyup'] as const) box.addEventListener(k, (e) => e.stopPropagation());
+  const shut = () => { box.remove(); if (up === box) up = null; }; f.onsubmit = (e) => { e.preventDefault(); shut(); then(); }; b.onclick = () => { shut(); not(); }; f.inert = true; return [i, () => { f.inert = false; if (!i.value || i.readOnly) i.focus(); }]; }
+/** a panel is open */ export const sheetUp = () => !!up;
+/** what friends call you */
+export function askName(now: string, friend: string, then: (name: string) => void) {
+  const [i, wake] = sheet(friend ? `${friend} is waiting` : 'Fight with friends', 'What should your friends call you?', friend ? 'JOIN' : 'GO', 'Back', () => then(i.value), () => { /* the first screen is still there */ }); i.value = now; i.maxLength = 12; i.placeholder = 'Your name'; i.autocomplete = 'off'; i.setAttribute('autocapitalize', 'words'); i.spellcheck = false; i.setAttribute('aria-label', 'Your name'); i.enterKeyHint = 'go'; /* the finger that opened this is still down: what it does next is not meant for the panel */ const off = () => { removeEventListener('pointerup', off, true); removeEventListener('pointercancel', off, true); setTimeout(wake, 90); }; addEventListener('pointerup', off, true); addEventListener('pointercancel', off, true); }
+/** hand the link over: the phone's own way of sending things, else copied, else shown. Must be called from a finger that lifts. Says what happened */
+export async function hand(url: string): Promise<'sent' | 'copied' | 'shown' | 'not'> {
+  const d = { title: 'The Street', text: 'Come and hold the street with me', url };
+  if (navigator.share && matchMedia('(pointer: coarse)').matches) try { await navigator.share(d); return 'sent'; } catch (e) { if ((e as { name?: string }).name === 'AbortError') return 'not'; }
+  try { await navigator.clipboard.writeText(url); return 'copied'; } catch { /* not allowed here */ }
+  const [i, wake] = sheet('Send this link', 'Whoever opens it stands beside you.', 'DONE', 'Back', () => { /* nothing more */ }, () => { /* nothing more */ }); i.value = url; i.readOnly = true; i.setAttribute('aria-label', 'Link'); i.style.fontSize = '16px'; setTimeout(() => { wake(); i.select(); }, 300); return 'shown'; }
