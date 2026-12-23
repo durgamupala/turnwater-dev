@@ -8,7 +8,7 @@ import { HouseSound } from './housesound';
 import { indoorAll } from './indoor';
 import { Hud, type Dot } from './livehud';
 import { Rides } from './rides';
-import { groundAt, land, STREET, Tufts } from './place';
+import { groundAt, land, STREET, TO_TRAIN, Tufts } from './place';
 import { COMING, North } from './north';
 import { Street } from './street';
 import { HOME } from './town';
@@ -45,16 +45,19 @@ me.floor = Home.floorAt; me.indoors = Home.inside; const home = new Home(me, snd
 
 // ---------- the day: breakfast, out, home at dusk, bed ----------
 const horse = () => rides.all.find((r) => r.k.id === 'horse'), feed: Use = { id: 'feed', say: () => 'Feed the horse', p: () => horse()!.o.localToWorld(V(0, 1.5, 1.2)), get from() { return horse()!.beside(0.95, 1.5); }, near: 6, far: 30, on: () => home.day.apple === 1 && !rides.cur && me.mode === 'walk', run: async () => { const a = me.hand.children[0], h = horse()!; if (!a) return; h.mood = 9; me.look(h.o.localToWorld(V(0, 1.45, 1.3))); await me.wait(0.5); snd.play('neigh'); await me.ease(a, V(0.02, -0.12, -0.75), new THREE.Euler(), 0.7); snd.play('crunch'); await me.wait(0.8); a.visible = false; home.day.apple = 2; home.seen.fed = 1; hud.say('The horse trusts you now.', 3); } };
-function next(): string | null { if (home.dusk > 0.5 && !rides.cur && !(home.day.eggs > 0 && home.day.eggs < 6)) return home.seat ? null : !heard ? 'news' : !looked ? 'look' : 'bed'; const n = home.next(); if (rides.cur) return goal ? 'goal' : null; if (n) return n; if (home.day.eggs > 0 && home.day.eggs < 6) return null; /* the eggs are still in the pan */ if (goal && !home.seat) return 'horse'; if (home.day.apple === 1) return 'feed'; if (home.seat) return null; if (home.day.eggs === 6 || tried.size) return ['car', 'train', 'plane', 'horse'].find((k) => !tried.has(k)) ?? 'bed'; return null; }
+function next(): string | null { if (home.dusk > 0.5 && !rides.cur && !(home.day.eggs > 0 && home.day.eggs < 6)) return home.seat ? null : !heard ? 'news' : !looked ? 'look' : 'bed'; const n = home.next(); if (rides.cur) return goal ? 'goal' : null; if (quick && goal && !home.seat && home.day.eggs === 0) return 'horse'; if (n) return n; if (home.day.eggs > 0 && home.day.eggs < 6) return null; /* the eggs are still in the pan */ if (goal && !home.seat) return 'horse'; if (home.day.apple === 1) return 'feed'; if (home.seat) return null; if (home.day.eggs === 6 || tried.size) return ['car', 'train', 'plane', 'horse'].find((k) => !tried.has(k)) ?? 'bed'; return null; }
 // ---------- joining it to the rest of the day (day.html): events out, one goal in ----------
 export type DayEvent = 'out' | 'in' | 'arrive' | 'sleep' | 'wake'; const ears = new Map<DayEvent, Set<(x?: unknown) => void>>(); const tell = (e: DayEvent, x?: unknown) => ears.get(e)?.forEach((f) => f(x));
-let goal: { say: string; p: THREE.Vector3; r: number } | null = null, wasIn = true, on = true;
+/** said once the first pictures are up, however long the phone took to get there */ const hello = (w: string, sec: number) => { let n = 3; const f = () => { if (n-- > 0) requestAnimationFrame(f); else hud.say(w, sec); }; f(); };
+/** the train and the plane arrive after the house does: whatever today asks of them is done when they are here */
+function waiting() { const T = rides.all.find((r) => r.k.id === 'train'); if (T && goal) T.take(goal.way === TO_TRAIN); }
+ let quick = false, told: { news: string } | null = null; let goal: { say: string; p: THREE.Vector3; r: number; way: [number, number][] } | null = null, wasIn = true, on = true;
 const goalUse: Use = { id: 'goal', say: () => goal!.say, p: () => goal!.p, near: 0, far: 600, on: () => !!goal && !!rides.cur, run: async () => { /* it only points the way */ } };
 function joined() { const inn = Home.inside(me.feet.x, me.feet.z); if (inn !== wasIn && !acting) { wasIn = inn; tell(inn ? 'in' : 'out'); } if (goal) { const p = rides.cur ? rides.cur.o.position : me.feet; if (Math.hypot(p.x - goal.p.x, p.z - goal.p.z) < goal.r) { const by = rides.cur?.k.id ?? 'foot'; goal = null; tell('arrive', by); } } }
 // ---------- the evening: the radio says what comes at dawn, and the window shows it ----------
 let heard = false, looked = false; const evening = () => home.dusk > 0.5 && me.mode === 'walk' && !home.seat, coming = () => COMING[dawnToday().tomorrow] ?? COMING[1];
 const news: Use[] = [
-  { id: 'news', say: () => 'Hear the news', p: () => home.pt('radio', 0, 0.2, 0.12), from: home.stand(-4.62, -1.35), near: 2.2, on: () => evening() && !heard, run: async () => { heard = true; if (!home.on.radio) await uses.find((u) => u.id === 'radio')!.run(); snd.loop('radio', 0.25); hud.say(coming().news, 7); await me.wait(4.5); snd.loop('radio', 0.5); } },
+  { id: 'news', say: () => 'Hear the news', p: () => home.pt('radio', 0, 0.2, 0.12), from: home.stand(-4.62, -1.35), near: 2.2, on: () => evening() && !heard, run: async () => { heard = true; if (!home.on.radio) await uses.find((u) => u.id === 'radio')!.run(); snd.loop('radio', 0.25); hud.say(told?.news ?? coming().news, 7); if (told) looked = true; await me.wait(4.5); snd.loop('radio', 0.5); } },
   { id: 'look', say: () => 'Look outside', p: () => at(-2.2, 1.75, 4.2), from: home.stand(-2.2, 2.75), near: 2.2, on: () => evening() && heard && !looked, run: async () => { looked = true; me.look(V(-39, groundAt(-39, 338) + 5, 338)); hud.say(coming().short + '.', 5); await me.tw(1.6, (k) => { me.fov = -34 * k; fov(); }); await me.wait(2.6); await me.tw(0.8, (k) => { me.fov = -34 * (1 - k); fov(); }); me.look(null); } },
 ];
 /** how the battle went, as firefight.ts left it */
@@ -75,7 +78,7 @@ async function start() {
   home.sleep = async () => { await me.tw(1.6, (k) => hud.fade(k)); home.on.radio = false; snd.loop('radio', 0); const made = overnight(); tell('sleep', made); garden.grow(); void street.grow(); heard = looked = false; home.morning(); home.on.fire = true; home.clock = 6 * 3600 + 42 * 60; home.day.slept++; rides.reset(); for (const r of rides.all) r.far = 0; tried.clear(); lateK = 0; setMood(MOOD.morning, home); await me.wait(1.2); snd.play('chime'); await me.tw(2.2, (k) => hud.fade(1 - k)); hud.say(made ? 'Overnight, your people built something new.' : 'Good morning.', 4); tell('wake', made); };
   tick(0.016); hud.load(1); (window as unknown as { __ready?: () => void }).__ready?.(); (window as unknown as { __ok: boolean }).__ok = true; if (!q.has('manual')) raf = requestAnimationFrame(loop);
   // the car, the train and the plane wait outside: they arrive while you make breakfast
-  void rides.load(['car', 'train', 'plane']).then(() => { uses.push(...rides.uses().filter((u) => !uses.some((x) => x.id === u.id))); (window as unknown as { __all: boolean }).__all = true; }).catch((e) => console.warn(e));
+  void rides.load(['car', 'train', 'plane']).then(() => { uses.push(...rides.uses().filter((u) => !uses.some((x) => x.id === u.id))); waiting(); (window as unknown as { __all: boolean }).__all = true; }).catch((e) => console.warn(e));
   if (!q.has('shot')) hud.say('Good morning. Breakfast?', 4); tufting = tufts;
 }
 let tufting: Tufts | null = null, last = 0; let slow = 0, fast = 0; /** a phone that cannot keep up gets fewer pixels, never fewer frames */
@@ -104,7 +107,7 @@ const keys = new Set<string>(); addEventListener('keydown', (e) => { keys.add(e.
 addEventListener('resize', () => { cam.aspect = innerWidth / innerHeight; fov(); }); function fov() { cam.fov = (cam.aspect < 0.8 ? 66 : 56) + me.fov; cam.updateProjectionMatrix(); } fov();
 
 function tick(dt: number, draw = true) {
-  t += dt; const k = (a: string, b: string) => Number(keys.has(a) || keys.has(b)); me.key.x = acting ? 0 : k('KeyD', 'ArrowRight') - k('KeyA', 'ArrowLeft'); me.key.z = acting ? 0 : k('KeyW', 'ArrowUp') - k('KeyS', 'ArrowDown'); { const K = (a: string, b: string) => keys.has(a) || keys.has(b), st = Number(hud.pad.r || K('KeyD', 'ArrowRight')) - Number(hud.pad.l || K('KeyA', 'ArrowLeft')); if (rides.cur) me.key.x = me.key.z = 0; rides.update(dt, st, hud.pad.go || K('KeyW', 'ArrowUp'), hud.pad.no || K('KeyS', 'ArrowDown'), !!down); if (rides.cur && keys.has('KeyE')) hud.onOff(); } late(dt); me.update(dt); joined(); home.update(dt, 1); garden.update(dt, me); north.update(dt, home.dusk, innerHeight * cine.dpr / Math.tan(cam.fov * Math.PI / 360) / 2); rides.way = goal ? STREET : null; rides.gaze = goal ? goal.p : null; { const inn = Home.inside(me.eye.x, me.eye.z); street.update(dt, cam, innerHeight * cine.dpr, inn && home.dusk < 0.5 && home.day.eggs < 4, !!goal && !!rides.cur, (m, n) => hud.say(m, n)); } puffs.update(dt); tufting?.update(me.eye, t); tufting?.thin(Home.inside(me.eye.x, me.eye.z) ? 0.35 : rides.cur && rides.cur.air > 25 ? 0 : 1);
+  t += dt; const k = (a: string, b: string) => Number(keys.has(a) || keys.has(b)); me.key.x = acting ? 0 : k('KeyD', 'ArrowRight') - k('KeyA', 'ArrowLeft'); me.key.z = acting ? 0 : k('KeyW', 'ArrowUp') - k('KeyS', 'ArrowDown'); { const K = (a: string, b: string) => keys.has(a) || keys.has(b), st = Number(hud.pad.r || K('KeyD', 'ArrowRight')) - Number(hud.pad.l || K('KeyA', 'ArrowLeft')); if (rides.cur) me.key.x = me.key.z = 0; rides.update(dt, st, hud.pad.go || K('KeyW', 'ArrowUp'), hud.pad.no || K('KeyS', 'ArrowDown'), !!down); if (rides.cur && keys.has('KeyE')) hud.onOff(); } late(dt); me.update(dt); joined(); home.update(dt, 1); garden.update(dt, me); north.update(dt, home.dusk, innerHeight * cine.dpr / Math.tan(cam.fov * Math.PI / 360) / 2); rides.way = goal ? goal.way : null; rides.gaze = goal ? goal.p : null; { const inn = Home.inside(me.eye.x, me.eye.z); street.update(dt, cam, innerHeight * cine.dpr, inn && home.dusk < 0.5 && home.day.eggs < 4, !goal || !rides.cur ? null : goal.way === TO_TRAIN ? 'train' : 'tower', (m, n) => hud.say(m, n)); } puffs.update(dt); tufting?.update(me.eye, t); tufting?.thin(Home.inside(me.eye.x, me.eye.z) ? 0.35 : rides.cur && rides.cur.air > 25 ? 0 : 1);
   const inn = Home.inside(me.eye.x, me.eye.z), want = inn ? mood.in : mood.out; expo += (want - expo) * Math.min(1, dt * 2.2); cine.grade.exposure = expo; fill.intensity = inn ? 0 : home.dusk ? 0.5 : 1.5; shadows(inn ? V(HOME.x, FLOOR + 1.2, HOME.z) : me.eye.clone().addScaledVector(me.dir().setY(0).normalize(), rides.cur ? 24 : 14), inn ? 9 : rides.cur?.air ? 70 : rides.cur ? 38 : 26, acting || !inn); snd.loop('wind', inn ? 0.10 : 0.55);
   if (markT > 0) { markT -= dt; mark.visible = markT > 0; (mark.material as THREE.MeshBasicMaterial).opacity = Math.min(1, markT * 2); mark.scale.setScalar(1.5 - 0.5 * Math.min(1, (0.8 - markT) * 4)); }
   hud.top(!!home.seat && home.seat !== 'bed' && !acting, !acting && !inn && (!!rides.cur || Math.hypot(me.eye.x - HOME.x, me.eye.z - HOME.z) > 22)); { const d = Math.hypot(me.eye.x - HOME.x, me.eye.z - HOME.z); home.indoorsSeen(d, inn); if (rides.cur && 'wheels legs'.includes(rides.cur.k.kind)) hud.back(rides.cur.v < 0.4); } if (draw) { dots(); cine.render(scene, cam); }
@@ -115,15 +118,16 @@ void hookAir;
 export const day = {
   ready: null as unknown as Promise<void>,
   /** 'morning' stands you in the kitchen with a fresh day; 'evening' stands you on the path at dusk with the fire lit */
-  show(o: { mode: 'morning' | 'evening' }) {
-    rides.reset(); home.seat = null; me.stop(); me.look(null); me.mode = 'walk'; me.roll = 0; tried.clear(); lateK = 0; goal = null; for (const r of rides.all) r.far = 0; const am = o.mode === 'morning'; if (am) { home.morning(); dawnView(); void street.grow().then(() => { if (street.news) hud.say(street.news, 6); }); } else { me.feet.copy(at(-2.75, 0, -0.55)); me.yaw = Math.atan2(-2.65, -1.55); me.pitch = -0.24; home.on.fire = true; hud.say(homeLine(), 4); }
+  show(o: { mode: 'morning' | 'evening'; /** the first words of it */ say?: string; /** what the radio says tonight, in place of the camp on the hills */ news?: string; /** breakfast is there but the day does not wait for it */ quick?: boolean }) {
+    quick = !!o.quick; told = o.news ? { news: o.news } : null;
+    rides.reset(); home.seat = null; me.stop(); me.look(null); me.mode = 'walk'; me.roll = 0; tried.clear(); lateK = 0; goal = null; for (const r of rides.all) r.far = 0; const am = o.mode === 'morning'; if (am) { home.morning(); dawnView(); void street.grow().then(() => { const w = o.say ?? street.news; if (w) hello(w, 6); }); } else { me.feet.copy(at(-2.75, 0, -0.55)); me.yaw = Math.atan2(-2.65, -1.55); me.pitch = -0.24; home.on.fire = true; hello(o.say ?? homeLine(), 5); }
     heard = looked = false; wasIn = true; garden.grow(); setMood(MOOD[o.mode], home); if (!acting) hud.fade(0); hud.root.style.display = cv.style.display = ''; snd.hold(false); if (!on) { on = true; last = performance.now(); if (!q.has('manual')) raf = requestAnimationFrame(loop); }
   },
   hide() { on = false; cancelAnimationFrame(raf); hud.pad = { l: false, r: false, go: false, no: false, up: false, dn: false }; hud.root.style.display = cv.style.display = 'none'; snd.hold(true); },
   /** breakfast was eaten this morning */
   get ate() { return home.day.eggs === 6; },
   /** a gold dot to ride to; 'arrive' is told once, with the ride's name, inside r metres */
-  goal(say: string, x: number, z: number, r = 24) { goal = { say, p: V(x, groundAt(x, z) + 9, z), r }; },
+  goal(say: string, x: number, z: number, r = 24, road: 'tower' | 'train' = 'tower') { goal = { say, p: V(x, groundAt(x, z) + (road === 'train' ? 4 : 9), z), r, way: road === 'train' ? TO_TRAIN : STREET }; waiting(); },
   on(e: DayEvent, f: (x?: unknown) => void) { if (!ears.has(e)) ears.set(e, new Set()); ears.get(e)!.add(f); return () => ears.get(e)!.delete(f); },
 };
 (window as unknown as { __live: Record<string, unknown> }).__live.day = day; day.ready = start(); day.ready.catch((e) => { console.error(e); hud.fail('The house did not load. Check your connection and try again.'); });

@@ -73,6 +73,7 @@ const MOODS: [RGB, RGB, RGB, RGB, number, number][] = [
   [[0.082, 0.165, 0.25], [0.47, 0.27, 0.145], [1, 1, 1], [0.74, 0.99, 1.22], 1.15, 1.34],
   [[0.24, 0.36, 0.48], [0.34, 0.32, 0.27], [0.98, 1.0, 1.04], [0.80, 0.98, 1.18], 0.92, 1.15],
   [[0.085, 0.066, 0.078], [0.50, 0.165, 0.07], [1.0, 1.0, 1.0], [0.86, 0.98, 1.16], 1.3, 1.04],
+  /* the morning of your own town, the same one you wake to at home */ [[0.27, 0.36, 0.48], [0.62, 0.42, 0.24], [1.0, 1.0, 1.0], [0.92, 0.99, 1.08], 0.92, 1.14],
 ];
 export class Stage {
   scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(52, 1, 0.5, 2400); sunDir = new THREE.Vector3(-0.2, 0.155, -0.97).normalize(); lightDir = new THREE.Vector3(-0.5, 0.42, -0.76).normalize();
@@ -144,14 +145,16 @@ export class Stage {
   /** the whole place changes with the rival: sky, ground, light, and what stands behind their wall */
   private theme(n: number) {
     if (n === this.land) return; this.land = n; const s = this.scene, C3 = (r: number, g: number, b: number) => new THREE.Color(r, g, b);
-    if (n && !this.lines[n]) { const o = this.line(n); this.lines[n] = o; s.add(o); } this.lines.forEach((o, i) => { if (o) o.visible = i === n; });
-    this.skies[n] ??= paintSky(this.cine.renderer, n === 1
+    if (n % 3 && !this.lines[n]) { const o = this.line(n); this.lines[n] = o; s.add(o); } this.lines.forEach((o, i) => { if (o) o.visible = i === n % 3; });
+    this.skies[n] ??= paintSky(this.cine.renderer, n === 3
+      ? { sun: this.sunDir, zenith: C3(0.10, 0.23, 0.50), mid: C3(0.26, 0.44, 0.68), low: C3(0.72, 0.70, 0.64), glow: C3(1.1, 0.68, 0.34), disc: C3(60, 44, 26), cloudLit: C3(1.5, 1.15, 0.85), cloudDark: C3(0.32, 0.37, 0.47), cover: 0.5, seed: 7.7, scale: 0.8, ground: C3(0.16, 0.16, 0.11) }
+      : n === 1
       ? { sun: this.sunDir, zenith: C3(0.05, 0.15, 0.34), mid: C3(0.17, 0.33, 0.52), low: C3(0.46, 0.58, 0.68), glow: C3(0.50, 0.44, 0.34), disc: C3(44, 38, 30), cloudLit: C3(0.95, 0.96, 1.0), cloudDark: C3(0.22, 0.31, 0.43), cover: 0.42, seed: 12.4, scale: 0.9, ground: C3(0.30, 0.34, 0.40) }
       : { sun: this.sunDir, zenith: C3(0.030, 0.014, 0.020), mid: C3(0.085, 0.045, 0.050), low: C3(0.27, 0.10, 0.06), glow: C3(0.95, 0.26, 0.07), disc: C3(30, 9, 3), cloudLit: C3(0.80, 0.20, 0.08), cloudDark: C3(0.028, 0.017, 0.022), cover: 0.88, seed: 21.7, scale: 0.6, ground: C3(0.06, 0.04, 0.04) });
     s.background = this.skies[n].back; s.environment = this.skies[n].env; for (const p of this.panes) (p.material as THREE.ShaderMaterial).uniforms.tEnv.value = this.skies[n].back;
-    LAND.uSnow.value = n === 1 ? 1 : 0; LAND.uAsh.value = n === 2 ? 1 : 0; this.sun.color.set([0xffd6ac, 0xfff0dc, 0xffb48a][n]); this.sun.intensity = [6.4, 5.4, 5.2][n]; this.fill.color.set([0xa9c4dc, 0xb4d2f2, 0x9aa2b8][n]); this.fill.intensity = [1.7, 1.5, 1.5][n];
+    LAND.uSnow.value = n === 1 ? 1 : 0; LAND.uAsh.value = n === 2 ? 1 : 0; this.sun.color.set([0xffd6ac, 0xfff0dc, 0xffb48a, 0xffdcb0][n]); this.sun.intensity = [6.4, 5.4, 5.2, 5.8][n]; this.fill.color.set([0xa9c4dc, 0xb4d2f2, 0x9aa2b8, 0xb0cbea][n]); this.fill.intensity = [1.7, 1.5, 1.5, 1.5][n];
   }
-  /** each rival comes in their own weather: 0 smoky gold, 1 cold clear morning, 2 red storm */ mood = 0;
+  /** each rival comes in their own weather: 0 smoky gold, 1 cold clear morning, 2 red storm, 3 the morning over your own town */ mood = 0;
   dusk(on: boolean) {
     this.theme(this.mood); if (this.mood) on = false;
     const [cool, warm, gain, shadow, exposure, sat] = MOODS[this.mood], G = this.cine.grade; AIR.uAirCool.value.setRGB(...(on ? [0.22, 0.185, 0.21] as const : cool)); AIR.uAirWarm.value.setRGB(...(on ? MOODS[0][1] : warm)); const m = on ? MOODS[0] : null;

@@ -88,7 +88,7 @@ export class Allies {
   /** the pair comes in over your shoulder, rakes the line at `at` and climbs away; `hit` runs as the first one crosses it */
   strafe(eye: THREE.Vector3, at: THREE.Vector3, hit: () => void) {
     if (!this.planes.length) return false;
-    this.run = { t: 0, from: V(eye.x + 8, eye.y + 13, eye.z - 25), at: at.clone(), done: false, hit }; return true;
+    this.run = { t: 0, from: V(eye.x + 8, eye.y + 13, eye.z - 25 * Math.sign(at.z - eye.z || 1)), at: at.clone(), done: false, hit }; return true;
   }
 
   private pose() { this.guns.forEach((g, i) => this.gunMesh!.setMatrixAt(i, this.m.makeRotationX(-0.12).setPosition(g.x, g.y + 0.1, g.z - this.recoil[i]))); this.gunMesh!.instanceMatrix.needsUpdate = true; }
@@ -122,7 +122,7 @@ export class Allies {
       const a = place(k), d = place(k + 0.03).sub(a).normalize(); p.o.position.copy(a);
       p.o.rotation.set(-Math.asin(d.y), Math.atan2(d.x, d.z), (p.side ? 0.5 : -0.5) * Math.max(0, k - 0.9) + Math.sin(t * 5 + p.lag) * 0.05, 'YXZ'); if (p.prop) p.prop.rotation.x += dt * 47;
       // the guns: earth stitched up in a line that runs through their men just ahead of the plane
-      if (k > 0.5 && k < 1.02) for (let i = 0; i < 2; i++) { const z = a.z + 24 + Math.random() * 6, x = a.x + rnd(1.6), g = V(x, this.on(x, z), z); this.puffs.add({ p: g, v: V(rnd(1.5), 5 + Math.random() * 4, 2), life: 1.1, size: 0.6, grow: 1.6, drag: 1.4, col: EARTH, a: 0.8 }); const m = a.clone().lerp(g, 0.15 + Math.random() * 0.8); this.puffs.add({ p: m, v: g.clone().sub(a).multiplyScalar(4), life: 0.09, size: 0.7, col: WARM, kind: 1 }); this.puffs.add({ p: a.clone().addScaledVector(d, 4), life: 0.06, size: 1.6, col: WARM, kind: 1 }); }
+      if (k > 0.5 && k < 1.02) for (let i = 0; i < 2; i++) { const z = a.z + (24 + Math.random() * 6) * Math.sign(r.at.z - r.from.z), x = a.x + rnd(1.6), g = V(x, this.on(x, z), z); this.puffs.add({ p: g, v: V(rnd(1.5), 5 + Math.random() * 4, 2), life: 1.1, size: 0.6, grow: 1.6, drag: 1.4, col: EARTH, a: 0.8 }); const m = a.clone().lerp(g, 0.15 + Math.random() * 0.8); this.puffs.add({ p: m, v: g.clone().sub(a).multiplyScalar(4), life: 0.09, size: 0.7, col: WARM, kind: 1 }); this.puffs.add({ p: a.clone().addScaledVector(d, 4), life: 0.06, size: 1.6, col: WARM, kind: 1 }); }
       if (!p.lag && k > 0.8 && !r.done) { r.done = true; r.hit(); }
     }
     if (!alive) { r.t = -1; for (const p of this.planes) p.o.visible = false; }
