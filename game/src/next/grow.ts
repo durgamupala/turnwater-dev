@@ -4,7 +4,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { airOn, hookAir, Cine, Puffs, seeded } from './cine';
 import { loadKit } from './kit';
-import { Crowd } from './crowd';
+import { Crowd, MEN } from './crowd';
 import { country, dawn, night, streetLamps } from './fields';
 import { COMING, North } from './north';
 import { Stage } from './stage';
@@ -35,7 +35,7 @@ airOn(s);
 let crowd: Crowd | null = null; const folk: { id: number; x: number; z: number; a: number; sp: number }[] = [], drill: number[] = [];
 let loco: THREE.Object3D | null = null, jet: THREE.Object3D | null = null;
 (async () => {
-  try { crowd = await Crowd.load('next/army.bin', { near: { url: 'next/soldier.bin', map: 'next/soldier.webp' }, max: 600, shadowFar: 160, budget: 2.2e5 }); crowd.group.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.Material | undefined; if (m && (m as THREE.MeshStandardMaterial).isMeshStandardMaterial) hookAir(m); }); crowd.rim.value.copy(st.sunDir); s.add(crowd.group);
+  try { crowd = await Crowd.load('next/army.bin', { near: MEN, max: 600, shadowFar: 160, budget: 2.2e5 }); crowd.group.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.Material | undefined; if (m && (m as THREE.MeshStandardMaterial).isMeshStandardMaterial) hookAir(m); }); crowd.rim.value.copy(st.sunDir); s.add(crowd.group);
     const R = seeded(5), coats = [0xd8c8a8, 0xc05a3c, 0x5f8fa8, 0xd09a4a, 0x8aa06a, 0xb8a0b0, 0xe0d8cc, 0x9a4a4a, 0x6a86b0]; for (let i = 0; i < 260; i++) { const a = R() * 6.28, r = 10 + R() * 85; folk.push({ id: crowd.add('civilian', { coat: coats[i % coats.length], gear: 0x8a6a4a }), x: Math.cos(a) * r * 1.2, z: 170 + Math.sin(a) * r, a: R() * 6.28, sp: 1 + R() * 0.6 }); }
     for (let i = 0; i < 160; i++) drill.push(crowd.add('soldier', { coat: i % 2 ? 0x5b6678 : 0x4b586c, gear: 0x5a4630 }));
   } catch (e) { console.warn(e); }
