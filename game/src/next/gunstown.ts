@@ -1,3 +1,4 @@
+import { war as valley } from '../town/war';
 import * as THREE from 'three';
 import { clad } from './gunplate';
 import { seeded } from './cine';
@@ -39,7 +40,7 @@ export const GUARD: [number, number][] = [[-2.7, 23.6], [6.9, 6], [2.9, 24.6]]; 
 export const perksOf = (p: Progress): Perk[] => [...(p.tale.rook === 'held' ? ['clip' as const] : []), ...WON.filter((w) => TAKES[w] !== p.tale.gone).flatMap((w) => Array.from({ length: Math.min(2, p.town[w]) }, () => GIVES[w]))];
 /** the days after the door: Osk comes himself in the morning, the hut that night, the clock tower the morning after */
 export const actNow = (p: Progress): Act => (!p.tale.lost || p.eve ? '' : p.n === p.tale.at ? 'osk' : p.n === p.tale.at + 2 ? 'camp' : p.n === p.tale.at + 3 ? 'tower' : p.n === p.tale.at + 4 ? 'names' : p.n === p.tale.at + 5 ? 'nest' : '');
-export const actOf = (p: Progress, j: Job): Act => { const a = actNow(p); return a && offer(p)[0] === j ? a : ''; };
+export const actOf = (p: Progress, j: Job): Act => { if (valley) return ''; const a = actNow(p); return a && offer(p)[0] === j ? a : ''; };
 /** they have seen the hut and slept on nothing else since */ export const isHutEve = (p: Progress) => !!p.tale.lost && p.eve && p.n === p.tale.at + 3;
 /** two roads to pick from: what you have least of first; the last street of a day can be a night */
 function offer(p: Progress): Progress['offers'] { const a = actNow(p); if (a) return [a === 'osk' ? 'gun' : a === 'camp' ? 'night' : a === 'names' ? 'save' : 'hold']; if (p.n % 3 === 2 && !p.tale.lost) return ['door']; const least = (l: Won[]) => l.filter((w) => w !== p.last).sort((a, b) => p.town[a] - p.town[b]); return p.n % 3 === 2 ? ['night', least(['gun', 'save', 'wagons'])[0]] : least(['save', 'wagons', 'gun']).slice(0, 2); }
