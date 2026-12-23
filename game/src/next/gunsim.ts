@@ -46,10 +46,10 @@ export class GunSim {
   }
   private deal(): Wave[] { const bag: Wave[] = ['rush', 'sharps', 'cart', 'bombers', 'volley'], o: Wave[] = ['pair']; while (o.length < 5) { const i = Math.floor(this.R() * bag.length); o.push(bag.splice(i, 1)[0]); } o.push('finale'); return o; }
   private set() {
-    if (this.job === 'save') { this.waves = ['grab', 'pair', 'grab', 'rush', 'grab', 'volley']; this.need = 4; this.spare = 2; }
+    if (this.job === 'save') { this.waves = ['grab', 'pair', 'grab', 'rush', 'grab', 'grab']; this.need = 6; this.spare = 2; }
     else if (this.job === 'gun') { this.waves = ['pair', 'rush', 'volley', 'rush']; const hp = Math.max(2, 3 + Math.min(2, this.level - 1) - Math.min(1, this.mercy)); this.cannon = { x: 0, z: 31, hp, max: hp, t: 5 }; this.need = this.cannon.hp; this.watch = 1; }
     else if (this.job === 'wagons') { this.waves = ['pair', 'rush', 'pair', 'volley']; this.need = 4; this.spare = 3; }
-    else if (this.job === 'night') this.waves = ['pair', 'raid', 'bombers', 'raid', 'volley', 'raid'];
+    else if (this.job === 'night') this.waves = this.level === 1 ? ['pair', 'raid', 'volley', 'raid'] : ['pair', 'raid', 'bombers', 'raid', 'volley', 'raid'];
   }
   /** these streets go on until the job is done, whatever has been sent */ private get endless() { return this.job === 'gun' || this.job === 'wagons'; }
   /** can you see him? By day always; at night by a star shell, a muzzle flash, or when he is close */ seen(f: Foe) { return this.job !== 'night' || this.lit > 0 || f.state === 'aim' || this.t - f.firedT < 0.8 || f.kind === 'bomber' || f.z < 10; }
@@ -87,7 +87,7 @@ export class GunSim {
   private man(m: Man, i: number, dt: number, world: number) {
     const mine = i === this.me; m.cool = Math.max(0, m.cool - dt);
     if (m.down) return;
-    if (m.helping >= 0) { const o = this.men[m.helping]; if (!o.down) { m.helping = -1; m.to = m.at; } else { const d = Math.sign(o.x - m.x) * Math.max(0, Math.abs(o.x - m.x) - 0.7); if (Math.abs(d) > 0.05) { m.x += Math.sign(d) * Math.min(Math.abs(d), dt * 4.2); m.up = 0.5; } else { o.raise += dt; m.up = 0; if (o.raise >= 1.8) { o.down = false; o.hp = 2; o.raise = 0; m.helping = -1; m.to = m.at; this.ev.push({ k: 'raised', m: this.men.indexOf(o) }); } } return; } }
+    if (m.helping >= 0) { const o = this.men[m.helping]; if (!o.down) { m.helping = -1; m.to = m.at; } else { const d = Math.sign(o.x - m.x) * Math.max(0, Math.abs(o.x - m.x) - 0.7); if (Math.abs(d) > 0.05) { m.x += Math.sign(d) * Math.min(Math.abs(d), dt * 4.2); m.up = 0.5; } else { o.raise += dt; m.up = 0; if (o.raise >= (this.mode === 'home' ? 1.1 : 1.8)) { o.down = false; o.hp = 2; o.raise = 0; m.helping = -1; m.to = m.at; this.ev.push({ k: 'raised', m: this.men.indexOf(o) }); } } return; } }
     if (m.to >= 0) { const s = this.stations[m.to], tx = s.x, tz = s.z - 0.9, d = Math.hypot(tx - m.x, tz - m.z); m.up = 0.5; if (d < dt * 4.2) { m.x = tx; m.z = tz; m.at = m.to; m.to = -1; m.up = 0; } else { m.x += (tx - m.x) / d * dt * 4.2; m.z += (tz - m.z) / d * dt * 4.2; } return; }
     const s = this.stations[m.at];
     if (!mine) { this.mate(m, s, world); return; }
@@ -133,7 +133,7 @@ export class GunSim {
   private send(k: Wave, N: (n: number) => number) {
     const R = this.R; if (k === 'sentry') { const f = this.add('sentry', 0.9, 16); f.state = 'aim'; f.aimFor = 1e9; } else if (k === 'pair' && this.mode !== 'solo' && this.mode !== 'team' && this.round === 1) { /* three in a row take aim together, slowly: the moment to learn what the watch does */ [2, 0, 3].forEach((c, i) => { const f = this.add('rifle', COVERS[c][0], COVERS[c][1] + 0.9); f.tx = f.x; f.tz = f.z; f.cover = true; f.state = 'aim'; f.aimFor = f.t = 5 + i * 0.35; }); }
     else if (k === 'grab') { for (let i = 0; i < 2; i++) { const s = (i ? -1 : 1) * (this.wave % 4 ? -1 : 1), f = this.add('taker', s * (6.6 - i * 0.4), 12.5 + i * 3.5); f.tx = s * 2.2; f.tz = 36; this.folk.push({ x: f.x, z: f.z, state: 'held', foe: f.id, seed: R() }); } for (let i = 0; i < Math.min(3, this.level + (this.wave ? 1 : 0)); i++) this.seat(this.add('rifle', (R() - 0.5) * 8)); }
-    else if (k === 'raid') { for (let i = 0; i < N(7); i++) { const f = this.add('rush', (R() - 0.5) * 7, 27 + i * 1.1); f.tx = (R() - 0.5) * 5; } for (let i = 0; i < N(1); i++) this.seat(this.add('rifle', (R() - 0.5) * 8)); }
+    else if (k === 'raid') { for (let i = 0; i < N(this.level === 1 ? 6 : 7); i++) { const f = this.add('rush', (R() - 0.5) * 7, 27 + i * 1.1); f.tx = (R() - 0.5) * 5; } for (let i = 0; i < N(1); i++) this.seat(this.add('rifle', (R() - 0.5) * 8)); }
     else if (k === 'pair') for (let i = 0; i < N(2); i++) this.seat(this.add('rifle', (R() - 0.5) * 8));
     else if (k === 'rush') for (let i = 0; i < N(TUNE.rush); i++) { const f = this.add('rush', (R() - 0.5) * 7, FAR + i * 0.9); f.tx = (R() - 0.5) * 5; } else if (k === 'volley') for (let i = 0; i < N(4); i++) { const f = this.add('rifle', (i - 1.5) * 2, FAR - 4); this.seat(f); }
     else if (k === 'sharps') { for (let i = 0; i < 2; i++) { const f = this.add('sharp', WINDOWS[i][0], WINDOWS[i][1]); f.state = 'hide'; f.t = 1 + i * 1.4; } for (let i = 0; i < N(2); i++) this.seat(this.add('rifle', (R() - 0.5) * 8)); }
@@ -143,7 +143,7 @@ export class GunSim {
   private work(dt: number) {
     const c = this.cannon; if (c && c.hp > 0) { c.t -= dt; if (c.t <= 0) { c.t = 9.4 - Math.min(2, this.level * 0.5); const i = this.target(), m = this.men[i]; this.bullets.push({ x0: c.x, y0: 1.5, z0: c.z - 2, to: i, tx: m.x, tz: m.z, t: 0, dur: 2.6, foe: 0, big: true }); this.ev.push({ k: 'cannonfire', x: c.x, z: c.z - 2 }); } }
     if (this.job === 'wagons') { this.wagonT -= dt; if (this.wagonT <= 0 && this.wagonN < this.need + this.spare) { this.wagonT = 9.5 - Math.min(2.5, this.level * 0.6); const s = this.wagonN % 2 ? 1 : -1, f = this.add(this.wagonN % 2 || (this.level > 1 && this.wagonN % 3 === 0) ? 'iron' : 'wagon', s * 12.5, 33.5); f.tx = -s * 12.5; f.tz = 33.5; this.wagonN++; } }
-    for (const p of this.folk) if (p.state === 'held') { const f = this.foe(p.foe); if (f) { p.x = f.x + 0.5; p.z = f.z - 0.55; } } else if (p.state === 'free') { if (p.z < 1) { p.state = 'safe'; this.saved++; this.ev.push({ k: 'saved', f: p }); } else { p.x -= p.x * 0.35 * dt; p.z -= 6 * dt; } }
+    for (const p of this.folk) if (p.state === 'held') { const f = this.foe(p.foe); if (f) { p.x = f.x + 0.5; p.z = f.z - 0.55; } } else if (p.state === 'free') { if (p.z < 1) { p.state = 'safe'; this.saved++; this.ev.push({ k: 'saved', f: p }); /* the job is done when they are safe */ if (this.saved >= this.need) this.end(true); } else { p.x -= p.x * 0.35 * dt; p.z -= 6 * dt; } }
   }
   /** seconds from letting go of the field gun to its shell landing there: how far ahead of a wagon to touch */ lead(z: number) { return 0.6 + z / 60; }
   wagonSpeed(f: Foe) { return (2.7 + Math.min(1, this.level * 0.25)) * Math.sign(f.tx - f.x); }
