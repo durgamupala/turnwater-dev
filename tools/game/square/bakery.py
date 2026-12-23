@@ -1,8 +1,8 @@
-# Bram's plot, four in the morning: python3 bakery.py out=/tmp/x state=0..5,full [w= h= spp=]. State n = the pieces that are back; 5 = the bakery stands again, with Bram at his door; full = the bakery as only you remember it
+# Bram's plot, four in the morning: python3 bakery.py out=/tmp/x state=0..5,full [w= h= spp=]. State n = the pieces that are back; 5 = the bakery stands again, with Bram at his door; full = the bakery as only you remember it; room = the same with its front open, so the oven, its door and the table are seen where they will stand
 import sys, math, os, numpy as np
 import scene as s; from scene import *
 for o in list(sc.objects): bpy.data.objects.remove(o)
-R = s.R; A = s.A; R.seed(3); rng = np.random.RandomState(5); ST = A.get('state', '0'); N = 5 if ST == 'full' else int(ST); PIECE = N if ST != 'full' else 5; FULL = N == 5
+R = s.R; A = s.A; R.seed(3); rng = np.random.RandomState(5); ST = A.get('state', '0'); ROOM = ST == 'room'; MEM = ST in ('full', 'room'); N = 5 if MEM else int(ST); FULL = N == 5
 WARM = (1, .56, .22); CRUST = [mat(f'crust{i}', col=c, rough=.6) for i, c in enumerate(((.46, .20, .055), (.56, .28, .09), (.36, .14, .035)))]
 RED = mat('red', col=(.42, .045, .03), rough=.9); CREAM = mat('cream', col=(.72, .62, .44), rough=.9); GREEN = mat('green', col=(.022, .075, .055), rough=.5); GOLD = mat('gold', col=(.75, .48, .13), rough=.35, metal=.8); GLOWY = mat('glowy', col=(1, .7, .4), emit=((1, .55, .2), 2.2)); EMB = mat('emb', col=(1, .3, .05), emit=((1, .30, .05), 9)); FLOUR = mat('flour', col=(.8, .76, .68), rough=1)
 # the ground: cobbles up to the plot, then wild grass
@@ -56,9 +56,17 @@ def house():
     for a, z in ((-1.5, 5.6), (1.5, 5.6)): glow(HX + a, HY0 + 2.6, z, 260, WARM, .3)
     glow(HX - 1.9, y - .35, 2.55, 26, WARM, .08); cyl(HX - 1.9, y - .2, 2.55, .09, .26, LAMP, .12, n=8); cyl(HX - 1.9, y - .2, 2.72, .14, .1, IRON, .03, n=8)
     table(HX - .3 + 2.6, y - 1.0, 4); sack(HX - 3.0, y - .35); sack(HX - 2.75, y - .75, .85); [loaf(HX + 2.1 + .13 * i, y - 1.05, 1.08, .9, 1.2, True) for i in range(5)]
-import builtins; P_ = s.P
+P_ = s.P
 # ---------- the pieces, one more each time
-if FULL: house()
+def room():   # the oven, its door and the table exactly where the plot will have them, inside a lit room with the house behind and above
+    put('town_house_e', HX, HY0 + 6.9, 0); y = 2.7; yb = 6.0; x0, x1 = HX - 3.3, HX + 3.3; pl = lambda k: mat(f'pl{k}', P_ + 'rough_wood_d.webp', 1, rough=.8, size=1.5, tint=k)
+    mesh([(x0, yb, 0), (x1, yb, 0), (x1, yb, 3.1), (x0, yb, 3.1)], [(0, 1, 2, 3)], pl((1.0, .74, .50))); [mesh([(x, y, 0), (x, yb, 0), (x, yb, 3.1), (x, y, 3.1)], [(0, 1, 2, 3)], pl((.9, .66, .45))) for x in (x0, x1)]; plane(x0, x1, y, yb, 3.1, pl((.8, .6, .42))); plane(x0, x1, y - .1, yb, .03, pl((.75, .58, .44)))
+    [box(x, y, 1.55, .2, .2, 3.1, GREEN) for x in (x0, x1)]; box(HX, y - .05, 3.36, 7.0, .14, .60, GREEN, bev=.02); words("BRAM'S BREAD", HX + .4, y - .15, 3.36, .48, GOLD)
+    for z in (1.55, 2.15): box(HX - 1.2, yb - .2, z, 2.6, .34, .05, WOOD); [cyl(HX - 2.3 + i * .32, yb - .2, z + .15, .085 + .02 * (i % 2), .24, (FLOUR, CREAM, IRON)[i % 3], n=16) for i in range(8)]
+    oven(1.25, 3.9, True, True); table(-1.55, 3.3, -8, True); sack(-2.7, 3.6); sack(-2.55, 3.15, .85); [glow(x, 4.4, 2.75, 70, WARM, .12) for x in (-2, .1, 2.2)]; glow(0, 3.0, 2.7, 40, WARM, .12)
+    for a in (-1.5, 1.5): glow(HX + a, HY0 + 4.4, 5.6, 260, WARM, .3)
+if ROOM: room()
+elif FULL: house()
 else:
     if N >= 1: oven(1.25, 3.9, N >= 2, N >= 2); 
     if N >= 3: table(-1.55, 3.3, -8, True); sack(-2.7, 3.6); sack(-2.55, 3.15, .85)
@@ -77,9 +85,9 @@ def nocase(o):   # the townsman's suitcase is a loose part of his body: take it 
         if max(q.co.z for q in part) < .86 and max(q.co.x for q in part) < -.2: bad += part
     bmesh.ops.delete(b, geom=bad, context='VERTS'); b.to_mesh(o.data); b.free()
 # Bram: a gravedigger with a lantern, or a baker at his door
-if FULL and ST != 'full': nocase(man('m_heavy', HX - 1.75, HY0 - 1.25, 12, 'Stand', 1.4, (.78, .74, .66)))
+if FULL and not MEM: nocase(man('m_heavy', HX - 1.75, HY0 - 1.25, 12, 'Stand', 1.4, (.78, .74, .66)))
 else:   # in the memory the same man, on the same spot, is a baker
-    bx, by = -1.15, -1.5; nocase(man('m_heavy', bx, by, float(A.get('byaw', 28)), 'Stand', 1.4, (.10, .10, .11) if ST != 'full' else (.78, .74, .66)))
+    bx, by = -1.15, -1.5; nocase(man('m_heavy', bx, by, float(A.get('byaw', 28)), 'Stand', 1.4, (.10, .10, .11) if not MEM else (.78, .74, .66)))
 if not FULL:
      hx, hy = [(Matrix.Rotation(math.radians(28), 4, 'Z') @ Vector((-.30, -.15, 0)))[i] + (bx, by)[i] for i in (0, 1)]; beam((hx, hy, 0), (hx, hy, 1.14), .045, WOOD); box(hx, hy - .01, .17, .23, .03, .33, IRON, 20); box(hx, hy, 1.15, .2, .04, .04, WOODD, 20)
 if 1: cyl(-.35, -.75, .05, .1, .06, IRON); cyl(-.35, -.75, .17, .07, .2, LAMP, .075, n=10); cyl(-.35, -.75, .31, .11, .08, IRON, .03, n=10); glow(-.35, -.98, .24, 16, WARM, .06)

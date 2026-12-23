@@ -126,6 +126,17 @@ if 'folk' in STATE:
 HOME = [('m_heavy', -3.4, 5.4, 25, 'Stand', 1.4, (.62, .56, .46)), ('w_young', 1.6, 5.6, -20, 'Wave', .7, (.10, .20, .34)), ('w_old', .1, 6.6, 8, 'Stand', 2.4, (.30, .08, .06)), ('m_young', -1.7, 7.2, 15, 'Stand', .4, (.12, .22, .12))]
 for i, q in enumerate(HOME):
     if f'home{i + 1}' in STATE: man(*q)
+# ---------- Bram's stall, once his bakery stands again
+BX, BY = float(A.get('bx', -1.15)), float(A.get('by', 10.2))
+if 'stall' in STATE:
+    q = 1.1; RED = mat('red', col=(.45, .05, .03), rough=.9); CRM = mat('crm', col=(.78, .68, .50), rough=.9); GRN = mat('grn', col=(.02, .09, .06), rough=.5); CR = [mat(f'cr{i}', col=c, rough=.6) for i, c in enumerate(((.55, .26, .07), (.68, .36, .12)))]
+    for a in (-1.45, 1.45):
+        for b in (-.6, .7): beam((BX + a * q, BY + b * q, 0), (BX + a * q, BY + b * q, 2.35 * q), .1, WOODD)
+    box(BX, BY - .45 * q, .47 * q, 2.9 * q, .7 * q, .94 * q, GRN); box(BX, BY - .5 * q, .97 * q, 3.1 * q, .95 * q, .08, WOOD)
+    for i in range(20): bpy.ops.mesh.primitive_uv_sphere_add(segments=14, ring_count=8, location=(BX + (-1.3 + (i % 10) * .29) * q, BY + (-.72 + (i // 10) * .36) * q, 1.08 * q + (i // 10) * .1)); o = bpy.context.object; o.scale = (.17, .13, .11); o.data.materials.append(CR[i % 2]); [setattr(p, 'use_smooth', True) for p in o.data.polygons]
+    n = 10; w_ = 3.5 * q / n
+    for i in range(n): a = BX - 1.75 * q + i * w_; mesh([(a, BY + .85 * q, 2.95 * q), (a + w_, BY + .85 * q, 2.95 * q), (a + w_, BY - 1.15 * q, 2.3 * q), (a, BY - 1.15 * q, 2.3 * q), (a + w_, BY - 1.16 * q, 2.08 * q), (a, BY - 1.16 * q, 2.08 * q)], [(0, 1, 2, 3), (3, 2, 4, 5)], CRM if i % 2 else RED).modifiers.new('s', 'SOLIDIFY').thickness = .02
+    glow(BX, BY - .3, 2.1 * q, 60); man('m_heavy', BX + .35, BY + .25, 0, 'Stand', 1.4, (.86, .82, .74)); man('w_old', BX - .7, BY - 1.9, 165, 'Stand', 1.0, (.30, .08, .06))
 # ---------- the three sites
 SITE = {'tower': (-4.7, 9.2), 'kitchen': (4.7, 8.6), 'forge': (3.9, 18.2)}
 def ground(x, y, w, d):
@@ -217,7 +228,7 @@ def shoot(out):
     z = next(c.pixels for p in OpenEXR.File(out + '.exr').parts for n, c in p.channels.items() if 'Depth' in n); np.save(out + '.npy', np.minimum(z, 1e4).astype(np.float32)); os.remove(out + '.exr')
 def anchors(f):
     from bpy_extras.object_utils import world_to_camera_view as wv; import json; bpy.context.view_layer.update(); pr = lambda x, y, z: (lambda c: [round(c.x, 4), round(1 - c.y, 4)])(wv(sc, co, Vector((x, y, z)))); K = SITE
-    json.dump({'at': {'tower': pr(K['tower'][0], K['tower'][1], 8.9), 'kitchen': pr(K['kitchen'][0], K['kitchen'][1], 4.2), 'forge': pr(K['forge'][0], K['forge'][1], 7.2), 'gun': pr(GX, GY, 1.4), **{f'home{i + 1}': pr(q[1], q[2], 2.1) for i, q in enumerate(HOME)}, 'fire': pr(K['kitchen'][0] - .9, K['kitchen'][1] - 2.3, .4), 'smoke': pr(K['forge'][0] - 1.9, K['forge'][1] + 1.5, 6.5), 'muzzle': pr(-1.3, -.6, 1.5)}, 'site': {k: pr(x, y - 1, 0) for k, (x, y) in K.items()}}, open(f, 'w'))
+    json.dump({'at': {'tower': pr(K['tower'][0], K['tower'][1], 8.9), 'kitchen': pr(K['kitchen'][0], K['kitchen'][1], 4.2), 'forge': pr(K['forge'][0], K['forge'][1], 7.2), 'gun': pr(GX, GY, 1.4), **{f'home{i + 1}': pr(q[1], q[2], 2.1) for i, q in enumerate(HOME)}, 'stall': pr(BX, BY, 3.9), 'fire': pr(K['kitchen'][0] - .9, K['kitchen'][1] - 2.3, .4), 'smoke': pr(K['forge'][0] - 1.9, K['forge'][1] + 1.5, 6.5), 'muzzle': pr(-1.3, -.6, 1.5)}, 'site': {k: pr(x, y - 1, 0) for k, (x, y) in K.items()}}, open(f, 'w'))
 if 'anchors' in A: anchors(A['anchors']); print('DONE'); sys.exit()
 LIGHT = {'eve': (float(A.get('eaz', 232)), float(A.get('eel', 24)), 8.5, 60, 'env_late_afternoon.hdr'), 'dawn': (200, 30, 4.5, 0, 'env_sunrise.hdr')}
 if 'lights' in A:
