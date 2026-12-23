@@ -19,3 +19,7 @@ test('Bram: the second piece follows the first, then one after a fight or four h
   assert.equal(m.bram(m.load(), now + 5 * 3.6e6).open, true); m.report({ from: 'wall', won: false }, now); assert.equal(m.bram(m.load(), now).open, true);
   for (let i = 0; i < 4; i++) m.helpBram(now + (i + 1) * 5 * 3.6e6); assert.equal(m.bram(m.load(), now).n, 5); assert.equal(m.bram(m.load(), now).whole, true); clear();
 });
+test('a story moment is written once and keeps the rest of the story', () => {
+  clear(); S.tellStory({ day: 3, brother: 'Tam' }); S.beat('door'); S.beat('door'); S.beat('street');
+  assert.deepEqual(S.story(), { day: 3, brother: 'Tam', beats: ['door', 'street'] });
+});
