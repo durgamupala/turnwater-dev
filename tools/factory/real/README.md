@@ -234,3 +234,21 @@ All real photos were called real every time.
 - Phone size keeps improving. Large size does not: car 98, 95, 92, 93, 93; biplane 95, 93; cottage 93, 96, 92. Only the cart moved (92, 87, 85, 82, 70).
   So modelling by recipe is aimed at phone size; close-ups of complex machines need real scans or another method.
 - Cottage comparisons all show modern clutter (aerials, bins, signs), which gives ours away by itself. Use open-air museum houses instead.
+
+### Phone-size round: cart round 5 from more sides, car round 9 (a644a375), biplane round 3 (1fc246ef)
+
+| Item | place | verdict (phone size) |
+|---|---|---|
+| Ox cart | farmhouse, front quarter | **photo 90 %** |
+| Ox cart | orchard, rear quarter | **photo 73 %** |
+| Ox cart | farm_road, standing mid-road | spotted 72 % |
+| Ox cart | lane, standing mid-road, from the front | spotted 80 % |
+| Motor car | orchard | **photo 88 %** |
+| Motor car | woodside | spotted 70 % (steering wheel far behind the screen, even brown wear) |
+| Motor car | orchard, rear quarter | spotted 70 % (tyres on the grass, no tracks, soft light) |
+| Motor car | farm_road, parked | spotted 80 % (front ironwork still a dark tangle) |
+| Biplane | farmhouse, rear quarter | **photo 80 %** |
+| Biplane | farmhouse, front quarter | spotted 60 % ("a weak lean") |
+| Biplane | orchard | spotted 72 % (wires, strut layout) |
+
+- Seen from the front, both machines are still weaker than from the side or rear.
