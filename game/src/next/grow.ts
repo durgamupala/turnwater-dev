@@ -1,3 +1,4 @@
+import { Pace } from './pace';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
@@ -93,7 +94,8 @@ function step(dt: number) {
   if (jet) { const u = (t % 14) / 14, z = 380 - u * 300, y = on(128, 200) + 1.2 + Math.max(0, u - 0.45) * Math.max(0, u - 0.45) * 380; jet.position.set(128, y, z); jet.rotation.set(Math.min(0.35, Math.max(0, u - 0.45) * 2), Math.PI, 0); }
   st.update(dt);
 }
-setTop(); let last = performance.now(), warm = t; t = 0;
-const frame = () => { const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000); last = now; if (warm > 0) { const n = Math.ceil(warm / 0.05); for (let i = 0; i < n; i++) step(0.05); warm = 0; } else step(dt); cine.render(s, cam); if (!q.has('shot')) requestAnimationFrame(frame); };
-(window as unknown as { __grow: unknown }).__grow = { step, frame, render: () => cine.render(s, cam), S };
+setTop(); const pace = new Pace({ cine, sun: st.sun, crowd: () => crowd, grass: land.grass, far: () => land.group.children.filter((o) => (o as THREE.InstancedMesh).isInstancedMesh) });
+let last = performance.now(), warm = t; t = 0;
+const frame = () => { const now = performance.now(); pace.frame(now - last); const dt = Math.min(0.05, (now - last) / 1000); last = now; if (warm > 0) { const n = Math.ceil(warm / 0.05); for (let i = 0; i < n; i++) step(0.05); warm = 0; } else step(dt); cine.render(s, cam); if (!q.has('shot')) requestAnimationFrame(frame); };
+(window as unknown as { __grow: unknown }).__grow = { pace, step, frame, render: () => cine.render(s, cam), S };
 requestAnimationFrame(frame);

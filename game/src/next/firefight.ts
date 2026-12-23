@@ -1,3 +1,4 @@
+import { Pace } from './pace';
 import * as THREE from 'three';
 import { AIR, airOn, Cine, hookAir, Puffs } from './cine';
 import { Scars } from './scars';
@@ -247,7 +248,8 @@ function step(dt: number) {
   if (Math.random() < dt * 5) { const p = land.smoke[Math.floor(Math.random() * 3)], far = p.z > 400; puffs.add({ p: p.clone().add(V((Math.random() - 0.5) * 3, 0, 0)), v: V(0.8, far ? 3.2 : 2.6, 0.2), life: 11, size: far ? 3 : 2.2, grow: 5, up: 0.4, drag: 0.25, col: far ? new THREE.Color(0.3, 0.27, 0.27) : new THREE.Color(0.075, 0.068, 0.068), a: 0.5 }); }
   land.update(dt); scars.update(dt, puffs); puffs.update(dt); st.update(dt);
 }
+const pace = new Pace({ cine, sun: st.sun, crowd: () => crowd, grass: land.grass, far: () => land.group.children.filter((o) => (o as THREE.InstancedMesh).isInstancedMesh) });
 let last = performance.now(), warm = Number(q.get('t') ?? 0);
-const frame = () => { const now = performance.now(), raw = Math.min(0.05, (now - last) / 1000); slow = Math.max(0, slow - raw); const dt = raw * (slow > 0 ? 0.28 : 1); last = now; if (warm > 0) { for (let i = 0; i < warm / 0.05; i++) step(0.05); warm = 0; } else step(dt); cine.render(s, cam); if (!q.has('shot')) requestAnimationFrame(frame); };
-(window as unknown as { __ff: unknown }).__ff = { step, get crowd() { return crowd; }, render: () => cine.render(s, cam), get F() { return F; }, get rid() { return rid; }, allies, ball, guns, cine, cam, st, camP, camL };
+const frame = () => { const now = performance.now(); pace.frame(now - last); const raw = Math.min(0.05, (now - last) / 1000); slow = Math.max(0, slow - raw); const dt = raw * (slow > 0 ? 0.28 : 1); last = now; if (warm > 0) { for (let i = 0; i < warm / 0.05; i++) step(0.05); warm = 0; } else step(dt); cine.render(s, cam); if (!q.has('shot')) requestAnimationFrame(frame); };
+(window as unknown as { __ff: unknown }).__ff = { step, get crowd() { return crowd; }, pace, render: () => cine.render(s, cam), get F() { return F; }, get rid() { return rid; }, allies, ball, guns, cine, cam, st, camP, camL };
 requestAnimationFrame(frame);
