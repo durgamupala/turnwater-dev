@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Turnwater: your square</title>
+<meta name="claude:search" content="A phone game set around 1905. Hold a wall in a one-minute battle or fight in a street, then come home to a small town square where the cannon you took stands, choose one thing to build tonight and come back to open it. Everything is done with taps.">
+<style>html,body{margin:0;height:100%;background:#0b1116;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}iframe{position:fixed;inset:0;width:100%;height:100%;border:0;background:#0b1116}
+#over{position:fixed;inset:0;background:#0b1116;color:#ffe3a1;display:grid;place-items:center;font:800 24px/1.2 'Arial Narrow',sans-serif;letter-spacing:2px;text-align:center;transition:opacity .5s}#over.gone{opacity:0;pointer-events:none}</style></head><body><div id="over"><span id="word"></span></div>
+<script>
+/* The square and the fights are pages of their own, shown one at a time in this frame, so the phone gives back the memory of one before the next begins. They share one save (src/town/save.ts). */
+window.__town = {};
+const PAGES = { home: ['square.html', 'YOUR SQUARE'], wall: ['wall/index.html?town', 'TO THE WALL'], street: ['street/index.html?town', 'TO THE STREET'] }, over = document.getElementById('over'), word = document.getElementById('word'); let frame = null, slow = 0;
+function show(k) { const p = PAGES[k]; if (!p) return; word.textContent = p[1]; over.classList.remove('gone'); clearTimeout(slow); slow = setTimeout(() => { word.textContent = 'STILL LOADING'; }, 12000); if (frame) frame.remove(); frame = document.createElement('iframe'); frame.allow = 'autoplay; fullscreen'; frame.title = p[1]; frame.src = p[0]; if (k !== 'home') frame.onload = up; document.body.prepend(frame); }
+function up() { clearTimeout(slow); over.classList.add('gone'); frame.focus(); }
+addEventListener('message', (e) => { if (!frame || e.source !== frame.contentWindow || !e.data) return; const t = e.data.town; if (t === 'ready') up(); if (t === 'home') show('home'); if (t === 'go') show(e.data.to); });
+show('home');
+</script></body></html>

@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# One page of the square and both fights, sharing one save: bash lab/preview/build_town.sh <new empty out folder> <wall checkout> <street checkout>
+# The checkouts are work trees of the two fights' own branches; each is built by its own script into its own folder.
+set -euo pipefail
+R=$(cd "$(dirname "$0")/../.." && pwd); G=$R/game; mkdir "$1"; OUT=$(cd "$1" && pwd)
+cat > "$G/.town.config.mjs" <<C
+export default { base: './', publicDir: false, build: { target: 'es2022', outDir: '$OUT', emptyOutDir: false, modulePreload: { polyfill: false }, rollupOptions: { input: ['square.html'] } } }
+C
+(cd "$G" && npx vite build --config .town.config.mjs --logLevel error); rm "$G/.town.config.mjs"
+cp -r "$G/public/town" "$OUT/town"; mkdir -p "$OUT/next/font" "$OUT/next/arms_sfx"; cp "$G"/public/next/font/bc{600,800}.woff2 "$OUT/next/font/"
+for n in wood_1 wood_2 wood_3 wood_4 metal_1 earth_1 cannon_1 cannon_2 cannon_3 hurrah_1 bell_2; do cp "$G/public/next/arms_sfx/$n.mp3" "$OUT/next/arms_sfx/"; done
+cp "$R/lab/preview/town_shell.html" "$OUT/index.html"
+bash "$2/lab/preview/build_battle.sh" "$OUT/wall"
+bash "$3/lab/gunfights/build_guns.sh" "$OUT/street"
+python3 - "$OUT" <<'P'
+import glob, os, re, sys
+o = sys.argv[1]; s = open(o + '/square.html').read(); assert s.lower().startswith('<!doctype')
+js = open(glob.glob(o + '/assets/square-*.js')[0]).read(); used = set(re.findall(r'next/[\w/]+\.(?:mp3|woff2)', js + s)); miss = [f for f in used if not os.path.exists(f'{o}/{f}')]; assert not miss, miss
+P
+du -sh "$OUT"/*; find "$OUT" -type f | wc -l
