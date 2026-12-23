@@ -12,7 +12,7 @@ export async function start(port = 0, { origins = 'http://game.test', opens = 10
   const dir = mkdtempSync(tmpdir() + '/live-'), conf = readFileSync(root + 'wrangler.toml', 'utf8').replace(/^routes = .*$/m, '').replace('main = "src/index.js"', `main = ${JSON.stringify(root + 'src/index.js')}`).replace('limit = 120', `limit = ${opens}`);
   writeFileSync(dir + '/wrangler.toml', conf);
   const p = spawn(process.execPath, [root + 'node_modules/wrangler/bin/wrangler.js', 'dev', '--config', dir + '/wrangler.toml', '--ip', '127.0.0.1', '--port', String(port), '--inspector-port', String(await free()), '--var', 'ALLOWED_ORIGINS:' + origins, '--show-interactive-dev-session=false'], { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, WRANGLER_SEND_METRICS: 'false', CI: '1' } });
-  let said = ''; p.stdout.on('data', (d) => { said += d; }); p.stderr.on('data', (d) => { said += d; });
+  process.on('exit', () => p.kill('SIGTERM')); let said = ''; p.stdout.on('data', (d) => { said += d; }); p.stderr.on('data', (d) => { said += d; });
   const url = new URL(`http://127.0.0.1:${port}`);
   for (let i = 0; ; i++) { if (await fetch(url).then((r) => r.ok, () => false)) break; if (i > 200 || p.exitCode !== null) throw new Error('the server did not start\n' + said); await new Promise((r) => setTimeout(r, 100)); }
   return { url, said: () => said, stop: () => new Promise((ok) => { p.once('exit', () => { rmSync(dir, { recursive: true, force: true }); ok(); }); p.kill('SIGINT'); setTimeout(() => p.kill('SIGKILL'), 3000).unref(); }) };

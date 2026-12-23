@@ -37,7 +37,7 @@ test('rubbish and too long texts are not passed on; noise closes the line', asyn
   for (const x of ['', 'hello', '=x y', '+' + b.me, '-' + b.me, Buffer.from('0{"bin":1}'), '{"no number":1}', '1'.repeat(20) + '{}', '0{' + 'x'.repeat(MAX_TEXT)]) a.ws.send(x);
   a.ws.send('0{"ok":1}'); await until(() => b.heard.length); assert.deepEqual(b.heard, [a.me + ' 0\n{"ok":1}']);
   for (let i = 0; i < PATIENCE + BURST + 200; i++) a.ws.send('0{"i":' + i + '}');
-  await until(() => a.code); assert.equal(a.code, NOISY); await until(() => b.heard.includes('-' + a.me));
+  await until(() => a.code || a.said); assert.equal(a.code || a.said, NOISY); await until(() => b.heard.includes('-' + a.me));
   assert.ok(b.heard.length < BURST + 60, 'passed on ' + b.heard.length); assert.equal(b.heard.filter((s) => s === '-' + a.me).length, 1); b.ws.close();
 });
 test('an ordinary fight is never held back: 30 a second for 6 seconds', async () => {
@@ -50,6 +50,11 @@ test('a phone that is slow to take things in gets the newest, not a queue', asyn
   b.ws.send(b.came + '{"b":1}'); await until(() => b.heard.length === n + 1); assert.match(b.heard.at(-1), /"i":39,/); await until(() => a.heard.some((s) => /^\S+ [0-9]{5}\n\{"b":1\}$/.test(s)));
   for (let i = 0; i < 9; i++) a.ws.send(`0{"j":${i},"p":"${pad}"}`); await wait(100); const h = b.heard.length; b.ws.send(String(b.came)); await until(() => b.heard.length === h + 1); assert.match(b.heard.at(-1), /"j":8,/, 'only a number is an answer too'); b.ws.send(String(b.came)); assert.ok(!a.heard.some((s) => s.endsWith('\n')), 'and is not passed on');
   a.ws.send('0{"i":40}'); await until(() => b.heard.at(-1).endsWith('{"i":40}')); a.ws.close(); b.ws.close();
+});
+test('whoever talks most does not wait longest', async () => {
+  const a = await phone('f-turn', 'a'), c = await phone('f-turn', 'c'), b = await phone('f-turn', 'b'), pad = 'x'.repeat(3000); a.ws.send(`0{"a":0,"p":"${pad}"}`); a.ws.send(`0{"a":1,"p":"${pad}"}`); await wait(60); a.ws.send(`0{"a":2,"p":"${pad}"}`); await wait(60);
+  const n = b.heard.length; assert.ok(n >= 2, 'his line is full now: ' + n); a.ws.send('0{"a":3}'); await wait(30); c.ws.send('0{"c":1}'); await wait(30); a.ws.send('0{"a":4}'); await wait(30); assert.equal(b.heard.length, n);
+  b.ws.send(String(b.came)); await until(() => b.heard.length === n + 2); assert.match(b.heard[n], /"a":4}$/); assert.match(b.heard[n + 1], /"c":1}$/); for (const p of [a, b, c]) p.ws.close();
 });
 test('is the line alive', async () => { const a = await phone('f-ping', 'a'); a.ws.send('p'); await until(() => a.heard.includes('p')); a.ws.close(); });
 test('a street holds so many and no more', async () => {

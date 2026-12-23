@@ -9,7 +9,7 @@ import { AGAIN, BURST, FULL, MAX_PHONES, MAX_TEXT, NOISY, ON_THE_WAY, PATIENCE, 
                      "+<id>"  somebody came     "-<id>"  somebody went
                      "<id> <n>\n<message>"      what somebody said; <n> letters of yours have arrived here so far
    from the phone:   "<n>{...}"  what it has to say, at most MAX_TEXT long; <n> letters of the others have arrived there so far
-                     "<n>"       only that: it holds back its own words, as its line is full
+                     "<n>"       only that, when much has arrived since it last spoke
                      "p"         is the line alive? The answer is "p"
    Every message holds everything its sender has to say, so a newer one replaces an older one that is still waiting. */
 const STREET = /^\/s\/(f-[a-z0-9]{1,12})$/, SECRET = /^[a-z0-9]{16,40}$/;
@@ -80,15 +80,15 @@ export class Street extends DurableObject {
     b.n = Math.min(BURST, b.n + ((now - b.t) / 1000) * PER_SECOND); b.t = now;
     /* too much, too long or not from the game: not passed on, and after a while the line is closed */
     const cut = typeof text === 'string' && text.length <= MAX_TEXT ? /^[0-9]{1,12}(?=\{|$)/.exec(text)?.[0].length ?? -1 : -1;
+    if (cut > 0) { /* counted also when it is not passed on, or the two ends would disagree for good */ b.came += text.length; b.got = Math.max(b.got, Number(text.slice(0, cut))); if (b.got > b.sent) b.sent = b.got; /* we slept and forgot */ }
     if (b.n < 1 || cut < 1) {
       if (++b.bad > PATIENCE) { this.shut(w, NOISY, 'too much'); this.gone(w, a.id); }
       return;
     }
     b.n--;
-    b.came += text.length; b.got = Math.max(b.got, Number(text.slice(0, cut))); if (b.got > b.sent) b.sent = b.got; /* we slept and forgot */
     const said = text.slice(cut);
     this.pass(w); if (!said) return;
-    for (const o of this.others(w)) { const q = this.line(o).wait; q.delete(a.id); q.set(a.id, said); this.pass(o); }
+    for (const o of this.others(w)) { this.line(o).wait.set(a.id, said); /* a newer word keeps the place of the older one in the queue: whoever talks most must not wait longest */ this.pass(o); }
   }
 
   gone(w, id) { for (const o of this.others(w)) { this.line(o).wait.delete(id); this.tell([o], '-' + id); } }
