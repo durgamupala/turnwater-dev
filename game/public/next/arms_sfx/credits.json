@@ -1,0 +1,316 @@
+{
+ "note": "Turnwater arms battle (firefight.html?arms) sound layers. Every recording is CC0 1.0 from opengameart.org (no attribution required; credited anyway). Copied unchanged from game/public/next/sfx/ (made there by tools/audio/deadstill_sfx.py and tools/audio/dawn_sfx.py on branch dd-dbat2; the edits below are theirs). Layered, pitched and placed at run time by game/src/next/armsound.ts, which also synthesises every cue so nothing is silent if these fail to load.",
+ "files": [
+  "bell_2.mp3",
+  "bell_3.mp3",
+  "cannon_1.mp3",
+  "cannon_2.mp3",
+  "cannon_3.mp3",
+  "cheer_1.mp3",
+  "cheer_2.mp3",
+  "crack_1.mp3",
+  "crack_2.mp3",
+  "crowd_1.mp3",
+  "earth_1.mp3",
+  "earth_2.mp3",
+  "earth_3.mp3",
+  "grunt_1.mp3",
+  "grunt_2.mp3",
+  "grunt_3.mp3",
+  "grunt_4.mp3",
+  "grunt_5.mp3",
+  "hoof_1.mp3",
+  "metal_1.mp3",
+  "metal_2.mp3",
+  "metal_3.mp3",
+  "metal_4.mp3",
+  "metal_5.mp3",
+  "musket_1.mp3",
+  "musket_2.mp3",
+  "musket_3.mp3",
+  "musket_4.mp3",
+  "musket_5.mp3",
+  "rumble_1.mp3",
+  "whoosh_1.mp3",
+  "wood_1.mp3",
+  "wood_2.mp3",
+  "wood_3.mp3",
+  "wood_4.mp3"
+ ],
+ "sources": [
+  {
+   "title": "25 CC0 bang / firework SFX",
+   "author": "rubberduck",
+   "source_url": "https://opengameart.org/content/25-cc0-bang-firework-sfx",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "files": [
+    {
+     "file": "crack_1.mp3",
+     "source_file": "shot_01.ogg",
+     "edits": "mono, HP 450 Hz, tanh saturation x2.2, 0.35 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
+    },
+    {
+     "file": "crack_2.mp3",
+     "source_file": "shot_03.ogg",
+     "edits": "mono, HP 450 Hz, tanh saturation x2.2, 0.25 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
+    },
+    {
+     "file": "musket_1.mp3",
+     "source_file": "shot_01.ogg",
+     "edits": "mono, 0.00-0.40 s, from its onset, HP 500 Hz, tanh saturation x1.8, faded, loudness-matched within its pool on the phone model, peak -1 dBFS, 96 kbps mp3 (Dawn battle, tools/audio/dawn_sfx.py)"
+    },
+    {
+     "file": "musket_2.mp3",
+     "source_file": "shot_02.ogg",
+     "edits": "mono, 0.00-0.37 s, from its onset, HP 500 Hz, tanh saturation x1.8, faded, loudness-matched within its pool on the phone model, peak -1 dBFS, 96 kbps mp3 (Dawn battle, tools/audio/dawn_sfx.py)"
+    },
+    {
+     "file": "musket_3.mp3",
+     "source_file": "shot_03.ogg",
+     "edits": "mono, 0.00-0.30 s, from its onset, HP 500 Hz, tanh saturation x1.8, faded, loudness-matched within its pool on the phone model, peak -1 dBFS, 96 kbps mp3 (Dawn battle, tools/audio/dawn_sfx.py)"
+    },
+    {
+     "file": "cannon_1.mp3",
+     "source_file": "cannon_01.ogg",
+     "edits": "mono, 0.00-1.24 s, from its onset, HP 70 Hz, tanh saturation x1.4, faded, loudness-matched within its pool on the phone model, peak -1 dBFS, 96 kbps mp3 (Dawn battle, tools/audio/dawn_sfx.py)"
+    },
+    {
+     "file": "cannon_2.mp3",
+     "source_file": "cannon_03.ogg",
+     "edits": "mono, 0.00-1.50 s, from its onset, HP 70 Hz, tanh saturation x1.4, faded, loudness-matched within its pool on the phone model, peak -1 dBFS, 96 kbps mp3 (Dawn battle, tools/audio/dawn_sfx.py)"
+    },
+    {
+     "file": "cannon_3.mp3",
+     "source_file": "cannon_04.ogg",
+     "edits": "mono, 0.00-1.50 s, from its onset, HP 70 Hz, tanh saturation x1.4, faded, loudness-matched within its pool on the phone model, peak -1 dBFS, 96 kbps mp3 (Dawn battle, tools/audio/dawn_sfx.py)"
+    }
+   ]
+  },
+  {
+   "title": "Air Whoosh",
+   "author": "pyranostudios",
+   "source_url": "https://opengameart.org/content/air-whoosh",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "files": [
+    {
+     "file": "whoosh_1.mp3",
+     "source_file": "whoosh2_0.wav",
+     "edits": "mono, HP 150 Hz, cut from 0.0 s, 0.55 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
+    }
+   ]
+  },
+  {
+   "title": "75 CC0 breaking / falling / hit sfx",
+   "author": "rubberduck",
+   "source_url": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "files": [
+    {
+     "file": "metal_3.mp3",
+     "source_file": "bfh1_metal_hit_02.ogg",
+     "edits": "mono, HP 80 Hz, 0.47 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
+    },
+    {
+     "file": "metal_4.mp3",
+     "source_file": "bfh1_metal_hit_04.ogg",
+     "edits": "mono, HP 80 Hz, 0.22 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
+    },
+    {
+     "file": "metal_5.mp3",
+     "source_file": "bfh1_metal_hit_06.ogg",
+     "edits": "mono, HP 80 Hz, 0.27 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
+    },
+    {
+     "file": "earth_2.mp3",
+     "source_file": "bfh1_breaking_03.ogg",
+     "edits": "mono, 0.00-0.61 s, from its onset, HP 150 Hz, LP 7000 Hz, tanh saturation x1.3, faded, loudness-matched within its pool on the phone model, peak -1 dBFS, 96 kbps mp3 (Dawn battle, tools/audio/dawn_sfx.py)"
+    },
+    {
+     "file": "earth_3.mp3",
+     "source_file": "bfh1_rock_breaking_02.ogg",
+     "edits": "mono, 0.00-0.86 s, from its onset, HP 150 Hz, LP 7000 Hz, tanh saturation x1.3, faded, loudness-matched within its pool on the phone model, peak -1 dBFS, 96 kbps mp3 (Dawn battle, tools/audio/dawn_sfx.py)"
+    }
+   ]
+  },
+  {
+   "title": "Metal Impact Sounds",
+   "author": "BMacZero",
+   "source_url": "https://opengameart.org/content/metal-impact-sounds",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "files": [
+    {
+     "file": "metal_1.mp3",
+     "source_file": "bong1.wav",
+     "edits": "mono, HP 80 Hz, 2.09 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
+    },
+    {
+     "file": "metal_2.mp3",
+     "source_file": "bing1.wav",
+     "edits": "mono, HP 80 Hz, 0.69 s, faded, loudness-matched within its pool on the phone model (peak at most -1 dBFS, often lower), 96 kbps mp3"
+    }
+   ]
+  },
+  {
+   "title": "100 CC0 SFX",
+   "author": "rubberduck",
+   "source_url": "https://opengameart.org/content/100-cc0-sfx",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "files": [
+    {
+     "file": "musket_4.mp3",
+     "source_file": "shot_01.ogg",
+     "edits": "mono, 0.00-0.40 s, from its onset, HP 500 Hz, tanh saturation x1.8, faded, loudness-matched within its pool on the phone model, peak -1 dBFS, 96 kbps mp3 (Dawn battle, tools/audio/dawn_sfx.py)"
+    },
+    {
+     "file": "musket_5.mp3",
+     "source_file": "shot_02.ogg",
+     "edits": "mono, 0.00-0.40 s, from its onset, HP 500 Hz, tanh saturation x1.8, faded, loudness-matched within its pool on the phone model, peak -1 dBFS, 96 kbps mp3 (Dawn battle, tools/audio/dawn_sfx.py)"
+    },
+    {
+     "file": "earth_1.mp3",
+     "source_file": "explosion.ogg",
+     "edits": "mono, 0.00-0.56 s, from its onset, HP 120 Hz, LP 7000 Hz, tanh saturation x1.3, faded, loudness-matched within its pool on the phone model, peak -1 dBFS, 96 kbps mp3 (Dawn battle, tools/audio/dawn_sfx.py)"
+    },
+    {
+     "file": "bell_2.mp3",
+     "source_file": "bell_01.ogg",
+     "edits": "mono, 0.00-1.30 s, from its onset, HP 200 Hz, LP 9000 Hz, faded, loudness-matched within its pool on the phone model, peak -1 dBFS, 96 kbps mp3 (Dawn battle, tools/audio/dawn_sfx.py)"
+    },
+    {
+     "file": "bell_3.mp3",
+     "source_file": "bell_03.ogg",
+     "edits": "mono, 0.00-1.78 s, from its onset, HP 200 Hz, LP 9000 Hz, faded, loudness-matched within its pool on the phone model, peak -1 dBFS, 96 kbps mp3 (Dawn battle, tools/audio/dawn_sfx.py)"
+    }
+   ]
+  },
+  {
+   "title": "Horse Trotting",
+   "author": "EZduzziteh",
+   "source_url": "https://opengameart.org/content/horse-trotting",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "files": [
+    {
+     "file": "hoof_1.mp3",
+     "source_file": "Trot.ogg",
+     "edits": "mono, 2.00-8.00 s (a loop: the end folded into the start), HP 140 Hz, LP 7000 Hz, faded, loudness-matched within its pool on the phone model, peak -1 dBFS, 64 kbps mp3 (Dawn battle, tools/audio/dawn_sfx.py)"
+    }
+   ]
+  },
+  {
+   "title": "Crowd shouting/speaking ambience",
+   "author": "StarNinjas",
+   "source_url": "https://opengameart.org/content/crowd-shoutingspeaking-ambience",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "files": [
+    {
+     "file": "crowd_1.mp3",
+     "source_file": "crowd_shouting_0.ogg",
+     "edits": "mono, 3.00-7.50 s (a loop: the end folded into the start), HP 300 Hz, LP 4500 Hz, faded, loudness-matched within its pool on the phone model, peak -1 dBFS, 64 kbps mp3 (Dawn battle, tools/audio/dawn_sfx.py)"
+    }
+   ]
+  },
+  {
+   "title": "Grunts: Male death and pain",
+   "author": "thebardofblasphemy",
+   "source_url": "https://opengameart.org/content/grunts-male-death-and-pain",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "files": [
+    {
+     "file": "grunt_1.mp3",
+     "source_file": "death pain grunts.wav",
+     "edits": "mono, 6.90-7.45 s, from its onset, HP 250 Hz, LP 6000 Hz, faded, loudness-matched within its pool on the phone model, peak -1 dBFS, 64 kbps mp3 (Dawn battle, tools/audio/dawn_sfx.py)"
+    },
+    {
+     "file": "grunt_2.mp3",
+     "source_file": "death pain grunts.wav",
+     "edits": "mono, 29.80-30.35 s, from its onset, HP 250 Hz, LP 6000 Hz, faded, loudness-matched within its pool on the phone model, peak -1 dBFS, 64 kbps mp3 (Dawn battle, tools/audio/dawn_sfx.py)"
+    },
+    {
+     "file": "grunt_3.mp3",
+     "source_file": "death pain grunts.wav",
+     "edits": "mono, 14.40-15.30 s, from its onset, HP 250 Hz, LP 6000 Hz, faded, loudness-matched within its pool on the phone model, peak -1 dBFS, 64 kbps mp3 (Dawn battle, tools/audio/dawn_sfx.py)"
+    },
+    {
+     "file": "grunt_4.mp3",
+     "source_file": "death pain grunts.wav",
+     "edits": "mono, 35.90-36.80 s, from its onset, HP 250 Hz, LP 6000 Hz, faded, loudness-matched within its pool on the phone model, peak -1 dBFS, 64 kbps mp3 (Dawn battle, tools/audio/dawn_sfx.py)"
+    },
+    {
+     "file": "grunt_5.mp3",
+     "source_file": "death pain grunts.wav",
+     "edits": "mono, 47.35-48.25 s, from its onset, HP 250 Hz, LP 6000 Hz, faded, loudness-matched within its pool on the phone model, peak -1 dBFS, 64 kbps mp3 (Dawn battle, tools/audio/dawn_sfx.py)"
+    }
+   ]
+  },
+  {
+   "title": "35 wooden cracks/hits/destructions",
+   "author": "Independent.nu (submitted by qubodup)",
+   "source_url": "https://opengameart.org/content/35-wooden-crackshitsdestructions",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "files": [
+    {
+     "file": "wood_1.mp3",
+     "source_file": "wood.mp3",
+     "edits": "mono, 16.24-16.84 s, from its onset, HP 250 Hz, LP 7000 Hz, faded, loudness-matched within its pool on the phone model, peak -1 dBFS, 64 kbps mp3 (Dawn battle, tools/audio/dawn_sfx.py)"
+    },
+    {
+     "file": "wood_2.mp3",
+     "source_file": "wood.mp3",
+     "edits": "mono, 18.50-18.95 s, from its onset, HP 250 Hz, LP 7000 Hz, faded, loudness-matched within its pool on the phone model, peak -1 dBFS, 64 kbps mp3 (Dawn battle, tools/audio/dawn_sfx.py)"
+    },
+    {
+     "file": "wood_3.mp3",
+     "source_file": "wood.mp3",
+     "edits": "mono, 54.63-55.23 s, from its onset, HP 250 Hz, LP 7000 Hz, faded, loudness-matched within its pool on the phone model, peak -1 dBFS, 64 kbps mp3 (Dawn battle, tools/audio/dawn_sfx.py)"
+    },
+    {
+     "file": "wood_4.mp3",
+     "source_file": "wood.mp3",
+     "edits": "mono, 58.21-58.75 s, from its onset, HP 250 Hz, LP 7000 Hz, faded, loudness-matched within its pool on the phone model, peak -1 dBFS, 64 kbps mp3 (Dawn battle, tools/audio/dawn_sfx.py)"
+    }
+   ]
+  },
+  {
+   "title": "Rumbling Sound Effects",
+   "author": "bretbernhoft",
+   "source_url": "https://opengameart.org/content/rumbling-sound-effects",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "files": [
+    {
+     "file": "rumble_1.mp3",
+     "source_file": "rumbling17.wav",
+     "edits": "mono, 10.00-22.00 s (a loop: the end folded into the start), HP 40 Hz, LP 2500 Hz, pitched up x2 (resampled), faded, loudness-matched within its pool on the phone model, peak -1 dBFS, 64 kbps mp3 (Dawn battle, tools/audio/dawn_sfx.py)"
+    }
+   ]
+  },
+  {
+   "title": "Applause in a large hall or church",
+   "author": "eXpl0it3r",
+   "source_url": "https://opengameart.org/content/applause-in-a-large-hall-or-church",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "files": [
+    {
+     "file": "cheer_1.mp3",
+     "source_file": "applause-clapping-church-crowd-immersive.wav",
+     "edits": "mono, 5.00-9.50 s (a loop: the end folded into the start), HP 300 Hz, LP 7000 Hz, faded, loudness-matched within its pool on the phone model, peak -1 dBFS, 64 kbps mp3 (Dawn battle, tools/audio/dawn_sfx.py)"
+    },
+    {
+     "file": "cheer_2.mp3",
+     "source_file": "applause-clapping-church-crowd-immersive.wav",
+     "edits": "mono, 21.00-25.50 s (a loop: the end folded into the start), HP 300 Hz, LP 7000 Hz, faded, loudness-matched within its pool on the phone model, peak -1 dBFS, 64 kbps mp3 (Dawn battle, tools/audio/dawn_sfx.py)"
+    }
+   ]
+  }
+ ]
+}
