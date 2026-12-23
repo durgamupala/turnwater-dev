@@ -27,4 +27,5 @@ for k in ('', 'wall', 'street'):
 s = open(o + '/square.html').read(); assert s.lower().startswith('<!doctype')
 js = open(glob.glob(o + '/assets/square-*.js')[0]).read(); js += t + open(o + '/war.html').read(); have = json.load(open(o + '/sounds.json'))[0]; used = set(re.findall(r'''(?<![\w/.])(?:next|ui|proof|war)/[\w/.-]+\.(?:mp3|woff2|webp|json)''', js + s)); miss = [f for f in used if f not in have and not os.path.exists(f'{o}/{f}')]; assert not miss, miss
 P
+python3 "$R/lab/preview/squeeze.py" "$OUT"
 du -sh "$OUT"/*; find "$OUT" -type f | wc -l

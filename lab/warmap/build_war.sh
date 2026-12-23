@@ -31,4 +31,5 @@ for sub in ('wall', 'street'):
             t = open(x).read(); u = re.sub(r'(?<![\w/.])' + d, '../' + d, t)
             if u != t: open(x, 'w').write(u)
 P
+python3 "$R/lab/preview/squeeze.py" "$OUT"
 du -sh "$OUT" "$OUT"/*; find "$OUT" -type f | wc -l; find "$OUT" -size +16M
