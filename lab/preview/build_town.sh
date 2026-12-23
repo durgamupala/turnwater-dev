@@ -4,7 +4,7 @@
 set -euo pipefail
 R=$(cd "$(dirname "$0")/../.." && pwd); G=$R/game; mkdir "$1"; OUT=$(cd "$1" && pwd)
 cat > "$G/.town.config.mjs" <<C
-export default { base: './', publicDir: false, build: { target: 'es2022', outDir: '$OUT', emptyOutDir: false, modulePreload: { polyfill: false }, rollupOptions: { input: ['square.html', 'war.html', 'bakery.html'] } } }
+export default { base: './', publicDir: false, build: { target: 'es2022', outDir: '$OUT', emptyOutDir: false, modulePreload: { polyfill: false }, rollupOptions: { input: ['square.html', 'war.html', 'bakery.html', 'kitchen.html'] } } }
 C
 (cd "$G" && npx vite build --config .town.config.mjs --logLevel error); rm "$G/.town.config.mjs"
 cp -r "$G/public/town" "$OUT/town"; cp -r "$G/public/war" "$OUT/war"; mkdir -p "$OUT"/{next/font,ui/kit,proof}; cp -r "$G/public/next/arms_sfx" "$OUT/next/"; rm -f "$OUT/next/arms_sfx/credits.json"; cp "$G"/public/ui/kit/{gun,rifle,mg,guns4}.webp "$OUT/ui/kit/"; cp "$G"/public/proof/fx_{steam,fire}_{a,b}.webp "$OUT/proof/"; cp "$G"/public/next/font/bc{600,800}.woff2 "$OUT/next/font/"
@@ -51,5 +51,6 @@ for k in ('wall', 'street'):
     for p in pages: open(p, 'w').write(text[p])
     print(k, 'shares', len(gone), 'files:', ' '.join(gone))
 P
+python3 "$R/lab/preview/pack_kitchen.py" "$OUT"
 python3 "$R/lab/preview/squeeze.py" "$OUT"
 du -sh "$OUT"/*; find "$OUT" -type f | wc -l
