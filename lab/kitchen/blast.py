@@ -68,5 +68,6 @@ for k in [int(x) for x in A['ids'].split(',')]:
     if on:
         for o,W,bc,v,ax,sp in fly:
             u=s;at=bc+v*u+Vector((0,0,-4.9*u*u));o.matrix_world=Matrix.Translation(at)@Quaternion(ax,sp*u).to_matrix().to_4x4()@Matrix.Translation(-bc)@W
+        car.hide_render=k>=4;fly[3][0].hide_render=k>=4        # by now they are deep in the smoke; their flat plates only showed through as see-through shapes
         z=min(1,s*2.5);car.matrix_world=Matrix.Translation(Vector((.3*z,0,.5*math.sin(z*math.pi))))@Matrix.Translation(G)@Matrix.Rotation(-.42*z,4,'Y')@Matrix.Rotation(.30*z,4,'X')@Matrix.Translation(-G)@CW
     r.filepath=f;bpy.ops.render.render(write_still=True);print('FRAME',k,round(time.time()-t0,1),flush=True)

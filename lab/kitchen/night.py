@@ -4,12 +4,16 @@ AR=dict(x.split('=') for x in sys.argv[1:]);src=open('/tmp/lab/kitchen/scene2.py
 for o in bpy.data.objects:
     if o.name in('sun','sky','door','rim') or o.name.startswith('AIR'): o.hide_render=True
 # the morning is still there: her kite against the glass, and what is left of the gun on the hill
-sys.path.insert(0,'/tmp/lab/kitchen');import kite;kite.make(Matrix.Translation((.045,fy+.055,1.305))@Matrix.Rotation(math.radians(-24),4,'Y')@Matrix.Rotation(math.radians(-7),4,'X'))
+sys.path.insert(0,'/tmp/lab/kitchen');import kite;kite.make(Matrix.Translation((.045,fy+.055,1.355))@Matrix.Rotation(math.radians(-24),4,'Y')@Matrix.Rotation(math.radians(-7),4,'X'))
 kd={o.name.split('.')[0]:o for o in gun.children_recursive};bpy.context.view_layer.update()
 from mathutils import Quaternion
 def wreck(n_,loc,ax,an):
     o=kd[n_];W_=o.matrix_world.copy();bc=W_@(sum((Vector(b_) for b_ in o.bound_box),Vector())/8);o.parent=None;o.matrix_world=Matrix.Translation(Vector(loc) if loc else bc)@Quaternion(Vector(ax).normalized(),an).to_matrix().to_4x4()@Matrix.Translation(-bc)@W_
 z_=ground(GX,GY-1);wreck('carriage_geo',(GX+.7,GY+1.,z_+1.35),(.3,1,.1),-.62);wreck('barrel_geo',(GX-.6,GY-1.5,z_+1.5),(.1,1,.3),.95);wreck('cradle_geo',(GX+1.6,GY,z_+.9),(1,.3,0),.8);wreck('wheel_right_geo',(GX-3.4,GY-2,ground(GX-3.4,GY-2)+1.25),(1,.25,.2),.45);wreck('wheel_left_geo',(GX+3.1,GY,z_+.25),(0,1,.1),1.35)
+km=bpy.data.materials['kite'].node_tree
+for q_ in [x for x in km.nodes if x.type=='VALTORGB'][0].color_ramp.elements: q_.color=[v*.45 for v in q_.color[:3]]+[1]      # dusk takes the red down
+for o in bpy.data.objects:
+    if 'town_house' in o.name or (o.parent and 'town_house' in o.parent.name): o.visible_shadow=False      # no noon shadow on the hill at dusk
 for o in gun.children_recursive:
     if 'LOD1' in o.name: o.hide_render=True
 for o in bpy.data.objects:

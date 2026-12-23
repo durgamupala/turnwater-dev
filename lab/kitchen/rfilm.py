@@ -18,6 +18,7 @@ if a.get('blur'):
                             for kp in fc.keyframe_points: kp.interpolation='LINEAR'
     sc.render.use_motion_blur=True;sc.render.motion_blur_shutter=.45
 t0=time.time();end=float(a.get('max',540))
+if a.get('sharp'): sc.camera.data.dof.use_dof=False      # the eye has moved here: nothing it looks at is out of focus
 for k,q in enumerate(Q):
     f=f"{B}r/{a['o']}_{ids[k]:03d}.exr"
     if os.path.exists(f) and not a.get('force'): continue
