@@ -22,7 +22,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import kit
 from kit import vn, fbm, sstep, lerp3, mul3, clamp3
 
-MUD = (0.55, 0.45, 0.33); GRASS = (0.62, 0.68, 0.42); IN = (0.95, 0.90, 0.80); WARM = (1.0, 0.92, 0.78)   # warmer duck: the shaded slopes read blue-green under sky light
+MUD = (0.55, 0.45, 0.33); GRASS = (0.62, 0.68, 0.42); IN = (0.95, 0.90, 0.80); WARM = (1.0, 0.84, 0.68)   # R well above G: shade reads tan-brown, not olive   # warmer duck: the shaded slopes read blue-green under sky light
 
 def canvas_col(p, kind='out', hem=0.0, seam=0.0, top=3.0):
   """weathered duck: mottling, darker seams, rain streaks from above, a grey water line + mud splash at the hem"""
@@ -103,8 +103,8 @@ def bell(AT, root, mat):
   hoop, a straight cone to the cap; each of the 16 cloths sags between the guy points and creases at each guy; the door
   is a slit up the cone with both flaps rolled and tied back, so the lit inside shows (groundsheet, pole, bedrolls, kit)."""
   mb = kit.MB('town_camp_tent_a_geo'); r = random.Random(41)
-  N = 32; Re, Ze, H = 2.05, 0.66, 2.95; R0 = Re + 0.03; rc, zc = 0.13, H
-  door = (-math.pi / 2, 0.30)   # door at -Y (glTF +Z), half-angle at the hem
+  N = 32; Re, Ze, H = 2.05, 0.66, 2.95; R0 = Re - 0.015; rc, zc = 0.13, H
+  door = (-math.pi / 2, 0.20)   # door at -Y (glTF +Z): the two cloths either side of the seam, a clean slit
   def ang(k): return 2 * math.pi * k / N
   def dang(a): return abs(math.atan2(math.sin(a - door[0]), math.cos(a - door[0])))
   # roof: straight cone eave -> cap; cloth sag between seams (odd verts), a crease (pulled out) at each guy seam near the eave
@@ -121,14 +121,14 @@ def bell(AT, root, mat):
     roof.append(ring)
   # door slit: the two cloths either side of -Y open from the hem to ~1.6 m
   def roof_skip(i, k):
-    return dang(ang(k) + math.pi / N) < 0.30 * (1 - i / 3.2) and i < 3
+    return dang(ang(k) + math.pi / N) < door[1] and i < 3   # the same two cloths open to 1.5 m: no hanging part-cloths
   shell(mb, AT, roof, seam_every=2, skip=roof_skip)
   # wall: vertical, hem pegged at each seam, scalloped (lifted 3 cm) between, a slight belly mid-height
   wall_rings = []
   for i, z in enumerate((0.0, Ze * 0.5, Ze)):
     ring = []
     for k in range(N):
-      a = ang(k); rad = R0 + (Re - R0) * (z / Ze) + (0.03 if (k % 2 and i == 1) else 0.0)
+      a = ang(k); rad = R0 + (Re - R0) * (z / Ze) - (0.02 if (k % 2 and i == 1) else 0.0)   # pulled in between the pegs (an outward belly read as a drum)
       zz = z + (0.03 if (k % 2 and i == 0) else 0.0)
       ring.append(Vector((rad * math.cos(a), rad * math.sin(a), zz)))
     wall_rings.append(ring)
@@ -144,7 +144,7 @@ def bell(AT, root, mat):
   for aa, sgn in ((a0, -1), (a1, 1)):
     d = Vector((math.cos(aa), math.sin(aa), 0)); tang = Vector((-math.sin(aa), math.cos(aa), 0)) * sgn
     pts = []
-    for z in (0.02, 0.35, Ze, 1.05, 1.45):
+    for z in (0.02, 0.35, Ze, 1.1, 1.5):
       rad = R0 + (Re - R0) * min(1.0, z / Ze) if z <= Ze else Re + (rc - Re) * (z - Ze) / (zc - Ze)
       pts.append(Vector((rad * math.cos(aa), rad * math.sin(aa), z)) + d * 0.07 + tang * 0.05)
     kit.tube(mb, AT, 'canvas', pts, 0.065, n=7, colfn=lambda p, n_: mul3(canvas_col(p), (0.93, 0.92, 0.9)), rfn=lambda i, n_: 0.065 - 0.025 * i / (n_ - 1))
@@ -154,7 +154,7 @@ def bell(AT, root, mat):
   # inside: groundsheet, two bedrolls and a kit bag in the door's view
   gs = [Vector(((R0 - 0.05) * math.cos(ang(k)), (R0 - 0.05) * math.sin(ang(k)), 0.004)) for k in range(0, N, 2)]
   for k in range(len(gs)):
-    kit.face_uv(mb, AT, 'straw', [Vector((0, 0, 0.004)), gs[k], gs[(k + 1) % len(gs)]], Vector((0, 0, 1)), (1.0, 0.95, 0.85), r)   # straw on the floor: reads lit through the door
+    kit.face_uv(mb, AT, 'earth', [Vector((0, 0, 0.004)), gs[k], gs[(k + 1) % len(gs)]], Vector((0, 0, 1)), (0.78, 0.70, 0.60), r)   # trodden earth floor, dull (the straw cell read as a lime disc)
   for (x, y, yaw, cell, col) in ((-0.75, -0.55, 0.35, 'wool', (1.2, 1.1, 1.0)), (0.7, -0.6, -0.4, 'blanket', (1.0, 1.0, 1.0)), (-0.2, 0.9, 1.4, 'wool', (1.0, 0.95, 0.9))):
     M = Matrix.Rotation(yaw, 3, 'Z'); c = Vector((x, y, 0.004))
     kit.tube(mb, AT, cell, [c + M @ Vector((-0.4, 0, 0.11)), c + M @ Vector((0.4, 0, 0.11))], 0.11, n=7, col=col)
@@ -195,7 +195,8 @@ def marquee(AT, root, mat):
       p = Vector((xr, s * Y * (1 - v), WH + (RH - WH) * v))
     else:
       s = -1 if face == 2 else 1; p = Vector((s * (X * (1 - v) + RX * v), u * (1 - v), WH + (RH - WH) * v))
-    sag = 0.09 * math.sin(math.pi * v) ** 0.7 * abs(math.sin(math.pi * (u / 1.2))) ** 0.8   # 9 cm sag in each bay, creased at the poles
+    bay = math.floor(u / 1.2 + 0.5); amp = 0.05 + 0.06 * vn(bay * 3.1, face, 1, 71)   # each bay its own sag (even waves read as corrugated sheet)
+    sag = amp * math.sin(math.pi * v) ** 0.7 * abs(math.sin(math.pi * (u / 1.2))) ** (0.6 + 0.8 * vn(u, v * 2, 0.5, 72)) * (0.7 + 0.6 * vn(u * 2, v * 3, 0.4, 73))
     return p - Vector((0, 0, sag))
   for face in range(4):
     nu = 25 if face < 2 else 9; nv = 7
@@ -243,7 +244,7 @@ def marquee(AT, root, mat):
     pk = peg(mb, AT, pg, d, r)
     rope(mb, AT, top, pk, sag=0.03, segs=2); runner(mb, AT, top.lerp(pk, 0.75), pk - top, r)
   # inside: groundsheet, trestle table + two benches (the mess), seen through the rolled-up front
-  kit.quad_grid(mb, AT, 'canvas', [Vector((-X + 0.05, -Y + 0.05, 0.004)), Vector((X - 0.05, -Y + 0.05, 0.004)), Vector((X - 0.05, Y - 0.05, 0.004)), Vector((-X + 0.05, Y - 0.05, 0.004))], Vector((0, 0, 1)), (0.75, 0.70, 0.62), r, step=1.8)
+  kit.quad_grid(mb, AT, 'earth', [Vector((-X + 0.05, -Y + 0.05, 0.004)), Vector((X - 0.05, -Y + 0.05, 0.004)), Vector((X - 0.05, Y - 0.05, 0.004)), Vector((-X + 0.05, Y - 0.05, 0.004))], Vector((0, 0, 1)), (0.80, 0.72, 0.60), r, step=1.8)   # trodden earth (the canvas floor read as blue-teal glass in shade)
   def blk(c, s, col=(0.85, 0.78, 0.66), cell='wood'):
     c = Vector(c); hx, hy, hz = s[0] / 2, s[1] / 2, s[2] / 2
     kit.box_faces(mb, AT, cell, [c + Vector((sx * hx, sy * hy, sz * hz)) for sz in (-1, 1) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))], col, r)

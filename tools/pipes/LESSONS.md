@@ -1526,3 +1526,15 @@ Source note: household files are origin/claude/project-thread-j3sr4e tools/pipes
 - A wear mask made by thresholding mid-frequency noise (chips: edge*0.3 + noise; dust: up * noise; mud: attr + noise*1.4) gives evenly spaced blotches. Over a mid-value paint in warm sun they read as camouflage or birch bark. Now mud = height attribute + cavity (1-AO), with broad noise only to waver the line. Chips = edge mask × noise, so they sit on true edges only. The edge ramp starts at 0.06, so the 30° facets of tubes don't count as edges. Dust is a faint, even film. Gate: GUN_BLOTCH in field_gun.py samples the baked atlas on painted parts above 0.55 m (luminance CV <= 0.30, at most 4% of samples brighter than 1.5x the median).
 - Rim roundness: 24 sides showed facets at 3 m (6.8 mm chord sag). gun_gate `round` needs 32+ sides and <= 4 mm sag; the rim now has 36.
 - Paint albedo for the game's sun: ~0.06 linear for field blue-grey. 0.09 already reads pale cream on lit faces in the hall view.
+
+### Battlefield props, round 3 (review batch12_field_r2)
+- New look gates in props/battlefield/bf_look.py (run by build.sh on the raw glbs): disc (saturated / green-in-shade /
+  bright-yellow flat patches > 0.10 m2), breakf (coplanar x-facing groups at a breach > 0.06 m2), ropes (guy edges
+  ray-cast through canvas), shade (canvas albedo x sky light must stay R >= B, hue < 48 deg). Sample the base-colour
+  image via material 0's baseColorTexture: images[0] was the normal map and read every canvas as blue.
+- A yellow albedo darkened in shade reads olive, not tan: warm canvas needs R well above G (WARM 1.0/0.84/0.68), not
+  just above B. Straw (S 0.36, V 0.77) rendered lime through the tent door.
+- Broken wall ends: through-stones split in two across the width and staggered, plus the core top cut in three strips
+  with wandering inner edges; any single quad across the core made a flat plywood riser.
+- A bevelled rblock still has one flat face per side: keep the faces < 0.06 m2 where they face the player.
+- build.sh: a mtime stamp, not rm *_raw.glb, guards against packing a stale raw (rm removed the other groups' raws).

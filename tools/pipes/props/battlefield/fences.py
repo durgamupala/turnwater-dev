@@ -35,7 +35,7 @@ def wood_col(p, n=None, per=L):
   low = sstep(0.45, 0.05, p.z) * sstep(0.5, 0.7, fbm(p.x * 4 + p.y, p.z * 4, 0.15, 19, per))
   c = lerp3(c, mul3(c, (0.70, 0.78, 0.50)), low * 0.9)   # green-grey lichen low down where the grass keeps it damp
   c = lerp3(c, mul3(c, (0.55, 0.47, 0.37)), sstep(0.22, 0.0, p.z))   # damp + mud at the foot
-  c = mul3(c, (1.04, 0.99, 0.92))   # weathered oak: grey with a warm cast, not cold
+  c = mul3(c, (1.03, 0.99, 0.94))   # weathered oak: grey with a warm cast, not cold
   return clamp3(c)
 
 def post(mb, AT, x, rnd, w=PW, d=PD, h=PH, bed=0.0, name_rnd=None):
@@ -48,7 +48,7 @@ def post(mb, AT, x, rnd, w=PW, d=PD, h=PH, bed=0.0, name_rnd=None):
   lean = (r.uniform(-0.012, 0.012), r.uniform(-0.015, 0.015))
   slope = r.uniform(0.04, 0.08); sd = r.choice((-1, 1))
   rings = []
-  for z in (0.0, 0.45, 0.9, h):
+  for z in (0.0, h):   # one span per face: rings at 0.45 / 0.9 broke the texture at rail height
     ring = []
     for sx, sy in sec:
       zz = z if z < h else h - slope * (0.5 + sd * sy / d)   # sloping top (cut to shed rain)
@@ -60,6 +60,14 @@ def post(mb, AT, x, rnd, w=PW, d=PD, h=PH, bed=0.0, name_rnd=None):
       k2 = (k + 1) % n; P = [rings[i][k], rings[i][k2], rings[i + 1][k2], rings[i + 1][k]]
       nn = (P[1] - P[0]).cross(P[3] - P[0]).normalized()
       kit.face_uv(mb, AT, 'wood', P, nn, WOOD, rnd, colfn=wood_col, along=(0, 0, 1))
+  # disturbed soil where the post goes in: a low feathered mound (outer ring on the ground, no flat pad edge)
+  m = 9; ro = min(0.22, max(w, d) * 1.6)
+  outer = [Vector((x + ro * math.cos(2 * math.pi * k / m) * r.uniform(0.85, 1.15), ro * math.sin(2 * math.pi * k / m) * r.uniform(0.85, 1.15), 0.0)) for k in range(m)]
+  inner = [Vector((x + (w / 2 + 0.012) * math.cos(2 * math.pi * k / m), (d / 2 + 0.012) * math.sin(2 * math.pi * k / m), 0.028 + 0.012 * r.random())) for k in range(m)]
+  for k in range(m):
+    k2 = (k + 1) % m; P = [outer[k], outer[k2], inner[k2], inner[k]]
+    kit.face_uv(mb, AT, 'earth', P, (P[1] - P[0]).cross(P[3] - P[0]).normalized(), (0.62, 0.52, 0.42), rnd,
+                colfn=lambda p, nn: lerp3((0.62, 0.52, 0.42), (0.45, 0.48, 0.32), sstep(0.6, 0.75, vn(p.x * 9, p.y * 9, 0.3, 41))))
   top = rings[-1]; ctr = sum(top, Vector()) / n
   kit.face_uv(mb, AT, 'wood', top, Vector((0, 0, 1)), WOOD, rnd, colfn=lambda p, nn: mul3(wood_col(p, Vector((0, 0, 1))), (0.8, 0.8, 0.78)))
   return rings
@@ -102,9 +110,9 @@ def lumber(mb, AT, p0, p1, sec, rnd, sag=0.0, per=L, twist=0.0, colmul=(1, 1, 1)
 
 def rail(mb, AT, x0, x1, z, rnd, w=0.10, h=0.065, sag=0.012, per=L):
   """cleft rail: a 5-sided irregular section, each rail its own thickness, sag and tilt"""
-  w *= rnd.uniform(0.85, 1.2); h *= rnd.uniform(0.85, 1.25); sag = rnd.uniform(0.01, 0.035); dz = rnd.uniform(-0.03, 0.03)
+  w *= rnd.uniform(0.75, 1.3); h *= rnd.uniform(0.75, 1.35); sag = rnd.uniform(0.03, 0.065); dz = rnd.uniform(-0.05, 0.05)
   n = 5; sec = [(math.cos(2 * math.pi * k / n) * w / 2 * rnd.uniform(0.8, 1.05), math.sin(2 * math.pi * k / n) * h / 2 * rnd.uniform(0.8, 1.05)) for k in range(n)]
-  return lumber(mb, AT, (x0, rnd.uniform(-0.01, 0.01), z - dz), (x1, rnd.uniform(-0.01, 0.01), z + dz), sec, rnd, sag=sag, per=per, twist=rnd.uniform(-0.2, 0.2))
+  return lumber(mb, AT, (x0, rnd.uniform(-0.01, 0.01), z - dz), (x1, rnd.uniform(-0.01, 0.01), z + dz), sec, rnd, sag=sag, per=per, twist=rnd.uniform(-0.45, 0.45))
 
 def gate_leaf(mb, AT, rnd, x0, x1):
   """five-bar gate leaf in the leaf's local frame: hinge axis at x = 0 (local), leaf from x0 to x1, z 0.12..1.2"""
@@ -116,7 +124,7 @@ def gate_leaf(mb, AT, rnd, x0, x1):
       sec = [(-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2)]
     lumber(mb, AT, p0, p1, sec, rnd, colmul=(1.03, 1.03, 1.03), per=0)
   bar((x0, 0, zb), (x0, 0, zt), 0.085, 0.10)            # heel (hinge stile)
-  bar((x1, 0, zb), (x1, 0, zt - 0.02), 0.07, 0.08)      # head (latch stile)
+  lumber(mb, AT, Vector((x1, 0, zb)), Vector((x1, 0, zt - 0.02)), [(-0.035, -0.04), (0.035, -0.04), (0.035, 0.04), (-0.035, 0.04)], rnd, colmul=(0.82, 0.82, 0.80), per=0)   # head (latch stile), weathered like the rest
   for k in range(5):
     z = zb + 0.06 + (zt - zb - 0.12) * (k / 4) ** 0.85
     bar((x0 + 0.04, 0, z), (x1 - 0.035, 0, z), 0.045 if k else 0.05, 0.075 if k < 4 else 0.09)

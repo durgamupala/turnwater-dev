@@ -93,17 +93,17 @@ def build(out, src):
     elif kind == 'wood':   # silver-grey weathered split/sawn timber, grain along u: anisotropic noise + checks (drawn,
       # the plank scan's joints and nail heads would run along every rail)
       g = np.zeros((h, w), np.float32)
-      for k, (sy, amp) in enumerate(((2, 0.5), (6, 0.3), (24, 0.25), (64, 0.18), (160, 0.12))):
+      for k, (sy, amp) in enumerate(((2, 0.12), (6, 0.18), (24, 0.3), (64, 0.3), (160, 0.25))):   # low-frequency blobs read as milky smears on rails
         n_ = r.random((sy + 1, 5 + k)).astype(np.float32)
         g += amp * np.asarray(Image.fromarray((n_ * 255).astype(np.uint8)).resize((w, h), Image.BICUBIC)).astype(np.float32) / 255.0
-      g /= 1.23; fine = fbm(h, w, 5, 3, 8)
+      g /= 1.15; fine = fbm(h, w, 5, 3, 8)
       checks = np.zeros((h, w), np.float32)
       for _ in range(5):   # weather checks: thin dark splits along the grain
         y0 = r.integers(4, h - 4); x0 = r.integers(0, w - 60); L = r.integers(40, 140)
         checks[y0:y0 + 1, x0:x0 + L] = 0.5
       checks = np.asarray(Image.fromarray((checks * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.6))).astype(np.float32) / 255
       L_ = 0.21 * (1 + 0.85 * (g - 0.5) + 0.35 * (fine - 0.5)) * (1 - 0.35 * checks)   # 0.75 read as black dashes on gate bars at 2.6 m
-      col = np.clip(L_[..., None] * np.array((1.04, 0.97, 0.86), np.float32), 0, 1)   # warmer silver-brown oak
+      col = np.clip(L_[..., None] * np.array((1.08, 0.97, 0.80), np.float32), 0, 1)   # warm weathered oak (cool olive-grey read wrong)
       hgt = g * 0.6 - checks * 1.5; gy, gx = np.gradient(hgt * 6)
       nrm = np.dstack([0.5 - gx * 0.5, 0.5 + gy * 0.5, np.ones_like(gx)]); nrm[..., :2] = np.clip(nrm[..., :2], 0, 1)
     elif kind == 'canvas':   # weathered cotton duck: off-white, broad mottling + faint weave from the linen scan

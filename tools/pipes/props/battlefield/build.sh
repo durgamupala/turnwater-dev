@@ -7,7 +7,7 @@ HERE=$(cd "$(dirname "$0")" && pwd); OUT=${1:-/tmp/bf}; shift; QA=${QA:-$HERE/..
 PY=${PY:-python3}; mkdir -p "$OUT/gates" "$OUT/out"
 [ -f "$OUT/atlas/cells.json" ] || $PY "$HERE/atlas.py" "$OUT/atlas" --src "${PH_SRC:-$OUT/atlas/src}"
 IDS=()
-rm -f "$OUT"/out/*_raw.glb   # a failed build must not pack the last good raw
+touch "$OUT/out/.stamp"; sleep 1   # a failed build must not pack the last good raw (checked by mtime below)
 for g in "${@:-walls}"; do
   case $g in
     walls) nice -n 10 $PY "$HERE/walls.py" "$OUT/atlas/cells.json" "$OUT/out" straight breach end 2>&1 | grep -E '^BUILD|Error|assert|Trace' ; IDS+=(town_stone_wall_straight town_stone_wall_breach town_stone_wall_end);;
@@ -19,7 +19,7 @@ for g in "${@:-walls}"; do
   esac
 done
 st=0
-for id in "${IDS[@]}"; do [ -f "$OUT/out/${id}_raw.glb" ] || { echo "BUILD FAILED $id"; exit 1; }; done
+for id in "${IDS[@]}"; do [ "$OUT/out/${id}_raw.glb" -nt "$OUT/out/.stamp" ] || { echo "BUILD FAILED $id"; exit 1; }; done
 for id in "${IDS[@]}"; do
   cp "$OUT/out/${id}_raw.glb" "$OUT/out/${id}_ls.glb"; case $id in *tent*) LS=0.12;; *) LS=0.3;; esac; LOW_SPEC=$LS $PY "$QA/low_spec.py" "$OUT/out/${id}_ls.glb" >/dev/null   # canvas: lower specular (the marquee roof read as blue tarp)
   $GT webp "$OUT/out/${id}_ls.glb" "$OUT/out/${id}_w.glb" --quality 90 >/dev/null
@@ -31,4 +31,5 @@ for id in "${IDS[@]}"; do
   (cd "$QA" && UNPACK_CWD=/tmp/gt BLENDER_CMD=${BLENDER_CMD:-/tmp/e1/bin/blender} $PY world_rules.py -- "$OUT/gates/${id}_world.json" "$OUT/$id.glb" item 2>&1 | grep -E '^WORLD_RULES') || st=1
 done
 $PY "$HERE/bf_gate.py" "$OUT" "${IDS[@]}" || st=1
+$PY "$HERE/bf_look.py" "$OUT" "${IDS[@]}" || st=1
 exit $st

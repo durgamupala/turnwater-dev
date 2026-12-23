@@ -91,7 +91,7 @@ def wcol(base, x, y, z, nz, north, per=L, rim=0.0):
 def face_stone(mb, AT, side, a, b, c, d, r, bulge, cut=(), per=L, shift=0.0, uvwin=None, tone=None, keep=None):
   """one stone on the face 'side' (-1 front -Y, +1 back +Y), unwrapped extent [a, b] x [c, d]; built over the local
   piece [a - shift, b - shift] when cut (seam pieces). Shape, uv, colour are functions of unwrapped (u, v)."""
-  lu, lv = b - a, d - c; iu, iv = min(0.09, 0.30 * lu), min(0.07, 0.32 * lv)
+  lu, lv = b - a, d - c; iu, iv = min(0.05, 0.25 * lu), min(0.04, 0.25 * lv)   # small arris: flat split faces, not loaves
   # irregular outline: each corner pulled in (top corners most: the joints wander, the hearting shows in the gaps);
   # a stone that straddles the 4 m seam keeps straight ends so both halves stay on x = 0 / x = L
   jr = random.Random(int(a * 1000) * 7 + int(c * 1000) + side * 13)
@@ -99,14 +99,14 @@ def face_stone(mb, AT, side, a, b, c, d, r, bulge, cut=(), per=L, shift=0.0, uvw
   tl, tr = jr.uniform(0.0, 0.13) * lv, jr.uniform(0.0, 0.13) * lv; bl, br = jr.uniform(0.0, 0.04) * lv, jr.uniform(0.0, 0.04) * lv
   if lu < 0.22: tl = tr = min(tl, tr)
   lb, lt_, rb, rt = [(0.0 if straddle else jr.uniform(0.0, 0.07) * min(lu, 0.4)) for _ in range(4)]
-  tiltw = jr.uniform(-0.02, 0.02)
+  tiltw = jr.uniform(-0.04, 0.04)   # some faces lean out at the top, some at the foot
   su = [a, a + iu, b - iu, b]; sv = [c, c + iv, d - iv, d]
   pa, pb = cut if cut else (a, b)
   cols = sorted(set([x for x in su if pa - 1e-9 <= x <= pb + 1e-9] + [pa, pb]))
   def W(u, v):
     fu = min(1.0, (u - a) / iu, (b - u) / iu); fv = min(1.0, (v - c) / iv, (d - v) / iv); f = max(0.0, min(fu, fv))
     nz = (vn(u, v, 0.09, 3, per) - 0.5) * 0.03 + (vn(u, v, 0.5, 8, per) - 0.5) * 0.03 + tiltw * (v - c) / lv
-    return -JD + (bulge + JD) * (f ** 0.45) + nz * f
+    return -JD + (bulge + JD) * (f ** 0.3) + nz * f
   def UVd(u, v):   # rim vertices pulled in: joints of varying width (the hearting shows through)
     du = dv = 0.0
     if abs(u - a) < 1e-9: du = 0.002 + 0.006 * vn(u, v, 0.07, 9, per)
@@ -177,7 +177,7 @@ def core(mb, AT, x0=0.0, x1=L, top=None, rnd=None):
   """hearting behind the joints (dark), a prism; top(x) a broken profile for the breach (sampled)"""
   rnd = rnd or random.Random(4)
   hz = lambda z: half(z) - CORE_W
-  HC = (0.36, 0.34, 0.31)   # hearting: small stones packed in the dark between the faces (the stone scan, dark)
+  HC = (0.50, 0.47, 0.43)   # hearting (mid-grey: 0.36 read as a black void through the breach): small stones packed in the dark between the faces (the stone scan, dark)
   if top is None:
     zt = HF + 0.02
     for side in (-1, 1):
@@ -216,9 +216,13 @@ def core(mb, AT, x0=0.0, x1=L, top=None, rnd=None):
   for i in range(len(xs) - 1):
     xa, xb = xs[i], xs[i + 1]; za, zb = top(xa), top(xb)
     P = [Vector((xa, -hz(za), za)), Vector((xa, hz(za), za)), Vector((xb, hz(zb), zb)), Vector((xb, -hz(zb), zb))][::-1]
-    P = [Vector((xa, -hz(za), za)), Vector((xb, -hz(zb), zb)), Vector((xb, hz(zb), zb)), Vector((xa, hz(za), za))]
-    # rubble fill: the stone scan, dark and earthy
-    wf(P, None, (0.30, 0.28, 0.25), 0, 1)
+    # rubble fill on top, in three strips across the width with the inner edges wandering in x (a single quad per slice
+    # made every step riser one flat cut plane: plywood); colour mid-grey hearting, not black
+    def jx(x, f): return 0.0 if (f in (0, 3) or x < x0 + 0.05 or x > x1 - 0.05) else 0.03 * (vn(round(x / 0.04) * 0.37, f * 1.7, 0.5, 91) - 0.5) * 2
+    def pt(x, z, f): return Vector((x + jx(x, f), (-1 + 2 * f / 3) * hz(z), z))
+    for f in range(3):
+      P = [pt(xa, za, f), pt(xb, zb, f), pt(xb, zb, f + 1), pt(xa, za, f + 1)]
+      wf(P, None, (0.48, 0.45, 0.41), 0, 1)
   for x, rev in ((x0, True), (x1, False)):
     z = top(x); P = [Vector((x, -hz(0), 0)), Vector((x, hz(0), 0)), Vector((x, hz(z), z)), Vector((x, -hz(z), z))]
     if rev: P = P[::-1]
@@ -249,8 +253,15 @@ def cope_stone(mb, AT, x0, x1, r, z0=HF, hmul=1.0, tilt=0.0, yo=None):
   return h
 
 def coping(mb, AT, keep=None):
-  for x0, x1, r in coping_layout():
-    if keep and not keep((x0 + x1) / 2): continue
+  lay = coping_layout(); kp = [not keep or keep((a + b) / 2) for a, b, _ in lay]
+  for i, (x0, x1, r) in enumerate(lay):
+    if not kp[i]: continue
+    if keep and (not kp[i - 1] or not kp[(i + 1) % len(lay)]):   # last cope at a break: a rough loose block, leaning (a flat cut end faced the gap)
+      tone = mul3(stone_tone(r), (0.9, 0.9, 0.9)); h = r.uniform(0.2, 0.26)
+      kit.rblock(mb, AT, 'stone', ((x0 + x1) / 2, r.uniform(-0.03, 0.03), HF + h / 2), (x1 - x0, r.uniform(0.44, 0.5), h),
+                 Matrix.Rotation(r.uniform(-0.12, 0.12), 3, 'X') @ Matrix.Rotation(r.uniform(-0.15, 0.15), 3, 'Z'), tone, r, bevel=0.03, jitter=0.02, skip_bottom=True,
+                 colfn=lambda p, n, t=tone: wcol(t, p.x, p.y, p.z, 0.3, p.y > 0, L))
+      continue
     cope_stone(mb, AT, x0, x1, r)
 
 # ------------------------------------------------------------------ variants
@@ -266,7 +277,7 @@ def build(variant, AT, mat, out):
   ids = {'straight': 'town_stone_wall_straight', 'breach': 'town_stone_wall_breach', 'end': 'town_stone_wall_end'}
   wid = ids[variant]; root = kit.empty(wid, size=0.5); mb = kit.MB(wid + '_geo'); info = {}
   if variant == 'straight':
-    wall_faces(mb, AT); core(mb, AT); coping(mb, AT)
+    wall_faces(mb, AT); core(mb, AT); coping(mb, AT); skirt(mb, AT)
     kit.empty('snap_start', root, (0, 0, 0), (0, 0, math.pi)); kit.empty('snap_end', root, (L, 0, 0))
     tw = tw_common('straight', {'snap_length_m': L, 'tile_axis': [1, 0, 0], 'height_m': 1.2, 'base_width_m': 2 * HB, 'top_width_m': 0.55,
          'tiling': 'place copies every 4.000 m along +X (snap_end of one = snap_start of the next); straight and breach interchange; end pier attaches at any snap_* of town_stone_wall_end',
@@ -279,7 +290,7 @@ def build(variant, AT, mat, out):
     def keep(u, v, side):   # stones right at the break stand half pulled out (2)
       if not v + 0.05 < prof(u): return False
       return 2 if (prof(u) < HF - 0.05 and prof(u) - v < 0.30) else True
-    wall_faces(mb, AT, keep=keep)
+    wall_faces(mb, AT, keep=keep); skirt(mb, AT)
     def ctop(x):   # stepped like broken courses (a smooth slope read as a lit ramp)
       t = min(HF + 0.02, max(0.10, prof(x) - (0.16 - 0.06 * vn(x, 1, 0.12, 41)) * (1 - sstep(HF - 0.06, HF + 0.015, prof(x)))))
       return t if t >= HF + 0.01 else 0.10 + math.floor((t - 0.10) / 0.15) * 0.15
@@ -299,6 +310,7 @@ def build(variant, AT, mat, out):
         kit.box_faces(mb, AT, 'stone', pts, t_, rr, skip=(0,), colfn=lambda p, n, t=t_: wcol(t, p.x, p.y, p.z, 0.0, False, L))
     coping(mb, AT, keep=lambda x: min(prof(x - 0.1), prof(x), prof(x + 0.1)) >= HF + 0.015)   # no copes cantilevered over the break
     rubble(mb, AT, c0, c1, prof)
+    break_ends(mb, AT, c0, c1, prof)
     kit.empty('snap_start', root, (0, 0, 0), (0, 0, math.pi)); kit.empty('snap_end', root, (L, 0, 0))
     kit.empty('breach', root, ((c0 + c1) / 2, 0, zb))
     tw = tw_common('breach', {'snap_length_m': L, 'tile_axis': [1, 0, 0], 'height_m': 1.2, 'base_width_m': 2 * HB,
@@ -325,11 +337,11 @@ def rubble(mb, AT, c0, c1, prof):
   r = random.Random(77); xc = (c0 + c1) / 2; hw = (c1 - c0) / 2 + 0.45
   X0, X1 = max(0.25, c0 - 0.55), min(L - 0.25, c1 + 0.55); Y0, Y1 = -HB - 0.75, HB + 2.0
   def H(x, y):
-    fx = max(0.0, 1 - ((x - xc) / (hw + 0.1 * math.sin(y * 3))) ** 2)
+    fx = max(0.0, 1 - ((x - xc) / (hw + 0.1 * math.sin(y * 3))) ** 2) ** 1.6   # slumps into the ground, no edge
     if y > HB + 0.25: fy = math.exp(-((y - HB - 0.25) / 0.85) ** 2)
     elif y > -HB: fy = 1.0 - 0.25 * (HB + 0.25 - y) / (2 * HB + 0.25)
     else: fy = 0.75 * max(0.0, 1 - (-HB - y) / 0.75) ** 1.5
-    h = 0.40 * fx ** 0.8 * fy * (0.8 + 0.4 * vn(x, y, 0.25, 61))
+    h = 0.36 * fx * fy * (0.8 + 0.4 * vn(x, y, 0.25, 61))
     e = min(1.0, (x - X0) / 0.3, (X1 - x) / 0.3, (y - Y0) / 0.3, (Y1 - y) / 0.3)
     return max(0.0, h * max(0.0, e))
   nx, ny = 13, 14
@@ -341,11 +353,11 @@ def rubble(mb, AT, c0, c1, prof):
       p.z = H(p.x, p.y)
   def mc(p, n):   # earth at the skirts, dark broken hearting on the crown
     t = sstep(0.05, 0.25, p.z)
-    return lerp3((1.0, 0.92, 0.8), (0.62, 0.58, 0.52), t)
+    return lerp3((0.66, 0.58, 0.48), (0.46, 0.43, 0.39), t)   # soil-dark (read near-white from 50 m)
   for i in range(nx):
     for j in range(ny):
       P = [G[i][j], G[i + 1][j], G[i + 1][j + 1], G[i][j + 1]]
-      if max(p.z for p in P) < 0.02: continue   # flat skirt left out: it drew a dark square on the field
+      if max(p.z for p in P) < 0.05: continue   # flat skirt left out: it drew a dark square on the field
       cell = 'earth' if (P[0].z + P[2].z) / 2 < 0.12 else 'stone'
       S_ = AT.size(cell)[0]; u0, v0 = (P[0].x / S_) % 0.68, (P[0].y / S_) % 0.68
       uvs = [AT.uv(cell, u0 + (p.x - P[0].x) / S_, v0 + (p.y - P[0].y) / S_) for p in P]
@@ -357,7 +369,7 @@ def rubble(mb, AT, c0, c1, prof):
     if abs(y) < HB + 0.02 and min(prof(x - s), prof(x + s)) > 0.25: return False   # not inside the standing wall
     return all(math.hypot(x - a, y - b) > (s + c) * 0.6 for a, b, c in placed)
   n = t = 0
-  while n < 22 and t < 4000:
+  while n < 19 and t < 4000:
     t += 1
     back = r.random() < 0.75
     y = (HB + 0.1 + abs(r.gauss(0, 0.6))) if back else (-HB - 0.05 - abs(r.gauss(0, 0.3)))
@@ -375,7 +387,7 @@ def rubble(mb, AT, c0, c1, prof):
     n += 1
   # chips and spalls on and beside the mound
   k = t = 0
-  while k < 18 and t < 2000:
+  while k < 10 and t < 2000:
     t += 1
     x = r.gauss(xc, hw * 0.7); y = r.uniform(-HB - 0.9, HB + 2.3) if r.random() < 0.3 else HB + 0.2 + abs(r.gauss(0, 1.0))
     if not (0.15 < x < L - 0.15) or abs(y) < HB + 0.03: continue
@@ -392,8 +404,46 @@ def rubble(mb, AT, c0, c1, prof):
     if not ok(x, y, 0.3) or H(x, y) > 0.02: continue
     placed.append((x, y, 0.3)); tone = mul3(stone_tone(r), (0.9, 0.9, 0.9))
     kit.rblock(mb, AT, 'stone', (x, y, 0.11), (0.48, 0.22, 0.22), Matrix.Rotation(r.uniform(-0.3, 0.3) + (math.pi / 2 if m else 0), 3, 'Z'), tone, r, bevel=0.03, jitter=0.015, skip_bottom=True,
-               colfn=lambda p, nn, tt=tone: wcol(tt, p.x, p.y, p.z, 0.3, True, L))
+               colfn=lambda p, nn, tt=tone: wcol(tt, p.x, p.y, p.z, 0.0, False, L))   # fresh fall: no moss (a saturated green box)
     m += 1
+
+def break_ends(mb, AT, c0, c1, prof):
+  """the broken ends of the standing wall: a through-stone in every band where the courses stop, stepping down into the
+  gap, each pulled a little out of line (the core's cut risers read as flat plywood / a black void)"""
+  r = random.Random(55); xc = (c0 + c1) / 2; n = 0
+  for sgn in (-1, 1):
+    z = 0.0
+    while z < HF - 0.04:
+      h = r.uniform(0.15, 0.23); zm = z + h / 2
+      if zm + 0.05 < 0.24: z += h; continue   # the breach floor: kept all along
+      xs_ = [c0 - 0.7 + i * 0.01 for i in range(int((xc - c0 + 0.7) / 0.01))] if sgn < 0 else [c1 + 0.7 - i * 0.01 for i in range(int((c1 + 0.7 - xc) / 0.01))]
+      xe = None
+      for x in xs_:
+        if prof(x) > zm + 0.05: xe = x
+        else: break
+      if xe is None: break
+      lb = r.uniform(0.22, 0.34); out = r.uniform(0.02, 0.08)
+      x0, x1 = (xe - lb + 0.06, xe + out) if sgn < 0 else (xe - out, xe + lb - 0.06)
+      wdt = 2 * half(min(HF, z + h)) - 0.01
+      for side in (-1, 1):   # two stones across the width, staggered in and out (one through-stone showed a flat end)
+        tone = mul3(stone_tone(r), (0.92, 0.92, 0.92)); o2 = r.uniform(-0.05, 0.05); w2 = wdt / 2 - 0.006
+        a0, a1 = (x0 + o2, x1 + o2) if sgn < 0 else (x0 + o2, x1 + o2)
+        kit.rblock(mb, AT, 'stone', ((a0 + a1) / 2, side * (w2 / 2 + 0.003), z + (h - 0.006) / 2), (a1 - a0, w2, h - 0.006), Matrix.Rotation(r.uniform(-0.12, 0.12), 3, 'Z'),
+                   tone, r, bevel=0.035, jitter=0.02, skip_bottom=True, colfn=lambda p, nn, t=tone: wcol(t, p.x, p.y, p.z, 0.0, False, L))
+      n += 1; z += h
+  return n
+
+def skirt(mb, AT):
+  """dirt at the wall foot, feathered onto the ground (a light line showed where the base met the field)"""
+  S = 16
+  for side in (-1, 1):
+    pts_o = [Vector((L * i / S, side * (HB + 0.10 + 0.06 * vn(L * i / S, side, 0.4, 81, L)), 0.0)) for i in range(S + 1)]
+    pts_i = [Vector((L * i / S, side * (HB - 0.01), 0.05)) for i in range(S + 1)]
+    for i in range(S):
+      P = [pts_o[i], pts_o[i + 1], pts_i[i + 1], pts_i[i]]
+      if side > 0: P = P[::-1]
+      Se = AT.size('earth')[0]; uv = [AT.uv('earth', 0.05 + (i % 4) * 0.2 + (p.x - L * i / S) / Se, 0.2 + (abs(p.y) - HB + 0.02) / Se) for p in P]
+      mb.f([mb.v(p) for p in P], uv, [(0.58, 0.50, 0.42) if p.z < 0.01 else (0.40, 0.36, 0.31) for p in P])
 
 # ------------------------------------------------------------------ end / corner pier
 PS, PH = 0.90, 1.42   # pier side, height (top of cap)
@@ -436,7 +486,7 @@ def pier(mb, AT, root):
                  skip_bottom=True, colfn=lambda p, n, t=tone: wcol(t, p.x, p.y, p.z, (n.z if n is not None else 0) * 0.5, p.y > 0, 0))
   # cap slab: 0.98 m square, 0.16 thick, chamfered top, overhanging all round
   cs = 0.49; z0 = 1.20; t = 0.16; ch = 0.05
-  rs = random.Random(3); tone = mul3(stone_tone(rs), (0.75, 0.75, 0.75))   # near-white from 50 m at 0.95: matched to the copes
+  rs = random.Random(3); tone = mul3(stone_tone(rs), (0.6, 0.6, 0.6))   # near-white from 50 m at 0.95: matched to the copes
   cf = lambda p, n: wcol(tone, p.x, p.y, p.z, (n.z if n is not None else 0) + 0.2, p.y > 0, 0)
   bot = [Vector((cx - cs, -cs, z0)), Vector((cx + cs, -cs, z0)), Vector((cx + cs, cs, z0)), Vector((cx - cs, cs, z0))]
   mid = [p + Vector((0, 0, t - ch)) for p in bot]

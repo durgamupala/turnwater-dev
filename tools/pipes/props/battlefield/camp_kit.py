@@ -110,14 +110,14 @@ def build(AT, out):
   for i in range(2):
     for k in range(n):
       k2 = (k + 1) % n; P = [RG_[i][k], RG_[i][k2], RG_[i + 1][k2], RG_[i + 1][k]]
-      kit.face_uv(mb, AT, 'ash', P, (P[1] - P[0]).cross(P[3] - P[0]).normalized(), (1, 1, 1), r, colfn=lambda p, nn: lerp3((0.62, 0.6, 0.57), (0.25, 0.24, 0.23), sstep(0.3, 0.1, (p.xy - F.xy).length)))
-  kit.face_uv(mb, AT, 'ash', RG_[2], Vector((0, 0, 1)), (0.3, 0.29, 0.28), r)
+      kit.face_uv(mb, AT, 'ash', P, (P[1] - P[0]).cross(P[3] - P[0]).normalized(), (1, 1, 1), r, colfn=lambda p, nn: lerp3((0.50, 0.45, 0.40), (0.16, 0.14, 0.13), sstep(0.3, 0.1, (p.xy - F.xy).length)))
+  kit.face_uv(mb, AT, 'ash', RG_[2], Vector((0, 0, 1)), (0.16, 0.14, 0.13), r)
   for k in range(7):   # coals
     a = r.uniform(0, 6.28); rr = r.uniform(0.0, 0.13); c = F + Vector((rr * math.cos(a), rr * math.sin(a), 0.045)); sz = r.uniform(0.025, 0.045)
     kit.rblock(mb, AT, 'ember' if k % 2 == 0 else 'soot', tuple(c), (sz, sz * 0.8, sz * 0.6), Matrix.Rotation(a, 3, 'Z'), (1, 1, 1), r, bevel=0.006, jitter=0.003)
   for k in range(4):   # charred logs, ends in the embers (a star fire)
     a = 2 * math.pi * k / 4 + 0.5; p0 = F + Vector((0.05 * math.cos(a), 0.05 * math.sin(a), 0.09)); p1 = F + Vector((0.5 * math.cos(a), 0.5 * math.sin(a), 0.045))
-    kit.tube(mb, AT, 'wood', [p1, p0], 0.04, n=6, colfn=lambda p, nn: lerp3((0.75, 0.7, 0.62), (0.08, 0.075, 0.07), sstep(0.35, 0.12, (p.xy - F.xy).length)))
+    kit.tube(mb, AT, 'wood', [p1, p0], 0.04, n=6, colfn=lambda p, nn: lerp3((0.30, 0.26, 0.22), (0.06, 0.055, 0.05), sstep(0.45, 0.2, (p.xy - F.xy).length)))   # charred along, black where burnt
   apex = F + Vector((0, 0, 1.35))
   for k in range(3):   # tripod poles, feet outside the ring
     a = 2 * math.pi * k / 3 + 0.3; foot = F + Vector((0.78 * math.cos(a), 0.78 * math.sin(a), 0.0))
@@ -129,10 +129,11 @@ def build(AT, out):
   lathe(mb, AT, 'soot', F + Vector((0, 0, pz)), [(0.12, 0.20), (0.0, 0.17)], n=12)   # the stew surface inside the rim
   kit.tube(mb, AT, 'iron', [F + Vector((-0.145, 0, pz + 0.22)), F + Vector((-0.08, 0, pz + 0.31)), F + Vector((0, 0, pz + 0.335)), F + Vector((0.08, 0, pz + 0.31)), F + Vector((0.145, 0, pz + 0.22))], 0.006, n=4, caps=False)
   # --- bedrolls: three rolled blankets with straps, one blanket spread
-  for k, (c, yaw, cell) in enumerate((((1.35, -1.0), 0.3, 'wool'), ((1.55, -0.55), 0.15, 'khaki'), ((1.25, -1.45), 0.45, 'wool'))):
+  for k, (c, yaw, cell) in enumerate((((1.35, -1.0), 0.3, 'wool'), ((1.55, -0.55), 0.15, 'wool2'), ((1.25, -1.45), 0.45, 'wool'))):
+    tint = (0.74, 0.70, 0.62) if cell == 'wool2' else (0.62, 0.64, 0.66); cell = 'wool'
     c = Vector((c[0], c[1], 0.0)); d = Vector((math.cos(yaw), math.sin(yaw), 0)); rr = 0.11
     rings = [c - d * 0.36 + Vector((0, 0, rr)), c + d * 0.36 + Vector((0, 0, rr))]
-    kit.tube(mb, AT, cell, rings, rr, n=10, caps=False, col=(0.62, 0.64, 0.66) if cell == 'wool' else (0.85, 0.8, 0.66))   # grey army blanket / khaki canvas roll
+    kit.tube(mb, AT, cell, rings, rr, n=10, caps=False, col=tint)   # muted grey / grey-khaki blanket rolls   # grey army blanket / khaki canvas roll
     for e, sg in ((rings[0], -1), (rings[1], 1)):   # rolled end: the layers spiral in (alternating rings, centre off-set)
       a_ = d.cross(Vector((0, 0, 1))).normalized(); b_ = Vector((0, 0, 1)); prev = None
       for li, (ra, off) in enumerate(((rr, 0.0), (rr * 0.72, 0.012), (rr * 0.45, 0.02), (rr * 0.2, 0.026))):
@@ -146,16 +147,22 @@ def build(AT, out):
         prev = ringp
       kit.face_uv(mb, AT, cell, prev if sg > 0 else prev[::-1], d * sg, (0.5, 0.48, 0.45), r)
     for t in (-0.22, 0.22): kit.tube(mb, AT, 'leather', [c + d * t + Vector((0, 0, rr))], rr + 0.006, n=10) if False else kit.tube(mb, AT, 'leather', [c + d * (t - 0.02) + Vector((0, 0, rr)), c + d * (t + 0.02) + Vector((0, 0, rr))], rr + 0.007, n=10, caps=False, col=(0.5, 0.42, 0.38))
-  # rubberised groundsheet spread on the turf: rumpled (folds), one corner turned back
-  bl = Vector((0.15, -1.25, 0.0)); dx, dy = Vector((0.95, 0.25, 0)), Vector((-0.2, 0.75, 0)); NX, NY = 6, 5
-  def gz(i, j): return 0.004 + 0.016 * max(0.0, math.sin(i * 1.9 + j * 0.7)) * (0 < i < NX and 0 < j < NY) + 0.01 * vn(i, j, 1, 33) * (0 < i < NX and 0 < j < NY)
+  # rubberised groundsheet spread on the turf: rumpled cloth (8 x 6 grid), continuous uv over the canvas scan (a per-quad
+  # window of the 64 px rubber cell read as a mosaic), one corner turned back showing its paler underside
+  bl = Vector((0.15, -1.25, 0.0)); dx, dy = Vector((0.95, 0.25, 0)), Vector((-0.2, 0.75, 0)); NX, NY = 8, 6
+  def gz(i, j):
+    if not (0 < i < NX and 0 < j < NY): return 0.003
+    return 0.004 + 0.018 * max(0.0, math.sin(i * 1.3 + j * 0.9)) * vn(i, j, 1.5, 34) + 0.008 * vn(i, j, 1, 33)
   G_ = [[bl + dx * (i / NX) + dy * (j / NY) + Vector((0, 0, gz(i, j))) for j in range(NY + 1)] for i in range(NX + 1)]
-  G_[NX][NY] = G_[NX][NY].lerp(G_[NX - 1][NY - 1], 1.6) + Vector((0, 0, 0.03))   # turned-back corner
+  G_[NX][NY] = G_[NX][NY].lerp(G_[NX - 1][NY - 1], 1.7) + Vector((0, 0, 0.035))   # turned-back corner
+  S_ = AT.size('canvas')[0]
   for i in range(NX):
     for j in range(NY):
       P = [G_[i][j], G_[i + 1][j], G_[i + 1][j + 1], G_[i][j + 1]]
-      kit.face_uv(mb, AT, 'rubber', P, Vector((0, 0, 1)), (1.6, 1.58, 1.5), r)
-      if i == NX - 1 and j == NY - 1: kit.face_uv(mb, AT, 'rubber', P[::-1], Vector((0, 0, -1)), (1.3, 1.25, 1.15), r)   # its underside shows
+      uv = [AT.uv('canvas', 0.1 + (p - bl).dot(dx.normalized()) / S_, 0.1 + (p - bl).dot(dy.normalized()) / S_) for p in P]
+      cs = [lerp3((0.42, 0.40, 0.36), (0.30, 0.28, 0.25), vn(p.x * 3, p.y * 3, 0.3, 35)) for p in P]
+      mb.f([mb.v(p) for p in P], uv, cs)
+      if i == NX - 1 and j == NY - 1: mb.f([mb.v(p) for p in P[::-1]], uv[::-1], [(0.6, 0.56, 0.5)] * 4)
   ob = kit.to_blender(mb, mat, root, sharp_deg=45)
   kit.empty('fire', root, tuple(F)); kit.empty('use_cook', root, tuple(F + Vector((0.0, -0.85, 0))), (0, 0, 0))
   kit.empty('use_sit', root, (-0.95, -0.95, 0.37)); kit.empty('use_take_rifle', root, tuple(sc + Vector((0.0, -0.75, 0))))
