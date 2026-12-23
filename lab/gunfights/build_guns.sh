@@ -12,6 +12,7 @@ if grep -q 'next/arms_sfx' "$OUT"/assets/*.js; then cp -r "$G/public/next/arms_s
 mkdir -p "$OUT/ui/kit"; cp "$G"/public/ui/kit/{rifle,mg,gun}.webp "$OUT/ui/kit/"  # the shared weapon pictures
 for f in "$G"/public/tex/pbr/*_[dn].webp; do n=$(basename "$f" .webp); if grep -q "$n" "$OUT"/assets/*.js; then cp "$f" "$OUT/tex/pbr/"; fi; done
 mkdir -p "$OUT/next/home"; for n in cobble plaster brick slate; do cp "$G"/public/next/home/${n}_[dn].webp "$OUT/next/home/"; done  # named in code by template, so the grep above can't see them
+mkdir -p "$OUT/next/plate" "$OUT/proof"; cp "$G"/public/next/plate/* "$OUT/next/plate/"; for f in "$G"/public/proof/fx_*.webp; do cp "$f" "$OUT/proof/"; done  # the painted places, the true weapons, smoke and fire
 cp "$R/lab/preview/day_shim.js" "$OUT/shim.js"
 python3 - "$OUT" <<'P'
 import base64, glob, json, os, re, sys
