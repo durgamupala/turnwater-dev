@@ -166,3 +166,16 @@ All real photos were called real every time.
 - Our real cars are nearly all one famous make at busy shows, so "no make I recognise" and "no people" tell reviewers apart without looking at
   the model. Add real photos of lone cars of obscure makes to make the test fair.
 - Pack models with moving parts with `pack_moving.mjs`.
+
+### Ox cart round 4 (73419db0)
+
+| place | size | verdict |
+|---|---|---|
+| woodside | phone | photo 93 % |
+| lane (yoke in view) | phone | photo 60 % |
+| farm_road (yoke in view, standing across the road) | phone | spotted 82 % |
+| dirt_road, parked | phone | spotted 86 % |
+| woodside | large | spotted 82 % |
+
+- dirt_road: the prop legs are hidden behind the yoke in that view, so the shafts looked unsupported. farm_road: staged across the road, weak contact.
+- Large: the hub's axle end, ring and pin melt together, rope strands cannot be followed, a side board is interrupted at the middle post, grass smears.
