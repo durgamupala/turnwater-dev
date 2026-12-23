@@ -6,7 +6,7 @@ cat > "$G/.war.config.mjs" <<C
 export default { base: './', publicDir: false, build: { target: 'es2022', outDir: '$OUT', emptyOutDir: false, modulePreload: { polyfill: false }, rollupOptions: { input: ['war.html'] } } }
 C
 (cd "$G" && npx vite build --config .war.config.mjs --logLevel error); rm "$G/.war.config.mjs"
-mkdir -p "$OUT"/{next/font,ui/kit,proof}; cp -r "$G/public/war" "$OUT/war"; cp "$G"/public/next/font/bc{600,800}.woff2 "$OUT/next/font/"; cp -r "$G/public/next/arms_sfx" "$OUT/next/"; cp "$G"/public/ui/kit/{gun,rifle}.webp "$OUT/ui/kit/"; cp "$G"/public/proof/fx_{steam,fire}_{a,b}.webp "$OUT/proof/"
+mkdir -p "$OUT"/{next/font,ui/kit,proof}; cp -r "$G/public/war" "$OUT/war"; cp "$G"/public/next/font/bc{600,800}.woff2 "$OUT/next/font/"; cp -r "$G/public/next/arms_sfx" "$OUT/next/"; cp "$G"/public/ui/kit/{gun,rifle,mg,guns4}.webp "$OUT/ui/kit/"; cp "$G"/public/proof/fx_{steam,fire}_{a,b}.webp "$OUT/proof/"
 if [ -z "${FAST:-}" ]; then rm -rf "$OUT"/{wall,street}; bash "$R/lab/preview/build_battle.sh" "$OUT/wall"; bash "$R/lab/gunfights/build_guns.sh" "$OUT/street"; fi
 python3 - "$OUT" <<'P'
 import glob, os, re, sys
