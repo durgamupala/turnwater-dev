@@ -13,3 +13,4 @@ a="ey=7 ez=-23 ly=2.4 $a"
 p=$1; shift; pp=$p; [ $p = door ] && pp=street
 if [ -n "$BAKE" ]; then bash bake.sh $p $BAKE p=$pp $a "$@" 2>&1 | tail -3; exit; fi
 bash go.sh $p p=$pp $C $a "$@" 2>&1 | grep -v -e EXR -e Draco | tail -${T:-5}
+town_w) a="ey=24 ez=-43 ly=0 lz=37 lx=-17 az=38 el=34 hdr=kloppenheim_06_puresky env=1.0 wet=.9 D=.0022 aw=1.1,.75,.42 ac=.40,.47,.55 sun=8 sc=1,.78,.54";;

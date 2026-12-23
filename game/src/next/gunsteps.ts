@@ -23,9 +23,9 @@ export function balloonGeo(col: number, band: number): G {
 }
 /** a rifle, a balloon or a red cross: the picture on the card */
 export function newCard(h: Hud, k: New): PlanBox[] {
-  const g = h.g, { W, H } = h, [name, you, they] = CARD[k], x = 18, w = W - 36, hh = 470, y = Math.max(20, (H - hh) / 2); g.fillStyle = 'rgba(6,8,12,.6)'; g.fillRect(0, 0, W, H); h.panel(x, y, w, hh, 'navy', true);
+  const g = h.g, hh = 470, /* held sideways the card is drawn smaller, to fit */ z0 = Math.min(1, (h.H - 14) / hh), W = h.W / z0, H = h.H / z0, [name, you, they] = CARD[k], w = Math.min(W - 36, 440), x = (W - w) / 2, y = Math.max(z0 < 1 ? 0 : 20, (H - hh) / 2); g.fillStyle = 'rgba(6,8,12,.6)'; g.fillRect(0, 0, h.W, h.H); g.save(); g.scale(z0, z0); h.panel(x, y, w, hh, 'navy', true);
   h.text('New today, for every town', W / 2, y + 30, 17, '#cfd6de'); h.text(name, W / 2, y + 62, 32, GOLD);
   if (k === 'medics') { g.fillStyle = '#fff'; g.beginPath(); g.arc(W / 2, y + 140, 44, 0, 7); g.fill(); g.fillStyle = '#d8352a'; g.fillRect(W / 2 - 9, y + 110, 18, 60); g.fillRect(W / 2 - 30, y + 131, 60, 18); } else { const p = h.news[k]; if (p) { const z = Math.min(230 / p.width, 124 / p.height); g.drawImage(p, W / 2 - p.width * z / 2, y + 146 - p.height * z / 2, p.width * z, p.height * z); } }
   ([['YOU', you, GREEN], ['THEY', they, RED]] as const).forEach(([who, l, c], i) => { const yy = y + 224 + i * 80; g.fillStyle = 'rgba(255,255,255,.08)'; h.rr(x + 12, yy, w - 24, 70, 12); g.fill(); h.text(who, x + 26, yy + 35, 19, c, 'left'); h.text(l[0], x + 84, yy + 24, 17, '#fff', 'left'); h.text(l[1], x + 84, yy + 47, 17, '#fff', 'left'); });
-  const b = { x: W / 2 - 95, y: y + hh - 72, w: 190, h: 56, act: 'ok' as const }; K.button(g, b, 'GOOD'); return [b];
+  const b = { x: W / 2 - 95, y: y + hh - 72, w: 190, h: 56, act: 'ok' as const }; K.button(g, b, 'GOOD'); g.restore(); return [{ ...b, x: b.x * z0, y: b.y * z0, w: b.w * z0, h: b.h * z0 }];
 }

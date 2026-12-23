@@ -9,7 +9,7 @@ def load(n):
     if z.ndim>2: z=z[...,0]
     return col[...,:3].astype('f4'),z.astype('f4')
 def rays(J,h,w,fov=36):
-    t=math.tan(math.radians(fov/2));y=np.linspace(1-1/h,-1+1/h,h)*t;x=np.linspace(-1+1/w,1-1/w,w)*t*w/h;E=np.array([0,J['ey'],J['ez']]);F=np.array([0,J['ly'],J['lz']])-E;F/=np.linalg.norm(F);Rr=np.cross(F,[0,1,0]);Rr/=np.linalg.norm(Rr);U=np.cross(Rr,F);d=F+x[None,:,None]*Rr+y[:,None,None]*U;return E,d
+    t=math.tan(math.radians(fov/2));y=np.linspace(1-1/h,-1+1/h,h)*t;x=np.linspace(-1+1/w,1-1/w,w)*t*w/h;E=np.array([0,J['ey'],J['ez']]);F=np.array([J.get('lx',0),J['ly'],J['lz']])-E;F/=np.linalg.norm(F);Rr=np.cross(F,[0,1,0]);Rr/=np.linalg.norm(Rr);U=np.cross(Rr,F);d=F+x[None,:,None]*Rr+y[:,None,None]*U;return E,d
 def haze(col,z,J,D=.0085,cool=(.30,.37,.48),warm=(1.8,1.0,.48),fall=.045):
     h,w=z.shape;E,d=rays(J,h,w);L=np.linalg.norm(d,axis=-1);V=d/L[...,None];dist=np.minimum(z*1.,900)*L;S=np.array(J['sun']);m=np.clip((V*S).sum(-1),0,1)
     k=fall*V[...,1]*dist;amt=np.exp(-fall*E[1])*np.where(np.abs(k)>1e-3,(1-np.exp(-k))/np.where(np.abs(k)>1e-3,k,1),1);a=1-np.exp(-D*dist*amt);a=a[...,None];hc=np.array(cool)+np.array(warm)*(m**7*.9+.12*m)[...,None];return col*(1-a)+hc*a

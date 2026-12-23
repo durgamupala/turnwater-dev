@@ -252,6 +252,7 @@ MA['ground']=g.set(Base_Color=c,Roughness=rr,Specular_IOR_Level=.5,Normal=g.bump
 GW=15 if float(A.get('asp',.5))>1 else 9
 if P=='town':
     ground(-20,20,-32,34,.05,'g0',.06);ground(-60,60,33.9,130,.25,'g1',.0)
+    if GW>9: ground(-90,-19.9,-32,34,.2,'gs0',.03);ground(19.9,70,-32,34,.2,'gs1',.03);ground(-170,-59.8,-32,130,.6,'gs2',0);ground(59.8,120,-32,130,.6,'gs3',0)
 elif P!='quay':
     ground(-GW,GW,-17,20.2,.03,'g0',.075);ground(-12,12,20,45,.05,'g1',.075);ground(-40,40,43.9,100,.1,'g2',.03);ground(-60,-12,20,44,.25,'g3',0);ground(12,60,20,44,.25,'g4',0)
     if GW>9:
@@ -349,13 +350,13 @@ az=float(A.get('az',38));el=float(A.get('el',24));a=math.radians(az);e=math.radi
 L=bpy.data.lights.new('sun','SUN');L.energy=float(A.get('sun',9));L.angle=.012;L.color=tuple(float(q) for q in A.get('sc','1,.70,.42').split(','));so=O.new('sun',L);sc.collection.objects.link(so);so.rotation_euler=tosun.to_track_quat('Z','Y').to_euler()
 HAZ={'kloppenheim_06_puresky':-131,'sunflowers_puresky':-126,'kloofendal_48d_partly_cloudy_puresky':-124,'evening_road_01_puresky':-125,'industrial_sunset_puresky':-126,'qwantani_late_afternoon_puresky':-126,'wasteland_clouds_puresky':-126};A.setdefault('rot',HAZ.get(A.get('hdr'),0)-az);w=bpy.data.worlds.new('w');sc.world=w;w.use_nodes=True;nt=w.node_tree;bg=nt.nodes['Background'];bg.inputs[1].default_value=float(A.get('env',1.0));ev=nt.nodes.new('ShaderNodeTexEnvironment');ev.image=bpy.data.images.load(f"{B}hd/{A.get('hdr','qwantani_late_afternoon_puresky')}.hdr");mp=nt.nodes.new('ShaderNodeMapping');tc=nt.nodes.new('ShaderNodeTexCoord');nt.links.new(tc.outputs[0],mp.inputs[0]);nt.links.new(mp.outputs[0],ev.inputs[0]);cl=nt.nodes.new('ShaderNodeMix');cl.data_type='RGBA';cl.blend_type='DARKEN';cl.inputs[0].default_value=1;cl.inputs[7].default_value=(6,5,4,1);nt.links.new(ev.outputs[0],cl.inputs[6]);nt.links.new(cl.outputs[2],bg.inputs[0]);mp.inputs['Rotation'].default_value=(0,0,math.radians(float(A.get('rot',0))))
 # ---------- camera: the game's own eye
-ey=float(A.get('ey',9.2));ez=float(A.get('ez',-24));ly=float(A.get('ly',1.7));lz=float(A.get('lz',8));cd=bpy.data.cameras.new('c');cam=O.new('c',cd);sc.collection.objects.link(cam);sc.camera=cam;cam.location=W(0,ey,ez);cam.rotation_euler=(W(0,ly,lz)-cam.location).to_track_quat('-Z','Y').to_euler();cd.sensor_fit='VERTICAL';cd.sensor_height=24;cd.lens=12/math.tan(math.radians(float(A.get('fov',36))/2));cd.clip_end=2000
+ey=float(A.get('ey',9.2));ez=float(A.get('ez',-24));ly=float(A.get('ly',1.7));lz=float(A.get('lz',8));cd=bpy.data.cameras.new('c');cam=O.new('c',cd);sc.collection.objects.link(cam);sc.camera=cam;cam.location=W(0,ey,ez);lx=float(A.get('lx',0));cam.rotation_euler=(W(lx,ly,lz)-cam.location).to_track_quat('-Z','Y').to_euler();cd.sensor_fit='VERTICAL';cd.sensor_height=24;cd.lens=12/math.tan(math.radians(float(A.get('fov',36))/2));cd.clip_end=2000
 r=sc.render;r.engine='CYCLES';c=sc.cycles;c.device='CPU';c.samples=int(A.get('spp',32));c.use_adaptive_sampling=True;c.adaptive_threshold=.03;c.use_denoising=True;c.denoiser='OPENIMAGEDENOISE';c.max_bounces=5;c.diffuse_bounces=3;c.glossy_bounces=2;c.sample_clamp_indirect=6
 r.resolution_y=int(A.get('h',844));r.resolution_x=int(int(A.get('h',844))*float(A.get('asp',.4621)));r.image_settings.media_type='MULTI_LAYER_IMAGE';r.image_settings.file_format='OPEN_EXR_MULTILAYER';r.image_settings.color_depth='16';r.film_transparent=False
 sc.view_settings.view_transform='Standard'
 v=sc.view_layers[0];v.use_pass_z=True
 fl=lambda k,d:[float(q) for q in A.get(k,d).split(',')]
-json.dump(dict(airD=float(A.get('D',.0035)),airC=fl('ac','.34,.42,.54'),airW=fl('aw','2.0,1.1,.52'),ex=float(A.get('ex',.95)),sunC=list(L.color),place=P,shade=[[round(q,2) for q in b] for b in SHADE],cov=COV,fov=float(A.get('fov',36)),asp=float(A.get('asp',.4621)),sunE=float(A.get('sun',9)),env=float(A.get('env',1)),rot=float(A.get('rot',0)),hdr=A.get('hdr','qwantani_late_afternoon_puresky'),sun=[tosun.x,tosun.z,-tosun.y],ey=ey,ez=ez,ly=ly,lz=lz),open(B+'out_'+A.get('o','a')+'.json','w'))
+json.dump(dict(airD=float(A.get('D',.0035)),airC=fl('ac','.34,.42,.54'),airW=fl('aw','2.0,1.1,.52'),ex=float(A.get('ex',.95)),sunC=list(L.color),place=P,shade=[[round(q,2) for q in b] for b in SHADE],cov=COV,fov=float(A.get('fov',36)),asp=float(A.get('asp',.4621)),sunE=float(A.get('sun',9)),env=float(A.get('env',1)),rot=float(A.get('rot',0)),hdr=A.get('hdr','qwantani_late_afternoon_puresky'),sun=[tosun.x,tosun.z,-tosun.y],ey=ey,ez=ez,ly=ly,lz=lz,lx=lx),open(B+'out_'+A.get('o','a')+'.json','w'))
 if 'save' in A: bpy.ops.wm.save_as_mainfile(filepath=B+A['save'],compress=False)
 if P=='town' and 'noren' not in A: exec(open(B+'town_r.py').read())
 elif 'noren' not in A:
