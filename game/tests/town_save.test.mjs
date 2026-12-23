@@ -19,3 +19,17 @@ test('Bram: the second piece follows the first, then one after a fight or four h
   assert.equal(m.bram(m.load(), now + 5 * 3.6e6).open, true); m.report({ from: 'wall', won: false }, now); assert.equal(m.bram(m.load(), now).open, true);
   for (let i = 0; i < 4; i++) m.helpBram(now + (i + 1) * 5 * 3.6e6); assert.equal(m.bram(m.load(), now).n, 5); assert.equal(m.bram(m.load(), now).whole, true); clear();
 });
+test('a story moment is written once and keeps the rest of the story', () => {
+  clear(); S.tellStory({ day: 3, brother: 'Tam' }); S.beat('door'); S.beat('door'); S.beat('street');
+  assert.deepEqual(S.story(), { day: 3, brother: 'Tam', beats: ['door', 'street'] });
+});
+test('evening comes by the moments of the day, by three fights or by eight hours, and only sleep moves the day', () => {
+  clear(); S.beat('kitchen'); const t = S.load().born; assert.equal(S.evening(S.load(), t), false); assert.equal(S.evening(S.load(), t + 8 * H), true);
+  S.beat('street'); assert.equal(S.evening(S.load(), t), false); S.beat('wall'); assert.equal(S.evening(S.load(), t), true);
+  S.sleep('Tomorrow they bring a train.', t + H); assert.equal(S.story().day, 2); assert.equal(S.evening(S.load(), t + 2 * H), false);
+  for (let i = 0; i < 3; i++) S.report({ from: 'wall', won: false }); assert.equal(S.evening(S.load(), t + 2 * H), true); assert.equal(S.story().day, 2);
+});
+test('Bram loses his bakery on day 5 once the story runs, and at once without it', () => {
+  clear(); assert.equal(S.bramLost(), true); S.beat('kitchen'); assert.equal(S.bramLost(), false); S.tellStory({ day: 5 }); assert.equal(S.bramLost(), true);
+  S.tellStory({ day: 2, bakery: ['oven'] }); assert.equal(S.bramLost(), true);
+});
