@@ -1,0 +1,9 @@
+// real finger taps through the strike: node ../tools/game/touch_strike.mjs (from game/, vite on 5173). Checks both endings.
+import { createRequire } from 'module'; const { chromium } = createRequire(process.cwd() + '/x.js')('playwright');
+const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await (await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })).newPage(), errs = [];
+p.on('pageerror', (e) => errs.push(e.message)); let bytes = 0; p.on('response', async (r) => { try { bytes += (await r.body()).length; } catch { /* gone */ } });
+await p.goto((process.argv[2] ?? 'http://127.0.0.1:5173') + '/strike.html?dpr=0.15'); await p.waitForFunction('window.__s', null, { timeout: 60000 });
+const st = () => p.evaluate(() => [__s.S.state, +__s.S.t.toFixed(2)]), until = (f) => p.waitForFunction(f, null, { timeout: 60000 }), out = [];
+await p.evaluate(() => { __s.S.fast = 6; }); await p.waitForTimeout(800); out.push(await st()); await p.touchscreen.tap(195, 500); await until('__s.S.state==="thrown"'); await p.touchscreen.tap(195, 500); await p.waitForTimeout(300); out.push(['early tap ignored', ...(await st())]);
+await until('__s.S.t>4.0'); await p.evaluate(() => { __s.S.fast = 1; }); await p.touchscreen.tap(195, 300); await until('__s.S.state!=="thrown"'); out.push(await st()); await p.evaluate(() => { __s.S.fast = 6; }); await until('__s.S.since>1.7'); await p.touchscreen.tap(195, 300); await until('__s.S.state==="held"'); out.push(await st());
+await p.touchscreen.tap(195, 500); await until('__s.S.state==="lost"'); out.push(await st()); await until('__s.S.state==="held"'); out.push(await st()); console.log(JSON.stringify({ out, errs, MB: +(bytes / 1e6).toFixed(1) })); await b.close();
