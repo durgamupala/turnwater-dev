@@ -1,0 +1,3 @@
+import { GunSim } from '../../game/src/next/gunsim';
+import { play } from './bots';
+const [k, m, r, s] = process.argv.slice(2); const o = GunSim.prototype.step; let last = ''; GunSim.prototype.step = function (dt: number) { o.call(this, dt); for (const e of this.ev) if (e.k !== 'chip' && e.k !== 'near') { const l = `${this.t.toFixed(1)} ${e.k} ${e.k === 'kill' ? e.f.kind + ' z' + e.f.z.toFixed(0) : JSON.stringify(e)} | at ${this.station?.kind} up ${this.you.up.toFixed(1)} hp ${this.men.map((q) => q.hp)} watch ${this.watch.toFixed(2)} live ${this.foes.filter((f) => f.state !== 'dead').map((f) => f.kind[0] + f.state[0] + f.z.toFixed(0)).join(' ')}`; if (l !== last) console.log(l); last = l; } }; play(k, m as 'solo', Number(r), Number(s));

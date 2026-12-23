@@ -1,0 +1,33 @@
+solo idle    r1    won 0%    t 152 near 0.0 hp 0.2 kills by 
+solo idle    r2-11 won 0%    t 88 near 0.0 hp 0.0 kills by 
+solo random  r1    won 0%    t 93 near 13.2 hp 0.0 kills by mg 42% gun 40% rifle 8% watch 9%
+solo random  r2-11 won 0%    t 49 near 14.4 hp 0.0 kills by gun 41% watch 16% rifle 14% mg 30%
+solo sloppy  r1    won 59%   t 84 near 9.6 hp 1.4 kills by rifle 38% mg 21% gun 37% watch 4%
+solo sloppy  r2-11 won 23%   t 88 near 13.5 hp 0.5 kills by rifle 52% gun 28% watch 2% mg 18%
+solo new     r1    won 98%   t 63 near 5.0 hp 3.4 kills by rifle 31% mg 27% gun 33% watch 9%
+solo new     r2-11 won 89%   t 84 near 8.4 hp 2.7 kills by rifle 38% gun 25% watch 9% mg 27%
+solo expert  r1    won 100%  t 43 near 1.5 hp 4.7 kills by rifle 35% watch 12% mg 20% gun 32%
+solo expert  r2-11 won 100%  t 56 near 2.0 hp 4.7 kills by rifle 46% gun 23% watch 11% mg 20%
+   best tool per situation: pair=rifle cart=gun sharps=rifle volley=rifle bombers=rifle finale=gun rush=mg
+team idle    r1    won 0%    t 127 near 23.3 hp 3.8 kills by rifle 100%
+team idle    r2-11 won 0%    t 68 near 28.9 hp 1.6 kills by rifle 100% mg 0%
+team random  r1    won 21%   t 131 near 29.8 hp 4.2 kills by mg 23% gun 25% rifle 47% watch 5%
+team random  r2-11 won 0%    t 80 near 42.2 hp 0.9 kills by gun 26% mg 24% rifle 40% watch 9%
+team sloppy  r1    won 86%   t 91 near 16.6 hp 8.0 kills by rifle 60% mg 21% gun 15% watch 3%
+team sloppy  r2-11 won 13%   t 84 near 28.5 hp 3.1 kills by rifle 63% mg 20% watch 3% gun 14%
+team new     r1    won 100%  t 74 near 8.2 hp 10.4 kills by rifle 35% mg 27% watch 13% gun 26%
+team new     r2-11 won 88%   t 102 near 18.8 hp 8.4 kills by rifle 38% watch 13% gun 19% mg 30%
+team expert  r1    won 100%  t 58 near 3.0 hp 11.8 kills by rifle 34% watch 14% mg 28% gun 24%
+team expert  r2-11 won 100%  t 76 near 5.1 hp 11.5 kills by rifle 37% gun 20% mg 30% watch 13%
+   best tool per situation: pair=rifle volley=rifle bombers=rifle cart=gun sharps=rifle finale=gun rush=mg
+grow idle    r1    won 0%    t 152 near 0.0 hp 0.2 kills by 
+grow idle    r2-11 won 0%    t 67 near 26.5 hp 1.4 kills by rifle 100% mg 0%
+grow random  r1    won 0%    t 72 near 13.8 hp 0.0 kills by mg 45% gun 35% watch 11% rifle 8%
+grow random  r2-11 won 0%    t 75 near 38.8 hp 0.8 kills by mg 24% gun 27% watch 9% rifle 40%
+grow sloppy  r1    won 61%   t 87 near 10.5 hp 1.4 kills by rifle 38% mg 20% gun 38% watch 4%
+grow sloppy  r2-11 won 7%    t 81 near 27.8 hp 2.4 kills by rifle 62% mg 18% watch 3% gun 16%
+grow new     r1    won 99%   t 65 near 7.1 hp 3.5 kills by rifle 30% mg 28% gun 31% watch 10%
+grow new     r2-11 won 88%   t 100 near 18.4 hp 7.7 kills by rifle 39% gun 18% watch 13% mg 31%
+grow expert  r1    won 100%  t 45 near 4.4 hp 4.6 kills by rifle 33% watch 11% mg 25% gun 30%
+grow expert  r2-11 won 100%  t 73 near 4.9 hp 10.8 kills by rifle 38% gun 20% mg 29% watch 13%
+   best tool per situation: pair=rifle cart=gun volley=rifle bombers=rifle sharps=rifle finale=gun rush=mg
