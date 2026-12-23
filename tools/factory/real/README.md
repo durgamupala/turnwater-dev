@@ -150,3 +150,19 @@ All real photos were called real every time.
 - Cart: the yoke end was the first reason on both overcast roads (on both, the view puts it in the foreground), and second at large size.
   Then no readable hub or axle end, side and front boards that do not meet in a corner, vague bindings, one grey-brown for everything.
 - Car: no readable front axle, springs or steering; short squashed tub; clean even bodywork; nothing else around it.
+
+### Parked at the roadside (6e675e8b), car round 6 (f98b1097)
+
+| Item | place | size | verdict |
+|---|---|---|---|
+| Ox cart, round 3 | lane, parked | phone | spotted 70 % |
+| Ox cart, round 3 | farm_road, parked | phone | spotted 60 % ("close to a coin toss") |
+| Motor car, round 6 | orchard | phone | spotted 84 % |
+| Motor car, round 6 | woodside | phone | spotted 72 % |
+| Motor car, round 6 | farm_road, parked | phone | spotted 73 % |
+| Motor car, round 6 | woodside | large | spotted 95 % |
+
+- Parking helped the cart. Making the car longer did not clearly help: the orchard view differs from round 5, so 58 % and 84 % are not a like-for-like pair.
+- Our real cars are nearly all one famous make at busy shows, so "no make I recognise" and "no people" tell reviewers apart without looking at
+  the model. Add real photos of lone cars of obscure makes to make the test fair.
+- Pack models with moving parts with `pack_moving.mjs`.
