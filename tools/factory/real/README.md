@@ -179,3 +179,17 @@ All real photos were called real every time.
 
 - dirt_road: the prop legs are hidden behind the yoke in that view, so the shafts looked unsupported. farm_road: staged across the road, weak contact.
 - Large: the hub's axle end, ring and pin melt together, rope strands cannot be followed, a side board is interrupted at the middle post, grass smears.
+
+### Motor car round 7 (d44d79fb), against 14 real lone cars of obscure makes
+
+| place | size | verdict |
+|---|---|---|
+| orchard | phone | photo 62 % |
+| woodside | phone | spotted 58 % ("close to a coin toss") |
+| farm_road, parked | phone | spotted 80 % |
+| dirt_road, parked | phone | spotted 88 % (murky, evenly dusty car with no clear sunlit side) |
+| woodside | large | spotted 92 % |
+| farm_road | large | spotted 93 % |
+
+- The comparison photos and the model changed together, so the gain cannot be split between them.
+- Front running gear is the first reason in both farm_road reviews. On bare ground the rig's dust makes cloudy patches on wings and body.
