@@ -8,8 +8,7 @@ export const HE = 'MARSHAL DOVRIN', LINES = {
   wait: 'Stop. You don\'t know what you are doing.',
   fell: 'No. That is not how it went.', lost: 'Just as I remember it.' };
 export const PIA = ['PIA', 'There is a red kite on every wagon. The paint is old.'] as const;
-/** the telegram that comes with the morning */
-export const WIRE = { to: 'TO THE HOUSE WITH THE RADIO', text: ['PUT THE RADIO ON THE BRIDGE BEFORE MY TRAIN COMES', 'YOU WILL REFUSE', 'I KNOW WHERE YOU WILL STAND'], from: 'DOVRIN, MARSHAL' };
+export { WIRE } from './wire';
 const tex = (w: number, h: number, draw: (g: CanvasRenderingContext2D) => void) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')!); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; t.premultiplyAlpha = true; return t; };
 /** three riveted plates on chains, w x h metres, that drop over the leg */
 export function ironPlates(w: number, h: number) {
