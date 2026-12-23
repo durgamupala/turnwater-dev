@@ -2,7 +2,7 @@ import { Pace } from './pace';
 import * as THREE from 'three';
 import { AIR, airOn, Cine, hookAir, Puffs } from './cine';
 import { Scars } from './scars';
-import { Crowd } from './crowd';
+import { Crowd, MEN } from './crowd';
 import { Troop } from './troop';
 import { create, type Army } from './army';
 import { type Volley, Fire, OUR_Z, type Bullet, type Line } from './fire';
@@ -55,7 +55,7 @@ const fed = () => { try { const f = q.has('day') && localStorage.getItem('day.fe
 const roundNow = () => { try { return Number(localStorage.getItem('ff.round') ?? 1) || 1; } catch { return 1; } };
 const rid = { on: false, t: 0, x: 0, z: 0, /** where they were stopped */ hx: 0, hz: 0, frozen: false, thrown: false, to: V(), ft: 0, next: 12, ht: 0, /** they lie where they came down */ wreck: false }, FLY = 1.0; /** teaching, one verb a beat: 0 tap the shot, 1 tap their line, 2 move away from the shell, 3 free */ let lesson = q.has('noteach') ? 3 : 0, follow = 0; const shell = { on: false, at: V(), t: 0, x: 0 };
 (async () => {
-  crowd = await Crowd.load('next/army.bin', { near: { url: 'next/soldier.bin', map: 'next/soldier.webp' }, max: 600, shadowFar: 200, budget: 3e5 }); crowd.group.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.Material | undefined; if (m && (m as THREE.MeshStandardMaterial).isMeshStandardMaterial) hookAir(m); }); crowd.rim.value.copy(st.sunDir); s.add(crowd.group);
+  crowd = await Crowd.load('next/army.bin', { near: MEN, max: 600, shadowFar: 200, budget: 3e5 }); crowd.group.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.Material | undefined; if (m && (m as THREE.MeshStandardMaterial).isMeshStandardMaterial) hookAir(m); }); crowd.rim.value.copy(st.sunDir); s.add(crowd.group);
   army = create(crowd, on, 120, { x: 0, z: OUR_Z + 3, yaw: 0, dress: [{ coat: 0x3a5a86, gear: 0x86704c }, { coat: 0x33507a, gear: 0x786444 }, { coat: 0x466894, gear: 0x927c58 }] }); army.front = true;
   riders = new Troop(crowd, 'soldier', 28, [{ coat: 0x3a1010, gear: 0x0e0b0a }, { coat: 0x5a1414, gear: 0x14100f }]);
   foes = new Troop(crowd, 'soldier', 250, [{ coat: 0x9a2020, gear: 0x4a3a2a }, { coat: 0x861a1a, gear: 0x40322a }, { coat: 0xa62c22, gear: 0x544432 }]);

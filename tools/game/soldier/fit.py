@@ -3,6 +3,7 @@
 
   node dump.mjs                (needs @gltf-transform/core, /extensions and /functions; writes /tmp/sol/*.json and the textures)
   fit.py army.bin soldier.bin  (needs numpy)
+  fit.py army.bin sol_a.bin soldiers1905 A                the 1905 men: one body (A, B or C), both hats, the rifle, three details each
   fit.py army.bin m_heavy.bin civ_m_heavy_v3 m_heavy      a man or woman of the town: the dumped file's name, then his mesh's
 
 The crowd's joints are read back out of its baked poses. Each part of the soldier is moved from his own joint to the crowd's,
@@ -23,10 +24,11 @@ def rot(ax, a): ax = np.array(ax, float) / np.linalg.norm(ax); K = np.array([[0,
 def swing(a, b): a, b = a / np.linalg.norm(a), b / np.linalg.norm(b); c = np.cross(a, b); s = np.linalg.norm(c); return np.eye(3) if s < 1e-8 else rot(c, np.arctan2(s, a @ b))
 def mat(R, at, to): M = np.eye(4); M[:3, :3] = R; M[:3, 3] = to - R @ at; return M
 
-def soldier(f, who='soldier'):
+KIT05 = {'hat_cap': 1, 'hat_slouch': 2}   # which bit of a man's kit shows it (crowd.ts)
+def soldier(f, who='soldier', raw=False):
     S = f[who]; g = lambda k, w, src=S: np.array(src[k], float).reshape(-1, w); names = S['names']; jw = {k: np.array(m).reshape(4, 4).T for k, m in zip(names, S['jw'])}; at = {k: m[:3, 3] for k, m in jw.items()}; up = dict(zip(names, S['parent']))
     # a shorter or taller body is first brought to the crowd's leg length; Kin.size in crowd.ts makes them small again
-    up_ = J['thigh_l'][1] / at['thigh_l'][1] if who != 'soldier' else 1; print(who, 'made', round(up_, 3), 'times as tall'); at = {k: v * up_ for k, v in at.items()}; jw = {k: np.r_[np.c_[m[:3, :3], m[:3, 3] * up_], m[3:]] for k, m in jw.items()}; ib = [np.array(m).reshape(4, 4).T for m in S['ib']]; ib = [np.r_[np.c_[m[:3, :3], m[:3, 3] * up_], m[3:]] for m in ib]
+    up_ = J['thigh_l'][1] / at['thigh_l'][1] if who != 'soldier' and not raw else 1; print(who, 'made', round(up_, 3), 'times as tall'); at = {k: v * up_ for k, v in at.items()}; jw = {k: np.r_[np.c_[m[:3, :3], m[:3, 3] * up_], m[3:]] for k, m in jw.items()}; ib = [np.array(m).reshape(4, 4).T for m in S['ib']]; ib = [np.r_[np.c_[m[:3, :3], m[:3, 3] * up_], m[3:]] for m in ib]
     T = {}
     for s, m in ('_l', 1), ('_r', -1):
         for p, c in ('upperarm', 'lowerarm'), ('lowerarm', 'hand'), ('thigh', 'calf'), ('calf', 'foot'), ('foot', 'ball'):
@@ -50,6 +52,7 @@ def soldier(f, who='soldier'):
     full = np.zeros((len(P), 25)); [np.add.at(full, (np.arange(len(P)), bone[:, i]), W[:, i]) for i in range(4)]; full[:, B['pelvis']] += full[:, B['root']]; full[:, 0] = 0
     o = np.argsort(-full, 1)[:, :2]; w = np.take_along_axis(full, o, 1); w = w[:, 0] / w.sum(1)
     # what takes which dye: the coat's, the pack's, the helmet's
+    if raw: return dict(P=P, N=N / np.linalg.norm(N, axis=1, keepdims=True), F=F, UV=g('UV', 2), B=o, W=w)
     if who != 'soldier': return townsman(P, N, F, g('UV', 2), o, w)
     comp = pieces(P, F); slot = np.full(len(P), 8)
     for c in np.unique(comp):
@@ -59,11 +62,28 @@ def soldier(f, who='soldier'):
         elif lo[1] > 1.05 and hi[0] - lo[0] < 0.08: slot[comp == c] = 12   # the straps over the shoulders
         elif hi[1] < 1.0 and lo[1] < 0.16 and hi[1] > 0.8: slot[comp == c] = 13   # trousers
     P = P + N / np.linalg.norm(N, axis=1, keepdims=True) * np.where(slot == 8, 0.013, np.where(slot == 12, 0.02, 0))[:, None] * np.clip((np.where(np.abs(P[:, 0]) > 0.55, 0, 1.53) - P[:, 1]) / 0.05, 0, 1)[:, None]   # a thicker coat: he looked thin from thirty metres
-    G = f['rifle']; Q = g('P', 3, G); GK = np.array(G['jw'][G['names'].index('hand_r')]).reshape(4, 4).T @ np.array(G['ib'][G['names'].index('hand_r')]).reshape(4, 4).T
-    X = (np.c_[Q, np.ones(len(Q))] @ GK.T)[:, :3]; n1 = g('N', 3, G) @ np.linalg.inv(GK[:3, :3]); X = X - X.mean(0); vt = np.linalg.svd(X, full_matrices=False)[2]; z = vt[0] * np.sign(vt[0][2]); t = X @ z; y = vt[1]; butt = t < t.min() + 0.25; y = y * -np.sign((X[butt] @ y).mean() - (X[t > 0] @ y).mean()); R = np.stack([np.cross(y, z), y, z])
-    X = X @ R.T; X[:, 2] += 0.86 - X[:, 2].max(); X[:, 1] += 0.018 - X[X[:, 2] > 0.6][:, 1].mean(); X[:, 0] -= X[:, 0].mean(); k = len(P)
-    P = np.r_[P, X]; N = np.r_[N, n1 @ R.T]; F = np.r_[F, g('I', 3, G).astype(int) + k]; UV = np.r_[g('UV', 2), g('UV', 2, G)]; o = np.r_[o, np.full((len(X), 2), B['rifle'])]; w = np.r_[w, np.ones(len(X))]; slot = np.r_[slot, np.full(len(X), 11)]
+    X, n1, F1, U1 = rifle(f['rifle']); k = len(P); P = np.r_[P, X]; N = np.r_[N, n1]; F = np.r_[F, F1 + k]; UV = np.r_[g('UV', 2), U1]; o = np.r_[o, np.full((len(X), 2), B['rifle'])]; w = np.r_[w, np.ones(len(X))]; slot = np.r_[slot, np.full(len(X), 11)]
     return dict(P=P, N=N / np.linalg.norm(N, axis=1, keepdims=True), F=F, UV=UV, B=o, W=w, S=slot, man=k)
+def rifle(G):   # laid along the crowd's rifle bone
+    g = lambda k, w, src=G: np.array(src[k], float).reshape(-1, w); Q = g('P', 3, G); GK = np.array(G['jw'][G['names'].index('hand_r')]).reshape(4, 4).T @ np.array(G['ib'][G['names'].index('hand_r')]).reshape(4, 4).T
+    X = (np.c_[Q, np.ones(len(Q))] @ GK.T)[:, :3]; n1 = g('N', 3, G) @ np.linalg.inv(GK[:3, :3]); X = X - X.mean(0); vt = np.linalg.svd(X, full_matrices=False)[2]; z = vt[0] * np.sign(vt[0][2]); t = X @ z; y = vt[1]; butt = t < t.min() + 0.25; y = y * -np.sign((X[butt] @ y).mean() - (X[t > 0] @ y).mean()); R = np.stack([np.cross(y, z), y, z])
+    X = X @ R.T; X[:, 2] += 0.86 - X[:, 2].max(); X[:, 1] += 0.018 - X[X[:, 2] > 0.6][:, 1].mean(); X[:, 0] -= X[:, 0].mean(); return X, n1 @ R.T, g('I', 3, G).astype(int), g('UV', 2, G)
+def crease(A, most=78):   # the light meshes came with normals smoothed round the hem of the coat, which lit it like a lamp: each corner takes only the faces that nearly share its plane
+    P, F = A['P'], A['F']; t = P[F]; g = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]); a = np.linalg.norm(g, axis=1); ok = a > 1e-9; F, g, a = F[ok], g[ok], a[ok]; u = g / a[:, None]
+    m = A['N'][F].mean(1); u = u * np.where((u * m).sum(1) < 0, -1, 1)[:, None]; at = np.unique(np.round(P, 4), axis=0, return_inverse=True)[1].ravel(); near = {}
+    for i, f in enumerate(F):
+        for v in f: near.setdefault(at[v], []).append(i)
+    key, src, nrm, out = {}, [], [], np.zeros_like(F)
+    for i, f in enumerate(F):
+        for c, v in enumerate(f):
+            q = np.array(near[at[v]]); q = q[u[q] @ u[i] > np.cos(np.radians(most))]; n = (u[q] * a[q, None]).sum(0); n = n / np.linalg.norm(n); k = (int(v), *np.round(n, 1)); 
+            if k not in key: key[k] = len(src); src.append(v); nrm.append(n)
+            out[i, c] = key[k]
+    return {**{k: A[k][src] for k in ('P', 'UV', 'B', 'W')}, 'N': np.array(nrm), 'F': out}
+def man05(f, who, tail):   # a body whose cloth is grey and takes the coat's dye (slot 8), two hats of which he wears one, and his rifle (an officer has none)
+    parts = [(soldier(f, who + tail, True), 0)] + [(soldier(f, n + tail, True), k) for n, k in KIT05.items()]; parts = [(crease(p), k) for p, k in parts] if tail else parts; out = {k: np.concatenate([p[k] for p, _ in parts]) for k in ('P', 'N', 'UV', 'B', 'W')}; at = np.cumsum([0] + [len(p['P']) for p, _ in parts]); out['F'] = np.concatenate([p['F'] + a for (p, _), a in zip(parts, at)]); k = out['man'] = int(at[-1]); out['S'] = np.full(k, 8); out['K'] = np.concatenate([np.full(len(p['P']), q) for p, q in parts])
+    if who != 'C': X, n1, F1, U1 = rifle(f['rifle' + tail]); m = len(X); out.update(P=np.r_[out['P'], X], N=np.r_[out['N'], n1 / np.linalg.norm(n1, axis=1, keepdims=True)], UV=np.r_[out['UV'], U1], F=np.r_[out['F'], F1 + k], B=np.r_[out['B'], np.full((m, 2), B['rifle'])], W=np.r_[out['W'], np.ones(m)], S=np.r_[out['S'], np.full(m, 11)], K=np.r_[out['K'], np.zeros(m)])
+    return out
 LEGS = [B[f'{k}_{e}'] for k in ('thigh', 'calf') for e in 'lr']
 def townsman(P, N, F, UV, o, w):   # the coat takes one dye (slot 14), a headscarf the other (16); face, hands, legs and load keep their own colours (15)
     comp = pieces(P, F); slot = np.full(len(P), 15); size = {c: int((comp == c).sum()) for c in np.unique(comp)}; body = max(size, key=size.get); P, N, o, w = P.copy(), N.copy(), o.copy(), w.copy()
@@ -98,7 +118,7 @@ def shade(P, N, V, F, rays=40, far=0.5):   # how much sky each point sees past t
     return open_ / np.maximum(all_, 1e-6)
 
 if __name__ == '__main__':
-    src, who = sys.argv[3:5] if len(sys.argv) > 3 else ('soldier_v3', 'soldier'); L = [soldier(json.load(open(f'/tmp/sol/{n}.json')), who) for n in (src, src + '_lod1')]
+    src, who = sys.argv[3:5] if len(sys.argv) > 3 else ('soldier_v3', 'soldier'); L = [man05(json.load(open(f'/tmp/sol/{src}.json')), who, t) for t in ('', '_lod1', '_far')] if len(who) == 1 else [soldier(json.load(open(f'/tmp/sol/{n}.json')), who) for n in (src, src + '_lod1')]
     # the lighter model lost its helmet's brim, which is what tells a soldier from a man in a cap: it wears the crowd's own helmet, cut to the size of his.
     # (soldier_v3d_lod1 keeps its brim but has 2,585 triangles against 1,424: 40 percent more to draw in a battle's opening, and no difference to see there)
     def helmet(A, fine):
@@ -107,9 +127,9 @@ if __name__ == '__main__':
         keep = A['S'] != 10; tri = A['F'][keep[A['F']].all(1)]; tri = np.cumsum(keep)[tri] - 1; k = len(P); out = {x: A[x][keep] for x in ('P', 'N', 'UV', 'B', 'W', 'S')}   # the helmet goes first, the rifle stays last
         return dict(P=np.r_[P, out['P']], N=np.r_[N, out['N']], UV=np.r_[np.tile(uv, (k, 1)), out['UV']], B=np.r_[np.full((k, 2), B['Head']), out['B']], W=np.r_[np.ones(k), out['W']], S=np.r_[np.full(k, 10), out['S']], F=np.r_[F, tri + k], man=k + A['man'] - int((~keep).sum()))
     if who == 'soldier': L[1] = helmet(L[1], L[0])
-    C = L[1]; m = C['F'][(C['F'] < C['man']).all(1)]; blob = bytearray(); H = []
+    C = L[min(1, len(L) - 1)]; m = C['F'][(C['F'] < C['man']).all(1)]; blob = bytearray(); H = []
     def put(a, t): blob.extend(b'\0' * (-len(blob) % 4)); o = len(blob); blob.extend(np.ascontiguousarray(a, dtype=t).tobytes()); return o
     for A in L:
         ao = np.ones(len(A['P'])); k = A['man']; ao[:k] = 0.3 + 0.7 * shade(A['P'][:k], A['N'][:k], C['P'], m); Z = 0 * ao
-        H.append(dict(verts=len(ao), index=A['F'].size, P=put(A['P'], '<f4'), N=put(np.c_[np.round(A['N'] * 127), Z], 'i1'), B=put(np.c_[A['B'], np.round(A['W'] * 255), Z], 'u1'), S=put(np.c_[A['S'], np.round(ao * 255), Z, Z], 'u1'), U=put(np.round(np.clip(A['UV'], 0, 1) * 65535), '<u2'), F=put(A['F'].ravel(), '<u2'))); print(H[-1]['verts'], A['F'].shape, A['P'].min(0), A['P'].max(0), {s: int((A['S'] == s).sum()) for s in np.unique(A['S'])}, 'shade', ao[:k].mean())
+        H.append(dict(verts=len(ao), index=A['F'].size, P=put(A['P'], '<f4'), N=put(np.c_[np.round(A['N'] * 127), Z], 'i1'), B=put(np.c_[A['B'], np.round(A['W'] * 255), A.get('K', Z)], 'u1'), S=put(np.c_[A['S'], np.round(ao * 255), Z, Z], 'u1'), U=put(np.round(np.clip(A['UV'], 0, 1) * 65535), '<u2'), F=put(A['F'].ravel(), '<u2'))); print(H[-1]['verts'], A['F'].shape, A['P'].min(0), A['P'].max(0), {s: int((A['S'] == s).sum()) for s in np.unique(A['S'])}, 'shade', ao[:k].mean())
     j = json.dumps(H).encode(); j += b' ' * (-len(j) % 4); open(sys.argv[2], 'wb').write(struct.pack('<I', len(j)) + j + blob); print('bytes', len(j) + len(blob))

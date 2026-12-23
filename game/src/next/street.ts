@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { airOn, type Puffs, rnd } from './cine';
-import { Crowd } from './crowd';
+import { Crowd, MEN } from './crowd';
 import { flagCloth } from './fields';
 import { box, cyl, gunGeo, join, part, solid } from './geo';
 import { loadKit } from './kit';
@@ -25,7 +25,7 @@ export class Street {
   constructor(private rides: Rides, private puffs: Puffs) { }
 
   async load() {
-    const c = this.crowd = await Crowd.load('next/army.bin', { near: { url: 'next/soldier.bin', map: 'next/soldier.webp' }, max: 110, shadowFar: 60, budget: 1.6e5 }); airOn(c.group); this.root.add(c.group);
+    const c = this.crowd = await Crowd.load('next/army.bin', { near: MEN, max: 110, shadowFar: 60, budget: 1.6e5 }); airOn(c.group); this.root.add(c.group);
     // sixty of your men, drawn up beside the line, looking north to where the fight will be
     for (let i = 0; i < 56; i++) { const id = c.add('soldier', { coat: [0x33508c, 0x2c467c, 0x3c5a98][i % 3], gear: 0x6a5238 }); this.men.push(id); }
     const coat = [0xc05a3c, 0x5f8fa8, 0xd8c8a8, 0xd09a4a, 0x8aa06a, 0x9a4a4a, 0x6a86b0]; for (let i = 0; i < 18; i++) this.town.push({ id: c.add('civilian', { coat: coat[i % 7], gear: 0x8a6a4a }), x: -24 + (i * 7.3) % 19, z: 216 + (i * 5.1) % 17, r: 1.5 + (i % 4), w: i % 3 ? 0 : 0.35, t: i * 1.7 });
