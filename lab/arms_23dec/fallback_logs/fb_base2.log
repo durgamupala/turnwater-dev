@@ -1,0 +1,10 @@
+new 1000 {"won":true,"held":false,"fell":false,"help":false,"t":56,"ours":82,"foes":53,"near":0,"top":"w0","topPct":35,"kills":[44,32,5]}
+new 1037 {"won":true,"held":false,"fell":false,"help":false,"t":57,"ours":60,"foes":52,"near":0,"top":"w0","topPct":35,"kills":[48,32,5]}
+new 1074 {"won":true,"held":false,"fell":false,"help":false,"t":52,"ours":87,"foes":54,"near":0,"top":"w0","topPct":37,"kills":[44,32,5]}
+new 1111 {"won":true,"held":false,"fell":false,"help":false,"t":56,"ours":80,"foes":52,"near":0,"top":"w0","topPct":34,"kills":[46,32,5]}
+new 1148 {"won":true,"held":false,"fell":false,"help":false,"t":51,"ours":93,"foes":53,"near":0,"top":"w0","topPct":34,"kills":[42,28,5]}
+new 1185 {"won":true,"held":false,"fell":false,"help":false,"t":56,"ours":75,"foes":52,"near":1,"top":"w0","topPct":38,"kills":[48,32,5]}
+== new: won 6/6, late 6, near avg 0.2
+expert 1000 {"won":true,"held":false,"fell":false,"help":false,"t":35,"ours":120,"foes":51,"near":4,"top":"w0","topPct":39,"kills":[34,20,5]}
+expert 1037 {"won":true,"held":false,"fell":false,"help":false,"t":37,"ours":120,"foes":53,"near":3,"top":"w0","topPct":39,"kills":[34,24,5]}
+expert 1074 {"won":true,"held":false,"fell":false,"help":false,"t":35,"ours":120,"foes":54,"near":6,"top":"w0","topPct":39,"kills":[34,20,5]}

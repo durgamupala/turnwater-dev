@@ -1,0 +1,10 @@
+random 1000 {"won":false,"held":true,"fell":false,"help":false,"t":60,"ours":71,"foes":184,"near":0,"top":"w0","topPct":35,"kills":[8,0,10]}
+random 1037 {"won":false,"held":true,"fell":false,"help":false,"t":60,"ours":74,"foes":184,"near":0,"top":"w0","topPct":38,"kills":[14,0,5]}
+random 1074 {"won":false,"held":true,"fell":false,"help":false,"t":60,"ours":50,"foes":167,"near":0,"top":"w0","topPct":39,"kills":[16,4,15]}
+random 1111 {"won":false,"held":true,"fell":false,"help":false,"t":60,"ours":42,"foes":170,"near":0,"top":"w0","topPct":32,"kills":[14,12,5]}
+random 1148 {"won":false,"held":true,"fell":false,"help":false,"t":60,"ours":62,"foes":176,"near":0,"top":"w0","topPct":38,"kills":[2,8,15]}
+random 1185 {"won":false,"held":true,"fell":false,"help":false,"t":60,"ours":71,"foes":163,"near":0,"top":"w0","topPct":43,"kills":[14,8,15]}
+== random: won 0/6, late 6, near avg 0.0
+sloppy 1000 {"won":true,"held":false,"fell":false,"help":false,"t":60,"ours":71,"foes":52,"near":0,"top":"w0","topPct":34,"kills":[38,32,5]}
+sloppy 1037 {"won":true,"held":true,"fell":false,"help":false,"t":60,"ours":47,"foes":60,"near":0,"top":"w0","topPct":36,"kills":[38,32,5]}
+sloppy 1074 {"won":true,"held":true,"fell":false,"help":false,"t":60,"ours":67,"foes":56,"near":0,"top":"w0","topPct":38,"kills":[40,28,5]}

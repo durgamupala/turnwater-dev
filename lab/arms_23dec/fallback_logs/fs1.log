@@ -1,0 +1,11 @@
+sloppy 2000 {"won":false,"held":true,"fell":false,"help":false,"t":60,"ours":65,"foes":78,"near":0,"top":"w0","topPct":42,"kills":[40,28,5]}
+sloppy 2037 {"won":true,"held":true,"fell":false,"help":false,"t":60,"ours":69,"foes":56,"near":0,"top":"w0","topPct":37,"kills":[38,32,5]}
+sloppy 2074 {"won":true,"held":false,"fell":false,"help":false,"t":59,"ours":79,"foes":53,"near":0,"top":"w0","topPct":35,"kills":[36,28,5]}
+sloppy 2111 {"won":false,"held":true,"fell":false,"help":false,"t":60,"ours":44,"foes":82,"near":0,"top":"w0","topPct":38,"kills":[40,28,5]}
+== sloppy: won 2/4, late 4, near avg 0.0
+idle 2000 {"won":false,"held":true,"fell":true,"help":false,"t":60,"ours":35,"foes":200,"near":0,"top":"-","topPct":0,"kills":[0,0,0]}
+idle 2037 {"won":false,"held":true,"fell":true,"help":false,"t":60,"ours":35,"foes":200,"near":0,"top":"-","topPct":0,"kills":[0,0,0]}
+idle 2074 {"won":false,"held":true,"fell":true,"help":false,"t":60,"ours":34,"foes":200,"near":0,"top":"-","topPct":0,"kills":[0,0,0]}
+idle 2111 {"won":false,"held":true,"fell":true,"help":false,"t":60,"ours":35,"foes":200,"near":0,"top":"-","topPct":0,"kills":[0,0,0]}
+== idle: won 0/4, late 4, near avg 0.0
+errors: none
