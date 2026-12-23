@@ -3,7 +3,8 @@
    Touch another weapon and you go to it (alone) or become the man holding it (team). Touch the watch and time stops. */
 export type Kind = 'rifle' | 'mg' | 'gun';
 export type FoeKind = 'sentry' | 'rifle' | 'rush' | 'sharp' | 'bomber' | 'cart' | 'pusher';
-export type Mode = 'solo' | 'team';
+/** grow: street 1 alone, then one more man joins for every street you win, up to four */
+export type Mode = 'solo' | 'team' | 'grow';
 /** won between streets: rounds in the clip, a second shell, a longer stop, one more heart */
 export type Perk = 'clip' | 'shell' | 'stop' | 'heart';
 export interface Station { /** the marksman's rifle with the glass: never misses a man he can see */ scope?: boolean; kind: Kind; x: number; z: number; ammo: number; load: number; heat: number; hot: boolean }
@@ -17,8 +18,8 @@ export interface Bomb { x0: number; z0: number; x: number; z: number; t: number;
 export type Ev = { k: 'shot'; w: Kind; x: number; z: number } | { k: 'foeshot'; x: number; z: number; sharp: boolean } | { k: 'kill'; f: Foe } | { k: 'chip'; x: number; z: number } | { k: 'plate'; x: number; z: number } | { k: 'blast'; x: number; z: number; ours: boolean; n: number } | { k: 'hurt'; m: number } | { k: 'near'; m: number } | { k: 'down'; m: number } | { k: 'raised'; m: number } | { k: 'stop' } | { k: 'turn'; b: Bullet } | { k: 'go'; n: number } | { k: 'wave'; i: number; kind: Wave } | { k: 'empty' } | { k: 'over'; won: boolean };
 export type Wave = 'sentry' | 'pair' | 'rush' | 'sharps' | 'cart' | 'bombers' | 'volley' | 'finale';
 
-export const FAR = 38, COVERS: [number, number][] = [[-3.4, 23], [2.6, 24.5], [-0.5, 19], [4.5, 20], [-4.6, 16.5], [1.8, 14.5], [-2.6, 12]], WINDOWS: [number, number][] = [[-6.3, 27], [6.3, 24]];
-export const TUNE = { foeHit: 0.5, gunHit: 0.24, aim: 1.9, watch: 19, stop: 4, press: 1.08, mate: 0.34, rush: 11, team: 1.55, heal: 1, easy: 0.9, grace: 2.2, wait: 24 };
+export const FAR = 38, COVERS: [number, number][] = [[-3.4, 23], [2.6, 24.5], [-0.5, 19], [4.5, 20], [-4.6, 16.5], [1.8, 14.5], [-2.6, 12]], WINDOWS: [number, number][] = [[-5.2, 26], [5.2, 23]];
+export const TUNE = { foeHit: 0.5, gunHit: 0.24, aim: 1.9, watch: 19, stop: 4, press: 1.08, mate: 0.3, rush: 11, team: 1.6, heal: 1, easy: 0.9, grace: 2.2, wait: 24 };
 const seeded = (s: number) => () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 
 export class GunSim {
@@ -26,12 +27,13 @@ export class GunSim {
   watch = 0.55; stopped = 0; waves: Wave[]; wave = -1; waveT = 0; over: '' | 'won' | 'lost' = ''; kills = 0; near = 0; used: Record<string, number> = {}; aim: Aim | null = null; private held = false; private aimT = 0; private want = false; /** a tap already made is a shot already promised, however fast the next tap comes */ private due = false; private ids = 1; best = 0; private burst = 0; private still = false; broke = 0;
   /** men stopped one after another, and when the last one fell */ chain = 0; chainT = -9; bestChain = 0; turned = 0; stopLen: number;
   private clip(s: Station) { return s.kind === 'rifle' ? 5 + 2 * this.has('clip') : s.kind === 'gun' ? 1 + this.has('shell') : 1; } private has(p: Perk) { return this.perks.filter((x) => x === p).length; }
+  /** how many men stand with you today, you among them */ squad = 1;
   constructor(public mode: Mode, public round = 1, seed = 1, public perks: Perk[] = []) {
-    this.stopLen = (mode === 'team' ? TUNE.stop + 1.5 : TUNE.stop) + 1.2 * this.has('stop');
+    this.squad = mode === 'solo' ? 1 : mode === 'team' ? 4 : Math.min(4, round); this.stopLen = TUNE.stop + (this.squad - 1) * 0.5 + 1.2 * this.has('stop');
     this.R = seeded(seed * 7919 + round * 31); const S = (kind: Kind, x: number, z: number): Station => ({ kind, x, z, ammo: kind === 'rifle' ? 5 : 1, load: 0, heat: 0, hot: false });
-    this.stations = mode === 'solo' ? [S('rifle', 0, 0), S('mg', -2.95, 0.6), S('gun', 2.95, 0.2)] : [S('rifle', -0.95, 0), S('mg', -2.95, 0.6), S('gun', 3.0, 0.2), { ...S('rifle', 0.95, 0), scope: true }]; for (const s of this.stations) s.ammo = this.clip(s);
+    this.stations = this.squad < 4 ? [S('rifle', 0, 0), S('mg', -2.95, 0.6), S('gun', 2.95, 0.2)] : [S('rifle', -0.95, 0), S('mg', -2.95, 0.6), S('gun', 3.0, 0.2), { ...S('rifle', 0.95, 0), scope: true }]; for (const s of this.stations) s.ammo = this.clip(s);
     const M = (at: number, hp0: number, hp = hp0 + this.has('heart')): Man => ({ x: this.stations[at].x, z: this.stations[at].z - 0.9, at, to: -1, hp, max: hp, up: 0, down: false, raise: 0, cool: 1 + this.R(), hurtT: -9, firedT: -9, helping: -1 });
-    this.men = mode === 'solo' ? [M(0, 5)] : [M(0, 3), M(1, 3), M(2, 3), M(3, 3)]; this.waves = round === 1 ? ['sentry', 'pair', 'rush', 'cart', 'volley', 'finale'] : this.deal();
+    this.men = Array.from({ length: this.squad }, (_, i) => M(i, i ? 3 : [5, 4, 4, 3][this.squad - 1])); if (mode === 'grow' && round === 1) this.watch = 1; this.waves = round === 1 ? ['sentry', 'pair', 'rush', 'cart', 'volley', 'finale'] : this.deal();
   }
   private deal(): Wave[] { const bag: Wave[] = ['rush', 'sharps', 'cart', 'bombers', 'volley'], o: Wave[] = ['pair']; while (o.length < 5) { const i = Math.floor(this.R() * bag.length); o.push(bag.splice(i, 1)[0]); } o.push('finale'); return o; }
   get you() { return this.men[this.me]; } get station() { return this.stations[this.you.at]; }
@@ -45,8 +47,7 @@ export class GunSim {
   /** go to a weapon: alone you run there, in a team you are now the man who holds it (or you send help if he is down) */
   go(s: number) {
     if (this.over) return; this.want = this.held = this.due = false; this.aim = null;
-    if (this.mode === 'solo') { const m = this.you; if (m.at === s && m.to < 0) return; m.to = s; this.use('move'); return; }
-    const i = this.men.findIndex((m) => m.at === s); if (i < 0) return; if (this.men[i].down) { this.help(i); return; } if (i !== this.me) { this.me = i; this.use('swap'); }
+    const i = this.men.findIndex((m) => m.at === s && m.to < 0); /* nobody stands there: you run to it */ if (i < 0 || (i === this.me && this.squad === 1)) { const m = this.you; if (m.at === s && m.to < 0) return; m.to = s; this.use('move'); return; } if (this.men[i].down) { this.help(i); return; } if (i !== this.me) { this.me = i; this.use('swap'); }
   }
   private help(i: number) { if (this.men.some((m) => m.helping === i)) return; let b = -1, bd = 1e9; this.men.forEach((m, j) => { if (m.down || m.helping >= 0) return; const d = Math.abs(m.x - this.men[i].x) + (j === this.me ? 0.5 : 0); if (d < bd) { bd = d; b = j; } }); if (b >= 0) { this.men[b].helping = i; this.use('help'); } }
   stopTime() { if (this.watch < 1 || this.stopped > 0 || this.over) return false; this.watch = 0; this.stopped = this.stopLen; this.use('watch'); /* whoever had you in his sights has just fired: the bullets hang in front of you */ for (const f of this.foes) if (f.state === 'aim' && f.kind !== 'sentry' && f.kind !== 'bomber') this.fire(f); const live = this.bullets.filter((b) => b.to >= 0); live.forEach((b, i) => { b.t = b.dur * (0.66 + 0.1 * (i % 3)); this.near++; }); this.ev.push({ k: 'stop' }); return true; }
@@ -61,7 +62,7 @@ export class GunSim {
     this.watch = Math.min(1, this.watch + world / TUNE.watch);
     for (const s of this.stations) { if (s.load > 0) { s.load -= dt * (this.stopped > 0 && s.kind === 'gun' ? 1.8 : 1); if (s.load <= 0) { s.load = 0; s.ammo = this.clip(s); } } s.heat = Math.max(0, s.heat - dt * 0.3); if (s.hot && s.heat < 0.25) s.hot = false; }
     this.men.forEach((m, i) => this.man(m, i, dt, world)); this.fly(dt); if (world) { for (const f of this.foes) this.think(f, dt); this.incoming(dt); this.spawn(dt); }
-    if (this.men.every((m) => m.down) || this.broke >= (this.mode === 'solo' ? 99 : 10)) this.end(false);
+    if (this.men.every((m) => m.down) || this.broke >= (this.squad === 1 ? 99 : 10)) this.end(false);
   }
   private end(won: boolean) { if (!this.over) { this.over = won ? 'won' : 'lost'; this.ev.push({ k: 'over', won }); } }
 
@@ -75,7 +76,7 @@ export class GunSim {
     if (!this.want || !this.aim) { m.up = Math.max(0, m.up - dt * 5); if (s.kind === 'rifle' && s.load <= 0 && s.ammo <= 2 && m.cool <= 0) s.load = 1.9; return; }
     if (s.kind !== 'mg' && s.load > 0) { m.up = Math.max(0, m.up - dt * 5); if (!this.held) this.want = this.due = false; return; }
     m.up = Math.min(1, m.up + dt * 6); if (m.up < 1) return; const a = this.aim, f = this.foe(a.id); if (f) { a.x = f.x; a.z = f.z; }
-    if (s.kind === 'mg') { if (s.hot) { if (!this.held) this.want = false; return; } this.burst = this.held ? 0.5 : this.burst - dt; if (m.cool <= 0) { m.cool = 0.115; m.firedT = this.t; s.heat += 0.036; if (s.heat >= 1) { s.hot = true; this.ev.push({ k: 'empty' }); } this.shoot(m, s, { ...a, x: a.x + (this.R() - 0.5) * 1.5, z: a.z + (this.R() - 0.5) * 2 }, 1); this.use('mg'); } if (!this.held && this.burst <= 0) this.want = false; return; }
+    if (s.kind === 'mg') { if (s.hot) { if (!this.held) this.want = false; return; } this.burst = this.held ? 0.5 : this.burst - dt; if (m.cool <= 0) { m.cool = 0.115; m.firedT = this.t; s.heat += 0.042; if (s.heat >= 1) { s.hot = true; this.ev.push({ k: 'empty' }); } this.shoot(m, s, { ...a, x: a.x + (this.R() - 0.5) * 1.5, z: a.z + (this.R() - 0.5) * 2 }, 1); this.use('mg'); } if (!this.held && this.burst <= 0) this.want = false; return; }
     this.aimT += dt; const ready = m.cool <= 0 && this.aimT >= (s.kind === 'rifle' ? 0.28 : 0.35);
     if (ready && this.due) { m.cool = s.kind === 'rifle' ? 0.75 : 0.6; m.firedT = this.t; const steady = Math.min(1, this.aimT / 0.75); this.shoot(m, s, a, steady); this.use(s.kind); s.ammo--; if (s.ammo <= 0) s.load = s.kind === 'rifle' ? 1.9 : 3.6; this.due = false; this.want = this.held; this.aimT = 0; }
   }
@@ -109,10 +110,11 @@ export class GunSim {
   private spawn(dt: number) {
     this.waveT += dt; const alive = this.left, last = this.wave >= this.waves.length - 1; if (last) { if (!alive && !this.bombs.length && this.waveT > 3) this.end(true); return; }
     const w = this.waves[this.wave], patience = w === 'sentry' ? 14 : TUNE.wait; if (this.wave >= 0 && !(alive === 0 && this.waveT > 1.6) && this.waveT < patience) return; if (this.wave < 0 && this.t < 1.2) return;
-    this.wave++; this.waveT = 0; /* a breath between waves: whoever is still up binds a wound */ if (this.wave > 1 && TUNE.heal) for (const m of this.men) if (!m.down && m.hp < m.max && (this.mode === 'solo' || this.R() < 0.4)) m.hp += 1; const k = this.waves[this.wave], big = (this.mode === 'team' ? TUNE.team : 1) * TUNE.press * (this.round === 1 ? TUNE.easy : 1) * Math.min(1.35, 1.08 + (this.round - 1) * 0.06), N = (n: number) => Math.max(1, Math.round(n * big)); this.ev.push({ k: 'wave', i: this.wave, kind: k }); this.send(k, N);
+    this.wave++; this.waveT = 0; /* a breath between waves: whoever is still up binds a wound */ if (this.wave > 1 && TUNE.heal) for (const m of this.men) if (!m.down && m.hp < m.max && (this.squad === 1 || this.R() < 0.4)) m.hp += 1; const k = this.waves[this.wave], big = (1 + (TUNE.team - 1) * (this.squad - 1) / 3) * TUNE.press * (this.round === 1 ? TUNE.easy : 1) * Math.min(1.35, 1.08 + (this.round - 1) * 0.06), N = (n: number) => Math.max(1, Math.round(n * big)); this.ev.push({ k: 'wave', i: this.wave, kind: k }); this.send(k, N);
   }
   private send(k: Wave, N: (n: number) => number) {
-    const R = this.R; if (k === 'sentry') { const f = this.add('sentry', 0.9, 16); f.state = 'aim'; f.aimFor = 1e9; } else if (k === 'pair') for (let i = 0; i < N(2); i++) this.seat(this.add('rifle', (R() - 0.5) * 8));
+    const R = this.R; if (k === 'sentry') { const f = this.add('sentry', 0.9, 16); f.state = 'aim'; f.aimFor = 1e9; } else if (k === 'pair' && this.mode === 'grow' && this.round === 1) { /* three in a row take aim together, slowly: the moment to learn what the watch does */ [2, 0, 3].forEach((c, i) => { const f = this.add('rifle', COVERS[c][0], COVERS[c][1] + 0.9); f.tx = f.x; f.tz = f.z; f.cover = true; f.state = 'aim'; f.aimFor = f.t = 5 + i * 0.35; }); }
+    else if (k === 'pair') for (let i = 0; i < N(2); i++) this.seat(this.add('rifle', (R() - 0.5) * 8));
     else if (k === 'rush') for (let i = 0; i < N(TUNE.rush); i++) { const f = this.add('rush', (R() - 0.5) * 7, FAR + i * 0.9); f.tx = (R() - 0.5) * 5; } else if (k === 'volley') for (let i = 0; i < N(4); i++) { const f = this.add('rifle', (i - 1.5) * 2, FAR - 4); this.seat(f); }
     else if (k === 'sharps') { for (let i = 0; i < 2; i++) { const f = this.add('sharp', WINDOWS[i][0], WINDOWS[i][1]); f.state = 'hide'; f.t = 1 + i * 1.4; } for (let i = 0; i < N(2); i++) this.seat(this.add('rifle', (R() - 0.5) * 8)); }
     else if (k === 'bombers') for (let i = 0; i < N(3); i++) { const f = this.add('bomber', (R() - 0.5) * 9, FAR + i * 5); f.tx = f.x * 0.7; f.tz = 12; } else if (k === 'cart') this.cart((R() - 0.5) * 3, N(4)); else if (k === 'finale') { this.cart(R() < 0.5 ? -2.2 : 2.2, N(3)); for (let i = 0; i < N(8); i++) this.add('rush', (R() - 0.5) * 7, FAR + 9 + i * 1.1).tx = (R() - 0.5) * 5; const f = this.add('sharp', WINDOWS[0][0], WINDOWS[0][1]); f.state = 'hide'; f.t = 2; for (let i = 0; i < N(1); i++) this.seat(this.add('rifle', (R() - 0.5) * 8)); }

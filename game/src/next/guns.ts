@@ -8,14 +8,14 @@ import { Hud } from './gunshud';
 
 /* THE STREET: a rough test of gun fights as one soldier (?mode=solo) and with a squad (?mode=team). Rules in gunsim.ts.
    Touch the enemy = fight him with the weapon you stand at. Touch a weapon = go to it. Touch the watch = time stops. ?shot: stepped by the test harness */
-const q = new URLSearchParams(location.search), mode: Mode = q.get('mode') === 'team' ? 'team' : 'solo', KEY = 'guns.round.' + mode, cine = new Cine(Number(q.get('dpr') ?? Math.min(devicePixelRatio, 1.6)));
+const q = new URLSearchParams(location.search), mode: Mode = (['solo', 'team'] as const).find((m) => m === q.get('mode')) ?? 'grow', KEY = 'guns.round.' + mode, cine = new Cine(Number(q.get('dpr') ?? Math.min(devicePixelRatio, 1.6)));
 const s = new THREE.Scene(), cam = new THREE.PerspectiveCamera(50, 1, 0.5, 900), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z); installAir(); s.fog = new THREE.FogExp2(0xffffff, 0.001);
 { // a clear early morning, the sun over your left shoulder, so the men facing you are lit
   const sun = V(0.42, 0.62, -0.5).normalize(); AIR.uAirSun.value.copy(sun); AIR.uAirCool.value.setRGB(0.34, 0.42, 0.52); AIR.uAirWarm.value.setRGB(0.5, 0.42, 0.3); AIR.uAirD.value.set(0.003, 0.02, 0, 9);
   const sky = paintSky(cine.renderer, { sun, zenith: new THREE.Color(0.08, 0.24, 0.55), mid: new THREE.Color(0.26, 0.46, 0.74), low: new THREE.Color(0.72, 0.66, 0.56), glow: new THREE.Color(0.9, 0.55, 0.28), disc: new THREE.Color(48, 32, 18), cloudLit: new THREE.Color(1.25, 0.95, 0.75), cloudDark: new THREE.Color(0.32, 0.36, 0.45), cover: 0.5, seed: 3.4, scale: 0.8, ground: new THREE.Color(0.2, 0.17, 0.13) });
   s.background = sky.back; s.environment = sky.env; s.environmentIntensity = 0.75; cine.sun.copy(sun); cine.grade = GRADE({ exposure: 0.92, bloom: 0.4, threshold: 1.4, shafts: 0, shadow: new THREE.Color(0.92, 0.98, 1.08), light: new THREE.Color(1.06, 1.0, 0.92), sat: 1.14, contrast: 1.16, vignette: 0.28, grain: 0.02 });
   const L = new THREE.DirectionalLight(0xffd2a0, 5.2), c = L.shadow.camera; L.position.copy(sun).multiplyScalar(90).add(V(0, 0, 20)); L.target.position.set(0, 0, 20); L.castShadow = true; L.shadow.mapSize.setScalar(2048); c.left = -34; c.right = 34; c.top = 34; c.bottom = -34; c.near = 10; c.far = 180; L.shadow.bias = -0.0005; L.shadow.normalBias = 0.05; const F = new THREE.DirectionalLight(0xb4cdec, 1.7); F.position.set(-16, 22, -30); s.add(L, L.target, F); }
-s.add(street(new THREE.TextureLoader(), mode === 'solo')); const puffs = new Puffs(700, 1200); s.add(puffs.group);
+s.add(street(new THREE.TextureLoader())); const puffs = new Puffs(700, 1200); s.add(puffs.group);
 
 // ---------- the weapons that stand in the street, and their pictures ----------
 const iron = solid({ rough: 0.5, metal: 0.45, wear: 0.4 }), GEO: Record<Kind, THREE.BufferGeometry> = { rifle: rifleGeo(), mg: mgGeo(), gun: fieldGunGeo() }; const big = { mg: new THREE.Mesh(GEO.mg, iron), gun: new THREE.Mesh(GEO.gun, iron) }; for (const m of Object.values(big)) { m.castShadow = m.receiveShadow = true; m.scale.setScalar(1.12); s.add(m); }
@@ -38,7 +38,7 @@ const gone = (id: number) => { crowd!.fx(id, { cut: 1 }); }, free = (id: number)
 const COATS = [0xa02420, 0x8c1e1c, 0xb03026];
 async function people() {
   crowd = await Crowd.load('next/army.bin', { near: MEN, max: 90, shadowFar: 90, budget: 4e5 }); crowd.heroPx = 60; crowd.heroes = 16; crowd.group.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.Material | undefined; if (m && (m as THREE.MeshStandardMaterial).isMeshStandardMaterial) hookAir(m); }); crowd.rim.value.copy(AIR.uAirSun.value); s.add(crowd.group);
-  for (let i = 0; i < 4; i++) { ids.ours.push(crowd.add('soldier', { coat: 0x35609a, gear: 0x8a7650, man: i % 2, hat: 'cap' })); ids.bare.push(crowd.add('soldier', { coat: 0x35609a, gear: 0x8a7650, man: 2 })); } for (let i = 0; i < 60; i++) { const id = crowd.add('soldier', { coat: COATS[i % 3], gear: 0x4a3a2a, man: i % 2 }); ids.pool.push(id); gone(id); } for (const i of [...ids.ours, ...ids.bare]) gone(i);
+  for (let i = 0; i < 4; i++) { ids.ours.push(crowd.add('soldier', { coat: 0x35609a, gear: 0x8a7650, man: i % 2, hat: 'cap' })); ids.bare.push(crowd.add('soldier', { coat: 0x35609a, gear: 0x8a7650, man: 2 })); } for (let i = 0; i < 60; i++) { const id = crowd.add('soldier', { coat: COATS[i % 3], gear: 0x4a3a2a, man: i % 2, scale: 1.14 }); ids.pool.push(id); gone(id); } for (const i of [...ids.ours, ...ids.bare]) gone(i);
 }
 /** screen right is -x here: the rules' x runs left to right */
 const W = (x: number, y: number, z: number) => V(-x, y, z), P3 = V(); const toScreen = (x: number, y: number, z: number) => { P3.set(-x, y, z).project(cam); return { x: (P3.x + 1) / 2 * innerWidth, y: (1 - P3.y) / 2 * innerHeight }; };
@@ -57,7 +57,7 @@ function draw(dt: number, world: number) {
     c.set(b.id, -f.x, y, f.z, yaw, clip, t); }
   for (const [k, b] of ids.foe) if (!live.has(k)) { free(b.id); ids.foe.delete(k); } c.update(cam, dt);
   // the two big guns turn to what you touch, kick, and glow when they are hot
-  for (const k of ['mg', 'gun'] as const) { const i = S.stations.findIndex((x) => x.kind === k), st = S.stations[i], m = S.men.find((x) => x.at === i && !x.down); const a = m === S.you && S.aim && S.firing ? Math.atan2(-(S.aim.x - st.x), S.aim.z - st.z) : 0; big[k].rotation.y += (a - big[k].rotation.y) * Math.min(1, dt * 10); const kick = m ? Math.max(0, 1 - (S.t - m.firedT) * (k === 'mg' ? 14 : 2.6)) : 0; big[k].position.z = st.z + (k === 'mg' ? 0.05 : 0.3) - kick * (k === 'mg' ? 0.05 : 0.45); }
+  for (const k of ['mg', 'gun'] as const) { const i = S.stations.findIndex((x) => x.kind === k), st = S.stations[i], m = S.men.find((x) => x.at === i && !x.down); const a = m === S.you && S.aim && S.firing ? Math.atan2(-(S.aim.x - st.x), S.aim.z - st.z) : 0; if (k === 'mg' && st.hot && Math.random() < dt * 22) puffs.add({ p: W(st.x, 1.05, st.z + 0.8), v: V(rnd(-0.3, 0.3), 1.6, 0), life: 1, size: 0.35, grow: 2, col: new THREE.Color(0.85, 0.85, 0.88), a: 0.5 }); big[k].rotation.y += (a - big[k].rotation.y) * Math.min(1, dt * 10); const kick = m ? Math.max(0, 1 - (S.t - m.firedT) * (k === 'mg' ? 14 : 2.6)) : 0; big[k].position.z = st.z + (k === 'mg' ? 0.05 : 0.3) - kick * (k === 'mg' ? 0.05 : 0.45); }
   const gs = S.stations.find((x) => x.kind === 'gun')!, M = new THREE.Matrix4(); for (let i = 0; i < 6; i++) { M.makeScale(1.5, 1.5, 1.5); M.setPosition(-gs.x + (gs.x > 0 ? -1.3 : 1.3) + (i % 3) * 0.2 - 0.2, 0, gs.z - 1.3 + Math.floor(i / 3) * 0.22); shells.setMatrixAt(i, M); } shells.instanceMatrix.needsUpdate = true; void world;
 }
 
@@ -100,7 +100,7 @@ let down = -1; const cv = cine.renderer.domElement;
 addEventListener('pointerdown', (e) => { wake(); if (S.over) { if (overT < 0.9) return; if (offered) { const p = hud.prize(e.clientX, e.clientY); if (!p) return; try { localStorage.setItem(PK, JSON.stringify([...perks(), p])); } catch { /* private */ } start(); return; } if (hud.again(e.clientX, e.clientY)) start(); return; } const c = hud.touch(e.clientX, e.clientY); if (c === 'watch') { S.stopTime(); return; } if (typeof c === 'number') { S.go(c); return; }
   // a weapon or a man of yours in the street
   if (sweep(e.clientX, e.clientY)) { swiping = e.pointerId; return; }
-  if (e.clientY > innerHeight * 0.55) { let b = -1, bd = 46; S.stations.forEach((t, i) => { const m = S.men.find((o) => o.at === i), p = toScreen(mode === 'team' && m ? m.x : t.x, 0.9, t.z - 0.4), d = Math.hypot(p.x - e.clientX, p.y - e.clientY); if (d < bd) { bd = d; b = i; } }); if (b >= 0) { S.go(b); return; } if (e.clientY > innerHeight * 0.68) return; }
+  if (e.clientY > innerHeight * 0.55) { let b = -1, bd = 46; S.stations.forEach((t, i) => { const m = S.men.find((o) => o.at === i), p = toScreen(m ? m.x : t.x, 0.9, t.z - 0.4), d = Math.hypot(p.x - e.clientX, p.y - e.clientY); if (d < bd) { bd = d; b = i; } }); if (b >= 0) { S.go(b); return; } if (e.clientY > innerHeight * 0.68) return; }
   down = e.pointerId; S.press(pick(e.clientX, e.clientY)); });
 addEventListener('pointermove', (e) => { if (e.pointerId === swiping) { const n = e.getCoalescedEvents?.() ?? []; for (const c of n.length ? n : [e]) sweep(c.clientX, c.clientY); return; } if (e.pointerId === down) S.move(pick(e.clientX, e.clientY)); }); const up = (e: PointerEvent) => { if (e.pointerId === swiping) swiping = -1; if (e.pointerId === down) { S.release(); down = -1; } }; addEventListener('pointerup', up); addEventListener('pointercancel', up); cv.style.touchAction = 'none';
 
@@ -113,6 +113,6 @@ function step(dt: number) {
   const cold = S.stopped > 0 ? 0.62 : 0; cine.hit.z += (cold - cine.hit.z) * Math.min(1, dt * 8); cine.hit.w = Math.max(0, cine.hit.w - dt * 1.4); draw(dt, world); air(); hud.step(dt);
 }
 const fit = () => { cam.aspect = innerWidth / innerHeight; cam.fov = cam.aspect < 0.62 ? 36 : Math.max(24, 36 - (cam.aspect - 0.62) * 16); cam.updateProjectionMatrix(); hud.fit(); }; fit(); addEventListener('resize', fit);
-const render = () => { cine.render(s, cam); hud.draw(S, toScreen, high, overT, S.stopped > 0 ? S.bullets.filter((b) => !b.back).map(at) : []); };
+const render = () => { cine.render(s, cam); hud.draw(S, cine.renderer.domElement, toScreen, high, overT, S.stopped > 0 ? S.bullets.filter((b) => !b.back).map(at) : []); };
 airOn(s); start(); void people().then(() => { hud.ready = true; }); let last = performance.now(); const frame = () => { const n = performance.now(), dt = Math.min(0.05, (n - last) / 1000); last = n; if (hud.ready) step(dt); render(); if (!q.has('shot')) requestAnimationFrame(frame); }; if (!q.has('shot')) requestAnimationFrame(frame);
 (window as unknown as { __g: unknown }).__g = { step, render, get S() { return S; }, get ready() { return hud.ready; }, toScreen, TUNE, WINDOWS, state: () => ({ over: !!S.over, res: S.over, round, wins, kills: S.kills }), cam, eye, look, cine };
