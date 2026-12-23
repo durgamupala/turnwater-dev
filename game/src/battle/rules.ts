@@ -11,21 +11,51 @@ export type BEv = Ev
   | { k: 'ready'; w: number } | { k: 'dry'; w: number } | { k: 'new'; w: number }
   | { k: 'gunfire'; g: number } | { k: 'air' } | { k: 'held'; what: 'shell' | 'bomb' } | { k: 'back'; what: 'shell' | 'bomb'; x: number; n: number; gun: number } | { k: 'burst'; what: 'shell' | 'bomb'; n: number }
   | { k: 'big'; x: number } | { k: 'bigland'; x: number; n: number; gun: number }
+  | { k: 'rush'; r: Rush } | { k: 'turned'; r: Rush } | { k: 'stormed'; r: Rush; n: number }
   | { k: 'town'; x: number; n: number; first: boolean } | { k: 'breaking' } | { k: 'fallen'; ids: number[]; x: number; why: 'volley' | 'rifle' | 'mg' | 'cannon' | 'shell' | 'bomb' | 'town' | 'big' };
 /** something single that comes at us: their shell, the airship's bomb. k = 0..1 of its way */
 interface Threat { on: boolean; k: number; dur: number; frozen: boolean; ht: number; thrown: boolean; ft: number; x: number; next: number }
 const threat = (next: number): Threat => ({ on: false, k: 0, dur: 6, frozen: false, ht: 0, thrown: false, ft: 0, x: 0, next });
-export interface Setup { round: number; /** how much faster the cannon loads, 0..3 */ cap: number; /** the town's guns behind us, 0 = none, 1..3 = the more often */ guns: number; /** extra men on our line */ men?: number; /** levels built in the town, 0..9 */ town?: number; /** the big gun stands in the square: one huge shot a battle */ big?: boolean; vet: number; /** fought from the valley map: how strong they are, and what the places you hold or lost change */ war?: Pick<War, 'level' | 'woe' | 'have'>; R?: () => number }
+export interface Setup { round: number; /** how much faster the cannon loads, 0..3 */ cap: number; /** the town's guns behind us, 0 = none, 1..3 = the more often */ guns: number; /** extra men on our line */ men?: number; /** levels built in the town, 0..9 */ town?: number; /** the enemy storms our wire in rushes */ storm?: boolean; /** the big gun stands in the square: one huge shot a battle */ big?: boolean; vet: number; /** fought from the valley map: how strong they are, and what the places you hold or lost change */ war?: Pick<War, 'level' | 'woe' | 'have'>; R?: () => number }
+/** THE STORM, the second kind of wall: their line stays back and sends men running at our wire, lane by lane, and at the end everyone at once.
+    A rush that is shot down to two men turns back; one that arrives costs us men for every runner left. Hold until the last rush is over. */
+export interface Rush { id: number; x: number; k: number; dur: number; ids: number[]; n: number; last: boolean }
+/** t = the latest second it sets off (sooner when the one before is over); behind = it follows the one before without waiting */ const RUSH: { t: number; lanes: number[]; n: number; dur: number; behind?: number }[] = [{ t: 3.5, lanes: [-20], n: 10, dur: 8.5 }, { t: 12.5, lanes: [22], n: 12, dur: 8 }, { t: 21, lanes: [-24, 20], n: 10, dur: 8.5 }, { t: 30, lanes: [0], n: 16, dur: 7.5 }, { t: 36.5, lanes: [-26], n: 13, dur: 6.5 }, { t: 42, lanes: [24, -20], n: 12, dur: 8 }, { t: 50, lanes: [-28, 0, 28], n: 13, dur: 8.5 }, { t: 0, lanes: [-14, 15], n: 11, dur: 8, behind: 5 }];
+/** how many runners a weapon can stop, and how surely */ const STOPS = [{ n: 4, p: .7 }, { n: 8, p: .85 }, { n: 10, p: 1 }] as const, LANE = 12;
 export class Battle {
   F: Fire; men: number; readonly total: number; ev: BEv[] = []; cd = [0, 0, 0]; /** weapons shown so far */ open: number; kills = [0, 0, 0]; caught = 0; took = false; /** the big gun: ready, on its way, used */ big: 'none' | 'ready' | 'away' | 'used' = 'none'; private bigX = 0; private bigT = 0;
+  rushes: Rush[] = []; /** rushes sent so far */ wave = 0; readonly waves = RUSH.length - 1; private began = 0; /** what the player pointed at: the airship, or a group of runners */ mark: 'air' | number | null = null; private rid = 0; get sent() { return this.rid; } stopped = 0;
   shell = threat(22); bomb = threat(26); bombHp = 3; guns: { x: number; down: boolean }[]; turn = 0;
   /** 0 = show the catch, 1 = show the throw, 2 = free */ lesson: number; private shots: { w: number; x: number; t: number; gun: number; air: boolean }[] = []; private used = 0; private warned = false; private town: number; private told = false; private R: () => number; private slowLoad = 1;
   constructor(public s: Setup) {
     const W = s.war, woe = W?.woe ?? {}, got = (p: War['have'][number]) => !!W?.have.includes(p); this.slowLoad = woe.street ? 1.4 : 1;
-    this.men = this.total = 120 + (s.men ?? 0) - (woe.farms ? 20 : 0); const R = (this.R = s.R ?? Math.random), F = (this.F = new Fire(R, s.round === 1, this.total, Math.round((s.round === 1 ? 150 : 250 + 7 * Math.min(9, s.town ?? 0) + (s.big ? 40 : 0)) * (1 + (s.round === 1 ? .25 : .06) * Math.min(5, (W?.level ?? 1) - 1) + (woe.wall ? .1 : 0))) /* they come in greater numbers as the town grows */, { total: this.total, alive: () => this.men, aim: (r) => (this.men ? { x: (r() - .5) * 26, z: OUR_Z + 3 } : null), hit: (_x, _z, n) => (n && this.men ? (this.men--, 1) : 0) }));
+    this.men = this.total = 120 + (s.men ?? 0) - (woe.farms ? 20 : 0); const R = (this.R = s.R ?? Math.random), F = (this.F = new Fire(R, s.round === 1, this.total, Math.round((s.round === 1 ? 150 : (s.storm ? 290 : 250) + 7 * Math.min(9, s.town ?? 0) + (s.big ? 40 : 0)) * (1 + (s.round === 1 ? .25 : .06) * Math.min(5, (W?.level ?? 1) - 1) + (woe.wall ? .1 : 0))) /* they come in greater numbers as the town grows */, { total: this.total, alive: () => this.men, aim: (r) => (this.men ? { x: (r() - .5) * 26, z: OUR_Z + 3 } : null), hit: (_x, _z, n) => (n && this.men ? (this.men--, 1) : 0) }));
     Object.assign(F, { kill: .4, rate: .8, breakAt: .3, winAt: .3, landP: .55 * (got('rifles') ? .75 : 1) * (woe.bridge ? 1.3 : 1), spd: .6 * (got('light') ? .85 : woe.tower ? 1.2 : 1), calm: 15, vet: s.vet, hold: () => this.shell.on || (this.bomb.on && !this.bomb.thrown) });
+    if (s.storm) { Object.assign(F, { near: 440, foeZ: 446, secs: 1e9, breakAt: 0, winAt: 0, spd: F.spd * 1.3, rate: .95, kill: .22 }); this.shell.next = 16.5; this.bomb.next = 27; }
     this.lesson = s.round === 1 ? 0 : 2; if (s.big) this.big = 'ready'; this.open = s.round === 1 ? 1 : 3; this.town = s.guns ? 7 : 1e9; this.guns = [{ x: 9, down: false }, ...(s.round > 2 ? [{ x: -13, down: false }] : [])];
   }
+  /** the runner group that matters most now: the one nearest our wire */
+  get urgent() { return this.rushes.reduce<Rush | null>((a, r) => (!a || r.k > a.k ? r : a), null); }
+  /** where a throw is worth most: many men, and near */
+  get worst() { const v = (r: Rush) => this.alive(r) * (.35 + r.k); return this.rushes.reduce<Rush | null>((a, r) => (!a || v(r) > v(a) ? r : a), null); }
+  private get airUp() { return this.bomb.on && !this.bomb.thrown; }
+  /** what weapon w fires at when only its button is pressed: what the player pointed at, else the runners, else the airship */
+  target(w: number): 'air' | Rush | null { const m = this.mark, r = typeof m === 'number' ? this.rushes.find((o) => o.id === m) : undefined; if (r) return r; if (m === 'air' && this.airUp && w < 2) return 'air'; return this.urgent ?? (this.airUp && w < 2 ? 'air' : null); }
+  /** the player points at a group or at the airship */
+  point(x: number, onAir: boolean) { const r = onAir ? undefined : this.rushAt(x, 14); this.mark = onAir && this.airUp ? 'air' : r ? r.id : null; }
+  alive(r: Rush) { return r.ids.filter((i) => this.F.foes[i].up).length; }
+  private rushAt(x: number, near = LANE) { return this.rushes.filter((r) => Math.abs(r.x - x) < near).sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0]; }
+  /** a blow that lands on runners */
+  private cut(r: Rush, max: number, p: number, why: Extract<BEv, { k: 'fallen' }>['why']) { const ids: number[] = []; for (const i of r.ids) if (this.F.foes[i].up && ids.length < max && this.R() < p) { this.F.foes[i].up = false; this.F.foes[i].fell = this.F.t; ids.push(i); } if (ids.length) this.ev.push({ k: 'fallen', ids, x: r.x, why }); return ids.length; }
+  private runs(i: number) { return this.rushes.some((r) => r.ids.includes(i)); }
+  private storm(dt: number) { const F = this.F, W = RUSH[this.wave];
+    const free = !this.rushes.length && !this.hanging && F.t > this.rest + 1.5, go = !!W && (W.behind ? F.t > this.began + W.behind : F.t >= W.t || (this.wave > 0 && free));
+    /* men who follow the last rush come only at a line that still stands well */ if (go && W.behind && this.men < this.total * .5) this.wave++; else if (go) { this.wave++; this.began = F.t; const last = this.wave >= this.waves, more = Math.floor((this.s.round - 2) / 2) * 2;
+      for (const x of W.lanes) { const ids = F.foes.map((m, i) => [m, i] as const).filter(([m, i]) => m.up && !this.runs(i)).sort((a, b) => Math.abs(a[0].x - x) + Math.floor(a[1] / 50) * 7 - Math.abs(b[0].x - x) - Math.floor(b[1] / 50) * 7).slice(0, W.n + more).map(([, i]) => i); const r: Rush = { id: ++this.rid, x, k: 0, dur: W.dur, ids, n: ids.length, last }; this.rushes.push(r); this.ev.push({ k: 'rush', r }); }
+      /* the last rush comes under their own fire: it is also the way to stop it */ if (last) F.nextV = Math.min(F.nextV, F.t + 1.2); }
+    for (const r of this.rushes) { r.k += dt / r.dur; const n = this.alive(r); if (n <= 2) { this.stopped++; this.rest = F.t; r.k = -1; this.ev.push({ k: 'turned', r }); } else if (r.k >= 1) { this.rest = F.t; r.k = -1; const lost = Math.min(this.men, Math.round(n * 1.3)); this.men -= lost; this.ev.push({ k: 'stormed', r, n: lost }); for (const i of r.ids) F.foes[i].up = false; } }
+    this.rushes = this.rushes.filter((r) => r.k >= 0); if (this.wave === RUSH.length && !this.rushes.length) F.nextV = 1e9; /* nothing of theirs still hangs in the air when it is over */ if (this.wave === RUSH.length && !this.rushes.length && !F.volleys.some((v) => !v.done) && this.men >= this.total * .25 && F.t > this.rest + .5) { F.end(true, true); this.ev.push(...F.events.splice(0)); } }
+  private rest = 0;
   get goal() { return Math.round(this.F.foes.length * this.F.breakAt); }
   get left() { return this.F.alive(this.F.foes); }
   get over() { return this.F.over; }
@@ -44,36 +74,39 @@ export class Battle {
   /** fire weapon w; with no x it picks the best thing for it */
   fire(w: number, x?: number) {
     if (this.over || w >= this.open) return false; if (this.cd[w] > 0) { this.ev.push({ k: 'dry', w }); return false; }
-    const g = this.guns.findIndex((o) => !o.down && (x === undefined || Math.abs(o.x - x) < 7)), air = x === undefined && w < 2 && this.bomb.on && !this.bomb.thrown, tk = this.thickest(), gun = w === 2 ? g : -1, at = gun >= 0 ? this.guns[gun].x : x ?? tk.x + (w ? 0 : (this.R() - .5) * 10);
+    const tg = x === undefined && this.s.storm ? this.target(w) : null, g = this.guns.findIndex((o) => !o.down && (x === undefined || Math.abs(o.x - x) < 7)), air = x === undefined && w < 2 && (this.s.storm ? tg === 'air' : this.airUp), tk = this.thickest(), run = x === undefined ? (tg && tg !== 'air' ? tg : null) : this.rushAt(x), gun = w === 2 && !(run && x === undefined) && !(run && Math.abs(run.x - x!) < 5) ? g : -1, at = gun >= 0 ? this.guns[gun].x : run ? run.x : x ?? tk.x + (w ? 0 : (this.R() - .5) * 10);
     this.cd[w] = this.load(w); this.shots.push({ w, x: at, t: 0, gun, air }); this.ev.push({ k: 'shot', w, x: at, gun: gun >= 0, air }); if (this.open === w + 1 && w < 2 && ++this.used >= (w ? 1 : 2)) { this.open++; this.used = 0; this.ev.push({ k: 'new', w: w + 1 }); } return true;
   }
   /** the big gun: once a battle, at the thickest of them */
-  fireBig() { if (this.over || this.big !== 'ready' || this.hanging) return false; this.big = 'away'; this.bigT = 0; this.bigX = Math.max(-34, Math.min(34, this.thickest().x)); this.ev.push({ k: 'big', x: this.bigX }); return true; }
+  fireBig() { if (this.over || this.big !== 'ready' || this.hanging) return false; this.big = 'away'; this.bigT = 0; this.bigX = Math.max(-34, Math.min(34, (this.urgent ?? this.thickest()).x)); this.ev.push({ k: 'big', x: this.bigX }); return true; }
   /** a tap on the field: what you tap picks the weapon */
-  tapField(x: number, onAir = false) {
+  tapField(x: number, onAir = false) { if (this.s.storm) this.point(x, onAir);
     if (onAir && this.bomb.on && !this.bomb.thrown) { const w = this.cd[1] <= 0 && this.open > 1 ? 1 : 0; return this.fire(w); }
     if (this.open > 2 && this.guns.some((g) => !g.down && Math.abs(g.x - x) < 8) && this.cd[2] <= 0) return this.fire(2, x);
+    { const r = this.rushAt(x, 14); if (r) return this.fire(this.cd[1] <= 0 && this.alive(r) > 4 ? 1 : this.cd[0] <= 0 || this.cd[2] > 0 ? 0 : 2, r.x); }
     const tk = this.thickest(); return this.fire(this.open > 1 && this.cd[1] <= 0 && Math.abs(x - tk.x) < 13 && tk.n >= 6 ? 1 : 0, x);
   }
   load(w: number) { return WEAP[w].reload / (w === 2 ? (1 + this.s.cap * .5) / this.slowLoad : 1); }
-  private drop(x: number, r: number, max: number, why: Extract<BEv, { k: 'fallen' }>['why'], p = 1) { const ids: number[] = [], F = this.F, near = F.foes.map((m, i) => [m, i] as const).filter(([m]) => m.up && Math.abs(m.x - x) < r).sort((a, b) => Math.abs(a[0].x - x) - Math.abs(b[0].x - x)); for (const [m, i] of near) { if (ids.length >= max) break; if (this.R() < p) { m.up = false; m.fell = F.t; ids.push(i); } } if (ids.length) this.ev.push({ k: 'fallen', ids, x, why }); return ids.length; }
+  private drop(x: number, r: number, max: number, why: Extract<BEv, { k: 'fallen' }>['why'], p = 1) { const ids: number[] = [], F = this.F, near = F.foes.map((m, i) => [m, i] as const).filter(([m, i]) => m.up && Math.abs(m.x - x) < r && !this.runs(i)).sort((a, b) => Math.abs(a[0].x - x) - Math.abs(b[0].x - x)); for (const [m, i] of near) { if (ids.length >= max) break; if (this.R() < p) { m.up = false; m.fell = F.t; ids.push(i); } } if (ids.length) this.ev.push({ k: 'fallen', ids, x, why }); return ids.length; }
   private land(s: { w: number; x: number; gun: number; air: boolean }) { const w = WEAP[s.w]; let air: '' | 'hit' | 'off' = '', gun = false, n = 0;
     if (s.air && this.bomb.on && !this.bomb.thrown) { this.bombHp -= [1, 2, 3][s.w] * (this.bomb.frozen ? 2 : 1); air = 'hit'; if (this.bombHp <= 0) { air = 'off'; this.bomb.on = false; this.bomb.next = this.F.t + 14; } }
     if (s.gun >= 0 && !this.guns[s.gun].down) { gun = this.guns[s.gun].down = true; }
-    if (!s.air) n = this.drop(s.x, w.r + 4, w.n, (['rifle', 'mg', 'cannon'] as const)[s.w], w.p); this.kills[s.w] += n; this.ev.push({ k: 'land', w: s.w, x: s.x, n, gun, air }); }
+    if (!s.air) { const r = this.rushAt(s.x); if (r && !gun) n = this.cut(r, STOPS[s.w].n, STOPS[s.w].p, (['rifle', 'mg', 'cannon'] as const)[s.w]); else n = this.drop(s.x, w.r + 4, w.n, (['rifle', 'mg', 'cannon'] as const)[s.w], w.p); } this.kills[s.w] += n; this.ev.push({ k: 'land', w: s.w, x: s.x, n, gun, air }); }
   step(real: number) { const F = this.F; if (F.over) return; real *= this.slow; const wasUp = F.foes.map((m) => m.up); F.step(real); const dt = real * F.pace * (this.hanging && !F.hanging ? .12 : 1);
     { const ids = F.foes.flatMap((m, i) => (wasUp[i] && !m.up ? [i] : [])); if (ids.length) { const h = F.events.find((e) => e.k === 'hit'); this.ev.push({ k: 'fallen', ids, x: h && h.k === 'hit' ? h.x : F.foes[ids[0]].x, why: h ? 'volley' : 'rifle' }); } }
+    for (const e of F.events) if (e.k === 'hit') { const r = this.rushAt(e.x, 14); if (r) e.n += this.cut(r, Math.round(9 * Math.max(.7, e.power)), .95, 'volley'); }
     for (const e of F.events.splice(0)) { this.ev.push(e); if (e.k === 'stop') { this.caught++; if (this.lesson === 0) this.lesson = 1; } if (e.k === 'hit' && this.lesson === 1) this.lesson = 2; } if (F.over) return;
     for (let i = 0; i < 3; i++) if (this.cd[i] > 0 && (this.cd[i] = Math.max(0, this.cd[i] - dt)) === 0) this.ev.push({ k: 'ready', w: i });
     for (const s of this.shots) { s.t += dt; if (s.t >= WEAP[s.w].fly) this.land(s); } this.shots = this.shots.filter((s) => s.t < WEAP[s.w].fly);
-    if (this.big === 'away' && (this.bigT += dt) >= BIG.fly) { this.big = 'used'; const x = this.bigX, gun = this.guns.findIndex((g) => !g.down && Math.abs(g.x - x) < BIG.r); if (gun >= 0) this.guns[gun].down = true; const n = this.drop(x, BIG.r, BIG.n, 'big'); this.ev.push({ k: 'bigland', x, n, gun }); }
+    if (this.big === 'away' && (this.bigT += dt) >= BIG.fly) { this.big = 'used'; const x = this.bigX, gun = this.guns.findIndex((g) => !g.down && Math.abs(g.x - x) < BIG.r); if (gun >= 0) this.guns[gun].down = true; let n = this.drop(x, BIG.r, BIG.n, 'big'); for (const r of this.rushes) if (Math.abs(r.x - x) < BIG.r) n += this.cut(r, 99, 1, 'big'); this.ev.push({ k: 'bigland', x, n, gun }); }
     const oa = this.men / this.total; F.rate = oa < .45 ? 1.1 : .8; if (oa < .5 && !this.warned) { this.warned = true; this.ev.push({ k: 'breaking' }); }
+    if (this.s.storm) { this.storm(dt); if (F.over) return; }
     // one danger at a time: their gun, then the airship
     const quiet = !F.volleys.some((v) => !v.done && !v.thrown), S = this.shell, B = this.bomb;
-    if (this.lesson === 2 && quiet && !S.on && !B.on && F.t > S.next && this.guns.some((g) => !g.down)) { do this.turn = (this.turn + 1) % this.guns.length; while (this.guns[this.turn].down); Object.assign(S, { on: true, k: 0, dur: 6, frozen: false, thrown: false, next: F.t + (F.easy ? 19 : this.guns.filter((g) => !g.down).length > 1 ? 10.5 : 15) }); this.ev.push({ k: 'gunfire', g: this.turn }); }
-    if (this.s.round >= 2 && quiet && !S.on && !B.on && F.t > B.next) { Object.assign(B, { on: true, k: 0, dur: 9.6, frozen: false, thrown: false }); this.bombHp = 3; /* the crews hurry when it is seen: rifles, then the machine gun, are loaded in time to answer it */ this.cd[0] = Math.min(this.cd[0], .6); this.cd[1] = Math.min(this.cd[1], 2.4); this.ev.push({ k: 'air' }); }
+    if (this.lesson === 2 && quiet && !S.on && !B.on && F.t > S.next && !(this.s.storm && F.t > 44) && this.guns.some((g) => !g.down)) { do this.turn = (this.turn + 1) % this.guns.length; while (this.guns[this.turn].down); Object.assign(S, { on: true, k: 0, dur: 6, frozen: false, thrown: false, next: F.t + (F.easy ? 19 : this.guns.filter((g) => !g.down).length > 1 ? 10.5 : 15) }); this.ev.push({ k: 'gunfire', g: this.turn }); }
+    if (this.s.round >= 2 && quiet && !S.on && !B.on && F.t > B.next && !(this.s.storm && F.t > 40)) { Object.assign(B, { on: true, k: 0, dur: 9.6, frozen: false, thrown: false }); this.bombHp = 3; /* the crews hurry when it is seen: rifles, then the machine gun, are loaded in time to answer it */ this.cd[0] = Math.min(this.cd[0], .6); this.cd[1] = Math.min(this.cd[1], 2.4); this.ev.push({ k: 'air' }); }
     for (const what of ['shell', 'bomb'] as const) { const o = this[what]; if (!o.on) continue;
-      if (o.thrown) { o.ft += real; if (o.ft >= .55) { o.on = false; if (what === 'bomb') o.next = F.t + 14; const gun = what === 'shell' ? this.guns.findIndex((g) => !g.down && Math.abs(g.x - o.x) < 7) : -1; if (gun >= 0) this.guns[gun].down = true; const n = this.drop(o.x, 12, what === 'bomb' ? 16 : 14, what); this.ev.push({ k: 'back', what, x: o.x, n, gun }); } }
+      if (o.thrown) { o.ft += real; if (o.ft >= .55) { o.on = false; if (what === 'bomb') o.next = F.t + 14; const gun = what === 'shell' ? this.guns.findIndex((g) => !g.down && Math.abs(g.x - o.x) < 7) : -1; if (gun >= 0) this.guns[gun].down = true; let n = this.drop(o.x, 12, what === 'bomb' ? 16 : 14, what); { const r = this.rushAt(o.x, 14); if (r) n += this.cut(r, 99, 1, what); } this.ev.push({ k: 'back', what, x: o.x, n, gun }); } }
       else if (o.frozen) { o.ht += real; if (o.ht > 3.5) o.frozen = false; }
       else if ((o.k += dt / o.dur) >= 1) { o.on = false; if (what === 'bomb') o.next = F.t + 14; const n = Math.min(this.men, F.easy ? (what === 'shell' ? 14 : 10) : what === 'shell' ? 22 : 18); this.men -= n; this.ev.push({ k: 'burst', what, n }); } }
     if (F.t > this.town && !this.hanging) { this.town = F.t + [10, 14, 10, 7][this.s.guns]; const x = this.thickest().x, n = this.drop(x, 16, 4, 'town'); this.ev.push({ k: 'town', x, n, first: !this.told }); this.told = true; }
