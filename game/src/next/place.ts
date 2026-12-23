@@ -12,6 +12,8 @@ const smooth = (P: [number, number][], n = 10) => { const c = new THREE.CatmullR
 export const LANE_Z = HOME.z - 15;
 /** from your gate through the houses to the square under the clock */
 export const STREET = smooth([[-50.2, 254.6], [-49.6, 249.6], [-52.5, 244.4], [-59, 242.2], [-64, 236], [-65.3, 226], [-65.5, 212], [-61, 197], [-51, 191.8], [-44, 190.6], [-37, 192.6], [-31, 196], [-25.4, 191.5], [-24, 183]]);
+/** from your gate along the lane to the railway, where a train of yours can stand */
+export const TO_TRAIN = smooth([[-50.2, 254.6], [-49.4, 250], [-44, 246.4], [-34, 244.8], [-24, 248], [-14, 252], [-4, 255]]);
 export const ROADS: [number, number][][] = [
   smooth([[-140, 300], [-112, 262], [-92, LANE_Z], [HOME.x, LANE_Z], [-34, 244], [-14, 252], [0, 256], [22, 268], [46, 300], [92, 316], [116, 330]]),
   smooth([[-140, 300], [-150, 345], [-128, 392], [-70, 412], [0, 404], [60, 398], [104, 372], [116, 330]]),

@@ -19,7 +19,7 @@ const SPACING = 0.9, TAP_MS = 220, TAP_PX = 12, STICK_PX = 60;
 export class Army {
   troop: Troop;
   /** banner (the leader's point) */ pos = new THREE.Vector3(); yaw = 0;
-  mode: Mode = 'square'; /** the thumb is down on us */ held = false;
+  mode: Mode = 'square'; /** a firing line: standing men all face the way the army faces, not outwards */ front = false; /** the thumb is down on us */ held = false;
   /** stick 0..1 on the ground plane */ dir = new THREE.Vector2(); push = 0;
   onClash?: (at: THREE.Vector3, lost: number, flank: boolean) => void;
   onSquare?: (formed: boolean) => void;
@@ -84,7 +84,7 @@ export class Army {
       this.sx[i] += this.vx[i] * dt; this.sz[i] += this.vz[i] * dt;
       const moving = v > 0.35 && d > 0.15, clip = !moving ? 'Ready' : fast || v > this.speed * 1.1 ? 'Charge' : 'March';
       if (moving) { const ty = Math.atan2(this.vx[i], this.vz[i]); this.fy[i] += Math.atan2(Math.sin(ty - this.fy[i]), Math.cos(ty - this.fy[i])) * Math.min(1, dt * 8); }
-      else { const out = this.mode === 'square' ? Math.atan2(this.sx[i] - this.pos.x, this.sz[i] - this.pos.z) : this.yaw; this.fy[i] += Math.atan2(Math.sin(out - this.fy[i]), Math.cos(out - this.fy[i])) * Math.min(1, dt * 4); }
+      else { const out = this.mode === 'square' && !this.front ? Math.atan2(this.sx[i] - this.pos.x, this.sz[i] - this.pos.z) : this.yaw; this.fy[i] += Math.atan2(Math.sin(out - this.fy[i]), Math.cos(out - this.fy[i])) * Math.min(1, dt * 4); }
       this.ct[i] += moving ? (v / (this.crowd.stride[clip] || 1.4)) * dt : dt;
       this.troop.set(i, this.sx[i], this.ground(this.sx[i], this.sz[i]), this.sz[i], this.fy[i], clip, this.ct[i]);
     }
@@ -112,6 +112,13 @@ export class Army {
   targets(out: number[] = []): number[] { out.length = 0; for (let i = 0; i < this.troop.n; i++) if (this.alive[i]) out.push(this.sx[i], this.troop.y(i), this.sz[i]); return out; }
   /** recruits join at p (they walk in from there) */
   join(k: number, p: THREE.Vector3) { let j = 0; for (let i = 0; i < this.troop.n && j < k; i++) if (!this.alive[i]) { this.troop.rise(i); this.alive[i] = true; this.sx[i] = p.x; this.sz[i] = p.z; j++; } return j; }
+
+  /** a new battle: every man back on his feet, in ranks at x, z */
+  reform(x: number, z: number, yaw = 0) {
+    this.pos.set(x, this.ground(x, z), z); this.yaw = yaw; this.mode = 'square'; this.held = false; this.push = 0; this.down.id = -1; this.vel.set(0, 0); this.carry = 0;
+    for (let i = 0; i < this.troop.n; i++) if (!this.alive[i]) { this.troop.rise(i); this.alive[i] = true; }
+    this.slots(); for (let i = 0; i < this.troop.n; i++) { this.sx[i] = this.tx[i]; this.sz[i] = this.tz[i]; this.vx[i] = this.vz[i] = 0; this.fy[i] = yaw; }
+  }
 
   get radius() { return Math.max(1.2, Math.sqrt(this.n) * SPACING * 0.62); }
 

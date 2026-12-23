@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { hookAir } from './cine';
+import { papered } from './cosy';
 import { indoor, IN, WALL_X, type Pane } from './indoor';
 import { scan } from './place';
 
@@ -37,7 +38,7 @@ export function house(tl: THREE.TextureLoader): House {
   const holesN = [WIN.kitchen, WIN.bedN], pl: G[] = [], pb: G[] = [], split = (o: G[], x0: number, x1: number) => { const f = (h: Hole) => h.c > x0 && h.c < x1; wall(o, 'x', x0, x1, IN.z1, OUT.z - 0.17, H, holesN.filter(f), 1.6); wall(o, 'x', x0, x1, -OUT.z + 0.17, IN.z0, H, [WIN.living, WIN.south, WIN.bedS, D].filter(f), 1.6); };
   split(pl, IN.x0, WALL_X); split(pb, WALL_X, IN.x1); wall(pl, 'z', IN.z0, IN.z1, -OUT.x + 0.17, IN.x0, H, [WIN.west], 1.6); wall(pb, 'z', IN.z0, IN.z1, IN.x1, OUT.x - 0.17, H, [], 1.6);
   const arch: Hole = { c: ARCH.z, w: ARCH.w, y0: 0, y1: ARCH.h }; wall(pl, 'z', IN.z0, IN.z1, WALL_X - 0.07, WALL_X, H, [arch], 1.6); wall(pb, 'z', IN.z0, IN.z1, WALL_X, WALL_X + 0.07, H, [arch], 1.6);
-  const pd = T('plaster_d'), pn = T('plaster_n', false); add(pl, indoor(std({ map: pd, normalMap: pn, roughness: 0.95, color: 0xf3e2c4 }))); add(pb, indoor(std({ map: pd, normalMap: pn, roughness: 0.95, color: 0xc9d6cf })));
+  const pd = T('plaster_d'), pn = T('plaster_n', false); add(pl, indoor(papered(std({ map: pd, normalMap: pn, roughness: 0.9 })))); add(pb, indoor(std({ map: pd, normalMap: pn, roughness: 0.95, color: 0xc9d6cf })));
   add([bx(IN.x0, IN.x1, H, H + 0.08, IN.z0, IN.z1, 1.6)], indoor(std({ map: pd, normalMap: pn, roughness: 0.97, color: 0xfff6ea })));
   // boards, tiles behind the stove
   const fl = T('floor_d'), fn = T('floor_n', false); add([bx(IN.x0, IN.x1, -0.05, 0, IN.z0, IN.z1, 2.1), bx(DOOR.x - DOOR.w / 2, DOOR.x + DOOR.w / 2, -0.05, 0, -OUT.z, IN.z0, 2.1)], indoor(grey(std({ map: fl, normalMap: fn, roughness: 0.5, color: 0xfff0dc }), 0.35, 1.9)), false);
@@ -62,13 +63,13 @@ export function house(tl: THREE.TextureLoader): House {
     if (drape) { const rod = new THREE.CylinderGeometry(0.012, 0.012, h.w + 0.7, 8); rod.rotateZ(Math.PI / 2); rod.translate(0, y1 + 0.16, -0.09); const c: G[] = [uv(rod)]; bm.push(...c.map((q) => q.applyMatrix4(M)));
       for (const s of [-1, 1]) { const W = 0.42, cg = new THREE.PlaneGeometry(W, y1 - y0 + 0.62, 40, 14), pp = cg.getAttribute('position'), u2 = cg.getAttribute('uv'); for (let i = 0; i < pp.count; i++) { const x = pp.getX(i), t = (pp.getY(i) / (y1 - y0 + 0.62)) + 0.5; const fold = Math.sin(x * 62 + Math.sin(t * 2.1 + s) * 0.7) * (0.022 + 0.012 * (1 - t)) + Math.sin(x * 23 + 1) * 0.012; pp.setZ(i, fold); pp.setX(i, x * (1 + 0.12 * (1 - t))); u2.setXY(i, x * 3.2, t * 3); } cg.computeVertexNormals(); const me = new THREE.Mesh(cg, linen); me.position.set(s * (h.w / 2 + 0.13), (y1 + 0.15 + y0 - 0.47) / 2, -0.085); me.applyMatrix4(M); me.castShadow = me.receiveShadow = true; curtains.push(me); root.add(me); } }
   };
-  window(WIN.kitchen, 'x', 1, false); window(WIN.bedN, 'x', 1, false); window(WIN.living, 'x', -1, true); window(WIN.bedS, 'x', -1, true); window(WIN.south, 'x', -1, false); window(WIN.west, 'z', -1, true);
+  window(WIN.kitchen, 'x', 1, false); window(WIN.bedN, 'x', 1, false); window(WIN.living, 'x', -1, true); window(WIN.bedS, 'x', -1, true); window(WIN.south, 'x', -1, true); window(WIN.west, 'z', -1, true);
   const paint = indoor(std({ color: 0xe9e2d2, roughness: 0.42 })), wt = T('wood_d'), wn = T('wood_n', false); add(w, paint); add(bm, indoor(std({ map: wt, normalMap: wn, roughness: 0.7, color: 0xb08a6a })));
   add(ot, hookM(std({ color: 0xd9d3c4, roughness: 0.45 }))); add(sill, hookM(std({ map: pd, color: 0x8f8a80, roughness: 0.9 })));
   // doors on hinges
   const leaf = (W: number, HH: number, m: THREE.Material, brassM: THREE.Material) => { const g: G[] = [], t = 0.044, st = 0.11, o = new THREE.Group(); g.push(bx(0, st, 0, HH, -t / 2, t / 2), bx(W - st, W, 0, HH, -t / 2, t / 2)); for (const [a, b] of [[0, 0.2], [0.86, 1.02], [HH - 0.12, HH]]) g.push(bx(st, W - st, a, b, -t / 2, t / 2)); g.push(bx(W / 2 - 0.045, W / 2 + 0.045, 0.2, HH - 0.12, -t / 2, t / 2), bx(st, W - st, 0.2, HH - 0.12, -0.009, 0.009)); for (const x of [[st, W / 2 - 0.045], [W / 2 + 0.045, W - st]]) for (const y of [[0.2, 0.86], [1.02, HH - 0.12]]) g.push(bx(x[0] + 0.05, x[1] - 0.05, y[0] + 0.05, y[1] - 0.05, -0.016, 0.016));
     const me = new THREE.Mesh(mergeGeometries(g.map((q) => q.toNonIndexed()))!, m); me.castShadow = me.receiveShadow = true; o.add(me); const kn: G[] = []; for (const s of [-1, 1]) { const k = new THREE.SphereGeometry(0.028, 20, 14); k.scale(1, 1, 0.75); k.translate(W - 0.06, 0.98, s * 0.066); const n = new THREE.CylinderGeometry(0.01, 0.01, 0.05, 10); n.rotateX(Math.PI / 2); n.translate(W - 0.06, 0.98, s * 0.04); const pl2 = new THREE.CylinderGeometry(0.026, 0.026, 0.006, 20); pl2.rotateX(Math.PI / 2); pl2.translate(W - 0.06, 0.98, s * 0.025); kn.push(k, n, pl2); } const kb = new THREE.Mesh(mergeGeometries(kn.map((q) => q.toNonIndexed()))!, brassM); o.add(kb); return o; };
-  const brass = indoor(std({ color: 0xc9983e, metalness: 1, roughness: 0.24 })); const front = leaf(DOOR.w - 0.02, DOOR.h - 0.015, indoor(std({ map: wt, normalMap: wn, color: 0x5f8f86, roughness: 0.5 })), brass), bed = leaf(ARCH.w - 0.06, ARCH.h - 0.035, indoor(std({ color: 0xe9e2d2, roughness: 0.42 })), brass);
+  const brass = indoor(std({ color: 0xc9983e, metalness: 1, roughness: 0.24 })); const front = leaf(DOOR.w - 0.02, DOOR.h - 0.015, indoor(std({ color: 0x4f8378, roughness: 0.42 })), brass), bed = leaf(ARCH.w - 0.06, ARCH.h - 0.035, indoor(std({ color: 0xe9e2d2, roughness: 0.42 })), brass);
   front.position.set(DOOR.x - DOOR.w / 2 + 0.01, 0.005, IN.z0 - 0.06); bed.position.set(WALL_X + 0.05, 0.005, ARCH.z + ARCH.w / 2 - 0.03); bed.rotation.y = Math.PI / 2 - 1.62 ; root.add(front, bed);
   // the roof, gutters and step
   const rf: G[] = [], A = Math.atan2(RISE, OUT.z), L = Math.hypot(RISE, OUT.z) + 0.55; for (const s of [-1, 1]) { const g = new THREE.BoxGeometry(OUT.x * 2 + 0.9, 0.07, L), p = g.getAttribute('position'), u2 = g.getAttribute('uv'); for (let i = 0; i < p.count; i++) u2.setXY(i, p.getX(i) / 2.2, -s * p.getZ(i) / 2.2); g.translate(0, 0.04, s * L / 2); g.rotateX(s * A); g.translate(0, EAVE + RISE, 0); rf.push(g); }

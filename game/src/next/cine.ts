@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { DIR } from './dir';
 import { installReal, REAL, realAirMix, RealCam, realPuff } from './realair';
 
 // The film look shared by the new playable tests: scene in linear HDR -> soft bloom -> sun shafts -> filmic curve, split-tone
@@ -50,13 +51,19 @@ export class Cine {
     if (REAL) this.real = new RealCam(this.rt, this.mOut, pass);
     document.body.prepend(r.domElement); this.fit(); addEventListener('resize', () => this.fit());
   }
+  /** ?fps: a small readout for testing on a real phone. Pictures a second over the last two seconds, the slowest one in twenty, and what was drawn */
+  private meter = new URLSearchParams(location.search).has('fps') ? (() => {
+    const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:6px;bottom:6px;z-index:99;padding:5px 8px;background:rgba(0,0,0,.72);color:#fff;font:600 12px/1.35 ui-monospace,monospace;white-space:pre;pointer-events:none'; document.body.append(d); let last = performance.now(), shown = last; const all: { t: number; ms: number }[] = [];
+    return () => { const t = performance.now(); all.push({ t, ms: t - last }); last = t; while (all.length && all[0].t < t - 2000) all.shift(); if (t - shown < 500 || all.length < 2) return; shown = t; const s = all.map((a) => a.ms).sort((a, b) => a - b), i = this.renderer.info.render;
+      d.textContent = `${((all.length - 1) * 1000 / (t - all[0].t)).toFixed(0)} fps   slow ${s[Math.floor(s.length * 0.95)].toFixed(0)} ms\n${i.calls} draws  ${(i.triangles / 1000).toFixed(0)}k tris\n${this.rt.width} x ${this.rt.height}  light ${this.light}`; };
+  })() : null; /** how far the picture has been lightened (pace.ts) */ light: number | string = '-';
   fit() {
     const r = this.renderer; r.setPixelRatio(this.dpr); r.setSize(innerWidth, innerHeight); const s = r.getDrawingBufferSize(new THREE.Vector2()); this.rt.setSize(s.x, s.y);
     for (let i = 0; i < 5; i++) { const w = Math.max(2, s.x >> (i + 2)), h = Math.max(2, s.y >> (i + 2)); this.mips[i].setSize(w, h); this.ups[i].setSize(w, h); } this.shaft.setSize(s.x >> 3, s.y >> 3); (this.mOut.uniforms.res.value as THREE.Vector2).copy(s);
   }
   private run(m: THREE.ShaderMaterial, to: THREE.WebGLRenderTarget | null) { this.quad.material = m; this.renderer.setRenderTarget(to); this.renderer.render(this.qs, this.qc); }
   render(scene: THREE.Scene, camera: THREE.PerspectiveCamera) {
-    const r = this.renderer, g = this.grade; r.info.reset(); this.real?.tick(scene); r.setRenderTarget(this.rt); r.render(scene, camera); this.real?.before(this.rt, scene, camera, g.exposure, (m, to) => this.run(m, to));
+    this.meter?.(); const r = this.renderer, g = this.grade; r.info.reset(); this.real?.tick(scene); r.setRenderTarget(this.rt); r.render(scene, camera); this.real?.before(this.rt, scene, camera, g.exposure, (m, to) => this.run(m, to));
     const b = this.mBright.uniforms; b.t.value = this.rt.texture; b.px.value.set(1 / this.rt.width, 1 / this.rt.height); b.th.value = g.threshold; b.ex.value = g.exposure; this.run(this.mBright, this.mips[0]);
     for (let i = 1; i < 5; i++) { const u = this.mDown.uniforms, s = this.mips[i - 1]; u.t.value = s.texture; u.px.value.set(1 / s.width, 1 / s.height); this.run(this.mDown, this.mips[i]); }
     let low = this.mips[4]; for (let i = 3; i >= 0; i--) { const u = this.mUp.uniforms; u.t.value = low.texture; u.b.value = this.mips[i].texture; u.px.value.set(1 / low.width, 1 / low.height); this.run(this.mUp, this.ups[i]); low = this.ups[i]; }
@@ -129,18 +136,18 @@ export class Puffs {
     for (const [k, N] of [[0, n], [1, nl]] as const) { const g = new THREE.InstancedBufferGeometry(), q = new THREE.PlaneGeometry(1, 1); g.index = q.index; g.setAttribute('position', q.getAttribute('position')); g.instanceCount = N;
       const a = ['aP', 'aV', 'aS', 'aC'].map((nm) => { const at = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4).setUsage(THREE.DynamicDrawUsage); g.setAttribute(nm, at); return at; }); for (let i = 0; i < N; i++) a[0].array[i * 4 + 3] = -1e6; const aK = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4).setUsage(THREE.DynamicDrawUsage); g.setAttribute('aK', aK); a.push(aK);
       const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: k ? THREE.CustomBlending : THREE.NormalBlending, ...(k ? { blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor } : {}), uniforms: { ...AIR, uT: { value: 0 }, uSunC: { value: sunCol }, uThin: this.thin },
-        vertexShader: `attribute vec4 aP, aV, aS, aC, aK; uniform float uT; varying vec2 vUv; varying vec4 vC; varying vec4 vK; varying vec3 vW; varying float vX;
+        vertexShader: `attribute vec4 aP, aV, aS, aC, aK; uniform float uT; varying vec2 vUv; varying vec4 vC; varying vec4 vK; varying vec3 vW; varying float vX; ${DIR ? 'varying float vH;' : ''}
           void main(){ float age = uT - aP.w, life = aV.w; if (age < 0.0 || age > life) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; } float x = age / life, k = max(aS.z, 1e-3), ek = (1.0 - exp(-k * age)) / k;
             vec3 g = vec3(0.0, aS.w, 0.0) / k, p = aP.xyz + (aV.xyz - g) * ek + g * age, v = (aV.xyz - g) * exp(-k * age) + g; float size = aS.x * (1.0 + aS.y * (1.0 - exp(-3.0 * x)));
             vec4 mv = viewMatrix * vec4(p, 1.0); vec2 c = position.xy; if (aK.y > 0.0) { vec2 vv = (viewMatrix * vec4(v, 0.0)).xy; float L = length(vv); vec2 ax = L > 1e-4 ? vv / L : vec2(1.0, 0.0), ay = vec2(-ax.y, ax.x); mv.xy += ax * c.x * (size + L * aK.y) + ay * c.y * size; }
-            else { float a = aK.z * 6.28 + age * (aK.z - 0.5) * 0.7, cs = cos(a), sn = sin(a); mv.xy += mat2(cs, sn, -sn, cs) * c * size; }
+            else { float a = aK.z * 6.28 + age * (aK.z - 0.5) * 0.7, cs = cos(a), sn = sin(a); mv.xy += mat2(cs, sn, -sn, cs) * c * size; ${DIR ? 'vH = p.y + (sn * c.x + cs * c.y) * size;' : ''} }
             vUv = position.xy + 0.5; vC = aC; vK = aK; vX = x; vW = p; gl_Position = projectionMatrix * mv; if (aK.x < 1.5) { /* a cloud has depth: compare it from its near side, so walls do not slice it */ vec4 nr = mv; nr.xyz *= 1.0 - min(0.7, size * 0.75 / length(mv.xyz)); vec4 c2 = projectionMatrix * nr; gl_Position.z = c2.z / c2.w * gl_Position.w; } }`,
-        fragmentShader: `varying vec2 vUv; varying vec4 vC, vK; varying vec3 vW; varying float vX; uniform float uT, uThin; uniform vec3 uSunC; ${airGLSL} ${NOISE}
+        fragmentShader: `varying vec2 vUv; varying vec4 vC, vK; varying vec3 vW; varying float vX; ${DIR ? 'varying float vH;' : ''} uniform float uT, uThin; uniform vec3 uSunC; ${airGLSL} ${NOISE}
           void main(){ vec2 q = vUv * 2.0 - 1.0; float r = length(q); vec3 c = vC.rgb; float a = vC.a * uThin, oc = 0.0;
-            if (vK.x < 0.5) { float n = n3(vec3(q * 1.6 + vK.z * 40.0, vX * 1.8)) * 0.65 + n3(vec3(q * 4.2 + vK.z * 90.0, vX * 2.6)) * 0.35; float b = 1.0 - smoothstep(0.35, 1.0, r + (n - 0.5) * 0.9); a *= b * smoothstep(0.0, 0.08, vX) * pow(1.0 - vX, 1.3); if (a < 0.004) discard;
+            if (vK.x < 0.5) { float n = n3(vec3(q * 1.6 + vK.z * 40.0, vX * 1.8)) * 0.65 + n3(vec3(q * 4.2 + vK.z * 90.0, vX * 2.6)) * 0.35; ${DIR ? '/* it thins out before it meets the ground, so the ground never cuts it with a hard edge */ a *= smoothstep(-0.8, 2.6, vH);' : ''} float b = 1.0 - smoothstep(0.35, 1.0, r + (n - 0.5) * 0.9); a *= b * smoothstep(0.0, 0.08, vX) * pow(1.0 - vX, 1.3); if (a < 0.004) discard;
               vec3 V = normalize(vW - cameraPosition); float m = max(dot(V, uAirSun), 0.0); float e = (1.0 - b), so = smoothstep(0.06, 0.03, dot(vC.rgb, vec3(0.33))); /* soot stays black: little sun gets into it, less haze over it */ c = c * (0.55 + 0.75 * n + 0.35 * q.y) + uSunC * (0.10 + pow(m, 6.0) * 1.1 * e) * (0.4 + n * 0.6) * (1.0 - 0.72 * so); c = mix(c, air(c, vW), 1.0 - 0.55 * so); }
             else if (vK.x < 1.5) { if (vK.y > 0.0) { q.y *= 1.35 + 0.95 * q.x; q.x *= 0.95; r = length(q); } vec2 qq = q + (vec2(n3(vec3(q * 2.6 + vK.z * 31.0, vX * 2.0)), n3(vec3(q * 2.6 + vK.z * 57.0 + 7.0, vX * 2.0))) - 0.5) * 0.7; float n = n3(vec3(qq * 2.4 + vK.z * 40.0 - vec2(0.0, vX * 3.0), vX * 3.0)) * 0.5 + (1.0 - abs(2.0 * n3(vec3(qq * 5.5 + vK.z * 90.0, vX * 4.0)) - 1.0)) * 0.32 + n3(vec3(qq * 13.0 + vK.z * 70.0, vX * 6.0)) * 0.18; float b = 1.0 - smoothstep(0.2, 0.95, r + (n - 0.5) * 1.2); a *= smoothstep(0.0, 0.6, b) * smoothstep(1.0, 0.45, vX); float h = clamp(0.62 * smoothstep(0.0, 0.5, b) + (n - 0.5) * 4.2 - 0.17 - vX * 1.05, 0.0, 1.0); c = c * (vec3(0.22, 0.03, 0.004) * smoothstep(0.0, 0.25, h) + vec3(0.62, 0.165, 0.022) * smoothstep(0.15, 0.62, h) + vec3(0.86, 0.42, 0.34) * smoothstep(0.66, 1.0, h)) + vec3(0.05, 0.036, 0.03) * (1.0 - h) * uSunC; oc = a * mix(0.22, 0.82, smoothstep(0.0, 0.42, h)) * smoothstep(0.0, 0.5, a); }
-            else if (vK.x < 2.5) { float b = pow(max(0.0, 1.0 - abs(q.y)), 2.0) * smoothstep(1.0, 0.5, abs(q.x)); a *= b * (1.0 - vX * vX); }
+            else if (vK.x < 2.5) { /* bright at the head, a thin tail behind */ float hd = q.x * 0.5 + 0.5, b = pow(max(0.0, 1.0 - abs(q.y) / (0.18 + 0.82 * hd)), 2.0) * smoothstep(0.0, 0.7, hd) * smoothstep(1.0, 0.86, hd); a *= b * (1.0 - vX * vX); }
             else { a *= pow(max(0.0, 1.0 - r), 3.0) * (1.0 - vX); }
             gl_FragColor = vec4(c${k ? ' * a * (1.0 - airAmt(vW) * 0.45), oc' : ', a'}); }` }); if (!k) realPuff(m);
       const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 10 + k; this.group.add(mesh); const P = { n: N, next: 0, a, m, lo: N, hi: -1 }; this.pools.push(P); mesh.onAfterRender = () => { P.lo = P.n; P.hi = -1; }; /* new particles stay queued until a frame is really drawn */ }

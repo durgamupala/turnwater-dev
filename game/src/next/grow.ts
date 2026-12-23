@@ -1,3 +1,4 @@
+import { Pace } from './pace';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
@@ -12,6 +13,7 @@ import { Stage } from './stage';
    What you stopped on the bridge goes home with your people and becomes part of your city. You pick the road they push next;
    overnight they invent from it, and the invention comes back to the bridge as a new card.
    Page: grow.html  ?caught=train,volley,jet  (else localStorage deadstill.caught)  ?reset  ?shot  ?t=<seconds> */
+import { bridgeNext, next, words } from './revenge';
 import { caught, FROM, gathering, load, overnight, ROADS, save, SAY, type Road, type Site } from './worldsave';
 const q = new URLSearchParams(location.search);
 import { build, ground, hC, LOOK, on, STEELM, V, WIDE } from './town';
@@ -33,7 +35,7 @@ airOn(s);
 let crowd: Crowd | null = null; const folk: { id: number; x: number; z: number; a: number; sp: number }[] = [], drill: number[] = [];
 let loco: THREE.Object3D | null = null, jet: THREE.Object3D | null = null;
 (async () => {
-  try { crowd = await Crowd.load('next/army.bin', { max: 600, shadowFar: 160, budget: 2.2e5 }); crowd.group.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.Material | undefined; if (m && (m as THREE.MeshStandardMaterial).isMeshStandardMaterial) hookAir(m); }); crowd.rim.value.copy(st.sunDir); s.add(crowd.group);
+  try { crowd = await Crowd.load('next/army.bin', { near: { url: 'next/soldier.bin', map: 'next/soldier.webp' }, max: 600, shadowFar: 160, budget: 2.2e5 }); crowd.group.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.Material | undefined; if (m && (m as THREE.MeshStandardMaterial).isMeshStandardMaterial) hookAir(m); }); crowd.rim.value.copy(st.sunDir); s.add(crowd.group);
     const R = seeded(5), coats = [0xd8c8a8, 0xc05a3c, 0x5f8fa8, 0xd09a4a, 0x8aa06a, 0xb8a0b0, 0xe0d8cc, 0x9a4a4a, 0x6a86b0]; for (let i = 0; i < 260; i++) { const a = R() * 6.28, r = 10 + R() * 85; folk.push({ id: crowd.add('civilian', { coat: coats[i % coats.length], gear: 0x8a6a4a }), x: Math.cos(a) * r * 1.2, z: 170 + Math.sin(a) * r, a: R() * 6.28, sp: 1 + R() * 0.6 }); }
     for (let i = 0; i < 160; i++) drill.push(crowd.add('soldier', { coat: i % 2 ? 0x5b6678 : 0x4b586c, gear: 0x5a4630 }));
   } catch (e) { console.warn(e); }
@@ -55,7 +57,7 @@ const GOLD = '#f2b84b', ICON: Record<Road, string> = {
   powder: '<path d="M6 24h22l4-4h8v8h-8l-4-4M10 28l-2 6M20 28l2 6" stroke="#fff" stroke-width="2.6" fill="none"/><circle cx="42" cy="12" r="3" fill="#f2b84b"/>',
   air: DAY ? '<path d="M3 9h42v3H3zM3 22h42v3H3zM10 12h1.6v10H10zM36.4 12H38v10h-1.6zM18 12h1.4v10H18zM28.6 12H30v10h-1.4z" fill="#fff"/><circle cx="24" cy="18" r="6" fill="#fff"/><path d="M23.2 4h1.6v28h-1.6z" fill="#f2b84b"/><path d="M19 24l-3 8M29 24l3 8" stroke="#fff" stroke-width="1.6"/><circle cx="16" cy="33" r="3" fill="#fff"/><circle cx="32" cy="33" r="3" fill="#fff"/>' : '<path d="M4 22l20-2 14-10h4l-8 12 10 2v4l-10 2 8 10h-4L24 30 4 28z" fill="#fff"/>',
 };
-const DAYLINE: Record<Road, string> = { rail: 'An armoured train that rakes the end of their line at dawn.', powder: 'Four guns that fire over your men at dawn.', air: 'Two flyers that dive on their line at dawn.' };
+const DAYLINE: Record<Road, string> = { rail: 'Your train rakes their line at dawn, and his first grab slips off.', powder: 'Four guns fire over your men at dawn. A new card at the bridge.', air: 'Two flyers dive on their line, in the fields and at the bridge.' };
 const back = (box2: HTMLElement) => { const go = el(`display:block;margin:0 auto;border:0;padding:16px 34px;background:${GOLD};color:#0b0f15;font:800 26px/1 ${FACE};clip-path:polygon(4% 0,100% 0,96% 100%,0 100%);cursor:pointer`, q.has('day') ? 'GOOD MORNING' : 'BACK TO THE BRIDGE', 'button'); go.addEventListener('click', () => { location.href = q.has('day') ? 'day.html' : 'deadstill.html'; }); box2.append(go); };
 /** a touch moves on to the next thing that rises */
 addEventListener('pointerdown', () => { if (!phase && t > 0.6) t = START + (Math.floor((t - START) / PER) + 1) * PER; });
@@ -63,10 +65,10 @@ function choose() {
   const left = ROADS.filter((r) => !S.built.includes(r.gives));
   say('', ''); const box2 = el(`position:absolute;left:0;right:0;bottom:calc(18px + env(safe-area-inset-bottom));padding:0 14px;pointer-events:auto;transition:opacity .4s`);
   if (!left.length) { back(box2); ui.append(box2); return; }   // every road is walked: just the way back
-  box2.append(el(`font:800 28px/1.05 ${FACE};text-align:center;margin-bottom:4px`, 'WHERE SHOULD YOUR PEOPLE PUSH?'), el(`font:600 16px/1.3 ${FACE};text-align:center;color:#cfe3f2;margin-bottom:12px`, q.has('day') ? 'They work on it all day. You will see it tomorrow at dawn.' : 'They invent overnight. You get it when you next strike back.'));
+  box2.append(el(`font:800 28px/1.05 ${FACE};text-align:center;margin-bottom:4px`, 'WHERE SHOULD YOUR PEOPLE PUSH?'), el(`font:600 16px/1.3 ${FACE};text-align:center;color:#cfe3f2;margin-bottom:12px`, q.has('day') ? 'They work through the night. It is ready in the morning.' : 'They invent overnight. You get it when you next strike back.'));
   const row = el('display:flex;gap:8px'); box2.append(row); ui.append(box2);
   for (const r of left) { const c = el(`flex:1;border:0;border-radius:6px;padding:12px 6px 10px;background:rgba(20,32,44,.92);color:#fff;text-align:center;cursor:pointer;font-family:${FACE};box-shadow:0 6px 18px rgba(0,0,0,.5)`, `<svg viewBox="0 0 48 40" width="58" height="48" style="display:block;margin:0 auto 6px">${ICON[r.k]}</svg><div style="font:800 24px/1 ${FACE}">${r.name}</div><div style="font:600 13px/1.25 ${FACE};color:${GOLD};margin-top:6px">${DAY && r.k === 'air' ? 'BIPLANES' : r.card}</div><div style="font:600 12px/1.25 ${FACE};color:#b9cbd8;margin-top:4px">${DAY ? DAYLINE[r.k] : r.line}</div>`, 'button');
-    c.addEventListener('click', () => { S.road = r.k; save(S); row.style.opacity = '0'; box2.innerHTML = ''; box2.append(el(`font:800 30px/1.05 ${FACE};text-align:center`, q.has('day') ? 'THEY START TODAY' : 'TONIGHT THEY WORK ON IT'), el(`font:600 16px/1.3 ${FACE};text-align:center;color:#cfe3f2;margin:6px 0 14px`, q.has('day') ? 'Look for it from your window tomorrow.' : 'It will be ready when you next strike back.')); back(box2); });
+    c.addEventListener('click', () => { S.road = r.k; save(S); row.style.opacity = '0'; box2.innerHTML = ''; box2.append(el(`font:800 30px/1.05 ${FACE};text-align:center`, q.has('day') ? 'THEY START AT ONCE' : 'TONIGHT THEY WORK ON IT'), el(`font:600 16px/1.3 ${FACE};text-align:center;color:#cfe3f2;margin:6px 0 14px`, q.has('day') ? 'Look for it on your ride.' : 'It will be ready when you next strike back.')); back(box2); });
     row.append(c); }
 }
 
@@ -79,7 +81,7 @@ function step(dt: number) {
   t += dt; land.update(dt); north?.update(dt, 0, innerHeight * 0.9); puffs.update(dt);
   // which site is rising now
   const i = Math.floor((t - START) / PER); const want = t < START ? null : queue[i] ?? null;
-  if (want !== cur) { if (cur && sites.get(cur)) sites.get(cur)!.scale.y = 1; cur = want; rise = 0; if (cur) { const o = build(cur); airOn(o); sites.set(cur, o); s.add(o); o.scale.y = 0.001; if (!S.built.includes(cur)) S.built.push(cur); if (cur === 'rail' && loco) loco.visible = true; if (cur === 'airfield' && jet) jet.visible = true; const [a, b] = DAY && cur === 'jets2' ? ['YOUR PEOPLE INVENTED', 'THEIR OWN FLYERS'] : SAY[cur]; say(a, b); setTop(); } else if (t >= START && !phase) { phase = 1; at = t; if (DAY) say(COMING[foe.kind].short.replace(' at dawn', '') + ' on the north hills', 'THEIR CAMP HAS GROWN'); else say('', ''); save(S); setTimeout(choose, q.has('shot') ? 0 : DAY ? 3200 : 900); } }
+  if (want !== cur) { if (cur && sites.get(cur)) sites.get(cur)!.scale.y = 1; cur = want; rise = 0; if (cur) { const o = build(cur); airOn(o); sites.set(cur, o); s.add(o); o.scale.y = 0.001; if (!S.built.includes(cur)) S.built.push(cur); if (cur === 'rail' && loco) loco.visible = true; if (cur === 'airfield' && jet) jet.visible = true; const [a, b] = DAY && cur === 'jets2' ? ['YOUR PEOPLE INVENTED', 'THEIR OWN FLYERS'] : SAY[cur]; say(a, b); setTop(); } else if (t >= START && !phase) { phase = 1; at = t; const debt = next(); if (DAY && debt && bridgeNext()) say(`${debt.name.toUpperCase()} IS COMING WITH`, words(debt).toUpperCase()); else if (DAY) say(COMING[foe.kind].short.replace(' at dawn', '') + ' on the north hills', 'THEIR CAMP HAS GROWN'); else say('', ''); save(S); setTimeout(choose, q.has('shot') ? 0 : DAY ? 3200 : 900); } }
   if (cur) { rise = Math.min(1, rise + dt / 2.4); const o = sites.get(cur)!, e = 1 - Math.pow(1 - rise, 3); o.scale.y = Math.max(0.001, e); const c = cx(cur); if (rise < 0.8) for (let n = 0; n < 2; n++) puffs.add({ p: c.clone().add(V((Math.random() - 0.5) * 50, 0.5, (Math.random() - 0.5) * 36)).setY(on(c.x, c.z) + 0.5), v: V((Math.random() - 0.5) * 2, 1.5 + Math.random() * 2, (Math.random() - 0.5) * 2), life: 1.6 + Math.random() * 1.6, size: 2.5 + Math.random() * 4, grow: 2, col: new THREE.Color(0.24, 0.185, 0.135), a: 0.24 }); }
   // the camera: to each new site, then wide and slowly round
   if (cur) { tgP.copy(view(cur)[0]); tgL.copy(view(cur)[1]); } else { orbit += dt * 0.025; tgP.copy(HOMEWARD[0]).sub(HOMEWARD[1]).applyAxisAngle(V(0, 1, 0), Math.sin(orbit) * (DAY ? 0.1 : 0.25)).add(HOMEWARD[1]); tgL.copy(HOMEWARD[1]); }
@@ -93,7 +95,8 @@ function step(dt: number) {
   if (jet) { const u = (t % 14) / 14, z = 380 - u * 300, y = on(128, 200) + 1.2 + Math.max(0, u - 0.45) * Math.max(0, u - 0.45) * 380; jet.position.set(128, y, z); jet.rotation.set(Math.min(0.35, Math.max(0, u - 0.45) * 2), Math.PI, 0); }
   st.update(dt);
 }
-setTop(); let last = performance.now(), warm = t; t = 0;
-const frame = () => { const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000); last = now; if (warm > 0) { const n = Math.ceil(warm / 0.05); for (let i = 0; i < n; i++) step(0.05); warm = 0; } else step(dt); cine.render(s, cam); if (!q.has('shot')) requestAnimationFrame(frame); };
-(window as unknown as { __grow: unknown }).__grow = { step, frame, render: () => cine.render(s, cam), S };
+setTop(); const pace = new Pace({ cine, sun: st.sun, crowd: () => crowd, grass: land.grass, far: () => land.group.children.filter((o) => (o as THREE.InstancedMesh).isInstancedMesh) });
+let last = performance.now(), warm = t; t = 0;
+const frame = () => { const now = performance.now(); pace.frame(now - last); const dt = Math.min(0.05, (now - last) / 1000); last = now; if (warm > 0) { const n = Math.ceil(warm / 0.05); for (let i = 0; i < n; i++) step(0.05); warm = 0; } else step(dt); cine.render(s, cam); if (!q.has('shot')) requestAnimationFrame(frame); };
+(window as unknown as { __grow: unknown }).__grow = { pace, step, frame, render: () => cine.render(s, cam), S };
 requestAnimationFrame(frame);
