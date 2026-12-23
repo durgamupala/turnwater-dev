@@ -1563,3 +1563,5 @@ Source note: household files are origin/claude/project-thread-j3sr4e tools/pipes
   metallic 0.25 and rough 0.55, named 'coat' (the seasoning is a polymer coat), so it no longer reflects a blue sky.
 - Opaque lead paint: put the brush strokes in the normal map only. Colour streaks read as stained, grained wood.
 - tableware_gate reads packed game files: EXT_texture_webp sources, normalized (quantized) accessors, node scale.
+## Field gun round 5 (23 Dec): "two different paints" under backlight
+- GUN_PAINT_MATCH (field_gun.py): the baked albedo median of every painted part above the mud line must be within 25% of the carriage/shield paint. Here they agreed within about 10%, so the sage felloe/barrel against the dark shield in the hall c_mid comes from lighting, not material: sun-lit faces against a shield face in shade. Painted roughness is now 0.90-0.92 (barrel 0.84) and Specular IOR Level 0.05 to cut grazing sky sheen. Check the gate numbers before you repaint a part to "match".

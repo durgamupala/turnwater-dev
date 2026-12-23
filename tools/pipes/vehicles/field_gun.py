@@ -197,8 +197,8 @@ def wheel_mesh():
     t = 2 * math.pi * (k + 0.5) / n; d = Vector((0, math.cos(t), math.sin(t)))
     tube(P, d * (hr - 0.01), d * (ri + 0.025), a0 / 2, a1 / 2, 6, 'wood_paint', caps=False, ell=b0 / a0, side=(1, 0, 0))
   def wmud(c):   # wheel-local, height-driven: caked at the bottom of the wheel (tyre + lower felloe), gone ~40 cm up
-    r = math.hypot(c.y, c.z); h = smooth01(-0.20 * R, -0.80 * R, c.z)
-    return h * (0.62 if r > R - W['tyre_t'] - 0.002 else 0.85 if r > 0.6 * R else 0.55)
+    r = math.hypot(c.y, c.z); h = smooth01(-0.05 * R, -0.70 * R, c.z)
+    return h * (0.58 if r > R - W['tyre_t'] - 0.002 else 1.0 if r > 0.6 * R else 0.70)   # tyre: clods in its cavities only (keeps the iron band)
   return mesh_of(P, mudfn=wmud)
 
 WMESH = []
@@ -290,7 +290,7 @@ def gun_carriage(root):
     box(P, (xs, 0.03, R + 0.24), (0.30, 0.26, 0.035), 'wood_paint')
     for dy in (-0.07, 0.09): box(P, (xs, dy, R + 0.15), (0.03, 0.03, 0.17), 'iron_band')
     box(P, (xs, 0.17, R + 0.36), (0.28, 0.02, 0.18), 'iron_band', Matrix.Rotation(-0.15, 3, 'X'))
-  mud = lambda c: (0.95 if c.y > 2.5 and c.z < 0.26 else 0.0) + smooth01(0.42, 0.04, c.z) * 0.85
+  mud = lambda c: (1.0 if c.y > 2.5 and c.z < 0.30 else 0.0) + smooth01(0.50, 0.04, c.z) * 1.0
   return finish(P, root, mudfn=mud)
 
 def gun_cradle(root):
@@ -324,7 +324,7 @@ def gun_barrel(cradle):
   box(P, (0.13, 0.50, ri + 0.14), (0.022, 0.022, 0.16), 'iron_dark')                      # sight bar: blackened steel, no bright edge
   box(P, (0.13, 0.50, ri + 0.225), (0.04, 0.018, 0.025), 'iron_dark')
   pm = G['barrel_profile'][10]; box(P, (0, -pm[0] - 0.03, pm[1] + 0.018), (0.01, 0.05, 0.04), 'iron_dark')
-  for v in P.bm.verts: v[P.L['soot']] = smooth01(m0 - 0.55, m0 - 0.02, -v.co.y)   # powder soot on the last half metre
+  for v in P.bm.verts: v[P.L['soot']] = smooth01(m0 - 0.80, m0 - 0.05, -v.co.y)   # powder soot over the last ~0.8 m
   return finish(P, cradle, (0, 0, 0), sharp_deg=30)
 
 def build_gun():
@@ -416,7 +416,7 @@ def build_limber():
   beam(P, (0, 0.55 + 0.05, hzh), (0, hy - 0.05, hzh), 0.06, 0.05, 'iron_band')
   torus(P, (0, hy, hzh + 0.02), (1, 0, 0), 0.055, 0.02, 14, 8, 'steel_bare', arc=math.radians(250), start=math.radians(150))
   box(P, (0, hy - 0.035, hzh + 0.085), (0.03, 0.05, 0.02), 'iron_band', Matrix.Rotation(0.5, 3, 'X'))
-  body = finish(P, root, mudfn=lambda c: smooth01(0.42, 0.04, c.z) * 0.9)   # height-driven: prop foot, nothing on the frame
+  body = finish(P, root, mudfn=lambda c: max(smooth01(0.50, 0.04, c.z), smooth01(cz0 + 0.16, cz0 - 0.01, c.z) * 0.62 * (1.0 if abs(c.y - cy) < cd2 + 0.02 and abs(c.x) < cw2 + 0.02 else 0.0)))   # height-driven + splash on the chest bottom
   # lid: own node, hinged on the chest's front top edge: planked top with an overhanging lip, two leather straps,
   # strap hinges at the front, grab irons for the men riding on it
   Q = Part('lid'); lt = ch['lid_t']; d = 2 * cd2 + 0.03
@@ -502,12 +502,12 @@ def nodes_for(mat, kind):
     rivh = math_('MAXIMUM', math_('MULTIPLY', ramp(d, 0.010, 0.003), m1), math_('MULTIPLY', ramp(dist_row(pu, pv, 0.0, 0.09), 0.009, 0.003), m2))
   P = {
     # field blue-grey (lighter than olive: separates from brown and green fields at 50 m), matte, worn edges lighter
-    'paint_olive':  dict(c=(0.060, 0.068, 0.073), edge=(0.15, 0.155, 0.155), sub=(0.050, 0.042, 0.038), subm=0.6, r=0.82, chip=0.64, fade=(0.070, 0.078, 0.082)),
-    'paint_barrel': dict(c=(0.054, 0.060, 0.064), edge=(0.12, 0.125, 0.128), sub=(0.10, 0.10, 0.102), subm=0.6, r=0.74, chip=0.62, fade=(0.058, 0.064, 0.068), metal=0.15),
-    'wood_paint':   dict(c=(0.058, 0.066, 0.070), edge=(0.085, 0.066, 0.046), sub=(0.075, 0.052, 0.032), subm=0.0, r=0.86, chip=0.60, fade=(0.068, 0.075, 0.078)),
-    'chest_wood':   dict(c=(0.058, 0.066, 0.070), edge=(0.085, 0.066, 0.046), sub=(0.075, 0.052, 0.032), subm=0.0, r=0.86, chip=0.62, fade=(0.068, 0.075, 0.078)),
+    'paint_olive':  dict(c=(0.060, 0.068, 0.073), edge=(0.15, 0.155, 0.155), sub=(0.090, 0.086, 0.082), subm=0.6, r=0.90, chip=0.64, fade=(0.070, 0.078, 0.082)),
+    'paint_barrel': dict(c=(0.054, 0.060, 0.064), edge=(0.12, 0.125, 0.128), sub=(0.10, 0.10, 0.102), subm=0.6, r=0.84, chip=0.62, fade=(0.056, 0.062, 0.066), metal=0.15),
+    'wood_paint':   dict(c=(0.058, 0.066, 0.070), edge=(0.085, 0.066, 0.046), sub=(0.075, 0.052, 0.032), subm=0.0, r=0.92, chip=0.60, fade=(0.064, 0.072, 0.076)),
+    'chest_wood':   dict(c=(0.058, 0.066, 0.070), edge=(0.085, 0.066, 0.046), sub=(0.075, 0.052, 0.032), subm=0.0, r=0.92, chip=0.60, fade=(0.064, 0.072, 0.076)),
     # dark iron, rough, no metallic sheen (round 2's metal 0.35 chips read brown-gold in warm light)
-    'iron_tyre':    dict(c=(0.032, 0.032, 0.033), edge=(0.060, 0.060, 0.062), sub=(0.050, 0.050, 0.052), subm=0.0, r=0.62, chip=0.55, fade=(0.040, 0.040, 0.041), metal=0.0),
+    'iron_tyre':    dict(c=(0.016, 0.016, 0.017), edge=(0.045, 0.045, 0.047), sub=(0.040, 0.040, 0.042), subm=0.3, r=0.60, chip=0.55, fade=(0.018, 0.018, 0.019), metal=0.30),
     'iron_dark':    dict(c=(0.026, 0.027, 0.028), edge=(0.034, 0.035, 0.036), sub=(0.034, 0.035, 0.036), subm=0.0, r=0.60, chip=2.0, fade=(0.030, 0.031, 0.032)),
     'steel_bare':   dict(c=(0.085, 0.085, 0.088), edge=(0.20, 0.20, 0.205), sub=(0.17, 0.17, 0.175), subm=1.0, r=0.58, chip=0.50, fade=(0.10, 0.10, 0.10), metal=0.9),
     'bore':         dict(c=(0.022, 0.021, 0.020), edge=(0.03, 0.03, 0.03), sub=(0.03, 0.03, 0.03), subm=0.0, r=0.8, chip=2.0, fade=(0.022, 0.021, 0.02)),
@@ -517,7 +517,7 @@ def nodes_for(mat, kind):
   base = mix(math_('MULTIPLY', up, 0.4), P['c'], P['fade'])
   base = mix(math_('MULTIPLY', math_('SUBTRACT', n1, 0.5), 0.5), base, mix(0.5, base, (0.0, 0.0, 0.0)))     # subtle mottle
   if kind in ('wood_paint', 'chest_wood'):   # paint follows the grain: streaky, and grain shows through the wear
-    base = mix(math_('MULTIPLY', ramp(grain, 0.30, 0.70), 0.28), base, mix(0.55, base, (0.0, 0.0, 0.0)))   # paint streaked along the grain
+    base = mix(math_('MULTIPLY', ramp(grain, 0.30, 0.70), 0.36), base, mix(0.55, base, (0.0, 0.0, 0.0)))   # paint streaked along the grain
     wv = n('ShaderNodeTexWave', wave_type='BANDS', bands_direction='X'); Lk.new(gcv, wv.inputs['Vector']); wv.inputs['Scale'].default_value = 0.8
     wv.inputs['Distortion'].default_value = 8; sub = mix(wv.outputs['Fac'], P['sub'], (0.07, 0.046, 0.028))
   else: sub = P['sub']
@@ -541,7 +541,7 @@ def nodes_for(mat, kind):
   Lk.new(col, cg.inputs[6]); g = n('ShaderNodeCombineColor'); [Lk.new(grime, g.inputs[i]) for i in range(3)]; Lk.new(g.outputs[0], cg.inputs[7])
   dust = math_('MULTIPLY', math_('MULTIPLY', up, up), mixf(n1, 0.35, 0.6))   # faint film, broad (n1 ~30 cm), no spots
   col = mix(math_('MULTIPLY', dust, 0.22), cg.outputs[2], (0.095, 0.090, 0.080))          # road dust settles on the tops
-  soot = math_('MULTIPLY', attr('soot'), ramp(n1, 0.2, 0.6))
+  soot = math_('MULTIPLY', attr('soot'), mixf(n1, 0.75, 1.0))
   col = mix(soot, col, (0.016, 0.015, 0.014))                                           # powder soot at the muzzle
   col = mix(mud, col, mudc)
   metal0 = P.get('metal', 0.0)
@@ -604,10 +604,13 @@ def blotch_gate(imgC, objs, limit_cv=0.30, limit_bright=0.04):
       v = np.array(v)
       if len(v) < 40: continue
       med = float(np.median(v)); cv = float(v.std() / max(1e-6, v.mean())); br = float((v > 1.5 * med).mean())
-      rep['%s/%s' % (o.name, mat)] = {'n': len(v), 'cv': round(cv, 3), 'bright': round(br, 3)}
+      rep['%s/%s' % (o.name, mat)] = {'n': len(v), 'cv': round(cv, 3), 'bright': round(br, 3), 'median': round(med, 4)}
   print('BLOTCH', json.dumps(rep))
   bad = {k: r for k, r in rep.items() if r['cv'] > limit_cv or r['bright'] > limit_bright}
   assert not bad, ('GUN_BLOTCH paint above the mud line is blotchy', bad)
+  ref = rep.get('carriage_geo/paint_olive', {}).get('median')   # the shield + cheeks: every painted part must look like the same paint
+  off = {k: r['median'] for k, r in rep.items() if ref and abs(r['median'] / ref - 1) > 0.25}
+  assert not off, ('GUN_PAINT_MATCH painted parts off the shield paint value', ref, off)
   return rep
 
 def atlas_material(imgC, imgM, imgN):
@@ -616,7 +619,7 @@ def atlas_material(imgC, imgM, imgN):
   tn = N.new('ShaderNodeTexImage'); tn.image = imgN; nm = N.new('ShaderNodeNormalMap'); nt.links.new(tn.outputs[0], nm.inputs['Color']); nt.links.new(nm.outputs[0], bsdf.inputs['Normal'])
   sp = N.new('ShaderNodeSeparateColor'); nt.links.new(tc.outputs[0], bsdf.inputs['Base Color']); nt.links.new(tm.outputs[0], sp.inputs[0])
   nt.links.new(sp.outputs[1], bsdf.inputs['Roughness']); nt.links.new(sp.outputs[2], bsdf.inputs['Metallic'])
-  bsdf.inputs['Specular IOR Level'].default_value = 0.15
+  bsdf.inputs['Specular IOR Level'].default_value = 0.05   # low specular: grazing sky sheen washed painted parts to sage (round 4)
   m.use_backface_culling = True   # closed solids: single-sided (LESSONS: double-sided undersides z-fight at range)
   return m
 
