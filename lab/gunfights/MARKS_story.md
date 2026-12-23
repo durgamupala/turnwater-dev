@@ -24,3 +24,17 @@ Fail: 1 and 2 (6.5 not reached). Mark 6: the job is clear at once, the clear sco
 Why: in round 2 all three went on into day 2, met the plain cannon fight, and stopped there. They want Rook's camp (the hut with the cross, the unguarded north side) and Osk, not supplies.
 The shooter fans still find the aiming too easy. The strategy players want to place things in the town.
 Bots, 100 runs: idle 0, random 0, sloppy 13, new 76, expert 97 percent on the first try (a lost fight starts again where Pia was).
+
+## Round 3, 23 Dec: days 2 and 3 carry the story on (Osk's cannon, the hut in the camp, the clock tower)
+Three new players, this game alone, same way of asking as round 2.
+| Score | Round 2 | Round 3 |
+|---|---|---|
+| Another go | 4.3 | 5.8 (6.5, 5, 6) |
+| Tomorrow | 5.3 | 7.3 (7, 7, 8) |
+| Exciting | 6 | 7.2 |
+| Looks | 6 | 6.8 |
+| Clear | 6.7 | 6.3 |
+
+Mark 1 passes, mark 2 fails (6.5). They played 6, 7 and 6 fights and won all. Time waits while they think, so "too easy" says little about a person with a phone; the bots' "new" player wins 57 to 87 percent of these fights.
+All three: the rifle does not fire when you let go. Cause: a man you switch to kept his own long pause. Fixed after the test, not tested on new players yet, like these: touch the watch to end the stop, neighbours come home when you win, someone talks in every fight, Rook behind bars, dimmer flare.
+Left: day 3 falls back to fights they know; the strategy player wants to place and upgrade the town (that alone holds "another go" at 5); the machine gun needs no aim.
