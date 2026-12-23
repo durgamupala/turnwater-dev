@@ -19,10 +19,10 @@ def cut(n, out, g, q=86):   # a cut-out: colour already multiplied by its cover
 DAYAIR = (.60, .70, .82)
 if want('bridge'):
     z = depth('br_z'); savez(z, 'br_z')
-    for n in ('br_full', 'br_broken'): save(grade(air(Image.open(R + n + '.png'), z, DAYAIR, 1500, .62), 1.10, 1.10, .02), n)
+    for n in ('br_full', 'br_broken'): save(grade(air(Image.open(R + n + '.png'), z, DAYAIR, 1150, .72), 1.10, 1.10, .02), n)
     d = lambda c: grade(c * (1 - .045) + np.array(DAYAIR) * .045, 1.10, 1.10, .02); cut('br_mid', 'br_mid', d); cut('tr2', 'train', lambda c: grade(c * 1.25 + .012, 1.05, 1.05, .02))
 if want('tower'):
-    z = depth('tw2_z'); savez(z, 'tw_z'); save(grade(air(Image.open(R + 'tw2.png'), z, (.10, .15, .26), 900, .35), 1.05, 1.08, .01), 'tw')
+    z = depth('tw2_z'); savez(z, 'tw_z'); save(grade(air(Image.open(R + 'tw2.png'), z, (.10, .15, .26), 900, .35) * (1 + 2.4 * np.clip((np.linspace(0, 1, 1688)[:, None, None] - .66) / .24, 0, 1)), 1.05, 1.08, .012), 'tw')
     for a in ('ship70', 'ship110'): cut(a, a, lambda c: grade(c, 1.05, 1.05, 0))
 if want('map'):   # the valley from above: whole (m0), 4 x 6 sharp tiles (m1), close pictures of the places (m2)
     import json, random
@@ -37,7 +37,10 @@ if want('map'):   # the valley from above: whole (m0), 4 x 6 sharp tiles (m1), c
     C = dict(tower=(.16, .33, .35, .47), wall=(.22, .42, .165, .275), street=(.16, .33, .24, .35), bridge=(.67, .84, .65, .77), camp=(.78, .96, .40, .51), wreck=(.76, .92, .14, .23), toll=(.62, .80, .78, .88), wallw=(.03, .22, .165, .275)); crops = []
     for n, (a, b, c, d) in C.items():
         if os.path.exists(f'{R}m2_{n}.png'): save(g(Image.open(f'{R}m2_{n}.png')), f'map/m2_{n}', 78); w, h = Image.open(f'{R}m2_{n}.png').size; crops.append(dict(n=n, x0=round(a * 8880) / 8880, x1=round(b * 8880) / 8880, y0=1 - round(d * 12720) / 12720, y1=1 - round(c * 12720) / 12720))
+    if os.path.exists(f'{R}m2_broken.png'): save(g(Image.open(f'{R}m2_broken.png')), 'map/broken', 78)
     random.seed(4); L = [dict(u=round(random.uniform(.08, .37), 4), v=round(random.uniform(.545, .72), 4), s=round(random.uniform(.5, 1.1), 2)) for _ in range(34)] + [dict(u=round(.875 + random.uniform(-.05, .05), 4), v=round(.535 + random.uniform(-.015, .015), 4), s=1.3) for _ in range(9)]
     json.dump(dict(crops=crops, lights=L, fronts=[dict(u=.33, v=.855, w=.29, h=.045, k=1.0), dict(u=.30, v=.777, w=.27, h=.004, k=.6)], smoke=[dict(u=.52, v=.90, s=1.3), dict(u=.10, v=.87, s=1.1), dict(u=.885, v=.868, s=.9)],
-        spots=dict(bridge=(.742, .292), wall=(.27, .775), tower=(.234, .585), street=(.228, .688), farms=(.468, .524)), extra=[dict(name="THE MARSHAL'S CAMP", note='opens on day 6', at=(.875, .53)), dict(name='TOLL HOUSE', note='opens on day 7', at=(.685, .185))],
-        finds=[dict(id='wreck', at=(.886, .866), name='A FALLEN AIRSHIP', note='Shot down last night. The engine is still warm.')]), open(O + 'map/map.json', 'w'))
+        spots=dict(bridge=(.742, .292), wall=(.27, .775), tower=(.234, .585), street=(.228, .688), farms=(.468, .524)), extra=[dict(name="THE MARSHAL'S CAMP", note='opens on day 6', at=(.873, .535)), dict(name='TOLL HOUSE', note='opens on day 7', at=(.685, .185))],
+        broken=dict(x0=.67, x1=.84, y0=1 - .77, y1=1 - .65),
+        finds=[dict(id='kite', at=(.239, .913), name="THE MARSHAL'S RED KITE", note='He ties it to his gun before every battle. Nobody dares ask why.'), dict(id='wreck', at=(.886, .866), name='A FALLEN AIRSHIP', note='It came down last night. The engine is still warm.'),
+            dict(id='post', at=(.638, .365), name='YOUR GUN OVER THE GORGE', note='Four men pulled it up there in the dark.'), dict(id='men', at=(.222, .745), name='SIXTY MEN ON THE ROAD', note='Farmers and bakers. They walk to the wall and sing.'), dict(id='camp', at=(.873, .552), name="THE MARSHAL'S CAMP", note='One hut keeps a lamp lit all night. A child\'s bed stands inside.')]), open(O + 'map/map.json', 'w'))
