@@ -50,13 +50,19 @@ export class Cine {
     if (REAL) this.real = new RealCam(this.rt, this.mOut, pass);
     document.body.prepend(r.domElement); this.fit(); addEventListener('resize', () => this.fit());
   }
+  /** ?fps: a small readout for testing on a real phone. Pictures a second over the last two seconds, the slowest one in twenty, and what was drawn */
+  private meter = new URLSearchParams(location.search).has('fps') ? (() => {
+    const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:6px;bottom:6px;z-index:99;padding:5px 8px;background:rgba(0,0,0,.72);color:#fff;font:600 12px/1.35 ui-monospace,monospace;white-space:pre;pointer-events:none'; document.body.append(d); let last = performance.now(), shown = last; const all: { t: number; ms: number }[] = [];
+    return () => { const t = performance.now(); all.push({ t, ms: t - last }); last = t; while (all.length && all[0].t < t - 2000) all.shift(); if (t - shown < 500 || all.length < 2) return; shown = t; const s = all.map((a) => a.ms).sort((a, b) => a - b), i = this.renderer.info.render;
+      d.textContent = `${((all.length - 1) * 1000 / (t - all[0].t)).toFixed(0)} fps   slow ${s[Math.floor(s.length * 0.95)].toFixed(0)} ms\n${i.calls} draws  ${(i.triangles / 1000).toFixed(0)}k tris\n${this.rt.width} x ${this.rt.height}  light ${this.light}`; };
+  })() : null; /** how far the picture has been lightened (pace.ts) */ light: number | string = '-';
   fit() {
     const r = this.renderer; r.setPixelRatio(this.dpr); r.setSize(innerWidth, innerHeight); const s = r.getDrawingBufferSize(new THREE.Vector2()); this.rt.setSize(s.x, s.y);
     for (let i = 0; i < 5; i++) { const w = Math.max(2, s.x >> (i + 2)), h = Math.max(2, s.y >> (i + 2)); this.mips[i].setSize(w, h); this.ups[i].setSize(w, h); } this.shaft.setSize(s.x >> 3, s.y >> 3); (this.mOut.uniforms.res.value as THREE.Vector2).copy(s);
   }
   private run(m: THREE.ShaderMaterial, to: THREE.WebGLRenderTarget | null) { this.quad.material = m; this.renderer.setRenderTarget(to); this.renderer.render(this.qs, this.qc); }
   render(scene: THREE.Scene, camera: THREE.PerspectiveCamera) {
-    const r = this.renderer, g = this.grade; r.info.reset(); this.real?.tick(scene); r.setRenderTarget(this.rt); r.render(scene, camera); this.real?.before(this.rt, scene, camera, g.exposure, (m, to) => this.run(m, to));
+    this.meter?.(); const r = this.renderer, g = this.grade; r.info.reset(); this.real?.tick(scene); r.setRenderTarget(this.rt); r.render(scene, camera); this.real?.before(this.rt, scene, camera, g.exposure, (m, to) => this.run(m, to));
     const b = this.mBright.uniforms; b.t.value = this.rt.texture; b.px.value.set(1 / this.rt.width, 1 / this.rt.height); b.th.value = g.threshold; b.ex.value = g.exposure; this.run(this.mBright, this.mips[0]);
     for (let i = 1; i < 5; i++) { const u = this.mDown.uniforms, s = this.mips[i - 1]; u.t.value = s.texture; u.px.value.set(1 / s.width, 1 / s.height); this.run(this.mDown, this.mips[i]); }
     let low = this.mips[4]; for (let i = 3; i >= 0; i--) { const u = this.mUp.uniforms; u.t.value = low.texture; u.b.value = this.mips[i].texture; u.px.value.set(1 / low.width, 1 / low.height); this.run(this.mUp, this.ups[i]); low = this.ups[i]; }
