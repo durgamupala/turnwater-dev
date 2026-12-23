@@ -52,8 +52,8 @@ export class Street {
   /** what to say as the day begins, if something new went up */
   get news() { return this.fresh ? MADE[this.fresh].home : null; }
 
-  /** still = the player is at breakfast indoors, so the neighbours may walk by; road = riding to the clock tower */
-  update(dt: number, cam: THREE.PerspectiveCamera, px: number, still: boolean, road: boolean, say: (s: string, t: number) => void) {
+  /** still = the player is at breakfast indoors, so the neighbours may walk by; road = where you are riding to */
+  update(dt: number, cam: THREE.PerspectiveCamera, px: number, still: boolean, road: 'tower' | 'train' | null, say: (s: string, t: number) => void) {
     this.t += dt; const c = this.crowd, e = cam.position; if (!c) return;
     const near = Math.hypot(e.x + 30, e.z - 205) < 120; c.group.visible = near; const y = groundAt;
     this.men.forEach((id, i) => { const x = -8.6 + (i % 4) * 1.25, z = 181 + Math.floor(i / 4) * 1.75; c.set(id, x, y(x, z), z, (i * 7 % 5 - 2) * 0.03, 'Ready', this.t * 0.8 + i * 0.37); });
@@ -63,14 +63,14 @@ export class Street {
     for (const p of this.pass) { const x = this.px + p.dx, z = 240.6 + p.dz; c.set(p.id, x, out ? -60 : y(x, z), z, Math.PI / 2, 'Walk', this.t * (c.stride.Walk ? 1.15 / c.stride.Walk : 1) * (c.stride.Walk ? 1 : 1) + p.dx); }
     if (near) c.update(cam, dt, px);
     // the plated wagons stand behind the engine in the square, and go where it goes
-    const tr = this.rides.all.find((r) => r.k.id === 'train'); if (this.cars.length) { if (tr && tr.k.spot[0] === 0) { tr.k.spot = [22, 0, 0]; if (tr.parked) tr.home(); }   // at the platform, where the square can see it
+    const tr = this.rides.all.find((r) => r.k.id === 'train'); if (this.cars.length) { if (tr && !tr.taken && tr.k.spot[0] === 0) { tr.k.spot = [22, 0, 0]; if (tr.parked) tr.home(); }   // at the platform, where the square can see it
       const s = tr ? tr.s : 0, a = V(), b = V(); this.cars.forEach((o, i) => { const m = s - 9.2 - i * 9.15; track(m + 3, a); track(m - 3, b); o.position.copy(a).add(b).multiplyScalar(0.5); o.position.y -= 0.02; o.rotation.set(-Math.atan2(a.y - b.y, 6), Math.atan2(a.x - b.x, a.z - b.z), 0, 'YXZ'); o.visible = !!tr; }); if (tr?.parked && near && (this.puffT -= dt) < 0) { this.puffT = 0.35; const q = track(s + 2.9); this.puffs.add({ p: V(q.x, q.y + 4.1, q.z), v: V(rnd(-0.3, 0.3), rnd(1.4, 2.2), rnd(-0.3, 0.3)), life: 4, size: 0.5, grow: 3.4, up: 0.5, drag: 0.6, col: new THREE.Color(0.5, 0.49, 0.48), a: 0.3 }); } }
     // two biplanes wheel round the clock tower
     if (this.has.has('jets2')) { if (!this.planes.length) { const r = this.rides.all.find((q) => q.k.id === 'plane'); if (r) for (const lag of [0, 0.42]) { const o = r.body.clone(true); o.position.set(0, 0, 0); o.traverse((x) => { x.castShadow = false; }); const w = new THREE.Group(); w.add(o); this.root.add(w); this.planes.push({ o: w, lag }); } }
       for (const p of this.planes) { const a = this.t * 0.36 - p.lag, R = 46 + p.lag * 14, x = -24 + Math.sin(a) * R, z = 168 + Math.cos(a) * R; p.o.position.set(x, 41 + Math.sin(a * 1.7) * 3 + p.lag * 12, z); p.o.rotation.set(0, a + Math.PI / 2, -0.42, 'YXZ'); p.o.visible = !this.rides.cur?.air; } }
     // the ride: once, as the square opens up, your head turns to the new thing and you are told what it is
-    if (road && this.fresh && !this.told) { const h = this.rides.cur!.o.position, k = STREET[this.fresh === 'jets2' ? 78 : 90]; if (Math.hypot(h.x - k[0], h.z - k[1]) < 5) { this.told = true; this.gazeT = 3.6; say(MADE[this.fresh].ride, 4.5); try { localStorage.setItem(SEEN, JSON.stringify([...new Set([...seen(), ...saved().built])])); } catch { /* private */ } } }
+    if (road && this.fresh && !this.told) { const h = this.rides.cur!.o.position, k = STREET[this.fresh === 'jets2' ? 78 : 90]; if (road === 'train' ? h.x > (this.fresh === 'armoured' ? -40 : -50) : Math.hypot(h.x - k[0], h.z - k[1]) < 5) { this.told = true; this.gazeT = 3.6; say(MADE[this.fresh].ride, 4.5); try { localStorage.setItem(SEEN, JSON.stringify([...new Set([...seen(), ...saved().built])])); } catch { /* private */ } } }
     if (road && this.gazeT <= 0 && !(this.fresh === 'jets2')) { const h = this.rides.cur!.o.position; if (h.x > -55 && h.z < 200) this.rides.gaze = V(-9, groundAt(-9, 194) + 1.6, 194); }   // then your men, drawn up and waiting
-    if (this.gazeT > 0) { this.gazeT -= dt; if (this.fresh) { const g = MADE[this.fresh].look; this.rides.gaze = V(g.x, groundAt(g.x, g.z) + g.y, g.z); } }
+    if (this.gazeT > 0) { this.gazeT -= dt; if (this.fresh) { const g = road === 'train' && this.fresh !== 'jets2' ? this.fresh === 'armoured' ? V(1, 2.6, 250) : V(-49.4, 1.2, 236.4) : MADE[this.fresh].look; this.rides.gaze = V(g.x, groundAt(g.x, g.z) + g.y, g.z); } }
   }
 }

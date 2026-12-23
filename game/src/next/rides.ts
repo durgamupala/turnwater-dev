@@ -36,14 +36,16 @@ export class Ride {
   }
   inner: THREE.Object3D; model: THREE.Object3D;
   /** back to where it is kept */
-  home() { this.v = this.steer = this.roll = this.pitch = this.air = this.vy = this.bank = 0; if (this.k.kind === 'rails') { this.s = this.k.spot[0] || 42; } else { this.o.position.set(this.k.spot[0], 0, this.k.spot[1]); this.yaw = this.k.spot[2]; } this.settle(1); }
+  /** the armoured train your people took: grey, at the crossing by the lane, its nose towards the bridge */
+  taken = false; take(on: boolean) { if (on === this.taken) return; this.taken = on; this.o.traverse((n) => { const m = n as THREE.Mesh; if (m.isMesh) for (const q of (Array.isArray(m.material) ? m.material : [m.material]) as THREE.MeshStandardMaterial[]) if (/lacquer/.test(q.name)) { q.userData.was ??= q.color.clone(); if (on) q.color.setRGB(0.50, 0.30, 0.36); else q.color.copy(q.userData.was); } }); this.home(); }
+  home() { this.v = this.steer = this.roll = this.pitch = this.air = this.vy = this.bank = 0; if (this.k.kind === 'rails') { this.s = this.taken ? 69 : this.k.spot[0] || 42; } else { this.o.position.set(this.k.spot[0], 0, this.k.spot[1]); this.yaw = this.k.spot[2]; } this.settle(1); }
   eye(out = V()) { return this.inner.localToWorld(out.set(...this.k.eye).sub(V(...this.k.origin))); }
   /** a point beside it, on the ground */
   beside(r = this.k.step[0], f = this.k.step[1]): [number, number] { const c = Math.cos(this.yaw), s = Math.sin(this.yaw); return [this.o.position.x - c * r + s * f, this.o.position.z + s * r + c * f]; }
   floor(x: number, z: number) { return groundAt(x, z) + (this.k.kind === 'wings' && Math.abs(x - 128) < 10 && z > 145 && z < 400 ? 0.36 : 0); }
   /** lie on the ground as it slopes */
   private settle(k: number) {
-    const p = this.o.position, K = this.k; if (K.kind === 'rails') { const a = track(this.s), b = track(this.s + 1.2), c = track(this.s - 1.2); p.set(a.x, a.y, a.z); this.yaw = Math.atan2(b.x - c.x, b.z - c.z); this.pitch = -Math.atan2(b.y - c.y, 2.4); this.o.rotation.set(this.pitch, this.yaw, 0, 'YXZ'); this.o.updateMatrixWorld(true); return; }
+    const p = this.o.position, K = this.k; if (K.kind === 'rails') { const a = track(this.s), b = track(this.s + 1.2), c = track(this.s - 1.2); p.set(a.x, a.y, a.z); this.yaw = Math.atan2(b.x - c.x, b.z - c.z) + (this.taken ? Math.PI : 0); this.pitch = -Math.atan2(b.y - c.y, 2.4) * (this.taken ? -1 : 1); this.o.rotation.set(this.pitch, this.yaw, 0, 'YXZ'); this.o.updateMatrixWorld(true); return; }
     const s = Math.sin(this.yaw), c = Math.cos(this.yaw), L = K.kind === 'legs' ? 0.75 : K.base, w = K.box[0] > 2 ? 0.86 : K.box[0] * 0.85, back = K.kind === 'legs' ? 0.75 : K.kind === 'wings' ? 4 : 0, F = this.floor(p.x + s * L, p.z + c * L), B = this.floor(p.x - s * back, p.z - c * back), l = this.floor(p.x + c * w, p.z - s * w), r = this.floor(p.x - c * w, p.z + s * w), g = this.floor(p.x, p.z);
     if (this.air > 0.02) { this.o.rotation.set(this.pitch, this.yaw, this.bank, 'YXZ'); } else { p.y += (g - p.y) * (k >= 1 ? 1 : Math.min(1, k * 1.4)); const pt = K.kind === 'wings' ? 0.0 : -Math.atan2(F - B, L + back), rl = K.kind === 'legs' ? 0 : Math.atan2(l - r, w * 2); this.pitch += (pt - this.pitch) * k; this.roll += (rl - this.roll) * k; this.o.rotation.set(this.pitch, this.yaw, this.roll, 'YXZ'); } this.o.updateMatrixWorld(true);
   }
