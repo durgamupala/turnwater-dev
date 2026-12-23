@@ -16,7 +16,7 @@ export type SoldierClip = 'Ready' | 'March' | 'Charge' | 'Aim' | 'Fire' | 'Climb
 export type Pose = 'Kneel' | 'KneelLoad' | 'Load' | 'Stagger' | 'Duck' | 'Peek' | 'Wave' | 'Advance' | 'Crawl' | 'DieBack' | 'DieFront' | 'DieSide' | /* recorded from real people (lab/gunfights/soldier_moves) */ 'Sprint' | 'Dash' | 'Jog' | 'Blown' | 'GetUp' | 'Roll' | 'Reel';
 export type CivilianClip = 'Stand' | 'Walk' | 'Run' | 'Cower' | 'Fall' | 'Tumble';
 export type Clip = SoldierClip | CivilianClip;
-export interface Dress { coat?: THREE.ColorRepresentation; gear?: THREE.ColorRepresentation; scale?: number; /** which of the detailed men: 0 greatcoat, 1 short tunic, 2 officer without a rifle. Left out, one of the first two */ man?: number; /** left out, a red coat goes with the slouch hat */ hat?: 'cap' | 'slouch' }
+export interface Dress { coat?: THREE.ColorRepresentation; gear?: THREE.ColorRepresentation; scale?: number; /** which of the detailed men: 0 greatcoat, 1 short tunic, 2 officer without a rifle. Left out, one of the first two */ man?: number; /** which of the detailed townspeople, by their place in `folk`. Left out, one by their share */ kin?: number; /** left out, a red coat goes with the slouch hat */ hat?: 'cap' | 'slouch' }
 /** the 1905 soldiers of both armies: near, light and far mesh each, one picture for all (tools/game/soldier/fit.py) */
 export const MEN: Near[] = ['next/sol_a.bin', 'next/sol_b.bin', 'next/sol_c.bin'].map((url) => ({ url, map: 'next/sol05.webp' }));
 export interface Near { url: string; map: string }
@@ -144,7 +144,7 @@ export class Crowd {
     const head = r(4), load = r(5); this.kit[i] = civ ? (head < 0.36 ? 2 : head < 0.7 ? 4 : 8) + (load < 0.34 ? 16 : load < 0.62 ? 32 : load < 0.8 ? 64 : 0) : 0;
     this.size[i] = dress.scale ?? (civ ? (r(6) < 0.14 ? 0.62 + r(7) * 0.2 : 0.92 + r(7) * 0.12) : 0.97 + r(7) * 0.07);
     this.who[i] = civ || !this.army ? -1 : Math.min(this.army - 1, dress.man ?? (r(8) < 0.55 ? 0 : 1)); this.lean[i] = 0; if (!civ) { this.c.set(dress.coat ?? 0xd9cba6); this.kit[i] = (dress.hat ?? (this.c.r > this.c.b * 2.5 ? 'slouch' : 'cap')) === 'cap' ? 2 : 4; }
-    if (civ && this.kin.length) { /* a child is one of the two that still look right small */ const child = this.size[i] < 0.9, kin = this.kin.map((k, n) => [k, n] as const), young = kin.filter(([k]) => k.small), K = child && young.length ? young : kin, all = K.reduce((a, [k]) => a + k.share, 0); let x = r(8) * all; const [k, n] = K.find(([q]) => (x -= q.share) <= 0) ?? K[0];
+    if (civ && this.kin.length) { /* a child is one of the two that still look right small */ const child = this.size[i] < 0.9, kin = this.kin.map((k, n) => [k, n] as const), young = kin.filter(([k]) => k.small), K = child && young.length ? young : kin, all = K.reduce((a, [k]) => a + k.share, 0); let x = r(8) * all; const [k, n] = kin[dress.kin ?? -1] ?? K.find(([q]) => (x -= q.share) <= 0) ?? K[0];
       this.who[i] = n + this.army; this.kit[i] = k.kit; this.size[i] *= k.size ?? 1; this.lean[i] = k.old ? 0.15 + r(9) * 0.07 : (r(9) - 0.35) * 0.11; }
     this.fxv[i] = 0; this.clip[i] = 255; this.fade[i] = 1; this.P.fill(0, i * 3, i * 3 + 3); this.Q.set([0, 0, 0, 1], i * 4); this.alive++; this.set(i, 0, 0, 0, 0, civ ? 'Stand' : 'Ready', 0); return i;
   }

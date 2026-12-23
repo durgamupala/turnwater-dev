@@ -29,6 +29,8 @@ export class Planes {
   /** where somebody will be when the bullets reach them */
   ahead(p: { x: number; z: number; vx: number; vz: number }, l: Line) { let T = 0, z = p.z; for (let i = 0; i < 2; i++) { T = Math.max(0, l.t) + Math.max(0, (z - Math.max(TOP, l.z)) / PASS); z = p.z + p.vz * T; } return { x: p.x + p.vx * T, z }; }
   hitsOf(l: Line) { const c = this.crossing(l), on = (p: { x: number; z: number; vx: number; vz: number }) => { const q = this.ahead(p, l); return Math.abs(q.x - along(l, q.z)) < l.w + .3 && (!c || q.z < c.z); }; return { foes: this.foes.filter((e) => e.state !== 'down' && on(e)), folk: this.folk.filter((f) => f.state === 'run' && on(f)) }; }
+  /** who the red ! is for: whoever is on the line now, or will be, with a little to spare */
+  risk(l: Line) { const c = this.crossing(l), near = (q: { x: number; z: number }) => Math.abs(q.x - along(l, q.z)) < l.w + .5 && (!c || q.z < c.z); return this.folk.filter((f) => f.state === 'run' && (near(f) || near(this.ahead(f, l)))); }
   crossing(l: Line) { const m = l.pair ? this.lines.find((q) => q !== l && q.pair === l.pair && !!q.t && (q.t > 0) === (l.t > 0)) : undefined; return m ? cross(l, m) : null; }
 
   /** the finger takes a line: near the far end it moves that end, near the near end that one, in between all of it. `reach` in metres */
@@ -39,7 +41,7 @@ export class Planes {
 
   step(real: number) {
     if (this.over) return; const first = !this.taught && this.lines.find((l) => l.t > 0);
-    let dt = real * (this.held && this.held.t > 0 ? .25 : 1); if (first && first.t < 1.5) { if (first.moved && (!this.held || this.hitsOf(first).foes.length > 0) && !this.hitsOf(first).folk.length) this.taught = true; else dt = real * .02; }
+    let dt = real * (this.held && this.held.t > 0 ? .25 : 1); if (first && first.t < 1.5) { if (first.moved && (!this.held || this.hitsOf(first).foes.length > 0) && !this.risk(first).length) this.taught = true; else dt = real * .02; }
     this.t += dt; const L = this.level;
     // neighbours come out one by one, never next to a soldier
     const out = this.out.length, came = this.folk.length; this.tFolk -= dt;
