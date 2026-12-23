@@ -1,8 +1,9 @@
-# The two 1024 atlases of era6_biplane: every region is painted in metres (colour, height, roughness, metal), at twice the
-# size and then reduced. FAB: doped linen of wings, body and tail. HARD: metal, wood, leather, engine, instruments.
+# The three 1024 atlases of era6_biplane: every region is painted in metres (colour, height, roughness, metal), at twice the
+# size and then reduced. FAB: doped linen of the wings. HARD: metal, wood, leather, engine, instruments. BODY: linen of body and tail,
+# each side by itself because of the lettering, and the engine cowl.
 import os, sys
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFont
 from scipy.ndimage import gaussian_filter as gf, map_coordinates
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'factory', 'real'))
 import polyhaven as ph
@@ -12,23 +13,31 @@ srgb = lambda c: np.where(c <= .0031308, c * 12.92, 1.055 * np.maximum(c, 1e-6) 
 C = lambda r, g, b: lin(np.array([r, g, b]) / 255.)
 sst = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
 RIB = np.round(np.concatenate([[.0], np.arange(.42, 4.75, .335)]), 3)          # rib places, metres from the middle
-SPARS, AIL = (.17, .95), (3.18, 4.70, 1.05)                                    # spar chords; aileron y0, y1, hinge chord
+CHORD, STRUT = 1.42, 3.10                                                     # wing chord; place of the one strut pair on each side
+SPARS, AIL = (.16, .92), (3.27, 4.42, 1.03)                                    # spar chords; aileron y0, y1, hinge chord
+KD = np.array([.62, .95, 1.17, 1.6, 2.0, 2.7, 3.6, 4.6, 5.8, 7.15])            # the body behind the hub: half width, top and bottom longeron, crown
+KW = np.array([.455, .435, .42, .41, .405, .40, .385, .325, .21, .022])
+KT = np.array([.16, .19, .205, .215, .215, .215, .21, .19, .155, .10])
+KB = np.array([-.455, -.445, -.44, -.44, -.44, -.435, -.42, -.395, -.355, -.29])
+KC = np.array([.455, .462, .468, .478, .485, .49, .485, .405, .275, .115])
 STAT = [1.95, 2.45, 2.93, 3.62, 4.2, 4.8, 5.45, 6.1, 6.7, 7.13]                # body frames behind the hub
 
 # name: atlas, px x y w h, metres x0 y0 w h
 REG = {
- 'wt': (0, 0, 0, 1024, 208, 0, 0, 5.0, 1.5), 'wu': (0, 0, 208, 1024, 208, 0, 0, 5.0, 1.5), 'wl': (0, 0, 416, 1024, 176, 0, 0, 5.0, 1.5),
- 'fs': (0, 0, 592, 1024, 176, .9, -.32, 6.35, .82), 'fd': (0, 0, 768, 1024, 80, .9, 0, 6.35, .56),
- 'tp': (0, 0, 848, 340, 176, 0, 6.05, 1.6, 1.25), 'rf': (0, 340, 848, 270, 176, 6.2, -.95, 1.55, 1.3),
- 'wc': (0, 610, 848, 176, 176, -.32, -.32, .64, .64), 'pa': (0, 786, 848, 114, 176, 0, 0, .57, .88), 'bl': (0, 900, 848, 124, 176, 0, 0, .7, 1.0),
- 'me': (1, 0, 0, 512, 256, .55, -.52, 1.0, 1.04), 'cw': (1, 512, 0, 512, 256, 0, 0, 2.9, .72),
- 'pl': (1, 0, 256, 384, 256, 1.12, -.32, .9, .82), 'cy': (1, 384, 256, 128, 256, 0, 0, .36, .30),
- 'ca': (1, 512, 256, 128, 128, 0, 0, .3, .3), 'st': (1, 640, 256, 128, 128, 0, 0, .3, .3), 'br': (1, 768, 256, 128, 128, 0, 0, .2, .2),
+ 'wt': (0, 0, 0, 1024, 276, 0, 0, 5.0, 1.45), 'wu': (0, 0, 276, 1024, 276, 0, 0, 5.0, 1.45), 'wl': (0, 0, 552, 1024, 272, 0, 0, 5.0, 1.45),
+ 'wc': (0, 0, 824, 200, 200, -.32, -.32, .64, .64), 'pa': (0, 200, 824, 130, 200, 0, 0, .57, .88), 'bl': (0, 330, 824, 140, 200, 0, 0, .7, 1.0),
+ 'ck': (0, 480, 824, 300, 200, 0, 0, 1.2, .8),
+ 'fsL': (2, 0, 0, 1024, 224, .9, -.32, 6.35, .82), 'fsR': (2, 0, 224, 1024, 224, .9, -.32, 6.35, .82), 'fd': (2, 0, 448, 1024, 96, .9, 0, 6.35, .56),
+ 'cw': (2, 0, 544, 1024, 240, 0, 0, 2.9, .52), 'tp': (2, 0, 784, 384, 240, 0, 5.95, 1.95, 1.37),
+ 'rfL': (2, 384, 784, 320, 240, 6.2, -1.10, 1.60, 1.5), 'rfR': (2, 704, 784, 320, 240, 6.2, -1.10, 1.60, 1.5),
+ 'me': (1, 0, 0, 512, 256, .55, -.52, 1.0, 1.04), 'cy': (1, 512, 0, 256, 256, 0, 0, .36, .30), 'ca': (1, 768, 0, 256, 256, 0, 0, .5, .5),
+ 'pl': (1, 0, 256, 512, 256, 1.12, -.32, .9, .82), 'st': (1, 640, 256, 128, 128, 0, 0, .3, .3), 'br': (1, 768, 256, 128, 128, 0, 0, .2, .2),
  'ru': (1, 896, 256, 128, 128, 0, 0, .5, .16), 'le': (1, 512, 384, 128, 128, 0, 0, .4, .4), 'bu': (1, 640, 384, 64, 128, 0, 0, .08, .16),
+ 'sp': (1, 512, 256, 128, 128, 0, 0, .3, .3),
  'we': (1, 704, 384, 64, 128, 0, 0, .05, .3), 'cu': (1, 768, 384, 128, 128, 0, 0, .2, .2), 'bk': (1, 896, 384, 128, 128, 0, 0, .4, .4),
  's1': (1, 0, 512, 1024, 64, 0, 0, 2.0, .16), 's2': (1, 0, 576, 1024, 64, 0, 0, 2.0, .16),
- 'pf': (1, 0, 640, 1024, 128, 0, -.12, 1.28, .24), 'da': (1, 0, 768, 512, 256, -.42, -.52, .84, .5), 'in': (1, 512, 768, 512, 256, 1.6, -.32, 2.3, .84)}
-AT = [dict(c=np.full((T * S, T * S, 3), .3, 'f'), n=np.dstack([np.zeros((T * S, T * S, 2), 'f'), np.ones((T * S, T * S), 'f')]), r=np.full((T * S, T * S), .6, 'f'), m=np.zeros((T * S, T * S), 'f')) for _ in range(2)]
+ 'pf': (1, 0, 640, 1024, 128, 0, -.15, 1.28, .30), 'da': (1, 0, 768, 512, 256, -.42, -.52, .84, .5), 'in': (1, 512, 768, 512, 256, 1.6, -.32, 2.3, .84)}
+AT = [dict(c=np.full((T * S, T * S, 3), .3, 'f'), n=np.dstack([np.zeros((T * S, T * S, 2), 'f'), np.ones((T * S, T * S), 'f')]), r=np.full((T * S, T * S), .6, 'f'), m=np.zeros((T * S, T * S), 'f')) for _ in range(3)]
 
 
 def uv(name, x, y, pad=1.2):
@@ -113,7 +122,8 @@ def lay(s, im, size, ox=0, oy=0):
 
 
 # ------------------------------------------------------------------------------------------------ doped linen
-LINEN, UNDER = C(204, 194, 170), C(212, 198, 166)
+LINEN, UNDER = C(202, 185, 148), C(220, 199, 148)
+RED, INK, CREAM = C(92, 29, 23), C(30, 29, 33), C(214, 202, 168)                      # the machine's own colours: oxblood, black, cream
 MUDC = C(112, 92, 70)
 
 
@@ -184,18 +194,50 @@ def specks(s, n, xs, ys, col, rmax=.012, r=.9, op=.8):
         s.h[sl] += k * .0009
 
 
+FONT = '/usr/share/fonts/X11/Type1/c0632bt_.pfb'
+
+
+SCRIPT = '/usr/share/fonts/X11/Type1/c0633bt_.pfb'
+
+
+def letter(s, text, xc, yc, h, col, mirror=False, slant=0., font=FONT, wide=.86, wear=.5, gap=.02):
+    """Hand-painted signwriting: chalk-line layout, uneven edges, brush drag, thin places and rubbed-off paint. xc, yc, h in metres."""
+    f, w = ImageFont.truetype(font, 400), 0
+    ks = [f.getbbox(t) for t in text]; pad = int(400 * gap); w = sum(b[2] - b[0] + pad for b in ks) + sum(130 for t in text if t == ' ') + 200
+    im = Image.new('L', (w, 640), 0); d = ImageDraw.Draw(im); x = 100
+    for t, b in zip(text, ks):
+        if t == ' ': x += 130; continue
+        d.text((x - b[0], 100 + int(s.g.normal(0, 3))), t, 255, font=f); x += b[2] - b[0] + pad
+    a = np.asarray(im, 'f') / 255
+    rows = np.nonzero(a.max(1))[0]; cols = np.nonzero(a.max(0))[0]; r0, r1, c0, c1 = rows[0], rows[-1], cols[0], cols[-1]
+    k = (r1 - r0) / h; u, v = (s.X - xc) * (-1 if mirror else 1), s.Y - yc
+    u, v = u + h * .010 * s.n(.09) + .0014 * s.n(.02), v + h * .010 * s.n(.09) + .0014 * s.n(.02)
+    q = [(r0 + r1) / 2 + v * k, (c0 + c1) / 2 + (u + slant * v) * k / wide]
+    a = map_coordinates(gf(a, 1.2), q, order=1, mode='constant')
+    thin = np.clip(.93 - wear * .28 * sst(.6, 1.6, s.n(.10, .012, o=2) + .5 * s.n(.02, o=2)) - wear * .5 * sst(1.0, 1.9, s.n(.04, o=3)), .15, 1)
+    s.mix(a * thin, col * (1 + .10 * s.n(.12, .02))[..., None], .42 + .05 * s.n(.05)); s.h += a * .0003
+    return a
+
+
 def wing(name, seed, base, under):
     s = P(name, seed)
     linen(s, base)
-    X, Y, c = s.X, s.Y, 1.45
+    X, Y, c = s.X, s.Y, CHORD
+    tn = np.random.default_rng(seed + 90).normal(0, .035, len(RIB) + 1)[np.searchsorted(RIB, X)]; s.c *= (1 + gf(tn, 1.5))[..., None]       # each bay took the dope its own way
+    s.c *= (1 + .05 * s.n(1.1, .5, o=2))[..., None]
     if under:                                                                           # daylight through the cloth: spars, ribs and
-        for q in SPARS: s.mix(np.clip((.034 - np.abs(Y - q)) / .012 + .5, 0, 1) * (.66 + .1 * s.n(.4)), f=np.array([.60, .52, .42]))     # bracing wires show dark
-        for i, x in enumerate(RIB): s.mix(np.exp(-((X - x) / .011) ** 4) * .8, f=np.array([.52, .45, .36]))
+        for q in SPARS: s.mix(np.clip((.034 - np.abs(Y - q)) / .012 + .5, 0, 1) * (.80 + .1 * s.n(.4)), f=np.array([.50, .40, .28]))     # bracing wires show dark
+        for i, x in enumerate(RIB): s.mix(np.exp(-((X - x) / .011) ** 4) * .85, f=np.array([.45, .36, .25]))
         for x in (RIB[1:] + RIB[:-1]) / 2: s.mix(np.exp(-((X - x) / .008) ** 4) * (Y < SPARS[0]) * .5, f=.6)
-        for a, b in ((.42, 2.05), (2.05, 3.75)):
+        s.mix(np.exp(-((X[..., None] - RIB) ** 2).min(-1) / .035 ** 2) * .22, f=np.array([.80, .72, .60]))         # the cloth is less bright beside them
+        for a, b in ((.42, STRUT), (STRUT, 4.3)):
             for y0, y1 in ((SPARS), (SPARS[::-1])): s.mix(np.exp(-(s.seg(a, y0, b, y1) / .004) ** 2) * .22, f=.55)
         s.mix(np.clip((.05 - Y) / .02 + .5, 0, 1) * .3, f=.7)
-    for x in RIB[1:]:
+    else:                                                                               # from above the frame shows as faint warm bars
+        for q in SPARS: s.mix(np.exp(-((Y - q) / .026) ** 4) * .34, f=np.array([.80, .74, .64]))
+        for x in RIB: s.mix(np.exp(-((X - x) / .012) ** 4) * .30, f=np.array([.78, .70, .60]))
+    for x in RIB[1:]:                                                                   # slack cloth pulls in small folds from the ribs
+        s.h += .0009 * np.sin(Y * 2 * np.pi / .055 + 3 * s.n(.3)) * np.exp(-np.abs(X - x) / .045) * sst(-.4, 1.1, s.n(.35))
         d = np.abs(X - x)
         s.h += .0042 * np.exp(-d / .030)
         tape(s, d, .046, Y, fresh=s.g.uniform(-.03, .05))
@@ -214,45 +256,50 @@ def wing(name, seed, base, under):
         s.mix(np.clip(-s.box(x, hg, .035, .09) / .003 + .5, 0, 1), C(70, 66, 60), .45, .7)
         s.mix(np.clip(-s.box(x, hg + .06, .02, .10) / .02 + .5, 0, 1) * .3, C(96, 62, 34))
     # strut feet: metal plate, stain behind it
-    for x in (2.05, 3.75):
+    s.mix(np.exp(-(np.abs(X - .585) / .004) ** 2) * .85, f=.3); s.mix(np.clip(.045 - np.abs(X - .585), 0, .01) * 22, f=.90)      # joint of the centre section
+    for x in (.50, STRUT):
         for q in SPARS:
             s.mix(np.clip(1 - np.abs(X - x - .01) / .03, 0, 1) * sst(q, q + .04, Y) * sst(q + .34, q + .02, Y) * .5, C(98, 72, 44), .45)
-            s.mix(np.clip(-s.box(x, q, .11, .075) / .003 + .5, 0, 1), C(74, 72, 68), .42, .75)
-            for ox in (-.04, .04):
-                for oy in (-.025, .025): s.screw(x + ox, q + oy, .006)
+            s.mix(np.clip(-s.box(x, q, .10, .15) / .003 + .5, 0, 1), C(74, 72, 68), .42, .75)
+            for ox in (-.034, .034):
+                for oy in (-.055, .055): s.screw(x + ox, q + oy, .006)
     if under:
         for x in RIB[1:-1]:                                                             # drain eyelets
             d = np.hypot(X - x - .06, Y - c + .09)
             s.mix(np.clip((.010 - d) / .003, 0, 1), C(150, 120, 60), .4, .7); s.mix(np.clip((.005 - d) / .003, 0, 1), f=.1)
-        for x, y in ((2.42, .55), (4.02, .92)):                                         # laced inspection flap
+        for x, y in ((2.42, .55), (3.72, .86)):                                         # laced inspection flap
             k = s.box(x, y, .16, .12)
             s.mix(np.exp(-(k / .004) ** 2) * .55, f=.45); s.h += np.clip(-k / .004, 0, 1) * .0007
             for u in np.arange(-.06, .07, .02): s.mix(np.clip((.0035 - s.seg(x + u - .006, y + .05, x + u + .006, y + .07)) / .002, 0, 1) * .8, C(70, 58, 40))
-    for x, y, w, h, r in {'wt': ((1.55, .62, .16, .11, .1), (3.05, .33, .09, .13, -.2), (4.33, .72, .12, .10, .05), (.95, 1.1, .22, .12, 0)),
+    for x, y, w, h, r in {'wt': ((1.55, .62, .16, .11, .1), (3.05, .33, .09, .13, -.2), (4.03, .72, .12, .10, .05), (.95, 1.1, .22, .12, 0)),
                           'wu': ((1.22, .46, .14, .18, .06), (2.78, 1.12, .20, .10, -.1), (3.42, .60, .08, .08, .3)),
                           'wl': ((.88, .70, .17, .12, -.08), (1.7, 1.2, .1, .14, .1), (2.95, .42, .24, .11, 0), (4.4, .5, .09, .12, .2))}[name]:
         patch(s, x, y, w, h, r)
     near = np.exp(-((X - .25) / .55) ** 2)
     oil(s, 0, 0, near * {'wt': .8, 'wu': .35, 'wl': 1.0}[name] * sst(.02, .5, Y))
     s.mix(sst(.10, .0, Y) * (.25 + .2 * s.n(.2)), C(120, 106, 84), .7)                  # leading edge: flies, dust, scuffs
-    s.mix(sst(1.28, 1.45, Y) * (.18 + .15 * s.n(.12)), C(112, 94, 66), .6)
+    s.mix(sst(1.26, 1.42, Y) * (.18 + .15 * s.n(.12)), C(112, 94, 66), .6)
     if name == 'wt':                                                                    # boots at the root
         s.mix(np.clip((.32 - np.abs(X - .72)) / .08, 0, 1) * sst(.7, 1.1, Y) * np.clip(.10 + .35 * s.n(.05, .12, o=4), 0, .5), C(116, 98, 74), .75)
+    s.mix(sst(.9, 1.9, s.n(.5, .10, o=3)) * .30, C(150, 128, 88), .6)                    # rain and hangar dirt
     g = s.g
     if name == 'wl':
-        specks(s, 1500, lambda: abs(g.normal(.85, .32)), lambda: g.beta(1.3, 1.6) * 1.45, MUDC, .013)
-        specks(s, 500, lambda: g.uniform(.3, 2.4), lambda: g.uniform(.0, 1.45), MUDC, .008)
+        specks(s, 1500, lambda: abs(g.normal(.85, .32)), lambda: g.beta(1.3, 1.6) * 1.4, MUDC, .013)
+        specks(s, 500, lambda: g.uniform(.3, 2.4), lambda: g.uniform(.0, 1.4), MUDC, .008)
         s.mix(np.exp(-((X - .85) / .26) ** 2) * np.clip(.2 + .45 * s.n(.05, .16, o=4), 0, .65) * sst(.0, .4, Y), MUDC * 1.15, .85)
-    elif name == 'wt': specks(s, 420, lambda: abs(g.normal(.8, .5)), lambda: g.uniform(.0, 1.45), MUDC * 1.2, .007, op=.5)
+    elif name == 'wt': specks(s, 420, lambda: abs(g.normal(.8, .5)), lambda: g.uniform(.0, 1.4), MUDC * 1.2, .007, op=.5)
     s.put(1.25)
 
 
-def body_side():
-    s = P('fs', 21)
-    linen(s, LINEN * .97, 1.4)
+def body_side(name, seed, mir):
+    s = P(name, seed)
+    linen(s, LINEN * np.array([.74, .72, .69]), 1.9)
     X, Z = s.X, -s.Y
-    zt = np.interp(X, [.9, 3.3, 7.25], [.22, .20, .03])                                 # longerons; the lower one rises to the tail
-    zb = np.interp(X, [.9, 1.9, 7.25], [-.43, -.42, -.235])
+    zt, zb = np.interp(X, KD, KT), np.interp(X, KD, KB)                                 # longerons
+    mid = (Z - zb) / (zt - zb)
+    s.h += .0030 * np.sin((mid + .25 * s.n(.6)) * 2 * np.pi * 3.5) * sst(.2, 1.4, s.n(.7, .4)) + .0018 * s.n(.5, .035, o=2)       # long slack folds
+    for x in STAT: s.mix(np.exp(-((X - x) / .013) ** 4) * .62, f=np.array([.70, .62, .52]))     # uprights and longerons through the cloth
+    for z in (zt - .012, zb + .012): s.mix(np.exp(-((Z - z) / .014) ** 4) * .52, f=np.array([.70, .62, .52]))
     for z, w in ((zt, .03), (zb, .03)):
         s.h += .004 * np.exp(-np.abs(Z - z) / .022)
         s.mix(np.exp(-((Z - z) / .03) ** 2) * .16, f=.8)
@@ -260,8 +307,8 @@ def body_side():
     for x in STAT[1:-1]:
         s.h += .0034 * np.exp(-np.abs(X - x) / .026); s.mix(np.exp(-((X - x) / .02) ** 2) * .14, f=.78)
     for a, b in zip(STAT[1:-1], STAT[2:]):                                              # bracing wires just touching the cloth
-        i, j = [np.interp([a, b], [.9, 1.9, 7.25], q) for q in ([.21, .21, .03], [-.42, -.42, -.235])]
-        for q in ((a, -i[0], b, -j[1]), (a, -j[0], b, -i[1])): s.mix(np.exp(-(s.seg(*q) / .006) ** 2) * .10, f=.7)
+        i, j = [np.interp([a, b], KD, q) for q in (KT, KB)]
+        for q in ((a, -i[0], b, -j[1]), (a, -j[0], b, -i[1])): s.mix(np.exp(-(s.seg(*q) / .006) ** 2) * .16, f=.7)
     # lacing where the cloth meets the plywood
     x0 = 2.02
     d = np.abs(X - x0)
@@ -278,7 +325,19 @@ def body_side():
         s.mix(k, C(92, 56, 32), .6); s.h += k * .0015
         s.mix(np.clip((.007 - s.seg(x - .03, -z, x + .03, -z)) / .003, 0, 1), f=.15)
         s.mix(np.exp(-((Z - z + .015 * s.n(.1)) / .018) ** 2) * sst(x, x + .06, X) * sst(x + .7, x + .1, X) * .35, C(126, 78, 42))
-    for x, z, w, h, r in ((3.25, -.16, .20, .15, .05), (4.55, -.05, .12, .16, -.1), (5.1, -.2, .09, .08, .3), (6.45, -.03, .16, .09, .02)): patch(s, x, -z, w, h, r)
+    for x in STAT:                                                                      # cloth pulled into short folds at the uprights, dirt settled in them
+        k = np.exp(-np.abs(X - x) / .07) * sst(-.2, 1.2, s.n(.25, .15)); w = np.sin((Z + .5 * np.abs(X - x)) * 2 * np.pi / .06 + 2 * s.n(.3)); s.h += .0011 * k * w; s.mix(k * np.clip(w, 0, 1) * .16, f=.72)
+    s.mix(sst(.0, 1.5, s.n(.6, .16, o=4)) * .58, C(122, 102, 74), .6); s.mix(np.exp(-((Z - zt + .05) / .05) ** 2) * np.clip(.2 + .4 * s.n(.25, .04, o=3), 0, .5), C(120, 100, 72), .6)     # hands on the top longeron
+    s.mix(sst(.35, .02, mid) * np.clip(.35 + .45 * s.n(.22, .05, o=4), 0, .8), C(104, 86, 62), .66)      # dirt thrown up along the bottom edge
+    s.mix(np.clip(sst(.6, 1.7, s.n(.022, .5) + .4 * s.n(.3)) * sst(.95, .7, mid), 0, 1) * .30, C(110, 92, 66), .62)   # rain runs
+    # painted markings: the race number between two red bands, the machine's name under the cockpits
+    red = RED * (1 + .10 * s.n(.3, .03, o=2) + .05 * s.n(.05))[..., None]
+    fade = np.clip(.95 - .2 * sst(.7, 1.9, s.n(.10, .05, o=3)) - .5 * sst(1.4, 1.9, s.n(.025, o=3)) - .06 * s.n(.2, .015, o=2), .2, 1)
+    for x, w in ((4.02, .11), (5.42, .11)):
+        e = .0025 * s.n(.04, .02); k = np.clip((w / 2 - np.abs(X - x) + e) / .004 + .5, 0, 1); s.mix(k * fade, red, .46); s.h += k * .0002
+    letter(s, '274', 4.72, .105, .41, INK, mir, wide=.95, gap=.10)
+    letter(s, 'Marigold', 2.98, .075, .135, RED, mir, slant=.16, font=SCRIPT, wide=1.0, wear=.8, gap=-.006)
+    for x, z, w, h, r in ((2.45, -.23, .20, .15, .05), (4.42, -.19, .12, .10, -.1), (5.75, -.2, .09, .08, .3), (6.45, -.09, .16, .09, .02)) if mir else ((3.62, -.24, .16, .13, -.05), (5.02, .02, .11, .14, .1), (6.1, -.12, .13, .09, .3)): patch(s, x, -z, w, h, r)
     k = s.box(6.3, .10, .24, .12); s.mix(np.exp(-(k / .004) ** 2) * .5, f=.5)
     oil(s, 0, 0, np.clip(1.25 - (X - 1.9) / 3.2, 0, 1) * (.35 + .65 * sst(.12, -.35, Z)), 'x')
     s.mix(np.clip(1.2 - (X - 1.9) / 2.2, 0, 1) * sst(-.12, -.42, Z) * np.clip(.35 + .5 * s.n(.5, .08, o=2), 0, .8), C(96, 74, 48), .42)
@@ -287,12 +346,13 @@ def body_side():
     specks(s, 900, lambda: g.uniform(2.0, 7.2), low, MUDC, .010)
     specks(s, 700, lambda: g.uniform(5.2, 7.2), lambda: g.uniform(-.05, .35), MUDC, .012)
     s.mix(sst(5.2, 7.0, X) * sst(.0, -.25, Z) * np.clip(.15 + .4 * s.n(.12, .06, o=4), 0, .6), MUDC * 1.2, .85)
-    s.put(1.25)
+    s.put(1.5)
 
 
 def deck():
     s = P('fd', 22)
-    linen(s, LINEN * 1.02)
+    linen(s, LINEN * np.array([.88, .85, .80]), 1.4)
+    for x in (4.02, 5.42): s.mix(np.clip((.055 - np.abs(s.X - x)) / .004 + .5, 0, 1) * np.clip(.92 - .4 * sst(.6, 1.6, s.n(.06, .03, o=3)), .2, 1), RED * (1 + .1 * s.n(.2))[..., None], .46)
     X, Y = s.X, s.Y
     for y in (0., .13, .26, .39, .50):
         s.h += .0036 * np.exp(-np.abs(Y - y) / .016); s.mix(np.exp(-((Y - y) / .015) ** 2) * .12, f=.8)
@@ -307,25 +367,30 @@ def tail():
     s = P('tp', 23)
     linen(s, (LINEN + UNDER) / 2)
     X, Y = s.X, s.Y
-    for x in np.arange(.12, 1.5, .23):
+    for x in np.arange(.14, 1.85, .27):
         d = np.abs(X - x); s.h += .0036 * np.exp(-d / .022); tape(s, d, .04, Y); s.mix(np.exp(-((d) / .009) ** 4) * .25, f=.72)
-    for y in (6.12, 6.42, 6.72, 6.82): s.mix(np.exp(-((Y - y) / .016) ** 4) * .24, f=.72)
+    for y in (6.04, 6.38, 6.72, 6.82): s.mix(np.exp(-((Y - y) / .016) ** 4) * .24, f=.72)
     s.mix(np.clip((.013 - np.abs(Y - 6.77)) / .006, 0, 1), f=.15)
-    for x in (.3, .8, 1.25): s.mix(np.clip(-s.box(x, 6.77, .03, .08) / .003 + .5, 0, 1), C(70, 66, 60), .45, .7)
+    for x in (.36, .96, 1.5): s.mix(np.clip(-s.box(x, 6.77, .03, .08) / .003 + .5, 0, 1), C(70, 66, 60), .45, .7)
     patch(s, 1.02, 6.5, .1, .13, .1); patch(s, .55, 6.98, .13, .09, -.1)
     g = s.g; specks(s, 700, lambda: abs(g.normal(.35, .4)), lambda: g.uniform(6.05, 7.3), MUDC, .009, op=.65)
     s.mix(np.clip(.0 + .45 * s.n(.2, o=3), 0, .45) * sst(1.4, .1, X), MUDC * 1.25, .85); s.put(1.25)
-    s = P('rf', 24)
-    linen(s, LINEN)
-    X, Z = s.X, -s.Y
-    for z in np.arange(-.22, .85, .2):
-        d = np.abs(Z - z - (X - 7.2) * .12); s.h += .0036 * np.exp(-d / .02); tape(s, d, .04, X); s.mix(np.exp(-(d / .009) ** 4) * .25, f=.72)
-    s.mix(np.exp(-((X - 7.23) / .022) ** 4) * .25, f=.7)
-    patch(s, 7.42, -.3, .12, .15, .1)
-    g = s.g; specks(s, 420, lambda: g.uniform(6.3, 7.7), lambda: .3 - abs(g.normal(0, .25)), MUDC, .010)
-    s.mix(sst(.05, -.3, Z) * np.clip(.2 + .4 * s.n(.07, o=4), 0, .6), MUDC * 1.2, .85); s.put(1.25)
+    for nm, seed, mir in (('rfL', 24, False), ('rfR', 29, True)):
+        s = P(nm, seed)
+        linen(s, LINEN * np.array([.74, .72, .69]), 1.7)
+        X, Z = s.X, -s.Y
+        for z in np.arange(-.20, 1.0, .2):
+            d = np.abs(Z - z - (X - 7.2) * .12); s.h += .0036 * np.exp(-d / .02); tape(s, d, .04, X); s.mix(np.exp(-(d / .009) ** 4) * .25, f=.72)
+        s.mix(np.exp(-((X - 7.23) / .022) ** 4) * .25, f=.7)
+        # rudder in red with the number in cream; the brush went over the tapes
+        k = np.clip((X - 7.193 + .002 * s.n(.05)) / .004 + .5, 0, 1); fade = np.clip(.95 - .16 * sst(.8, 2.0, s.n(.12, o=3)) - .35 * sst(1.5, 2.0, s.n(.03, o=3)) - .10 * s.n(.05, .3), .2, 1)
+        s.mix(k * fade, RED * (1 + .12 * s.n(.25, o=2) + .06 * s.n(.02, .2))[..., None], .44)
+        letter(s, '274', 7.435, -.36, .175, CREAM, mir, wide=.92, wear=.8, gap=.09)
+        patch(s, 7.42, -.03, .12, .15, .1) if mir else patch(s, 6.95, -.32, .10, .13, -.1)
+        g = s.g; specks(s, 420, lambda: g.uniform(6.3, 7.7), lambda: .3 - abs(g.normal(0, .25)), MUDC, .010)
+        s.mix(sst(.05, -.3, Z) * np.clip(.2 + .4 * s.n(.07, o=4), 0, .6), MUDC * 1.2, .85); s.put(1.25)
     s = P('wc', 25)                                                                     # laced wheel cover
-    linen(s, LINEN * .82, 2.)
+    linen(s, C(150, 146, 136), 2.)
     q, a = np.hypot(s.X, s.Y), np.arctan2(s.Y, s.X)
     for k in range(18): s.h += .0012 * np.exp(-(np.abs(((a / np.pi * 9 + k * 0) % 1) - .5) / .06) ** 2) * .4
     s.mix(np.exp(-((q - .272) / .004) ** 2) * .5, f=.5)
@@ -333,10 +398,12 @@ def tail():
     v = np.hypot(s.X - .19, s.Y - .09); s.mix(np.clip((.022 - v) / .003, 0, 1), C(58, 48, 36), .7)
     s.mix(np.exp(-((v - .024) / .004) ** 2) * .7, C(92, 62, 38), .6)
     s.mix(sst(.17, .03, q) * .55 * np.clip(.7 + .4 * s.n(.05, o=2), 0, 1), C(60, 46, 32), .4)
-    s.mix(np.clip(-.05 + .22 * s.n(.05, o=4) + sst(.15, .30, q) * .55, 0, .75), MUDC * 1.2, .92)
+    s.mix(np.clip(.05 + .25 * s.n(.05, o=4) + sst(.13, .30, q) * .55, 0, .8), MUDC * 1.2, .92)
     g = s.g; specks(s, 700, lambda: g.uniform(-.31, .31), lambda: g.uniform(-.31, .31), MUDC * 1.0, .009)
     s.put(1.25)
     s = P('pa', 26); linen(s, LINEN * .95); s.put()
+    s = P('ck', 60); g = scan('wood_table_worn'); g = lay(s, g, .7) / g.mean((0, 1)); s.c = g ** 1.3 * C(134, 122, 104); s.c *= (1 + .14 * s.n(.3, .02, o=2))[..., None]; s.r[:] = .9; s.h += .0012 * s.n(.3, .006, o=2)      # grey old deal
+    s.mix(sst(.4, 1.6, s.n(.12, o=3)) * .6, MUDC, .95); s.mix(sst(1.0, 1.4, s.n(.3, .008)) * .7, f=.35); s.put()
     s = P('bl', 27)                                                                     # grey wool blanket with a dull red stripe
     s.c = np.ones_like(s.c) * C(110, 106, 96) * (1 + .10 * s.n(.012) + .06 * s.n(.1))[..., None]
     s.mix(np.clip((.05 - np.abs(s.Y - .16)) / .01, 0, 1) * .85, C(104, 46, 38)); s.mix(np.clip((.012 - np.abs(s.Y - .25)) / .006, 0, 1) * .85, C(104, 46, 38))
@@ -373,7 +440,7 @@ def grime(s, k): s.mix(np.clip(k, 0, 1), C(38, 31, 24), .55, .15)
 
 def hard():
     s = P('me', 40); X, Z = s.X, -s.Y                                                   # front panels .55-1.2 (and deck over the tank to 1.55)
-    alu(s); turned(s, (np.abs(X - .86) < .23) * 1. * (Z > -.1), .034, .20); scuffs(s, 70)
+    alu(s, C(160, 158, 151)); s.r += .08; turned(s, (np.abs(X - .86) < .23) * 1. * (Z > -.1), .034, .20); scuffs(s, 70)
     for x in (.64, 1.13):
         s.mix(np.exp(-((X - x) / .003) ** 2) * .85, f=.25); s.h -= np.exp(-((X - x) / .004) ** 2) * .0015; grime(s, np.exp(-((X - x - .012) / .014) ** 2) * .45)
         for z in np.arange(-.48, .50, .075): s.screw(x + .022, -z + s.g.normal(0, .002), .0065, (.46, .43, .38)); grime(s, np.exp(-(((X - x - .024) / .008) ** 2)) * sst(z, z - .005, Z) * sst(z - .09, z, Z) * .35)
@@ -384,22 +451,33 @@ def hard():
         k = np.clip(-s.box(.80 + i * .045, -.03, .018, .16) / .004, 0, 1); s.h += k * .006 * np.clip((s.X - .79 - i * .045) / .018 + .5, 0, 1); s.mix(np.clip(-s.box(.811 + i * .045, -.03, .006, .15) / .003, 0, 1), f=.15)
     grime(s, sst(-.05, -.5, Z) * (.42 + .35 * s.n(.12, .05, o=3))); grime(s, sst(.35, 1.1, s.n(.5, .014)) * .55 * sst(.45, .8, X)); grime(s, np.clip(s.n(.10, o=4) * .5 + s.n(.02, o=3) * .4 - .35, 0, .35)); s.put(1.2)
 
-    s = P('cw', 41); X, Y = s.X, s.Y                                                    # cowl: x round, y from lip inside (0) to the back edge (.72)
-    alu(s, C(182, 180, 172)); s.r -= .06; s.c *= (1 + .05 * s.n(.9, .003))[..., None]; s.r += .05 * s.n(.9, .003)
-    s.h += .0042 * s.n(.17, o=2)
-    for _ in range(9):
-        x, y, q = s.g.uniform(0, 2.9), s.g.uniform(.2, .66), s.g.uniform(.02, .05); s.h -= .004 * np.exp(-((X - x) ** 2 + (Y - y) ** 2) / q ** 2)
-    scuffs(s, 120, .3, .12)
-    for x in (.02, .98, 1.95, 2.88): s.mix(np.exp(-((X - x) / .003) ** 2) * .8, f=.25); [s.screw(x + o, y, .006) for y in np.arange(.25, .7, .055) for o in (-.018, .018)]
-    k = np.exp(-((Y - .675) / .003) ** 2); s.mix(k * .8, f=.3); [s.screw(x, .695, .007) for x in np.arange(.06, 2.9, .12)]
-    s.h += .003 * np.exp(-((Y - .17) / .006) ** 2)
+    s = P('cw', 41); X, Y = s.X, s.Y                                                    # cowl: x round, y from lip inside (0) to the back edge (.50)
+    alu(s, C(158, 156, 150)); s.c *= (1 + .02 * s.n(.9, .003) + .09 * s.n(.16, o=3))[..., None]; s.r += -.09 + .02 * s.n(.9, .003) + .07 * s.n(.12, o=3)
+    s.h += .0034 * s.n(.15, o=2)
+    for _ in range(16):
+        x, y, q = s.g.uniform(0, 2.9), s.g.uniform(.14, .46), s.g.uniform(.012, .045); d2 = ((X - x) ** 2 + ((Y - y) * s.g.uniform(.6, 1.6)) ** 2) / q ** 2
+        s.h -= .22 * q * np.exp(-d2); s.mix(np.exp(-(np.sqrt(d2) - 1.1) ** 2 * 9) * .25, f=1.25)
+    scuffs(s, 170, .35, .12)
     lowq = sst(.75, 1.0, np.abs(X - 1.45) / 1.45)                                       # both ends of the strip are the bottom
-    grime(s, sst(.1, 1.2, s.n(.02, .5) + .4 * s.n(.06, .7)) * (.18 + .75 * lowq)); grime(s, sst(.16, .02, Y) * .8); grime(s, lowq * (.4 + .3 * s.n(.1, o=2)))
-    s.mix(np.clip(s.n(.05, .20, o=4) * .7 + s.n(.02, .05, o=2) * .4 - .35, 0, .4) * .7, C(132, 110, 82), .5, .6); s.put(1.2)
+    # red band round the front edge, chipped to the metal by stones
+    chip = np.clip(sst(1.05, 1.35, s.n(.009, o=3) + .5 * s.n(.06, o=2) + .55 * sst(.045, .01, np.abs(Y - .05))) + sst(1.2, 1.5, s.n(.035, .012, o=3) + .8 * sst(.012, .0, np.abs(Y - .15))), 0, 1)
+    band = np.clip((.150 + .0015 * s.n(.05) - Y) / .003 + .5, 0, 1) * np.clip(1 - chip * .9, 0, 1); s.mix(band * .96, RED * (1 + .12 * s.n(.2, o=2))[..., None], .40 + .08 * s.n(.05), .0); s.h += band * .0004
+    for x in (.02, .98, 1.95, 2.88): s.mix(np.exp(-((X - x) / .003) ** 2) * .85, f=.22); [s.screw(x + o, y, .006) for y in np.arange(.17, .47, .042) for o in (-.018, .018)]; grime(s, np.exp(-((X - x) / .03) ** 2) * .30 * (Y > .15))
+    k = np.exp(-((Y - .448) / .003) ** 2); s.mix(k * .8, f=.3); [(s.screw(x, .468, .007), grime(s, np.exp(-((X - x) / .008) ** 2) * sst(.468, .478, Y) * .5)) for x in np.arange(.06, 2.9, .10)]
+    for x0 in (.62, 2.02):                                                              # hinged flap with its fasteners
+        k = s.box(x0 + .1, .30, .26, .17); s.mix(np.exp(-(k / .003) ** 2) * .85, f=.22); s.h += np.clip(-k / .004, 0, 1) * .0012; grime(s, np.exp(-(np.maximum(k, 0) / .012) ** 2) * .3 * (k > 0))
+        for ox in (-.11, .11):
+            for oy in (-.065, .065): s.screw(x0 + .1 + ox, .30 + oy, .008, (.55, .45, .25))
+    grime(s, sst(.1, 1.2, s.n(.014, .5) + .5 * s.n(.05, .7)) * (.12 + .75 * lowq) * sst(.10, .3, Y)); grime(s, sst(.07, .0, Y) * .75); grime(s, lowq * (.4 + .3 * s.n(.1, o=2)))
+    for _ in range(26):                                                                 # castor oil flung out of the front and blown back
+        x, y, l, q = s.g.normal(1.45, .9), s.g.uniform(.10, .30), s.g.uniform(.08, .32), s.g.uniform(.003, .010)
+        s.mix(np.clip(1 - np.abs(X - x - .012 * s.n(.12, .3)) / q, 0, 1) * sst(y, y + .01, Y) * sst(y + l, y + l * .3, Y) * .6, C(58, 40, 22), .26, .2)
+    s.mix(np.clip(s.n(.05, .20, o=4) * .7 + s.n(.02, .05, o=2) * .4 - .30, 0, .45) * .7, C(132, 110, 82), .62, .4)
+    s.mix(sst(1.1, 2.0, s.n(.10, o=4)) * .4, C(120, 118, 112), .62, .6); s.put(1.2)
 
     ply = scan('plywood')
     s = P('pl', 42); X, Z = s.X, -s.Y                                                   # varnished ply, 1.12-2.02
-    s.c = lay(s, ply, .8) * C(176, 146, 110) / C(128, 100, 70); s.c *= (1 + .05 * s.n(.3))[..., None]; s.r = .33 + .08 * s.n(.08, o=3); s.h += .0008 * s.n(.12)
+    s.c = lay(s, ply, .8) * C(152, 120, 86) / C(128, 100, 70); s.c *= (1 + .05 * s.n(.3))[..., None]; s.r = .33 + .08 * s.n(.08, o=3); s.h += .0008 * s.n(.12)
     for x in (1.15, 1.985):
         for z in np.arange(-.42, .24, .055): s.screw(x, -z + s.g.normal(0, .0015), .0052, (.50, .38, .16))
     for z in (.195, -.415):
@@ -412,8 +490,7 @@ def hard():
     s.mix(sst(-.1, -.44, Z) * np.clip(.4 + .5 * s.n(.35, .06, o=2), 0, .9), C(50, 34, 20), .36); s.mix(np.clip(-(X - 1.14) / .02 + .5, 0, 1) * .5, f=.4); s.put()
 
     s = P('cy', 43); X, Y = s.X, s.Y                                                    # cylinder: y 0 = foot, .30 = head
-    s.c[:] = C(108, 106, 102); s.m[:] = .85; s.r[:] = .42; s.c *= (1 + .12 * s.n(.05, o=3))[..., None]
-    f = (Y / .0115) % 1; fin = np.clip(np.abs(f - .5) * 6 - 1.0, 0, 1) * (Y > .055) * (Y < .235); s.h += fin * .004; s.mix((1 - fin) * (Y > .055) * (Y < .235) * .78, f=.24)
+    s.c[:] = C(142, 137, 128); s.m[:] = .85; s.r[:] = .42; s.c *= (1 + .12 * s.n(.05, o=3))[..., None]
     k = sst(.10, .22, Y); s.mix(k * .55, C(96, 70, 50), .5, .7); s.mix(sst(.05, .0, Y) * .8, C(46, 38, 30), .4); s.mix(np.clip(s.n(.04, .1, o=2) - .2, 0, .8), C(56, 42, 30), .4, .5); s.put(1.)
 
     for nm, col, r, m, dirt in (('ca', C(168, 166, 158), .48, .8, .45), ('st', C(92, 91, 88), .46, .75, .3), ('br', C(176, 138, 74), .36, .92, .4), ('cu', C(150, 92, 62), .40, .9, .5)):
@@ -435,10 +512,11 @@ def hard():
     s = P('we', 52); s.c[:] = C(148, 134, 104); s.r[:] = .92; s.c *= (1 + .10 * np.sin(s.Y * 2 * np.pi / .004) * np.sign(np.sin(s.X * 2 * np.pi / .012)) + .12 * s.n(.05))[..., None]
     for x in (.006, .044): s.mix(np.exp(-((s.X - x) / .0015) ** 2) * (((s.Y / .008) % 1) < .6) * .7, f=.45)
     s.mix(np.clip(s.n(.02, .06, o=4) * .5, 0, .5), C(96, 80, 58)); s.put()
+    s = P('sp', 59); s.c[:] = C(70, 76, 70); s.r[:] = .48; s.c *= (1 + .10 * s.n(.05, o=3))[..., None]; k = sst(.7, 1.3, s.n(.02, o=4)); s.mix(k * .7, C(128, 122, 112), .45, .6); grime(s, np.clip(s.n(.06, o=2) * .5 - .1, 0, .5)); s.put()   # grey-green paint on steel tube
     s = P('bk', 53); s.c[:] = C(88, 66, 44); s.r[:] = .8; s.c *= (1 + .2 * s.n(.03, o=3))[..., None]; s.put()     # dark inside stuff
 
     V, W = scan('oak_veneer_01', rot=True), scan('wood_table_worn')
-    for nm, seed, tint in (('s1', 54, C(158, 111, 74)), ('s2', 55, C(134, 103, 76))):    # varnished spruce: struts, 2 m of grain
+    for nm, seed, tint in (('s1', 54, C(138, 98, 66)), ('s2', 55, C(122, 98, 74))):    # varnished spruce: struts, 2 m of grain
         s = P(nm, seed); g = lay(s, V, .55, 0, .1 * seed) / V.mean((0, 1)); s.c = g ** 1.15 * tint; s.c *= (1 + .08 * s.n(.35, .05) + .05 * s.n(.7, .006))[..., None]
         s.r = .30 + .07 * s.n(.2, .02, o=2); s.h += .0004 * s.n(.4, .008)
         s.mix(sst(.85, 1.7, s.n(.10, .02, o=3)) * .55, tint * 1.5 + .05, .65); s.mix(sst(1.0, 1.9, s.n(.05, .01, o=2)) * .6, f=.4)
@@ -483,7 +561,7 @@ def hard():
 def blade(r):
     """radius -> chord, pitch angle, thickness, sweep of the middle line (m)."""
     r = np.asarray(r, float)
-    ch = np.interp(r, [0, .09, .2, .38, .62, .85, 1.05, 1.17, 1.225, 1.25], [.12, .125, .13, .165, .20, .196, .165, .125, .085, .02])
+    ch = np.interp(r, [0, .09, .2, .38, .62, .85, 1.05, 1.17, 1.225, 1.25], [.13, .135, .14, .175, .212, .208, .176, .135, .09, .025])
     th = np.interp(r, [0, .09, .2, .38, .62, .85, 1.05, 1.25], [.10, .10, .082, .052, .034, .024, .017, .008])
     return ch, np.arctan2(1.75, 2 * np.pi * np.maximum(r, .24)) * np.clip((r - .04) / .22, 0, 1) ** .8, th, .018 * np.sin(np.clip(r / 1.25, 0, 1) * np.pi)
 
@@ -498,9 +576,9 @@ def prop_map():
     tn = np.random.default_rng(5).uniform(.82, 1.18, 120)[lam.astype(int) % 120]
     g = lay(s, V, .7) / V.mean((0, 1))
     odd = (lam % 2)[..., None]
-    s.c = (g ** 1.2) * (C(98, 62, 42) * odd + C(146, 104, 72) * (1 - odd)) * tn[..., None]
+    s.c = (g ** 1.2) * (C(80, 50, 35) * odd + C(122, 82, 53) * (1 - odd)) * tn[..., None]
     f = face / .0165 % 1; e = np.minimum(f, 1 - f); s.mix(np.exp(-(e / .05) ** 2) * .55, f=.42)
-    s.r = .27 + .06 * s.n(.1, o=2); s.h += .0003 * s.n(.3, .006)
+    s.r = .40 + .07 * s.n(.1, o=2); s.h += .0003 * s.n(.3, .006)
     le = sst(.72, .90, q); worn = le * sst(.25, .8, X) * np.clip(.65 + .5 * s.n(.05, .02, o=2), 0, 1)
     s.mix(worn * .85, C(172, 142, 104), .75); s.h -= worn * .001 * (1 + s.n(.008))
     s.mix(sst(1.10, 1.14, X) * (q > .35), C(150, 116, 60), .38, .85); [s.screw(x, .5 * float(np.interp(x, X[0], ch)) * k, .004, (.6, .5, .3)) for x in (1.13, 1.16, 1.19) for k in (.5, .8)]
@@ -510,7 +588,7 @@ def prop_map():
 
 def paint(out):
     wing('wt', 11, LINEN, False); wing('wu', 12, UNDER, True); wing('wl', 13, UNDER * .97, True)
-    body_side(); deck(); tail(); hard()
+    body_side('fsL', 21, False); body_side('fsR', 28, True); deck(); tail(); hard()
     dn = lambda a: a.reshape(T, S, T, S, -1).mean((1, 3)).squeeze()
     files = []
     for i, A in enumerate(AT):
@@ -518,7 +596,7 @@ def paint(out):
         orm = np.dstack([np.ones((T, T)), dn(A['r']), dn(A['m'])])
         f = []
         for k, a in (('col', srgb(dn(A['c']))), ('nor', n * .5 + .5), ('orm', orm)):
-            p = f'{out}/{"fabric" if i == 0 else "hard"}_{k}.png'; Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)).save(p); f.append(p)
+            p = f'{out}/{["fabric", "hard", "body"][i]}_{k}.png'; Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)).save(p); f.append(p)
         files.append(f)
     return files
 
