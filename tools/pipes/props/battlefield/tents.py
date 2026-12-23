@@ -103,7 +103,7 @@ def bell(AT, root, mat):
   hoop, a straight cone to the cap; each of the 16 cloths sags between the guy points and creases at each guy; the door
   is a slit up the cone with both flaps rolled and tied back, so the lit inside shows (groundsheet, pole, bedrolls, kit)."""
   mb = kit.MB('town_camp_tent_a_geo'); r = random.Random(41)
-  N = 32; Re, Ze, H = 2.05, 0.66, 2.95; R0 = Re - 0.015; rc, zc = 0.13, H
+  N = 32; Re, Ze, H = 2.05, 0.66, 2.95; R0 = Re - 0.01; rc, zc = 0.13, H
   door = (-math.pi / 2, 0.20)   # door at -Y (glTF +Z): the two cloths either side of the seam, a clean slit
   def ang(k): return 2 * math.pi * k / N
   def dang(a): return abs(math.atan2(math.sin(a - door[0]), math.cos(a - door[0])))
@@ -173,7 +173,7 @@ def bell(AT, root, mat):
     if dang(a) < door[1] + 0.05: continue
     e = Vector(((Re + 0.02) * math.cos(a), (Re + 0.02) * math.sin(a), Ze + 0.03)); d = Vector((math.cos(a), math.sin(a), 0))
     top = peg(mb, AT, d * RG, d, r, h=0.22)
-    rope(mb, AT, e, top, sag=0.03, r=0.007, segs=2)
+    rope(mb, AT, e, top, sag=0.03, r=0.007, segs=5)   # smooth catenary: a 2-segment kink cast dark kinked shadow lines
     runner(mb, AT, e.lerp(top, 0.72), top - e, r)
     hp = d * (R0 + 0.06); peg(mb, AT, hp, d, r, h=0.10)
   tw = {'kind': 'prop', 'type': 'tent', 'style': 'army bell tent (canvas, single centre pole, 0.62 m wall, valance)', 'frame': 'glTF: Y up, metres; origin on the ground at the tent centre, door toward +Z',
@@ -203,7 +203,7 @@ def marquee(AT, root, mat):
     us = [(-X + 2 * X * i / (nu - 1)) if face < 2 else (-Y + 2 * Y * i / (nu - 1)) for i in range(nu)]
     rings = [[roof_pt(u, j / nv, face) for u in us] for j in range(nv + 1)]
     rings = [ring[::-1] for ring in rings] if face in (2, 3) else rings   # outside out (0/2 were inside out: dark slopes)
-    shell(mb, AT, rings, closed=False, seam_every=0)   # no seam darkening: even dark lines every 0.6 m striped the roof
+    shell(mb, AT, rings, closed=False, seam_every=0, colfn=lambda p, s_, sm: clamp3(mul3(canvas_col(p, s_), (1.0, 0.93, 0.80) if s_ == 'out' else (1, 1, 1))))   # roof a touch warmer (read olive beside the walls from 50 m); no seam darkening: even dark lines every 0.6 m striped the roof
   # valance: a 0.28 m strip hanging from the eave all round, scalloped lower edge (darker trim band)
   corners = [Vector((-X, -Y, 0)), Vector((X, -Y, 0)), Vector((X, Y, 0)), Vector((-X, Y, 0))]
   for c in range(4):
@@ -242,9 +242,9 @@ def marquee(AT, root, mat):
     pole(mb, AT, pp, pp + Vector((0, 0, WH + 0.12)), 0.03)
     top = pp + Vector((0, 0, WH + 0.10)) + d * 0.02; pg = pp + d * 1.9
     pk = peg(mb, AT, pg, d, r)
-    rope(mb, AT, top, pk, sag=0.03, segs=2); runner(mb, AT, top.lerp(pk, 0.75), pk - top, r)
+    rope(mb, AT, top, pk, sag=0.03, segs=5); runner(mb, AT, top.lerp(pk, 0.75), pk - top, r)
   # inside: groundsheet, trestle table + two benches (the mess), seen through the rolled-up front
-  kit.quad_grid(mb, AT, 'earth', [Vector((-X + 0.05, -Y + 0.05, 0.004)), Vector((X - 0.05, -Y + 0.05, 0.004)), Vector((X - 0.05, Y - 0.05, 0.004)), Vector((-X + 0.05, Y - 0.05, 0.004))], Vector((0, 0, 1)), (1.0, 0.92, 0.78), r, step=1.8)   # trodden earth, lighter (read as a black void) (the canvas floor read as blue-teal glass in shade)
+  kit.quad_grid(mb, AT, 'canvas', [Vector((-X + 0.05, -Y + 0.05, 0.004)), Vector((X - 0.05, -Y + 0.05, 0.004)), Vector((X - 0.05, Y - 0.05, 0.004)), Vector((-X + 0.05, Y - 0.05, 0.004))], Vector((0, 0, 1)), (0.95, 0.80, 0.60), r, step=0.9)   # canvas groundsheet, warm and light (the earth floor read as a dark slab), finer grid (read as a black void) (the canvas floor read as blue-teal glass in shade)
   def blk(c, s, col=(1.0, 0.82, 0.62), cell='wood'):   # warm deal (0.85/0.78/0.66 read cold blue-grey in the shade)
     c = Vector(c); hx, hy, hz = s[0] / 2, s[1] / 2, s[2] / 2
     kit.box_faces(mb, AT, cell, [c + Vector((sx * hx, sy * hy, sz * hz)) for sz in (-1, 1) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))], col, r)

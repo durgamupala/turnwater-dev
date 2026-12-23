@@ -1653,3 +1653,12 @@ Source note: household files are origin/claude/project-thread-j3sr4e tools/pipes
 - Back / yard doors: boarded oak leaves in a mid colour (a dark tint on boards still reads as a slab at 12 m).
 - Budget: every added opening costs ~300 tris at LOD0; check the breakdown before adding, and trade grid density on
   large plain walls rather than detail at the door.
+
+### Battlefield props, round 5 (review batch18_field_r4, all MINOR)
+- A second straight variant (town_stone_wall_straight_b: same recipe, seed offset 500) alternated with A kills the 4 m
+  repeat; the joints do not line up across an A/B seam but the core and footprint do (no gap).
+- rblock(scale < 1) shows a smaller window of the stone scan per face: sharper, and the scan's big veins stop reading
+  as marble on large faces.
+- grounded.py's rim-gap check rasters a broad piece at ~7 cm cells: a vertical tent wall whose hem ring sits 4 cm
+  inside the eave ring put the eave verts on the outline (rim gap FAIL); keep hem and eave within ~1 cm in plan.
+- Grass at post feet: a few thin double-sided blades (moss cell), never a soil disc.

@@ -10,7 +10,7 @@ IDS=()
 touch "$OUT/out/.stamp"; sleep 1   # a failed build must not pack the last good raw (checked by mtime below)
 for g in "${@:-walls}"; do
   case $g in
-    walls) nice -n 10 $PY "$HERE/walls.py" "$OUT/atlas/cells.json" "$OUT/out" straight breach end 2>&1 | grep -E '^BUILD|Error|assert|Trace' ; IDS+=(town_stone_wall_straight town_stone_wall_breach town_stone_wall_end);;
+    walls) nice -n 10 $PY "$HERE/walls.py" "$OUT/atlas/cells.json" "$OUT/out" straight straight_b breach end 2>&1 | grep -E '^BUILD|Error|assert|Trace' ; IDS+=(town_stone_wall_straight town_stone_wall_straight_b town_stone_wall_breach town_stone_wall_end);;
     breach|end) nice -n 10 $PY "$HERE/walls.py" "$OUT/atlas/cells.json" "$OUT/out" $g 2>&1 | grep -E '^BUILD|Error|assert|Trace' ; IDS+=(town_stone_wall_$g);;
     wall) nice -n 10 $PY "$HERE/walls.py" "$OUT/atlas/cells.json" "$OUT/out" straight 2>&1 | grep -E '^BUILD|Error|assert|Trace' ; IDS+=(town_stone_wall_straight);;
     tents) nice -n 10 $PY "$HERE/tents.py" "$OUT/atlas/cells.json" "$OUT/out" a b 2>&1 | grep -E '^BUILD|Error|assert|Trace' ; IDS+=(town_camp_tent_a town_camp_tent_b);;

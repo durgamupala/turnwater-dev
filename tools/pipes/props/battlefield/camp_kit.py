@@ -90,7 +90,7 @@ def build(AT, out):
     rifle(mb, AT, b, m + (m - b).normalized() * 0.0, r, (math.cos(a + math.pi / 2), math.sin(a + math.pi / 2), 0))
   # --- crates: two on the ground, one across the top
   def crate(c, s, yaw):
-    R = Matrix.Rotation(yaw, 3, 'Z'); blk(mb, AT, 'crate', c, s, R, (1, 1, 1), r, skip=(0,) if c[2] > s[2] else (), colfn=lambda p, n_: lerp3((1.05, 1.0, 0.95), (0.6, 0.52, 0.42), sstep(0.12, 0.0, p.z)))   # mud splashed at the foot
+    R = Matrix.Rotation(yaw, 3, 'Z'); blk(mb, AT, 'crate', c, s, R, (1, 1, 1), r, skip=(0,) if c[2] > s[2] else (), colfn=lambda p, n_: lerp3(lerp3((1.0, 0.95, 0.88), (0.62, 0.58, 0.52), 0.6 * sstep(0.45, 0.75, vn(p.x * 6, p.y * 6 + p.z * 6, 0.3, 51))), (0.5, 0.43, 0.35), sstep(0.14, 0.0, p.z)))   # weathered: grey stains + mud at the foot
     for sx in (-1, 1):   # iron corner straps (vertical bands near each end), rope becket handles
       for sy in (-1, 1):
         blk(mb, AT, 'iron', Vector(c) + R @ Vector((sx * (s[0] / 2 - 0.04), sy * (s[1] / 2 + 0.004), 0)), (0.035, 0.008, s[2] + 0.006), R, rnd=r)
@@ -152,7 +152,7 @@ def build(AT, out):
   bl = Vector((0.15, -1.25, 0.0)); dx, dy = Vector((0.95, 0.25, 0)), Vector((-0.2, 0.75, 0)); NX, NY = 8, 6
   def gz(i, j):
     if not (0 < i < NX and 0 < j < NY): return 0.003
-    return 0.004 + 0.024 * max(0.0, math.sin(i * 1.3 + j * 0.9)) * vn(i, j, 1.5, 34) + 0.008 * vn(i, j, 1, 33)
+    return 0.004 + 0.028 * max(0.0, math.sin(i * 1.3 + j * 0.9)) * vn(i, j, 1.5, 34) + 0.006 * vn(i, j, 1, 33)
   G_ = [[bl + dx * (i / NX) + dy * (j / NY) + Vector((0, 0, gz(i, j))) + (dx.normalized() * 0.03 * (vn(i, j, 1, 36) - 0.5) + dy.normalized() * 0.03 * (vn(j, i, 1, 37) - 0.5)) * (1 if (i in (0, NX) or j in (0, NY)) else 0.5) for j in range(NY + 1)] for i in range(NX + 1)]   # edges not ruler-straight
   G_[NX][NY] = G_[NX][NY].lerp(G_[NX - 1][NY - 1], 1.7) + Vector((0, 0, 0.035))   # turned-back corner
   S_ = AT.size('canvas')[0]

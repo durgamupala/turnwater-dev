@@ -15,7 +15,7 @@ def put(id_, x, y=0.0, yaw=0.0, hide=()):
     if nm in bpy.data.objects: bpy.data.objects.remove(bpy.data.objects[nm])
 if mode == 'run40':   # 40 m run: pier, ten 4 m sections (one breach), pier - for the repeat check
   put('town_stone_wall_end', 0.0)
-  for i in range(10): put('town_stone_wall_breach' if i == 6 else 'town_stone_wall_straight', 4.0 * i)
+  for i in range(10): put('town_stone_wall_breach' if i == 6 else ('town_stone_wall_straight_b' if i % 2 else 'town_stone_wall_straight'), 4.0 * i)   # A/B alternate
   put('town_stone_wall_end', 40.0 + 0.9, yaw=math.pi)
   name = 'bf_run40_walls'
 elif not fence:

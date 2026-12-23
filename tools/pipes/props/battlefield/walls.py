@@ -39,10 +39,12 @@ SEED = 1905
 def half(z): return HB - (HB - HT) * (z / HF)
 
 # ------------------------------------------------------------------ course layout (periodic)
+WOFF = 0   # seed offset: town_stone_wall_straight_b is the same recipe with other stones (kills the 4 m repeat)
+
 def courses(seed):
   r = random.Random(seed); hs = []; z = 0.0; k = 0
   while z < HF - 0.05:
-    lo, hi = max(0.12, 0.21 - 0.018 * k), max(0.16, 0.27 - 0.02 * k)
+    lo, hi = max(0.10, 0.19 - 0.018 * k), max(0.18, 0.31 - 0.02 * k)   # wider spread: level even courses read as brick
     h = r.uniform(lo, hi); hs.append(h); z += h; k += 1
   s = HF / sum(hs); hs = [h * s for h in hs]
   out = []; z = 0.0; prev = []
@@ -51,7 +53,7 @@ def courses(seed):
     for tr in range(40):
       lens = []; tot = 0.0
       while tot < L:
-        l = r.uniform(1.25 * h, 2.9 * h) if r.random() > 0.12 else r.uniform(0.7 * h, 1.1 * h)
+        l = r.uniform(1.1 * h, 3.4 * h) if r.random() > 0.2 else r.uniform(0.6 * h, 1.1 * h)
         lens.append(l); tot += l
       sc = L / tot; lens = [l * sc for l in lens]; ph = r.uniform(0, L)
       joints = []; a = ph
@@ -96,7 +98,7 @@ def face_stone(mb, AT, side, a, b, c, d, r, bulge, cut=(), per=L, shift=0.0, uvw
   # a stone that straddles the 4 m seam keeps straight ends so both halves stay on x = 0 / x = L
   jr = random.Random(int(a * 1000) * 7 + int(c * 1000) + side * 13)
   straddle = math.floor(a / L) != math.floor((b - 1e-9) / L)
-  tl, tr = jr.uniform(0.0, 0.13) * lv, jr.uniform(0.0, 0.13) * lv; bl, br = jr.uniform(0.0, 0.04) * lv, jr.uniform(0.0, 0.04) * lv
+  tl, tr = jr.uniform(0.0, 0.2) * lv, jr.uniform(0.0, 0.2) * lv; bl, br = jr.uniform(0.0, 0.08) * lv, jr.uniform(0.0, 0.08) * lv   # course lines wander
   if lu < 0.22: tl = tr = min(tl, tr)
   lb, lt_, rb, rt = [(0.0 if straddle else jr.uniform(0.0, 0.07) * min(lu, 0.4)) for _ in range(4)]
   tiltw = jr.uniform(-0.04, 0.04)   # some faces lean out at the top, some at the foot
@@ -149,7 +151,7 @@ def face_stone(mb, AT, side, a, b, c, d, r, bulge, cut=(), per=L, shift=0.0, uvw
 def wall_faces(mb, AT, keep=None, through=True):
   """both faces of a 4 m run; keep(u, v) -> False drops a stone (breach). Returns the course tables."""
   tabs = {}
-  for side, seed in ((-1, SEED), (1, SEED + 77)):
+  for side, seed in ((-1, SEED + WOFF), (1, SEED + 77 + WOFF)):
     cs = courses(seed); tabs[side] = cs; r = random.Random(seed * 3)
     for k, (c, d, stones) in enumerate(cs):
       for si, (a, b) in enumerate(stones):
@@ -162,7 +164,7 @@ def wall_faces(mb, AT, keep=None, through=True):
         if kp == 2: bulge += 0.045; tone = mul3(tone, (0.85, 0.85, 0.85))   # breach edge: stones half pulled out
         # some short stones are two thin ones laid in the course height (breaks the brick look)
         rows = [(c, d)]
-        if (b - a) < 2.0 * (d - c) and rs.random() < 0.38 and bulge < 0.06:
+        if (b - a) < 2.0 * (d - c) and rs.random() < 0.12 and bulge < 0.06 and (d - c) > 0.2:   # thin split stones read as yellow cards: fewer, only in tall courses
           m = c + (d - c) * rs.uniform(0.4, 0.6); rows = [(c, m), (m, d)]
         for ri, (c_, d_) in enumerate(rows):
           if ri: tone = stone_tone(rs); uvwin = (rs.uniform(0, 0.25), rs.uniform(0, 0.55))
@@ -229,8 +231,8 @@ def core(mb, AT, x0=0.0, x1=L, top=None, rnd=None):
     kit.face_uv(mb, AT, 'stone', P, Vector((-1 if rev else 1, 0, 0)), HC, rnd)
 
 # ------------------------------------------------------------------ coping (stones on edge across the top)
-def coping_layout(seed=SEED + 5):
-  r = random.Random(seed); ts = []; tot = 0.0
+def coping_layout(seed=None):
+  seed = SEED + 5 + WOFF if seed is None else seed; r = random.Random(seed); ts = []; tot = 0.0
   while tot < L:
     t = r.uniform(0.07, 0.15); g = r.uniform(0.012, 0.024); ts.append((t, g)); tot += t + g
   s = L / tot; ts = [(t * s, g * s) for t, g in ts]; out = []; x = ts[0][1] / 2
@@ -259,8 +261,8 @@ def coping(mb, AT, keep=None):
     if keep and (not kp[i - 1] or not kp[(i + 1) % len(lay)]):   # last cope at a break: a rough loose block, leaning (a flat cut end faced the gap)
       tone = mul3(stone_tone(r), (0.9, 0.9, 0.9)); h = r.uniform(0.2, 0.26)
       kit.rblock(mb, AT, 'stone', ((x0 + x1) / 2, r.uniform(-0.03, 0.03), HF + h / 2), (x1 - x0, r.uniform(0.44, 0.5), h),
-                 Matrix.Rotation(r.uniform(-0.12, 0.12), 3, 'X') @ Matrix.Rotation(r.uniform(-0.15, 0.15), 3, 'Z'), tone, r, bevel=0.03, jitter=0.02, skip_bottom=True,
-                 colfn=lambda p, n, t=tone: wcol(t, p.x, p.y, p.z, 0.3, p.y > 0, L))
+                 Matrix.Rotation(r.uniform(-0.12, 0.12), 3, 'X') @ Matrix.Rotation(r.uniform(-0.15, 0.15), 3, 'Z'), tone, r, bevel=0.03, jitter=0.02, skip_bottom=True, scale=0.6,
+                 colfn=lambda p, n, t=tone: wcol(t, p.x, p.y, p.z, 0.3, p.y > 0, L))   # scale 0.6: the 0.9 m scan window smeared over a big face
       continue
     cope_stone(mb, AT, x0, x1, r)
 
@@ -274,14 +276,15 @@ def tw_common(kind, extra):
 def build(variant, AT, mat, out):
   bpy.ops.wm.read_factory_settings(use_empty=True)
   mat = kit.atlas_material(AT)
-  ids = {'straight': 'town_stone_wall_straight', 'breach': 'town_stone_wall_breach', 'end': 'town_stone_wall_end'}
+  ids = {'straight': 'town_stone_wall_straight', 'straight_b': 'town_stone_wall_straight_b', 'breach': 'town_stone_wall_breach', 'end': 'town_stone_wall_end'}
+  global WOFF; WOFF = 500 if variant == 'straight_b' else 0
   wid = ids[variant]; root = kit.empty(wid, size=0.5); mb = kit.MB(wid + '_geo'); info = {}
-  if variant == 'straight':
+  if variant in ('straight', 'straight_b'):
     wall_faces(mb, AT); core(mb, AT); coping(mb, AT)   # no dirt skirt: a hard-edged strip read as a plank (review batch15)
     kit.empty('snap_start', root, (0, 0, 0), (0, 0, math.pi)); kit.empty('snap_end', root, (L, 0, 0))
     tw = tw_common('straight', {'snap_length_m': L, 'tile_axis': [1, 0, 0], 'height_m': 1.2, 'base_width_m': 2 * HB, 'top_width_m': 0.55,
          'tiling': 'place copies every 4.000 m along +X (snap_end of one = snap_start of the next); straight and breach interchange; end pier attaches at any snap_* of town_stone_wall_end',
-         'breaks_to': 'town_stone_wall_breach'})
+         'breaks_to': 'town_stone_wall_breach', 'variants': 'town_stone_wall_straight and town_stone_wall_straight_b are interchangeable (same snaps, other stones): alternate them, the joints do not line up across an A/B seam but there is no gap'})
   elif variant == 'breach':
     c0, c1, zb = 1.25, 2.85, 0.20   # gap: U from 1.25 to 2.85 m, floor at 0.20 m
     def prof(x):   # top of what stands (face courses + core): full height outside [c0, c1], a ragged U down to zb
@@ -369,20 +372,20 @@ def rubble(mb, AT, c0, c1, prof):
     if abs(y) < HB + 0.02 and min(prof(x - s), prof(x + s)) > 0.25: return False   # not inside the standing wall
     return all(math.hypot(x - a, y - b) > (s + c) * 0.6 for a, b, c in placed)
   n = t = 0
-  while n < 27 and t < 4000:
+  while n < 25 and t < 4000:
     t += 1
     back = r.random() < 0.75
-    y = (HB + 0.1 + abs(r.gauss(0, 0.6))) if back else (-HB - 0.05 - abs(r.gauss(0, 0.3)))
+    y = (HB + 0.1 + abs(r.gauss(0, 0.9))) if back else (-HB - 0.05 - abs(r.gauss(0, 0.45)))
     if r.random() < 0.25: y = r.uniform(-HB, HB)
-    x = r.gauss(xc, hw * 0.5)
-    s = r.choice((0.12, 0.15, 0.18, 0.22, 0.26, 0.32, 0.40)) if r.random() < 0.85 else r.uniform(0.42, 0.5)
+    x = r.gauss(xc, hw * 0.7)
+    s = r.choice((0.08, 0.10, 0.12, 0.15, 0.18, 0.22, 0.26, 0.32)) if r.random() < 0.85 else r.uniform(0.33, 0.36)   # varied, none wider than ~0.4 m both ways (grounded rim-gap)
     if not ok(x, y, s): continue
     placed.append((x, y, s))
     h = 0.25 * H(x, y); vis = s * r.uniform(0.4, 0.6); top = h + vis   # no mound surface now: stones lie on the ground, a few stacked higher near the wall
     sx, sy = s, s * r.uniform(0.55, 0.85)
     tone = mul3(stone_tone(r), (0.95, 0.93, 0.9))
     kit.rblock(mb, AT, 'stone', (x, y, top / 2), (sx, sy, top), Matrix.Rotation(r.uniform(0, math.pi), 3, 'Z'), tone, r,
-               bevel=min(0.04, s * 0.15), jitter=min(0.02, s * 0.06), skip_bottom=True,
+               bevel=min(0.04, s * 0.15), jitter=min(0.02, s * 0.06), skip_bottom=True, scale=0.65,
                colfn=lambda p, nn, tt=tone: wcol(tt, p.x, p.y, p.z, 0.0, False, L))
     n += 1
   # chips and spalls on and beside the mound
@@ -481,8 +484,9 @@ def pier(mb, AT, root):
       x0 += g; x1 -= g; y0 += g; y1 -= g
       # rough field-stone blocks (bevelled, corners jittered): the flat painted box read as a box with lines drawn on
       cx_ = cx + (x0 + x1) / 2 + (rs.uniform(0, 0.012) * (1 if x0 + x1 > 0 else -1)); cy_ = (y0 + y1) / 2 + rs.uniform(-0.006, 0.006)
-      tone = mul3(stone_tone(rs), (0.72, 0.72, 0.72))   # a pale cube from 50 m at 0.9
-      kit.rblock(mb, AT, 'stone', (cx_, cy_, (c + d) / 2), (x1 - x0, y1 - y0, d - c), None, tone, rs, bevel=min(0.035, 0.2 * (d - c)), jitter=0.01,
+      tone = mul3(stone_tone(rs), (0.6, 0.6, 0.6))   # a pale cube from 50 m at 0.9
+      hb_ = d - c - rs.uniform(0, 0.025)   # stones of the course not all full height (the bond read as brick)
+      kit.rblock(mb, AT, 'stone', (cx_, cy_, c + hb_ / 2), (x1 - x0 - rs.uniform(0, 0.03), y1 - y0 - rs.uniform(0, 0.03), hb_), Matrix.Rotation(rs.uniform(-0.04, 0.04), 3, 'Z'), tone, rs, bevel=min(0.045, 0.25 * (d - c)), jitter=0.022, scale=0.55,
                  skip_bottom=True, colfn=lambda p, n, t=tone: wcol(t, p.x, p.y, p.z, (n.z if n is not None else 0) * 0.5, p.y > 0, 0))
   # cap slab: 0.98 m square, 0.16 thick, chamfered top, overhanging all round
   cs = 0.49; z0 = 1.20; t = 0.16; ch = 0.05
@@ -508,6 +512,6 @@ def pier(mb, AT, root):
 
 if __name__ == '__main__':
   A = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:]
-  cells, out = A[0], A[1]; vs = A[2:] or ['straight', 'breach', 'end']
+  cells, out = A[0], A[1]; vs = A[2:] or ['straight', 'straight_b', 'breach', 'end']
   os.makedirs(out, exist_ok=True); AT = kit.Atlas(cells)
   for v in vs: build(v, AT, None, out)

@@ -31,9 +31,9 @@ def wood_col(p, n=None, per=L):
   c = mul3(c, (0.86 + 0.14 * vn(p.x * 3, p.z * 3, 0.4, 3, per),) * 3)
   up = (n.z if n is not None else 0.0)
   lich = sstep(0.55, 0.8, fbm(p.x * 2, p.y + p.z, 0.2, 9, per)) * (0.3 + 0.7 * max(0.0, up))
-  c = lerp3(c, mul3(c, (0.82, 0.86, 0.70)), lich * 0.45)
+  c = lerp3(c, mul3(c, (0.86, 0.88, 0.80)), lich * 0.35)
   low = sstep(0.45, 0.05, p.z) * sstep(0.5, 0.7, fbm(p.x * 4 + p.y, p.z * 4, 0.15, 19, per))
-  c = lerp3(c, mul3(c, (0.80, 0.84, 0.66)), low * 0.5)   # green-grey lichen low down where the grass keeps it damp
+  c = lerp3(c, mul3(c, (0.84, 0.86, 0.76)), low * 0.4)   # less yellow-green   # green-grey lichen low down where the grass keeps it damp
   c = lerp3(c, mul3(c, (0.55, 0.47, 0.37)), sstep(0.22, 0.0, p.z))   # damp + mud at the foot
   c = mul3(c, (1.03, 0.99, 0.94))   # weathered oak: grey with a warm cast, not cold
   return clamp3(c)
@@ -60,7 +60,14 @@ def post(mb, AT, x, rnd, w=PW, d=PD, h=PH, bed=0.0, name_rnd=None):
       k2 = (k + 1) % n; P = [rings[i][k], rings[i][k2], rings[i + 1][k2], rings[i + 1][k]]
       nn = (P[1] - P[0]).cross(P[3] - P[0]).normalized()
       kit.face_uv(mb, AT, 'wood', P, nn, WOOD, rnd, colfn=wood_col, along=(0, 0, 1))
-  # no soil disc at the foot: without alpha it read as a toy base (review batch15); the post goes straight into the turf
+  # grass clumps at the foot (no soil disc: it read as a toy base): a few thin blades leaning out, muted green-brown
+  for k in range(5):
+    a = 2 * math.pi * k / 5 + r.uniform(-0.4, 0.4); rr = max(w, d) / 2 + r.uniform(0.0, 0.03)
+    b = Vector((x + rr * math.cos(a), rr * math.sin(a), 0.0)); o = Vector((math.cos(a), math.sin(a), 0)); t_ = o.cross(Vector((0, 0, 1))) * 0.018
+    hh = r.uniform(0.09, 0.17); tip = b + o * r.uniform(0.03, 0.07) + Vector((0, 0, hh))
+    gc = lerp3((0.48, 0.50, 0.34), (0.58, 0.52, 0.38), r.random())
+    for P in ([b - t_, b + t_, tip], [b + t_, b - t_, tip]):   # both faces (single-sided material)
+      kit.face_uv(mb, AT, 'moss', P, (P[1] - P[0]).cross(P[2] - P[0]).normalized(), gc, rnd)
   top = rings[-1]; ctr = sum(top, Vector()) / n
   kit.face_uv(mb, AT, 'wood', top, Vector((0, 0, 1)), WOOD, rnd, colfn=lambda p, nn: mul3(wood_col(p, Vector((0, 0, 1))), (0.8, 0.8, 0.78)))
   return rings
@@ -115,9 +122,9 @@ def gate_leaf(mb, AT, rnd, x0, x1):
     p0, p1 = Vector(p0), Vector(p1)
     if abs((p1 - p0).normalized().z) > 0.99:   # stiles: build along x then stand up (lumber's frame wants a horizontal run)
       sec = [(-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2)]
-    lumber(mb, AT, p0, p1, sec, rnd, colmul=(1.03, 1.03, 1.03), per=0)
+    lumber(mb, AT, p0, p1, sec, rnd, colmul=(0.9, 0.89, 0.87), per=0, step=0.3)
   bar((x0, 0, zb), (x0, 0, zt), 0.085, 0.10)            # heel (hinge stile)
-  lumber(mb, AT, Vector((x1, 0, zb)), Vector((x1, 0, zt - 0.02)), [(-0.035, -0.04), (0.035, -0.04), (0.035, 0.04), (-0.035, 0.04)], rnd, colmul=(0.82, 0.82, 0.80), per=0)   # head (latch stile), weathered like the rest
+  lumber(mb, AT, Vector((x1, 0, zb)), Vector((x1, 0, zt - 0.02)), [(-0.035, -0.04), (0.035, -0.04), (0.035, 0.04), (-0.035, 0.04)], rnd, colmul=(0.72, 0.71, 0.69), per=0)   # head (latch stile), weathered like the rest
   for k in range(5):
     z = zb + 0.06 + (zt - zb - 0.12) * (k / 4) ** 0.85
     bar((x0 + 0.04, 0, z), (x1 - 0.035, 0, z), 0.045 if k else 0.05, 0.075 if k < 4 else 0.09)
@@ -140,7 +147,11 @@ def build(which, AT, out):
   posts = kit.MB('posts'); rails_ = kit.MB('rails'); endp = kit.MB('end_post_geo')
   if which == 'rail':
     post(posts, AT, 0.0, rnd, name_rnd=random.Random(1)); post(posts, AT, 2.0, rnd, name_rnd=random.Random(2))
-    for j, z in enumerate(RAILS): rail(posts, AT, 0.0, L, z + random.Random(j).uniform(-0.02, 0.02), random.Random(10 + j))   # one mesh: one draw call (+ end_post)
+    for j, z in enumerate(RAILS):
+      zj = z + random.Random(j).uniform(-0.02, 0.02); rail(posts, AT, 0.0, L, zj, random.Random(10 + j))   # one mesh: one draw call (+ end_post)
+      for xp in (0.0, 2.0):   # a wrought nail head each side where the rail passes the post (pinned in its mortise)
+        for sy in (-1, 1):
+          kit.rblock(posts, AT, 'iron', (xp + 0.012, sy * (PD / 2 + 0.004), zj), (0.016, 0.008, 0.016), None, (0.8, 0.75, 0.7), rnd, bevel=0.003, jitter=0.0)
     post(endp, AT, L, rnd, name_rnd=random.Random(1))
     ph = PW / 2 * 1.06
     tw = {'kind': 'prop', 'type': 'field_fence', 'style': 'mortised post and rail, cleft oak, three rails',
