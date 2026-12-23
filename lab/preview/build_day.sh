@@ -6,7 +6,7 @@ cat > "$G/.day.config.mjs" <<C
 export default { base: './', publicDir: false, build: { target: 'es2022', assetsInlineLimit: 0, outDir: '$OUT', emptyOutDir: false, modulePreload: { polyfill: false }, rollupOptions: { input: ['day.html', 'firefight.html', 'grow.html'] } } }
 C
 (cd "$G" && npx vite build --config .day.config.mjs --logLevel error); rm "$G/.day.config.mjs"
-mkdir -p "$OUT"/{next/font,scatter,tex/pbr,audio/music}; cp -r "$G/public/next/home" "$OUT/next/"; cp "$G"/public/next/{army.bin,loco.glb,jet.glb,kit.glb,soldier.bin,soldier.webp,m_heavy.bin,m_heavy.webp,m_young.bin,m_young.webp} "$OUT/next/"; cp "$G"/public/next/font/*.woff2 "$OUT/next/font/"
+mkdir -p "$OUT"/{next/font,scatter,tex/pbr,audio/music}; cp -r "$G/public/next/home" "$OUT/next/"; cp "$G"/public/next/{army.bin,loco.glb,jet.glb,kit.glb,soldier.bin,soldier.webp,m_heavy.bin,m_heavy.webp,m_young.bin,m_young.webp,w_young.bin,w_young.webp,w_old.bin,w_old.webp} "$OUT/next/"; cp "$G"/public/next/font/*.woff2 "$OUT/next/font/"
 mkdir -p "$OUT"/{film,basis}; cp "$G"/public/film/trees* "$OUT/film/"; cp "$G"/public/basis/* "$OUT/basis/"   # the painted trees and their unpacker
 if grep -q 'next/sfx' "$OUT"/assets/*.js; then cp -r "$G/public/next/sfx" "$OUT/next/"; fi
 for f in tree_small_02 shrub_02 shrub_04; do cp "$G/public/scatter/$f.glb" "$OUT/scatter/"; done; cp "$G/public/audio/music/valley.mp3" "$OUT/audio/music/"
