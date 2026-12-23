@@ -13,7 +13,7 @@ import * as THREE from 'three';
 export type Folk = 'soldier' | 'civilian';
 export type SoldierClip = 'Ready' | 'March' | 'Charge' | 'Aim' | 'Fire' | 'Climb' | 'Fall' | 'Tumble' | Pose;
 /** the people factory's poses, baked in by tools/game/soldier/clips.py. The three deaths end lying still and may be held */
-export type Pose = 'Kneel' | 'KneelLoad' | 'Load' | 'Stagger' | 'Duck' | 'Peek' | 'Wave' | 'Advance' | 'Crawl' | 'DieBack' | 'DieFront' | 'DieSide';
+export type Pose = 'Kneel' | 'KneelLoad' | 'Load' | 'Stagger' | 'Duck' | 'Peek' | 'Wave' | 'Advance' | 'Crawl' | 'DieBack' | 'DieFront' | 'DieSide' | /* recorded from real people (lab/gunfights/soldier_moves) */ 'Sprint' | 'Dash' | 'Jog' | 'Blown' | 'GetUp' | 'Roll' | 'Reel';
 export type CivilianClip = 'Stand' | 'Walk' | 'Run' | 'Cower' | 'Fall' | 'Tumble';
 export type Clip = SoldierClip | CivilianClip;
 export interface Dress { coat?: THREE.ColorRepresentation; gear?: THREE.ColorRepresentation; scale?: number; /** which of the detailed men: 0 greatcoat, 1 short tunic, 2 officer without a rifle. Left out, one of the first two */ man?: number; /** left out, a red coat goes with the slouch hat */ hat?: 'cap' | 'slouch' }
