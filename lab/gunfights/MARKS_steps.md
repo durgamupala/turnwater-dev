@@ -64,3 +64,9 @@ New: whoever wins without losing a man meets more of them next time (two steps, 
 Shooter / strategy / story: another go 7 / 9 / 7 = 7.7 (mark: above 7.7), tomorrow 8 / 8 / 8 = 8.0, exciting 8 / 9 / 8 = 8.3, clear 7, looks 7 / 7 / 6 = 6.7. Fights 6, 9, 6, all won.
 Changed for 3b: any weapon sets the powder off, the iron wall also holds against the sweeping gun and counts what it stops, "behind cover" when a hidden man is missed, the sight stays on your man until the finger really moves, the whole height of a near man can be touched, a swipe counts between the reported points, the rifle no longer looks empty while it is topped up, riflemen take aim as a line, soldiers differ more, and clean wins now go up three steps.
 Bots, new bot, right place: step 0 65 to 98; halfway 33 to 93; step 3 10 to 70, expert there 70 to 100 and 40 to 100 one place wrong. Random 0, camp 15.
+
+### Round 3b, three new AI players, 23 Dec: FAIL, not on the owner's page
+
+Shooter / strategy / story: another go 7 / 8 / 7 = 7.3 (mark: above 7.7), tomorrow 7 / 8 / 8 = 7.7, exciting 8 / 8 / 8 = 8.0, clear 7, looks 7 / 7 / 7 = 7.0 (mark: above 7.0). Fights 6 won; 6 won, 1 lost; 6 won. The lost fight is met, the two scores are not.
+Six players over both rounds: another go 7.5, tomorrow 7.8, exciting 8.2, looks 6.8, against 7.7 / 7.3 / 7.7 / 7 for the three on the page's version. No measurable gain in another go. Four of six stopped at the same place: the end of day 2, at "sleep".
+Fixed after it, not tested on players: a balcony man can be hit when he is in view, "he ducked" only for a man behind cover, powder easier to touch, an enemy beside your gun no longer switches weapons, what you moved stays selected.
