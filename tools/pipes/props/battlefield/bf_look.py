@@ -8,11 +8,13 @@
   breakf : walls only: no flat planar face at the broken ends: coplanar groups (same plane within 1 cm / 3 deg) of
            x-facing faces (|n.x| > 0.8) inside the breach zone, 0.25 < z < 0.92 m (below the coping: cope ends between copes are joints), must each be < 0.06 m2 (the stepped core
            risers read as plywood). Field stones (bevelled, jittered) never make a big coplanar group.
+  skirt  : no earth-cell faces within 0.15 m of the ground except tent floors, and none near-vertical (hard-edged ground
+           blends: no alpha in this material, so prefer none).
   ropes  : tents only: no guy rope through the canvas: every rope edge longer than 0.25 m (guys, not the short tie
            loops) is ray-cast against the canvas triangles; any hit FAILs (ropes must leave the eave outward to pegs).
-  shade  : tents only: the canvas must stay warm in shade: area-weighted canvas albedo x an overcast sky light
-           (0.50, 0.62, 0.85) must keep R >= B and hue outside 48-200 deg (olive / grey-green / teal); also the sunlit
-           tint (x (1.0, 0.93, 0.82)) is reported. This checks albedo only (roughness/specular are set by the build:
+  shade  : tents only: the canvas must stay a saturated tan in shade under the HALL's lights, calibrated on a hall
+           render (sun (1.92, 1.18, 0.57), shade (0.36, 0.35, 0.32) = linear pixel / albedo): shaded hue 18-45 deg,
+           S >= 0.42, within 12 deg of the sunlit hue (r3's S 0.36 read grey-olive in review batch15). This checks albedo only (roughness/specular are set by the build:
            0.95 / LOW_SPEC 0.12 for tents).
   python3 bf_look.py OUTDIR id [id ...]   (reads OUTDIR/out/<id>_raw.glb + OUTDIR/atlas/cells.json; exit 1 on FAIL)
 """
@@ -94,6 +96,11 @@ def main():
     sat = (hu[:, 1] > 0.6) | (green(hu) & (hu[:, 1] > 0.3)) | (green(hs) & (hs[:, 1] > 0.2)) | yel
     m = (N[:, 2] > 0.9) & sat & (hu[:, 2] > 0.2)
     area = float(A[m].sum()); res['disc'] = ('PASS' if area < 0.10 else 'FAIL', 'saturated flat area %.3f m2 (limit 0.10)%s' % (area, (' cells ' + str(sorted(set(cellof[m])))) if area else ''))
+    # skirt: no ground-blend sheet (earth cell lying within 0.15 m of the ground) outside a tent: without alpha its edge
+    # shows hard (plank skirt, cardboard rubble bed, toy post discs, review batch15); and no near-vertical earth face
+    ear = np.array([c == 'earth' for c in cellof]) & (T[:, :, 2].max(1) < 0.15)
+    vert = ear & (np.abs(N[:, 2]) < 0.5); flat_out = ear if 'tent' not in id_ else np.zeros_like(ear)
+    res['skirt'] = ('PASS' if not (vert.any() or flat_out.any()) else 'FAIL', '%d ground-blend faces outside a tent (%.2f m2), %d near-vertical' % (int(flat_out.sum()), float(A[flat_out].sum()), int(vert.sum())))
     # breakf
     if 'breach' in id_:
       tw = {}
@@ -113,10 +120,14 @@ def main():
       can = np.array([c == 'canvas' for c in cellof]); rope = np.array([c == 'rope' for c in cellof])
       # shade
       a_ = (alb[can] * A[can][:, None]).sum(0) / max(1e-9, A[can].sum())
-      sh = srgb(a_ * np.array([0.50, 0.62, 0.85]) / 0.62); su = srgb(a_ * np.array([1.0, 0.93, 0.82]))
-      h_ = colorsys.rgb_to_hsv(*sh)[0] * 360
-      okc = sh[0] >= sh[2] and not (48 <= h_ <= 200)   # 48+: yellow darkened in shade reads olive (review batch12)
-      res['shade'] = ('PASS' if okc else 'FAIL', 'canvas albedo lin %s; in sky shade sRGB %s hue %.0f deg; in sun sRGB %s' % (np.round(a_, 3).tolist(), np.round(sh, 3).tolist(), h_, np.round(su, 3).tolist()))
+      # lights CALIBRATED on a hall render (audit r3, tent_a c_base_b sunlit / c_base_f shaded, linear pixel / albedo):
+      # sun (1.92, 1.18, 0.57) is strongly warm, shade (0.36, 0.35, 0.32) nearly neutral, so a dull tan reads grey-olive
+      # beside the orange sunlit side. Shade must stay a saturated tan: hue 18-45, S >= 0.42, within 12 deg of the sun hue.
+      SUN_H, SKY_H = np.array([1.92, 1.18, 0.57]), np.array([0.36, 0.35, 0.32])
+      sh = srgb(a_ * SKY_H); su = srgb(a_ * SUN_H)
+      hsh = colorsys.rgb_to_hsv(*sh); hsu = colorsys.rgb_to_hsv(*su); h_ = hsh[0] * 360
+      okc = (18 <= h_ <= 45) and hsh[1] >= 0.42 and abs(h_ - hsu[0] * 360) <= 12
+      res['shade'] = ('PASS' if okc else 'FAIL', 'canvas albedo lin %s; hall shade sRGB %s hue %.0f S %.2f; hall sun sRGB %s hue %.0f' % (np.round(a_, 3).tolist(), np.round(sh, 3).tolist(), h_, hsh[1], np.round(su, 3).tolist(), hsu[0] * 360))
       # ropes: edges of rope triangles longer than 0.25 m vs canvas triangles (Moller-Trumbore, vectorised)
       CT = T[can]; hits = 0; nseg = 0
       for t in T[rope]:

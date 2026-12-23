@@ -31,9 +31,9 @@ def wood_col(p, n=None, per=L):
   c = mul3(c, (0.86 + 0.14 * vn(p.x * 3, p.z * 3, 0.4, 3, per),) * 3)
   up = (n.z if n is not None else 0.0)
   lich = sstep(0.55, 0.8, fbm(p.x * 2, p.y + p.z, 0.2, 9, per)) * (0.3 + 0.7 * max(0.0, up))
-  c = lerp3(c, mul3(c, (0.72, 0.80, 0.55)), lich * 0.8)
+  c = lerp3(c, mul3(c, (0.82, 0.86, 0.70)), lich * 0.45)
   low = sstep(0.45, 0.05, p.z) * sstep(0.5, 0.7, fbm(p.x * 4 + p.y, p.z * 4, 0.15, 19, per))
-  c = lerp3(c, mul3(c, (0.70, 0.78, 0.50)), low * 0.9)   # green-grey lichen low down where the grass keeps it damp
+  c = lerp3(c, mul3(c, (0.80, 0.84, 0.66)), low * 0.5)   # green-grey lichen low down where the grass keeps it damp
   c = lerp3(c, mul3(c, (0.55, 0.47, 0.37)), sstep(0.22, 0.0, p.z))   # damp + mud at the foot
   c = mul3(c, (1.03, 0.99, 0.94))   # weathered oak: grey with a warm cast, not cold
   return clamp3(c)
@@ -60,14 +60,7 @@ def post(mb, AT, x, rnd, w=PW, d=PD, h=PH, bed=0.0, name_rnd=None):
       k2 = (k + 1) % n; P = [rings[i][k], rings[i][k2], rings[i + 1][k2], rings[i + 1][k]]
       nn = (P[1] - P[0]).cross(P[3] - P[0]).normalized()
       kit.face_uv(mb, AT, 'wood', P, nn, WOOD, rnd, colfn=wood_col, along=(0, 0, 1))
-  # disturbed soil where the post goes in: a low feathered mound (outer ring on the ground, no flat pad edge)
-  m = 9; ro = min(0.22, max(w, d) * 1.6)
-  outer = [Vector((x + ro * math.cos(2 * math.pi * k / m) * r.uniform(0.85, 1.15), ro * math.sin(2 * math.pi * k / m) * r.uniform(0.85, 1.15), 0.0)) for k in range(m)]
-  inner = [Vector((x + (w / 2 + 0.012) * math.cos(2 * math.pi * k / m), (d / 2 + 0.012) * math.sin(2 * math.pi * k / m), 0.028 + 0.012 * r.random())) for k in range(m)]
-  for k in range(m):
-    k2 = (k + 1) % m; P = [outer[k], outer[k2], inner[k2], inner[k]]
-    kit.face_uv(mb, AT, 'earth', P, (P[1] - P[0]).cross(P[3] - P[0]).normalized(), (0.62, 0.52, 0.42), rnd,
-                colfn=lambda p, nn: lerp3((0.62, 0.52, 0.42), (0.45, 0.48, 0.32), sstep(0.6, 0.75, vn(p.x * 9, p.y * 9, 0.3, 41))))
+  # no soil disc at the foot: without alpha it read as a toy base (review batch15); the post goes straight into the turf
   top = rings[-1]; ctr = sum(top, Vector()) / n
   kit.face_uv(mb, AT, 'wood', top, Vector((0, 0, 1)), WOOD, rnd, colfn=lambda p, nn: mul3(wood_col(p, Vector((0, 0, 1))), (0.8, 0.8, 0.78)))
   return rings

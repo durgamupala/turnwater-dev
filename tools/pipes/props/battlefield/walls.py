@@ -277,7 +277,7 @@ def build(variant, AT, mat, out):
   ids = {'straight': 'town_stone_wall_straight', 'breach': 'town_stone_wall_breach', 'end': 'town_stone_wall_end'}
   wid = ids[variant]; root = kit.empty(wid, size=0.5); mb = kit.MB(wid + '_geo'); info = {}
   if variant == 'straight':
-    wall_faces(mb, AT); core(mb, AT); coping(mb, AT); skirt(mb, AT)
+    wall_faces(mb, AT); core(mb, AT); coping(mb, AT)   # no dirt skirt: a hard-edged strip read as a plank (review batch15)
     kit.empty('snap_start', root, (0, 0, 0), (0, 0, math.pi)); kit.empty('snap_end', root, (L, 0, 0))
     tw = tw_common('straight', {'snap_length_m': L, 'tile_axis': [1, 0, 0], 'height_m': 1.2, 'base_width_m': 2 * HB, 'top_width_m': 0.55,
          'tiling': 'place copies every 4.000 m along +X (snap_end of one = snap_start of the next); straight and breach interchange; end pier attaches at any snap_* of town_stone_wall_end',
@@ -290,7 +290,7 @@ def build(variant, AT, mat, out):
     def keep(u, v, side):   # stones right at the break stand half pulled out (2)
       if not v + 0.05 < prof(u): return False
       return 2 if (prof(u) < HF - 0.05 and prof(u) - v < 0.30) else True
-    wall_faces(mb, AT, keep=keep); skirt(mb, AT)
+    wall_faces(mb, AT, keep=keep)
     def ctop(x):   # stepped like broken courses (a smooth slope read as a lit ramp)
       t = min(HF + 0.02, max(0.10, prof(x) - (0.16 - 0.06 * vn(x, 1, 0.12, 41)) * (1 - sstep(HF - 0.06, HF + 0.015, prof(x)))))
       return t if t >= HF + 0.01 else 0.10 + math.floor((t - 0.10) / 0.15) * 0.15
@@ -357,7 +357,7 @@ def rubble(mb, AT, c0, c1, prof):
   for i in range(nx):
     for j in range(ny):
       P = [G[i][j], G[i + 1][j], G[i + 1][j + 1], G[i][j + 1]]
-      if max(p.z for p in P) < 0.05: continue   # flat skirt left out: it drew a dark square on the field
+      continue   # no mound surface: any ground-blend sheet without alpha showed a hard edge (cardboard, review batch15): it drew a dark square on the field
       cell = 'earth' if (P[0].z + P[2].z) / 2 < 0.12 else 'stone'
       S_ = AT.size(cell)[0]; u0, v0 = (P[0].x / S_) % 0.68, (P[0].y / S_) % 0.68
       uvs = [AT.uv(cell, u0 + (p.x - P[0].x) / S_, v0 + (p.y - P[0].y) / S_) for p in P]
@@ -369,7 +369,7 @@ def rubble(mb, AT, c0, c1, prof):
     if abs(y) < HB + 0.02 and min(prof(x - s), prof(x + s)) > 0.25: return False   # not inside the standing wall
     return all(math.hypot(x - a, y - b) > (s + c) * 0.6 for a, b, c in placed)
   n = t = 0
-  while n < 19 and t < 4000:
+  while n < 27 and t < 4000:
     t += 1
     back = r.random() < 0.75
     y = (HB + 0.1 + abs(r.gauss(0, 0.6))) if back else (-HB - 0.05 - abs(r.gauss(0, 0.3)))
@@ -481,12 +481,12 @@ def pier(mb, AT, root):
       x0 += g; x1 -= g; y0 += g; y1 -= g
       # rough field-stone blocks (bevelled, corners jittered): the flat painted box read as a box with lines drawn on
       cx_ = cx + (x0 + x1) / 2 + (rs.uniform(0, 0.012) * (1 if x0 + x1 > 0 else -1)); cy_ = (y0 + y1) / 2 + rs.uniform(-0.006, 0.006)
-      tone = mul3(stone_tone(rs), (0.9, 0.9, 0.9))
+      tone = mul3(stone_tone(rs), (0.72, 0.72, 0.72))   # a pale cube from 50 m at 0.9
       kit.rblock(mb, AT, 'stone', (cx_, cy_, (c + d) / 2), (x1 - x0, y1 - y0, d - c), None, tone, rs, bevel=min(0.035, 0.2 * (d - c)), jitter=0.01,
                  skip_bottom=True, colfn=lambda p, n, t=tone: wcol(t, p.x, p.y, p.z, (n.z if n is not None else 0) * 0.5, p.y > 0, 0))
   # cap slab: 0.98 m square, 0.16 thick, chamfered top, overhanging all round
   cs = 0.49; z0 = 1.20; t = 0.16; ch = 0.05
-  rs = random.Random(3); tone = mul3(stone_tone(rs), (0.6, 0.6, 0.6))   # near-white from 50 m at 0.95: matched to the copes
+  rs = random.Random(3); tone = mul3(stone_tone(rs), (0.55, 0.55, 0.55))   # near-white from 50 m at 0.95: matched to the copes
   cf = lambda p, n: wcol(tone, p.x, p.y, p.z, (n.z if n is not None else 0) + 0.2, p.y > 0, 0)
   bot = [Vector((cx - cs, -cs, z0)), Vector((cx + cs, -cs, z0)), Vector((cx + cs, cs, z0)), Vector((cx - cs, cs, z0))]
   mid = [p + Vector((0, 0, t - ch)) for p in bot]

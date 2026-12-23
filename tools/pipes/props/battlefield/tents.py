@@ -22,7 +22,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import kit
 from kit import vn, fbm, sstep, lerp3, mul3, clamp3
 
-MUD = (0.55, 0.45, 0.33); GRASS = (0.62, 0.68, 0.42); IN = (0.95, 0.90, 0.80); WARM = (1.0, 0.84, 0.68)   # R well above G: shade reads tan-brown, not olive   # warmer duck: the shaded slopes read blue-green under sky light
+MUD = (0.55, 0.45, 0.33); GRASS = (0.62, 0.68, 0.42); IN = (0.95, 0.90, 0.80); WARM = (1.0, 0.80, 0.56)   # R well above G: shade reads tan-brown, not olive   # warmer duck: the shaded slopes read blue-green under sky light
 
 def canvas_col(p, kind='out', hem=0.0, seam=0.0, top=3.0):
   """weathered duck: mottling, darker seams, rain streaks from above, a grey water line + mud splash at the hem"""
@@ -195,8 +195,8 @@ def marquee(AT, root, mat):
       p = Vector((xr, s * Y * (1 - v), WH + (RH - WH) * v))
     else:
       s = -1 if face == 2 else 1; p = Vector((s * (X * (1 - v) + RX * v), u * (1 - v), WH + (RH - WH) * v))
-    bay = math.floor(u / 1.2 + 0.5); amp = 0.05 + 0.06 * vn(bay * 3.1, face, 1, 71)   # each bay its own sag (even waves read as corrugated sheet)
-    sag = amp * math.sin(math.pi * v) ** 0.7 * abs(math.sin(math.pi * (u / 1.2))) ** (0.6 + 0.8 * vn(u, v * 2, 0.5, 72)) * (0.7 + 0.6 * vn(u * 2, v * 3, 0.4, 73))
+    amp = 0.03 + 0.08 * kit.fbm(u * 0.9 + face * 7, v * 1.3, 0.6, 71)   # sag from noise, no bays (evenly spaced waves read as corrugated sheet)
+    sag = amp * math.sin(math.pi * v) ** 0.7 * min(1.0, abs(u - max(-RX, min(RX, u))) * 0 + 1.0) * (0.5 + 0.5 * kit.sstep(0.0, 0.5, min(abs(u - q) for q in (-3.6, -1.8, 0.0, 1.8, 3.6))))   # creased (less sag) at the wall-pole tops
     return p - Vector((0, 0, sag))
   for face in range(4):
     nu = 25 if face < 2 else 9; nv = 7
@@ -244,11 +244,11 @@ def marquee(AT, root, mat):
     pk = peg(mb, AT, pg, d, r)
     rope(mb, AT, top, pk, sag=0.03, segs=2); runner(mb, AT, top.lerp(pk, 0.75), pk - top, r)
   # inside: groundsheet, trestle table + two benches (the mess), seen through the rolled-up front
-  kit.quad_grid(mb, AT, 'earth', [Vector((-X + 0.05, -Y + 0.05, 0.004)), Vector((X - 0.05, -Y + 0.05, 0.004)), Vector((X - 0.05, Y - 0.05, 0.004)), Vector((-X + 0.05, Y - 0.05, 0.004))], Vector((0, 0, 1)), (0.80, 0.72, 0.60), r, step=1.8)   # trodden earth (the canvas floor read as blue-teal glass in shade)
-  def blk(c, s, col=(0.85, 0.78, 0.66), cell='wood'):
+  kit.quad_grid(mb, AT, 'earth', [Vector((-X + 0.05, -Y + 0.05, 0.004)), Vector((X - 0.05, -Y + 0.05, 0.004)), Vector((X - 0.05, Y - 0.05, 0.004)), Vector((-X + 0.05, Y - 0.05, 0.004))], Vector((0, 0, 1)), (1.0, 0.92, 0.78), r, step=1.8)   # trodden earth, lighter (read as a black void) (the canvas floor read as blue-teal glass in shade)
+  def blk(c, s, col=(1.0, 0.82, 0.62), cell='wood'):   # warm deal (0.85/0.78/0.66 read cold blue-grey in the shade)
     c = Vector(c); hx, hy, hz = s[0] / 2, s[1] / 2, s[2] / 2
     kit.box_faces(mb, AT, cell, [c + Vector((sx * hx, sy * hy, sz * hz)) for sz in (-1, 1) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))], col, r)
-  blk((0, 0.1, 0.74), (3.0, 0.85, 0.035), (0.95, 0.92, 0.85), 'khaki')    # table top with a cloth
+  blk((0, 0.1, 0.74), (3.0, 0.85, 0.035), (1.0, 0.92, 0.80), 'khaki')    # table top with a cloth
   for x in (-1.2, 1.2):
     for y in (-0.25, 0.45): blk((x, y, 0.36), (0.05, 0.05, 0.72))
   for y in (-0.62, 0.82):

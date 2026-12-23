@@ -145,15 +145,15 @@ def build(AT, out):
             if sg < 0: P = P[::-1]
             kit.face_uv(mb, AT, cell, P, d * sg, (0.35, 0.35, 0.36) if li % 2 else (0.66, 0.67, 0.68), r)
         prev = ringp
-      kit.face_uv(mb, AT, cell, prev if sg > 0 else prev[::-1], d * sg, (0.5, 0.48, 0.45), r)
+      for pp_, nn_ in ((prev, d), (prev[::-1], -d)): kit.face_uv(mb, AT, cell, pp_, nn_, (0.5, 0.48, 0.45), r)   # closed both ways (one end read as a hollow shell)
     for t in (-0.22, 0.22): kit.tube(mb, AT, 'leather', [c + d * t + Vector((0, 0, rr))], rr + 0.006, n=10) if False else kit.tube(mb, AT, 'leather', [c + d * (t - 0.02) + Vector((0, 0, rr)), c + d * (t + 0.02) + Vector((0, 0, rr))], rr + 0.007, n=10, caps=False, col=(0.5, 0.42, 0.38))
   # rubberised groundsheet spread on the turf: rumpled cloth (8 x 6 grid), continuous uv over the canvas scan (a per-quad
   # window of the 64 px rubber cell read as a mosaic), one corner turned back showing its paler underside
   bl = Vector((0.15, -1.25, 0.0)); dx, dy = Vector((0.95, 0.25, 0)), Vector((-0.2, 0.75, 0)); NX, NY = 8, 6
   def gz(i, j):
     if not (0 < i < NX and 0 < j < NY): return 0.003
-    return 0.004 + 0.018 * max(0.0, math.sin(i * 1.3 + j * 0.9)) * vn(i, j, 1.5, 34) + 0.008 * vn(i, j, 1, 33)
-  G_ = [[bl + dx * (i / NX) + dy * (j / NY) + Vector((0, 0, gz(i, j))) for j in range(NY + 1)] for i in range(NX + 1)]
+    return 0.004 + 0.024 * max(0.0, math.sin(i * 1.3 + j * 0.9)) * vn(i, j, 1.5, 34) + 0.008 * vn(i, j, 1, 33)
+  G_ = [[bl + dx * (i / NX) + dy * (j / NY) + Vector((0, 0, gz(i, j))) + (dx.normalized() * 0.03 * (vn(i, j, 1, 36) - 0.5) + dy.normalized() * 0.03 * (vn(j, i, 1, 37) - 0.5)) * (1 if (i in (0, NX) or j in (0, NY)) else 0.5) for j in range(NY + 1)] for i in range(NX + 1)]   # edges not ruler-straight
   G_[NX][NY] = G_[NX][NY].lerp(G_[NX - 1][NY - 1], 1.7) + Vector((0, 0, 0.035))   # turned-back corner
   S_ = AT.size('canvas')[0]
   for i in range(NX):
