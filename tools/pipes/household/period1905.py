@@ -173,6 +173,20 @@ def glass_mat():
     except Exception: pass
     return m
   return mat_once('glass1905', mk)
+def bottle_glass_mat():   # a pint bottle: thicker glass than a tumbler; in game (alpha scales the shine too) a 6 % body
+  # vanished and the cork floated, so the body is 11 %, the shoulder, neck and lip 30 % in a pale green-grey
+  def mk():
+    n = 256; m, nt, bs = _img_mat('bottle glass soda-lime'); m['tile'] = 1.0
+    vv = 1 - (np.mgrid[0:n, 0:n][0].astype(np.float32) + 0.5) / n
+    a = np.full((n, n), 0.10, np.float32); a = np.where(vv > 0.77, np.clip(0.10 + (vv - 0.77) / 0.03 * 0.20, 0.10, 0.30), a); a = np.where(vv < 0.15, 0.16, a)
+    col = np.dstack([np.full((n, n), c, np.float32) for c in (0.50, 0.58, 0.54)])
+    t = _img_node(nt, np.dstack([col, a]).astype(np.float32), 'bottle glass_d', False)
+    nt.links.new(t.outputs[0], bs.inputs['Base Color']); nt.links.new(t.outputs[1], bs.inputs['Alpha'])
+    bs.inputs['Roughness'].default_value = 0.03; bs.inputs['Specular IOR Level'].default_value = 0.6; bs.inputs['IOR'].default_value = 1.52
+    try: m.surface_render_method = 'BLENDED'
+    except Exception: pass
+    return m
+  return mat_once('bottleglass1905', mk)
 def water_mat():
   def mk():
     m, nt, bs = _img_mat('drinking water liquid'); bs.inputs['Base Color'].default_value = (0.26, 0.33, 0.34, 1); bs.inputs['Alpha'].default_value = 0.10   # faint: the glass is clear, water barely tints it
@@ -395,7 +409,7 @@ def r_dining_table_1905():
   # 1905 oak kitchen-dining table, original design: 1.6 x 0.9 m top of four 32 mm boards (each its own run of real
   # grain from the board atlas, no repeat), moulded edge, 22 mm aprons with a bead, turned legs with square blocks.
   # 0.75 m high. Contents: two places laid (1905 banded earthenware, pressed-glass tumblers, plated flatware), a mug.
-  oak = board_atlas_mat('oak table waxed', 'oak_veneer_01', 4, target=(0.42, 0.31, 0.20), rough_add=0.22, spec=0.30)   # waxed, matte (rough ~0.6): oiled at 0.4 read dark red and glossy in game
+  oak = board_atlas_mat('oak table waxed', 'oak_veneer_01', 4, target=(0.41, 0.31, 0.21), rough_add=0.22, spec=0.30, sat=0.72)   # waxed, matte (rough ~0.6): oiled at 0.4 read dark red and glossy in game
   TL, TWd, TH, T = 1.6, 0.9, 0.75, 0.032; parts = []; NB = 4
   top = bmesh.new()
   for k in range(NB):
@@ -647,7 +661,7 @@ def r_icebox_juice():
   uvl = bm.loops.layers.uv.verify()
   for f in bm.faces:
     for l, u in zip(f.loops, _seam_u(f)): l[uvl].uv = (u, 0.25 + 0.6 * min(1, l.vert.co.z / H) if l.vert.co.z > 0.013 else 0.01 + 0.13 * math.hypot(l.vert.co.x, l.vert.co.y) / Rb)
-  mesh_obj(n.name + '_bottle', bm, glass_mat(), parent=n, uv=False)
+  mesh_obj(n.name + '_bottle', bm, bottle_glass_mat(), parent=n, uv=False)
   # juice to 145 mm, its skin 0.4 mm inside the glass all the way up into the shoulder, a meniscus climbing 1.5 mm at
   # the wall (the level line reads), then a flat surface
   zl = 0.145; wall_ = [(r - 0.0028 - 0.0004, z) for r, z in cr_profile([(Rb, 0.016), (Rb, 0.125), (0.031, 0.150), (0.016, 0.170)], 6) if z <= zl + 0.0015]
@@ -687,10 +701,10 @@ def paint_mat(name, rgb=(0.062, 0.100, 0.085)):
   """1905 lead-oil paint over pine, matte eggshell: brush strokes and the board's grain show faintly through (along v =
   the grain axis of uv_project). A flat colour read as a featureless blur at 3.5x."""
   def mk():
-    n = 1024; grain = _aniso_noise(n, 2.0, 90.0, SEED + 61); brush = _aniso_noise(n, 1.2, 40.0, SEED + 62); lo = _smooth_noise(n, 4, SEED + 63)
-    col = np.array(rgb, np.float32)[None, None, :] * (1 + 0.045 * grain[..., None] + 0.035 * brush[..., None] + 0.04 * lo[..., None])
+    n = 1024; grain = _aniso_noise(n, 6.0, 160.0, SEED + 61); brush = _aniso_noise(n, 3.5, 70.0, SEED + 62); lo = _smooth_noise(n, 4, SEED + 63)   # wide soft strokes: 1-2 px lines read as brushed metal in the hall
+    col = np.array(rgb, np.float32)[None, None, :] * (1 + 0.035 * grain[..., None] + 0.025 * brush[..., None] + 0.04 * lo[..., None])
     r = np.clip(0.70 + 0.04 * brush - 0.03 * lo, 0.55, 0.85).astype(np.float32)
-    m = image_mat(name, np.dstack([_srgb(np.clip(col, 0, 1)), np.ones((n, n), np.float32)]).astype(np.float32), r, spec=0.30, nrm=height_to_normal(0.5 * grain + 0.35 * brush, 0.35).astype(np.float32))   # image_mat takes sRGB; rgb is linear (as flat_mat)
+    m = image_mat(name, np.dstack([_srgb(np.clip(col, 0, 1)), np.ones((n, n), np.float32)]).astype(np.float32), r, spec=0.30, nrm=height_to_normal(0.5 * grain + 0.35 * brush, 0.2).astype(np.float32))   # image_mat takes sRGB; rgb is linear (as flat_mat)
     m['tile'] = 0.9; return m
   return mat_once('paint1905', mk)
 def steel_mat():   # carbon-steel cook's knife: darker and rougher than plate (plate went white in the game's window light)
