@@ -1,0 +1,123 @@
+{
+ "mode": "today",
+ "runs": 400,
+ "beginner": {
+  "firstSession": {
+   "battles": 2.96,
+   "firstBattleWon": 0.92,
+   "newThings": 1.96
+  },
+  "firstWeek": {
+   "winRate": 0.76,
+   "emptyDaysShare": 0.02,
+   "threeLossesInARow": 0.29
+  },
+  "months": {
+   "win1": 0.93,
+   "win2": 0.99,
+   "win3": 0.99,
+   "emptyDaysShare": 0.91,
+   "lastBigNewDay": 8.28,
+   "weeksWithBigNew": 0.16
+  },
+  "weekly": {
+   "bestDailyStreak": 24.56
+  }
+ },
+ "expert": {
+  "firstSession": {
+   "battles": 2.99,
+   "firstBattleWon": 0.92,
+   "newThings": 1.99
+  },
+  "firstWeek": {
+   "winRate": 0.98,
+   "emptyDaysShare": 0,
+   "threeLossesInARow": 0
+  },
+  "months": {
+   "win1": 0.99,
+   "win2": 0.99,
+   "win3": 0.99,
+   "emptyDaysShare": 0.91,
+   "lastBigNewDay": 8.22,
+   "weeksWithBigNew": 0.16
+  },
+  "weekly": {
+   "bestDailyStreak": 25.23
+  }
+ },
+ "repeatedLoser": {
+  "firstSession": {
+   "battles": 2.93,
+   "firstBattleWon": 0.92,
+   "newThings": 1.93
+  },
+  "firstWeek": {
+   "winRate": 0.36,
+   "emptyDaysShare": 0.21,
+   "threeLossesInARow": 1.44
+  },
+  "months": {
+   "win1": 0.57,
+   "win2": 0.79,
+   "win3": 0.79,
+   "emptyDaysShare": 0.9,
+   "lastBigNewDay": 8.98,
+   "weeksWithBigNew": 0.16
+  },
+  "weekly": {
+   "bestDailyStreak": 9.02
+  }
+ },
+ "weekend": {
+  "firstSession": {
+   "battles": 2.98,
+   "firstBattleWon": 0.93,
+   "newThings": 1.98
+  },
+  "firstWeek": {
+   "winRate": 0.72,
+   "emptyDaysShare": 0.01,
+   "threeLossesInARow": 0.07
+  },
+  "months": {
+   "win1": 0.9,
+   "win2": 0.99,
+   "win3": 0.99,
+   "emptyDaysShare": 0.73,
+   "lastBigNewDay": 24.31,
+   "weeksWithBigNew": 0.22
+  },
+  "weekly": {
+   "bestDailyStreak": 2
+  }
+ },
+ "backAfterWeek": {
+  "firstSession": {
+   "battles": 2.96,
+   "firstBattleWon": 0.9,
+   "newThings": 1.96
+  },
+  "firstWeek": {
+   "winRate": 0.77,
+   "emptyDaysShare": 0.01,
+   "threeLossesInARow": 0.19
+  },
+  "months": {
+   "win1": 0.94,
+   "win2": 0.99,
+   "win3": 0.99,
+   "emptyDaysShare": 0.92,
+   "lastBigNewDay": 12.84,
+   "weeksWithBigNew": 0.18
+  },
+  "weekly": {
+   "bestDailyStreak": 70.43
+  },
+  "back": {
+   "winsWithin2": 0.99,
+   "newsOnReturn": 0.24
+  }
+ }
+}
