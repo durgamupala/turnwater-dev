@@ -23,3 +23,12 @@ Bots (100 to 150 fights per street): balloon before 86, both 89, ours only 90, t
 Found: riflemen really did shoot from outside the picture (5 of the last 6 players said so). Big groups were spread to the right only, up to 21 m; 19 percent of all shots in the check. The lookout tower was NOT the cause, as written in MARKS_build.md. Fixed in both versions: 0 of 233,400 shots here, 0 of 172,145 on the page's version.
 
 What they want: something new every fight from day 3; the threat to somebody they know, as with the brothers; crowds that shoot back; the rifle's lead ring for wagons; wire that does something; the banner off the balloon; a reason to place things (most came down the middle every time).
+
+## Round 2: day 3 is new and can be lost (written before any bot or player ran)
+
+Fight 7 of the game is the tower. Fight 8: they come for Bram, Fenn, Wick and Pia by name; one lost neighbour is missing from the town, with what he gave you, until the next win. Losing Pia loses the fight.
+Fight 9: a machine gun behind iron sweeps the street: be down when it passes, hit it while they change the belt.
+Their balloon drifts in and drops its first shell before a rifle can reach it. Wire stands further out, so men meet it.
+1. Bots, "new" bot with a town of its age: 55 to 80 percent on each of the two new fights and the tower. Idle and random 0 to 5. Expert under 100 on at least one.
+2. On the machine gun, a bot that stays down while it sweeps wins at least 15 points more than one that ignores it.
+3. Three new AI players, the count set so that day 3 is day 5: another go above 7.0 (the version on the page) or the page stays; tomorrow 7 or more; at least one of them loses a fight; each names what was new in fights 8 and 9 without help.
