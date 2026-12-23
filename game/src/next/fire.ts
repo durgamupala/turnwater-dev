@@ -12,7 +12,7 @@ export class Fire {
   /** veteran levels won from earlier battles: each makes a sent curtain 10% deadlier */
   vet = 0;
   /** share of a sent curtain's shots that find a man */ kill = 0.55;
-  /** volleys come this much more often (lower = more often) */ rate = 1; /** at the bell you win only if their line is below this share (0 = old rule: whoever has more left) */ breakAt = 0; /** share of an unstopped volley's shots that drop a man */ landP = 0.5; /** shots fly at this share of full speed */ spd = 1; /** first seconds that stay calm: one volley at a time, far apart */ calm = 0; /** while this says so, no new volley starts */ hold: () => boolean = () => false;
+  /** volleys come this much more often (lower = more often) */ rate = 1; /** at the bell you win only if their line is below this share (0 = old rule: whoever has more left) */ breakAt = 0; /** their line breaks at once when it falls to this share */ winAt = 0.22; /** share of an unstopped volley's shots that drop a man */ landP = 0.5; /** shots fly at this share of full speed */ spd = 1; /** first seconds that stay calm: one volley at a time, far apart */ calm = 0; /** while this says so, no new volley starts */ hold: () => boolean = () => false;
   t = 0; ours: Man[] = []; foes: Man[] = []; volleys: Volley[] = []; events: Ev[] = []; over: '' | 'won' | 'lost' = ''; held = false; nextV = 2.6; nextOurs = 3; foeZ = FOE_Z0; private id = 0; stops = 0; perfects = 0;
   /** 1 = everything runs; while a curtain hangs the rest of the battle crawls */ get pace() { return this.volleys.some((v) => v.frozen && !v.thrown) ? 0.12 : 1; }
   constructor(public R: () => number = Math.random, public easy = false, nOurs = 120, nFoes = 160, public line: Line | null = null) {
@@ -45,7 +45,7 @@ export class Fire {
         if (v.flyT >= T) { v.done = true; const r = 7 + v.power * 3; let n = 0; const want = v.power < 0.6 ? 0 : Math.round(v.bullets.length * v.power * this.kill * (1 + 0.1 * this.vet)); for (const m of this.foes) if (m.up && n < want && Math.hypot(m.x - v.at!.x, m.z - v.at!.z) < r) { m.up = false; m.fell = this.t; n++; } this.events.push({ k: 'hit', x: v.at!.x, z: v.at!.z, n, power: v.power }); } } }
     this.volleys = this.volleys.filter((v) => !v.done || this.t - 0 < 0 );
     const fa = this.alive(this.foes) / this.foes.length, oa = this.alive(this.ours) / (this.line ? this.line.total : this.ours.length);
-    if (fa < 0.22) this.end(true, false); else if (oa < 0.25) this.end(false, false); else if (this.t >= SECS) this.end(fa < oa && (!this.breakAt || fa < this.breakAt), true);
+    if (fa <= this.winAt) this.end(true, false); else if (oa < 0.25) this.end(false, false); else if (this.t >= SECS) this.end(fa < oa && (!this.breakAt || fa < this.breakAt), true);
   }
   private end(won: boolean, held: boolean) { this.over = won ? 'won' : 'lost'; this.held = held; this.events.push({ k: 'end', won, held }); }
 }
