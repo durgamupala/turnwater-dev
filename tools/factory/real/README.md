@@ -68,3 +68,19 @@ All real photos were called real every time.
   darker contact, a second object or something cut off by the frame.
 - Model faults that remain: straight facets on curved metal at 25,000 triangles, wires that vanish, paint and brass without clear reflections,
   windscreen glass nobody can see, felt-like thatch, a yoke nobody recognises.
+
+### Fixed scene (natural framing, company, tracks, dust, truer contact), phone size
+
+| Item | sunny grass | sunny dirt road | overcast gravel or dirt |
+|---|---|---|---|
+| Scan of a real wagon (control) | photo 68 % | not run | spotted 85 % |
+| Ox cart, round 3, same model as above | photo 90 %, 88 % (orchard, twice the same picture), 88 % (woodside) | spotted 84 % (shafts hang in the air) | spotted 68 % |
+| Barrel (hand-modelled) | spotted 80 % | not run | spotted 88 % |
+| Motor car, same model as above | spotted 80 % | spotted 88 % | spotted 93 % |
+
+- One reviewer per cell entry, so these are hints. No large-size test in the fixed scene yet.
+- The picture was a large part of the cart's failure: the same model went from spotted to photo on sunny grass.
+- Overcast places and bare dirt still fail for the scan too, so they cannot judge a model yet.
+- A two-wheeled cart must rest on its shafts, its tail or a prop. Level shafts in the air were the first reason given.
+- The car fails where the cart passes, so the car model is at fault: no visible windscreen glass, paint and brass without reflections of the
+  place, wheels, tyres and trunk all the same brown, no road dust, plain spare ring.
