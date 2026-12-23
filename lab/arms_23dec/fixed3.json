@@ -1,0 +1,158 @@
+{
+ "mode": "fixed",
+ "runs": 300,
+ "beginner": {
+  "firstSession": {
+   "battles": 2.99,
+   "firstBattleWon": 0.93,
+   "newThings": 2.99
+  },
+  "firstWeek": {
+   "winRate": 0.68,
+   "notDefeated": 0.8,
+   "emptyDaysShare": 0,
+   "threeLossesInARow": 0.02
+  },
+  "months4to6": {
+   "emptyShare": 0.12,
+   "win": 0.78
+  },
+  "holdShare": 0.14,
+  "months": {
+   "win1": 0.79,
+   "win2": 0.79,
+   "win3": 0.79,
+   "emptyDaysShare": 0.08,
+   "lastBigNewDay": 177.11,
+   "weeksWithBigNew": 0.98
+  },
+  "weekly": {
+   "goal3DawnsMet": 0.96,
+   "bestRunOfWeeks": 19.35
+  }
+ },
+ "expert": {
+  "firstSession": {
+   "battles": 3,
+   "firstBattleWon": 0.91,
+   "newThings": 3
+  },
+  "firstWeek": {
+   "winRate": 0.9,
+   "notDefeated": 0.91,
+   "emptyDaysShare": 0,
+   "threeLossesInARow": 0
+  },
+  "months4to6": {
+   "emptyShare": 0.12,
+   "win": 0.81
+  },
+  "holdShare": 0.06,
+  "months": {
+   "win1": 0.87,
+   "win2": 0.81,
+   "win3": 0.81,
+   "emptyDaysShare": 0.08,
+   "lastBigNewDay": 177.13,
+   "weeksWithBigNew": 0.98
+  },
+  "weekly": {
+   "goal3DawnsMet": 0.97,
+   "bestRunOfWeeks": 20.59
+  }
+ },
+ "repeatedLoser": {
+  "firstSession": {
+   "battles": 2.99,
+   "firstBattleWon": 0.93,
+   "newThings": 2.97
+  },
+  "firstWeek": {
+   "winRate": 0.46,
+   "notDefeated": 0.74,
+   "emptyDaysShare": 0,
+   "threeLossesInARow": 0.08
+  },
+  "months4to6": {
+   "emptyShare": 0.11,
+   "win": 0.6
+  },
+  "holdShare": 0.38,
+  "months": {
+   "win1": 0.55,
+   "win2": 0.6,
+   "win3": 0.6,
+   "emptyDaysShare": 0.08,
+   "lastBigNewDay": 177.09,
+   "weeksWithBigNew": 0.98
+  },
+  "weekly": {
+   "goal3DawnsMet": 0.92,
+   "bestRunOfWeeks": 14.98
+  }
+ },
+ "weekend": {
+  "firstSession": {
+   "battles": 2.98,
+   "firstBattleWon": 0.9,
+   "newThings": 2.98
+  },
+  "firstWeek": {
+   "winRate": 0.7,
+   "notDefeated": 0.8,
+   "emptyDaysShare": 0,
+   "threeLossesInARow": 0
+  },
+  "months4to6": {
+   "emptyShare": 0,
+   "win": 0.79
+  },
+  "holdShare": 0.13,
+  "months": {
+   "win1": 0.78,
+   "win2": 0.8,
+   "win3": 0.79,
+   "emptyDaysShare": 0,
+   "lastBigNewDay": 176,
+   "weeksWithBigNew": 1
+  },
+  "weekly": {
+   "goal3DawnsMet": 0.97,
+   "bestRunOfWeeks": 19.82
+  }
+ },
+ "backAfterWeek": {
+  "firstSession": {
+   "battles": 2.99,
+   "firstBattleWon": 0.92,
+   "newThings": 2.99
+  },
+  "firstWeek": {
+   "winRate": 0.71,
+   "notDefeated": 0.81,
+   "emptyDaysShare": 0,
+   "threeLossesInARow": 0.01
+  },
+  "months4to6": {
+   "emptyShare": 0.12,
+   "win": 0.78
+  },
+  "holdShare": 0.13,
+  "months": {
+   "win1": 0.79,
+   "win2": 0.79,
+   "win3": 0.78,
+   "emptyDaysShare": 0.09,
+   "lastBigNewDay": 177.34,
+   "weeksWithBigNew": 0.98
+  },
+  "weekly": {
+   "goal3DawnsMet": 0.96,
+   "bestRunOfWeeks": 23.26
+  },
+  "back": {
+   "winsWithin2": 1,
+   "newsOnReturn": 8.05
+  }
+ }
+}
