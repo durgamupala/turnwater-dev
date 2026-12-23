@@ -14,7 +14,7 @@ Gun (root node extras tw, type field_gun):
            ground (within 1 cm of the lowest point), and nothing else of the carriage within 3 cm of it
   crew     each crew_N on the ground, facing (node +Z) = tw.crew facing within 5 deg, no gun vertex within 0.22 m of
            the man's axis below 1.7 m (he would stand inside a wheel or the trail), within 4 m of the breech
-  budget   3000-5200 triangles, textures <= 512 px
+  budget   3000-5200 triangles, textures <= GUN_TEX_MAX (1024: ONE atlas shared by gun and limber)
 Limber (tw type gun_limber): hitch node at tw.tow.hitch_height_m of the gun (1 cm), lid node with a mesh,
   wheels on the ground, tow: the gun's trail eye turned about its axle by tw.tow.tow_pitch_deg reaches the hitch
   height within 2 cm, both glbs share the same wheel radius (they run in one column).
@@ -72,10 +72,11 @@ class Scene:
     out = [i]
     for c in self.j['nodes'][i].get('children', []): out += self.under(c)
     return out
-  def verts(self, i, frame=None):
-    """world (or frame-node-local) positions of every mesh at/under node i"""
-    P = []
+  def verts(self, i, frame=None, skip=None):
+    """world (or frame-node-local) positions of every mesh at/under node i (not under node skip)"""
+    P = []; sk = set(self.under(skip)) if skip is not None else set()
     for k in self.under(i):
+      if k in sk: continue
       n = self.j['nodes'][k]
       if 'mesh' not in n: continue
       M = self.W[k] if frame is None else np.linalg.inv(self.W[frame]) @ self.W[k]
@@ -112,7 +113,11 @@ def gate(gun, limber):
   # pivots: barrel mesh symmetric about its own bore axis (x/y centre of the barrel tube near 0); wheels centred on the hub
   bv = G.verts(bi, frame=bi); core = bv[(bv @ ax > 0.15 * along) & (bv @ ax < 0.9 * along)]   # the plain chase: no sights/lever
   ck = (core.max(0) + core.min(0)) / 2
-  pins = bv[np.abs(bv[:, 0]) > 0.15]   # trunnion pins: the only barrel parts that far out sideways
+  ci = G.node('cradle')   # trunnion pins live on the cradle when there is one (the barrel is its child at the same origin)
+  if ci is not None:
+    add('pivots', bi in G.under(ci) and np.allclose(G.W[bi], G.W[ci], atol=1e-5), 'barrel is the cradle\'s child at the trunnion origin')
+  pv_ = G.verts(ci, frame=bi, skip=bi) if ci is not None else bv
+  pins = pv_[np.abs(pv_[:, 0]) > 0.15]   # trunnion pins: the only parts that far out sideways
   pc = (pins.max(0) + pins.min(0)) / 2 if len(pins) else np.array([9, 9, 9])
   add('pivots', len(pins) > 0 and abs(pc[1]) < 0.003 and abs(pc[2]) < 0.003, 'barrel node origin on the trunnion axis (pins centred %.4f, %.4f m off)' % (pc[1], pc[2]))
   add('pivots', abs(ck[0]) < 0.003 and abs(ck[1]) < 0.003, 'barrel chase centred on the node origin (off %.4f, %.4f m)' % (ck[0], ck[1]))
@@ -160,7 +165,7 @@ def gate(gun, limber):
     from PIL import Image; import io
     for im in S_.j.get('images', []):
       bv = S_.j['bufferViews'][im['bufferView']]; o = bv.get('byteOffset', 0); I = Image.open(io.BytesIO(S_.b[o:o + bv['byteLength']]))
-      add('budget', max(I.size) <= 512, '%s texture %dx%d' % (nm, I.size[0], I.size[1]))
+      add('budget', max(I.size) <= int(os.environ.get('GUN_TEX_MAX', 1024)), '%s texture %dx%d (one atlas shared by gun + limber)' % (nm, I.size[0], I.size[1]))
   return out
 
 if __name__ == '__main__':
