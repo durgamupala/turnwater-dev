@@ -7,5 +7,6 @@ export function bot(b: Battle, kind: 'idle' | 'random' | 'sloppy' | 'new' | 'exp
     if (b.hanging) { if (act < -4) act = .4 + (1 - skill) * 1.2; if (act <= 0) { const g = b.hanging === 'shell' ? b.guns.find((o) => !o.down) : undefined; b.send((g?.x ?? b.thickest().x) + (R() - .5) * (1 - skill) * 22); act = -9; } return; } act = -9;
     for (const v of b.F.volleys) if (!v.frozen && !v.done) { if (!seen.has(v.id)) seen.set(v.id, R() < (1 - skill) * .5 ? 9 : .6 + .3 * skill + R() * .1); if (v.t / v.dur > seen.get(v.id)!) { if (R() < .5 + skill / 2) b.catchVolley(v); else seen.set(v.id, 9); return; } }
     for (const w of ['shell', 'bomb'] as const) { const o = b[w]; if (o.on && !o.frozen && !o.thrown && o.k > .62 + (1 - skill) * .2) { const key = w + Math.round(o.next); if (!seen.has(key)) seen.set(key, R() < (1 - skill) * .5 ? 1 : 0); if (!seen.get(key)) { b.catchThreat(w); return; } } }
+    if (b.big === 'ready' && b.F.t > 8 + (1 - skill) * 20) b.fireBig();
     if (wait <= 0) { wait = .5 + (1 - skill) * 1.6 + R() * .5; for (const w of [2, 1, 0]) if (w < b.open && b.cd[w] <= 0) { b.fire(w, R() < 1 - skill ? (R() - .5) * 90 : undefined); break; } } };
 }
