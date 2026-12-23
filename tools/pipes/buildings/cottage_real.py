@@ -132,8 +132,19 @@ def make_maps():
     fn = np.asarray(Image.fromarray((tex_load('thatch_roof_angled', 'nor') * 255).astype(np.uint8)).resize((sz, sz), Image.LANCZOS), np.float32) / 255
     fine, fn = np.tile(fine, (4, 5))[:1280, :2048], np.tile(fn, (4, 5, 1))[:1280, :2048]
     fine = fine / gaussian_filter(fine, 14, mode='wrap')
-    d = np.clip(d * np.clip(1 + (fine - 1) * 1.1, .25, 2.2)[..., None], 0, .9)
-    nn = np.concatenate([(n[..., :2] * 2 - 1) + (fn[..., :2] * 2 - 1) * .9, n[..., 2:] * 2 - 1], 2)
+    # a coat is laid in hand-size bundles: their strands clump down the slope at every width from a straw to a hand
+    rc = np.random.default_rng(12)
+    hc = np.zeros((1280, 2048), np.float32)
+    for (sr, sw), g_ in (((34, 1.9), .8), ((55, 4.2), 1.), ((90, 9.), .9), ((150, 22.), .7)):
+        q_ = gaussian_filter(rc.standard_normal((1280, 2048)).astype(np.float32), (sr, sw), mode=('reflect', 'wrap'))
+        hc += g_ * q_ / q_.std()
+    hc /= hc.std()
+    d = np.clip(d * np.clip(1 + (fine - 1) * .7, .3, 2.)[..., None], 0, .9)
+    d = d * np.exp(.30 * np.clip(hc, -2.6, 2.) - .04)[..., None]
+    d = np.clip(d * .40 / d.mean(), 0, .9)
+    nn = np.concatenate([(n[..., :2] * 2 - 1) + (fn[..., :2] * 2 - 1) * .6, n[..., 2:] * 2 - 1], 2)
+    nn[..., 0] -= np.clip(np.gradient(gaussian_filter(hc, .8, mode='wrap'), axis=1) * 2.4, -1.1, 1.1)
+    nn[..., 1] += np.clip(np.gradient(hc, axis=0) * 2.4, -.5, .5)
     n = nn / np.linalg.norm(nn, axis=2, keepdims=True) * .5 + .5
     rg = np.random.default_rng(9)
     gx, gy = np.meshgrid(np.arange(0, 2048, 6.4), np.arange(-3, 390, 5.6))
@@ -192,6 +203,15 @@ def material(name, maps):
     return m
 
 
+def still_water():
+    m = bpy.data.materials.new('still_water')
+    m.use_nodes = True
+    b = m.node_tree.nodes['Principled BSDF']
+    b.inputs['Base Color'].default_value = (.022, .024, .018, 1)
+    b.inputs['Roughness'].default_value = .06
+    return m
+
+
 def rusty():
     m = bpy.data.materials.new('rusted_iron')
     m.use_nodes = True
@@ -214,8 +234,8 @@ def sag(x, y):
     """Old roof timbers: the ridge dips between the gables, the slopes are never one plane."""
     x = np.asarray(x, float)
     r = 1 - np.abs(y) / (HY + .3)
-    base = -.115 * (1 - np.clip(np.abs(x) / HX, 0, 1) ** 2.2) * (.25 + .75 * r)
-    return base + .055 * vnoise(np.stack(np.broadcast_arrays(x * .62 + 3, np.asarray(y) * .5, 0 * x), -1), 5)
+    base = -.17 * (1 - np.clip(np.abs(x) / HX, 0, 1) ** 2.2) * (.25 + .75 * r)
+    return base + .075 * vnoise(np.stack(np.broadcast_arrays(x * .62 + 3, np.asarray(y) * .5, 0 * x), -1), 5)
 
 
 def z_under(x, y):
@@ -262,11 +282,21 @@ for op in P['opens']:
     u = w * (1 if fc in ('front', 'right') else -1)
     door = op['kind'] == 'front_door'
     OPN.append(dict(face=fc, u=u, hw=(.95 if door else op['w']) / 2, z0=-.02 if door else op['sill'], z1=1.90 if door else op['head'], door=door, op=op))
+# no two lights alike: each was made for the shutter that was to hand  (half width, sill, head, shift along the wall)
+_vary = {('front', 0): (.195, 1.14, 1.56, .10), ('front', 1): (.335, .86, 1.60, .06), ('front', 2): (.275, 1.04, 1.54, .22),
+         ('back', 0): (.30, .98, 1.55, 0.), ('back', 1): (.20, 1.12, 1.52, 0.), ('back', 2): (.27, 1.0, 1.60, 0.), ('right', 0): (.215, 1.22, 1.72, .28)}
+for f_ in ('front', 'back', 'left', 'right'):
+    for k_, o_ in enumerate(sorted((o for o in OPN if o['face'] == f_ and not o['door']), key=lambda o: o['u'])):
+        if (f_, k_) in _vary:
+            o_['hw'], o_['z0'], o_['z1'], du_ = _vary[(f_, k_)]
+            o_['u'] += du_
+        o_['wood_head'] = (f_, k_) in (('front', 1), ('back', 0), ('back', 2))
+print('OPENINGS', [(o['face'], round(o['u'], 2), o['hw'], o['z0'], o['z1']) for o in OPN])
 REV = .19    # depth of the outer reveal, then the timber frame, then a wider inner reveal so the leaf folds back into it
 SPL = .17
 
 # ---------------------------------------------------------------- stone colours and faces
-PAL = [((.57, .51, .43), 32), ((.64, .57, .46), 20), ((.47, .43, .38), 20), ((.60, .47, .36), 14), ((.52, .39, .32), 9), ((.68, .59, .42), 9), ((.43, .43, .41), 8), ((.76, .71, .62), 3)]
+PAL = [((.62, .55, .455), 34), ((.68, .60, .48), 24), ((.54, .485, .41), 20), ((.64, .53, .41), 12), ((.57, .45, .36), 5), ((.72, .63, .46), 7), ((.51, .49, .455), 5)]     # one hill: buff sandstone, some iron-stained
 _pc = np.array([p[0] for p in PAL]) * 1.04       # the maps hold real rock albedo (about .25)
 _pw = np.array([p[1] for p in PAL], float)
 _pw /= _pw.sum()
@@ -274,13 +304,20 @@ _pw /= _pw.sum()
 
 def tone(r=R):
     c = _pc[r.choice(len(PAL), p=_pw)]
-    return np.clip(c * r.lognormal(0, .20) * (1 + r.normal(0, .016, 3)), .15, 1.)
+    return np.clip(c * r.lognormal(0, .15) * (1 + r.normal(0, .016, 3)), .15, 1.)
+
+
+LIME = 0.
 
 
 def weather(p, c, nz, cavity, inner=False):
     """Vertex colour of a stone: damp dark foot, moss on ledges and low down, rain streaks, soot-dry inside."""
     p = np.asarray(p, float)
     c = np.broadcast_to(c, p.shape).copy()
+    if LIME and not inner:          # what is left of last spring's limewash
+        q = fbm(p * 2.1, 31) + .5 * vnoise(p * 7, 32)
+        k = np.clip(LIME + q * .9, 0, 1)[:, None] * np.clip((p[:, 2:3] - .15) / .5, .1, 1)
+        c = c * (1 - k) + np.array([.97, .93, .84]) * k
     if inner:
         c = c * .80 * (1 - .25 * np.clip(p[:, 2:3] - 1.7, 0, 1))
     else:
@@ -290,6 +327,11 @@ def weather(p, c, nz, cavity, inner=False):
         m = fbm(p * 2.3, 15) * .9 + .3 * vnoise(p * 14, 16) + np.clip(nz, 0, 1) * .45 + north + .40 * np.clip(1 - p[:, 2] / .7, 0, 1) + .25 * cavity - .66
         m = np.clip(m * 2.4, 0, 1)[:, None] * .55
         c = c * (1 - m) + np.array([.30, .31, .13]) * (.8 + .5 * vnoise(p * 9, 4)[:, None]) * m
+        # crusts of lichen, grey-white and now and then ochre, on the weather side and high up where it dries
+        w_ = .16 * np.clip(p[:, 0] / HX, -1, 1) + .10 * np.clip(p[:, 2] / 2.2, 0, 1.3) + .22 * np.clip(nz, 0, 1)
+        k = np.clip((fbm(p * 1.3, 25) + .55 * vnoise(p * 6.5, 26) + w_ - .52) * 3.2, 0, 1)[:, None] * .60 * np.clip((p[:, 2:3] - .3) / .4, 0, 1)
+        och = np.clip(vnoise(p * .9, 27) * 4 - 1.4, 0, 1)[:, None]
+        c = c * (1 - k) + (np.array([.80, .79, .70]) * (1 - och) + np.array([.80, .60, .27]) * och) * k
     return np.clip(c * (1 - .42 * cavity[:, None]), .02, 1)
 
 
@@ -384,7 +426,8 @@ def block(g, c, half, ax, hide=(), rad=.022, rough=1., col=None, seg=.13, inner=
 # ---------------------------------------------------------------- face stones: pack boxes in wandering courses, then grow them to nest
 BEDS = [-.24]
 while BEDS[-1] < 5.2:           # bed heights shared by all four walls: mostly flat slabs, now and then a thick course
-    BEDS.append(BEDS[-1] + (R.uniform(.20, .27) if len(BEDS) < 3 else R.choice([.085, .11, .135, .165, .21], p=[.18, .27, .26, .19, .10]) * R.uniform(.92, 1.1)))
+    q_ = BEDS[-1]
+    BEDS.append(q_ + (R.uniform(.22, .30) if len(BEDS) < 3 else R.choice([.08, .115, .15, .19, .25], p=[.12, .20, .26, .26, .16] if q_ < 1. else [.24, .30, .26, .15, .05]) * R.uniform(.9, 1.12)))
 
 
 def coursed(hl, zlo, zhi, free, fixed, res):
@@ -407,7 +450,7 @@ def coursed(hl, zlo, zhi, free, fixed, res):
         for i0, i1 in zip(e[::2], e[1::2]):
             u, end = i0 * res - hl, i1 * res - hl
             while u < end - .02:
-                w = float(np.clip(h * R.lognormal(.86, .36), .13, .66))
+                w = float(np.clip(h * R.lognormal(.93, .42), .13, .80))
                 if a < 0:
                     w = max(w, R.uniform(.34, .72))
                 v = u + w
@@ -625,7 +668,7 @@ def rubble(face, inner=False):
     print('RUBBLE', face, 'tris', sum(len(f) * (f.shape[1] - 2) for f in g.f), 'in' if inner else 'out', count)
 
 
-PINS = 235
+PINS = 190
 
 
 def stone(g, face, c0, ol, size, inner, pin=False):
@@ -698,11 +741,11 @@ def quoins():
         ta, _, na = face_dir(fa)
         tb, _, nb = face_dir(fb)
         while BEDS[i] < ZW + .02:
-            j, want = i + 1, R.uniform(.14, .33)      # each corner stone is one to three courses high
+            j, want = i + 1, R.uniform(.20, .42)      # each corner stone is one to three courses high
             while BEDS[j] - BEDS[i] < want - .05 and j - i < 3:
                 j += 1
             z, h = BEDS[i], BEDS[j] - BEDS[i]
-            long, short = R.uniform(.40, .78), R.uniform(.19, .33)
+            long, short = R.uniform(.52, .95), R.uniform(.26, .42)
             la, lb = (long, short) if n % 2 else (short, long)
             zc = z + h / 2
             jo = np.clip(R.normal(.008, .015, 2), -.008, .036) * [1, 1]
@@ -720,8 +763,10 @@ def quoins():
 
 
 def openings():
+    global LIME
     g = G('walls_stone', 'stone')
     for o in OPN:
+        LIME = .62 if o['face'] == 'front' else 0.
         f, u0, hw = o['face'], o['u'], o['hw']
         t, up, n = face_dir(f)
         for inner in (False, True):
@@ -766,7 +811,10 @@ def openings():
             uL, uR = u0 - e - ov[0], u0 + e + ov[1]
             z0 = o['z1'] + (.02 if inner else 0)
             c = wall_pt(f, (uL + uR) / 2, z0 + lh / 2, 0., inner)
-            if not inner:
+            if not inner and (o['door'] or o.get('wood_head')):      # a hewn oak head, silvered and split
+                for q_, d_ in ((.085, .075), (.20, .06)):
+                    beam(G('joinery', 'wood'), c + n * (.018 - q_) - t * (uR - uL) / 2, c + n * (.018 - q_) + t * (uR - uL) / 2, d_, lh / 2 - .004, (.66, .60, .51), wob=.016)
+            elif not inner:
                 block(g, c + n * (.012 - .15), ((uR - uL) / 2, .15, lh / 2), np.array([t, n, up]), hide=('-y',), rad=.024, seg=.13, col=tone() * .95, rough=1.3)
             else:
                 beam(G('joinery', 'wood'), c + n * .16 - t * (uR - uL) / 2, c + n * .16 + t * (uR - uL) / 2, .19, lh / 2, (.42, .36, .30))
@@ -779,6 +827,7 @@ def openings():
                 d2 = .16 if not inner else .21
                 block(g, c + (n if not inner else -n) * (.03 - d2), ((uR - uL) / 2, d2, sh / 2), np.array([t, n, up]), hide=('-y',) if not inner else ('+y',), rad=.018, seg=.2, inner=inner, moss=.5 if not inner else 0)
                 BLOCKS.setdefault((f, inner), []).append((uL, o['z0'] - sh, uR, o['z0']))
+    LIME = 0.
 
 
 # ---------------------------------------------------------------- wood
@@ -855,7 +904,7 @@ def pole(g, pts, rad, col, sides=7, lump=.12, uvm='wood', twist=0.):
         if uvm == 'wood':
             f = lambda x, y: wood_uv((x / sides - .5) * min(c, .26), y, pl, off)
         else:
-            f = lambda x, y: np.stack(np.broadcast_arrays((x / sides * c + twist * y) / THM[0] + off, y / THM[1] + off), -1)
+            f = lambda x, y: np.stack(np.broadcast_arrays((x / sides * c + twist * y) / THM[0] + off, VS[1] - .01 - (1.4 - np.abs(np.asarray(y) % 2.8 - 1.4)) / THM[1]), -1)
         U.append(np.stack([f(i, l[k]), f(i + 1, l[k]), f(i + 1, l[k + 1]), f(i, l[k + 1])], 1))
     for e, base in ((0, 0), (1, (n - 1) * sides)):
         o = i[::-1] if e == 0 else i
@@ -953,7 +1002,7 @@ AJAR = {('front', 0): 34, ('front', 2): 13, ('back', 1): 22}      # shutters lef
 
 def frames():
     g = G('joinery', 'wood')
-    col = np.array(WEAR_WOOD) * .82
+    col = np.array(WEAR_WOOD) * 1.05
     names = []
     for i, o in enumerate(OPN):
         t, up, n = face_dir(o['face'])
@@ -1051,7 +1100,8 @@ def core():
             zc = np.minimum(zz, tp + .08)
             q3 = np.stack([uu, zz, 0 * uu + hash_face(face) * 7], -1)
             corner = np.clip((np.abs(uu) - hl + 1.1) / .3, 0, 1)
-            deep = -.050 if inner else -.029 - .004 * corner + .013 * vnoise(q3 * 7, 3) + .008 * vnoise(q3 * 2.2, 5) - .030 * np.clip(vnoise(q3 * 2.9, 6) - .45, 0, 1)     # washed out here and there
+            flush = np.clip(fbm(q3 * .75, 205) * 2.2 + .25, 0, 1)
+            deep = -.050 if inner else -.026 - .004 * corner + .020 * flush + .010 * vnoise(q3 * 7, 3) - .034 * np.clip(vnoise(q3 * 2.3, 6) - .35, 0, 1)     # washed out here and there
             p = wall_pt(face, uu, zc, deep + 0 * uu, inner)
             idx = np.arange(uu.size).reshape(uu.shape)
             q = np.stack([idx[:-1, :-1], idx[:-1, 1:], idx[1:, 1:], idx[1:, :-1]], -1).reshape(-1, 4)
@@ -1066,7 +1116,7 @@ def core():
             col = np.array([.46, .42, .36]) * (1 + .3 * fbm(p.reshape(-1, 3) * 2, 2))[:, None]
             if not inner:           # earth and lime, pale where dry, brown with soil at the foot
                 pp = p.reshape(-1, 3)
-                col = damp(pp, np.array([.60, .51, .40]) * (1 + .34 * fbm(pp * 1.8, 2) + .16 * vnoise(pp * 6, 7))[:, None])
+                col = damp(pp, (np.array([.58, .50, .40]) + np.array([.24, .23, .22]) * flush.reshape(-1, 1)) * (1 + .34 * fbm(pp * 1.8, 2) + .16 * vnoise(pp * 6, 7))[:, None])
             g.add(p.reshape(-1, 3), [q], uv, np.clip(col, .02, 1))
     # reveal backing: short tunnels through the wall at every opening, just behind the jamb stones
     for o in OPN:
@@ -1105,9 +1155,9 @@ def ground():
     L = []
     for face in FACES:
         hl = FACES[face][2]
-        for u in np.linspace(-hl, hl, int(2 * hl / .14), endpoint=False):
+        for u in np.linspace(-hl, hl, int(2 * hl / .11), endpoint=False):
             L.append((face, u))
-    prof = [(-.10, None), (.015, 1.), (.07, .72), (.15, .34), (.26, -.05), (.42, -1.1)]
+    prof = [(-.10, None), (.015, 1.15), (.08, .98), (.17, .84), (.27, .72), (.36, .54), (.46, .56), (.58, .40), (.74, .04), (.95, -.9)]     # a gutter worn by the drip of the eave, then a low lip
     n = len(L)
     V = []
     for k, (d, h) in enumerate(prof):
@@ -1123,12 +1173,12 @@ def ground():
             if u > hl - .5:
                 w = (hl - u) / .5
                 nn = nn * (.5 + .5 * w) + face_dir(prv)[2] * (.5 - .5 * w)
-            j = 1 + .5 * vnoise(np.array([p[0] * 1.3, p[1] * 1.3, 0.]), 81)
+            j = 1 + .30 * vnoise(np.array([p[0] * 1.3, p[1] * 1.3, 0.]), 81) + (.34 * vnoise(np.array([p[0] * 4.1, p[1] * 4.1, 0.]), 281) if d > .5 else 0) + {'front': .12, 'back': -.25}.get(face, -.08)
             q = p + nn * (d * j if d > .05 else d)
             amp = .062 * (1 + .55 * vnoise(np.array([p[0] * .9, p[1] * .9, 3.]), 82))
             door = math.exp(-((u - dr['u']) / .75) ** 4) if face == 'front' else 0
             hh = 1.1 if h is None else h
-            q[2] = (amp * hh * (1 - door) + (.004 if h is None or h > 0 else -.02) * door) + .010 * vnoise(q * 6, 83) * (0 if h is not None and h < 0 else 1)
+            q[2] = (amp * hh * (1 - door) + (.030 if h is None or h > 0 else -.02) * door) + .010 * vnoise(q * 6, 83) * (0 if h is not None and h < 0 else 1)
             V.append(q)
     V = np.array(V)
     idx = np.arange(len(V)).reshape(len(prof), n)
@@ -1136,41 +1186,243 @@ def ground():
     q = np.stack([idx[:-1, :-1], idx[1:, :-1], idx[1:, 1:], idx[:-1, 1:]], -1).reshape(-1, 4)
     m = np.clip(.55 + 1.1 * fbm(V * 1.7, 84), 0, 1)[:, None]
     ddoor = np.clip(1.6 - np.hypot(V[:, 0] - dr['u'], (V[:, 1] + HY) * .7), 0, 1)[:, None]
-    m = m * (1 - ddoor)
-    col = np.array([.56, .51, .435]) * (1 - m) + np.array([.32, .35, .17]) * m
+    out_ = np.maximum(np.abs(V[:, 0]) - HX, np.abs(V[:, 1]) - HY)[:, None]
+    m = m * (1 - ddoor) * np.clip((out_ - .45) / .3, .12, 1)
+    drip = np.exp(-((out_ - .38) / .07) ** 2) * (np.abs(V[:, 1:2]) > HY)
+    col = np.array([.70, .60, .47]) * (1 - m) + np.array([.34, .35, .18]) * m
+    col = col * (1 - .34 * drip) * (1 - .30 * np.exp(-np.maximum(out_, 0) / .05))
     g.add(V, [q], V[:, :2] / 1.3, np.clip(col * (1 + .3 * fbm(V * 5, 85))[:, None], .03, 1))
     # trodden earth from the door out into the grass, ragged edge
     u = dr['u']
-    X, Y = np.meshgrid(np.linspace(-1.25, 1.25, 30), np.linspace(0, 4.4, 44))
+    X, Y = np.meshgrid(np.linspace(-1.35, 1.35, 46), np.linspace(0, 5.6, 84))
     q3 = np.stack([X + u, Y, 0 * X], -1)
-    e = np.abs(X - .30 * np.sin(Y * .9) - .10 * vnoise(q3 * [0, 1.2, 0], 86)) / ((.84 - .13 * Y) * (1 + .34 * vnoise(q3 * 2.1, 87) + .20 * vnoise(q3 * 6, 88)))
-    fade = np.clip((4.2 - Y) / 2.2, 0, 1)
+    e = np.abs(X - .34 * np.sin(Y * .8) - .10 * vnoise(q3 * [0, 1.2, 0], 86)) / ((.86 - .075 * Y) * (1 + .42 * vnoise(q3 * 2.1, 87) + .42 * vnoise(q3 * 5.5, 88) + .22 * vnoise(q3 * 13, 188)))
+    fade = np.clip((5.4 - Y) / 2.4, 0, 1)
     # worn bare at the sill, then only patches of earth between the turf: no rim, no end
-    worn = np.clip((Y - .9) / 2.2, 0, 1)
-    Z = .012 - .030 * e ** 3 - .022 * (1 - fade) + .009 * vnoise(q3 * 5, 89) - worn * (.014 + .05 * np.clip((Y - 2.3) / .8, 0, 1) + .046 * vnoise(q3 * [2.3, 1.5, 0], 90) + .020 * vnoise(q3 * 6, 91))
+    worn = np.clip((Y - .7) / 1.9, 0, 1)
+    Z = .032 - .030 * e ** 3 - .030 * (1 - fade) + .008 * vnoise(q3 * 5, 89) - worn * (.014 + .046 * np.maximum(vnoise(q3 * [2.3, 1.5, 0], 90), -.35) + .034 * vnoise(q3 * 6, 91) + .012 * vnoise(q3 * 14, 191))
     Z = np.maximum(Z, -.06)
-    c = np.array([.60, .51, .40]) * (1 + .22 * fbm(q3 * 2.2, 100))[..., None] * (1 - .22 * np.clip(e, 0, 1))[..., None]
+    turf = np.clip(e * .75 + worn * .35 + .35 * vnoise(q3 * 7, 192) - .30, 0, .85)[..., None]        # roots and dead grass trodden into the edges
+    c = np.array([.66, .56, .43]) * (1 - turf) + np.array([.33, .285, .165]) * turf
+    c = c * (1 + .30 * fbm(q3 * 2.2, 100) + .14 * vnoise(q3 * 9, 193))[..., None]
     q = quads(*X.shape, flip=True)
     q = q[Z.ravel()[q].max(1) > .001]       # nothing buried
     G('ground_path', 'earth').add(np.stack([X + u, -HY - Y, Z], -1).reshape(-1, 3), [q], (np.stack([X, Y], -1) / 1.3 + .37).reshape(-1, 2), np.clip(c, .03, 1).reshape(-1, 3))
     s = G('flags', 'stone')
     ax = np.eye(3)
     u = dr['u']
-    for x, y, a, b in ((u - .02, -HY + .02, .50, .23), (u - .33, -HY - .43, .27, .18), (u + .25, -HY - .47, .31, .21), (u - .10, -HY - .92, .30, .23), (u + .52, -HY - .95, .22, .18), (u + .12, -HY - 1.42, .27, .21)):
+    for x, y, a, b in ((u - .02, -HY - .07, .56, .29), (u - .33, -HY - .43, .27, .18), (u + .25, -HY - .47, .31, .21), (u - .10, -HY - .92, .30, .23), (u + .52, -HY - .95, .22, .18), (u + .12, -HY - 1.42, .27, .21)):
         th = R.normal(0, .12)
         ax = np.array([[math.cos(th), math.sin(th), 0], [-math.sin(th), math.cos(th), 0], [0, 0, 1.]])
-        block(s, (x, y, -.022 + R.uniform(-.004, .008)), (a, b, .05), ax, hide=('-z',), rad=.03, seg=.17 if y > -HY - .1 else .22, col=tone() * .8, rough=.7, dish=.020 if y > -HY - .1 else 0)
-    for k in range(34):         # stones shed at the foot, washed pebbles on the drip line
-        f = list(FACES)[R.integers(4)]
+        block(s, (x, y, (-.012 if y > -HY - .1 else -.024) + R.uniform(-.004, .004)), (a, b, .05), ax, hide=('-z',), rad=.03, seg=.17 if y > -HY - .1 else .22, col=tone() * .8, rough=.7, dish=.020 if y > -HY - .1 else 0)
+    for k in range(26):         # stones shed at the foot
+        f = list(FACES)[R.integers(4)] if k > 7 else 'right'
         uu = R.uniform(-FACES[f][2], FACES[f][2])
-        if f == 'front' and abs(uu - u) < 1.:
+        if f == 'front' and abs(uu - u) < 1.1:
             continue
-        drip = k > 9 and f in ('front', 'back')
-        p = wall_pt(f, uu, 0., R.normal(.36, .04) if drip else R.uniform(.10, .38))
-        z = R.uniform(.014, .032) if drip else R.uniform(.03, .075)
+        p = wall_pt(f, uu, 0., R.uniform(.12, .62))
+        z = R.uniform(.03, .065) if k > 5 else R.uniform(.07, .12)
         th = R.uniform(0, 6)
         ax = np.array([[math.cos(th), math.sin(th), 0], [-math.sin(th), math.cos(th), 0], [0, 0, 1.]])
-        block(s, (p[0], p[1], z * .35), (z * R.uniform(1, 1.9), z * R.uniform(.8, 1.4), z), ax, hide=('-z',), rad=z * .7, seg=2., rough=1.1)
+        block(s, (p[0], p[1], .02 + z * .35), (z * R.uniform(1, 1.9), z * R.uniform(.8, 1.4), z), ax, hide=('-z',), rad=z * .7, seg=2. if z < .07 else .12, rough=1.1)
+    for k in range(330):        # gravel the drip has washed clean, and grit all over the strip
+        f = ('front', 'back')[k % 2] if k < 200 else list(FACES)[R.integers(4)]
+        uu = R.uniform(-FACES[f][2] - .15, FACES[f][2] + .15)
+        p = wall_pt(f, uu, 0., R.normal(.38, .045) if k < 200 else R.uniform(.05, .7))
+        r_ = min(R.gamma(5, .0032) + .006, .008 if f == 'front' and abs(uu - u) < .9 else .05)        # nothing to stub a toe on at the door
+        b_ = np.arange(6) / 6 * 2 * np.pi + R.uniform(0, 1)
+        sx, sy, th = R.uniform(.8, 1.7), R.uniform(.7, 1.1), R.uniform(0, 3)
+        V = [[0, 0, r_ * .8]]
+        for f_, h_ in ((.72, .5), (1., -.35)):
+            q_ = r_ * f_ * R.uniform(.8, 1.2, 6)
+            V += list(np.column_stack([q_ * np.cos(b_) * sx, q_ * np.sin(b_) * sy, np.full(6, r_ * h_)]))
+        V = np.array(V)
+        V[:, :2] = V[:, :2] @ [[math.cos(th), math.sin(th)], [-math.sin(th), math.cos(th)]]
+        i_ = np.arange(6)
+        s.add(V + [p[0], p[1], .036 + r_ * .2], [np.stack([0 * i_, 1 + i_, 1 + (i_ + 1) % 6], 1), np.stack([1 + i_, 7 + i_, 7 + (i_ + 1) % 6, 1 + (i_ + 1) % 6], 1)],
+              atlas(.05)(V[:, :2]), np.clip(tone() * R.uniform(.8, 1.35), .02, 1))
+
+
+# ---------------------------------------------------------------- things in use, each its own node
+OAKY, ENDS = np.array([.50, .43, .35]), np.array([.80, .64, .44])
+
+
+def ground_at(u, d): return .045
+
+
+def log(g, p, ax, L, r, kind, th, bark=None):
+    """One billet lying along ax: round, half or quarter; pale cut ends, bark or split face along it."""
+    k = {'round': 8, 'half': 6, 'quarter': 5}[kind]
+    if kind == 'round':
+        b = np.arange(8) / 8 * 2 * np.pi
+        o = np.column_stack([np.cos(b), np.sin(b)]) * R.uniform(.88, 1.08, (8, 1))
+    elif kind == 'half':
+        b = np.linspace(0, np.pi, 5)
+        o = np.vstack([np.column_stack([np.cos(b), np.sin(b)]), [[.05, -.08]]]) - [0, .35]
+    else:
+        b = np.linspace(0, np.pi / 2, 4)
+        o = np.vstack([np.column_stack([np.cos(b), np.sin(b)]) * 1.25, [[0, 0]]])
+        k = 5
+        o = o - o.mean(0)
+    o = o[:k] * r
+    c_, s_ = math.cos(th), math.sin(th)
+    o = o @ np.array([[c_, s_], [-s_, c_]])
+    ax = np.asarray(ax, float) / np.linalg.norm(ax)
+    a = np.cross([0, 0, 1.], ax)
+    a /= np.linalg.norm(a)
+    b2 = np.cross(ax, a)
+    i = np.arange(k)
+    V = np.concatenate([np.asarray(p) + np.outer(o[:, 0] * f, a) + np.outer(o[:, 1] * f, b2) + ax * (q * L / 2) for q, f in ((-1, 1.), (-.1, 1.03), (1, .97))])
+    V += R.normal(0, .003, V.shape)
+    pl, off = R.integers(5), R.random()
+    per = np.linspace(-.12, .12, k + 1)
+    F = np.concatenate([np.stack([t * k + i, t * k + (i + 1) % k, (t + 1) * k + (i + 1) % k, (t + 1) * k + i], 1) for t in (0, 1)])
+    U = np.concatenate([np.stack([wood_uv(per[i], t * L / 2, pl, off), wood_uv(per[i + 1], t * L / 2, pl, off), wood_uv(per[i + 1], (t + 1) * L / 2, pl, off), wood_uv(per[i], (t + 1) * L / 2, pl, off)], 1) for t in (0, 1)])
+    side_ = np.tile((np.array([.34, .29, .24]) if bark is None else bark) * R.lognormal(0, .16), (k, 1))
+    if kind != 'round':
+        side_[-1] = ENDS * R.uniform(.55, .9)
+        if kind == 'quarter':
+            side_[[0, -2]] = ENDS * R.uniform(.5, .8)
+    g.add(V, [F], [U], np.clip(np.tile(side_, (3, 1)), .02, 1))
+    grey = R.uniform(0, 1)          # new cut to weathered
+    ec = (ENDS * (1 - grey * .55) + np.array([.46, .43, .39]) * grey * .55) * R.lognormal(0, .10)
+    for q, t in ((-1, 0), (1, 2)):
+        W_ = np.vstack([V[t * k:t * k + k], V[t * k:t * k + k].mean(0) + ax * q * .002])
+        T = np.stack([i, (i + 1) % k, np.full(k, k)], 1)
+        T = T[:, ::-1] if q < 0 else T
+        g.add(W_, [T], wood_uv(np.r_[o[:, 0], 0] * .9, np.r_[o[:, 1], 0] * .35, pl, off), np.clip(np.vstack([np.tile(ec * .62, (k, 1)), ec * 1.05]), .02, 1))
+
+
+def props():
+    fy = lambda u, z, d: wall_pt('front', u, z, d)
+    # firewood under the eave, ends out, stacked by hand between two stakes
+    g = G('prop_firewood', 'wood')
+    u0, u1 = .92, 2.02
+    for d in (.12, .34):
+        a, b = fy(u0 - .05, .07, d), fy(u1 + .05, .07, d)
+        pole(g, [a, (a + b) / 2, b], .035, OAKY * .7)
+    top = lambda u: .74 + .12 * math.sin((u - u0) * 2.2 + .4) + .07 * float(vnoise(np.array([u * 3.1, 0., 0.]), 401))
+    placed = []
+    rng_u = np.arange(u0 + .03, u1, .012)
+    hmap = np.full(len(rng_u), .105)
+    for _ in range(900):            # drop each billet into the lowest place
+        r = float(np.clip(R.gamma(9, .0058), .026, .085))
+        w = max(1, int(r / .012 * .95))
+        best = None
+        for i in range(w, len(rng_u) - w):
+            z = hmap[i - w:i + w + 1].max()
+            if best is None or z < best[0] - .002:
+                best = (z, i)
+        if best is None:
+            continue
+        z, i = best
+        if z + r > top(rng_u[i]):
+            if len(placed) > 40 and R.random() < .5:
+                break
+            continue
+        kind = R.choice(['round', 'half', 'quarter'], p=[.34, .30, .36])
+        L = R.uniform(.31, .41)
+        p = fy(rng_u[i], 0., .235 + R.normal(0, .018))
+        log(g, [p[0], p[1], z + r * .92], [R.normal(0, .05), 1, R.normal(0, .03)], L, r * 1.03, kind, R.uniform(0, 6.3))
+        hmap[i - w:i + w + 1] = z + r * 1.72 * np.sqrt(np.clip(1 - (np.arange(-w, w + 1) / (w + 1)) ** 2, .35, 1))
+        placed.append(r)
+    for u in (u0 - .03, u1 + .04):
+        a = fy(u, 0., .28)
+        pole(g, [a + [0, 0, -.1], a + [R.normal(0, .015), .01, .5], a + [R.normal(0, .03), .02, 1.0 + R.uniform(0, .12)]], .024, OAKY * .9)
+    for q in ((1.25, .72, .5), (1.72, .83, 2.2), (.62, .78, 1.1)):
+        p = fy(q[0], 0., q[1])
+        r = R.uniform(.04, .06)
+        log(g, [p[0], p[1], .035 + r], [math.cos(q[2]), math.sin(q[2]), 0], .34, r, 'quarter', R.uniform(0, 6))
+    # chopping block, the axe left in it, chips round it
+    g = G('prop_chopping_block', 'wood')
+    c = fy(1.42, 0., 1.32)
+    log(g, [c[0], c[1], .19], [.02, .03, 1.], .42, .20, 'round', 0.) if False else None
+    b = np.linspace(0, 2 * np.pi, 13)[:-1]
+    rr = .195 * R.uniform(.9, 1.1, 12)
+    ring = lambda f, z: np.column_stack([c[0] + np.cos(b) * rr * f, c[1] + np.sin(b) * rr * f, np.full(12, z) + R.normal(0, .004, 12)])
+    V = np.vstack([ring(1.14, -.03), ring(1.0, .16), ring(.98, .36), ring(.94, .375), ring(.5, .372), [[c[0], c[1], .368]]])
+    i = np.arange(12)
+    F = [np.stack([t * 12 + i, t * 12 + (i + 1) % 12, t * 12 + 12 + (i + 1) % 12, t * 12 + 12 + i], 1) for t in range(4)]
+    T = np.stack([48 + i, 48 + (i + 1) % 12, np.full(12, 60)], 1)
+    pu = lambda t: np.stack([wood_uv((i % 6) / 6 * .26 - .13, V[t * 12 + i, 2], 2, .3), wood_uv((i % 6 + 1) / 6 * .26 - .13, V[t * 12 + i, 2], 2, .3), wood_uv((i % 6 + 1) / 6 * .26 - .13, V[t * 12 + 12 + i, 2], 2, .3), wood_uv((i % 6) / 6 * .26 - .13, V[t * 12 + 12 + i, 2], 2, .3)], 1)
+    flat_ = lambda q: wood_uv((V[q, 0] - c[0]) * .55, (V[q, 1] - c[1]) * .5, 3, .6)
+    col = np.vstack([np.tile([.24, .20, .16], (12, 1)), np.tile([.34, .29, .235], (12, 1)), np.tile([.36, .31, .25], (12, 1)), np.tile([.52, .43, .32], (24, 1)), [[.60, .50, .37]]])
+    g.add(V, F + [T], [pu(0), pu(1), pu(2), flat_(F[3]), flat_(T)], col)
+    top_ = np.array([c[0] - .03, c[1] + .02, .372])
+    dirn = np.array([-.62, -.35, .70])
+    dirn /= np.linalg.norm(dirn)
+    pts = [top_ + [.02, .01, .045] + dirn * t + [0, 0, -.05 * math.sin(t * 4)] for t in np.linspace(-.02, .66, 6)]
+    pole(g, pts, np.array([.017, .015, .014, .014, .015, .018]), np.array([.72, .58, .41]), sides=7, lump=.05)
+    gi = G('prop_axe_head', 'iron')
+    h = pts[0]
+    f_ = np.array([.45, .25, .0])
+    f_ /= np.linalg.norm(f_)
+    side = np.array([-f_[1], f_[0], 0])
+    down = np.cross(side, dirn)
+    down = -down if down[2] > 0 else down
+    P = lambda a_, b_, w_: h + down * a_ + dirn * b_ + side * w_
+    V = np.array([P(-.03, -.022, -.013), P(-.03, .022, -.013), P(-.03, .022, .013), P(-.03, -.022, .013), P(.035, -.022, -.013), P(.035, .024, -.013), P(.035, .024, .013), P(.035, -.022, .013), P(.13, -.045, -.0015), P(.13, .05, -.0015), P(.13, .05, .0015), P(.13, -.045, .0015)])
+    q = np.array([[0, 1, 2, 3]] + [[a_ + e, a_ + (e + 1) % 4, a_ + 4 + (e + 1) % 4, a_ + 4 + e] for a_ in (0, 4) for e in range(4)])
+    g_uv = np.random.default_rng(1).random((12, 2)) * .1
+    gi.add(V, [q[:, ::-1]], g_uv, np.array([.95, .92, .9]))
+    n = 90
+    a = R.uniform(0, 2 * np.pi, n)
+    d = .20 + R.gamma(2., .13, n)
+    for x_, y_ in zip(c[0] + np.cos(a) * d, c[1] + np.sin(a) * d * .8):
+        e = R.uniform(0, 3)
+        l_, w_ = R.uniform(.012, .038), R.uniform(.006, .014)
+        t_, s_ = np.array([math.cos(e), math.sin(e), R.normal(0, .25)]) * l_, np.array([-math.sin(e), math.cos(e), R.normal(0, .3)]) * w_
+        z_ = .046 if y_ > -HY - .75 else .012
+        p = np.array([x_, y_, z_])
+        g.add([p - t_ - s_, p + t_ - s_ * .7, p + t_ * .9 + s_, p - t_ * .8 + s_ * .8], [np.array([[0, 1, 2, 3]])], wood_uv(np.array([-.02, -.02, .02, .02]), np.array([0, .05, .05, 0]), 1, R.random()), np.clip(ENDS * R.uniform(.7, 1.25), 0, 1))
+    # a plank on two stones by the door
+    g, st = G('prop_bench', 'wood'), G('prop_bench_stones', 'stone')
+    a, b = fy(-1.0, 0., .25), fy(.02, 0., .24)
+    beam(g, [a[0], a[1], .43], [b[0], b[1], .445], .145, .027, OAKY * 1.25, wob=.012, side=(0, 1, 0))
+    for q in (.17, .83):
+        p = a + (b - a) * q
+        for z0_, z1_ in ((.0, .22), (.22, .405)):
+            block(st, [p[0] + R.normal(0, .012), p[1] + .01, (z0_ + z1_) / 2], (R.uniform(.09, .13), .125, (z1_ - z0_) / 2 + .002), np.eye(3), rad=.022, seg=.14, rough=1.3)
+    # staved tub under the eave for rain
+    g = G('prop_water_tub', 'wood')
+    c = fy(-2.62, 0., .36)
+    n = 14
+    H_, r0, r1 = .46, .235, .285
+    for i in range(n):
+        a0 = i / n * 2 * np.pi
+        o, t = np.array([math.cos(a0), math.sin(a0), 0]), np.array([-math.sin(a0), math.cos(a0), 0])
+        n0 = len(g.v)
+        beam(g, c + o * r0 + [0, 0, .035], c + o * r1 + [0, 0, .035 + H_ + R.normal(0, .005)], math.pi * (r0 + r1) / 2 / n * .985, .011, OAKY * R.uniform(.82, 1.15), wob=.002, side=t)
+        v = g.v[-1]
+        g.c[-1] = np.clip(g.c[-1] * np.where(np.hypot(v[:, 0] - c[0], v[:, 1] - c[1]) < np.interp(v[:, 2], [.035, .5], [r0, r1]), .45, 1)[:, None] * (1 - .35 * np.clip(1 - v[:, 2] / .2, 0, 1))[:, None], .02, 1)
+    for z_ in (.13, .40):
+        r_ = r0 + (r1 - r0) * (z_ - .035) / H_ + .016
+        b = np.linspace(0, 2 * np.pi, 25)
+        pole(g, np.column_stack([c[0] + r_ * np.cos(b), c[1] + r_ * np.sin(b), z_ + .004 * np.sin(b * 3)]), .011, OAKY * .8, sides=5, lump=.15)
+    w = G('prop_tub_water', 'water')
+    b = np.linspace(0, 2 * np.pi, 21)[:-1]
+    i = np.arange(20)
+    w.add(np.vstack([np.column_stack([c[0] + .262 * np.cos(b), c[1] + .262 * np.sin(b), np.full(20, .405)]), [[c[0], c[1], .405]]]), [np.stack([i, (i + 1) % 20, np.full(20, 20)], 1)], np.random.default_rng(2).random((21, 2)), (1., 1., 1.))
+    # wooden hay fork and a besom leaned on the wall
+    g = G('prop_hay_fork', 'wood')
+    a, b = fy(3.42, 0., .46), fy(3.60, 1.62, .045)
+    a[2] = .04
+    ash = np.array([.74, .63, .48])
+    m = lambda t, k=0.: a + (b - a) * t + np.array([.012 * math.sin(t * 5), -.012 * math.sin(t * 4), 0]) + np.array([k, 0, 0])
+    pole(g, [m(t) for t in np.linspace(0, .74, 7)], np.linspace(.0175, .015, 7), ash, sides=7, lump=.10)
+    for k in (-1, 1):
+        pole(g, [m(.73), m(.80, k * .035), m(.88, k * .066), m(1.0, k * .075)], np.array([.013, .011, .010, .006]), ash, sides=6, lump=.1)
+    g, gs = G('prop_besom', 'wood'), G('prop_besom_twigs', 'wood')
+    a, b = fy(-1.02, 0., .11), fy(-1.05, 1.28, .05)
+    pole(g, [a + (b - a) * t for t in np.linspace(.30, 1, 5)], .0135, ash * .9, sides=6)
+    for k in range(34):
+        e = R.uniform(0, 2 * np.pi)
+        r_ = R.uniform(.01, .032)
+        o = np.array([math.cos(e), math.sin(e), 0])
+        p = a + (b - a) * .42 + o * r_ * .6
+        q = a + [0, 0, .045] + o * r_ * R.uniform(1.6, 2.8) * [1.2, .8, 0] + [R.normal(0, .01), 0, R.uniform(0, .04)]
+        pole(gs, [p, (p + q) / 2 + o * .012, q], np.array([.0035, .003, .0015]), np.array([.30, .22, .16]), sides=3, lump=.1)
+    pole(g, [a + (b - a) * .345 + [.036 * math.cos(t), .036 * math.sin(t), .004 * t] for t in np.linspace(0, 12.6, 26)], .004, np.array([.6, .5, .36]), sides=4)
 
 
 # ---------------------------------------------------------------- thatch
@@ -1192,13 +1444,44 @@ def base_curve(s, x):
 def pt3(a, b, c=0.): return np.stack(np.broadcast_arrays(np.asarray(a, float), np.asarray(b, float), np.asarray(c, float)), -1)
 
 
+_q = np.random.default_rng(SEED + 400)
+STEPS = {}                          # lower edges of the coats, laid from the eave up, for each slope
+for _a in (-1, 1):
+    _c = [SE - .42]
+    while _c[-1] > 1.15:
+        _c.append(_c[-1] - _q.uniform(.44, .72))
+    STEPS[_a] = np.array(_c[::-1])
+ROPE_X = [-XE + .30]
+while ROPE_X[-1] < XE - .75:
+    ROPE_X.append(ROPE_X[-1] + _q.uniform(.62, 1.10))
+ROPE_X = np.array(ROPE_X)
+LUM = (-1.52, .17, .19)             # smoke hole over the hearth: x, half width along x, half width along the slope
+
+
+def rope_x(k, s): return ROPE_X[k] + .035 * vnoise(pt3(np.asarray(s, float) * .8, k * 3.7), 210) * np.clip(np.abs(s) * 2, 0, 1)
+
+
+def course(s, x):
+    """Height of the coats above the even slope: each swells to its cut lower edge, then drops to the one below."""
+    s, x = np.broadcast_arrays(np.asarray(s, float), np.asarray(x, float))
+    out = np.zeros(s.shape)
+    for a, C in STEPS.items():
+        for k, c in enumerate(C):
+            t = (np.abs(s) - (c - .50)) / .50
+            amp = .025 * np.clip(.75 + 1.1 * vnoise(pt3(x * .8, k * 5.3, a), 211), .10, 1.7)
+            out = out + np.where((np.sign(s) == a) & (t > 0) & (t <= 1), amp * np.clip(t, 0, 1) ** 1.6, 0)
+    return out
+
+
 def lumps(s, x):
-    """One combed coat: it only swells and sinks, softly, with faint grooves running down the slope."""
+    """Old coats: swelling and sinking, grooves running down the slope, a dent under every rope."""
     a = np.sign(s)
-    soft = .040 * vnoise(pt3(x * np.float64(.8), np.asarray(s) * .7), 60) + .017 * vnoise(pt3(np.asarray(x) * 2.1, np.asarray(s) * 1.1), 61)
-    comb = .0055 * vnoise(pt3(np.asarray(x) * 8.5, np.asarray(s) * .9), 62)
-    edge = np.clip((np.abs(x) - XE + .35) / .35, 0, 1) * (.030 * vnoise(pt3(np.asarray(s) * 1.3, a), 164) + .012 * vnoise(pt3(np.asarray(s) * 5, a), 165))
-    return soft + comb + edge + .025 * np.exp(-(np.asarray(s) / .30) ** 2)
+    soft = .042 * vnoise(pt3(x * np.float64(.8), np.asarray(s) * .7), 60) + .024 * vnoise(pt3(np.asarray(x) * 2.1, np.asarray(s) * 1.1), 61)
+    comb = .011 * vnoise(pt3(np.asarray(x) * 8.5, np.asarray(s) * 1.3), 62)
+    edge = np.clip((np.abs(x) - XE + .35) / .35, 0, 1) * (.030 * vnoise(pt3(np.asarray(s) * 1.3, a), 164) + .018 * vnoise(pt3(np.asarray(s) * 5, a), 165))
+    dent = sum(-.020 * np.exp(-((x - rope_x(k, s)) / .055) ** 2) for k in range(len(ROPE_X)))
+    thin = -.075 * np.clip((np.abs(s) - 2.4) / 1.5, 0, 1) - .05 * np.clip((np.abs(x) - 3.8) / .8, 0, 1)
+    return soft + comb + edge + dent + thin + course(s, x) + .02 * np.exp(-(np.asarray(s) / .30) ** 2)
 
 
 def off_full(s, x): return TT + lumps(s, x)
@@ -1208,13 +1491,15 @@ def edge_s(s, x):
     """The eave line of an old roof wanders a little."""
     a, g = np.sign(s), np.clip((np.abs(s) - 2.6) / 1.2, 0, 1)
     s = s - a * .13 * np.clip((np.abs(s) - SE + .5) / .5, 0, 1) ** 2 * np.clip((np.abs(x) - XE + .42) / .42, 0, 1) ** 2      # corners worn round
-    return s + a * g * (.045 * vnoise(pt3(np.asarray(x) * .7, a), 64) + .012 * vnoise(pt3(np.asarray(x) * 3.6, a), 65))
+    mid = np.clip((np.abs(s) - .85) / .3, 0, 1) * (1 - g)
+    return (s + a * g * (.075 * vnoise(pt3(np.asarray(x) * .7, a), 64) + .032 * vnoise(pt3(np.asarray(x) * 3.1, a), 65) + .024 * vnoise(pt3(np.asarray(x) * 7.5, a), 69))
+            + a * mid * (.045 * vnoise(pt3(np.asarray(x) * .9, np.asarray(s) * .8, a), 212) + .028 * vnoise(pt3(np.asarray(x) * 4.5, np.asarray(s) * 1.5, a), 213)))
 
 
 def edge_x(s, x):
     a, g = np.sign(x), np.clip((np.abs(x) - 3.9) / .7, 0, 1)
     x = x - a * .11 * np.clip((np.abs(x) - XE + .5) / .5, 0, 1) ** 2 * np.clip((np.abs(s) - SE + .50) / .50, 0, 1) ** 2
-    return x + a * g * (.026 * vnoise(pt3(np.asarray(s) * .9, a), 66) + .013 * vnoise(pt3(np.asarray(s) * 4.2, a), 67))
+    return x + a * g * (.045 * vnoise(pt3(np.asarray(s) * .9, a), 66) + .024 * vnoise(pt3(np.asarray(s) * 4.2, a), 67))
 
 
 def surf(s, x, o):
@@ -1239,20 +1524,37 @@ def quads(h, w, flip=False):
     return q[:, ::-1] if flip else q
 
 
+def _cols():
+    '''Mesh columns: even, with three on every rope so the dent under it is a dent.'''
+    x = np.linspace(-(XE - .075), XE - .075, 112)[1:-1]
+    r = np.concatenate([ROPE_X + k for k in (-.055, 0, .055)])
+    r = r[np.abs(r) < XE - .10]
+    x = x[np.abs(x[:, None] - r[None]).min(1) > .026]
+    return np.sort(np.concatenate([x, r]))
+
+
+def _rows(a):
+    '''Rows down one slope: even, with a tight pair at the lower edge of every coat.'''
+    d = np.arange(1, 37) * .112
+    r = np.concatenate([STEPS[a] + k for k in (-.05, -.001, .014)])
+    d = d[(d < SE - .14) & (np.abs(d[:, None] - r[None]).min(1) > .035)]
+    return np.sort(np.concatenate([d, r]))
+
+
 def thatch():
     g = G('roof_thatch', 'thatch')
     # rows over eave - ridge - eave, columns verge to verge; both edges are cut through the full thickness
     lip = [(XE - .075, 1.), (XE - .028, .955), (XE - .006, .85), (XE, .62), (XE - .006, .34), (XE - .016, .08), (XE - .045, 0.), (HX - .12, -.02)]
-    X = [(-x, f) for x, f in lip[::-1]] + [(x, 1.) for x in np.linspace(-(XE - .075), XE - .075, 78)[1:-1]] + lip
+    X = [(-x, f) for x, f in lip[::-1]] + [(x, 1.) for x in _cols()] + lip
     lipe = [(SE - .105, 1.), (SE - .055, .965), (SE - .022, .87), (SE - .004, .62), (SE, .34), (SE - .008, .08), (SE - .05, 0.), ((HY - .1) / math.cos(PITCH), -.02)]
-    d = np.arange(1, 41) * .1
-    S = [(-s, f) for s, f in lipe[::-1]] + [(s, 1.) for s in np.concatenate([-d[::-1], [0], d])] + lipe
+    S = [(-s, f) for s, f in lipe[::-1]] + [(-s, 1.) for s in _rows(-1)[::-1]] + [(0, 1.)] + [(s, 1.) for s in _rows(1)] + lipe
     xx, ss = np.meshgrid([q[0] for q in X], [q[0] for q in S])
     fx, fs = np.meshgrid([q[1] for q in X], [q[1] for q in S])
     f = np.clip(fx, 0, 1) * np.clip(fs, 0, 1)
     o = off_full(ss, xx) * f + np.minimum(np.minimum(fx, fs), 0) * .5
     V = surf(edge_s(ss, xx), edge_x(ss, xx), o)
     q = quads(*V.shape[:2])
+    q = q[~in_lum(xx.ravel()[q].mean(1), ss.ravel()[q].mean(1))]
     uv = straw_uv(xx, ss).reshape(-1, 2)[q]
     fm, fxm, fsm = f.ravel()[q].mean(1), fx.ravel()[q].mean(1), fs.ravel()[q].mean(1)
     cut = (fm < .95) & (fm > .04)
@@ -1265,15 +1567,21 @@ def thatch():
     # underside seen from the rooms
     xi, si = np.meshgrid(np.linspace(-HX + .3, HX - .3, 30), np.linspace(-(HY - .3) / math.cos(PITCH), (HY - .3) / math.cos(PITCH), 29))
     Vi = surf(si, xi, .02 * vnoise(np.stack([xi * 2, si * 2, 0 * xi], -1), 69))
-    g.add(Vi.reshape(-1, 3), [quads(*xi.shape, flip=True)], straw_uv(xi, si).reshape(-1, 2), np.clip(np.array([.26, .20, .15]) * (1 + .3 * fbm(Vi * 1.5, 70))[..., None], .02, 1).reshape(-1, 3))
+    g.add(Vi.reshape(-1, 3), [(lambda q: q[~in_lum(xi.ravel()[q].mean(1), si.ravel()[q].mean(1), .04)])(quads(*xi.shape, flip=True))], straw_uv(xi, si).reshape(-1, 2), np.clip(np.array([.26, .20, .15]) * (1 + .3 * fbm(Vi * 1.5, 70))[..., None], .02, 1).reshape(-1, 3))
     straws(ridge())
     hazel()
+    ropes()
+    lum()
+    moss()
+
+
+def in_lum(x, s, e=0.): return (np.abs(x - LUM[0]) < LUM[1] + e) & (np.abs(s) < LUM[2] + e)
 
 
 def skirt(x, sg):
     """How far the ridge straw hangs down each side: hand laid, so its lower edge comes and goes."""
     x = np.asarray(x, float)
-    return .52 + .075 * vnoise(pt3(x * .9, sg), 170) + .055 * vnoise(pt3(x * 3.3, sg), 171) + .030 * vnoise(pt3(x * 9., sg), 172)
+    return .60 + .075 * vnoise(pt3(x * .9, sg), 170) + .055 * vnoise(pt3(x * 3.3, sg), 171) + .030 * vnoise(pt3(x * 9., sg), 172)
 
 
 def ridge():
@@ -1283,38 +1591,61 @@ def ridge():
     t = np.array([-1, -.985, -.90, -.74, -.56, -.38, -.20, 0, .20, .38, .56, .74, .90, .985, 1])
     X, T = np.meshgrid(x, t)
     S = T * np.where(T < 0, skirt(X, -1.), skirt(X, 1.))
-    H = .062 * np.interp(np.abs(T), [0, .4, .75, .90, .985, 1], [1.2, 1.0, .80, .60, .30, -.25]) * (1 + .5 * vnoise(pt3(X * 1.3, T * 1.1), 173)) + (np.abs(T) < .95) * (.012 * vnoise(pt3(X * 4.5, S * 2.2), 174) + .005 * vnoise(pt3(X * 11, S * 1.5), 175))
+    H = .105 * np.interp(np.abs(T), [0, .4, .75, .90, .985, 1], [1.15, 1.0, .88, .74, .46, -.25]) * (1 + .5 * vnoise(pt3(X * 1.3, T * 1.1), 173)) + (np.abs(T) < .95) * (.012 * vnoise(pt3(X * 4.5, S * 2.2), 174) + .005 * vnoise(pt3(X * 11, S * 1.5), 175))
     H[:, [0, -1]] = -.02
     V = surf(S, X, off_full(S, X) + H)
-    c = thatch_col(V, S, np.ones_like(S)) * 1.10
-    c[[0, -1]] *= .7
-    g.add(V.reshape(-1, 3), [quads(*X.shape)], straw_uv(X + .7, S + np.sign(S) * .2).reshape(-1, 2), np.clip(c, .02, 1).reshape(-1, 3))
-    n = 2600
+    c = thatch_col(V, S, np.ones_like(S), ridge=True)
+    c[[0, 1, -2, -1]] *= .62
+    q = quads(*X.shape)
+    q = q[~in_lum(X.ravel()[q].mean(1), S.ravel()[q].mean(1))]
+    g.add(V.reshape(-1, 3), [q], straw_uv(X + .7, S + np.sign(S) * .2).reshape(-1, 2), np.clip(c, .02, 1).reshape(-1, 3))
+    n = 3000
     x = R.uniform(-XE + .03, XE - .03, n)
     sg = np.sign(R.uniform(-1, 1, n))
     s = sg * (skirt(x, sg) - R.gamma(1.5, .012, n))
-    return s, x, off_full(s, x) + R.uniform(.004, .030, n)
+    return s, x, off_full(s, x) + R.uniform(.010, .062, n)
 
 
-def thatch_col(V, s, f):
-    """Weathered: grey-brown, with long dark rain streaks, darker to the eave, moss in soft patches, thickest on the shaded side."""
-    x, s = V[..., 0], np.asarray(s, float)
+def thatch_col(V, s, f, ridge=False):
+    """Weathered: each coat its own age, long dark rain streaks, wet and mossy to the eave and on the shaded side, lichen in blotches."""
+    x, s = np.broadcast_arrays(V[..., 0], np.asarray(s, float))
     a = np.sign(s) * 3.
     n1 = fbm(pt3(x * .7, s * .45, a), 90, 4)
-    streak = .8 * vnoise(pt3(x * 2.3, s * .22, a), 91) + .6 * vnoise(pt3(x * 5.5, s * .32, a), 92) + .4 * vnoise(pt3(x * 9., s * .5, a), 97)
-    k = np.clip(.5 + 1.2 * n1, 0, 1)[..., None]
-    c = np.array([.285, .258, .222]) * k + np.array([.375, .305, .222]) * (1 - k)
-    low = np.clip((np.abs(s) - 2.0) / 2.1, 0, 1)
-    c = c * np.clip(1 + .40 * streak + .20 * n1 - .24 * low, .3, 1.5)[..., None]
-    m = np.clip(mossy(V, s) * 2.6, 0, 1)[..., None] * .72
-    c = c * (1 - m) + np.array([.205, .200, .092]) * (1 + .35 * vnoise(V * 5, 94)[..., None]) * m
+    streak = .8 * vnoise(pt3(x * 2.3, s * .22, a), 91) + .8 * vnoise(pt3(x * 5.5, s * .32, a), 92) + .6 * vnoise(pt3(x * 9., s * .5, a), 97)
+    k = np.clip(.5 + 1.3 * n1, 0, 1)[..., None]
+    c = np.array([.33, .30, .262]) * k + np.array([.44, .350, .240]) * (1 - k)
+    if ridge:               # the ridge was renewed a few summers ago
+        c = np.array([.56, .445, .29]) * (1 + .22 * n1 + .16 * streak)[..., None]
+    else:
+        num = np.zeros(s.shape)
+        for a_, C in STEPS.items():
+            num = np.where(np.sign(s) == a_, np.searchsorted(C, np.abs(s).ravel()).reshape(s.shape), num)
+            seen = np.clip(.6 + 1.5 * vnoise(pt3(x * .9, num * 4.7, a), 226), .05, 1.3)
+            for q in C:         # shadowed and wet just under an edge, bleached straw ends just above it
+                t = np.abs(s) - q
+                on = np.sign(s) == a_
+                c = c * (1 - np.where(on & (t > .002), .34 * seen * np.exp(-t / .055), 0) + np.where(on & (t <= .002), .16 * np.exp(t / .06), 0))[..., None]
+        c = c * (1 + .24 * vnoise(pt3(num * 7.3 + .5, a * 5, x * .35), 214))[..., None]
+        repair = np.clip((vnoise(pt3(x * .55 + 4, num * 3.1, a), 215) - .38) * 6, 0, 1)[..., None]      # a length of coat laid later
+        c = c * (1 - repair * .8) + np.array([.52, .41, .27]) * repair * .8
+    low = np.clip((np.abs(s) - 2.3) / 1.7, 0, 1)
+    c = c * np.clip(1 + .42 * streak + .24 * n1 - .30 * low, .28, 1.6)[..., None]
+    m = np.clip(mossy(V, s) * 3.2, 0, 1)[..., None] * (.45 if ridge else .82)
+    c = c * (1 - m) + np.array([.225, .235, .085]) * (1 + .4 * vnoise(V * 5, 94)[..., None]) * m
+    # lichen: ochre and grey crusts, more toward the ridge where it dries
+    l = fbm(V * np.array([1.0, 1.0, 1.0]), 216, 2) + .55 * vnoise(V * 4.2, 217) + .35 * vnoise(V * 10, 218)
+    ok = np.clip((l - .60 - (.15 if ridge else 0)) * 4.5, 0, 1)[..., None] * .78 * (1 - .8 * m)
+    c = c * (1 - ok) + np.array([.62, .42, .13]) * (1 + .3 * vnoise(V * 7, 219)[..., None]) * ok
+    l = fbm(V * 1.3 + 9, 220, 2) + .6 * vnoise(V * 6 + 3, 221)
+    ok = np.clip((l - .62) * 4., 0, 1)[..., None] * .55 * (1 - m)
+    c = c * (1 - ok) + np.array([.60, .60, .54]) * ok
     return np.clip(c * (.42 + .58 * np.clip(f * 1.15, 0, 1))[..., None], .02, 1)
 
 
 def mossy(p, s):
     north = np.clip(p[..., 1] / 1.2, 0, 1)
     low = np.clip((np.abs(s) - 2.0) / 2.0, 0, 1)
-    return fbm(p * .85, 93, 4) * 1.15 + .30 * vnoise(p * 4.5, 95) + .13 * vnoise(p * 11, 96) + .38 * north + .20 * low - .41
+    return fbm(p * .85, 93, 4) * 1.15 + .30 * vnoise(p * 4.5, 95) + .13 * vnoise(p * 11, 96) + .38 * north + .42 * low + .16 * np.clip((np.abs(p[..., 0]) - 3.4) / 1.2, 0, 1) - .47
 
 
 def roof_tree():
@@ -1341,7 +1672,7 @@ def hazel():
     """Split hazel pins the ridge straw: crooked runners and odd slanting spars, none two alike, some lost."""
     g = G('roof_hazel', 'wood')
     tree = roof_tree()
-    col = np.array([.40, .34, .27])
+    col = np.array([.66, .57, .45])
 
     def rod(a, b, r, n, lift=.25, sides=5):
         P = []
@@ -1353,24 +1684,160 @@ def hazel():
         if len(P) > 1:
             pole(g, P, r * np.linspace(1.15, .7, len(P)), col * R.lognormal(0, .22), sides=sides, lump=.3)
     for sg in (-1, 1):
-        for d in (.13, .37):
+        for d in (.15, .47):
             x = -XE + R.uniform(.04, .3)
             while x < XE - .25:
                 l = min(R.uniform(.9, 2.2), XE - .04 - x)
-                rod((sg * (d + R.normal(0, .035)), x), (sg * (d + R.normal(0, .035)), x + l), R.uniform(.0065, .0105), max(4, int(l / .22)))
+                rod((sg * (d + R.normal(0, .035)), x), (sg * (d + R.normal(0, .035)), x + l), R.uniform(.0095, .0135), max(4, int(l / .22)))
                 x += l + R.uniform(-.25, .22)
         x = -XE + R.uniform(.1, .3)
-        while x < XE - .4:
-            w = R.uniform(.12, .42) * R.choice([-1, 1])
-            rod((sg * (.10 + R.normal(0, .03)), x), (sg * (.42 + R.normal(0, .035)), x + w), R.uniform(.0055, .009), 4, .5)
-            x += R.gamma(4, .085) + .06
+        while x < XE - .4:          # crossed spars, set by eye
+            w = R.uniform(.24, .38)
+            for q in (1, -1):
+                if R.random() < .90:
+                    rod((sg * (.14 + R.normal(0, .02)), x + (0 if q > 0 else w)), (sg * (.48 + R.normal(0, .025)), x + (w if q > 0 else 0) + R.normal(0, .03)), R.uniform(.007, .0105), 4, .5)
+            x += w * R.uniform(.95, 1.35)
+
+
+def _over(pts, r, lift, tree):
+    P = []
+    for s_, x_ in pts:
+        if in_lum(x_, s_, .09):
+            continue
+        p, m = drop(tree, s_, x_)
+        if p is not None:
+            P.append(p + m * r * lift)
+    return P
+
+
+HANG = []
+
+
+def ropes():
+    '''Straw-and-heather rope over the coat, dented into it, a stone tied to each end under the eave; two lines run along to hold them.'''
+    g, st = G('roof_ropes', 'thatch'), G('roof_weights', 'stone')
+    tree = roof_tree()
+    col = np.array([.43, .38, .305])
+    dr = next(o for o in OPN if o['door'])
+    for k in range(len(ROPE_X)):
+        ss = np.linspace(-SE + .04, SE - .04, 36)
+        P = _over([(q, float(rope_x(k, q))) for q in ss], .013, .35, tree)
+        ends = []
+        for sg, e, e2 in ((-1, P[0], P[1]), (1, P[-1], P[-2])):
+            L = R.choice([.10, .20, .30, .46]) * R.uniform(.8, 1.2)
+            lit = [o['u'] for o in OPN if o['face'] == ('front' if sg < 0 else 'back') and not o['door']]
+            if (sg < 0 and abs(e[0] - dr['u']) < .75) or min(abs(e[0] * -sg - q) for q in lit) < .36 or R.random() < .22:        # none over a door or a light: tied back short to a peg in the wall head
+                L = .05
+            d = (e - e2) / np.linalg.norm(e - e2)
+            q = e + d * .06 + [0, 0, -.045]
+            w = q + [R.normal(0, .02), 0, -L]
+            ends.append([q, (q + w) / 2 + [R.normal(0, .008), 0, 0], w])
+            if L > .1:
+                h = np.array([R.uniform(.055, .12), R.uniform(.05, .085), R.uniform(.065, .125)])
+                a = R.uniform(0, 3)
+                ax = np.array([[math.cos(a), math.sin(a), 0], [-math.sin(a), math.cos(a), 0], [0, 0, 1.]])
+                block(st, w - [0, 0, h[2] * .9], h, ax, rad=.055, seg=.12, rough=1.6)
+                for t_ in (0, math.pi / 2):      # the rope goes round it
+                    b = np.linspace(0, 2 * np.pi, 9)
+                    c_, s_ = math.cos(a + t_), math.sin(a + t_)
+                    r_ = h[0 if t_ == 0 else 1] * 1.06
+                    pole(g, np.column_stack([w[0] + c_ * r_ * np.sin(b), w[1] + s_ * r_ * np.sin(b), w[2] - h[2] * .9 + h[2] * 1.05 * np.cos(b)]), .008, col * .8, sides=4, lump=.3, uvm='straw', twist=6.)
+        P = ends[0][::-1] + P + ends[1]
+        pole(g, P, .0135 * R.uniform(.85, 1.2), col * R.lognormal(0, .12), sides=5, lump=.35, uvm='straw', twist=9.)
+    for sg in (-1, 1):
+        for base in ((1.9, 3.3) if sg > 0 else (3.05,)):
+            knots = np.concatenate([[-XE + .06], ROPE_X, [XE - .06]])
+            off = R.normal(0, .07, len(knots))
+            xs = np.linspace(-XE + .06, XE - .06, 46)
+            t = np.abs(xs[:, None] - knots[None]).min(1)
+            P = _over([(sg * (base + float(np.interp(x_, knots, off)) + .07 * min(t_, .5) + .035 * float(vnoise(np.array([x_ * 1.7, base, sg]), 230))), x_) for x_, t_ in zip(xs, t)], .011, .4, tree)
+            pole(g, P, .0115, col * R.lognormal(0, .12), sides=5, lump=.35, uvm='straw', twist=9.)
+
+
+def lum():
+    '''Smoke hole over the hearth: a leaning box of split boards let down through the thatch, tarred by smoke, straw packed round its foot.'''
+    g = G('roof_smoke_hole', 'wood')
+    x0, hx, hs = LUM[0], .245, .25
+    zr = float(z_under(np.array([x0]), np.array([0.]))[0])
+    zb, zt = zr - .10, zr + TT + .50
+    lean = np.array([.035, -.02, 0])
+    col = np.array([.50, .455, .40])
+    for sx, sy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        n = np.array([sx, sy, 0.])
+        t = np.array([-sy, sx, 0.])
+        k = 4
+        for i in range(k):
+            q = (i + .5) / k * 2 - 1
+            lo_ = np.array([x0, 0, zb]) + n * hx + t * q * hx
+            hi_ = np.array([x0, 0, zt + R.normal(0, .014)]) + n * hx * .84 + t * q * hx * .84 + lean
+            n0 = len(g.c)
+            beam(g, lo_, hi_, hx / k * .95, .011, col * R.uniform(.75, 1.2), wob=.005, side=t)
+            v = g.v[-1]
+            ins = ((v - np.array([x0, 0, 0])) @ n) < np.interp(v[:, 2], [zb, zt], [hx, hx * .84])
+            soot = np.clip((v[:, 2] - zt + .30) / .30, 0, 1) * .55
+            g.c[-1] = np.clip(g.c[-1] * np.where(ins, .16, 1 - soot)[:, None], .02, 1)
+    for z_, f in ((zt - .10, .86), (zr + TT + .20, .95)):           # hoops of split hazel
+        for sx, sy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            n, t = np.array([sx, sy, 0.]), np.array([-sy, sx, 0.])
+            c = np.array([x0, 0, z_]) + lean * (z_ - zb) / (zt - zb) + n * (hx * f + .02)
+            beam(g, c - t * hx * (f + .10), c + t * hx * (f + .10), .022, .009, col * .8, side=(0, 0, 1))
+    r = G('roof_ridge', 'thatch')
+    b = np.linspace(0, 2 * np.pi, 25)
+    tree = roof_tree()
+    P = []
+    for a in b:
+        m_ = 1 / max(abs(math.cos(a)), abs(math.sin(a))) ** .75
+        x_, y_ = x0 + math.cos(a) * (hx + .05) * m_, math.sin(a) * (hx + .05) * m_
+        p, _ = drop(tree, y_ / math.cos(PITCH), x_)
+        P.append(p if p is not None else P[-1])
+    P[-1] = P[0]
+    pole(r, np.array(P) + [0, 0, .015], .075, (.40, .32, .22), sides=8, lump=.4, uvm='straw')
+
+
+def moss():
+    '''Cushions of moss standing on the straw, thick at the eave, on the edges of the coats and on the shaded slope.'''
+    g = G('roof_moss', 'thatch')
+    tree = roof_tree()
+    n = 0
+    for _ in range(9000):
+        if n >= 520:
+            break
+        a = 1 if R.random() < .5 else -1
+        s_, x_ = a * R.uniform(.7, SE - .10), R.uniform(-XE + .08, XE - .08)
+        if R.random() < .45:
+            s_ = a * (R.choice(STEPS[a]) + R.normal(0, .03))
+        y_, z_, _, _ = base_curve(s_, x_)
+        if mossy(np.array([x_, float(y_), float(z_) + TT]), np.array(s_)) < R.uniform(.02, .30):
+            continue
+        p, m = drop(tree, s_, x_)
+        if p is None:
+            continue
+        r = min(R.gamma(3, .0075) + .010, .048)
+        d = np.cross([1., 0, 0], m) * a
+        k = 5 if r < .03 else 7
+        b = np.arange(k) / k * 2 * np.pi + R.uniform(0, 1)
+        V = [p + m * r * .30]
+        for f, h in ((.62, .20), (1.10, -.12)):
+            q = r * f * R.uniform(.75, 1.25, k)
+            V += list(p + np.outer(q * np.cos(b), [1, 0, 0]) + np.outer(q * np.sin(b) * 1.5, d) + m * r * h)
+        i = np.arange(k)
+        F = [np.stack([0 * i, 1 + i, 1 + (i + 1) % k], 1), np.stack([1 + i, 1 + k + i, 1 + k + (i + 1) % k, 1 + (i + 1) % k], 1)]
+        V = np.array(V)
+        if np.dot(np.cross(V[1] - V[0], V[2] - V[0]), m) < 0:
+            F = [f[:, ::-1] for f in F]
+        o_ = np.array([R.random(), R.uniform(VM[0] + .06, VM[1] - .06)])
+        uv = np.vstack([[0, 0], np.column_stack([np.cos(b), np.sin(b)]) * r * .62, np.column_stack([np.cos(b), np.sin(b)]) * r * 1.05]) / 2.5 + o_
+        c = np.array([.40, .42, .165]) * R.lognormal(0, .28) * (1 + R.normal(0, .06, 3))
+        g.add(V, F, uv, np.clip(np.outer(np.r_[1.15, np.full(k, .95), np.full(k, .55)], c), .02, 1))
+        n += 1
+    print('MOSS', n)
 
 
 def straws(FR):
     """Straw ends: short and dense in the cut eave and verge and under the ridge, and single straws lying combed down the coat."""
     g = G('roof_straw', 'thatch')
     rows = [(*FR, 'r')]
-    n_e, n_v, n_t = 3500, 2900, 5200
+    n_e, n_v, n_t = 4600, 3000, 2600
     fr = {'e': R.uniform(.04, .95, n_e), 'v': R.uniform(.04, .95, n_v)}
     s, x = np.sign(R.uniform(-1, 1, n_e)) * (SE - .012), R.uniform(-XE + .02, XE - .02, n_e)
     rows.append((s - np.sign(s) * .24 * np.clip(fr['e'] - .60, 0, 1), x, off_full(s, x) * fr['e'], 'e'))
@@ -1378,6 +1845,13 @@ def straws(FR):
     rows.append((s, x - np.sign(x) * .12 * np.clip(fr['v'] - .70, 0, 1), off_full(s, x) * fr['v'], 'v'))
     s, x = np.sign(R.uniform(-1, 1, n_t)) * SE * R.uniform(.12, .965, n_t), R.uniform(-XE + .04, XE - .04, n_t)
     rows.append((s, x, off_full(s, x) - .0005, 't'))
+    n_c = 3600                      # the cut ends of every coat, in bunches
+    a = np.sign(R.uniform(-1, 1, n_c))
+    s = np.where(a > 0, R.choice(STEPS[1], n_c), R.choice(STEPS[-1], n_c)) * a
+    x = R.uniform(-XE + .03, XE - .03, n_c)
+    k = vnoise(pt3(x * 6, s * 3, a), 222) > R.uniform(-1.1, .35, n_c)
+    s, x = s[k], x[k]
+    rows.append((s - np.sign(s) * R.uniform(.002, .03, len(s)), x, off_full(s - np.sign(s) * .004, x) - R.uniform(0, .02, len(s)), 'c'))
     for s, x, o, kind in rows:
         n = len(s)
         A0 = surf(edge_s(s, x), edge_x(s, x), o)
@@ -1392,8 +1866,12 @@ def straws(FR):
             L = R.gamma(3, .012, n) * long + .012
             d = dn + side * R.normal(0, .22, (n, 1)) + N_ * R.normal(-.05, .08, (n, 1))
         elif kind == 'e':
-            L = R.gamma(3, .0085, n) * long + .006
-            d = dn + side * R.normal(0, .22, (n, 1)) + N_ * R.normal(-.05, .14, (n, 1)) - np.array([0, 0, .22])
+            bunch = np.clip(vnoise(pt3(x * 5.5, np.sign(s) * 2), 223) + .3 * vnoise(pt3(x * 17, np.sign(s) * 2), 224), -.6, 1)
+            L = (R.gamma(2.6, .0155, n) * long + .008) * (1 + 1.3 * bunch)
+            d = dn + side * (R.normal(0, .26, (n, 1)) + .3 * vnoise(pt3(x * 7, 5.), 225)[:, None]) + N_ * R.normal(-.05, .16, (n, 1)) - np.array([0, 0, .32])
+        elif kind == 'c':
+            L = R.gamma(3, .014, n) + .012
+            d = dn + side * R.normal(0, .20, (n, 1)) + N_ * R.normal(.02, .06, (n, 1))
         elif kind == 'v':
             L = R.gamma(3, .0085, n) * long + .006
             d = dn * R.uniform(.25, 1.0, (n, 1)) + side * np.sign(x)[:, None] * R.uniform(.5, 1.0, (n, 1)) + N_ * R.normal(0, .2, (n, 1))
@@ -1401,7 +1879,7 @@ def straws(FR):
             L = R.gamma(4, .030, n) + .05
             d = dn + side * R.normal(0, .085, (n, 1)) + N_ * R.normal(0, .005, (n, 1))
             flat, w = .05, R.uniform(.0028, .0055, n)
-        back = {'t': 0., 'r': .05}.get(kind, .025)
+        back = {'t': 0., 'r': .05, 'c': .04}.get(kind, .025)
         d /= np.linalg.norm(d, axis=1, keepdims=True)
         ws = np.cross(d, N_ + R.normal(0, flat, (n, 3)))
         ws /= np.linalg.norm(ws, axis=1, keepdims=True)
@@ -1413,7 +1891,7 @@ def straws(FR):
         u0, v0 = R.random(n), R.uniform(.60, .98, n)
         ln, dw = (L + back) / 2.5, w / 2.5
         U = np.stack([np.stack([u0, v0], 1), np.stack([u0 + dw, v0], 1), np.stack([u0 + dw, v0 - ln], 1), np.stack([u0, v0 - ln], 1)], 1).reshape(-1, 2)
-        c = thatch_col(A0, s, np.ones(n)) * R.lognormal({'t': .06, 'r': .0}.get(kind, -.05), .24, (n, 1))
+        c = thatch_col(A0, s, np.ones(n)) * R.lognormal({'t': .10, 'r': .25, 'c': .30, 'e': .10}.get(kind, -.05), .30, (n, 1))
         if kind in fr:
             c = c * (.55 + .45 * fr[kind])[:, None]
         g.add(V, [q], U, np.clip(np.repeat(c, 4, 0), .02, 1))
@@ -1432,10 +1910,11 @@ def tufts():
             if d < R.uniform(-1.1, .45) or (face == 'front' and abs(u - dr['u']) < R.uniform(.6, 1.1)):
                 continue
             nn = face_dir(face)[2]
-            q = p + nn * (.02 + .30 * R.random() ** 1.6) + [0, 0, .0]
+            edge = R.random() < {'front': .97, 'right': .85}.get(face, .7)      # trodden and dripped bare beside the wall: it starts again at the lip
+            q = p + nn * (R.uniform(.60, 1.02) if edge else .02 + .10 * R.random()) + [0, 0, .01]
             k = R.integers(4, 9)
             a = R.uniform(0, 2 * np.pi, k)
-            hgt = R.gamma(5, .030, k) * (1.15 + .5 * d) + .04
+            hgt = (R.gamma(5, .030, k) * (1.15 + .5 * d) + .04) * (.55 if edge else .9)
             lean = R.uniform(.1, .8, k)
             w = R.uniform(.0022, .0045, k)
             dv = np.column_stack([np.cos(a), np.sin(a), 0 * a])
@@ -1449,7 +1928,7 @@ def tufts():
             c = np.where(R.random((k, 1)) < .38, np.array([[.52, .43, .24]]), np.array([[.23, .27, .085]])) * R.lognormal(0, .24, (k, 1))
             g.add(V, [i + [0, 1, 2, 3], i + [3, 2, 4]], uv, np.clip(np.repeat(c, 5, 0) * np.tile([.5, .5, 1, 1, 1.1], k)[:, None], .02, 1))
     n = G('foot_nettles', 'thatch')
-    beds = [('back', -3.3, .5), ('back', .6, .8), ('back', 2.6, .4), ('right', 1.6, .55), ('right', -1.4, .3), ('left', -1.2, .6), ('left', 1.8, .4), ('front', 3.7, .35), ('front', 1.5, .22)]
+    beds = [('back', -3.3, .5), ('back', .6, .8), ('back', 2.6, .4), ('right', 1.6, .55), ('right', -1.4, .3), ('left', -1.2, .6), ('left', 1.8, .4), ('front', 4.2, .18)]
     for f, c0, sp in beds:
         for _ in range(int(24 * sp) + 3):
             u = float(np.clip(c0 + R.normal(0, sp * .6), -FACES[f][2] + .1, FACES[f][2] - .1))
@@ -1492,12 +1971,13 @@ frames()
 timbers()
 thatch()
 ground()
+props()
 tufts()
 
 MAPS = make_maps()
-MATS = {'iron': rusty(), 'stone': material('dry_stone_rock', MAPS['stone']), 'thatch': material('straw_thatch', MAPS['thatch']),
+MATS = {'iron': rusty(), 'water': still_water(), 'stone': material('dry_stone_rock', MAPS['stone']), 'thatch': material('straw_thatch', MAPS['thatch']),
         'wood': material('weathered_oak', MAPS['wood']), 'earth': material('beaten_earth', MAPS['earth'])}
-SHARP = {'iron': 40, 'stone': 33, 'wood': 40, 'thatch': 70, 'earth': 180}
+SHARP = {'iron': 40, 'water': 180, 'stone': 33, 'wood': 40, 'thatch': 70, 'earth': 180}
 root = bpy.data.objects.new('building', None)
 sc.collection.objects.link(root)
 
@@ -1578,7 +2058,7 @@ def lods():
     for o in [q for q in sc.objects if q.type == 'MESH']:
         fit = '_leaf' in o.name or o.name in ('joinery', 'walls_core', 'floor')      # parts that must keep clear of the openings
         for lv, share in (((1, .62), (2, .30)) if fit else ((1, .278), (2, .062))):
-            if o.name in ('roof_hazel', 'foot_nettles') and lv == 2:      # thinner than a pixel at that distance
+            if o.name in ('roof_hazel', 'foot_nettles', 'roof_moss', 'prop_besom_twigs', 'prop_besom', 'prop_axe_head', 'prop_tub_water') and lv == 2:      # thinner than a pixel at that distance
                 continue
             if o.name in ('roof_straw', 'foot_grass'):
                 if lv == 2:
