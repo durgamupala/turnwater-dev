@@ -58,3 +58,9 @@ Fight 2: 98/98 neighbours, 80/85 wagons. 4 Osk 77/63. 5: 66/57 wagons, 83/82 nei
 Idle 0 everywhere, random 0 but 20 on the camp (measured on slightly harder settings). Sloppy 0 to 49, 0 on Osk.
 Mark 1 is met but for fight 2 with the neighbours (98) and random on the camp (20). Mark 2 FAILS: at least 8 points on four rows, five were asked, and wagons in fight 2 go the wrong way by 5.
 New: whoever wins without losing a man meets more of them next time (two steps, "They have heard of you"), a loss or a hard win takes it back. At the top step the same bot wins 35 to 72 from fight 3 on, the expert 95 to 100.
+
+### Round 3a, three new AI players, 23 Dec: FAIL, not on the owner's page
+
+Shooter / strategy / story: another go 7 / 9 / 7 = 7.7 (mark: above 7.7), tomorrow 8 / 8 / 8 = 8.0, exciting 8 / 9 / 8 = 8.3, clear 7, looks 7 / 7 / 6 = 6.7. Fights 6, 9, 6, all won.
+Changed for 3b: any weapon sets the powder off, the iron wall also holds against the sweeping gun and counts what it stops, "behind cover" when a hidden man is missed, the sight stays on your man until the finger really moves, the whole height of a near man can be touched, a swipe counts between the reported points, the rifle no longer looks empty while it is topped up, riflemen take aim as a line, soldiers differ more, and clean wins now go up three steps.
+Bots, new bot, right place: step 0 65 to 98; halfway 33 to 93; step 3 10 to 70, expert there 70 to 100 and 40 to 100 one place wrong. Random 0, camp 15.
