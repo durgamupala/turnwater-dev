@@ -53,12 +53,12 @@ PLACES = {
         (325, 350, 'side light', 'row of apple trees running to the horizon; ground clear to 20 m'),
         (100, 140, 'side light', 'single trees, open field; ground clear to 14 m'),
         (15, 60, 'front light', 'apple trunk at 8 m: only for items nearer than 7 m')]),
-    'farmhouse': dict(hdri='belfast_farmhouse', use='farm, houses: short dry lawn, low sun', blade=.035, litter=.5, matted=.3, shade_lift=1.6, big_view=84, views=[
+    'farmhouse': dict(hdri='belfast_farmhouse', use='farm, houses: short dry lawn, low sun', blade=.035, litter=.5, matted=.3, shade_lift=1.6, big_view=92, views=[
         (285, 345, 'side light', 'reeds, wire fence, open brown hills; ground clear to 9 m'),
         (76, 92, 'front to side light', 'low bank, conifers and palms, fallen trunk on the left; ground clear to 18 m, a house roof at column 100 to hide behind a building'),
         (45, 75, 'front light', 'fallen trunk at 12 m, big trees'),
         (0, 20, 'front light', 'big plane tree and its shadow at 12 m')]),
-    'woodside': dict(hdri='turning_area', use='farm, houses: hay cut at a wood edge, track beside it', blade=.09, litter=.6, views=[
+    'woodside': dict(hdri='turning_area', use='farm, houses: hay cut at a wood edge, track beside it', blade=.09, litter=.6, matted=.8, views=[
         (110, 150, 'side to front light', 'leafy wood edge, cart track on the right; ground clear to 12 m'),
         (325, 345, 'side light', 'white gravel track curving away, bushes')]),
     'winter_orchard': dict(hdri='winter_orchard', use='farm, items under 4 m (trees all round from 8 m): rough winter grass, dead hay, dull evening sky, hardly any shadow', blade=.1, matted=.65, blade_gain=2., views=[
@@ -401,7 +401,7 @@ def shoot(glb, out, over, DEF, load, drop_lods, world_points):
     to_pan = lambda ang: np.pi - ang - math.radians(rot)
     big = backplate(panorama(c['hdri'], c.get('photo_res', '16k')), to_pan, np.array(R), tx, ty, w * 2, h * 2, place.get('mend', ()))
     if c['natural']:                                                            # a stitched panorama has lost the finest contrast that the lens saw
-        big = crisper(big, tx, w, over.get('crisp'), c['crisp'] if c['crisp'] is not None else 1. if dirt else 0.)
+        big = crisper(big, tx, w, over.get('crisp'), c['crisp'] if c['crisp'] is not None else 1. if dirt or c['grass'] > .3 else 0.)
     plate = big.reshape(h, 2, w, 2, 3).mean((1, 3))
     # the sky's share of the light gets part of the white balance too, on the item and the ground alike, so the item's shaded side
     # is no bluer than the shade it stands in; where the light is nearly all sky the photo is balanced for it already
@@ -688,25 +688,30 @@ def shoot(glb, out, over, DEF, load, drop_lods, world_points):
         wide = gaussian_filter((s2 > .3).astype('f'), 5).ravel()
         side = np.stack([np.abs(np.gradient(X, axis=1)).ravel(), np.abs(np.gradient(Y, axis=0)).ravel()], 1)
         cell = side.prod(1)
-        ok = (wide > .04) & (d_grid > .015) & pixels(np.stack([x, y, z], 1))[2]
+        # past the shadow the growth thins out over most of a metre: no line where the photo's grass takes over from ours
+        outer = np.minimum(gaussian_filter((s2 > .3).astype('f'), min(.30 / fine, 30)) * 2, 1).ravel() if light else 0 * wide
+        rim_ = 4 * wide * (1 - wide)
+        ok = (np.maximum(wide, outer * .5) > .04) & (d_grid > .015) & pixels(np.stack([x, y, z], 1))[2]
         far_ = np.hypot(x - cam.x, y - cam.y)
-        want = np.where(ok, cell * c['shade_grass'] * np.clip(wide * 3, .25, 1) * np.clip(1.5 - far_ / 12, .25, 1), 0) if c['grass'] > .3 and sharp > .2 and light else np.zeros(1)
+        want = np.where(ok, cell * c['shade_grass'] * (np.maximum(np.clip(wide * 3, 0, 1), .30 * outer) if light else .1 + rim_) * np.clip(1.5 - far_ / 12, .25, 1), 0) if c['grass'] > .3 and sharp > .2 and (light or c['natural']) else np.zeros(1)
         k = int(min(want.sum(), 34000))
         if k > 50:
             i_ = rng.choice(len(x), k, p=want / want.sum())
             q = np.stack([x[i_], y[i_]], 1) + rng.uniform(-.55, .55, (k, 2)) * side[i_]
             tuft = no(q[:, 0], q[:, 1], .16, 1) + .5 * no(q[:, 0], q[:, 1], .5, 2)
-            q = q[tuft > -.55]
-            q = q[rng.random(len(q)) < growing(np.concatenate([q, np.zeros((len(q), 1))], 1))]
+            keep = tuft > np.where(wide[i_] > .5, -.55, .1 - .5 * wide[i_])           # whole inside the shadow, single tufts outside
+            q, band = q[keep], rim_[i_][keep]
+            keep = rng.random(len(q)) < growing(np.concatenate([q, np.zeros((len(q), 1))], 1))
+            q, band = q[keep], band[keep]
             dq = kd.query(q)[0]
             q = np.concatenate([q, (height(q[:, 0], q[:, 1], dq) - .004)[:, None]], 1)
             k = len(q)
             tuft = no(q[:, 0], q[:, 1], .16, 1) + .5 * no(q[:, 0], q[:, 1], .5, 2)
-            flat = rng.random(k) < c['matted'] * .8
-            lean = np.where(flat, rng.uniform(.6, 1.0, k), np.abs(rng.normal(.22, .22, k)))
+            flat = rng.random(k) < np.maximum(c['matted'] * .8, .85 * band)               # upright tips along the edge would catch the sun as a neat pale row
+            lean = np.where(flat, rng.uniform(.6, 1.0, k), np.abs(rng.normal(.30, .26, k)))
             head = 5 * no(q[:, 0], q[:, 1], .6, 0) + rng.normal(0, .9, k)
-            ln = c['blade'] * rng.lognormal(-.1, .4, k).clip(.3, 2) * (1 + .45 * tuft).clip(.4, 1.9)
-            vv, ff = ribbons(q, head, lean, ln, rng.uniform(.0020, .0048, k), 5, rng.normal(.8, .5, k), rng)
+            ln = c['blade'] * rng.lognormal(-.1, .4, k).clip(.3, 2) * (1 + .45 * tuft).clip(.4, 1.9) * (1 - .4 * band)
+            vv, ff = ribbons(q, head, lean, ln, rng.uniform(.0016, .0040, k), 5, rng.normal(.8, .5, k), rng)
             col = tint(q, .03, (2, 5), c['blade_gain'])
             mesh('shade_blades', vv, ff, (col[:, None] * np.repeat(np.linspace(.6, 1.12, 6), 2)[None, :, None]).reshape(-1, 3), leaf)
             print('blades in the shadow', k)
