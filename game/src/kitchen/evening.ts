@@ -7,13 +7,13 @@ interface Told { day: number; train?: 'down' | 'across'; brother?: string; rook?
 export function evening(): { lines: Line[]; keep(): void } {
   const s = load(), st: Told = { day: 1, ...(s.story as Partial<Told> | undefined) }, today = s.log.slice(-3), lost = today.filter((l) => !l.won).length, guns = today.reduce((a, l) => a + l.guns, 0);
   const how = lost >= 2 ? R('A bad day. I have had worse ones, in that same chair.') : guns > 1 ? R(`${guns} of their cannons in your square. He will count them.`) : guns ? R('One of their cannons in your square. He will count it.') : R('You held. They will write it down as weather.');
-  const dead = st.brother === 'Corin' ? 'Tam' : st.brother === 'Tam' ? 'Corin' : '';
+  const baked = !!(s.story as { bakery?: string[] } | undefined)?.bakery?.length, dead = st.brother === 'Corin' ? 'Tam' : st.brother === 'Tam' ? 'Corin' : '';
   const day: Record<number, Line[]> = {
     1: [P('Whose radio is that?'), R("Good. You're alive."), R('Sleep. Tomorrow they bring a train.')],
     2: [...(st.train === 'across' ? [R('The train got over. You are both still breathing.'), R('It is enough. It was enough the first time.'), P('What first time?')] : st.train === 'down' ? [R('The train is down.'), R('He told you it went another way. He was not lying.'), P('How does she know what he said?')] : [how]), R('Tomorrow they come for this radio. Do not open the door.')],
     3: [...(dead ? [R(`Write ${dead}'s name down, Pia. Tonight. Press hard.`), R(`And be kind to ${st.brother}. He will set two plates.`)] : [how]), ...(st.rook === 'free' ? [R('You let Rook go. He will remember who opened the door.')] : st.rook ? [R('Give Rook some soup. Hungry men lie.')] : []), R('Sleep. Tomorrow it is all of them.')],
-    4: [R('Osk ran. He will tell them there were more of you.'), P('Can we get bread from Bram in the morning?'), R('...'), R('Go early.')],
-    5: [P('Nobody remembers the bakery.'), R('You do.'), P('Bram does not even remember Bram baking.'), R('Write down the things you love, Pia. In pen.')],
+    4: [R('Osk ran. He will tell them there were more of you.'), ...(baked ? [P('Bram smells of flour now.'), R('Good. Let him not know why.')] : [P('Can we get bread from Bram in the morning?'), R('...'), R('Go early.')])],
+    5: [P('Nobody remembers the bakery.'), R('You do.'), P('Not even Bram.'), R('Write down the things you love, Pia. In pen.')],
     6: [P('The note in the hut. It is about you.'), R('The voice comes in through their clock tower. Tomorrow.'), P('Are you in the clock tower?'), R('No, love. It is only where you hear me best.')],
     7: [R('The tower is still there. So am I.'), P('What is your name?'), R('...'), R('Ask me when you are older.')],
   };

@@ -1,7 +1,7 @@
 import { Room } from './draw';
 import { Hush } from './sound';
 import { evening } from './evening';
-import { goHome, story, tellStory } from '../town/save';
+import { beat, goHome } from '../town/save';
 /* THE KITCHEN, one room used twice.
    kitchen.html?part=open      the first thing a new player sees: a shell hangs an inch from the eye; one tap throws the second back. Then the door, and the street.
    kitchen.html?part=evening   after the day's fights: the lamp, and the radio nobody remembers buying.
@@ -39,7 +39,7 @@ async function opening() {
   // the eye goes down to what the child drew that morning: the hill, the gun, and someone with a red kite
   const t0 = performance.now() / 1000, glide = step; step = (t, dt) => { const e = Math.min(1, (t - t0) / 2.3), s = e * e * (3 - 2 * e); near.x = .118 * s; near.y = (room.wide ? .355 : .292) * s; near.z = 1 + 1.5 * s; u.uClose = Math.min(1, Math.max(0, e * 2 - .6)); Object.assign(room.cam, near); glide(t, dt); };
   await wait(4.6); say.classList.add('high'); line('PIA', 'That was her kite.'); await wait(3); line('PIA', 'They are in our street now. Go!'); await button('OUT OF THE DOOR');
-  tellStory({ day: story().day || 1 }); quiet(); cv.classList.remove('on'); await wait(.5); if (Q.has('town')) tell({ town: 'go', to: 'street' }); else location.href = 'guns.html';
+  beat('kitchen'); quiet(); cv.classList.remove('on'); await wait(.5); if (Q.has('town')) tell({ town: 'go', to: 'street' }); else location.href = 'guns.html';
 }
 
 async function night() {
