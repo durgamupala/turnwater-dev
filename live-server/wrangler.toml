@@ -1,0 +1,31 @@
+# The small server that lets phones in one street hear each other. Set-up: README.md. It holds no secrets.
+name = "turnwater-live"
+main = "src/index.js"
+compatibility_date = "2026-12-17"
+workers_dev = false         # one address only, the one below
+preview_urls = false
+
+# our own address; Cloudflare makes the DNS record itself (turnwater.app is a zone in the same account)
+routes = [ { pattern = "live.turnwater.app", custom_domain = true } ]
+
+[vars]
+ALLOWED_ORIGINS = "https://turnwater.app,https://www.turnwater.app"
+
+[[durable_objects.bindings]]
+name = "STREET"
+class_name = "Street"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Street"]   # the kind that the free plan allows. Nothing is ever stored in it
+
+# how often one address may open a line. Many phones can share one address on a mobile network, so not too tight
+[[ratelimits]]
+name = "OPENS"
+namespace_id = "2001"
+  [ratelimits.simple]
+  limit = 60
+  period = 60
+
+[observability]
+enabled = false             # no record of who played

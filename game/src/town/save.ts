@@ -12,7 +12,9 @@ export const NEEDS: Record<Site, { guns: number; home: number }[]> = { forge: [{
 export interface Report { id: string; from: Part; won: boolean; at: number; /** cannons taken */ guns: number; /** of ours */ fell: number; /** of theirs */ down: number; /** one line for the square, if there is something to say */ note: string; /** how well it was won, 1..3, if the fight says so */ stars?: number }
 /** what is being built. It is done after so many more fights, or at `ready` by the clock, whichever comes first */
 export interface Job { site: Site; from: number; ready: number; fights: number; of: number }
-export interface Save { v: 1; born: number; /** last time the square was open */ seen: number; tally: Record<Part, { won: number; lost: number }>; prizes: { what: Prize; from: Part; at: number }[]; /** the valley: who holds each place, and since when. Missing = never fought over */ places: Partial<Record<Place, { state: 'open' | 'mine' | 'fallen'; at: number }>>; /** level of each site, 0 = empty ground */ built: Record<Site, number>; job: Job | null; /** newest last, at most 20 */ log: Report[]; /** each part's own progress, private to it */ drawer: Partial<Record<Part, unknown>>; /** what stands where when somebody attacks this town (raids) */ layout: string[] }
+/** the story so far, written by the kitchen and the street, read by all. Missing = it has not begun */
+export interface Story { /** the first evening is 1 */ day: number; /** what the radio said last */ radio?: string; /** the brother who lived */ brother?: 'Corin' | 'Tam'; /** Rook let go, or locked up */ rook?: 'free' | 'locked'; /** the pieces of Bram's bakery that are back */ bakery?: string[] }
+export interface Save { v: 1; story?: Story; born: number; /** last time the square was open */ seen: number; tally: Record<Part, { won: number; lost: number }>; prizes: { what: Prize; from: Part; at: number }[]; /** the valley: who holds each place, and since when. Missing = never fought over */ places: Partial<Record<Place, { state: 'open' | 'mine' | 'fallen'; at: number }>>; /** level of each site, 0 = empty ground */ built: Record<Site, number>; job: Job | null; /** newest last, at most 20 */ log: Report[]; /** each part's own progress, private to it */ drawer: Partial<Record<Part, unknown>>; /** what stands where when somebody attacks this town (raids) */ layout: string[] }
 export const KEY = 'tw.town', HOURS = [4, 8, 12] as const;
 export const fresh = (now = Date.now()): Save => ({ v: 1, born: now, seen: 0, tally: { wall: { won: 0, lost: 0 }, street: { won: 0, lost: 0 }, live: { won: 0, lost: 0 }, raid: { won: 0, lost: 0 }, map: { won: 0, lost: 0 } }, prizes: [], places: {}, built: { forge: 0, tower: 0, kitchen: 0, big: 0 }, job: null, log: [], drawer: {}, layout: [] });
 
@@ -26,6 +28,7 @@ export function load(): Save {
 export const put = (s: Save) => { const t = JSON.stringify(s); memory().town = t; try { localStorage.setItem(KEY, t); } catch { /* private or full: this sitting only */ } };
 /** read, change, write in one go, so two pages never work from an old copy */
 export const change = (f: (s: Save) => void) => { const s = load(); f(s); put(s); return s; };
+export const story = (): Story => load().story ?? { day: 1 }, tellStory = (v: Partial<Story>) => void change((s) => { s.story = { day: 1, ...s.story, ...v }; });
 export const drawer = <T>(p: Part) => load().drawer[p] as T | undefined, setDrawer = (p: Part, v: unknown) => void change((s) => { s.drawer[p] = v; });
 
 /** a fight is over. Returns the town as it is now */

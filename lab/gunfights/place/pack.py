@@ -4,7 +4,7 @@ from PIL import Image
 from view import load
 n,dst,name=sys.argv[1:4];os.makedirs(dst,exist_ok=True);J=json.load(open(f'out_{n}.json'));c,z=load(f'out_{n}.exr');h,w=z.shape
 s=np.sqrt(np.clip(c/4,0,1));Image.fromarray((s*255+.5).astype('u1')).save(f'{dst}/{name}.webp',quality=int(os.environ.get('Q',88)),method=6)
-sky=z>900;d=np.clip(np.log(np.clip(z,10,999)/10)/math.log(100),0,1);d[sky]=1;v=(d*65535).astype('u4');near=z<50;v=np.where(near,v,(v>>6)<<6);v[sky]=65535;Image.fromarray(np.stack([v>>8,v&255,v*0],-1).astype('u1')).save(f'{dst}/{name}_z.webp',lossless=True,quality=100,method=6)
+sky=z>900;d=np.clip(np.log(np.clip(z,10,999)/10)/math.log(100),0,1);d[sky]=1;v=(d*65535).astype('u4');near=z<float(os.environ.get('NEAR',50));v=np.where(near,v,(v>>6)<<6);v[sky]=65535;Image.fromarray(np.stack([v>>8,v&255,v*0],-1).astype('u1')).save(f'{dst}/{name}_z.webp',lossless=True,quality=100,method=6)
 k,_=load(f'out_{n}_sky.exr');H,W=k.shape[:2];f=np.asarray(Image.fromarray((np.clip(c.mean(-1),0,8)).astype('f4')).resize((W,H),Image.BOX));q=np.clip(k.mean(-1)/np.maximum(f,1e-3),0,1);Image.fromarray((q*255).astype('u1')).save(f'{dst}/{name}_s.webp',quality=82,method=6)
 # sky light, three.js directions, 64 x 32
 import subprocess
