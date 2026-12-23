@@ -9,7 +9,7 @@ export type Site = 'forge' | 'tower' | 'kitchen' | 'big'; /** the three building
 /** what must stand in the square before a level can be built: cannons taken at the wall, neighbours brought home from the street. The first level of a building asks for nothing; the big gun is one level and the long goal */
 export const NEEDS: Record<Site, { guns: number; home: number }[]> = { forge: [{ guns: 0, home: 0 }, { guns: 2, home: 0 }, { guns: 3, home: 1 }], tower: [{ guns: 0, home: 0 }, { guns: 1, home: 1 }, { guns: 2, home: 3 }], kitchen: [{ guns: 0, home: 0 }, { guns: 0, home: 2 }, { guns: 1, home: 4 }], big: [{ guns: 3, home: 3 }] };
 /** how one fight went. id is made here, so a report sent twice counts once */
-export interface Report { id: string; from: Part; won: boolean; at: number; /** cannons taken */ guns: number; /** of ours */ fell: number; /** of theirs */ down: number; /** one line for the square, if there is something to say */ note: string }
+export interface Report { id: string; from: Part; won: boolean; at: number; /** cannons taken */ guns: number; /** of ours */ fell: number; /** of theirs */ down: number; /** one line for the square, if there is something to say */ note: string; /** how well it was won, 1..3, if the fight says so */ stars?: number }
 /** what is being built. It is done after so many more fights, or at `ready` by the clock, whichever comes first */
 export interface Job { site: Site; from: number; ready: number; fights: number; of: number }
 export interface Save { v: 1; born: number; /** last time the square was open */ seen: number; tally: Record<Part, { won: number; lost: number }>; prizes: { what: Prize; from: Part; at: number }[]; /** the valley: who holds each place, and since when. Missing = never fought over */ places: Partial<Record<Place, { state: 'open' | 'mine' | 'fallen'; at: number }>>; /** level of each site, 0 = empty ground */ built: Record<Site, number>; job: Job | null; /** newest last, at most 20 */ log: Report[]; /** each part's own progress, private to it */ drawer: Partial<Record<Part, unknown>>; /** what stands where when somebody attacks this town (raids) */ layout: string[] }
@@ -29,13 +29,13 @@ export const change = (f: (s: Save) => void) => { const s = load(); f(s); put(s)
 export const drawer = <T>(p: Part) => load().drawer[p] as T | undefined, setDrawer = (p: Part, v: unknown) => void change((s) => { s.drawer[p] = v; });
 
 /** a fight is over. Returns the town as it is now */
-export function report(r: { from: Part; won: boolean; id?: string; guns?: number; fell?: number; down?: number; note?: string }, now = Date.now()): Save {
+export function report(r: { from: Part; won: boolean; id?: string; guns?: number; fell?: number; down?: number; note?: string; stars?: number }, now = Date.now()): Save {
   return change((s) => { const id = r.id ?? `${r.from}-${now}-${Math.random().toString(36).slice(2, 7)}`; if (s.log.some((l) => l.id === id)) return;
-    s.log.push({ id, from: r.from, won: r.won, at: now, guns: r.guns ?? 0, fell: r.fell ?? 0, down: r.down ?? 0, note: r.note ?? '' }); s.log = s.log.slice(-20); s.tally[r.from][r.won ? 'won' : 'lost']++;
+    s.log.push({ id, from: r.from, won: r.won, at: now, guns: r.guns ?? 0, fell: r.fell ?? 0, down: r.down ?? 0, note: r.note ?? '', ...(r.stars ? { stars: r.stars } : {}) }); s.log = s.log.slice(-20); s.tally[r.from][r.won ? 'won' : 'lost']++;
     for (let i = 0; i < (r.guns ?? 0); i++) s.prizes.push({ what: 'cannon', from: r.from, at: now }); if (s.job) s.job.fights = Math.max(0, s.job.fights - 1); });
 }
 /** the map: a place changes hands, and what it gives comes home once */
-export const hold = (k: Place, state: 'open' | 'mine' | 'fallen', gives?: Prize, now = Date.now()) => change((s) => { s.places[k] = { state, at: now }; if (gives && state === 'mine' && !has(s, gives)) s.prizes.push({ what: gives, from: 'map', at: now }); });
+export const hold = (k: Place, state: 'open' | 'mine' | 'fallen', gives?: Prize, now = Date.now()) => change((s) => { s.places[k] = { state, at: now }; if (gives && state === 'mine' && !s.prizes.some((p) => p.from === 'map' && p.what === gives)) s.prizes.push({ what: gives, from: 'map', at: now }); });
 export const has = (s: Save, what: Prize) => s.prizes.filter((p) => p.what === what).length;
 export const total = (s: Save) => Object.values(s.tally).reduce((a, t) => a + t.won + t.lost, 0);
 

@@ -1,11 +1,14 @@
-You are a phone player trying rough grey-box tests of a war game. Judge the IDEA and how it plays, not the graphics (all versions have the same plain graphics and the same small fights).
-Server: http://127.0.0.1:PORT  (curl it; each answer is JSON with "img", a picture path: open it with the Read tool). The game is paused between calls. Screen is 390 wide, 844 high; each picture shows three moments left to right, each 400 px wide, so subtract 400 or 800 from x.
- /start?g=LETTER&seed=N     start a version
- /act?x=&y=&ms=800          tap, then let 800 ms pass
- /act?x=&y=&x2=&y2=&ms=     drag
- /act?zoom=in&x=&y=&ms=     pinch in there (zoom=out to pinch out)
- /act?ms=1000               just wait
-Fights: tap a glowing shot in the air to hold it, then tap where to send it.
-Play the versions in the order given. In each, play at least 3 fights and get to the end if you want to; look around as a curious player would. Read nothing in the code folder and use nothing but that server and the pictures.
-Answer for each version, 1 to 10: PLACES (each fight felt like somewhere different), BIG (the world felt big and worth looking into), CHOICE (choosing where to fight mattered to me), CLEAR (I knew what to do), AGAIN (I want another day right now), TOMORROW (I would open it tomorrow). One sentence on the best moment and one on the worst.
-Then: rank all versions, say why the first beats the second, name one thing worth taking from each losing version, and say which of the six fights was best and worst. Be honest and harsh; do not guess what anyone hopes to hear. Under 400 words.
+You are playing a new phone game for the first time. You know nothing about it. Be the player you are told to be, not a tester.
+Server: http://127.0.0.1:PORT (curl it; each answer is JSON with "img", a picture path: open it with the Read tool; or "error"). The game is paused between calls. The screen is 390 wide, 844 high in tap coordinates. Each picture shows three moments left to right (the first right after your tap); one moment is 585 px wide with a 15 px gap, so tap x = (picture x minus 600 times the moment's number) / 1.5, tap y = picture y / 1.5.
+ /start?q=new             open the game from the very beginning (once)
+ /act?x=&y=&ms=800        tap, then let 800 ms pass (at most 6000)
+ /act?x=&y=&x2=&y2=&ms=   drag       /act?zoom=in&x=&y=&ms=   pinch in there (zoom=out to pinch out)       /act?ms=1000   just wait
+In a fight things move quickly: use 300 to 700 ms while something is in the air. Use nothing but the server and its pictures; do not read code or other files. Do not start other agents.
+Keep playing as long as YOU would, at least three fights in different places, at most six. When a fight is lost, do what you would really do.
+Then answer honestly, in under 450 words. Nobody hopes for a certain answer.
+1. What you did: which place you chose each time and why, won or lost.
+2. The moment you would have put the phone down, if any, and why.
+3. Scores 1 to 10: want one more fight right now; would open it again tomorrow; each place felt like its own fight; it mattered to me that a place fell; choosing between two was hard; clear; fair; looks.
+4. For each fight you played: what makes it different from the others in one line, and its score for fun 1 to 10.
+5. What tripped you: up to 8 items, worst first, each with the picture file.
+6. One thing you would add or change to make you play a second hour.

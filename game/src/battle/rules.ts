@@ -1,3 +1,4 @@
+import type { War } from '../town/war';
 import { Fire, OUR_Z, type Ev, type Volley } from '../next/fire';
 /* THE ONE-MINUTE BATTLE, rules only: no drawing, no page (play.ts draws it, bots.ts plays it).
    Their volleys, their shell and the airship's bomb can be caught when the ring closes and sent back.
@@ -14,14 +15,15 @@ export type BEv = Ev
 /** something single that comes at us: their shell, the airship's bomb. k = 0..1 of its way */
 interface Threat { on: boolean; k: number; dur: number; frozen: boolean; ht: number; thrown: boolean; ft: number; x: number; next: number }
 const threat = (next: number): Threat => ({ on: false, k: 0, dur: 6, frozen: false, ht: 0, thrown: false, ft: 0, x: 0, next });
-export interface Setup { round: number; /** how much faster the cannon loads, 0..3 */ cap: number; /** the town's guns behind us, 0 = none, 1..3 = the more often */ guns: number; /** extra men on our line */ men?: number; /** levels built in the town, 0..9 */ town?: number; /** the big gun stands in the square: one huge shot a battle */ big?: boolean; vet: number; R?: () => number }
+export interface Setup { round: number; /** how much faster the cannon loads, 0..3 */ cap: number; /** the town's guns behind us, 0 = none, 1..3 = the more often */ guns: number; /** extra men on our line */ men?: number; /** levels built in the town, 0..9 */ town?: number; /** the big gun stands in the square: one huge shot a battle */ big?: boolean; vet: number; /** fought from the valley map: how strong they are, and what the places you hold or lost change */ war?: Pick<War, 'level' | 'woe' | 'have'>; R?: () => number }
 export class Battle {
   F: Fire; men: number; readonly total: number; ev: BEv[] = []; cd = [0, 0, 0]; /** weapons shown so far */ open: number; kills = [0, 0, 0]; caught = 0; took = false; /** the big gun: ready, on its way, used */ big: 'none' | 'ready' | 'away' | 'used' = 'none'; private bigX = 0; private bigT = 0;
   shell = threat(22); bomb = threat(26); bombHp = 3; guns: { x: number; down: boolean }[]; turn = 0;
-  /** 0 = show the catch, 1 = show the throw, 2 = free */ lesson: number; private shots: { w: number; x: number; t: number; gun: number; air: boolean }[] = []; private used = 0; private warned = false; private town: number; private told = false; private R: () => number;
+  /** 0 = show the catch, 1 = show the throw, 2 = free */ lesson: number; private shots: { w: number; x: number; t: number; gun: number; air: boolean }[] = []; private used = 0; private warned = false; private town: number; private told = false; private R: () => number; private slowLoad = 1;
   constructor(public s: Setup) {
-    this.men = this.total = 120 + (s.men ?? 0); const R = (this.R = s.R ?? Math.random), F = (this.F = new Fire(R, s.round === 1, this.total, s.round === 1 ? 150 : 250 + 7 * Math.min(9, s.town ?? 0) + (s.big ? 40 : 0) /* they come in greater numbers as the town grows */, { total: this.total, alive: () => this.men, aim: (r) => (this.men ? { x: (r() - .5) * 26, z: OUR_Z + 3 } : null), hit: (_x, _z, n) => (n && this.men ? (this.men--, 1) : 0) }));
-    Object.assign(F, { kill: .4, rate: .8, breakAt: .3, winAt: .3, landP: .55, spd: .6, calm: 15, vet: s.vet, hold: () => this.shell.on || (this.bomb.on && !this.bomb.thrown) });
+    const W = s.war, woe = W?.woe ?? {}, got = (p: War['have'][number]) => !!W?.have.includes(p); this.slowLoad = woe.street ? 1.4 : 1;
+    this.men = this.total = 120 + (s.men ?? 0) - (woe.farms ? 20 : 0); const R = (this.R = s.R ?? Math.random), F = (this.F = new Fire(R, s.round === 1, this.total, Math.round((s.round === 1 ? 150 : 250 + 7 * Math.min(9, s.town ?? 0) + (s.big ? 40 : 0)) * (1 + .05 * Math.min(5, (W?.level ?? 1) - 1) + (woe.wall ? .1 : 0))) /* they come in greater numbers as the town grows */, { total: this.total, alive: () => this.men, aim: (r) => (this.men ? { x: (r() - .5) * 26, z: OUR_Z + 3 } : null), hit: (_x, _z, n) => (n && this.men ? (this.men--, 1) : 0) }));
+    Object.assign(F, { kill: .4, rate: .8, breakAt: .3, winAt: .3, landP: .55 * (got('rifles') ? .75 : 1) * (woe.bridge ? 1.3 : 1), spd: .6 * (got('light') ? .85 : woe.tower ? 1.2 : 1), calm: 15, vet: s.vet, hold: () => this.shell.on || (this.bomb.on && !this.bomb.thrown) });
     this.lesson = s.round === 1 ? 0 : 2; if (s.big) this.big = 'ready'; this.open = s.round === 1 ? 1 : 3; this.town = s.guns ? 7 : 1e9; this.guns = [{ x: 9, down: false }, ...(s.round > 2 ? [{ x: -13, down: false }] : [])];
   }
   get goal() { return Math.round(this.F.foes.length * this.F.breakAt); }
@@ -51,7 +53,7 @@ export class Battle {
     if (this.open > 2 && this.guns.some((g) => !g.down && Math.abs(g.x - x) < 8) && this.cd[2] <= 0) return this.fire(2, x);
     const tk = this.thickest(); return this.fire(this.open > 1 && this.cd[1] <= 0 && Math.abs(x - tk.x) < 13 && tk.n >= 6 ? 1 : 0, x);
   }
-  load(w: number) { return WEAP[w].reload / (w === 2 ? 1 + this.s.cap * .5 : 1); }
+  load(w: number) { return WEAP[w].reload / (w === 2 ? (1 + this.s.cap * .5) / this.slowLoad : 1); }
   private drop(x: number, r: number, max: number, why: Extract<BEv, { k: 'fallen' }>['why'], p = 1) { const ids: number[] = [], F = this.F, near = F.foes.map((m, i) => [m, i] as const).filter(([m]) => m.up && Math.abs(m.x - x) < r).sort((a, b) => Math.abs(a[0].x - x) - Math.abs(b[0].x - x)); for (const [m, i] of near) { if (ids.length >= max) break; if (this.R() < p) { m.up = false; m.fell = F.t; ids.push(i); } } if (ids.length) this.ev.push({ k: 'fallen', ids, x, why }); return ids.length; }
   private land(s: { w: number; x: number; gun: number; air: boolean }) { const w = WEAP[s.w]; let air: '' | 'hit' | 'off' = '', gun = false, n = 0;
     if (s.air && this.bomb.on && !this.bomb.thrown) { this.bombHp -= [1, 2, 3][s.w] * (this.bomb.frozen ? 2 : 1); air = 'hit'; if (this.bombHp <= 0) { air = 'off'; this.bomb.on = false; this.bomb.next = this.F.t + 14; } }
