@@ -8,6 +8,8 @@ C
 (cd "$G" && npx vite build --config .war.config.mjs --logLevel error); rm "$G/.war.config.mjs"
 mkdir -p "$OUT"/{next/font,ui/kit,proof}; cp -r "$G/public/war" "$OUT/war"; cp "$G"/public/next/font/bc{600,800}.woff2 "$OUT/next/font/"; cp -r "$G/public/next/arms_sfx" "$OUT/next/"; cp "$G"/public/ui/kit/{gun,rifle,mg,guns4}.webp "$OUT/ui/kit/"; cp "$G"/public/proof/fx_{steam,fire}_{a,b}.webp "$OUT/proof/"
 if [ -z "${FAST:-}" ]; then rm -rf "$OUT"/{wall,street}; bash "$R/lab/preview/build_battle.sh" "$OUT/wall"; bash "$R/lab/gunfights/build_guns.sh" "$OUT/street"; fi
+# the valley only fights in the street and the village: the other grounds and the street's own town stay out
+rm -f "$OUT"/street/next/plate/{t_,tw_,town,quay,mill,camp,door,yard}*
 python3 - "$OUT" <<'P'
 import glob, os, re, sys
 o = sys.argv[1]; [f] = glob.glob(o + '/assets/war-*.js'); s = open(f).read()
@@ -31,4 +33,5 @@ for sub in ('wall', 'street'):
             t = open(x).read(); u = re.sub(r'(?<![\w/.])' + d, '../' + d, t)
             if u != t: open(x, 'w').write(u)
 P
+python3 "$R/lab/preview/squeeze.py" "$OUT"
 du -sh "$OUT" "$OUT"/*; find "$OUT" -type f | wc -l; find "$OUT" -size +16M

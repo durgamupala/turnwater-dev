@@ -1,3 +1,4 @@
+import { war as valley } from '../town/war';
 import * as THREE from 'three';
 import { box, cyl, join, part } from './geo';
 import { gable } from './fields';
@@ -11,7 +12,7 @@ import { mapped, type Progress } from './gunstown';
 /* What your people build in front of your wall, and the moment before a fight when you say what stands where. One of each: with three places and four things, one stays home. */
 type G = THREE.BufferGeometry; type P2 = { x: number; y: number }; type To = (x: number, y: number, z: number) => P2; const wood = 0x6a4a2e, GOLD = '#ffc44d', GREEN = '#7ee08a', INK = 'rgba(14,16,20,.93)', RED = '#ff8372';
 export const KIT: Record<Kit, [name: string, does: string, more: string]> = { look: ['Lookout', 'Shoots riflemen first, then runners', 'Shoots faster'], wire: ['Barbed wire', 'Slows everyone who runs through it', 'Slower and wider'], post: ['Old cannon', 'Breaks the iron cart, fires at groups', 'Fires more often'], soup: ['Soup tent', 'Heals the men behind it', 'Heals more often'], keg: ['Powder', 'Shoot it when the crowd is on it', 'One more bang'], wall: ['Iron wall', 'Keeps shots off the men behind it', 'Stops more shots'] };
-/** what the workshop opens on which day of yours */ export const OPENS: Partial<Record<Kit, number>> = { keg: 2, wall: 3 }; const dayOf = (p: Progress) => Math.floor(p.n / 3) + 1; export const open = (p: Progress, k: Kit) => p.own[k] > 0 || dayOf(p) >= (OPENS[k] ?? 1); /** how tall the panel is */ export const PANEL = 332;
+/** what the workshop opens on which day of yours */ export const OPENS: Partial<Record<Kit, number>> = { keg: 2, wall: 3 }; const dayOf = (p: Progress) => Math.max(Math.floor(p.n / 3) + 1, valley?.day ?? 1); export const open = (p: Progress, k: Kit) => p.own[k] > 0 || dayOf(p) >= (OPENS[k] ?? 1); /** how tall the panel is */ export const PANEL = 332;
 export const COST = [3, 4, 6]; const SOUP_YAW = Math.PI / 2;
 export const canBuy = (p: Progress, k: Kit) => open(p, k) && p.own[k] < 3 && p.wood >= COST[p.own[k]];
 /** put it there. What stood there moves to where this one came from */
