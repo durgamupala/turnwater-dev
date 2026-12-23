@@ -1,0 +1,5 @@
+// coltex.mjs raw.glb out.png [size]: the (single) colour texture of a scan, for the text gate
+import sharp from 'sharp'; import draco from 'draco3dgltf'; import { NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS } from '@gltf-transform/extensions'; import { MeshoptDecoder } from 'meshoptimizer';
+const [i, o, s = 2048] = process.argv.slice(2); await MeshoptDecoder.ready; const d = await new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'draco3d.decoder': await draco.createDecoderModule() }).read(i);
+const T = new Set(d.getRoot().listMaterials().map((m) => m.getBaseColorTexture() ?? m.getExtension('KHR_materials_pbrSpecularGlossiness')?.getDiffuseTexture() ?? m.getEmissiveTexture()).filter(Boolean)); if (T.size !== 1) { console.log('MULTI', T.size); process.exit(2); }
+await sharp(Buffer.from([...T][0].getImage()), { limitInputPixels: false }).removeAlpha().resize(+s, +s, { fit: 'fill', withoutEnlargement: true }).png({ compressionLevel: 1 }).toFile(o);

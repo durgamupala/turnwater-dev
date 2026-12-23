@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ss, V } from '../proof/common';
 import type { Card } from '../proof/fx';
-import { AIR, burst, DROP, earth, type End, rolling, rollAt, type Second } from './throws';
+import { AIR, burst, DROP, earth, LANDS, type End, rolling, rollAt, type Second } from './throws';
 
 /** where the hull parts, along the ship's own length (its nose is at +50), and when the tale ends */
 export const CUT = 22, TOLD = 60;
@@ -72,7 +72,7 @@ export class Events {
   /** flames that stand on the wreck and on whatever came down */
   flames(t: number, put: (p: THREE.Vector3, w: number, h: number, seed: number, a: number) => void) {
     const a = t - this.TI; if (a < .12) return; const up = ss(.12, .7, a);
-    const gt = this.atGate(t), up1 = ss(.2, 1.2, gt); if (gt > .2) for (let i = 0; i < 8; i++) put(this.gate.clone().add(V((R0(i + 20) - .5) * 44, -8 + 13 * R0(i + 40) * R0(i + 41), 2 + 9 * R0(i + 60))), (2.5 + 4.5 * R0(i + 80)) * up1, (5 + 15 * R0(i + 90) * R0(i + 91) + 3) * up1, i + 90, 1);
+    const gt = this.end === 'gate' ? this.atGate(t) : -1, up1 = ss(.2, 1.2, gt); if (gt > .2) for (let i = 0; i < 8; i++) put(this.gate.clone().add(V((R0(i + 20) - .5) * 44, -8 + 13 * R0(i + 40) * R0(i + 41), 2 + 9 * R0(i + 60))), (2 + 3 * R0(i + 80)) * up1, (4 + 11 * R0(i + 90) * R0(i + 91) + 3) * up1, i + 90, 1);
     const g0 = this.since(t); if (this.end === 'ship' && g0 > .1) for (const h of [0, 1]) for (let i = 0; i < 6; i++) { const an = i / 6 * 6.28; put(V(CUT + (h ? 1 : -1) * (1 + 6 * R0(i + 7)), Math.cos(an) * 7, Math.sin(an) * 7).applyMatrix4(this.second.half(h, g0)), 3.2 * ss(.1, .4, g0), (7 + 6 * R0(i + h * 9)) * ss(.1, .4, g0), i + h * 8 + 120, 1); }
     for (const nose of this.gone(t) ? [0] : [0, 1]) for (let i = 0; i < 11; i++) { const an = (i / 11) * Math.PI * 2 + nose, top = Math.cos(an), r = radius(CUT) * (.62 + .36 * R0(i + 5)), p = V(CUT + (nose ? 1 : -1) * (1 + 5 * R0(i + nose * 17)), top * r, Math.sin(an) * r).applyMatrix4(nose ? this.nose(t) : this.ship(t)), k = .7 + .6 * R0(i * 3 + nose); put(p, 3.4 * k * up, (6.5 + 5.5 * Math.max(0, top)) * k * up, i + nose * 20, 1); }
     this.marks.forEach((m, i) => { const b = t - m.t; if (b > .08) for (let n = 0; n < 3; n++) put(m.p.clone().add(V((n - 1) * 2.4, .4, 2 + n % 2)), 2.2 * ss(0, .4, b), (n === 1 ? 7.5 : 5) * ss(0, .4, b), i * 5 + n + 50, 1); });
@@ -87,8 +87,9 @@ export class Events {
     // where the engine came out: the skin goes up with it
     const o = a - .14, exit = V(23, 9, 1).applyMatrix4(this.shipM); if (o > 0 && o < .8) for (let i = 0; i < 9; i++) { const e = 1 - Math.exp(-o * 9); L.push({ fire: true, p: exit.clone().add(V(rn(i * 4 + 800) * 7 * e, (3 + 11 * Math.abs(rn(i * 4 + 801))) * e, 2)), s: (1.4 + 3 * e) * (1 + .4 * rn(i + 805)), f: 9 + o * 46, glow: 3 + 8 * Math.exp(-o * 4), a: ss(0, .03, o) * ss(.75, .3, o), tint: SOOT, flip: i % 2 ? 1 : -1, rot: rn(i + 810) }); }
     // the gate: a short white heart, then fire rolling up into black, over a low wall of thrown earth
-    const g = this.atGate(t); if (g > 0) { for (let i = 0; i < 24; i++) { const an = i * 2.4, q = Math.sqrt((i + .5) / 24), e = 1 - Math.exp(-g * 6), b = g - (i % 6) * .035; if (b > 0) L.push({ fire: true, p: this.gate.clone().add(V(Math.cos(an) * q * 30 * e, 2 + Math.abs(Math.sin(an)) * q * 40 * e + 16 * b, 14 + rn(i + 820) * 8)), s: (4 + 9 * e) * (1 + .6 * rn(i + 830)), f: 12 + b * 46, glow: 1.2 + 9 * Math.exp(-b * 6), a: ss(0, .02, b) * ss(.55, .18, b), tint: SOOT, flip: i % 2 ? 1 : -1, rot: rn(i + 840) * 1.5, under: 2 }); }
-      for (let i = 0; i < 20; i++) { const b = g - .06 - i * .03; if (b > 0) L.push({ p: this.gate.clone().add(V(rn(i + 850) * 27, 8 + 19 * b + rn(i + 860) * 9, 8)), s: 8 + 13 * (1 - Math.exp(-b)), f: 8 + b * 5, a: .78 * ss(0, .2, b) * ss(3.2, 1.4, b), tint: SOOT, flip: i % 2 ? 1 : -1, rot: rn(i + 870), under: 5 * Math.exp(-b * 2) }); }
+    const gs = this.atGate(t), g = this.end === 'gate' ? gs : -1; if (this.end === 'ship' && gs > 0) { burst(L, V(-25, 46, -204), gs, 17, rn, 20, 14); burst(L, LANDS.clone().add(V(0, 4, 6)), gs, 12, rn, 33, 12); earth(L, LANDS, gs, 24, rn, 9, 10); }
+    if (g > 0) { for (let i = 0; i < 24; i++) { const an = i * 2.4, q = Math.sqrt((i + .5) / 24), e = 1 - Math.exp(-g * 6), b = g - (i % 6) * .035; if (b > 0) L.push({ fire: true, p: this.gate.clone().add(V(Math.cos(an) * q * 30 * e, 2 + Math.abs(Math.sin(an)) * q * 40 * e + 16 * b, 14 + rn(i + 820) * 8)), s: (4 + 9 * e) * (1 + .6 * rn(i + 830)), f: 12 + b * 46, glow: 1.2 + 9 * Math.exp(-b * 6), a: ss(0, .02, b) * ss(.55, .18, b), tint: SOOT, flip: i % 2 ? 1 : -1, rot: rn(i + 840) * 1.5, under: 2 }); }
+      for (let i = 0; i < 20; i++) { const b = g - .30 - i * .05; if (b > 0) L.push({ p: this.gate.clone().add(V(rn(i + 850) * 27, 8 + 19 * b + rn(i + 860) * 9, 8)), s: 8 + 13 * (1 - Math.exp(-b)), f: 8 + b * 5, a: .5 * ss(0, .2, b) * ss(2.2, .9, b), tint: SOOT, flip: i % 2 ? 1 : -1, rot: rn(i + 870), under: 5 * Math.exp(-b * 2) }); }
       earth(L, V(-8, 0, -204), g, 40, rn, 7, 12); }
     // the other ends
     const g0 = this.since(t); if (g0 > 0) {

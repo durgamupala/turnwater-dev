@@ -1,0 +1,4 @@
+// glb with meshopt / quantised / webp -> plain glb Blender can read: node unpack.mjs <out> <files...>
+import { NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS } from '@gltf-transform/extensions'; import { dequantize, textureCompress } from '@gltf-transform/functions'; import { MeshoptDecoder } from 'meshoptimizer'; import sharp from 'sharp'; import path from 'path';
+await MeshoptDecoder.ready; const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder }), [out, ...fs] = process.argv.slice(2);
+for (const f of fs) { const d = await io.read(f); await d.transform(dequantize(), textureCompress({ encoder: sharp, targetFormat: 'png' })); d.getRoot().listExtensionsUsed().filter((e) => /meshopt|webp|quant/i.test(e.extensionName)).forEach((e) => e.dispose()); await io.write(path.join(out, path.basename(f)), d); console.log(path.basename(f)); }

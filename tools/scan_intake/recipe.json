@@ -1,0 +1,149 @@
+{
+ "kettle": {
+  "size": 0.26,
+  "tris": 14000,
+  "sun": 0.45,
+  "rough": 0.5,
+  "albedo": 0.1,
+  "grade": {
+   "s": 0.8
+  }
+ },
+ "telephone": {
+  "size": 0.3,
+  "tris": 14000,
+  "sun": 0.45,
+  "rough": 0.55,
+  "albedo": 0.09,
+  "grade": {
+   "s": 0.8
+  }
+ },
+ "table": {
+  "size": 0.95,
+  "tris": 14000,
+  "sun": 0.5,
+  "sunRes": 1024,
+  "paint": "/tmp/lab/out/b_scans/tmp/paint/table.png",
+  "albedo": 0.13
+ },
+ "cart": {
+  "size": 3.2,
+  "tris": 24000,
+  "sun": 0.8,
+  "paint": "/tmp/lab/out/b_scans/tmp/paint/cart.png",
+  "albedo": 0.1
+ },
+ "loco": {
+  "size": 9,
+  "tris": 40000,
+  "tex": 2048,
+  "sun": 0.5,
+  "crop": [
+   [
+    0.055,
+    0,
+    0
+   ],
+   [
+    0.53,
+    1,
+    1
+   ]
+  ],
+  "floor": 0.03,
+  "albedo": 0.075
+ },
+ "quern": {
+  "size": 0.55,
+  "tris": 10000,
+  "sun": 0.4,
+  "grade": {
+   "s": 0.7
+  },
+  "albedo": 0.2
+ },
+ "clay_pot": {
+  "size": 0.24,
+  "tris": 8000,
+  "sun": 0.5
+ },
+ "chest": {
+  "size": 0.95,
+  "tris": 14000,
+  "sun": 0.5,
+  "paint": "/tmp/lab/out/b_scans/tmp/paint/chest.png",
+  "albedo": 0.15
+ },
+ "anvil": {
+  "size": 1.0,
+  "axis": "y",
+  "tris": 12000,
+  "sun": 0.6,
+  "paint": "/tmp/lab/out/b_scans/tmp/paint/anvil.png",
+  "flat": "/tmp/lab/out/b_scans/tmp/paint/anvil.png.mask.png",
+  "albedo": 0.12
+ },
+ "basket": {
+  "size": 0.38,
+  "tris": 14000,
+  "sun": 0.5,
+  "albedo": 0.17,
+  "grade": {
+   "s": 0.6
+  }
+ },
+ "sofa": {
+  "size": 2.0,
+  "tris": 16000,
+  "sun": 0.5,
+  "albedo": 0.2
+ },
+ "washer": {
+  "size": 0.85,
+  "axis": "y",
+  "tris": 12000,
+  "floor": 0.02,
+  "keep": "largest",
+  "sun": 0.5,
+  "paint": "/tmp/lab/out/b_scans/tmp/paint/washer.png",
+  "crop": [
+   [
+    0,
+    0,
+    0.36
+   ],
+   [
+    1,
+    1,
+    1
+   ]
+  ],
+  "ownNormals": false,
+  "albedo": 0.55
+ },
+ "jug": {
+  "size": 0.24,
+  "tris": 8000,
+  "sun": 0.45,
+  "albedo": 0.17,
+  "grade": {
+   "s": 0.8
+  }
+ },
+ "stove": {
+  "size": 0.95,
+  "axis": "y",
+  "tris": 18000,
+  "sun": 0.5,
+  "paint": "/tmp/lab/out/b_scans/tmp/paint/stove.png",
+  "flat": "/tmp/lab/out/b_scans/tmp/paint/stove.png.mask.png",
+  "albedo": 0.055
+ },
+ "stove2": {
+  "size": 1.0,
+  "axis": "y",
+  "tris": 16000,
+  "sun": 0.6
+ }
+}

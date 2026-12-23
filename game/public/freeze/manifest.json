@@ -648,6 +648,94 @@
    "pipeline": "nature",
    "src": "pipes/freeze20/red_deer/red_deer.glb",
    "file": "red_deer.glb"
+  },
+  "scan_kettle": {
+   "status": "lab",
+   "pipeline": "scan_intake",
+   "src": "https://sketchfab.com/3d-models/ef15300da2f0413f97e6fe3acb7ffaea",
+   "file": "scan_kettle.glb",
+   "note": "Campers Kettle by NOMADICX, CC BY 4.0; changed: simplified, rescaled, light and lettering removed",
+   "source": "lab/b_scans"
+  },
+  "scan_telephone": {
+   "status": "lab",
+   "pipeline": "scan_intake",
+   "src": "https://sketchfab.com/3d-models/23c09cfea7a84bbdb5dfbd91234aeb8d",
+   "file": "scan_telephone.glb",
+   "note": "Old Vintage Telephone scan by R., CC BY 4.0; changed: simplified, rescaled, light and lettering removed",
+   "source": "lab/b_scans"
+  },
+  "scan_cart": {
+   "status": "lab",
+   "pipeline": "scan_intake",
+   "src": "https://sketchfab.com/3d-models/9d16272fefb74fc8afb20867b020ccd7",
+   "file": "scan_cart.glb",
+   "note": "Wagon by Jefferson Patterson Park and Museum, CC BY 4.0; changed: simplified, rescaled, light and lettering removed",
+   "source": "lab/b_scans"
+  },
+  "scan_loco": {
+   "status": "lab",
+   "pipeline": "scan_intake",
+   "src": "https://sketchfab.com/3d-models/ce9da6585a3d4ae0b4f7f8a827ba87c7",
+   "file": "scan_loco.glb",
+   "note": "1922 Steam locomotive with wooden carriage by laszlog, CC BY 4.0; changed: simplified, rescaled, light and lettering removed",
+   "source": "lab/b_scans"
+  },
+  "scan_quern": {
+   "status": "lab",
+   "pipeline": "scan_intake",
+   "src": "https://sketchfab.com/3d-models/5dd8cde3ed094770a92f1552a0b5853d",
+   "file": "scan_quern.glb",
+   "note": "Saddle Quern - Rothe House by Kilkenny3D, CC0; changed: simplified, rescaled, light and lettering removed",
+   "source": "lab/b_scans"
+  },
+  "scan_jug": {
+   "status": "lab",
+   "pipeline": "scan_intake",
+   "src": "https://sketchfab.com/3d-models/90c72bb00e0341d4a8e5c2555f77e448",
+   "file": "scan_jug.glb",
+   "note": "Pottery Jug by The Hunt Museum, CC0; changed: simplified, rescaled, light and lettering removed",
+   "source": "lab/b_scans"
+  },
+  "scan_chest": {
+   "status": "lab",
+   "pipeline": "scan_intake",
+   "src": "https://sketchfab.com/3d-models/f2207fcadad147b7b9de348f7baa19ef",
+   "file": "scan_chest.glb",
+   "note": "Wooden chest with hinged lid by The Hunt Museum, CC BY 4.0; changed: simplified, rescaled, light and lettering removed",
+   "source": "lab/b_scans"
+  },
+  "scan_anvil": {
+   "status": "lab",
+   "pipeline": "scan_intake",
+   "src": "https://sketchfab.com/3d-models/709ee604d04545d8ab867c1e3f427bf6",
+   "file": "scan_anvil.glb",
+   "note": "Old Anvil by pomiary.inzynierskie, CC BY 4.0; changed: simplified, rescaled, light and lettering removed",
+   "source": "lab/b_scans"
+  },
+  "scan_basket": {
+   "status": "lab",
+   "pipeline": "scan_intake",
+   "src": "https://sketchfab.com/3d-models/dc3d8c07769e4226833cbd01a2936939",
+   "file": "scan_basket.glb",
+   "note": "Basket by Santa Cruz Museum of Art and History, CC BY 4.0; changed: simplified, rescaled, light and lettering removed",
+   "source": "lab/b_scans"
+  },
+  "scan_sofa": {
+   "status": "lab",
+   "pipeline": "scan_intake",
+   "src": "https://sketchfab.com/3d-models/254450da79ef49b99330ba18e95761bb",
+   "file": "scan_sofa.glb",
+   "note": "Sofa by armtovmas, CC BY 4.0; changed: simplified, rescaled, light and lettering removed",
+   "source": "lab/b_scans"
+  },
+  "scan_stove": {
+   "status": "lab",
+   "pipeline": "scan_intake",
+   "src": "https://sketchfab.com/3d-models/b4923b4dedf54f7ea5ccfc47e4398562",
+   "file": "scan_stove.glb",
+   "note": "Anchor Stove by Znyth Technologies, CC BY 4.0; changed: simplified, rescaled, light and lettering removed",
+   "source": "lab/b_scans"
   }
  },
  "not_loadable": {

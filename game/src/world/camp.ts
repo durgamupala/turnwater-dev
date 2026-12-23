@@ -8,6 +8,9 @@ export const CAMP = { x: 277, z: -440, river: { x: 232, z: -440 }, clear: 11 };
 
 interface Placed { id: string; x: number; z: number; yaw: number; scale?: number; anim?: RegExp; planted?: boolean; sink?: number }
 
+// lab b_scans: ?scans shows free real-object scans in place of three hand-made camp items (tools/scan_intake)
+const SCANS: Record<string, string> = new URLSearchParams(location.search).has('scans') ? { quern: 'scan_quern', reed_basket: 'scan_basket', water_skin: 'scan_jug' } : {};
+
 const r = (a: number, d: number): [number, number] => [CAMP.x + Math.cos(a) * d, CAMP.z + Math.sin(a) * d];
 function layout(): Placed[] {
   const P: Placed[] = [];
@@ -40,7 +43,8 @@ export class Camp {
   /** resolves once the far things (dugout, herds) have streamed in after the scene is on screen */
   rest: Promise<void> = Promise.resolve();
   private async place(terrain: Terrain, p: ReturnType<typeof layout>[number]) {
-    const m = await loadModel(p.id).catch((e) => { console.warn('camp: skip', p.id, e.message); return null; }); if (!m) return;
+    const id = SCANS[p.id] ?? p.id;
+    const m = await loadModel(id).catch((e) => { console.warn('camp: skip', p.id, e.message); return null; }); if (!m) return;
     const g = m.root; g.rotation.y = p.yaw;
     // stand on the ground: lowest point of the model on the highest ground under its footprint
     const hw = Math.max(m.size.x, m.size.z) / 2; let gy = -Infinity;
