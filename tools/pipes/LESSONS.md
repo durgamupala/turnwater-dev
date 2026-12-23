@@ -1603,4 +1603,32 @@ Source note: household files are origin/claude/project-thread-j3sr4e tools/pipes
 - Pillow welt: a hard 0.42 flattening step at the equator plus 22 rows creased (gate `soft` 1 %). Blend the
   flattening with tanh and use 30 rows.
 - Table only: the board atlas can be 2048 from the 4k scan (N / res parameters) for the apron; it packs to 671 kB at
-  webp q68.
+  webp q68. [r5: wrong - make.py cut every image over 1024 back to 1024, so r4 shipped a 1024 atlas. See r5.]
+
+## 1905 home, round 5 (review batch20_home_r4)
+- Glass over an opaque liquid failed four rounds, because the game has no transmission and it read as a candle in a sleeve.
+  Change the object instead. A thick dark-green cordial bottle is OPAQUE coloured glass: dark albedo (linear lum
+  about 0.02-0.06; 0.12 read as pale green paint), gloss 0.05 for the highlights, and the contents shown the way dark glass
+  shows them (darker below the fill line, a level line, a lighter empty shoulder and neck). tableware_gate `glass` lets a
+  material named 'coloured glass' be opaque if its mean linear lum is <= 0.10.
+- A trailing comment can swallow code. In r4, `# ...` written mid-expression hid the juice's surface (an open tube
+  from above) and the brown eggs' mottling (flat CG shells). After any sed that adds a comment, grep the line and read
+  it whole.
+- make.py scales every image over 1024 down to 1024 unless its name ends in _wx or _2k. board_atlas_mat N=2048 now
+  names only its albedo ..._2k (the normal stays at 1024 and the roughness goes to 512: size). Check the packed
+  file's image sizes. Do not trust the recipe's N.
+- Pan: a handle-root boss that starts inside the wall shows as a bright oval on the inner wall. Start a fillet within
+  the wall's thickness. A cooking face made as one fan of 112 slivers drew a sawtooth shadow edge. Add rings and a
+  0.2 mm dish.
+- Edge wear: paint_wear() gives the boxes' 2-3 mm bevel faces (small, off-axis, not facing the back) a rubbed-paint
+  material (pale primer, linear 0.44/0.40/0.30; 0.30 did not show) in noise patches, more on the front and top edges. It uses one extra material and no texture.
+- Oak in the game's warm sun: sat 0.72 lit the apron and the turned foot orange. Use one calmer tone (OAK_KW: target
+  0.345/0.282/0.215, sat 0.48) for every oak part.
+- Sunlit paint: a warm sage goes khaki or mustard in the game's sun. Keep the paint a cool grey-green (linear
+  0.128/0.158/0.130).
+- Per-pixel white noise in a normal map disappears at 512 px. Use smooth noise of a few pixels.
+- Butt hinge: three barrels on a pin with domed caps, a butterfly leaf on the door face, and a leaf turned onto the
+  carcass side, with screw heads. Built in the door's frame, so it swings with the door.
+- Copies of one pillow read as identical loaves. c_pillow_1905 draws size, dent place and depth, rumple seed and
+  fullness per pillow (_PILLOW_N, two shapes: the packer shares identical meshes and four shapes cost 50 kB), and adds a piped seam at the welt that is wide enough (14 mm) to stay under the
+  `soft` crease limit.

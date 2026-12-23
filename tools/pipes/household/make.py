@@ -3233,7 +3233,7 @@ def decimated(o, frac, lvl):
 for o in meshes:
   decimated(o, 0.4, 1); decimated(o, 0.12, 2)
 for im in bpy.data.images:
-  if im.size[0] > 1024 and not im.name.endswith('_wx'): im.scale(1024, max(1, int(im.size[1] * 1024 / im.size[0])))
+  if im.size[0] > 1024 and not im.name.endswith(('_wx', '_2k')): im.scale(1024, max(1, int(im.size[1] * 1024 / im.size[0])))   # _2k: a 2048 atlas asked for on purpose (period1905 board_atlas_mat N=2048)
 # size from LOD0 static + closed moving parts
 bpy.context.view_layer.update()
 pts = [o.matrix_world @ v.co for o in sc.objects if o.type == 'MESH' and o.name.endswith('_LOD0') for v in o.data.vertices]

@@ -9,6 +9,7 @@ Rules
   glass   every material on a *glass*/*bottle* content mesh named glass: alphaMode BLEND with base alpha < 1 (the home's
           renderer turns transmission into a flat 22 % film, so a transmission-only glass barely reads); walls: the
           mesh has an inner surface (vertices at >= 2 radii at mid height, >= 1.5 mm apart).
+          r5: a material named 'coloured glass' may be opaque if dark, mean linear lum <= 0.10: thick green/amber glass
   clear   (round 2, "milky grey-green plastic cup") the glass/bottle base-colour image where the mid-wall (25-50 % of the
           height) samples it (from the mesh UVs; r4, so a denser shoulder/neck/lip is allowed): mean
           alpha <= 0.12 and alpha x luminance <= 0.05 (a pale or grey fill at alpha reads frosted, not clear).
@@ -50,6 +51,12 @@ def check(p):
       out.append('morph: mesh %s ships default weights %s (food/drink exported in its used state)' % (m.get('name'), m.get('weights')))
   for n in nodes:
     if 'weights' in n and any(w != 0 for w in n['weights']): out.append('morph: node %s weights %s' % (n.get('name'), n['weights']))
+  def tex_mean(mat, slot):
+    ti = mat.get('pbrMetallicRoughness', {}).get(slot, {}).get('index')
+    if ti is None: return None
+    import io; from PIL import Image
+    im = g['images'][_src(g['textures'][ti])]; bv = g['bufferViews'][im['bufferView']]; o_ = bv.get('byteOffset', 0)
+    return np.asarray(Image.open(io.BytesIO(bin_[o_:o_ + bv['byteLength']])).convert('RGBA'), np.float64).reshape(-1, 4).mean(0) / 255.0
   for n in nodes:
     nm = n.get('name', '')
     if 'mesh' not in n or not nm.endswith('_LOD0'): continue
@@ -67,6 +74,14 @@ def check(p):
       for q in pr:
         mat = g['materials'][q['material']]; a = mat.get('pbrMetallicRoughness', {}).get('baseColorFactor', [1, 1, 1, 1])[3]
         tex_alpha = 'baseColorTexture' in mat.get('pbrMetallicRoughness', {})
+        if re.search(r'coloured glass', (mat.get('name') or '').lower()):
+          # r5: thick coloured (green/amber) bottle glass may be OPAQUE - it nearly is in life, and clear glass over an
+          # opaque liquid read as a candle in a sleeve for four rounds. It must then be dark (mean linear lum <= 0.10),
+          # or it reads as painted plastic.
+          tm_ = tex_mean(mat, 'baseColorTexture'); bc_ = np.array(mat.get('pbrMetallicRoughness', {}).get('baseColorFactor', [1, 1, 1, 1]), np.float64)[:3] * (tm_[:3] ** 2.2 if tm_ is not None else 1)
+          lum_ = float(bc_ @ [0.2126, 0.7152, 0.0722])
+          if lum_ > 0.10: out.append('glass: %s %s opaque coloured glass lum %.2f: too light, reads as plastic' % (nm, mat.get('name'), lum_))
+          continue
         if mat.get('alphaMode') != 'BLEND' or (a >= 1 and not tex_alpha): out.append('glass: %s material %s is not see-through by alpha (mode %s): in the home it renders as a flat film' % (nm, mat.get('name'), mat.get('alphaMode')))
         ti = mat.get('pbrMetallicRoughness', {}).get('baseColorTexture', {}).get('index')
         if ti is not None:
@@ -104,12 +119,6 @@ def check(p):
         d = np.array([fu[fs[0]] @ fu[fs[1]] for fs in E.values() if len(fs) == 2]); cr = float((d < math.cos(math.radians(40))).mean()) if len(d) else 0.0
         if cr > 0.005: out.append('soft: %s %.1f %% of edges creased over 40 deg (knife seam / pinched corners)' % (nm, cr * 100))
       elif flat > 0.4: out.append('soft: %s %.0f %% flat-shaded triangles' % (nm, flat * 100))
-  def tex_mean(mat, slot):
-    ti = mat.get('pbrMetallicRoughness', {}).get(slot, {}).get('index')
-    if ti is None: return None
-    import io; from PIL import Image
-    im = g['images'][_src(g['textures'][ti])]; bv = g['bufferViews'][im['bufferView']]; o_ = bv.get('byteOffset', 0)
-    return np.asarray(Image.open(io.BytesIO(bin_[o_:o_ + bv['byteLength']])).convert('RGBA'), np.float64).reshape(-1, 4).mean(0) / 255.0
   for n in nodes:
     nm = n.get('name', '')
     if 'mesh' not in n or not nm.endswith('_LOD0'): continue
