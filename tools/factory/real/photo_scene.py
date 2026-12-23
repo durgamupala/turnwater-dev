@@ -8,7 +8,7 @@ lens, fstop, ev, w, h, spp, threads, seed, sink (m), cover [[asset, plants per m
 the subject), wear_path (bare strip in front of the subject, m wide), tilt, raw (skip the camera finish), blend (save .blend).
 
 photo_ground (true, or just give "place":"orchard"): the sky photo's own ground is the ground. See photo_ground.py for the
-PLACES table and the extra keys (view, grass, litter, soil, ...). `photo_scene.py list` prints the table.
+PLACES table and the extra keys (view, shift, company, tracks, dust, natural, ...). `photo_scene.py list` prints the table.
 """
 import json, math, os, random, re, sys
 import bpy

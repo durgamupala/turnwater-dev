@@ -18,8 +18,17 @@ near ground, when no place is given; on bare earth or gravel also set "grass":0.
 length), rim (m, height of the pushed-up soil), spread (m, how far the 3D growth reaches from the contact), sink (m),
 blade_gain (brightness of the blades against the photo's grass), shade_grass (blades per m2 in the shadow), shade_detail (0-1, how much of
 the photo's sunlit fine contrast stays in the shadow), hide (list of name parts: leaves out the model's own patch of ground, such as ["ground_bank","foot_grass"], where the photo's takes over).
+
+A natural picture is the default (natural: false gives the older plain view). It is chosen by seed, item, place and az, so the same
+call gives the same picture and another seed another framing. Each part can be set by hand:
+  shift (-1..1, item off the middle; 0 is centred), tilt (degrees of camera roll), company (a Poly Haven model or a .glb/.gltf path
+  standing near the frame's edge, "" for none), company_at [distance over the item's distance, place across the frame 0..1+],
+  tracks (false for none, or the heading in degrees; else read from the wheels' own contact patches), dust (0-1, the place's dust on
+  the lowest part), rough (how much stones or blades hide the low sky from the ground, 0 is a flat sheet), foreground (0 is none, 1-3:
+  a few stalks out of focus at a lower corner; easily read as scratches in small pictures), probe (true writes what qa needs to measure
+  the ground's brightness against the empty place: _probe.npz and _pair.png).
 """
-import math, os
+import math, os, zlib
 import bpy
 import numpy as np
 from mathutils import Matrix, Vector
@@ -28,12 +37,12 @@ from scipy.ndimage import binary_closing, binary_erosion, binary_fill_holes, gau
 from scipy.spatial import cKDTree
 
 import polyhaven as ph
-from camera_finish import finish
+from camera_finish import finish as old_finish
 
 # views: (from, to, light on the item, what is behind). Sun column and height are measured from the panorama, not typed in.
 PLACES = {
     # farms and houses
-    'orchard': dict(hdri='dry_orchard_meadow', use='farm, houses: mown orchard, matted hay, late afternoon sun', blade=.08, litter=.35, views=[
+    'orchard': dict(hdri='dry_orchard_meadow', use='farm, houses: mown orchard, matted hay, late afternoon sun', blade=.08, litter=.35, mend=[(324.67, 97.38, 62, -150), (127.27, 95.89, 66, 160)], views=[
         (325, 350, 'side light', 'row of apple trees running to the horizon; ground clear to 20 m'),
         (100, 140, 'side light', 'single trees, open field; ground clear to 14 m'),
         (15, 60, 'front light', 'apple trunk at 8 m: only for items nearer than 7 m')]),
@@ -57,7 +66,7 @@ PLACES = {
         (140, 165, 'soft light', 'road and far hills')]),
     'lane': dict(hdri='smelting_tower_02', use='farm: pale stone lane between gorse banks, bright cloud', grass=.05, blade=.06, litter=.2, stones=1.6, rim=.006, sink=.006, views=[
         (325, 345, 'soft side light', 'lane 4 m wide running down to the hills; not for buildings'),
-        (140, 165, 'soft light', 'open gravel, conifers; small sign at column 162, hide it behind the item')]),
+        (140, 165, 'soft light', 'open gravel, conifers; a small sign at column 162: hide it behind the item (needs "shift": 0)')]),
     'churchyard': dict(hdri='red_church', use='village: cobbled yard, winter sun', grass=.03, blade=.03, litter=.35, stones=.25, rim=.0, sink=.0, views=[
         (35, 70, 'front light', 'bare wood, grey pole at column 72; church wall left of column 30'),
         (232, 262, 'back light', 'misty wood')]),
@@ -75,7 +84,9 @@ PLACES = {
         (75, 100, 'front light', 'brick shed with modern windows: only behind a large item')]),
 }
 TURF = (.45, .60)       # colour strength of the photo's ground: bare gravel below the first, growth above the second
-BASE = dict(grass=1., blade=.07, litter=1., stones=.3, rim=.015, spread=.28, sink=.015, matted=.5, blade_gain=1.25, shade_grass=2600., shade_detail=None, hide=())
+BASE = dict(grass=1., blade=.07, litter=1., stones=.3, rim=.015, spread=.28, sink=.015, matted=.5, blade_gain=1.25, shade_grass=2600., shade_detail=None, hide=(),
+            natural=True, shift=None, company=None, company_at=None, tracks=None, dust=None, foreground=None, rough=None)
+FARM, YARD = ('wooden_crate_01', 'wine_barrel_01', 'wooden_bucket_02'), ('wooden_military_crate', 'wine_barrel_01', 'wooden_crate_01')
 
 
 def show_places():
@@ -134,7 +145,7 @@ def shaded(big, E, sun, detail, cast=.42):
     return (g + (out - g) * .74).astype('f4')
 
 
-def backplate(pan, view, m, tan_x, tan_y, w, h):
+def backplate(pan, view, m, tan_x, tan_y, w, h, mend=()):
     """The straight camera picture of the panorama (m: camera to world, with `view` rotated onto the panorama)."""
     H, W, _ = pan.shape
     x, y = np.meshgrid(((np.arange(w) + .5) / w * 2 - 1) * tan_x, (1 - (np.arange(h) + .5) / h * 2) * tan_y)
@@ -146,6 +157,14 @@ def backplate(pan, view, m, tan_x, tan_y, w, h):
     cc = (col - c0) % W
     a, b = max(0, int(cc.min()) - 3), min(W, int(cc.max()) + 4)
     part = np.asarray(pan[r0:r1])[:, (np.arange(a, b) + c0) % W].astype('f4')
+    for u, v, r, shift in mend:                                                 # leftovers of the panorama's own retouching, cloned over
+        y0, x0, r = int(v / 180 * H) - r0, int((u / 360 * W - c0) % W) - a, int(r * W / 16384)
+        s = int(shift * W / 16384)
+        if r < y0 < part.shape[0] - r and r < min(x0, x0 + s) and max(x0, x0 + s) < part.shape[1] - r:
+            yy, xx = np.mgrid[-r:r, -r:r]
+            k = np.clip(1.6 - 1.6 * np.hypot(yy, xx) / r, 0, 1)[..., None]
+            spot = part[y0 - r:y0 + r, x0 - r:x0 + r]
+            spot[:] = spot * (1 - k) + part[y0 - r:y0 + r, x0 + s - r:x0 + s + r] * k
     return np.stack([map_coordinates(part[..., k], [row - r0, cc - a], order=1, mode='nearest') for k in range(3)], -1)
 
 
@@ -264,7 +283,7 @@ def ribbons(root, head, lean, length, width, segs, curl, rng):
 
 def shoot(glb, out, over, DEF, load, drop_lods, world_points):
     place = PLACES[over['place']] if over.get('place') else {}
-    c = {**DEF, **BASE, 'ev': 0, **{k: v for k, v in place.items() if k not in ('views', 'use')}}
+    c = {**DEF, **BASE, 'ev': 0, **{k: v for k, v in place.items() if k not in ('views', 'use', 'mend')}}
     amount = {k: c[k] * over.get(k, 1) for k in ('grass', 'litter', 'stones')}
     c.update(over)
     c.update(amount)
@@ -284,19 +303,27 @@ def shoot(glb, out, over, DEF, load, drop_lods, world_points):
     # models stand on z=0; one built with a footing below that line keeps it, others are set down on their lowest point
     pw = world_points(sub)
     low = float(pw[:, 2].min())
-    light = float(np.ptp(pw[:, :2], axis=0).max()) < 7 and not -1.5 < low < -.05     # a cart or an object, not a building
+    span = float(np.ptp(pw[:, :2], axis=0).max())
+    light = span < 7 and not -1.5 < low < -.05 or c['natural'] and span < 2.5             # a cart or an object, not a building
     if light and 'sink' not in over:
-        c['sink'] = {True: .022, False: .013}[c['grass'] > .3] if c['sink'] else 0.
+        c['sink'] = ({True: .018, False: .005} if c['natural'] else {True: .022, False: .013})[c['grass'] > .3] if c['sink'] else 0.
     if light and 'rim' not in over and c['rim']:
-        c['rim'] = max(c['rim'] * 1.9, .022)
+        # firm ground hardly bulges: a high rim fills the dark wedge under a tyre, and the wheel looks set on top
+        c['rim'] = {True: .010, False: min(c['rim'] * .4, .005)}[c['grass'] > .3] if c['natural'] else max(c['rim'] * 1.9, .022)
     root.location.z = 0 if -1.5 < low < -.05 else -low - c['sink']
     bpy.context.view_layer.update()
     p = world_points(sub)
+    if c['dust'] is None:
+        c['dust'] = (.18 if c['grass'] > .3 else .5) if c['natural'] and light and c['rim'] else 0.
     lo, hi = p.min(0), p.max(0)
     size = float(np.linalg.norm(hi - lo))
     look = Vector(c['look'] or ((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, lo[2] + (hi[2] - lo[2]) * .45))
     dist = c['dist'] or size * 1.35 * c['lens'] / 35
     a = math.radians(c['az'])
+    pick = np.random.default_rng([c['seed'] + 77, zlib.crc32(f"{os.path.basename(glb)} {over.get('place')} {c['az']}".encode())])                                # framing by seed: change the seed for another hand
+    hand = 1 if pick.random() < .5 else -1
+    if c['natural'] and 'tilt' not in over:
+        c['tilt'] = float(pick.choice([-1, 1]) * pick.uniform(.5, 1.7))
     cam = Vector((look.x + dist * math.sin(a), look.y - dist * math.cos(a), c['eye']))
 
     # the panorama is turned so that its column `view` stands behind the middle of the picture
@@ -314,15 +341,24 @@ def shoot(glb, out, over, DEF, load, drop_lods, world_points):
     cd = bpy.data.cameras.new('cam')
     co = bpy.data.objects.new('cam', cd)
     s.collection.objects.link(co)
-    R = (look - cam).to_track_quat('-Z', 'Y').to_matrix() @ Matrix.Rotation(math.radians(c['tilt']), 3, 'Z')
-    co.location, co.rotation_euler = cam, R.to_euler()
-    cd.lens = c['lens']
-    s.camera = co
     w, h = c['w'], c['h']
     tx = 18 / c['lens'] * min(1, w / h)
     ty = tx * h / w
+    # the item off the middle, as far as it stays whole in the frame
+    aim = lambda sx: (look - cam + Vector((math.cos(a), math.sin(a), 0)) * (-sx * tx * (look - cam).length)).to_track_quat('-Z', 'Y').to_matrix() @ Matrix.Rotation(math.radians(c['tilt']), 3, 'Z')
+    sx = c['shift'] if c['shift'] is not None else hand * float(pick.uniform(.18, .34)) if c['natural'] and not c['look'] else 0.
+    hand = 1 if sx >= 0 else -1
+    for _ in range(12):
+        R = aim(sx)
+        q = (p[::7] - np.array(cam)) @ np.array(R)
+        if (np.abs(q[:, 0] / -q[:, 2]) / tx).max() < .95 or c['shift'] is not None:
+            break
+        sx *= .8
+    co.location, co.rotation_euler = cam, R.to_euler()
+    cd.lens = c['lens']
+    s.camera = co
     to_pan = lambda ang: np.pi - ang - math.radians(rot)
-    big = backplate(panorama(c['hdri'], c.get('photo_res', '16k')), to_pan, np.array(R), tx, ty, w * 2, h * 2)
+    big = backplate(panorama(c['hdri'], c.get('photo_res', '16k')), to_pan, np.array(R), tx, ty, w * 2, h * 2, place.get('mend', ()))
     plate = big.reshape(h, 2, w, 2, 3).mean((1, 3))
     # the sky's share of the light gets part of the white balance too, on the item and the ground alike, so the item's shaded side
     # is no bluer than the shade it stands in; where the light is nearly all sky the photo is balanced for it already
@@ -340,8 +376,20 @@ def shoot(glb, out, over, DEF, load, drop_lods, world_points):
         x, y = (d[:, 0] / z / tx + 1) * w, (1 - d[:, 1] / z / ty) * h
         return y, x, (d[:, 2] < -.05) & (x > 0) & (x < 2 * w) & (y > 0) & (y < 2 * h)
 
+    # --- something else ordinary standing about, partly out of the frame, on the same ground with the same contact
+    own = sub
+    if c['company'] is None:
+        c['company'] = str(pick.choice([k for k in (YARD if 'military' in place.get('use', '') else FARM) if k not in glb])) if c['natural'] and light else ''
+    if c['company']:
+        mate = neighbour(c['company'], load, drop_lods, cam, a, dist, tx, hand, abs(sx), p, c, pick)
+        sub = own + mate
+        lo, hi = np.minimum(lo, world_points(mate).min(0)), np.maximum(hi, world_points(mate).max(0))
+
     # --- ground mesh: fine near the item, coarse outward to the end of its shadow
-    con = contact_points(sub, rng)
+    con = contact_points(own, rng)
+    wheels = wheel_marks(con) if light and c['rim'] and c['natural'] and c['tracks'] is not False else []
+    if sub is not own:
+        con = np.concatenate([con, contact_points(mate, rng)])
     kd = cKDTree(con[:, :2])
     tree = BVHTree.FromPolygons(*_soup(sub), epsilon=0)
     no = Noise(rng)
@@ -399,6 +447,8 @@ def shoot(glb, out, over, DEF, load, drop_lods, world_points):
     shade, d_grid = np.zeros(len(x)), d
     k = pixels(np.stack([x, y, z], 1))[2] | (d < .3)
     shade[k] = in_shade(np.stack([x, y, z], 1)[k])
+    if c.get('probe'):
+        probe(os.path.splitext(out)[0] + '_probe.npz', x, y, z, d, shade, cam, pixels, tree, con[kd.query(np.stack([x, y], 1))[1], :2])
     ny, nx = X.shape
     i = (np.arange(ny - 1)[:, None] * nx + np.arange(nx - 1)[None]).ravel()
     plate_im = bpy.data.images.new('plate', 2 * w, 2 * h, float_buffer=True, is_data=True)
@@ -426,11 +476,41 @@ def shoot(glb, out, over, DEF, load, drop_lods, world_points):
         t2.image, t2.extension, sh.attribute_name, mx.data_type = dark_im, 'EXTEND', 'shade', 'VECTOR'
         L.new(u.outputs['Window'], t2.inputs[0])
         L.new(sh.outputs['Fac'], mx.inputs[0])
-        L.new(t.outputs[0], mx.inputs[4])
         L.new(t2.outputs[0], mx.inputs[5])
-        L.new(mx.outputs[1], k.inputs[0])
+        # tracks: a map laid flat on the ground (red: brightness, green: how far fine stones or blades are pressed smooth, blue: height)
+        ge, su, mk, sp, t3, m3, m4 = (N.new('ShaderNode' + n) for n in ('NewGeometry', 'VectorMath', 'TexImage', 'SeparateColor', 'TexImage', 'Mix', 'VectorMath'))
+        su.operation, su.inputs[1].default_value, su.inputs[2].default_value = 'MULTIPLY_ADD', (1 / mark_box[2],) * 3, (.5 - mark_box[0] / mark_box[2], .5 - mark_box[1] / mark_box[2], 0)
+        mk.name, mk.image, mk.extension, t3.image, t3.extension = 'marks', mark_im, 'EXTEND', soft_im, 'EXTEND'
+        m3.data_type, m4.operation = 'VECTOR', 'SCALE'
+        L.new(ge.outputs['Position'], su.inputs[0])
+        L.new(su.outputs[0], mk.inputs[0])
+        L.new(mk.outputs[0], sp.inputs[0])
+        L.new(u.outputs['Window'], t3.inputs[0])
+        L.new(sp.outputs[1], m3.inputs[0])
+        L.new(t.outputs[0], m3.inputs[4])
+        L.new(t3.outputs[0], m3.inputs[5])
+        L.new(m3.outputs[1], mx.inputs[4])
+        L.new(mx.outputs[1], m4.inputs[0])
+        L.new(sp.outputs[0], m4.inputs['Scale'])
+        L.new(m4.outputs[0], k.inputs[0])
         L.new(m2.outputs[0], k.inputs[1])
         return k.outputs[0]
+    # stones and blades hide the low sky from the ground between them, so ground that has lost the high sky goes darker than a flat
+    # sheet would: ratio of the light a rough and a flat surface get here, from the sky that the item leaves open
+    rough = c['rough'] if c['rough'] is not None else (3. if c['grass'] > .3 else 2.2 if c['rim'] else 1.2)
+    cav = np.ones(len(x))
+    if c['natural'] and rough:
+        k = np.flatnonzero((d < 1.4) & pixels(np.stack([x, y, z], 1))[2])
+        cav[k] = cavity(small, rot, rough, np.stack([x, y, z], 1)[k], tree, rng, sun_col, sun_el)
+        cav = gaussian_filter(cav.reshape(ny, nx), 1.).ravel()
+    marks, mark_box = ground_marks(c, wheels, look, cam, pixels, no, h, w)
+    soft_im = bpy.data.images.new('plate_soft', 2 * w, 2 * h, float_buffer=True, is_data=True)
+    soft_im.pixels.foreach_set(np.concatenate([gaussian_filter(big, (5, 5, 0))[::-1], np.ones((2 * h, 2 * w, 1), 'f4')], -1).ravel())
+    soft_im.pack()
+    mark_im = bpy.data.images.new('marks', *marks.shape[1::-1], float_buffer=True, is_data=True)
+    mark_im.pixels.foreach_set(marks.astype('f4').ravel())
+    mark_im.pack()
+
     m, N, L, mo, bs = material('ground', photo)
     # level shading away from the rim, so the photo's own relief is not lit twice; the rim itself is shaded for real
     g, at, mix, nrm = N.new('ShaderNodeNewGeometry'), N.new('ShaderNodeAttribute'), N.new('ShaderNodeMix'), N.new('ShaderNodeVectorMath')
@@ -441,10 +521,15 @@ def shoot(glb, out, over, DEF, load, drop_lods, world_points):
     L.new(g.outputs['Normal'], mix.inputs[4])
     mix.inputs[5].default_value = (0, 0, 1)
     L.new(mix.outputs[1], nrm.inputs[0])
-    L.new(nrm.outputs[0], bs.inputs['Normal'])
+    bu, sb = N.new('ShaderNodeBump'), N.new('ShaderNodeSeparateColor')
+    bu.inputs['Strength'].default_value, bu.inputs['Distance'].default_value = 1., 1.
+    L.new(N['marks'].outputs[0], sb.inputs[0])
+    L.new(sb.outputs[2], bu.inputs['Height'])
+    L.new(nrm.outputs[0], bu.inputs['Normal'])
+    L.new(bu.outputs[0], bs.inputs['Normal'])
     near = np.exp(-(np.maximum(d - .01, 0) / .045) ** 2)[:, None]
-    soil = np.array(c.get('soil', (.76, .73, .69)))
-    gm = mesh('ground', np.stack([x, y, z], 1), np.stack([i, i + 1, i + 1 + nx, i + nx], 1), 1 - near * (1 - soil), m)
+    soil = np.array(c.get('soil', (.42, .40, .36) if c['natural'] and light and c['grass'] > .3 else (.76, .73, .69)))   # between pressed blades it is dark
+    gm = mesh('ground', np.stack([x, y, z], 1), np.stack([i, i + 1, i + 1 + nx, i + nx], 1), (1 - near * (1 - soil)) * cav[:, None], m)
     lv = 1 - .75 * near[:, 0]
     gm.data.attributes.new('level', 'FLOAT', 'POINT').data.foreach_set('value', lv.astype('f'))
 
@@ -507,6 +592,10 @@ def shoot(glb, out, over, DEF, load, drop_lods, world_points):
         lean = np.where(flat, rng.uniform(.72, 1.05, k), np.abs(rng.normal(.18, .2, k)))
         grain = 2.5 * no(q[:, 0], q[:, 1], .6, 0)                                # neighbours lie the same way
         head = np.where(rng.random(k) < .55, grain * 2 + rng.normal(0, .5, k), rng.random(k) * 7)
+        if light and c['natural']:                  # pressed aside: away from what stands there
+            o = q[:, :2] - con[kd.query(q[:, :2])[1], :2]
+            head = np.where((d < .09) & (rng.random(k) < .65), np.arctan2(o[:, 1], o[:, 0]) + rng.normal(0, .5, k), head)
+            lean = np.where(d < .05, lean * .6 + .4 * rng.uniform(.6, 1.05, k), lean)
         # nobody mows right up to a wall: a taller uneven fringe there; a cart only presses up what it stands in
         edge = .9 if line < 12 else (2.2 + 2.6 * no(q[:, 0], q[:, 1], 1.1, 3)).clip(.5, 6)
         ln = c['blade'] * rng.lognormal(0, .4, k).clip(.35, 2.2) * np.where(flat, 1.2, .6 + edge * np.exp(-d / .07))
@@ -546,6 +635,16 @@ def shoot(glb, out, over, DEF, load, drop_lods, world_points):
             col = tint(q, .03, (2, 5), c['blade_gain'])
             mesh('shade_blades', vv, ff, (col[:, None] * np.repeat(np.linspace(.6, 1.12, 6), 2)[None, :, None]).reshape(-1, 3), leaf)
             print('blades in the shadow', k)
+    if wheels and turf:
+        q, head = track_points(c, wheels, look, cam, pixels, rng)
+        k = rng.random(len(q)) < growing(q) if len(q) else []
+        if len(q) and k.sum() > 20:
+            q, head = q[k], head[k]
+            k = len(q)
+            q[:, 2] = height(q[:, 0], q[:, 1], kd.query(q[:, :2])[0]) - .003
+            vv, ff = ribbons(q, head + rng.normal(0, .35, k), rng.uniform(.85, 1.1, k), c['blade'] * rng.uniform(.6, 1.5, k), rng.uniform(.002, .005, k), 5, rng.normal(.5, .3, k), rng)
+            mesh('pressed', vv, ff, np.repeat(tint(q, .04, (2, 5), c['blade_gain'] * .95), 12, 0), leaf)
+            print('pressed blades', k)
     n = int(line * 26 * c['litter'])
     if n:
         q, d = spots(n, c['spread'] * 1.5, .7)
@@ -569,13 +668,28 @@ def shoot(glb, out, over, DEF, load, drop_lods, world_points):
         mesh('pebbles', vv, ff, np.repeat(col, len(vv) // max(len(q), 1), 0), material('pebbles', attr_colour)[0])
 
     if light and c['rim']:
-        q, d = spots(int(line * (260 if turf else 900)), .032, .8)
-        ok = (d < .085) & (rng.random(len(q)) < load[kd.query(q[:, :2])[1]]) if len(q) else d < 0
+        q, d = spots(int(line * (260 if turf else (420 if c['stones'] > 1.1 else 260) if c['natural'] else 900)), .05 if c['natural'] else .032, .9)
+        ok = (d < .11) & (d > .012 * c['natural']) & (rng.random(len(q)) < load[kd.query(q[:, :2])[1]]) if len(q) else d < 0
         q, d = q[ok], d[ok]
         if len(q):
-            vv, ff = pebbles(q, rng, .0052, .019)
+            vv, ff = pebbles(q, rng, *((.0045, .022, .5) if c['natural'] else (.0052, .019)))
             col = tint(q, .02, (1, 4), .84)
             mesh('clods', vv, ff, np.repeat(col, len(vv) // len(q), 0), material('clods', attr_colour)[0])
+
+    if c['dust']:
+        r, k, ok = pixels(con)
+        if ok.sum() > 5:
+            place_col = np.median(big[r[ok].clip(0, 2 * h - 1).astype(int), k[ok].clip(0, 2 * w - 1).astype(int)] * alb, 0)
+            dusty(own, place_col.clip(.02, .6), c['dust'], min(.34, size * .16))
+            if sub is not own:                                                  # the company has stood out in all weathers
+                dusty(mate, (.45 * place_col + .55 * place_col.mean()).clip(.02, .5), .62, 1.7)
+    if c['foreground'] is None:
+        c['foreground'] = 0.                                                    # single stalks read as scratches when small; on request only
+    if c['foreground']:
+        front_blades(c, cam, R, tx, ty, -hand, big, alb, leaf, rng, ribbons)
+        cd.dof.use_dof = True
+        cd.dof.focus_distance = float(np.percentile(np.linalg.norm(p - np.array(cam), axis=1), 20))
+        cd.dof.aperture_fstop = 4.5
 
     # --- light: the same panorama
     wd = s.world = bpy.data.worlds.new('sky')
@@ -624,8 +738,249 @@ def shoot(glb, out, over, DEF, load, drop_lods, world_points):
     full = px[..., :3] + plate * (1 - px[..., 3:4].clip(0, 1))
     np.save(os.path.splitext(out)[0] + '_plate.npy', plate.astype('f2')) if c.get('keep_plate') else None
     if not c['raw']:
-        finish(full, out, ev=c['ev'], seed=c['seed'], phone=1.)
+        finish = camera if c['natural'] else (lambda *a, **k: old_finish(*a, phone=1., **k))
+        finish(full, out, ev=c['ev'], seed=c['seed'])
+        if c.get('probe'):                                                      # the empty place through the same exposure
+            finish(np.concatenate([full, plate], 1), os.path.splitext(out)[0] + '_pair.png', ev=c['ev'], seed=c['seed'])
     print('SHOT', out)
+
+
+def neighbour(asset, load, drop_lods, cam, a, dist, tx, side, sx, p, c, pick):
+    """A second object on the ground, cut by the frame's edge on the side the item leaves free, clear of the item."""
+    objs = [o for o in drop_lods(load(asset if os.path.exists(asset) else ph.model(asset, '2k')))]
+    bpy.context.view_layer.update()
+    pts = np.concatenate([np.array([o.matrix_world @ v.co for v in o.data.vertices]) for o in objs if o.type == 'MESH'])
+    mid, half = (pts.min(0) + pts.max(0)) / 2, np.ptp(pts[:, :2], axis=0).max() / 2
+    fwd, right = Vector((-math.sin(a), math.cos(a), 0)), Vector((math.cos(a), math.sin(a), 0))
+    at = c['company_at'] or (float(pick.uniform(.9, 1.3)), float(pick.uniform(.93, 1.08)))   # distance over the item's, place across the frame
+    base = bpy.data.objects.new('company', None)
+    bpy.context.collection.objects.link(base)
+    for o in objs:
+        if not o.parent:
+            o.parent = base
+    turn = Matrix.Rotation(float(pick.uniform(0, 6.3)), 4, 'Z')
+    for far in np.arange(0, 6, .3):                                             # step back until it stands clear of the item
+        dd = dist * at[0] + far
+        t = Vector((cam.x, cam.y, 0)) + fwd * dd - right * (side * (at[1] + sx) * tx * dd)
+        if np.hypot(p[:, 0] - t.x, p[:, 1] - t.y).min() > half * 1.15 + .12:
+            break
+    base.matrix_world = Matrix.Translation((t.x, t.y, -pts[:, 2].min() - .012)) @ turn @ Matrix.Translation((-mid[0], -mid[1], 0))
+    bpy.context.view_layer.update()
+    print('company', asset, f'at {dd:.1f} m')
+    return objs
+
+
+def wheel_marks(con):
+    """Contact patches of wheels: long and narrow, two or more lying the same way. [(x, y, width)], heading."""
+    from scipy.ndimage import binary_dilation, label
+    ij = np.floor((con[:, :2] - con[:, :2].min(0)) / .02).astype(int) + 4
+    m = np.zeros(ij.max(0) + 5, bool)
+    m[ij[:, 0], ij[:, 1]] = True
+    lab = label(binary_dilation(m, iterations=2))[0][ij[:, 0], ij[:, 1]]
+    out = []
+    for k in np.unique(lab):
+        q = con[lab == k, :2]
+        if len(q) < 12:
+            continue
+        mid = q.mean(0)
+        v = np.linalg.svd(q - mid, full_matrices=False)[2]
+        ln, wd = np.ptp((q - mid) @ v[0]), np.ptp((q - mid) @ v[1])
+        if .16 < ln < .9 and wd < .45 * ln:
+            out.append((*mid, max(wd, .035), math.atan2(v[0][1], v[0][0]) % math.pi))
+    if len(out) < 2:
+        return []
+    th = np.array([o[3] for o in out])
+    e = [np.abs((th - t + math.pi / 2) % math.pi - math.pi / 2) < .25 for t in th]
+    best = max(e, key=lambda q: q.sum())
+    if best.sum() < 2:
+        return []
+    out = [o for o, k in zip(out, best) if k]
+    print('wheels found', len(out), 'heading', round(math.degrees(out[0][3])))
+    return out
+
+
+def track_paths(c, wheels, look, cam, pixels):
+    """Where each wheel came from: points every 4 cm with the heading there. The track bends slowly toward the way the place runs."""
+    th = float(np.mean([w[3] - wheels[0][3] if abs(w[3] - wheels[0][3]) < 1 else 0 for w in wheels])) + wheels[0][3]
+    if isinstance(c['tracks'], (int, float)) and c['tracks'] is not True:
+        th = math.radians(c['tracks'])
+    away = math.atan2(look.y - cam.y, look.x - cam.x)
+
+    def run(th, bend):
+        s = np.arange(0, 7.5, .04)
+        want = (away - th + math.pi) % (2 * math.pi) - math.pi
+        hd = th + (np.sign(want) * np.minimum(abs(want), s * .085) if bend else .035 * s)
+        return s, hd
+    best = None
+    for t in (th, th + math.pi):
+        back = math.cos(t - away) > 0
+        s, hd = run(t, back)
+        paths = [(np.stack([w[0] + np.cumsum(np.cos(hd)) * .04, w[1] + np.cumsum(np.sin(hd)) * .04], 1), s, hd, w[2]) for w in wheels]
+        seen = np.mean([pixels(np.concatenate([q, np.zeros((len(q), 1))], 1))[2].mean() for q, *_ in paths])
+        if best is None or seen * (1.25 if back else 1) > best[0]:
+            best = (seen * (1.25 if back else 1), paths)
+    return best[1]
+
+
+def ground_marks(c, wheels, look, cam, pixels, no, h, w):
+    S, n = 18., 1500
+    M = np.zeros((n, n, 4))
+    M[..., 0] = M[..., 3] = 1
+    box = (look.x, look.y, S)
+    if not wheels:
+        return M, box
+    g = (np.arange(n) + .5) / n * S - S / 2
+    X, Y = np.meshgrid(g + look.x, g + look.y)
+    turf = c['grass'] > .3
+    core, ridge = np.zeros((n, n)), np.zeros((n, n))
+    for q, s, hd, wd in track_paths(c, wheels, look, cam, pixels):
+        d, i = cKDTree(q).query(np.stack([X.ravel(), Y.ravel()], 1), distance_upper_bound=.35)
+        ok = np.isfinite(d)
+        i = i[ok]
+        e = d[ok] / (wd / 2 + .02) * (1 + .22 * no(X.ravel()[ok], Y.ravel()[ok], .12, 1))
+        fade = np.clip(1 - s[i] / 7.4, 0, 1) ** .6 * np.clip(.72 + .5 * no(X.ravel()[ok], Y.ravel()[ok], .45, 2), .15, 1.1)
+        a = np.zeros(n * n)
+        a[ok] = fade / (1 + np.maximum(e, 0) ** 6)
+        core = np.maximum(core, a.reshape(n, n))
+        a = np.zeros(n * n)
+        a[ok] = fade * np.exp(-((e - 1.5) / .38) ** 2)
+        ridge = np.maximum(ridge, a.reshape(n, n))
+    ridge *= 1 - core
+    # broken by the grain of the ground: a tyre presses the high stones and misses the hollows
+    grain = no(X, Y, .035, 0) + .8 * no(X, Y, .09, 3)
+    core, ridge = core * np.clip(.8 + .35 * grain, 0, 1.2), ridge * np.clip(.25 + .9 * grain, 0, 1.3)
+    if turf:
+        M[..., 0] = 1 + .26 * core - .24 * ridge
+        M[..., 1], M[..., 2] = .7 * core, -.014 * core
+    else:
+        M[..., 0] = 1 + .30 * core - .13 * ridge
+        M[..., 1], M[..., 2] = .5 * core, -.005 * core + .005 * ridge
+    return M, box
+
+
+def track_points(c, wheels, look, cam, pixels, rng):
+    P, H = [], []
+    for q, s, hd, wd in track_paths(c, wheels, look, cam, pixels):
+        n = 1500
+        i = np.minimum((rng.random(n) ** 1.3 * len(q)).astype(int), len(q) - 1)
+        o = rng.normal(0, wd * .45 + .012, n)
+        P.append(np.stack([q[i, 0] - np.sin(hd[i]) * o, q[i, 1] + np.cos(hd[i]) * o, 0 * o], 1))
+        H.append(hd[i])
+    P, H = np.concatenate(P), np.concatenate(H)
+    k = pixels(P)[2]
+    return P[k], H[k]
+
+
+def cavity(pan, rot, rough, q, tree, rng, sun_col, sun_el, n=80):
+    H, W, _ = pan.shape
+    st = 4
+    L = np.asarray(pan[:H // 2:st, ::st]).mean(-1).astype('f8')
+    el = (.5 - (np.arange(L.shape[0]) * st + st / 2) / H) * np.pi
+    u = (np.arange(L.shape[1]) * st + st / 2) / W * 2 * np.pi
+    far = np.arccos(np.clip(np.sin(el)[:, None] * math.sin(math.radians(sun_el)) + np.cos(el)[:, None] * math.cos(math.radians(sun_el)) * np.cos(u - math.radians(sun_col)), -1, 1))
+    P = np.where(far < .07, 0, L) * (np.sin(el) * np.cos(el))[:, None]
+    k = rng.choice(P.size, n, p=(P / P.sum()).ravel())
+    e, t = el[k // L.shape[1]], math.pi - math.radians(rot) - u[k % L.shape[1]]
+    D = np.stack([np.cos(e) * np.cos(t), np.cos(e) * np.sin(t), np.sin(e)], 1)
+    G = 2 / (1 + np.sqrt(1 + (rough / np.tan(e)) ** 2))                          # Smith's shadowing of a rough surface
+    dirs = [Vector(v) for v in D]
+    see = np.array([[tree.ray_cast(o, v)[0] is None for v in dirs] for o in (Vector((a, b, z + .006)) for a, b, z in q)], 'f4')
+    low = G[e < .5].mean() if (e < .5).any() else G.min()
+    # a little light always comes off the item and the ground beside it, and it comes in low
+    return (((see * G).mean(1) + .05 * low) / G.mean() / (see.mean(1) + .05)).clip(.1, 1.2)
+
+
+def dusty(objs, col, amount, top):
+    """Dust and dried splashes of the place's own ground on the lowest part of the item."""
+    done = set()
+    for m in {sl.material for o in objs if o.type == 'MESH' for sl in o.material_slots if sl.material and sl.material.use_nodes}:
+        N, L = m.node_tree.nodes, m.node_tree.links
+        for b in [n for n in N if n.type == 'BSDF_PRINCIPLED']:
+            g, sp, ra, no, ml, mx, nz = (N.new('ShaderNode' + k) for k in ('NewGeometry', 'SeparateXYZ', 'MapRange', 'TexNoise', 'Math', 'Mix', 'MapRange'))
+            ra.interpolation_type = 'SMOOTHERSTEP'
+            for k, v in (('From Min', 0.), ('From Max', top), ('To Min', amount), ('To Max', 0.)):
+                ra.inputs[k].default_value = v
+            no.inputs['Scale'].default_value, no.inputs['Detail'].default_value = 14., 8.
+            for k, v in (('From Min', .32), ('From Max', .62), ('To Min', .25), ('To Max', 1.25)):
+                nz.inputs[k].default_value = v
+            ml.operation, mx.data_type = 'MULTIPLY', 'RGBA'
+            L.new(g.outputs['Position'], sp.inputs[0])
+            L.new(g.outputs['Position'], no.inputs['Vector'])
+            L.new(sp.outputs[2], ra.inputs[0])
+            L.new(no.outputs[0], nz.inputs[0])
+            L.new(ra.outputs[0], ml.inputs[0])
+            L.new(nz.outputs[0], ml.inputs[1])
+            L.new(ml.outputs[0], mx.inputs[0])
+            i = b.inputs['Base Color']
+            if i.links:
+                L.new(i.links[0].from_socket, mx.inputs[6])
+            else:
+                mx.inputs[6].default_value = i.default_value
+            mx.inputs[7].default_value = (*map(float, col), 1)
+            L.new(mx.outputs[2], i)
+
+
+def front_blades(c, cam, R, tx, ty, side, big, alb, leaf, rng, ribbons):
+    """A few tall stalks close to the lens at the lower corner, out of focus the way a real aperture leaves them."""
+    n = int(16 * c['foreground'])
+    R = np.array(R)
+    dep, ln = rng.uniform(.6, 1.05, n), rng.uniform(.42, .70, n)
+    tip = np.stack([side * tx * dep * rng.uniform(.62, 1.05, n), ty * dep * rng.uniform(-1., -.3, n), -dep], 1) @ R.T + np.array(cam)
+    q = tip - np.array([0, 0, .95]) * ln[:, None]
+    hh, ww, _ = big.shape
+    col = np.median(big[int(hh * .8):].reshape(-1, 3), 0) * alb * 1.3
+    v, f = ribbons(q, rng.uniform(0, 6.3, n), rng.uniform(.05, .22, n), ln, rng.uniform(.004, .010, n), 9, rng.normal(.35, .2, n), rng)
+    o = mesh('front_blades', v, f, np.repeat(col[None] * rng.uniform(.7, 1.3, (n, 1)), 20, 0).clip(0, .7), leaf)
+    o.visible_shadow = o.visible_diffuse = o.visible_glossy = False
+
+
+def camera(lin, out, ev=0., seed=0, quality=90):
+    """An ordinary phone or compact camera, set to what 49 real photos of cars, carts and barrels measure (see README): deeper
+    shade and a higher white than camera_finish.py, a touch of clipped sky, less grain, less colour. The same for the whole picture."""
+    from PIL import Image
+    rng = np.random.default_rng(seed)
+    h, w, _ = lin.shape
+    x = np.clip(lin, 0, None).astype('f4')
+    Yw = np.array([.2126, .7152, .0722], 'f4')
+    lum = x[:, :min(w, h * 3 // 2)] @ Yw
+    hh, ww = lum.shape
+    yy, xx = np.mgrid[0:hh, 0:ww]
+    r2 = ((xx / ww - .5) ** 2 + (yy / hh - .5) ** 2) * 2
+    wgt = np.exp(-r2 * 2.5)
+    gain = min(.175 / np.exp((np.log(lum + 1e-4) * wgt).sum() / wgt.sum()), 2.4 / max(np.percentile(lum, 97), 1e-4)) * 2 ** ev
+    if ww < w:                                                                  # the same picture twice, side by side
+        r2 = np.concatenate([r2] * (w // ww), 1)
+    x *= gain * (1 - .16 * r2)[..., None]
+    glow = np.stack([gaussian_filter(np.minimum(x[..., k], 8), ww / 90) for k in range(3)], -1)
+    x = x * .982 + glow * .018
+    x = np.stack([gaussian_filter(x[..., k], .42) for k in range(3)], -1)
+    soft = np.stack([gaussian_filter(x[..., k], .9) for k in range(3)], -1)
+    x = np.clip(x + .6 * np.clip(x - soft, -.25 * soft, .25 * soft), 0, None)
+    shot = rng.normal(size=x.shape).astype('f4')
+    shot = .6 * shot + .8 * np.stack([gaussian_filter(shot[..., k], .7) for k in range(3)], -1)
+    x = np.clip(x + .45 * shot * np.sqrt(np.maximum(x, 0) * 2.2e-4 + 1.2e-6), 0, None)
+    curve = lambda v: 1.105 * v ** 1.72 / (v ** 1.72 + .261)
+    y0 = np.maximum(x @ Yw, 1e-6)[..., None]
+    y = .5 * curve(x) + .5 * x / y0 * curve(y0)                                 # half per channel, half by brightness: shade keeps its colour
+    g = (y @ Yw)[..., None]
+    y = np.clip(g + (y - g) * .86, 0, 1)
+    y = np.where(y <= .0031308, y * 12.92, 1.055 * y ** (1 / 2.4) - .055)
+    kw = {} if out.endswith('.png') else dict(quality=quality)
+    Image.fromarray((y * 255 + .5).astype('u1')).save(out, **kw)
+
+
+def probe(path, x, y, z, d, shade, cam, pixels, tree, foot):
+    """For qa: which picture point shows which open ground point, how far that is from the contact, and what is above it."""
+    q = np.stack([x, y, z + .004], 1)
+    r, k, ok = pixels(q)
+    ok &= np.hypot(x - cam.x, y - cam.y) < 25
+    i = np.flatnonzero(ok)
+    see = np.array([tree.ray_cast(Vector(q[j]), cam - Vector(q[j]))[0] is None for j in i], bool)
+    i = i[see]
+    up = np.array([tree.ray_cast(Vector(q[j]), Vector((0, 0, 1)), 3.)[0] is not None for j in i], bool)
+    o, t = np.stack([x, y], 1)[i] - foot[i], np.array([cam.x, cam.y]) - foot[i]
+    front = (o * t).sum(1) / np.maximum(np.linalg.norm(o, axis=1) * np.linalg.norm(t, axis=1), 1e-6)
+    np.savez(path, front=front, row=r[i] / 2, col=k[i] / 2, d=d[i], shade=shade[i], under=up)
 
 
 def _soup(objs):
@@ -670,7 +1025,7 @@ def twigs(q, rng):
     return _place(a, q, rng, .1, 0.), (np.array(f)[None] + np.arange(k)[:, None, None] * 20).reshape(-1, 4)
 
 
-def pebbles(q, rng, size=.0035, most=.016):
+def pebbles(q, rng, size=.0035, most=.016, odd=.28):
     import bmesh
     b = bmesh.new()
     bmesh.ops.create_icosphere(b, subdivisions=2, radius=1)
@@ -679,7 +1034,7 @@ def pebbles(q, rng, size=.0035, most=.016):
     b.free()
     k = len(q)
     r = (size * rng.lognormal(0, .6, (k, 1, 1))).clip(.002, most)
-    a = v[None] * (1 + .28 * np.einsum('kc,vc->kv', rng.normal(size=(k, 3)), v)[..., None].clip(-1, 1)) * np.array([1, .8, .55]) * r
+    a = v[None] * (1 + odd * np.einsum('kc,vc->kv', rng.normal(size=(k, 3)), v)[..., None].clip(-1, 1)) * np.array([1, .8, .55]) * r
     return _place(a, q, rng, .3, 0.), (f[None] + np.arange(k)[:, None, None] * len(v)).reshape(-1, 3)
 
 

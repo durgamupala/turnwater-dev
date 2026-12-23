@@ -16,8 +16,37 @@ An asset passes when a reviewer who has never seen it cannot pick our pictures o
 4. Pass: ours is called a photo as often as the real photos are, first at game distance, then close up. Every reason it
    gives for calling ours a render is a defect to fix in the recipe, not in the camera.
 
-The camera finish is fixed for all items (places add a phone's mild sharpening and grain, `phone=1`); never blur, darken or crop to hide a defect. A pass here says the model and
+The camera finish is fixed for all items (places use `camera()` in `photo_ground.py`, the rest `camera_finish.py`); never blur, darken or crop to hide a defect. A pass here says the model and
 materials are right. The game's own renderer is checked separately with `tools/factory/hall_audit.mjs`.
+
+## Rig of 23 Dec, second round: measured against real photos
+
+Places now give an off-centre item, slight roll, a second object near the frame's edge, wheel tracks, dust on the lowest part and
+grass or stones pushed aside, without extra keys (`"natural": false` turns all of it off; keys are listed in `photo_ground.py`).
+**Not blind-tested yet.** Do that with the controls before more model work.
+
+Ground brightness over open ground beside it, read from the finished pictures (medians; real: 9 overcast, 8 sunny photos of carts, cars
+and barrels, points placed by hand, spread is wide; ours: 3 + 3 before, 4 + 5 after, not all the same views):
+
+| | contact | 5 cm | 20 cm | under it | cast shadow |
+|---|---|---|---|---|---|
+| real, overcast | .06 | .25 | .53 | .04 | - |
+| ours before | .18 | .34 | .70 | .31 | - |
+| ours now | .21 | .44 | .79 | .21 | - |
+| real, sunny | .15 | .52 | .94 | .02 | .05 |
+| ours before | .51 | .67 | .77 | .39 | .13 |
+| ours now | .41 | .56 | .77 | .27 | .17 |
+
+- The real overcast set is mostly low cars, which go nearly black below; an open cart on gravel (cart 00) reads .08 .25 .49 .27. Ours of
+  the same kind (scan cart, lane) now reads .23 .45 .82 .33, so **our contact is still too light**.
+- Same view, light only (no camera curve), before to now: car contact .25 to .19, under .27 to .21; scan cart .39 to .35, .51 to .43;
+  barrel in the sun .66 to .54. The rest of what one sees comes from the steeper camera curve.
+- What helped at the contact: a lower rim (a high one filled the dark wedge under a tyre), and `cavity()`, which hides the low sky
+  between stones and blades.
+- Whole picture, real cars/carts/barrels against ours before and now: darkest 1 % .02-.09, .08, .07; brightest 1 % .94-.97, .84, .91;
+  colour strength .10-.19, .30, .24; brightness spread 1.2-1.5, .9, 1.0. Ours is still flatter and more colourful than the real ones.
+- Controls: `/tmp/cur/scan_cart.glb` (scan, has white patches), Poly Haven `tree_stump_01` (scan) and `wine_barrel_01` (made by
+  hand at high quality, **not** a scan: it is clean and even, so a failure on it may be the barrel's).
 
 ## Blind results so far (23 Dec) and what they mean
 
