@@ -445,12 +445,13 @@ def cockpit(i):
     for side in (1, -1):
         D = np.array([d0 - .3, c - .2, c + .2, d1]); w, zt, zb, zc = prof(D)
         zz = np.array([.34, .18, -.1, -.40]); yy = np.stack([w * .84, w - .016, w - .016, w - .016], 1)
-        grid(B, W(D[:, None], side * yy, zz[None] * np.ones((4, 1))), uv('in', D[:, None], -zz[None]), HARD, np.array([[1., .95, .7, .42]] * 4), out=lambda C: np.broadcast_to(-side * LEFT, C.shape))
+        ZZ = np.repeat(zz[None], 4, 0); ZZ[:, 3] = zb + .022
+        grid(B, W(D[:, None], side * yy, ZZ), uv('in', D[:, None], -zz[None]), HARD, np.array([[1., .95, .7, .42]] * 4), out=lambda C: np.broadcast_to(-side * LEFT, C.shape))
         L = np.array([d0, c - .22, c, c + .22, d1]); w, zt, zb, zc = prof(L); yo = openw(L)                              # underside of the deck, dark
-    fl = W(np.array([[d0 - .3] * 2, [d1, d1]]), np.array([[-.39, .39]] * 2), -.392); grid(B, fl, uv('s2', np.array([[0, .7]] * 2).T, np.array([[0, .15]] * 2)), HARD, .45, out=lambda C: np.broadcast_to(UPB, C.shape))
+    fl = W(np.array([[d0 - .3] * 2, [d1, d1]]), np.array([[-.34, .34]] * 2), np.repeat(prof(np.array([d0 - .3, d1]))[2][:, None], 2, 1) + .024); grid(B, fl, uv('s2', np.array([[0, .7]] * 2).T, np.array([[0, .15]] * 2)), HARD, .45, out=lambda C: np.broadcast_to(UPB, C.shape))
     for dd, face, reg in ((d0, -1, 'da'), (d1, 1, 'bk')):
         w, zt, zb, zc = prof(np.array(dd)); an = np.linspace(0, np.pi, 11)
-        Y = np.concatenate([[-w * .97, w * .97], w * .97 * np.cos(an)[0:]]); Z = np.concatenate([[-.02 if reg == 'da' else -.40] * 2, zt + (zc - zt - .012) * np.sin(an)])
+        Y = np.concatenate([[-w * .97, w * .97], w * .97 * np.cos(an)[0:]]); Z = np.concatenate([[-.02 if reg == 'da' else float(zb) + .022] * 2, zt + (zc - zt - .012) * np.sin(an)])
         U = uv('da', Y * -1. if False else -Y, -Z) if reg == 'da' else uv('in', 2.3 + Y * .5, -Z)
         fan(B, W(dd, Y, Z), U, HARD, .95 if reg == 'da' else .5, nrm=AIR * face)
         if reg == 'da': fan(B, W(dd - .01, Y, Z), U, HARD, .3, nrm=AIR)
@@ -575,7 +576,7 @@ def tailplane():
         # struts below, wires above
         wire(W(6.30, side * 1.02, hz(6.3) + .02), W(6.62, side * .035, .52), r=.0024, tb=.2); wire(W(6.70, side * 1.02, hz(6.7) + .02), W(6.86, side * .03, .56), r=.0024, tb=.2)
         strut(W(6.42, side * .10, -.255), W(6.50, side * .98, hz(6.5) - .018), .036, .018, 's2', fit=.03, n=3)
-    # fin and balanced rudder, a rounded comma shape
+    # fin and a rounded rudder
     def slab(D0, D1, Z, col=1., thick=.016, mdz=None, gap=(False, False)):
         k = np.linspace(0, 1, 3 if LOD else 4)
         d = D0[:, None] + (D1 - D0)[:, None] * k; e = np.clip(np.minimum(np.linspace(0, 1, len(Z)), np.linspace(1, 0, len(Z))) * 6, .15, 1)
@@ -585,7 +586,7 @@ def tailplane():
     q = (Z - .05) / .58; slab(6.38 + .70 * q ** 1.25, np.full(len(Z), 7.165), Z)
     Z = np.linspace(-.33, .86, 5) if LOD else np.array([-.33, -.31, -.25, -.14, .0, .15, .30, .45, .58, .70, .79, .84, .86])
     q = (Z - .265) / .60; r_ = np.sqrt(np.clip(1 - np.abs(q) ** 2.5, 0, 1))
-    fr = np.where(Z > .62, 7.19 - .24 * np.sqrt(np.clip((Z - .62) / .24, 0, 1)) * r_ ** .3 + .24 * np.clip((Z - .80) / .06, 0, 1) ** 2, 7.19)
+    fr = np.full(len(Z), 7.19)
     slab(np.minimum(fr, 7.19 + .46 * r_), 7.20 + .47 * r_, Z, .97)
     for side in (1, -1):
         RUD[side] = W(7.20, side * .15, .02)
