@@ -1,0 +1,19 @@
+idle 1000 {"won":false,"held":true,"t":60,"ours":76,"foes":120,"near":0,"top":"-","topPct":0,"kills":[0,0,0]}
+idle 1037 {"won":false,"held":true,"t":60,"ours":76,"foes":120,"near":0,"top":"-","topPct":0,"kills":[0,0,0]}
+idle 1074 {"won":false,"held":true,"t":60,"ours":81,"foes":117,"near":0,"top":"-","topPct":0,"kills":[0,0,0]}
+idle 1111 {"won":false,"held":true,"t":60,"ours":72,"foes":123,"near":0,"top":"-","topPct":0,"kills":[0,0,0]}
+idle 1148 {"won":false,"held":true,"t":60,"ours":77,"foes":122,"near":0,"top":"-","topPct":0,"kills":[0,0,0]}
+== idle: won 0/5, late 5, near avg 0.0
+sloppy 1000 {"won":true,"held":false,"t":54,"ours":98,"foes":32,"near":0,"top":"w0","topPct":30,"kills":[31,36,5]}
+sloppy 1037 {"won":true,"held":false,"t":56,"ours":106,"foes":31,"near":0,"top":"w0","topPct":30,"kills":[31,32,5]}
+sloppy 1074 {"won":true,"held":true,"t":60,"ours":88,"foes":38,"near":0,"top":"w0","topPct":39,"kills":[37,28,5]}
+sloppy 1111 {"won":true,"held":false,"t":53,"ours":106,"foes":31,"near":0,"top":"w0","topPct":34,"kills":[36,32,5]}
+sloppy 1148 {"won":true,"held":false,"t":46,"ours":103,"foes":31,"near":0,"top":"w0","topPct":33,"kills":[30,28,5]}
+== sloppy: won 5/5, late 5, near avg 0.0
+new 1000 {"won":true,"held":false,"t":43,"ours":115,"foes":32,"near":0,"top":"w0","topPct":31,"kills":[34,28,5]}
+new 1037 {"won":true,"held":false,"t":48,"ours":108,"foes":32,"near":0,"top":"w0","topPct":36,"kills":[38,27,5]}
+new 1074 {"won":true,"held":false,"t":48,"ours":110,"foes":31,"near":0,"top":"w0","topPct":39,"kills":[39,28,5]}
+new 1111 {"won":true,"held":false,"t":47,"ours":115,"foes":32,"near":0,"top":"w0","topPct":34,"kills":[38,24,5]}
+new 1148 {"won":true,"held":false,"t":46,"ours":108,"foes":30,"near":0,"top":"w0","topPct":39,"kills":[39,28,5]}
+== new: won 5/5, late 4, near avg 0.0
+errors: none
