@@ -23,9 +23,10 @@ if not ACT:
 # ---------- people: stops along a way, (seconds, x, y, yaw, what he does); yaw 0 looks at us, 90 at the houses. Between two stops at different places they walk
 CAST = {
     'tove': ('w_old', (.17, .05, .055), [(0, -2.05, 3.1, 40, 'Stand'), (6, -2.05, 3.1, 40, 'Stand')], 8),
-    'post': ('m_young', (.030, .055, .17), [(0, 1.0, 29, 0, 'Stand'), (7.5, 1.0, 20.9, 0, 'give'), (10.5, 1.0, 20.9, 0, 'Stand'), (19.5, 1.15, 11.2, 0, 'give'), (24.5, 1.15, 11.2, 0, 'Stand'), (33.5, .1, 1.2, 0, 'Stand')], 10),
-    'sweep': ('w_young', (.10, .17, .16), [(0, .75, 16.6, 60, 'sweep'), (4, .75, 16.6, 60, 'sweep')], 10),
-    'crate': ('m_heavy', (.17, .12, .065), [(0, -2.6, 8.2, 180, 'Stand'), (17, -3.6, 28, 180, 'Stand')], 10)}
+    'post': ('m_young', (.030, .055, .17), [(0, 1.0, 29, 0, 'Stand'), (7.5, 1.0, 20.9, 0, 'give'), (10.5, 1.0, 20.9, 0, 'Stand'), (20.5, 1.3, 9.9, 0, 'give'), (25.5, 1.3, 9.9, 0, 'Stand'), (33.5, .2, 1.4, 0, 'Stand')], 10),
+    'sweep': ('w_young', (.10, .17, .16), [(0, 1.95, 16.4, 20, 'sweep'), (4, 1.95, 16.4, 20, 'sweep')], 10),
+    'crate': ('m_heavy', (.17, .12, .065), [(0, -1.0, 7.5, 180, 'Stand'), (17, -1.6, 26, 180, 'Stand')], 10),
+    'sister': ('w_old', (.13, .13, .14), [(0, -1.9, 27, 0, 'Stand'), (9, -.4, 17.6, 0, 'wave'), (14, -.4, 17.6, 0, 'Stand'), (23, -1.9, 27, 0, 'Stand')], 8)}
 STEP = 1.05   # one walking circle covers 1.16 m: this many seconds
 def film(n):
     kind, coat, way, fps = CAST[n]; T = way[-1][0]; N = int(T * fps); r = sc.render; r.film_transparent = True; r.use_persistent_data = True; sc.world.cycles.sampling_method = 'MANUAL'; sc.world.cycles.sample_map_resolution = 256; r.image_settings.file_format = 'PNG'; r.image_settings.color_mode = 'RGBA'; o = None; kit = []; meta = []; from bpy_extras.object_utils import world_to_camera_view as wv; from PIL import Image
@@ -36,6 +37,7 @@ def film(n):
         last = (x, y); q = t - a[0]; L = b[0] - a[0]
         if go: clip, ct = 'Walk', (foot / 1.16) % 1 * 2.83; yaw = math.degrees(math.atan2(b[1] - a[1], -(b[2] - a[2])))
         elif clip == 'give': e = min(1, q / .6, (L - q) / .6); yaw = 82 * e; clip, ct = 'Wave', .62 * max(0, min(1, (q - .5) / .7, (L - .6 - q) / .5))
+        elif clip == 'wave': yaw = 70 * min(1, q / .6, (L - q) / .6); clip, ct = 'Wave', min(1.69, max(0, q - 1))
         elif clip == 'sweep': ct = t; yaw += 13 * math.sin(t * math.tau / 2)
         if i not in pick: continue
         o = man(kind, x, y, yaw, clip if clip != 'sweep' else 'Stand', ct, coat, o=o); [bpy.data.objects.remove(z) for z in kit]; kit = []; F = Matrix.Translation((x, y, 0)) @ Matrix.Rotation(math.radians(yaw), 4, 'Z'); P3 = lambda *v: F @ Vector(v)
@@ -44,16 +46,16 @@ def film(n):
             if a[4] == 'give' and .7 < q < L - (1.4 if j == 3 else .9): v = min((v.co for v in o.data.vertices), key=lambda c: c.y); kit.append(box(*P3(v.x, v.y - .03, v.z), .20, .02, .13, PAPER, yaw))
         if n == 'sweep': g = math.sin(t * math.tau / 2) * .22; kit += [beam(P3(.12, -.22, 1.25), P3(.05 + g, -.75, .10), .03, WOOD), box(*P3(.05 + g, -.77, .09), .34, .10, .2, STRAW, yaw)]
         if n == 'crate': kit += [box(*P3(0, -.38, 1.05), .55, .36, .34, WOOD, yaw)]
-        if n == 'tove': v = max((v.co for v in o.data.vertices if v.co.z < 1.0), key=lambda c: c.x); kit += [cyl(*P3(v.x, v.y - .02, v.z - .10), .012, .15, BRASS), cyl(*P3(v.x, v.y - .02, v.z), .035, .015, BRASS, rot=Matrix.Rotation(1.57, 4, 'X')), box(*P3(v.x - .03, v.y - .02, v.z - .16), .05, .012, .035, BRASS, yaw)]
+        if n == 'tove': v = max((v.co for v in o.data.vertices if .7 < v.co.z < 1.0), key=lambda c: c.x).copy(); hand = P3(v.x, v.y - .02, v.z - .08); kit += [] and [cyl(*P3(v.x, v.y - .02, v.z - .10), .012, .15, BRASS), cyl(*P3(v.x, v.y - .02, v.z), .035, .015, BRASS, rot=Matrix.Rotation(1.57, 4, 'X')), box(*P3(v.x - .03, v.y - .02, v.z - .16), .05, .012, .035, BRASS, yaw)]
         bpy.context.view_layer.update(); pts = [wv(sc, co, z.matrix_world @ Vector(c)) for z in [o, *kit] for c in z.bound_box]; x0, x1, y0, y1 = [min(max(v, 0), 1) for v in (min(p.x for p in pts) - .006, max(p.x for p in pts) + .006, min(p.y for p in pts) - .004, max(p.y for p in pts) + .004)]
         if x1 - x0 < .004 or y1 - y0 < .004: continue
-        r.use_border = r.use_crop_to_border = True; r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = x0, x1, y0, y1; r.filepath = f"{A['out']}/{i:03d}.png"; os.path.exists(r.filepath) or bpy.ops.render.render(write_still=True); f = wv(sc, co, Vector((x, y, 0))); im = Image.open(r.filepath); meta.append([i, round(x0, 4), round(1 - y1, 4), round(x1 - x0, 4), round(y1 - y0, 4), round(f.x, 4), round(1 - f.y, 4)])
+        r.use_border = r.use_crop_to_border = True; r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = x0, x1, y0, y1; r.filepath = f"{A['out']}/{i:03d}.png"; os.path.exists(r.filepath) or bpy.ops.render.render(write_still=True); f = wv(sc, co, Vector((x, y, 0))); hand_ = wv(sc, co, hand) if n == 'tove' else None; meta.append([i, round(x0, 4), round(1 - y1, 4), round(x1 - x0, 4), round(y1 - y0, 4), round(f.x, 4), round(1 - f.y, 4), *([round(hand_.x, 4), round(1 - hand_.y, 4)] if n == 'tove' else [])])
     json.dump({'fps': fps, 'n': N, 'f': meta}, open(A['out'] + '/meta.json', 'w'))
 sun = bpy.data.lights.new('sun', 'SUN'); sun.energy = float(A.get('sun', 4)); sun.angle = .06; sun.color = (1, .74, .50); so = bpy.data.objects.new('sun', sun); sc.collection.objects.link(so); so.rotation_euler = Vector((-.62, .35, .52)).to_track_quat('Z', 'Y').to_euler()
 nt = sc.world.node_tree; [setattr(n, 'image', bpy.data.images.load(s.REPO + '/lab/public/sky/' + A.get('env', 'env_sunrise.hdr'))) for n in nt.nodes if n.type == 'TEX_ENVIRONMENT']; nt.nodes['Background'].inputs['Strength'].default_value = float(A.get('sky', 1))
 cam = bpy.data.cameras.new('c'); co = bpy.data.objects.new('c', cam); sc.collection.objects.link(co); sc.camera = co; cam.sensor_fit = 'VERTICAL'; cam.angle_y = math.radians(float(A.get('fov', 56))); V3 = lambda k, d: Vector([float(v) for v in A.get(k, d).split(',')]); eye = V3('eye', '-3.0,-2.0,2.55'); at = V3('at', '.75,10,1.55'); co.location = eye; co.rotation_euler = (at - eye).to_track_quat('-Z', 'Y').to_euler()
 sc.view_settings.exposure = float(A.get('ev', .6))
 if 'door' in A:   # where the door stood: its four corners on the picture, bottom left first, going round
-    from bpy_extras.object_utils import world_to_camera_view as wv; bpy.context.view_layer.update(); json.dump([[round(c.x, 4), round(1 - c.y, 4)] for c in (wv(sc, co, Vector(p)) for p in ((FX, 11.75, .05), (FX, 11.75, 2.3), (FX, 10.65, 2.3), (FX, 10.65, .05)))], open(A['door'], 'w')); sys.exit()
+    from bpy_extras.object_utils import world_to_camera_view as wv; bpy.context.view_layer.update(); json.dump([[round(c.x, 4), round(1 - c.y, 4)] for c in (wv(sc, co, Vector(p)) for p in ((FX, 10.5, .05), (FX, 10.5, 2.3), (FX, 9.35, 2.3), (FX, 9.35, .05)))], open(A['door'], 'w')); sys.exit()
 if __name__ == '__main__' and not ACT: s.shoot(A['out']); print('DONE')
 elif __name__ == '__main__': film(ACT); print('DONE')
