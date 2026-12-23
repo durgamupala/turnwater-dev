@@ -149,6 +149,8 @@ export class Crowd {
   }
   /** years have slowed this one */
   old(id: number) { return !!this.kin[this.who[id] - this.army]?.old; }
+  /** the same body for somebody new: his first pose does not melt out of the last man's */
+  fresh(id: number) { this.clip[id] = 255; this.fade[id] = 1; }
   remove(id: number) { if (this.kind[id] === 255 || id >= this.top) return; this.kind[id] = 255; this.free.push(id); this.alive--; }
 
   /** feet at x, y, z; facing +z at yaw 0. Loops wrap, the rest hold their ends, a change of clip melts over */

@@ -410,6 +410,8 @@ export class ArmSound {
     else if (this.herd) { this.herd = null; }
   }
 
+  /** the next fight begins: the same sound, its field awake again */
+  again() { this.held(false); if (!this.ended) return; this.ended = false; if (this.c) this.glide(this.bed.gain, 1, this.at, 0.5); }
   /** the battle is over: a downbeat on the instant, then the bugle and the men's cheer (won), or slow low horns (lost) */
   end(won: boolean) { this.count(won ? 'end_won' : 'end_lost'); if (!this.c || this.ended) return; this.ended = true; const t = this.at;
     this.held(false); this.cancelGun(t); this.glide(this.bed.gain, 0.3, t, 0.5); if (this.ringV) this.glide(this.ringV.g.gain, 0, t, 0.05);
