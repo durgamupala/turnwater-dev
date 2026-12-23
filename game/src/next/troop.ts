@@ -20,6 +20,7 @@ export class Troop {
   update(dt: number) {
     for (const [i, f] of this.fly) { f.t += dt; if (!f.down) { f.v.y -= 9.8 * dt; f.p.addScaledVector(f.v, dt); f.a += f.w * dt; if (f.v.y < 0 && f.p.y < groundY(f.p.x, f.p.z) + 0.25) { f.p.y = groundY(f.p.x, f.p.z) + 0.25; f.down = f.t; } } Q.setFromAxisAngle(f.ax, f.a); if (f.down) { const e = new THREE.Euler(Math.PI / 2, f.a, 0, 'YXZ'); Q.setFromEuler(e); } this.crowd.setFree(this.ids[i], f.p.x, f.p.y, f.p.z, Q.x, Q.y, Q.z, Q.w, 'Tumble', f.down ? 0.4 : f.t + i); }
   }
+  old(i: number) { return this.crowd.old(this.ids[i]); }
   /** fallen or in the air */
   gone(i: number) { return this.fly.has(i); }
   x(i: number) { return this.at[i * 3]; }
