@@ -1515,3 +1515,9 @@ Source note: household files are origin/claude/project-thread-j3sr4e tools/pipes
   along the uv_project grain axis, at rough 0.7 (eggshell).
 - Belfast sink front: smooth normals across a flat front between rounded corners smear one blocky highlight. Extra
   vertex columns 15 mm from each corner keep the shading flat.
+## Field gun round 3 (23 Dec): dawn-battle spec, far LOD, weathering
+- Far LOD in the same glb: a second root node `<id>_lod` whose mesh is named `<id>_LOD1`. The gates (grounded, penetrate, world_rules lod0, coincident) only skip names containing upper-case `_LOD`, so a mesh named `<id>_lod` would overlap the near meshes and fail solids/surfaces. gun_gate now counts near tris under the near root only, and checks the far LOD's tris, naming and bounds (within 6 cm of the near gun, so there is no pop at the switch). The hall view and Blender loaders show every root, so captures use qa/lodpick.mjs (near|far) and gun_shot.py LOD=hide|only. The game must show one root at a time.
+- Matching a placeholder footprint: put the numbers in the spec (`size_ref`) and gate them (gun_gate `size`). Do not eyeball them.
+- Muddy weathering in the game renderer: its warm sun and exposure lift mid-brown mud (0.085) to tan/gold. Use dark wet clay (~0.03-0.05 linear), with crisp mud edges (ramp 0.56-0.63), never a gradient. On iron tyres use clods, not a smear, and metal 0.
+- Thin dark parts (sight bar, ferrules): the bevel edge mask covers the whole part, so `edge` colour plus metallic chips make it near-white against the sky. Use a material with edge = base and no chips (iron_dark).
+- hall_far_gun FARZ scales with the item's size: when the item grows, raise FARZ (0.135 at 4.5 m → 0.17 at 5.8 m) to keep the 50 m framing.

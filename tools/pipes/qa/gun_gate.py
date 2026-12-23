@@ -83,9 +83,9 @@ class Scene:
       for pr in self.j['meshes'][n['mesh']]['primitives']:
         v = acc(self.j, self.b, pr['attributes']['POSITION']); P.append(v @ M[:3, :3].T + M[:3, 3])
     return np.concatenate(P) if P else np.zeros((0, 3))
-  def tris(self):
+  def tris(self, i=None):
     t = 0
-    for n in self.j['nodes']:
+    for n in (self.j['nodes'] if i is None else [self.j['nodes'][k] for k in self.under(i)]):
       if 'mesh' in n:
         for pr in self.j['meshes'][n['mesh']]['primitives']: t += self.j['accessors'][pr['indices']]['count'] // 3
     return t
@@ -142,7 +142,24 @@ def gate(gun, limber):
     dmin = float(np.min(np.hypot(solid[:, 0] - p[0], solid[:, 2] - p[2])))
     ok = abs(p[1] - g0) < 0.02 and ang < 5 and dmin > 0.22 and np.hypot(*(p - breech)[[0, 2]]) < 4 and c.get('role')
     add('crew', bool(ok), '%s %s: ground %.3f, facing off %.1f deg, clear %.2f m, %.2f m from the breech' % (nm, c.get('role'), p[1] - g0, ang, dmin, np.hypot(*(p - breech)[[0, 2]])))
-  t = G.tris(); add('budget', 3000 <= t <= 5200, 'gun %d tris' % t)
+  lod = tw.get('lod')
+  if lod:   # near + far LOD as two root nodes in one glb (dawn battle spec: ~3000 near, ~600 far)
+    t = G.tris(ri); add('budget', 2600 <= t <= 3400, 'gun near %d tris (under %s)' % (t, G.name[ri]))
+    fi = G.node(lod['far']['node']); add('lod', fi is not None and fi not in G.under(ri), 'far LOD root node %s beside the near root' % lod['far']['node'])
+    if fi is not None:
+      tl = G.tris(fi); add('lod', 400 <= tl <= 800, 'far LOD %d tris' % tl)
+      add('lod', all('_LOD' in G.name[k] for k in G.under(fi)[1:] if 'mesh' in G.j['nodes'][k]), 'far LOD meshes named *_LOD* (factory gates skip them)')
+      nv = np.concatenate([G.verts(G.node(n)) for n in ('carriage', 'wheel_left', 'wheel_right', 'barrel', 'cradle')]); fv = G.verts(fi)
+      d = np.abs(np.concatenate([nv.min(0) - fv.min(0), nv.max(0) - fv.max(0)]))
+      add('lod', d.max() < 0.06, 'far LOD bounds within %.3f m of the near gun (no pop on the switch)' % d.max())
+  else:
+    t = G.tris(); add('budget', 3000 <= t <= 5200, 'gun %d tris' % t)
+  ref = tw.get('size_ref')
+  if ref:   # the game's placeholder footprint the art thread asked to match
+    wx = abs(G.W[G.node('wheel_left')][0, 3]); mzp = G.W[mz][:3, 3]; cv2 = G.verts(G.node('carriage'))
+    got = {'wheel_x': wx, 'wheel_r': float(np.mean(rad)), 'muzzle_z': float(mzp[2]), 'muzzle_y': float(mzp[1]), 'trail_z': float(cv2[:, 2].min())}
+    for k, v in ref.items():
+      if k in got: add('size', abs(got[k] - v) <= ref.get('tol_m', 0.1), '%s %.3f (placeholder %.3f)' % (k, got[k], v))
   # limber
   Lm = Scene(limber); li, ltw = Lm.tw(); add('tw', ltw.get('type') == 'gun_limber', 'limber tw type %s' % ltw.get('type'))
   miss = [n for n in ('hitch', 'lid', 'wheel_left', 'wheel_right', 'limber_body') if Lm.node(n) is None]; add('nodes', not miss, 'limber missing %s' % miss if miss else 'limber nodes present')

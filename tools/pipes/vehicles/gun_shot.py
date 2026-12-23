@@ -3,7 +3,7 @@
   python3 vehicles/gun_shot.py OUT_PREFIX A.glb [B.glb ...]   ->  OUT_PREFIX_{near,side,top50,top50z}.png
 Items are laid out along X 4 m apart (gun, limber) the way they stand in the field. top50 = 50 m up at 60 deg elevation
 with a 35 mm lens on a 768 px frame (the game's battle camera); top50z = the same crop enlarged 3x for judging."""
-import sys, math, bpy
+import sys, os, math, bpy
 from mathutils import Vector
 pre, files = sys.argv[sys.argv.index('--') + 1] if '--' in sys.argv else sys.argv[1], sys.argv[2:]
 if '--' in sys.argv: files = sys.argv[sys.argv.index('--') + 2:]
@@ -12,6 +12,12 @@ for i, f in enumerate(files):
   before = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=f)
   for o in set(bpy.data.objects) - before:
     if o.parent is None: o.location.x += i * 4.0 - (len(files) - 1) * 2.0; o.rotation_euler.z += (0.0 if i == 0 else 0.0)
+LOD = os.environ.get('LOD', 'hide')   # hide: near meshes only; only: the far LOD in place of the near gun
+import os
+for r in [o for o in bpy.data.objects if o.parent is None and o.type == 'EMPTY']:
+  far = r.name.endswith('_lod')
+  if (far and LOD == 'hide') or (LOD == 'only' and not far and r.name + '_lod' in bpy.data.objects):
+    for o in [r] + list(r.children_recursive): o.hide_render = True
 bpy.ops.mesh.primitive_plane_add(size=400); g = bpy.context.object; m = bpy.data.materials.new('ground'); m.use_nodes = True
 b = m.node_tree.nodes['Principled BSDF']; nz = m.node_tree.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 0.6
 cr = m.node_tree.nodes.new('ShaderNodeValToRGB'); import os

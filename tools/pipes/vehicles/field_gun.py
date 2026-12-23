@@ -34,10 +34,10 @@ SPEC, OUT = sys.argv[-2], sys.argv[-1]
 S = json.load(open(SPEC)); os.makedirs(OUT, exist_ok=True)
 W = S['wheel']; G = S['gun']; L = S['limber']; R = W['radius']; TX = S['track'] / 2
 
-MATS = ['paint_olive', 'paint_barrel', 'wood_paint', 'iron_tyre', 'steel_bare', 'bore', 'iron_band', 'chest_wood', 'leather_strap']
+MATS = ['paint_olive', 'paint_barrel', 'wood_paint', 'iron_tyre', 'steel_bare', 'bore', 'iron_band', 'chest_wood', 'leather_strap', 'iron_dark']
 MI = {m: i for i, m in enumerate(MATS)}
 GEO = {}
-LAYERS = ('mud', 'riv', 'pu', 'pv')
+LAYERS = ('mud', 'riv', 'pu', 'pv', 'soot')
 GS = (1.6, 70.0)   # grain: 1.6 cycles/m along, 70 across
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -190,16 +190,17 @@ def wheel_mesh():
   ri = R - tt - fd
   revolve(P, [(-fw, ri), (fw, ri), (fw, R - tt + 0.003), (-fw, R - tt + 0.003)], segs, 'wood_paint', 'x', closed=True)
   hr = W['hub_r']; hi, ho = W['hub_in'], W['hub_out']
-  hub = [(-hi, 0.0), (-hi, 0.062), (-hi + 0.02, 0.075), (-hi + 0.035, 0.092), (-0.05, hr), (0.05, hr), (0.085, 0.09), (ho - 0.03, 0.068),
-         (ho - 0.03, 0.058), (ho, 0.05), (ho, 0.0)]
-  revolve(P, hub, 16, ['paint_olive', 'iron_band', 'iron_band', 'paint_olive', 'iron_band', 'paint_olive', 'paint_olive', 'iron_band', 'steel_bare', 'steel_bare'], 'x')
-  for xb in (-0.05, 0.05):   # nave bands either side of the spokes
-    revolve(P, [(xb - 0.012, hr + 0.006), (xb + 0.012, hr + 0.006)], 16, 'iron_band', 'x')
+  hub = [(-hi, 0.0), (-hi, 0.07), (-hi + 0.035, 0.092), (-0.05, hr), (0.05, hr), (ho - 0.03, 0.068), (ho, 0.05), (ho, 0.0)]
+  revolve(P, hub, 10, ['paint_olive', 'iron_band', 'paint_olive', 'iron_band', 'paint_olive', 'iron_dark', 'iron_dark'], 'x')   # nave bands are hub rings
   n = W['spokes']; (a0, b0), (a1, b1) = W['spoke_hub'], W['spoke_rim']
   for k in range(n):
     t = 2 * math.pi * (k + 0.5) / n; d = Vector((0, math.cos(t), math.sin(t)))
     tube(P, d * (hr - 0.01), d * (ri + 0.025), a0 / 2, a1 / 2, 6, 'wood_paint', caps=False, ell=b0 / a0, side=(1, 0, 0))
-  return mesh_of(P, mudfn=lambda c: smooth01(0.80 * R, 0.97 * R, math.hypot(c.y, c.z)) * 0.55)
+  def wmud(c):   # wheel-local: felloe caked, tyre in clods (patchy, never a smear), lower spokes splashed
+    r = math.hypot(c.y, c.z); m = smooth01(0.55 * R, 0.90 * R, r) * 0.80
+    if r > R - W['tyre_t'] - 0.002: m = 0.58
+    return max(m, smooth01(-0.05, -0.55 * R, c.z) * 0.62 * smooth01(0.15, 0.4, r))
+  return mesh_of(P, mudfn=wmud)
 
 WMESH = []
 def wheel(name, parent, x, side):
@@ -223,7 +224,7 @@ def gun_carriage(root):
       beam(P, (sgn * cheek_x(y0), y0, z0 + 0.007), (sgn * cheek_x(y1), y1, z1 + 0.007), cw + 0.03, 0.014, 'iron_band', ext=0.006, riv=2)
     (y0, z0), (y1, z1) = poly[8], poly[9]
     beam(P, (sgn * cheek_x(y0), y0, z0 - 0.007), (sgn * cheek_x(y1), y1, z1 - 0.007), cw + 0.03, 0.014, 'iron_band', ext=0.006, riv=2)
-    ty, tz = G['trunnion']; box(P, (sgn * (G['cheek_x'][0] + 0.004), ty, tz - 0.005), (cw + 0.022, 0.13, 0.10), 'iron_band')
+    ty, tz = G['trunnion']; box(P, (sgn * (G['cheek_x'][0] + 0.005), ty, tz - 0.005), (cw + 0.026, 0.13, 0.10), 'iron_band')   # 2 mm proud of the flange (coplanar at x 0.255 in round 3)
     tube(P, (sgn * (G['cheek_x'][0] + cw / 2 + 0.008), ty, tz), (sgn * (G['cheek_x'][0] + cw / 2 + 0.03), ty, tz), 0.038, 0.038, 12, 'steel_bare')
   def zr(y):
     top = poly[1:7]; bot = poly[7:] + poly[:1]
@@ -242,7 +243,7 @@ def gun_carriage(root):
   torus(P, (0, ey, ez), (0, 0, 1), 0.048, 0.016, 14, 6, 'steel_bare')
   for sgn in (1, -1):
     xo = sgn * (cheek_x(2.5) + cw / 2); pts = [(xo, 2.36, 0.40), (xo + sgn * 0.13, 2.40, 0.42), (xo + sgn * 0.13, 2.62, 0.36), (xo, 2.66, 0.33)]
-    for a, b in zip(pts, pts[1:]): tube(P, a, b, 0.016, 0.016, 6, 'iron_band')
+    for a, b in zip(pts, pts[1:]): tube(P, a, b, 0.016, 0.016, 5, 'iron_band')
   sp = G['spade']; y0, w2 = sp['y'], sp['w'] / 2; tb = sp['tip_back']; th = 0.024
   blade = [(y0 + tb, 0.0), (y0 + tb * 0.2 + 0.02, sp['top_z'] - 0.005), (y0 + 0.02 + th, sp['top_z'] - 0.005), (y0 + tb + th + 0.012, 0.03)]
   A = [P.v((-w2 + (0.06 if z < 0.02 else 0), y, z)) for y, z in blade]; B = [P.v((w2 - (0.06 if z < 0.02 else 0), y, z)) for y, z in blade]
@@ -275,7 +276,7 @@ def gun_carriage(root):
   box(P, (0, ys, bz - 0.012), (0.11, 0.09, 0.022), 'steel_bare')
   def handwheel(hx, yy, hz, shaft_to):
     tube(P, (shaft_to, yy, hz), (hx, yy, hz), 0.016, 0.016, 8, 'steel_bare')
-    torus(P, (hx, yy, hz), (1, 0, 0), 0.115, 0.013, 24, 6, 'iron_band')
+    torus(P, (hx, yy, hz), (1, 0, 0), 0.115, 0.013, 12, 4, 'iron_band')
     for k in range(4):
       t_ = k * math.pi / 2 + math.pi / 4; tube(P, (hx, yy, hz), (hx, yy + 0.112 * math.cos(t_), hz + 0.112 * math.sin(t_)), 0.008, 0.008, 5, 'iron_band', caps=False)
     tube(P, (hx, yy + 0.115, hz), (hx + math.copysign(0.07, hx), yy + 0.115, hz), 0.012, 0.012, 6, 'iron_band')   # crank handle
@@ -290,20 +291,20 @@ def gun_carriage(root):
     box(P, (xs, 0.03, R + 0.24), (0.30, 0.26, 0.035), 'wood_paint')
     for dy in (-0.07, 0.09): box(P, (xs, dy, R + 0.15), (0.03, 0.03, 0.17), 'iron_band')
     box(P, (xs, 0.17, R + 0.36), (0.28, 0.02, 0.18), 'iron_band', Matrix.Rotation(-0.15, 3, 'X'))
-  mud = lambda c: smooth01(0.34, 0.06, c.z) * (1.0 if c.y > 1.6 else 0.5)
+  mud = lambda c: 1.0 if c.y > 2.5 else smooth01(0.48, 0.08, c.z) * (0.95 if c.y > 1.6 else 0.65)
   return finish(P, root, mudfn=mud)
 
 def gun_cradle(root):
   """cradle (trunnions, trough, recoil buffer): the elevating mass; the barrel rides in it."""
   P = Part('cradle'); xi = G['cheek_x'][0] - G['cheek_w'] / 2 - 0.002; br0 = G['barrel_profile'][4][1]
-  tube(P, (-xi, 0, 0), (xi, 0, 0), 0.05, 0.05, 14, 'paint_olive')                        # trunnion pins + bearing
+  tube(P, (-xi, 0, 0), (xi, 0, 0), 0.05, 0.05, 10, 'paint_olive')                        # trunnion pins + bearing
   cy0, cy1 = -0.45, 0.32; top = -br0 - 0.002                                                  # s range (forward +) of the trough
   for sgn in (1, -1): box(P, (sgn * 0.085, -(cy0 + cy1) / 2, top - 0.05), (0.03, cy1 - cy0, 0.10), 'paint_olive')
   box(P, (0, -(cy0 + cy1) / 2, top - 0.11), (0.20, cy1 - cy0, 0.03), 'paint_olive')
   for s in (cy0 + 0.04, -0.06, cy1 - 0.04): box(P, (0, -s, top - 0.06), (0.14, 0.03, 0.10), 'iron_band')
-  rz = top - 0.125 - 0.06; r0, r1 = -0.40, 0.98                                                # recoil buffer under the barrel
-  tube(P, (0, -r0, rz), (0, -r1, rz), 0.058, 0.058, 14, 'paint_barrel')
-  for s in (r0 + 0.02, 0.45, r1 - 0.02): tube(P, (0, -s + 0.018, rz), (0, -s - 0.018, rz), 0.064, 0.064, 14, 'iron_band')
+  rz = top - 0.125 - 0.06; r0, r1 = -0.40, G.get('buffer_s', 0.98)                                                # recoil buffer under the barrel
+  tube(P, (0, -r0, rz), (0, -r1, rz), 0.058, 0.058, 10, 'paint_barrel')
+  for s in (r0 + 0.02, 0.45, r1 - 0.02): tube(P, (0, -s + 0.018, rz), (0, -s - 0.018, rz), 0.064, 0.064, 10, 'iron_band')
   tube(P, (0, -r1, rz), (0, -r1 - 0.025, rz), 0.035, 0.03, 10, 'steel_bare')
   for s in (r0 + 0.15, cy1 - 0.1): box(P, (0, -s, rz + 0.06), (0.06, 0.05, 0.05), 'iron_band')
   ty, tz = G['trunnion']
@@ -313,24 +314,25 @@ def gun_barrel(cradle):
   P = Part('barrel'); prof = [tuple(p) for p in G['barrel_profile']]; m0 = prof[-1][0]; br = G['bore_r']
   prof += [(m0, br), (m0 - G['bore_depth'], br), (m0 - G['bore_depth'], 0.0)]
   mats = ['steel_bare', 'steel_bare', 'steel_bare'] + ['paint_barrel'] * (len(G['barrel_profile']) - 4) + ['steel_bare', 'bore', 'bore']
-  revolve(P, prof, 18, mats, '-y')
+  revolve(P, prof, 12, mats, '-y')
   ri = G['barrel_profile'][4][1]; s0 = prof[0][0]
   # breech ring: squared block round the breech end, carrier hinge on the right, lever across the face
   box(P, (0, -(s0 + 0.13), 0.005), (0.30, 0.24, 0.27), 'paint_barrel')
   tube(P, (-0.16, -s0, -0.09), (-0.16, -s0, 0.10), 0.026, 0.026, 8, 'steel_bare')
   box(P, (-0.05, -s0 + 0.022, -0.01), (0.20, 0.03, 0.035), 'steel_bare', Matrix.Rotation(0.35, 3, 'Y'))
   tube(P, (0.06, -s0 + 0.03, -0.05), (0.06, -s0 + 0.12, -0.05), 0.018, 0.018, 6, 'iron_band')
-  box(P, (0.13, 0.50, ri + 0.03), (0.05, 0.07, 0.09), 'iron_band')                        # tangent sight socket (left)
-  box(P, (0.13, 0.50, ri + 0.14), (0.018, 0.018, 0.16), 'iron_band')                      # sight bar (dark iron)
-  box(P, (0.13, 0.50, ri + 0.225), (0.04, 0.016, 0.025), 'iron_band')
-  pm = G['barrel_profile'][10]; box(P, (0, -pm[0] - 0.03, pm[1] + 0.018), (0.01, 0.05, 0.04), 'iron_band')
+  box(P, (0.13, 0.50, ri + 0.03), (0.05, 0.07, 0.09), 'iron_dark')                        # tangent sight socket (left)
+  box(P, (0.13, 0.50, ri + 0.14), (0.022, 0.022, 0.16), 'iron_dark')                      # sight bar: blackened steel, no bright edge
+  box(P, (0.13, 0.50, ri + 0.225), (0.04, 0.018, 0.025), 'iron_dark')
+  pm = G['barrel_profile'][10]; box(P, (0, -pm[0] - 0.03, pm[1] + 0.018), (0.01, 0.05, 0.04), 'iron_dark')
+  for v in P.bm.verts: v[P.L['soot']] = smooth01(m0 - 0.55, m0 - 0.02, -v.co.y)   # powder soot on the last half metre
   return finish(P, cradle, (0, 0, 0), sharp_deg=30)
 
 def build_gun():
   root = empty(S['gun_id'], None, (0, 0, 0), size=0.4)
   car = gun_carriage(root)
   wl = wheel('wheel_left', root, TX, 1); wr = wheel('wheel_right', root, -TX, -1)
-  cra = gun_cradle(root); bar = gun_barrel(cra)
+  cra = gun_cradle(root); bar = gun_barrel(cra); cra.rotation_euler.x = -math.radians(G.get('rest_elev_deg', 0.0))
   m = empty('muzzle', bar, (0, -G['barrel_profile'][-1][0], 0), yaw=0.0, size=0.1)
   ey, ez = G['trail_eye']; te = empty('trail_eye', root, (0, ey, ez), yaw=math.pi, size=0.1)
   crew = []
@@ -341,6 +343,39 @@ def build_gun():
     n = math.hypot(fx, fy); fx, fy = fx / n, fy / n; yaw = math.atan2(fx, -fy)
     crew.append((empty(c['name'], root, (x, y, 0), yaw=yaw, size=0.25), c, (fx, fy)))
   return root, car, (wl, wr), bar, m, te, crew, cra
+
+# ------------------------------------------------------------------ far LOD (one mesh, ~600 tris, same frame + atlas)
+LOD_ID = S['gun_id'] + '_lod'
+def build_gun_lod():
+  """far stand-in for 15 m+: wheels (16-sided rim ring + 6 flat spokes + hub), cheeks, axle, shield, cradle, barrel
+  at the rest elevation, seats, spade. Its mesh node is '<gun>_LOD1' so the gates' '_LOD' rules skip it."""
+  root = empty(LOD_ID, None, (0, 0, 0), size=0.4); P = Part(S['gun_id'] + '_LOD1'); cw = G['cheek_w']
+  for sx in (TX, -TX):
+    o = Vector((sx, 0, R)); ri = R - W['tyre_t'] - W['felloe_d']
+    revolve(P, [(-0.034, ri), (0.034, ri), (0.034, R), (-0.034, R)], 16, ['wood_paint', 'iron_tyre', 'iron_tyre', 'wood_paint'], 'x', origin=o, closed=True)
+    for k in range(3):
+      t = math.pi * k / 3 + math.pi / 6; box(P, o, (0.03, 2 * ri + 0.02, 0.04), 'wood_paint', Matrix.Rotation(t, 3, 'X'))
+    box(P, o, (0.24, 0.18, 0.18), 'paint_olive')
+  pr = G['cheek_profile']; sp = [pr[0], pr[1], pr[4], pr[5], pr[6], pr[7], pr[8], pr[9], pr[10]]
+  for sgn in (1, -1):
+    xc = sgn * G['cheek_x'][0]; prism(P, sp, xc - cw / 2, xc + cw / 2, 'paint_olive', lambda y, s_=sgn: s_ * (cheek_x(y) - G['cheek_x'][0]))
+  box(P, (0, 0, R - 0.005), (2 * (TX - 0.12), 0.12, 0.12), 'paint_olive')
+  box(P, (0, 2.86, 0.215), (2 * cheek_x(2.78) + cw, 0.27, 0.13), 'iron_band')   # trail end out to the lunette
+  sd = G['spade']; box(P, (0, sd['y'] + 0.01, sd['top_z'] / 2 + 0.002), (sd['w'], 0.03, sd['top_z']), 'steel_bare', Matrix.Rotation(0.25, 3, 'X'))
+  z0, z1 = SH['z']; box(P, shp(0, (z0 + z1) / 2), (2 * SH['half_w'], 0.02, z1 - z0), 'paint_olive', SH_R)
+  for sgn in (1, -1): box(P, (sgn * (cheek_x(0) + cw / 2 + 0.20), 0.03, R + 0.24), (0.30, 0.26, 0.035), 'wood_paint')
+  ty, tz = G['trunnion']; old = set(P.bm.verts); bp = G['barrel_profile']; m0 = bp[-1][0]
+  revolve(P, [(bp[0][0], 0.0), (bp[0][0], bp[2][1]), (bp[6][0], bp[6][1]), (bp[8][0], bp[8][1]), (m0, bp[-3][1]), (m0, 0.0)], 8, 'paint_barrel', '-y', origin=(0, ty, tz))
+  br0 = bp[4][1]; box(P, (0, ty + 0.06, tz - br0 - 0.06), (0.20, 0.80, 0.12), 'paint_olive')
+  box(P, (0, ty - (G.get('buffer_s', 0.98) - 0.40) / 2, tz - br0 - 0.185), (0.12, G.get('buffer_s', 0.98) + 0.40, 0.12), 'paint_barrel')
+  box(P, (0, ty - bp[0][0] - 0.13, tz + 0.005), (0.30, 0.24, 0.27), 'paint_barrel')
+  nv = [v for v in P.bm.verts if v not in old]
+  bmesh.ops.rotate(P.bm, verts=nv, cent=Vector((0, ty, tz)), matrix=Matrix.Rotation(-math.radians(G.get('rest_elev_deg', 0.0)), 3, 'X'))
+  for v in nv: v[P.L['soot']] = smooth01(m0 - 0.55, m0 - 0.02, (Vector((0, ty, tz)) - v.co).length) if v.co.y < ty - 1.0 else 0.0
+  for fc in P.bm.faces:   # far LOD: a third of the near texel density (seen from 15 m+), leaves the atlas to the near mesh
+    for lp in fc.loops: lp[P.uv].uv *= 0.35
+  node(P.name, root, (0, 0, 0), mesh_of(P, mudfn=lambda c: 1.0 if c.y > 2.5 else smooth01(0.45, 0.08, c.z) * 0.8))
+  return root
 
 # ------------------------------------------------------------------ limber
 def build_limber():
@@ -358,8 +393,8 @@ def build_limber():
   py0, py1 = 0.30, L['pole']['tip'][0]; r0, r1 = L['pole']['r']
   tube(P, (0, py0, hz), (0, py1, hz), r0, r1, 12, 'wood_paint')
   for s in (-0.95, -1.9, -2.9):
-    rr = r0 + (r1 - r0) * (s - py0) / (py1 - py0) + 0.005; tube(P, (0, s + 0.03, hz), (0, s - 0.03, hz), rr, rr, 12, 'iron_band')
-  tube(P, (0, py1 + 0.12, hz), (0, py1 - 0.06, hz), r1 + 0.007, r1 - 0.004, 12, 'iron_band')
+    rr = r0 + (r1 - r0) * (s - py0) / (py1 - py0) + 0.005; tube(P, (0, s + 0.03, hz), (0, s - 0.03, hz), rr, rr, 12, 'iron_dark')
+  tube(P, (0, py1 + 0.12, hz), (0, py1 - 0.06, hz), r1 + 0.007, r1 - 0.004, 12, 'iron_dark')
   box(P, (0, py1 + 0.18, hz), (0.82, 0.055, 0.055), 'wood_paint')
   for sx in (-0.38, 0.38): torus(P, (sx, py1 + 0.18, hz - 0.045), (0, 1, 0), 0.03, 0.008, 10, 5, 'iron_band')
   pp = py1 + 0.70; tube(P, (0, pp, hz - r0 * 0.6), (0, pp + 0.24, 0.018), 0.026, 0.024, 8, 'wood_paint')
@@ -382,7 +417,7 @@ def build_limber():
   beam(P, (0, 0.55 + 0.05, hzh), (0, hy - 0.05, hzh), 0.06, 0.05, 'iron_band')
   torus(P, (0, hy, hzh + 0.02), (1, 0, 0), 0.055, 0.02, 14, 8, 'steel_bare', arc=math.radians(250), start=math.radians(150))
   box(P, (0, hy - 0.035, hzh + 0.085), (0.03, 0.05, 0.02), 'iron_band', Matrix.Rotation(0.5, 3, 'X'))
-  body = finish(P, root, mudfn=lambda c: smooth01(0.30, 0.05, c.z))
+  body = finish(P, root, mudfn=lambda c: max(smooth01(0.42, 0.05, c.z), smooth01(cz0 + 0.22, cz0, c.z) * 0.62, smooth01(R + 0.18, R - 0.05, c.z) * 0.6))
   # lid: own node, hinged on the chest's front top edge: planked top with an overhanging lip, two leather straps,
   # strap hinges at the front, grab irons for the men riding on it
   Q = Part('lid'); lt = ch['lid_t']; d = 2 * cd2 + 0.03
@@ -448,9 +483,9 @@ def nodes_for(mat, kind):
   gca = n('ShaderNodeAttribute', attribute_type='GEOMETRY', attribute_name='gc'); gcv = gca.outputs['Vector']
   grain = noise(1.0, 8, 0.7, 0.3, gcv)
   n1 = noise(3.0, 3, 0.45); n2 = noise(30.0, 8, 0.65, 1.7); n3 = noise(9.0, 6, 0.6, 3.1); n4 = noise(60.0, 4, 0.5, 7.7)
-  mud = ramp(math_('ADD', math_('MULTIPLY', attr('mud'), 0.9), math_('MULTIPLY', math_('SUBTRACT', n3, 0.5), 1.4)), 0.55, 0.72)
-  mudc = mix(ramp(n2, 0.35, 0.65), (0.048, 0.042, 0.035), (0.085, 0.077, 0.066))   # grey-brown, not gold in warm sun
-  grime = mixf(ao.outputs['AO'], 0.70, 1.0)
+  mud = ramp(math_('ADD', math_('MULTIPLY', attr('mud'), 0.9), math_('MULTIPLY', math_('SUBTRACT', n3, 0.5), 1.4)), 0.56, 0.63)   # crisp-edged cake, not a gradient
+  mudc = mix(ramp(n2, 0.35, 0.65), (0.030, 0.026, 0.022), (0.050, 0.045, 0.038))   # dark wet clay: the game's warm sun lifted round 3's lighter mud to tan
+  grime = mixf(ao.outputs['AO'], 0.56, 1.0)
   # rivets (attributes riv/pu/pv): riv 1 = shield rows + columns in plate coordinates, riv 2 = a centre-line row
   def dist_row(along, across, at, sp):
     fr = math_('SUBTRACT', math_('FRACT', math_('DIVIDE', along, sp)), 0.5); dx = math_('MULTIPLY', fr, sp); dy = math_('SUBTRACT', across, at)
@@ -468,20 +503,22 @@ def nodes_for(mat, kind):
     rivh = math_('MAXIMUM', math_('MULTIPLY', ramp(d, 0.010, 0.003), m1), math_('MULTIPLY', ramp(dist_row(pu, pv, 0.0, 0.09), 0.009, 0.003), m2))
   P = {
     # field blue-grey (lighter than olive: separates from brown and green fields at 50 m), matte, worn edges lighter
-    'paint_olive':  dict(c=(0.120, 0.135, 0.140), edge=(0.25, 0.26, 0.26), sub=(0.060, 0.050, 0.045), subm=0.6, r=0.80, chip=0.70, fade=(0.165, 0.175, 0.175)),
+    'paint_olive':  dict(c=(0.088, 0.100, 0.106), edge=(0.21, 0.215, 0.215), sub=(0.050, 0.042, 0.038), subm=0.6, r=0.82, chip=0.64, fade=(0.112, 0.120, 0.122)),
     'paint_barrel': dict(c=(0.050, 0.056, 0.062), edge=(0.22, 0.22, 0.225), sub=(0.20, 0.20, 0.205), subm=1.0, r=0.60, chip=0.62, fade=(0.095, 0.102, 0.108)),
-    'wood_paint':   dict(c=(0.115, 0.128, 0.132), edge=(0.13, 0.095, 0.060), sub=(0.11, 0.075, 0.045), subm=0.0, r=0.84, chip=0.62, fade=(0.155, 0.163, 0.163)),
-    'chest_wood':   dict(c=(0.112, 0.125, 0.130), edge=(0.13, 0.095, 0.060), sub=(0.11, 0.075, 0.045), subm=0.0, r=0.84, chip=0.66, fade=(0.150, 0.158, 0.160)),
-    'iron_tyre':    dict(c=(0.040, 0.040, 0.041), edge=(0.10, 0.10, 0.102), sub=(0.085, 0.085, 0.088), subm=0.45, r=0.74, chip=0.50, fade=(0.05, 0.05, 0.051), metal=0.35),
+    'wood_paint':   dict(c=(0.084, 0.094, 0.098), edge=(0.085, 0.066, 0.046), sub=(0.075, 0.052, 0.032), subm=0.0, r=0.86, chip=0.60, fade=(0.105, 0.111, 0.112)),
+    'chest_wood':   dict(c=(0.084, 0.094, 0.098), edge=(0.085, 0.066, 0.046), sub=(0.075, 0.052, 0.032), subm=0.0, r=0.86, chip=0.62, fade=(0.104, 0.110, 0.112)),
+    # dark iron, rough, no metallic sheen (round 2's metal 0.35 chips read brown-gold in warm light)
+    'iron_tyre':    dict(c=(0.032, 0.032, 0.033), edge=(0.060, 0.060, 0.062), sub=(0.050, 0.050, 0.052), subm=0.0, r=0.62, chip=0.55, fade=(0.040, 0.040, 0.041), metal=0.0),
+    'iron_dark':    dict(c=(0.026, 0.027, 0.028), edge=(0.034, 0.035, 0.036), sub=(0.034, 0.035, 0.036), subm=0.0, r=0.60, chip=2.0, fade=(0.030, 0.031, 0.032)),
     'steel_bare':   dict(c=(0.085, 0.085, 0.088), edge=(0.20, 0.20, 0.205), sub=(0.17, 0.17, 0.175), subm=1.0, r=0.58, chip=0.50, fade=(0.10, 0.10, 0.10), metal=0.9),
     'bore':         dict(c=(0.022, 0.021, 0.020), edge=(0.03, 0.03, 0.03), sub=(0.03, 0.03, 0.03), subm=0.0, r=0.8, chip=2.0, fade=(0.022, 0.021, 0.02)),
-    'iron_band':    dict(c=(0.040, 0.043, 0.044), edge=(0.17, 0.17, 0.17), sub=(0.15, 0.145, 0.14), subm=1.0, r=0.70, chip=0.62, fade=(0.058, 0.060, 0.060)),
+    'iron_band':    dict(c=(0.036, 0.039, 0.040), edge=(0.12, 0.12, 0.12), sub=(0.10, 0.098, 0.095), subm=0.8, r=0.72, chip=0.64, fade=(0.048, 0.050, 0.050)),
     'leather_strap': dict(c=(0.045, 0.028, 0.017), edge=(0.07, 0.05, 0.035), sub=(0.05, 0.03, 0.018), subm=0.0, r=0.62, chip=2.0, fade=(0.055, 0.036, 0.022)),
   }[kind]
   base = mix(math_('MULTIPLY', up, 0.7), P['c'], P['fade'])
   base = mix(math_('MULTIPLY', math_('SUBTRACT', n1, 0.5), 0.5), base, mix(0.5, base, (0.0, 0.0, 0.0)))     # subtle mottle
   if kind in ('wood_paint', 'chest_wood'):   # paint follows the grain: streaky, and grain shows through the wear
-    base = mix(math_('MULTIPLY', ramp(grain, 0.35, 0.75), 0.22), base, mix(0.6, base, (0.0, 0.0, 0.0)))
+    base = mix(math_('MULTIPLY', ramp(grain, 0.30, 0.70), 0.45), base, mix(0.55, base, (0.0, 0.0, 0.0)))   # paint streaked along the grain
     wv = n('ShaderNodeTexWave', wave_type='BANDS', bands_direction='X'); Lk.new(gcv, wv.inputs['Vector']); wv.inputs['Scale'].default_value = 0.8
     wv.inputs['Distortion'].default_value = 8; sub = mix(wv.outputs['Fac'], P['sub'], (0.07, 0.046, 0.028))
   else: sub = P['sub']
@@ -489,7 +526,7 @@ def nodes_for(mat, kind):
   edgehi = math_('MULTIPLY', edge, ramp(n4, 0.3, 0.6))
   if kind == 'iron_tyre':
     sx = n('ShaderNodeSeparateXYZ'); Lk.new(geo.outputs['Normal'], sx.inputs[0]); runf = ramp(math_('SUBTRACT', 1.0, math_('ABSOLUTE', sx.outputs[0])), 0.7, 0.95)
-    chip = math_('MAXIMUM', chip, math_('MULTIPLY', runf, 0.55))
+    chip = math_('MAXIMUM', chip, math_('MULTIPLY', runf, 0.35))
   col = mix(edgehi, base, P['edge'])
   col = mix(chip, col, sub)
   plank = None
@@ -503,14 +540,18 @@ def nodes_for(mat, kind):
     col = mix(math_('MULTIPLY', rivh, 0.35), col, P['edge'])
   cg = n('ShaderNodeMix', data_type='RGBA', blend_type='MULTIPLY'); cg.inputs[0].default_value = 1.0
   Lk.new(col, cg.inputs[6]); g = n('ShaderNodeCombineColor'); [Lk.new(grime, g.inputs[i]) for i in range(3)]; Lk.new(g.outputs[0], cg.inputs[7])
-  col = mix(mud, cg.outputs[2], mudc)
+  dust = math_('MULTIPLY', math_('MULTIPLY', up, up), ramp(n3, 0.30, 0.70))
+  col = mix(math_('MULTIPLY', dust, 0.40), cg.outputs[2], (0.12, 0.112, 0.098))          # road dust settles on the tops
+  soot = math_('MULTIPLY', attr('soot'), ramp(n1, 0.2, 0.6))
+  col = mix(soot, col, (0.016, 0.015, 0.014))                                           # powder soot at the muzzle
+  col = mix(mud, col, mudc)
   metal0 = P.get('metal', 0.0)
-  metal = mixf(mud, mixf(chip, mixf(math_('MULTIPLY', edgehi, 0.6), metal0, P['subm']), P['subm']), 0.0)
-  rough = mixf(mud, mixf(chip, math_('ADD', P['r'] - 0.04, math_('MULTIPLY', n1, 0.08)), 0.48 if P['subm'] > 0.5 else 0.82), 0.9)
+  metal = mixf(math_('MAXIMUM', mud, soot), mixf(chip, mixf(math_('MULTIPLY', edgehi, 0.6), metal0, P['subm']), P['subm']), 0.0)
+  rough = mixf(mud, mixf(soot, mixf(math_('MULTIPLY', dust, 0.55), mixf(chip, math_('ADD', P['r'] - 0.04, math_('MULTIPLY', n1, 0.08)), 0.48 if P['subm'] > 0.5 else 0.82), 0.92), 0.9), 0.9)
   mr = n('ShaderNodeCombineColor'); mr.inputs[0].default_value = 0.0; Lk.new(rough, mr.inputs[1]); Lk.new(metal, mr.inputs[2])
   # height for the normal bake (metres): rivet domes, wood grain, plank joints, mud clods, paint orange peel
   h = math_('MULTIPLY', n4, 0.00025)
-  if kind in ('wood_paint', 'chest_wood'): h = math_('ADD', h, math_('MULTIPLY', grain, 0.0012))
+  if kind in ('wood_paint', 'chest_wood'): h = math_('ADD', h, math_('MULTIPLY', grain, 0.0022))
   if plank is not None: h = math_('SUBTRACT', h, math_('MULTIPLY', plank, 0.003))
   if rivh is not None: h = math_('ADD', h, math_('MULTIPLY', rivh, 0.006))
   h = math_('ADD', h, math_('MULTIPLY', math_('MULTIPLY', mud, n2), 0.006))
@@ -593,7 +634,7 @@ def uv_all(objs):
   lo, hi = [9, 9], [-9, -9]; a3 = a2 = 0.0
   for me in meshes:
     uvl = me.uv_layers.active.data
-    for p in me.polygons:
+    for p in (me.polygons if '_LOD' not in me.name else []):
       a3 += p.area; Pp = [uvl[i].uv for i in p.loop_indices]
       a2 += abs(sum(Pp[i].x * Pp[(i + 1) % len(Pp)].y - Pp[(i + 1) % len(Pp)].x * Pp[i].y for i in range(len(Pp)))) / 2
     for d in uvl: lo = [min(lo[0], d.uv.x), min(lo[1], d.uv.y)]; hi = [max(hi[0], d.uv.x), max(hi[1], d.uv.y)]
@@ -616,7 +657,7 @@ def asserts(gun, limber):
   assert abs((wheels[0].matrix_world.translation - wheels[1].matrix_world.translation).normalized().x) > 0.9999, 'GUN_AXLE wheels off one axle line'
   zb, bp = world_bounds(bar); assert zb > 0.85, ('GUN_BARREL low', zb)
   zc, cp = world_bounds(cra); assert zc > 0.62, ('GUN_CRADLE low (transom)', zc)
-  assert (muz.matrix_world.translation - bar.matrix_world.translation).normalized().y < -0.999, 'GUN_BORE: muzzle must lie on the barrel -Y (glTF +Z) axis'
+  assert (bar.matrix_world.to_3x3().inverted() @ (muz.matrix_world.translation - bar.matrix_world.translation)).normalized().y < -0.999, 'GUN_BORE: muzzle must lie on the barrel -Y (glTF +Z) axis'
   assert (bar.matrix_world.translation - cra.matrix_world.translation).length < 1e-6, 'GUN_PIVOT: barrel origin must be the cradle (trunnion) origin'
   sfoot = shp(0, SH['slot_z'][0]); near = [p for p in cp if abs(p.y - sfoot.y) < 0.05 and abs(p.x) < SH['slot_half_w']]
   assert not near or min(p.z for p in near) > SH['slot_z'][0] + 0.02, ('GUN_SLOT: recoil buffer meets the shield foot', min(p.z for p in near))
@@ -642,8 +683,8 @@ def tw_extras(gun, limber):
   mv = lambda w: {'name': w.name.replace('L_', ''), 'kind': 'wheel', 'pivot_m': g3(w.location), 'axis': [1, 0, 0], 'radius_m': R}
   gtw = {'kind': 'vehicle', 'type': 'field_gun', 'frame': 'glTF node-local: Y up, metres, origin on the ground under the axle centre, muzzle toward +Z',
          'forward': [0, 0, 1], 'mass_kg': 1020,
-         'cradle': {'node': 'cradle', 'pivot': 'node origin = trunnion axis', 'pivot_m': g3(cra.location), 'elevate_axis_local': [-1, 0, 0], 'elev_deg': G['elev_deg'],
-                    'note': 'elevate the cradle; the barrel (its child at the same origin) follows'},
+         'cradle': {'node': 'cradle', 'pivot': 'node origin = trunnion axis', 'pivot_m': g3(cra.location), 'elevate_axis_local': [-1, 0, 0], 'elev_deg': G['elev_deg'], 'rest_elev_deg': G.get('rest_elev_deg', 0.0),
+                    'note': 'shipped at rest_elev_deg; elevate the cradle; the barrel (its child at the same origin) follows'},
          'barrel': {'node': 'barrel', 'parent': 'cradle', 'pivot': 'node origin = trunnion axis (same as cradle)', 'pivot_m': g3(cra.location), 'bore_axis_local': [0, 0, 1],
                     'recoil_m': G['recoil_m'], 'axis': [0, 0, -1], 'recoil_axis_local': [0, 0, -1], 'return_s': 0.9,
                     'elevate_node': 'cradle', 'elevate_axis_local': [-1, 0, 0], 'elev_deg': G['elev_deg'], 'calibre_m': 2 * G['bore_r']},
@@ -655,7 +696,7 @@ def tw_extras(gun, limber):
                  'note': 'limbered: put trail_eye on the limber hitch; the gun pitches about its axle by tow_pitch_deg (trail up), wheels roll'},
          'movers': [mv(w) for w in wheels] + [{'name': 'cradle', 'kind': 'hinge', 'pivot_m': g3(cra.location), 'axis': [-1, 0, 0], 'range_deg': G['elev_deg']},
                                               {'name': 'barrel', 'kind': 'slide', 'pivot_m': g3(cra.location), 'axis': [0, 0, -1], 'slide_m': G['recoil_m']}],
-         'uses': [{'use': 'serve', 'from': e.name, 'pos_m': g3(e.location)} for e, c, f in crew], 'stands_on': ['wheel_left', 'wheel_right', 'spade']}
+         'uses': [{'use': 'serve', 'from': e.name, 'pos_m': g3(e.location)} for e, c, f in crew], 'stands_on': ['wheel_left', 'wheel_right', 'spade'], 'size_ref': S.get('size_ref')}
   ltw = {'kind': 'vehicle', 'type': 'gun_limber', 'frame': gtw['frame'].replace('muzzle', 'pole'), 'forward': [0, 0, 1], 'mass_kg': 720,
          'hitch': {'node': 'hitch', 'pos_m': g3(hitch.location), 'pintle_d_m': 0.04, 'gun': S['gun_id'], 'note': 'the gun trail_eye drops over this pintle hook'},
          'lid': {'node': 'lid', 'hinge_m': g3(lid.location), 'axis': [1, 0, 0], 'open_deg': 105, 'note': 'hinge on the chest front top edge; positive about +X lifts the rear edge'},
@@ -664,7 +705,7 @@ def tw_extras(gun, limber):
          'stands_on': ['wheel_left', 'wheel_right', 'pole_prop'], 'rounds': 36}
   return gtw, ltw
 
-def export(root, path):
+def export(root, path, extra=()):
   if root.name == S['limber_id']:
     for o in list(root.children_recursive):
       if o.name.startswith('L_'):
@@ -673,15 +714,18 @@ def export(root, path):
   bpy.ops.object.select_all(action='DESELECT')
   root.select_set(True)
   for o in root.children_recursive: o.select_set(True)
+  for e in extra:
+    e.select_set(True)
+    for o in e.children_recursive: o.select_set(True)
   bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True, export_extras=True, export_yup=True,
                             export_apply=False, export_attributes=False, export_image_format='AUTO')
 
 if __name__ == '__main__':
-  gun = build_gun(); lim = build_limber()
+  gun = build_gun(); lim = build_limber(); lod = build_gun_lod()
   asserts(gun, lim)
   # both are built at the origin: park the limber 8 m aside while hidden faces are found and AO is baked, or each
   # shades / hides the other (round 1's black shield blotches were the limber's chest baked into the gun's AO)
-  lim[0].location.x = 8.0; bpy.context.view_layer.update()
+  lim[0].location.x = 8.0; lod.location.x = -8.0; bpy.context.view_layer.update()
   meshes = [o for o in scn.objects if o.type == 'MESH']
   bake_set = []; seen = set()
   for o in meshes:   # one object per mesh: the shared wheel mesh is baked once
@@ -695,13 +739,20 @@ if __name__ == '__main__':
       if k in me.attributes: me.attributes.remove(me.attributes[k])
     me.materials.clear(); me.materials.append(am)
     for p in me.polygons: p.material_index = 0
-  lim[0].location.x = 0.0; bpy.context.view_layer.update()
+  lim[0].location.x = 0.0; lod.location.x = 0.0; bpy.context.view_layer.update()
   gtw, ltw = tw_extras(gun, lim)
   tris = {}
   for root, tw in ((gun[0], gtw), (lim[0], ltw)):
     n = sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in root.children_recursive if o.type == 'MESH'); tris[root.name] = n
-    tw['tris'] = n; root['tw'] = json.dumps(tw)
-    assert 2500 <= n <= 5200, ('GUN_BUDGET', root.name, n)
-    export(root, os.path.join(OUT, root.name + '_raw.glb'))
+    tw['tris'] = n
+    if root is gun[0]:
+      nl = sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in lod.children_recursive if o.type == 'MESH'); tris[LOD_ID] = nl
+      tw['lod'] = {'near': {'node': root.name, 'tris': n, 'use_m': [0, 15]}, 'far': {'node': LOD_ID, 'mesh': S['gun_id'] + '_LOD1', 'tris': nl, 'use_m': [15, None]},
+                   'note': 'two root nodes in one glb, same frame and atlas: show one. The far mesh is named *_LOD1 so the factory gates skip it'}
+      assert G.get('near_tris_min', 2600) <= n <= S.get('near_tris_max', 3300), ('GUN_BUDGET near', n)
+      assert S['lod_tris'][0] <= nl <= S['lod_tris'][1], ('GUN_BUDGET far LOD', nl)
+    else: assert 2500 <= n <= 5200, ('GUN_BUDGET', root.name, n)
+    root['tw'] = json.dumps(tw)
+    export(root, os.path.join(OUT, root.name + '_raw.glb'), [lod] if root is gun[0] else [])
   json.dump({'tris': tris, 'texel_px_per_m': UVK[0] * S['atlas_px'], 'gun_tw': gtw, 'limber_tw': ltw}, open(os.path.join(OUT, 'build.json'), 'w'), indent=1)
   print('BUILD OK', tris)
