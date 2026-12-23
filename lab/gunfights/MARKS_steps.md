@@ -44,3 +44,17 @@ Bots before 2c ("new", 200 fights, day3 / day5 / never ducks): tower 73/81/68, n
 2d changes: the last two men come after 6 s instead of 11, the next wave starts when one man is left, wrecks sink away, days 1 and 2 send a few more, "it loads" only while a shell counts, the balloon's card tells the truth. Same pass marks as round 2, last round for this version.
 2d: shooter / strategy / story another go 7 / 8 / 8 = 7.7, tomorrow 6 / 8 / 8 = 7.3, exciting 7 / 8 / 8 = 7.7, clear 6 / 7 / 7 = 6.7, looks 7. Fights 9 won, 8 of 9 (lost the four neighbours, won the rematch), 9 won. PASS on all of mark 3. (The strategy player's ninth was the rematch, so that player never met the iron gun.) Four rounds were played to get here and three players a round is few: read 7.7 as "about 7 to 8".
 Still said: too easy until fight 6, own tower hides enemies, building is "cannon at the big arrow", nothing left to build by fight 9.
+
+## Round 3: shared buttons, harder early fights, more to build (written 23 Dec before the numbers below were tuned)
+
+Every side of the street now brings something else (the crowd, riflemen, from day 2 an iron cart), and there are six things to build for three places; powder opens on day 2, the iron wall on day 3.
+1. Bots, "new" bot, each thing where it belongs: fight 2 80 to 95 percent, fights 3 to 6 60 to 85, 7 to 9 50 to 80. Idle and random 0 to 5 (camp up to 10).
+2. Things where they belong win at least 8 points more than the same things one place wrong on at least five of the nine rows, and never clearly less.
+3. Three new AI players: another go above 7.7 and looks above 7.0, at least one lost fight in the first six, nobody calls the cannon at the big arrow always right. Otherwise the page stays.
+
+### Round 3, bots, 23 Dec (100 fights a row, the "new" bot, each thing where it belongs / one place wrong)
+
+Fight 2: 98/98 neighbours, 80/85 wagons. 4 Osk 77/63. 5: 66/57 wagons, 83/82 neighbours. 6 camp 75/67. 7 tower 81/66. 8 names 67/65. 9 iron gun 52/55. Nothing built: 14 to 52 from fight 4 on.
+Idle 0 everywhere, random 0 but 20 on the camp (measured on slightly harder settings). Sloppy 0 to 49, 0 on Osk.
+Mark 1 is met but for fight 2 with the neighbours (98) and random on the camp (20). Mark 2 FAILS: at least 8 points on four rows, five were asked, and wagons in fight 2 go the wrong way by 5.
+New: whoever wins without losing a man meets more of them next time (two steps, "They have heard of you"), a loss or a hard win takes it back. At the top step the same bot wins 35 to 72 from fight 3 on, the expert 95 to 100.
