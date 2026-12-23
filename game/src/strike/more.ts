@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { HAZE, V } from '../proof/common';
+import { V } from '../proof/common';
+import { HAZE } from './haze';
 import { UH } from '../proof/fx';
 import { NOISE3 } from './events';
 
