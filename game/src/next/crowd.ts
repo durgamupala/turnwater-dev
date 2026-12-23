@@ -1,3 +1,4 @@
+import { DIR } from './dir';
 import * as THREE from 'three';
 
 // Armies on a phone: up to about 5,000 animated soldiers and civilians in one to six draw calls.
@@ -126,7 +127,7 @@ export class Crowd {
     m.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, u);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n#ifdef SKIN\nattribute vec2 aUv; varying vec2 vSkin;\n#endif\n' + HEAD).replace('#include <beginnormal_vertex>', 'crowdPose(); vec3 objectNormal = crowdN;').replace('#include <begin_vertex>', 'vec3 transformed = crowdP;' + DRESS + '\n#ifdef SKIN\nvSkin = aUv;\n#endif\n');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n#ifdef SKIN\nuniform sampler2D uSkin; varying vec2 vSkin;\n#endif\nvarying vec3 vCol, vGlow, vAt; varying float vCut, vSl, vShade, vIce; uniform float uGlow; uniform vec3 uRim; float cutN(vec3 p){ p = fract(floor(p * 28.0) * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }')
-        .replace('#include <map_fragment>', 'if (vCut > 0.004 && cutN(vAt) < vCut * 1.02) discard; \n#ifdef SKIN\n' + WORN + '\n#else\ndiffuseColor.rgb *= vCol;' + CLOSE + '\n#endif\n').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vGlow * uGlow; { vec3 rn = vNormal / max(length(vNormal), 1e-3), rv = normalize(vViewPosition), rs = normalize((viewMatrix * vec4(uRim, 0.0)).xyz); float rf = pow(clamp(1.0 - abs(dot(rn, rv)), 0.0, 1.0), ' + (skin ? '5.0' : '2.5') + ') * smoothstep(-0.1, 0.7, dot(rn, rs) + 0.35 * rn.y); totalEmissiveRadiance += vec3(1.5, 0.82, 0.4) * rf * (0.25 + diffuseColor.rgb) * 1.6; }'); };
+        .replace('#include <map_fragment>', 'if (vCut > 0.004 && cutN(vAt) < vCut * 1.02) discard; \n#ifdef SKIN\n' + WORN + '\n#else\ndiffuseColor.rgb *= vCol;' + CLOSE + '\n#endif\n').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vGlow * uGlow; { vec3 rn = vNormal / max(length(vNormal), 1e-3), rv = normalize(vViewPosition), rs = normalize((viewMatrix * vec4(uRim, 0.0)).xyz); float rf = pow(clamp(1.0 - abs(dot(rn, rv)), 0.0, 1.0), ' + (skin ? '5.0' : '2.5') + ') * smoothstep(-0.1, 0.7, dot(rn, rs) + 0.35 * rn.y); totalEmissiveRadiance += ' + (DIR ? 'vec3(3.0, 1.15, 0.30) * rf' : 'vec3(1.5, 0.82, 0.4)') + ' * rf * (0.25 + diffuseColor.rgb) * 1.6; }'); };
     m.customProgramCacheKey = () => 'army' + skin; return m;
   }
   private depth(u: Record<string, THREE.IUniform>) {
