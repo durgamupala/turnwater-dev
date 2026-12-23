@@ -1,0 +1,334 @@
+diff --git a/tools/pipes/LESSONS.md b/tools/pipes/LESSONS.md
+index 55e3fe83..71c5ab6a 100644
+--- a/tools/pipes/LESSONS.md
++++ b/tools/pipes/LESSONS.md
+@@ -667,6 +667,10 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
+ - Problem: smokebox door swept the front lamps; fire door swept the regulator handle; crew controls failed reach. Cause: two standing crew shared one 'footplate' use kind, so every control measured from the first point; lamps sat in the door's sweep above the running plate. Fix: distinct 'driver'/'fireman' use kinds (fit VERB maps them), lamps on the buffer-beam face below any door sweep, regulator between the gauges. Gate: motion/doors + fit reach.
+ - Problem: open_vessel bunker half-size, coal heap floating. Cause: open_vessel takes FULL sizes (cube size 1 scaled), not half. Gate: fit holder floor/walls check.
+ - Coplanar: frame plates ending flush with buffer-beam faces, a boiler ending exactly where the smokebox starts, a saddle as long as the smokebox: run one part a little INTO the other (frames 3 cm into the beam, boiler 2 cm into the smokebox, saddle 6 mm short each end).
++- (21 Dec, factory fix) Problem: the frozen loco read as a TOY at 8-10 m on a phone (the Highward opening, every player sees it first): pale mint boxes, cartoon-clean paint, no rivets/seams/lining, a flat black disc for a smokebox door. Causes: spec paint (0.1, 0.17, 0.11) is pale, the paint scan was flattened (contrast 0) and glossy (rough 0.3, spec 1.0), craft grime mixes PALE dust into dark paint, metal_plate is a diamond TREAD plate (read printed on smokebox and frames), and no detail pass existed. Fix (LOCO_WEAR=0 = old build): deep green (0.03, 0.066, 0.038) on the green_metal_rust scan (contrast 0.4, rough 0.62, spec 0.5), dark grime colour, rough_min 0.55; turned chimney with flared base and bell cap, dome with skirt, safety-valve casing, whistle bell; dished smokebox door with dart boss, hand wheel, locking handle, strap hinges on knuckles and a blank plate (no number, no text); boiler handrails on stanchions, running-plate valances, sandboxes + sand pipes, brake blocks/hangers/pull rods, clack valves, arched cab roof with rain strips, lamp iron.
++- Rivets, plate joints, lining and wear as SHADER nodes (bakedetail style) made the CPU bake ~30x slower (1k albedo 4.5 min). New shared pass vehicles/platework.py (exec'd by craft after the albedo/normal/rough bakes when a form sets PLATEWORK): two 1-sample EMIT bakes (world position, true normal) + a material-id bake, then numpy: rivet rows/rings as true-height snap domes into the tangent normal (UVs are metre box projections, so texel steps are metric), rims grimed, crowns rubbed; joints as sunk dark lines; lining as bands on a face rectangle; wear 'zones' fac(Q) from world x/y/z/normal + fbm value noise per material (soot on tops forward, rain runs, road spray, burnt smokebox, rust, oil, tarnish, tyre oxide off the tread, coal dust in the bunker). No triangles (the loco stays ~25k), seconds of numpy. Any vehicle can use it: define PLATEWORK in its form.
++- Gate: craft.py CRAFT_CLEANCG (writes raw_N.cleancg.json): each '*paint*' material judged on the final albedo by the matid map: median linear luma > 0.09 AND local 8x8 CV < 0.06 = FAIL (pale flat toy paint), flat alone WARN, pale alone PASS (real white/cream liveries). Old loco recipe: luma 0.125, CV 0.040 -> FAIL; fixed (4k): 0.039, 0.072 -> PASS.
++- Local CPU builds: system bpy 5.3 crashes craft (materials None); use Blender 4.5 (pip bpy==4.5.* in a python3.11 venv). A 4k loco craft is ~35 min on 4 shared cores, weathering.py another long bake; iterate at 1k.
+ 
+ ## 12 Dec: "pods hung since 08:00" was a stale pod directory
+ - Problem: a thread read agole pipes/p44 and pipes/p45. Their status.txt files stopped at 08:33 and 09:47 on their first job, so it reported the shared pods as hung.
+diff --git a/tools/pipes/common/weathering.py b/tools/pipes/common/weathering.py
+index 42c40cf2..ae1abfb1 100644
+--- a/tools/pipes/common/weathering.py
++++ b/tools/pipes/common/weathering.py
+@@ -246,7 +246,10 @@ def _dark(bs, im_):
+   if n == 0: return False
+   px = np.empty(n, np.float32); im.pixels.foreach_get(px); px = px.reshape(-1, 4)[::7, :3]
+   lin = px if im.is_float else np.where(px <= 0.04045, px / 12.92, ((px + 0.055) / 1.055) ** 2.4)
+-  return float(lin.max(1).mean()) < 0.04
++  # 21 Dec (factory, loco): the MEAN of a dark crafted atlas (black smokebox + frames, deep green, dark empty space) fell
++  # under 0.04 and the whole loco was skipped (baked [], only relaid out: glb_audit uvcollapse FAIL). Judge p90: a truly
++  # near-black part stays under it, an atlas with any lit colour does not
++  return float(np.percentile(lin.max(1), 90)) < 0.04
+ 
+ def mathutils_vec(v):
+   import mathutils; return mathutils.Vector(tuple(float(x) for x in v))
+diff --git a/tools/pipes/invent/craft.py b/tools/pipes/invent/craft.py
+index 31010665..e0e950d8 100644
+--- a/tools/pipes/invent/craft.py
++++ b/tools/pipes/invent/craft.py
+@@ -784,6 +784,8 @@ def bake(kind, data):
+     for nd in list(m.node_tree.nodes):
+       if nd.name.startswith('BAKE') or (nd.type == 'UVMAP' and nd.uv_map == 'bake'): m.node_tree.nodes.remove(nd)
+ bake('albedo', False); bake('normal', True); bake('rough', True)
++if globals().get('PLATEWORK') and os.path.exists(os.path.join(os.path.dirname(VEH), 'platework.py')):   # 21 Dec: rivets, plate joints, lining in numpy (vehicles/platework.py)
++  exec(open(os.path.join(os.path.dirname(VEH), 'platework.py')).read())
+ AO_K = float(F.get('ao', os.environ.get('CRAFT_AO', '0.6')))
+ if AO_K > 0:   # 11 Dec: crafted things read as 3D renders (realness z ~-4.5) while a real scan in the same shot passes; scans carry
+   # their cavity shade and grime in the albedo, our tiled scans on clean parts did not. Bake AO and multiply it in (mildly).
+@@ -866,6 +868,31 @@ if len(_used) > 1:
+     for so_ in saved[m.name]: m.node_tree.links.new(so_, out_.inputs['Surface'])
+   im_id.filepath_raw = OUT[:-4] + '.matid.png'; im_id.file_format = 'PNG'; im_id.save(); print('CRAFT_MATID', len(_used), 'materials')
+   import json as _jm; _jm.dump({m.name: [round((k_ // 64 % 8) / 7, 4), round((k_ // 8 % 8) / 7, 4), round((k_ % 8) / 7, 4)] for k_, m in enumerate(_used, 1)}, open(OUT[:-4] + '.matid.json', 'w'))   # which colour is which material (crops aim by it)
++# clean-CG gate (21 Dec, factory: the era IV loco shipped pale mint, flat and spotless and read as a toy at 8-10 m on a
++# phone): every painted part ('paint' in its material name) of a vehicle is judged on the final albedo per source
++# material (matid map): median linear luma > CLEANCG_LUMA 0.09 = pale toy paint (real working paint is darker and less
++# saturated than memory: LESSONS motor car, truck), local variation (median CV in 8x8 texel blocks) < CLEANCG_CV 0.06 =
++# flat CG paint with no breakup, wear or detail. Both: FAIL; flat alone: WARN (pale alone is a real livery). Writes OUT.cleancg.json; CRAFT_CLEANCG line.
++try:
++  import numpy as _np, json as _jc
++  _mp = OUT[:-4] + '.matid.png'; _mj = OUT[:-4] + '.matid.json'
++  if os.path.exists(_mp) and os.path.exists(_mj) and any('paint' in k for k in _jc.load(open(_mj))):
++    _mi = bpy.data.images.load(_mp); _w = _mi.size[0]; _q = _np.empty(_w * _w * 4, _np.float32); _mi.pixels.foreach_get(_q); _q = _q.reshape(_w, _w, 4)[..., :3]; bpy.data.images.remove(_mi)
++    _al = out_imgs['albedo']; _W = _al.size[0]; _a = _np.empty(_W * _W * 4, _np.float32); _al.pixels.foreach_get(_a); _a = _a.reshape(_W, _W, 4)[..., :3]
++    _f = _W // _w; _a = _a[:_w * _f, :_w * _f].reshape(_w, _f, _w, _f, 3).mean((1, 3)) if _f > 1 else _a
++    _lum = _np.where(_a <= 0.04045, _a / 12.92, ((_a + 0.055) / 1.055) ** 2.4) @ _np.array([0.2126, 0.7152, 0.0722], _np.float32)
++    _res = {}; _LU, _CV = float(os.environ.get('CLEANCG_LUMA', '0.09')), float(os.environ.get('CLEANCG_CV', '0.06'))
++    for _nm, _col in _jc.load(open(_mj)).items():
++      if 'paint' not in _nm or 'white' in _nm: continue
++      _m = (_np.abs(_q - _np.array(_col, _np.float32)).max(-1) < 0.03)
++      if _m.sum() < 256: continue
++      _h = (_w // 8) * 8; _lb = _lum[:_h, :_h].reshape(_h // 8, 8, _h // 8, 8).transpose(0, 2, 1, 3).reshape(-1, 64); _mb = _m[:_h, :_h].reshape(_h // 8, 8, _h // 8, 8).transpose(0, 2, 1, 3).reshape(-1, 64).all(-1)
++      _cv = float(_np.median(_lb[_mb].std(-1) / _np.maximum(_lb[_mb].mean(-1), 1e-4))) if _mb.sum() > 8 else None
++      _l = float(_np.median(_lum[_m])); _pale, _flat = _l > _LU, (_cv is not None and _cv < _CV)
++      _res[_nm] = {'luma': round(_l, 4), 'cv': None if _cv is None else round(_cv, 4), 'verdict': 'FAIL' if _pale and _flat else 'WARN' if _flat else 'PASS'}   # pale alone is fine (white airliner, cream bus, yellow crane)
++    _jc.dump(_res, open(OUT[:-4] + '.cleancg.json', 'w'), indent=1)
++    print('CRAFT_CLEANCG %s %s' % ('FAIL' if any(v['verdict'] == 'FAIL' for v in _res.values()) else 'WARN' if any(v['verdict'] == 'WARN' for v in _res.values()) else 'PASS', _res), flush=True)
++except Exception as _e: print('CRAFT_CLEANCG not checked', repr(_e)[:100])
+ # natural wood, hide, stone and wax are never mirror-glossy: floor the baked roughness (white-patch audit, 10 Dec)
+ import numpy as _np
+ _r = out_imgs['rough']; _px = _np.empty(len(_r.pixels), dtype=_np.float32); _r.pixels.foreach_get(_px)
+diff --git a/tools/pipes/vehicles/forms_late.py b/tools/pipes/vehicles/forms_late.py
+index 6e60a039..0a4d1835 100644
+--- a/tools/pipes/vehicles/forms_late.py
++++ b/tools/pipes/vehicles/forms_late.py
+@@ -2050,12 +2050,26 @@ def locomotive():
+   a coal bunker behind. Parked off the rails: the flanges are the lowest points (the game seats the treads on rail)"""
+   R = F.get('wheel_r', 0.6); wb = F.get('wheelbase_m', 2.3); g2 = F.get('gauge_m', 1.435) / 2 + 0.035   # tread centre off the rail gauge
+   L_ = F['bbox_m'][0]; xn, xb = L_ / 2, -L_ / 2; xf, xr = wb / 2 + F.get('wheel_shift_x', 0.15), -wb / 2 + F.get('wheel_shift_x', 0.15)
+-  paint = _mat('loco_paint', None, 'rusty_painted_metal', 1.5, target=tuple(F.get('paint', (0.03, 0.06, 0.035))), contrast=0.0, rough=0.3, smooth=True, spec=1.0)   # lined deep green
+-  black = _mat('black_iron', None, 'metal_plate', 3.0, target=(0.025, 0.025, 0.025), contrast=0.5, rough=0.55)
+-  smoke = _mat('smokebox_black', None, 'metal_plate', 3.0, target=(0.02, 0.02, 0.02), contrast=0.6, rough=0.85)   # heat-resisting matt black
+-  red = _mat('buffer_red', None, 'rusty_painted_metal', 1.5, target=(0.16, 0.012, 0.01), contrast=0.1, rough=0.45)
+-  steel = _mat('bright_steel', None, 'metal_plate', 3.0, metal=1.0, target=(0.45, 0.45, 0.45), contrast=0.2, rough=0.3, smooth=True)
+-  brass = _mat('brass', None, 'metal_plate', 3.0, metal=1.0, target=(0.3, 0.2, 0.08), contrast=0.4, rough=0.3)
++  # 21 Dec (factory fix, LOCO_WEAR=0 builds the old loco): the frozen loco read as a toy at 8-10 m on a phone (pale mint
++  # boxes, no rivets, seams, lining or grime; a featureless black disc for a smokebox door). A working tank engine: deep
++  # green paint with lining, riveted plate work, a dished smokebox door with its dart, straps and a blank plate, sooted
++  # smokebox and chimney, oily frames, tarnished brass, the detail every steam loco carries (see the end of this form)
++  _lw = _wz_on('LOCO_WEAR')
++  if _lw:   # the green paint scan (made grey, tinted) gives the paint its breakup; metal_plate is a TREAD plate (diamond
++    # pattern read printed on the smokebox and frames)
++    paint = _mat('loco_paint', None, 'green_metal_rust', 1.2, target=tuple(F.get('paint', (0.03, 0.06, 0.035))), contrast=0.4, rough=0.62, smooth=True, spec=0.5)   # lined deep green, worn: dull (0.5 rough + spec 0.7 read as lime plastic in the game, bunker inside)
++    black = _mat('black_iron', None, 'green_metal_rust', 1.5, target=(0.022, 0.021, 0.02), contrast=0.6, rough=0.6)
++    smoke = _mat('smokebox_black', None, 'green_metal_rust', 1.5, target=(0.018, 0.017, 0.016), contrast=0.7, rough=0.85)   # heat-resisting matt black
++    red = _mat('buffer_red', None, 'green_metal_rust', 1.5, target=(0.12, 0.012, 0.009), contrast=0.4, rough=0.55)
++    steel = _mat('bright_steel', None, 'metal_plate', 3.0, metal=1.0, target=(0.33, 0.32, 0.31), contrast=0.15, rough=0.38, smooth=True)
++    brass = _mat('brass', None, 'green_metal_rust', 2.0, metal=1.0, target=(0.2, 0.13, 0.05), contrast=0.5, rough=0.42)   # tarnished, not polished
++  else:
++    paint = _mat('loco_paint', None, 'rusty_painted_metal', 1.5, target=tuple(F.get('paint', (0.03, 0.06, 0.035))), contrast=0.0, rough=0.3, smooth=True, spec=1.0)   # lined deep green
++    black = _mat('black_iron', None, 'metal_plate', 3.0, target=(0.025, 0.025, 0.025), contrast=0.5, rough=0.55)
++    smoke = _mat('smokebox_black', None, 'metal_plate', 3.0, target=(0.02, 0.02, 0.02), contrast=0.6, rough=0.85)   # heat-resisting matt black
++    red = _mat('buffer_red', None, 'rusty_painted_metal', 1.5, target=(0.16, 0.012, 0.01), contrast=0.1, rough=0.45)
++    steel = _mat('bright_steel', None, 'metal_plate', 3.0, metal=1.0, target=(0.45, 0.45, 0.45), contrast=0.2, rough=0.3, smooth=True)
++    brass = _mat('brass', None, 'metal_plate', 3.0, metal=1.0, target=(0.3, 0.2, 0.08), contrast=0.4, rough=0.3)
+   wood = _mat('cab_wood', None, 'rough_wood', 1.0, target=(0.09, 0.05, 0.025), contrast=0.6, rough=0.5)
+   coal = _mat('coal', None, 'rock_boulder_dry', 2.0, target=(0.015, 0.015, 0.015), contrast=0.8, rough=0.7)
+   glass = clear_glass('loco_glass', (0.6, 0.62, 0.6))
+@@ -2095,18 +2109,53 @@ def locomotive():
+   sbar(V3((xsb, 0, zb)), V3((xn - 0.62, 0, zb)), rb + 0.06, smoke, sides=48)                               # smokebox
+   panel(V3(((xsb + xn - 0.62) / 2, 0, (zrp + zb - 0.3) / 2)), (xn - 0.62 - xsb - 0.012, 0.9, zb - 0.3 - zrp), smoke, bevel=0.1)   # saddle, ends inside the smokebox's ends
+   zd_ = zb; dz_ = V3((xn - 0.62 + 0.005, 0, zd_))
+-  sd_ = sbar(dz_, dz_ + V3((0.05, 0, 0)), rb - 0.04, smoke, sides=40)
+-  hd_ = sbar(dz_ + V3((0.05, -0.0, 0.0)), dz_ + V3((0.11, 0, 0)), 0.03, steel, sides=8)                     # dart handle
+-  hs_ = [sbar(dz_ + V3((0.025, -(rb - 0.1), z_)), dz_ + V3((0.025, -(rb - 0.02), z_)), 0.018, black, sides=8) for z_ in (-0.25, 0.25)]   # hinge straps
+-  mover('smokebox_door', 0, kind='door', objs=[sd_, hd_] + hs_, pivot=(xn - 0.62 + 0.03, -(rb - 0.02), zd_), axis=(0, 0, 1), open_deg=-100.0)
++  if _lw:   # a dished door (pressed, rim flat on the smokebox ring), two hinge straps to knuckles on the hinge side, the
++    # centre dart boss with its locking handle and hand wheel, and a blank cast plate (no number, no lettering)
++    dprof_ = [(rb - 0.035, 0.0), (rb - 0.035, 0.022), (rb - 0.07, 0.045), (0.42, 0.082), (0.25, 0.105), (0.0, 0.115)]
++    def ds_(r_):   # the door face's height at radius r_
++      for (ra, sa), (rb_, sb) in zip(dprof_[1:], dprof_[2:]):
++        if rb_ <= r_ <= ra: return sa + (sb - sa) * (ra - r_) / max(1e-6, ra - rb_)
++      return 0.022 if r_ > dprof_[1][0] else 0.115
++    sd_ = turned(dz_, (1, 0, 0), dprof_, smoke, seg=48, cap0=True, cap1=False)
++    hd_ = turned(dz_ + V3((0.11, 0, 0)), (1, 0, 0), [(0.06, 0.0), (0.06, 0.03), (0.045, 0.05), (0.03, 0.05), (0.03, 0.09), (0.0, 0.09)], black, seg=16)   # dart boss
++    hw_ = ring(dz_ + V3((0.2, 0, 0)), 0.13, 0.013, steel, seg=24, rseg=6, axis='x')                         # hand wheel
++    hx_ = [sbar(dz_ + V3((0.2, 0, 0)) + V3((0, math.cos(a_) * 0.005, math.sin(a_) * 0.005)), dz_ + V3((0.2, 0, 0)) + V3((0, math.cos(a_) * 0.125, math.sin(a_) * 0.125)), 0.01, steel, sides=6) for a_ in (0.4, 0.4 + math.pi * 2 / 3, 0.4 + math.pi * 4 / 3)]
++    ht_ = sbar(dz_ + V3((0.165, -0.16, -0.02)), dz_ + V3((0.165, 0.16, -0.02)), 0.016, steel, sides=8)   # locking handle
++    hs_ = []
++    for z_ in (-0.3, 0.3):   # straps following the dish, from the knuckle across most of the door
++      ys_ = [-(rb - 0.02) + k_ * 0.1 for k_ in range(9)]
++      pts_ = [dz_ + V3((ds_(math.hypot(y_, z_)) + 0.012, y_, z_)) for y_ in ys_]
++      for p0_, p1_ in zip(pts_[:-1], pts_[1:]): hs_.append(sbar(p0_, p1_, 0.017, black, sides=6))
++      hs_.append(sbar(V3((xn - 0.62 + 0.03, -(rb - 0.02), zd_ + z_ - 0.06)), V3((xn - 0.62 + 0.03, -(rb - 0.02), zd_ + z_ + 0.06)), 0.024, black, sides=12))   # knuckle on the hinge axis
++      ln_ = V3((xn - 0.62 - 0.08, -(math.sqrt((rb + 0.06) ** 2 - z_ * z_) + 0.015), zd_ + z_)); panel(ln_, (0.14, 0.07, 0.08), black, bevel=0.2)   # hinge lug on the smokebox side (half in the wrapper), clear of the knuckle's turn
++    pz_ = 0.34; tl_ = -0.134; nrm_ = V3((math.cos(tl_), 0, -math.sin(tl_))); pl_ = dz_ + V3((ds_(pz_), 0, pz_))   # tilted to the dish's slope
++    hp_ = [panel(pl_ + nrm_ * 0.011, (0.03, 0.4, 0.15), brass, pitch=tl_, bevel=0.2), panel(pl_ + nrm_ * 0.027, (0.006, 0.36, 0.11), black, pitch=tl_, bevel=0.2)]   # blank plate: cast rim, black face (no number, no lettering)
++    mover('smokebox_door', 0, kind='door', objs=[sd_, hd_, hw_, ht_] + hx_ + hs_ + hp_, pivot=(xn - 0.62 + 0.03, -(rb - 0.02), zd_), axis=(0, 0, 1), open_deg=-100.0)
++  else:
++    sd_ = sbar(dz_, dz_ + V3((0.05, 0, 0)), rb - 0.04, smoke, sides=40)
++    hd_ = sbar(dz_ + V3((0.05, -0.0, 0.0)), dz_ + V3((0.11, 0, 0)), 0.03, steel, sides=8)                     # dart handle
++    hs_ = [sbar(dz_ + V3((0.025, -(rb - 0.1), z_)), dz_ + V3((0.025, -(rb - 0.02), z_)), 0.018, black, sides=8) for z_ in (-0.25, 0.25)]   # hinge straps
++    mover('smokebox_door', 0, kind='door', objs=[sd_, hd_] + hs_, pivot=(xn - 0.62 + 0.03, -(rb - 0.02), zd_), axis=(0, 0, 1), open_deg=-100.0)
+   feat('smokebox_door', 'openable', dz_ + V3((0.06, 0.2, 0)), hinge=[0, 0, 1], node='smokebox_door', does='swings open on its side hinges to clean out the ash')
+   xch = xn - 0.92
+-  sbar(V3((xch, 0, zb + rb - 0.05)), V3((xch, 0, zb + rb + 0.8)), 0.2, smoke, sides=32)                    # chimney
+-  sbar(V3((xch, 0, zb + rb + 0.8)), V3((xch, 0, zb + rb + 0.9)), 0.26, smoke, sides=32)                    # cap
+-  sbar(V3((0.7, 0, zb + rb - 0.05)), V3((0.7, 0, zb + rb + 0.25)), 0.3, brass, sides=32)                   # dome
+-  sbar(V3((0.7, 0, zb + rb + 0.25)), V3((0.7, 0, zb + rb + 0.33)), 0.24, brass, sides=32)
+-  for y_ in (-0.08, 0.08): sbar(V3((xfb + 0.25, y_, zb + rb - 0.05)), V3((xfb + 0.25, y_, zb + rb + 0.3)), 0.04, brass, sides=12)   # safety valves
+-  wh = V3((xfb + 0.12, 0.25, zb + rb - 0.02)); sbar(wh, wh + V3((0, 0, 0.12)), 0.02, brass, sides=8); sbar(wh + V3((0, 0, 0.12)), wh + V3((0, 0, 0.3)), 0.045, brass, sides=16)   # whistle
++  if _lw:   # turned castings: a chimney with a flared base on the smokebox and a bell-mouthed, rolled cap (hollow, sooted
++    # inside), a dome with its skirt down onto the barrel and a rounded cover, a trumpet casing round the safety valves
++    zc0_ = zb + rb - 0.04
++    turned(V3((xch, 0, zc0_)), (0, 0, 1), [(0.27, 0.0), (0.25, 0.06), (0.215, 0.13), (0.202, 0.2), (0.2, 0.62), (0.21, 0.7), (0.255, 0.79), (0.275, 0.84), (0.27, 0.875),
++                                           (0.235, 0.885), (0.18, 0.86), (0.17, 0.5)], smoke, seg=40, cap0=True, cap1=True)
++    turned(V3((0.7, 0, zb + rb - 0.2)), (0, 0, 1), [(0.43, 0.0), (0.42, 0.15), (0.37, 0.2), (0.31, 0.25), (0.3, 0.41), (0.31, 0.43), (0.29, 0.47), (0.24, 0.52), (0.15, 0.555), (0.0, 0.57)], brass, seg=40, cap0=True, cap1=True)
++    xsv_ = 0.12   # ahead of the cab front plate (the casing is 0.4 m across)
++    turned(V3((xsv_, 0, zb + rb - 0.12)), (0, 0, 1), [(0.2, 0.0), (0.18, 0.06), (0.13, 0.1), (0.1, 0.16), (0.09, 0.3), (0.12, 0.36), (0.13, 0.38), (0.1, 0.38), (0.0, 0.37)], brass, seg=28, cap0=True, cap1=True)   # safety valve casing
++    for y_ in (-0.045, 0.045): sbar(V3((xsv_, y_, zb + rb + 0.2)), V3((xsv_, y_, zb + rb + 0.33)), 0.028, brass, sides=10)   # valve columns out of the casing
++    wh = V3((xfb + 0.12, 0.25, zb + rb - 0.04)); sbar(wh, wh + V3((0, 0, 0.14)), 0.018, brass, sides=8)
++    turned(wh + V3((0, 0, 0.13)), (0, 0, 1), [(0.03, 0.0), (0.045, 0.02), (0.045, 0.16), (0.05, 0.18), (0.02, 0.2), (0.0, 0.2)], brass, seg=16)   # whistle bell
++  else:
++    sbar(V3((xch, 0, zb + rb - 0.05)), V3((xch, 0, zb + rb + 0.8)), 0.2, smoke, sides=32)                    # chimney
++    sbar(V3((xch, 0, zb + rb + 0.8)), V3((xch, 0, zb + rb + 0.9)), 0.26, smoke, sides=32)                    # cap
++    sbar(V3((0.7, 0, zb + rb - 0.05)), V3((0.7, 0, zb + rb + 0.25)), 0.3, brass, sides=32)                   # dome
++    sbar(V3((0.7, 0, zb + rb + 0.25)), V3((0.7, 0, zb + rb + 0.33)), 0.24, brass, sides=32)
++    for y_ in (-0.08, 0.08): sbar(V3((xfb + 0.25, y_, zb + rb - 0.05)), V3((xfb + 0.25, y_, zb + rb + 0.3)), 0.04, brass, sides=12)   # safety valves
++    wh = V3((xfb + 0.12, 0.25, zb + rb - 0.02)); sbar(wh, wh + V3((0, 0, 0.12)), 0.02, brass, sides=8); sbar(wh + V3((0, 0, 0.12)), wh + V3((0, 0, 0.3)), 0.045, brass, sides=16)   # whistle
+   feat('whistle', 'sound', wh + V3((0, 0, 0.25)), cue='ship_whistle', does='steam whistle, pulled from the cab')
+   # side tanks with filler lids
+   xt0, xt1 = -0.25, xsb - 0.05; zt0, zt1 = zrp + 0.004, F.get('tank_top_z', 2.42); yt0, yt1 = 0.66, 1.25
+@@ -2179,6 +2228,105 @@ def locomotive():
+     lp = V3((xe + sd * (0.06 + 0.015 + 0.07), 0.45, 1.05)); panel(lp, (0.14, 0.18, 0.22), black, bevel=0.2); panel(lp + V3((sd * 0.072, 0, 0)), (0.006, 0.12, 0.12), lens, bevel=0.3)
+     sbar(V3((xe + sd * 0.057, 0.45, 1.05)), lp + V3((-sd * 0.068, 0, 0)), 0.012, black, sides=6)
+     feat('lamp_%s' % ('front' if sd > 0 else 'back'), 'light', lp + V3((sd * 0.078, 0, 0)), dir=V3((sd, 0, 0)), colour=[1.0, 0.85, 0.6], lumens=60, source='oil', tags=['light'])
++  if _lw:   # 21 Dec: the parts every working steam loco carries that the first build left out, then its wear
++    # boiler handrails on stanchions (above the tank tops, clear of the dome, bands and chimney)
++    for sgn in (-1, 1):
++      yh_, zh_ = sgn * 0.56, zb + 0.45; sbar(V3((-0.2, yh_, zh_)), V3((3.0, yh_, zh_)), 0.014, steel, sides=8)
++      for x_ in (0.45, 1.3, 2.2, 2.98):
++        ys_ = 0.47 if x_ > xsb else 0.40; sbar(V3((x_, yh_, zh_)), V3((x_, sgn * ys_, zh_)), 0.011, steel, sides=6)
++        turned(V3((x_, sgn * 0.5, zh_)), (0, sgn, 0), [(0.022, 0.0), (0.022, 0.012), (0.0, 0.03)], steel, seg=8, cap0=True)   # stanchion knob
++      # running-plate valance: angle iron along each edge, 5 mm proud of the plate edge, split at the cab step hanger
++      xm_ = (xg0 + xg1) / 2
++      for x0_, x1_ in ((xb + 0.57, xm_ - 0.05), (xm_ + 0.05, xn - 0.57)):
++        panel(V3(((x0_ + x1_) / 2, sgn * 1.279, zrp - 0.075)), (x1_ - x0_, 0.012, 0.15), black, bevel=0.1)
++      # sandboxes under the running plate ahead of the front wheels, filler caps through the plate, pipes to the rail
++      sbx_ = xf + R + 0.25; panel(V3((sbx_, sgn * 0.76, zrp - 0.15)), (0.3, 0.22, 0.31), black, bevel=0.1)
++      turned(V3((sbx_ + 0.05, sgn * 0.76, zrp - 0.02)), (0, 0, 1), [(0.06, 0.0), (0.06, 0.05), (0.045, 0.06), (0.0, 0.062)], black, seg=12)
++      sbar(V3((sbx_ - 0.05, sgn * 0.76, zrp - 0.28)), V3((xf + R + 0.07, sgn * 0.76, 0.14)), 0.018, black, sides=6)
++      # brake blocks 12 mm off each tread on the side facing the other axle, hung from the frames, a pull rod between
++      for xa_, sd_ in ((xr, 1), (xf, -1)):
++        xbk_ = xa_ + sd_ * (R + 0.012 + 0.03); panel(V3((xbk_, sgn * g2, R)), (0.06, 0.1, 0.34), black, bevel=0.15)
++        sbar(V3((xbk_ + sd_ * 0.02, sgn * g2, R + 0.15)), V3((xbk_ + sd_ * 0.06, sgn * 0.6, zrp - 0.1)), 0.016, black, sides=6)   # hanger up into the frame
++      sbar(V3((xr + R + 0.06, sgn * g2, 0.47)), V3((xf - R - 0.06, sgn * g2, 0.47)), 0.016, black, sides=6)   # pull rod
++      # clack valve on the barrel (brass), lamp iron on the bunker back
++      turned(V3((2.3, sgn * 0.32, zb + 0.5)), (0, sgn * 0.5, 0.87), [(0.06, 0.0), (0.06, 0.06), (0.04, 0.09), (0.045, 0.13), (0.0, 0.14)], brass, seg=12)
++    panel(V3((xk0 - 0.008, 0, F.get('bunker_top_z', 2.55) - 0.1)), (0.025, 0.07, 0.13), black, bevel=0.2)   # lamp iron on the bunker back
++    # cab roof: a sheet arched over the cab, overhanging all round, two rain strips
++    Rr_, hw_ = 6.0, Wc / 2 + 0.06; crown_ = zcr + 0.15; zr_ = lambda y_: crown_ - (Rr_ - math.sqrt(Rr_ * Rr_ - y_ * y_))
++    prof_ = [(y_, zr_(y_)) for y_ in [-hw_ + 2 * hw_ * k_ / 20 for k_ in range(21)]] + [(hw_, zr_(hw_) - 0.022), (Wc / 2 - 0.04, zcr - 0.01), (-Wc / 2 + 0.04, zcr - 0.01), (-hw_, zr_(hw_) - 0.022)]
++    bm_ = bmesh.new(); xa0_, xa1_ = xc0 - 0.06, xc1 + 0.06
++    v0_ = [bm_.verts.new((xa0_, y_, z_)) for y_, z_ in prof_]; v1_ = [bm_.verts.new((xa1_, y_, z_)) for y_, z_ in prof_]
++    bm_.faces.new(v0_[::-1]); bm_.faces.new(v1_)
++    for k_ in range(len(prof_)): bm_.faces.new((v0_[k_], v0_[(k_ + 1) % len(prof_)], v1_[(k_ + 1) % len(prof_)], v1_[k_]))
++    bm_.normal_update(); bmesh.ops.recalc_face_normals(bm_, faces=bm_.faces); me_ = bpy.data.meshes.new('cab_roof'); bm_.to_mesh(me_); bm_.free()
++    ro_ = bpy.data.objects.new('cab_roof', me_); bpy.context.collection.objects.link(ro_); me_.uv_layers.new(); log_uv(ro_); finish(ro_, black)
++    for y_ in (-0.85, 0.85): sbar(V3((xa0_ + 0.05, y_, zr_(y_) + 0.006)), V3((xa1_ - 0.05, y_, zr_(y_) + 0.006)), 0.012, black, sides=6)   # rain strips
++    # ---- riveted plate work, joints and lining (shader, baked: no triangles)
++    i_ = 0.045; rows_ = []; seams_ = []; beam_ = []; frame_ = []
++    xm2_ = (xt0 + xt1) / 2
++    for sgn in (-1, 1):
++      y1_ = sgn * yt1; y0_ = sgn * yt0
++      # tank sides: edges and a butt strap at mid-length (double row either side of the joint)
++      for z_ in (zt0 + i_, zt1 - i_): rows_.append(('row', (xt0 + i_, y1_, z_), (xt1 - i_, y1_, z_), 0.075))
++      for x_ in (xt0 + i_, xt1 - i_, xm2_ - 0.03, xm2_ + 0.03): rows_.append(('row', (x_, y1_, zt0 + i_), (x_, y1_, zt1 - i_), 0.075))
++      seams_.append(((xm2_, y1_, zt0), (xm2_, y1_, zt1)))
++      # tank tops (outer and inner edges) and fronts
++      for y_ in (y1_ - sgn * i_, y0_ + sgn * i_): rows_.append(('row', (xt0 + i_, y_, zt1), (xt1 - i_, y_, zt1), 0.075))
++      for y_ in (y0_ + sgn * i_, y1_ - sgn * i_): rows_.append(('row', (xt1, y_, zt0 + i_), (xt1, y_, zt1 - i_), 0.075))
++      rows_.append(('row', (xt1, y0_ + sgn * i_, zt1 - i_), (xt1, y1_ - sgn * i_, zt1 - i_), 0.075))
++      # cab sides: corner angles front and back, the waist under the windows; cab front plate edges
++      yc_ = sgn * Wc / 2
++      for x_ in (xc0 + i_, xc1 - i_): rows_.append(('row', (x_, yc_, zrp + i_), (x_, yc_, zcr - i_), 0.08))
++      rows_.append(('row', (xg0 + 0.04, yc_, zg1 + 0.06), (xg1 - 0.04, yc_, zg1 + 0.06), 0.08))
++      rows_.append(('row', (xc1, sgn * (Wc / 2 - i_), zt1 + 0.05), (xc1, sgn * (Wc / 2 - i_), zcr - i_), 0.08))
++      rows_.append(('row', (xc0, sgn * (Wc / 2 - i_), zrp + i_), (xc0, sgn * (Wc / 2 - i_), zcr - i_), 0.08))
++      # bunker sides
++      bt_ = F.get('bunker_top_z', 2.55)
++      for z_ in (zrp + i_, bt_ - i_): rows_.append(('row', (xk0 + i_, sgn * 1.2, z_), (xc0 - i_, sgn * 1.2, z_), 0.08))
++      rows_.append(('row', (xk0 + i_, sgn * 1.2, zrp + i_), (xk0 + i_, sgn * 1.2, bt_ - i_), 0.08))
++      # buffer beam faces (the beam is riveted to the frames) and the frames themselves
++      for xe_ in (xn - 0.45, xb + 0.45):
++        for z_ in (0.88, 1.18): beam_.append(('row', (xe_, sgn * 0.3, z_), (xe_, sgn * 1.15, z_), 0.1))
++      for z_ in (0.42, zrp - 0.06): frame_.append(('row', (xb + 0.6, sgn * 0.615, z_), (xn - 0.6, sgn * 0.615, z_), 0.12))
++    rows_.append(('row', (xk0, -1.15, F.get('bunker_top_z', 2.55) - i_), (xk0, 1.15, F.get('bunker_top_z', 2.55) - i_), 0.08))   # bunker back
++    # smokebox: wrapper seams front and back, the front ring, the door rim; boiler ring seams beside the bands
++    sbx_rows_ = [('ring', (xsb + 0.05, 0, zb), (1, 0, 0), rb + 0.06, 40), ('ring', (xn - 0.67, 0, zb), (1, 0, 0), rb + 0.06, 40),
++                 ('ring', (xn - 0.62, 0, zb), (1, 0, 0), rb + 0.0, 36), ('ring', (xn - 0.62 + 0.012, 0, zb), (1, 0, 0), rb - 0.06, 30),
++                 ('row', (xsb + 0.05, 0, zb + rb + 0.06), (xn - 0.67, 0, zb + rb + 0.06), 0.07)]
++    boil_ = [('ring', (x_, 0, zb), (1, 0, 0), rb, 44) for x_ in (xfb + 0.6 - 0.05, xfb + 1.35 - 0.05, xfb + 2.1 - 0.05)]
++    PLATEWORK = {'rivets': [dict(lines=rows_, r=0.011, h=0.006, crown=(0.06, 0.075, 0.06), crown_k=0.35),
++                            dict(lines=beam_, r=0.014, h=0.007, crown=(0.1, 0.03, 0.02), crown_k=0.3),
++                            dict(lines=frame_ + sbx_rows_, r=0.012, h=0.006, crown=(0.06, 0.055, 0.05), crown_k=0.3),
++                            dict(lines=boil_, r=0.011, h=0.005)],
++                 'seams': [dict(segs=seams_ + [((xn - 0.67 - 0.03, 0, zb - rb - 0.06), (xn - 0.67 - 0.03, 0, zb + rb + 0.06))], w=0.0025)],
++                 'lining': [dict(rects=[(1, sgn * yt1, 0, xt0, xt1, zt0, zt1) for sgn in (-1, 1)] + [(1, sgn * 1.2, 0, xk0, xc0, zrp, F.get('bunker_top_z', 2.55)) for sgn in (-1, 1)],
++                                 bands=[(0.06, 0.095, (0.008, 0.008, 0.008)), (0.11, 0.118, (0.42, 0.2, 0.045))])]}
++    globals()['PLATEWORK'] = PLATEWORK
++    # ---- wear: a loco in daily yard work, cleaned now and then. Paint dulled and mottled, rubbed dark at edges (never
++    # pale), rain runs down the tank sides, soot fallen on every top near the chimney; smokebox burnt brown-grey in
++    # patches with ash at its foot; the frames and motion oily (dark, a little glossy) and rusting at edges; buffer
++    # beams rubbed; brass tarnished; tyres bright only on the tread
++    _pnt, _all = ('loco_paint',), ('loco_paint', 'black_iron', 'buffer_red', 'smokebox_black', 'brass', 'bright_steel')
++    def _tread(Q):   # tyre tread (bright where the rail runs) vs the faces and flange (oxide)
++      dx = _np.minimum(_np.abs(Q.x - xr), _np.abs(Q.x - xf)); r_ = _np.sqrt(dx * dx + (Q.z - R) ** 2)
++      return Q.sm(r_, R - 0.03, R - 0.012) * Q.sm(_np.abs(Q.ny), 0.65, 0.45)
++    import numpy as _np
++    PLATEWORK['zones'] = [
++      dict(mats=_pnt, fac=lambda Q: 0.3 * Q.noise(1.3, 0.42, 0.68, seed=1) + 0.15 * Q.noise(7.0, 0.42, 0.68, seed=2), col=(0.6, 0.6, 0.6), mul=True),   # resprayed and polished patches never match
++      dict(mats=_pnt, fac=lambda Q: 0.55 * Q.noise(18.0, 0.55, 0.68, stretch=(1, 1, 0.04), seed=3) * Q.sm(Q.z, zt0 + 0.15, zt1 - 0.05) * Q.sm(_np.abs(Q.nz), 0.5, 0.2), col=(0.03, 0.027, 0.022), rough=0.7),   # rain runs down the sides
++      dict(mats=_all, fac=lambda Q: 0.6 * Q.noise(26.0, 0.5, 0.68, stretch=(1, 1, 0.05), seed=4) * Q.sm(Q.z, zrp + 0.55, zrp - 0.3), col=(0.06, 0.05, 0.038), rough=0.85),   # road dust and spray up the lower body
++      dict(mats=_all, fac=lambda Q: Q.sm(Q.nz, 0.25, 0.75) * Q.sm(Q.x, xc0, xch) * (0.35 + 0.65 * Q.noise(2.5, 0.3, 0.7, seed=5)), col=(0.016, 0.015, 0.014), rough=0.85),   # soot fallen on every top, heaviest forward
++      dict(mats=('smokebox_black',), fac=lambda Q: Q.sm(Q.z, zb + 0.3, zb - 0.6) * (0.25 + 0.75 * Q.noise(4.0, 0.45, 0.68, seed=6)), col=(0.075, 0.05, 0.035), rough=0.95),   # heat-burnt smokebox paint
++      dict(mats=('smokebox_black',), fac=lambda Q: 0.45 * Q.sm(Q.z, zb - 0.35, zb - 0.64) * Q.noise(9.0, 0.45, 0.65, seed=7), col=(0.075, 0.072, 0.068), rough=1.0),   # ash at the smokebox foot
++      dict(mats=('black_iron', 'buffer_red'), fac=lambda Q: 0.6 * Q.noise(30.0, 0.66, 0.78, seed=8) * Q.sm(Q.z, 1.3, 0.2), col=(0.1, 0.045, 0.022), rough=0.9, bump=-0.0003),   # rust at edges and low down
++      dict(mats=('black_iron',), fac=lambda Q: 0.55 * Q.sm(Q.z, zrp, 0.3) * Q.noise(1.0, 0.5, 0.7, stretch=(5, 5, 0.9), seed=9), col=(0.008, 0.0075, 0.007), rough=0.35),   # oil and grease runs: dark, a little glossy
++      dict(mats=('buffer_red',), fac=lambda Q: 0.45 * Q.noise(9.0, 0.5, 0.7, seed=10), col=(0.05, 0.035, 0.025), rough=0.8),   # buffer beams rubbed and dusty
++      dict(mats=('brass',), fac=lambda Q: Q.noise(6.0, 0.35, 0.7, seed=11), col=(0.07, 0.055, 0.025), rough=0.6),   # tarnish
++      dict(mats=('brass',), fac=lambda Q: 0.4 * Q.noise(14.0, 0.7, 0.8, seed=12), col=(0.05, 0.075, 0.055), rough=0.8),   # a little verdigris
++      dict(mats=('bright_steel',), fac=lambda Q: (1 - _tread(Q)) * Q.sm(Q.z, 1.4, 1.2), col=(0.06, 0.05, 0.042), rough=0.75),   # oxide off the tread
++      dict(mats=_pnt, fac=lambda Q: 0.9 * Q.noise(55.0, 0.8, 0.84, seed=13, octaves=1) * Q.sm(Q.z, zrp + 0.7, zrp + 0.05), col=(0.07, 0.04, 0.022), bump=-0.0004),   # stone and coal chips low on the tanks
++      dict(mats=_pnt, fac=lambda Q: 0.9 * ((Q.x > xk0 + 0.01) & (Q.x < xc0 - 0.01) & (_np.abs(Q.y) < 1.19)).astype(_np.float32) * (0.6 + 0.4 * Q.noise(5.0, 0.3, 0.7, seed=14)), col=(0.012, 0.012, 0.011), rough=0.95),   # coal dust inside the bunker
++      dict(mats=('smokebox_black',), fac=lambda Q: Q.sm(Q.z, zb + rb + 0.7, zb + rb + 0.85), col=(0.008, 0.008, 0.008), rough=1.0)]   # the chimney mouth caked black
+   USE.append(('driver', xbp - 0.45, -0.5, zrp + 0.95)); USE.append(('fireman', xbp - 0.45, 0.5, zrp + 0.95))
+   USE.append(('board', (xg0 + xg1) / 2, Wc / 2 + 0.6, 0.02)); USE.append(('board', (xg0 + xg1) / 2, -Wc / 2 - 0.6, 0.02))
+   USE.append(('couple', xn + 0.3, 0, 0.02)); USE.append(('couple', xb - 0.3, 0, 0.02)); USE.append(('water', xt1 - 0.35, 1.6, 0.02))
+diff --git a/tools/pipes/vehicles/specs/era4_locomotive.json b/tools/pipes/vehicles/specs/era4_locomotive.json
+index b67aca3d..7cd32ddd 100644
+--- a/tools/pipes/vehicles/specs/era4_locomotive.json
++++ b/tools/pipes/vehicles/specs/era4_locomotive.json
+@@ -38,7 +38,11 @@
+   "wheel_r": 0.6,
+   "wheelbase_m": 2.3,
+   "gauge_m": 1.435,
+-  "paint": [0.1, 0.17, 0.11],
++  "paint": [
++   0.03,
++   0.066,
++   0.038
++  ],
+   "wood": "oak",
+   "density": 2400,
+   "mass_kg": 30000.0,
+@@ -91,9 +95,23 @@
+     "id": "tea_can",
+     "kind": "drink",
+     "name": "enamel tea can",
+-    "uses": ["hold", "open", "pour", "drink"]
++    "uses": [
++     "hold",
++     "open",
++     "pour",
++     "drink"
++    ]
+    }
+-  ]
++  ],
++  "paint_note": "21 Dec factory fix: deep Brunswick-type green (was 0.1, 0.17, 0.11: read pale mint, a toy, at 8-10 m on a phone); the form tints the green paint scan to it and adds lining, rivets, soot and grime",
++  "grime": 0.3,
++  "grime_colour": [
++   0.05,
++   0.043,
++   0.035
++  ],
++  "grime_h": 0.9,
++  "rough_min": 0.55
+  },
+  "engine": {
+   "need": "travel",
+@@ -110,5 +128,5 @@
+    }
+   }
+  },
+- "weather": "metal"
++ "weather": "metal edge=0.12 etint=1.15,1.12,1.08 grime=0.5"
+ }
+\ No newline at end of file
