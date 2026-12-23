@@ -1,0 +1,55 @@
+/* THE ONE SAVE that every part of the game shares: the wall, the street, live fights and raids write to it, and the square shows it.
+   A fight does three things: asks what the town gives it (forWall / forStreet), tells how it went (report), goes home (goHome).
+   Its own private progress goes in its own drawer (drawer / setDrawer), so nobody writes over anybody.
+   No drawing and no page here. Kept in localStorage 'tw.town'. A field is never renamed; new ones are added with a default. */
+export type Part = 'wall' | 'street' | 'live' | 'raid' | 'map';
+/** the places on the valley map, and the big things a win can bring home to stand in the square */
+export type Place = 'street' | 'wall' | 'bridge' | 'camp' | 'tower' | 'toll'; export type Prize = 'cannon' | 'siege' | 'light' | 'rifles' | 'bread';
+export type Site = 'forge' | 'tower' | 'kitchen'; export const SITES: Site[] = ['forge', 'tower', 'kitchen']; export const TOP = 3;
+/** how one fight went. id is made here, so a report sent twice counts once */
+export interface Report { id: string; from: Part; won: boolean; at: number; /** cannons taken */ guns: number; /** of ours */ fell: number; /** of theirs */ down: number; /** one line for the square, if there is something to say */ note: string }
+/** what is being built. It is done after so many more fights, or at `ready` by the clock, whichever comes first */
+export interface Job { site: Site; from: number; ready: number; fights: number; of: number }
+export interface Save { v: 1; born: number; /** last time the square was open */ seen: number; tally: Record<Part, { won: number; lost: number }>; prizes: { what: Prize; from: Part; at: number }[]; /** the valley: who holds each place, and since when. Missing = never fought over */ places: Partial<Record<Place, { state: 'open' | 'mine' | 'fallen'; at: number }>>; /** level of each site, 0 = empty ground */ built: Record<Site, number>; job: Job | null; /** newest last, at most 20 */ log: Report[]; /** each part's own progress, private to it */ drawer: Partial<Record<Part, unknown>>; /** what stands where when somebody attacks this town (raids) */ layout: string[] }
+export const KEY = 'tw.town', HOURS = [4, 8, 12] as const;
+export const fresh = (now = Date.now()): Save => ({ v: 1, born: now, seen: 0, tally: { wall: { won: 0, lost: 0 }, street: { won: 0, lost: 0 }, live: { won: 0, lost: 0 }, raid: { won: 0, lost: 0 }, map: { won: 0, lost: 0 } }, prizes: [], places: {}, built: { forge: 0, tower: 0, kitchen: 0 }, job: null, log: [], drawer: {}, layout: [] });
+
+/** where it is kept. A browser that keeps nothing still gets one sitting: the pages share the outer page's memory */
+const memory = (): { town?: string } => { const w = globalThis as unknown as { __town?: { town?: string }; parent?: { __town?: { town?: string } } }; try { if (w.parent?.__town) return w.parent.__town; } catch { /* another site's frame */ } return (w.__town ??= {}); };
+const raw = () => { try { const s = localStorage.getItem(KEY); if (s) return s; } catch { /* private */ } return memory().town ?? null; };
+export function load(): Save {
+  const f = fresh(); try { const s = JSON.parse(raw() ?? 'null') as Partial<Save> | null; if (!s || s.v !== 1) return f;
+    return { ...f, ...s, tally: { ...f.tally, ...s.tally }, built: { ...f.built, ...s.built }, drawer: { ...s.drawer }, prizes: s.prizes ?? [], places: { ...s.places }, log: s.log ?? [], layout: s.layout ?? [], job: s.job ?? null }; } catch { return f; }
+}
+export const put = (s: Save) => { const t = JSON.stringify(s); memory().town = t; try { localStorage.setItem(KEY, t); } catch { /* private or full: this sitting only */ } };
+/** read, change, write in one go, so two pages never work from an old copy */
+export const change = (f: (s: Save) => void) => { const s = load(); f(s); put(s); return s; };
+export const drawer = <T>(p: Part) => load().drawer[p] as T | undefined, setDrawer = (p: Part, v: unknown) => void change((s) => { s.drawer[p] = v; });
+
+/** a fight is over. Returns the town as it is now */
+export function report(r: { from: Part; won: boolean; id?: string; guns?: number; fell?: number; down?: number; note?: string }, now = Date.now()): Save {
+  return change((s) => { const id = r.id ?? `${r.from}-${now}-${Math.random().toString(36).slice(2, 7)}`; if (s.log.some((l) => l.id === id)) return;
+    s.log.push({ id, from: r.from, won: r.won, at: now, guns: r.guns ?? 0, fell: r.fell ?? 0, down: r.down ?? 0, note: r.note ?? '' }); s.log = s.log.slice(-20); s.tally[r.from][r.won ? 'won' : 'lost']++;
+    for (let i = 0; i < (r.guns ?? 0); i++) s.prizes.push({ what: 'cannon', from: r.from, at: now }); if (s.job) s.job.fights = Math.max(0, s.job.fights - 1); });
+}
+/** the map: a place changes hands, and what it gives comes home once */
+export const hold = (k: Place, state: 'open' | 'mine' | 'fallen', gives?: Prize, now = Date.now()) => change((s) => { s.places[k] = { state, at: now }; if (gives && state === 'mine' && !has(s, gives)) s.prizes.push({ what: gives, from: 'map', at: now }); });
+export const has = (s: Save, what: Prize) => s.prizes.filter((p) => p.what === what).length;
+export const total = (s: Save) => Object.values(s.tally).reduce((a, t) => a + t.won + t.lost, 0);
+
+/* ---------- building: one thing at a time */
+export const ready = (s: Save, now = Date.now()) => !!s.job && (s.job.fights <= 0 || now >= s.job.ready);
+export const canBuild = (s: Save, k: Site) => !s.job && s.built[k] < TOP;
+export function begin(k: Site, now = Date.now()) { return change((s) => { if (!canBuild(s, k)) return; const n = s.built[k]; s.job = { site: k, from: now, ready: now + HOURS[n] * 3.6e6, fights: n + 1, of: n + 1 }; }); }
+/** the player opens what is finished; false if it isn't */
+export function finish(now = Date.now()): Site | false { let k: Site | false = false; change((s) => { if (!ready(s, now)) return; k = s.job!.site; s.built[k] = Math.min(TOP, s.built[k] + 1); s.job = null; }); return k; }
+
+/* ---------- what the town gives each fight */
+/** the wall: cap 0..3 = your cannon loads faster, guns 0..3 = the town's guns fire for you, more often each level (at least 1 after a lost battle), men = extra men on your line */
+export const forWall = (s = load()) => { const last = [...s.log].reverse().find((l) => l.from === 'wall'), guns = Math.max(s.built.tower, last && !last.won ? 1 : 0); return { round: s.tally.wall.won + 1, cap: s.built.forge, guns, help: guns > 0, men: s.built.kitchen * 10 }; };
+/** the street: levels to add to what the street itself has built, and the cannons that stand in the square */
+export const forStreet = (s = load()) => ({ add: { post: s.built.forge, look: s.built.tower, soup: s.built.kitchen }, guns: has(s, 'cannon') });
+
+/* ---------- moving between pages. With ?town in its address a page was opened from the square */
+export const fromTown = () => new URLSearchParams(location.search).has('town');
+export function goHome() { if (window.parent !== window) window.parent.postMessage({ town: 'home' }, '*'); else location.href = 'square.html'; }

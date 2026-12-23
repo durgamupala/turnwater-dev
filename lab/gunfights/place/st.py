@@ -1,7 +1,7 @@
 import bpy,bmesh,sys,math,random,json,os
 import numpy as np
 from mathutils import Matrix,Vector,noise as mn
-B='/home/user/bk/';A=dict(a.split('=') for a in sys.argv[1:]);PI=math.pi
+B='/home/user/bk/';A=dict(a.split('=') for a in sys.argv[1:]);PI=math.pi;P=A.get('p','street')
 R=random.Random(int(A.get('seed',5)))
 bpy.ops.wm.read_factory_settings(use_empty=True);sc=bpy.context.scene;O=bpy.data.objects
 # game (x, y up, z forward) -> blender (x, -z, y). Screen right is -x
@@ -167,21 +167,22 @@ def house(s,X,z0,L,floors,wall,rf,shop,dorm,k):
         u=(door+.5)*L/bays+.9;g.box((u,.55,3.3),(.04,1.1,.04),'iron');g.box((u,.7,2.92),(.05,.7,.5),'paint1')
     SHADE.append([s*(X+4.25),z0+L/2,8.5,L,top,3.6]);return g.done(f'house{s}_{z0}',.012)
 FX=float(A.get('fx',6.7))
-k=0
-for s in(-1,1):
-    z=-6.
-    while z<72:
-        if 26<z<36.5: z=36.5
-        L=R.uniform(6.2,9.4)
-        if z<27 and z+L>25: L=27-z
-        if L<3: z=36.5;continue
-        house(s,FX+R.uniform(0,.35),z,L,R.choice([2,3,3]),f'wall{(k*2+(s>0))%6}',f'roof{(k+(s>0)*2)%4}',R.random()<.55,R.choice([0,1,2,2]),k);k+=1;z+=L+.02
-    # the side street: houses looking at us across it are only hinted at
-    g=MB();g.X=Matrix(((0,0,0,0),)*4) if 0 else Matrix.Translation((0,0,0));
-    for q in range(2):
-        gg=MB();gg.X=Matrix(((-1,0,0,s*(FX+9.2)+4+q*0),(0,1,0,-36.6-0),(0,0,1,0),(0,0,0,1)))
+if P=='street':
+    k=0
+    for s in(-1,1):
+        z=-6.
+        while z<72:
+            if 26<z<36.5: z=36.5
+            L=R.uniform(6.2,9.4)
+            if z<27 and z+L>25: L=27-z
+            if L<3: z=36.5;continue
+            house(s,FX+R.uniform(0,.35),z,L,R.choice([2,3,3]),f'wall{(k*2+(s>0))%6}',f'roof{(k+(s>0)*2)%4}',R.random()<.55,R.choice([0,1,2,2]),k);k+=1;z+=L+.02
+        # the side street: houses looking at us across it are only hinted at
+        g=MB();g.X=Matrix(((0,0,0,0),)*4) if 0 else Matrix.Translation((0,0,0));
+        for q in range(2):
+            gg=MB();gg.X=Matrix(((-1,0,0,s*(FX+9.2)+4+q*0),(0,1,0,-36.6-0),(0,0,1,0),(0,0,0,1)))
 # ---------- balconies for their sharpshooters
-for wx,wz in((-5.2,26),(5.2,23)):
+for wx,wz in((-5.2,26),(5.2,23)) if P!='town' else ():
     x=-wx;s=1 if x>0 else -1;g=MB()
     e=FX+.35;i=x-s*.9;c=(e+abs(i))/2*s;w=e-abs(i);g.box(W(c,3.4,wz),(w,2.5,.16),'pale')
     for p in(-1.05,0,1.05): g.box(W(c,3.25,wz+p),(w,.14,.2),'wood');a=Vector(W(s*(e),2.0,wz+p));b=Vector(W(i+s*.3,3.2,wz+p));g.cyl(a,b,.07,.07,'wood',8)
@@ -218,13 +219,15 @@ def church(cx,cz):
     g.cyl(C+Vector((0,0,b0+hh-.3)),C+Vector((0,0,b0+hh+1.6)),.06,.04,'iron',8);g.box(C+Vector((0,0,b0+hh+1.1)),(.8,.07,.07),'iron')
     for i in range(3): g.box(W(cx,.1+i*.16,cz-3.2+i*.45),(15-i,1.2,.18),T)
     return g.done('church',.03)
-church(.2,76);SHADE+=[[3.4,85,10,17,11.6,5.6],[-3.7,77.6,5.4,5.4,22,9]]
-g=MB()
-for x,z,w,h in((-14,84,12,9),(15,86,14,10),(-22,70,14,9),(24,72,14,10)): g.box(W(x,h/2,z),(w,9,h),'wall0');[g.face([W(x-w/2-.3,h+4,z),W(x+w/2+.3,h+4,z),W(x+w/2+.3,h-.2,z+q*5),W(x-w/2-.3,h-.2,z+q*5)][::-q],'roof2',[(0,6),(w,6),(w,0),(0,0)][::-q]) for q in(-1,1)]
-g.done('behind')
+if P=='street':
+    church(.2,76);SHADE+=[[3.4,85,10,17,11.6,5.6],[-3.7,77.6,5.4,5.4,22,9]]
+    g=MB()
+    for x,z,w,h in((-14,84,12,9),(15,86,14,10),(-22,70,14,9),(24,72,14,10)): g.box(W(x,h/2,z),(w,9,h),'wall0');[g.face([W(x-w/2-.3,h+4,z),W(x+w/2+.3,h+4,z),W(x+w/2+.3,h-.2,z+q*5),W(x-w/2-.3,h-.2,z+q*5)][::-q],'roof2',[(0,6),(w,6),(w,0),(0,0)][::-q]) for q in(-1,1)]
+    g.done('behind')
 # ---------- ground: real stones near, the same picture further on
+GT={'village':'stony_dirt_path','mill':'gravel_road','camp':'brown_mud_leaves_01','yard':'cobblestone_floor_03'}.get(P,'cobblestone_floor_01');GG={'village':'leafy_grass','mill':'withered_grass','camp':'withered_grass','town':'leafy_grass'}.get(P)
 def gheight(n=1024):
-    i=img('cobblestone_floor_01','Displacement',False);w,h=i.size;a=np.empty(w*h*4,'f4');i.pixels.foreach_get(a);return a.reshape(h,w,4)[...,0]
+    i=img(GT,'Displacement',False);w,h=i.size;a=np.empty(w*h*4,'f4');i.pixels.foreach_get(a);return a.reshape(h,w,4)[...,0]
 H=gheight();TS=float(A.get('ts',2.7));hs,ws=H.shape
 def ground(x0,x1,z0,z1,st,name,amp):
     xs=np.arange(x0,x1+st,st);zs=np.arange(z0,z1+st,st);X,Z=np.meshgrid(xs,zs);u=(X/TS)%1;v=(-Z/TS)%1;fx=u*ws-.5;fy=v*hs-.5;ix=np.floor(fx).astype(int);iy=np.floor(fy).astype(int);tx=fx-ix;ty=fy-iy;h=(H[iy%hs,ix%ws]*(1-tx)+H[iy%hs,(ix+1)%ws]*tx)*(1-ty)+(H[(iy+1)%hs,ix%ws]*(1-tx)+H[(iy+1)%hs,(ix+1)%ws]*tx)*ty
@@ -233,24 +236,35 @@ def ground(x0,x1,z0,z1,st,name,amp):
     if big.shape!=X.shape: big=pad(big,((0,X.shape[0]-big.shape[0]),(0,X.shape[1]-big.shape[1])),'edge')
     k=9
     for ax in(0,1): c=np.cumsum(np.pad(big,[(k,k) if a==ax else (0,0) for a in(0,1)],'edge'),ax);big=(np.take(c,range(2*k-1,2*k-1+big.shape[ax]),ax)-np.concatenate([np.zeros_like(np.take(c,[0],ax)),np.take(c,range(0,big.shape[ax]-1),ax)],ax))/(2*k)
-    Y=(h-.62)*amp+big*.05-.035*(np.abs(X)/6.5)**2*0;ny,nx=X.shape;co=np.stack([X,-Z,Y],-1).reshape(-1,3).astype('f4');i=np.arange(ny*nx).reshape(ny,nx);q=np.stack([i[:-1,:-1],i[1:,:-1],i[1:,1:],i[:-1,1:]],-1).reshape(-1)
+    Y=(h-.62)*amp*(np.clip((10.2-np.minimum(np.hypot(X,Z-15),np.where(Z>15,np.abs(X)+6,99)))/1.2,0,1) if P=='town' else 1)+big*.05-.035*(np.abs(X)/6.5)**2*0;ny,nx=X.shape;co=np.stack([X,-Z,Y],-1).reshape(-1,3).astype('f4');i=np.arange(ny*nx).reshape(ny,nx);q=np.stack([i[:-1,:-1],i[1:,:-1],i[1:,1:],i[:-1,1:]],-1).reshape(-1)
     me=bpy.data.meshes.new(name);me.vertices.add(len(co));me.vertices.foreach_set('co',co.ravel());me.loops.add(len(q));me.loops.foreach_set('vertex_index',q.astype('i4'));me.polygons.add(len(q)//4);me.polygons.foreach_set('loop_start',np.arange(0,len(q),4,dtype='i4'));me.update();me.validate();me.polygons.foreach_set('use_smooth',np.ones(len(q)//4,bool));me.materials.append(MA['ground']);o=O.new(name,me);sc.collection.objects.link(o);return o
-g=M('ground');co=g.pos(1/TS);tn='cobblestone_floor_01'
+g=M('ground');co=g.pos(1/TS);tn=GT
 def flat(m,t,k,srgb=False): x=m.n('ShaderNodeTexImage',image=img(t,k,srgb));m.link(co,x.inputs[0]);return x.outputs[0]
-c=g.mix(1.,flat(g,tn,'Diffuse',True),(.66,.60,.54),'MULTIPLY');p=g.pos(1.);hh=flat(g,tn,'Displacement');mudc=(.105,.076,.05)
+c=g.mix(1.,flat(g,tn,'Diffuse',True),{'village':(.95,.85,.72),'mill':(.80,.80,.72),'camp':(.8,.75,.65),'yard':(.62,.62,.62)}.get(P,(.66,.60,.54)),'MULTIPLY');p=g.pos(1.);hh=flat(g,tn,'Displacement');mudc=(.105,.076,.05)
 d1=g.rng(g.noise(p,.33,7,.65),.42,.66);gap=g.rng(hh,.35,.7,1,0);mud=g.math('MULTIPLY',d1,g.rng(gap,0,1,.35,1));c=g.mix(g.math('MULTIPLY',mud,.9),c,mudc);c=g.mix(g.math('MULTIPLY',g.rng(g.noise(p,1.9,6,.7),.5,.72),.5),c,(.05,.04,.03))
+if GG:
+    sx=g.n('ShaderNodeSeparateXYZ');g.link(p,sx.inputs[0]);ax=g.math('ABSOLUTE',sx.outputs[0],0)
+    if P=='town':
+        dv=g.n('ShaderNodeVectorMath',operation='DISTANCE');g.link(p,dv.inputs[0]);dv.inputs[1].default_value=(0,-15,0);lane=g.math('ADD',ax,g.math('MULTIPLY',g.math('GREATER_THAN',sx.outputs[1],-15),50));ax=g.math('MINIMUM',g.math('SUBTRACT',dv.outputs['Value'],8.6),g.math('ADD',lane,1.4))
+    ax=g.math('ADD',ax,g.math('MULTIPLY',g.math('SUBTRACT',g.noise(p,.5,6,.65),.5),4.));gm=g.rng(ax,3.6,5.0);x=g.n('ShaderNodeTexImage',image=img(GG,'Diffuse',True));g.link(g.pos(1/3.1),x.inputs[0]);gc=g.mix(1.,x.outputs[0],{'village':(.50,.74,.30),'mill':(.90,.90,.50),'camp':(.55,.55,.40),'town':(.24,.42,.12)}[P],'MULTIPLY');gc=g.mix(g.rng(g.noise(p,.16,4),.4,.65,0,.6),gc,{'village':(.10,.13,.035),'mill':(.26,.21,.09),'camp':(.075,.075,.04),'town':(.05,.08,.02)}[P]);c=g.mix(gm,c,gc)
 wet=g.math('MULTIPLY',g.rng(g.noise(g.pos(1.,(40,7,0)),.42,4,.5),float(A.get('wet',.55)),float(A.get('wet',.55))+.05),g.rng(hh,.40,.72,1,.12));c=g.mix(g.math('MULTIPLY',wet,.6),c,(.02,.017,.014));rr=g.mix(wet,(.78,)*3,(.05,)*3)
 MA['ground']=g.set(Base_Color=c,Roughness=rr,Specular_IOR_Level=.5,Normal=g.bump(hh,.03,.6))
-ground(-9,9,-17,20.2,.03,'g0',.075);ground(-12,12,20,45,.05,'g1',.075);ground(-40,40,43.9,100,.1,'g2',.03);ground(-60,-12,20,44,.25,'g3',0);ground(12,60,20,44,.25,'g4',0)
+if P=='town':
+    ground(-20,20,-32,34,.05,'g0',.06);ground(-60,60,33.9,130,.25,'g1',.0)
+elif P!='quay':
+    ground(-9,9,-17,20.2,.03,'g0',.075);ground(-12,12,20,45,.05,'g1',.075);ground(-40,40,43.9,100,.1,'g2',.03);ground(-60,-12,20,44,.25,'g3',0);ground(12,60,20,44,.25,'g4',0)
+else:
+    ground(-7.4,9,-17,20.2,.03,'g0',.075);ground(-7.4,12,20,43.7,.05,'g1',.075);ground(-4.6,40,43.6,100,.1,'g2',.03)
 # pavement kerbs along the houses
-g=MB()
-for s in(-1,1):
-    z=-17.
-    while z<74:
-        L=R.uniform(.9,1.5)
-        if not 27<z<36: g.box(W(s*(FX-.95),.06,z+L/2),(.34,L-.03,.24+R.uniform(-.02,.02)),'trim');g.box(W(s*(FX-.35),.07,z+L/2),(.95,L-.02,.2),'stone')
-        z+=L
-g.done('kerb',.02)
+if P=='street':
+    g=MB()
+    for s in(-1,1):
+        z=-17.
+        while z<74:
+            L=R.uniform(.9,1.5)
+            if not 27<z<36: g.box(W(s*(FX-.95),.06,z+L/2),(.34,L-.03,.24+R.uniform(-.02,.02)),'trim');g.box(W(s*(FX-.35),.07,z+L/2),(.95,L-.02,.2),'stone')
+            z+=L
+    g.done('kerb',.02)
 # ---------- sandbags: filled sacks that sag over each other
 def sack(seed,L=.66,Wd=.36,Hh=.2):
     bm=bmesh.new();bmesh.ops.create_uvsphere(bm,u_segments=28,v_segments=18,radius=1);r=random.Random(seed);of=Vector((r.random()*50,r.random()*50,r.random()*50))
@@ -264,6 +278,17 @@ def bags(x,z,n,rows,depth=1):
             c=n+1-(r%2)
             for i in range(c):
                 o=O.new('bag',R.choice(SK));sc.collection.objects.link(o);o.location=W(x+(i-(c-1)/2)*.6+R.uniform(-.03,.03),.09+r*.175+R.uniform(-.01,.01),z+(d-.25*r)*.33+R.uniform(-.03,.03));o.rotation_euler=(R.uniform(-.08,.08),R.uniform(-.06,.06),R.uniform(-.14,.14)+(PI if R.random()<.5 else 0));q=R.uniform(.96,1.08);o.scale=(q,q,q);o['tone']=R.uniform(0,.45)
+# strings of little flags across the street, and washing
+def rope(z,y0,y1,sag,kind):
+    g=MB();n=26;p=[W(-FX+2*FX*i/n,y0+(y1-y0)*i/n-sag*4*(i/n)*(1-i/n),z) for i in range(n+1)]
+    for a,b in zip(p,p[1:]): g.cyl(a,b,.015,.015,'iron',5)
+    for i in range(1,n):
+        a=p[i]
+        if kind=='flags': c=['cloth0','cloth1','cloth0','cloth1'][i%4];t=R.uniform(-.25,.25);g.face([a+Vector((-.17,0,0)),a+Vector((.17,0,0)),a+Vector((t*.4,t,-.42))],c)
+        elif i%3 and 3<i<n-3:
+            c=R.choice(['cloth1','cloth1','cloth0']);h=R.uniform(.6,1.);w=.22;t=R.uniform(-.1,.2);m=4
+            for j in range(m): f=lambda k:t*(k/m)**1.5;g.face([a+Vector((-w,f(j),-h*j/m)),a+Vector((w,f(j)+.04,-h*j/m)),a+Vector((w,f(j+1)+.04,-h*(j+1)/m)),a+Vector((-w,f(j+1),-h*(j+1)/m))],c)
+    g.done('rope')
 def load(id_):
     p=f'{B}mo/{id_}/{id_}.blend'
     with bpy.data.libraries.load(p) as (a,b): b.objects=a.objects
@@ -288,7 +313,7 @@ def grey(mod,sat,val):
                     l=n.inputs['Base Color'].links[0].from_socket;h=nt.nodes.new('ShaderNodeHueSaturation');h.inputs['Saturation'].default_value=sat;h.inputs['Value'].default_value=val;nt.links.new(l,h.inputs['Color']);nt.links.new(h.outputs[0],n.inputs['Base Color']);sl.material['g']=1
     return mod
 bar=load('wine_barrel_01');cr=load('wooden_crate_01');cr2=load('wooden_crate_02');mil=load('old_military_crate');lamp=load('street_lamp_01');buck=load('wooden_bucket_01');lad=load('wooden_ladder');grey(cr,.42,.95);grey(cr2,.42,1.0);grey(bar,.8,.9)
-COV=[(-3.4,23),(2.6,24.5),(-.5,19),(4.5,20),(-4.6,16.5),(1.8,14.5),(-2.6,12)]
+COV=[] if P=='town' else [(-3.4,23),(2.6,24.5),(-.5,19),(4.5,20),(-4.6,16.5),(1.8,14.5),(-2.6,12)]
 for i,(cx,z) in enumerate(COV):
     x=-cx
     if i%3==0:
@@ -297,36 +322,28 @@ for i,(cx,z) in enumerate(COV):
     elif i%3==1: bags(x,z,4,5,1)
     else:
         for k in(-.72,0,.72): put(bar,x+k,0,z+R.uniform(-.1,.1),1.05,R.uniform(0,6))
-bags(0,.4,2,5,1);bags(2.95,1.75,3,4,1);bags(-3-1.45,1.5,1,4,1);bags(-3+1.45,1.5,1,4,1)
-for x,z in((FX-1.0,14),(-FX+1.0,9.5),(FX-1.,41),(-FX+1.,39),(FX-1.,57),(-FX+1.,55)): put(lamp,x,.1,z,4.4,0 if x>0 else PI)
-for x,z,h in((5.3,10.5,.95),(5.0,11.6,.95),(-5.4,14.2,.95),(5.2,30.5,1.),(-5.3,31,1.),(-4.6,44,1.),(4.4,47,1.)): put(bar,x,0,z,h,R.random()*6)
-for x,z,h in((5.4,8.8,.7),(-5.2,12.9,.7),(-5.5,21,.8),(5.5,35.5,.8),(4.2,45.6,.8)): put(R.choice([cr,cr2]),x,0,z,h,R.random())
-put(lad,5.9,0,19,3.6,0,0)
-# rubble along the walls: lumps of plaster and broken brick
-for _ in range(int(A.get('rub',420))):
-    s=R.choice([-1,1]);x=s*(FX-.9-abs(R.gauss(0,1.1)));z=R.uniform(2,60)
-    if abs(x)<2.2: continue
-    q=R.uniform(.03,.13)*(1+(R.random()<.06)*1.6);me=bpy.data.meshes.get(f'rk{_%14}')
-    if not me:
-        bm=bmesh.new();bmesh.ops.create_icosphere(bm,subdivisions=2,radius=1)
-        for v in bm.verts: v.co*=1+.5*mn.noise(v.co*1.3+Vector((_*3.1,0,0)));v.co.z*=.7
-        me=bpy.data.meshes.new(f'rk{_%14}');bm.to_mesh(me);bm.free();me.materials.append(MA[R.choice(['stone','wall5','trim','wall0'])])
-    o=O.new('rk',me);sc.collection.objects.link(o);o.location=W(x,q*.35,z);o.scale=(q*R.uniform(.8,1.6),q,q);o.rotation_euler=(R.random(),R.random(),R.random()*6)
-# strings of little flags across the street, and washing
-def rope(z,y0,y1,sag,kind):
-    g=MB();n=26;p=[W(-FX+2*FX*i/n,y0+(y1-y0)*i/n-sag*4*(i/n)*(1-i/n),z) for i in range(n+1)]
-    for a,b in zip(p,p[1:]): g.cyl(a,b,.015,.015,'iron',5)
-    for i in range(1,n):
-        a=p[i]
-        if kind=='flags': c=['cloth0','cloth1','cloth0','cloth1'][i%4];t=R.uniform(-.25,.25);g.face([a+Vector((-.17,0,0)),a+Vector((.17,0,0)),a+Vector((t*.4,t,-.42))],c)
-        elif i%3 and 3<i<n-3:
-            c=R.choice(['cloth1','cloth1','cloth0']);h=R.uniform(.6,1.);w=.22;t=R.uniform(-.1,.2);m=4
-            for j in range(m): f=lambda k:t*(k/m)**1.5;g.face([a+Vector((-w,f(j),-h*j/m)),a+Vector((w,f(j)+.04,-h*j/m)),a+Vector((w,f(j+1)+.04,-h*(j+1)/m)),a+Vector((-w,f(j+1),-h*(j+1)/m))],c)
-    g.done('rope')
-rope(41,7.4,7.9,1.0,'flags');rope(50,7.9,7.2,1.1,'flags');rope(60,8.,8.4,1.1,'flags');rope(45,5.9,5.6,.5,'wash')
+if P!='town': bags(0,.4,2,5,1);bags(2.95,1.75,3,4,1);bags(-3-1.45,1.5,1,4,1);bags(-3+1.45,1.5,1,4,1)
+if P=='street':
+    for x,z in((FX-1.0,14),(-FX+1.0,9.5),(FX-1.,41),(-FX+1.,39),(FX-1.,57),(-FX+1.,55)): put(lamp,x,.1,z,4.4,0 if x>0 else PI)
+    for x,z,h in((5.3,10.5,.95),(5.0,11.6,.95),(-5.4,14.2,.95),(5.2,30.5,1.),(-5.3,31,1.),(-4.6,44,1.),(4.4,47,1.)): put(bar,x,0,z,h,R.random()*6)
+    for x,z,h in((5.4,8.8,.7),(-5.2,12.9,.7),(-5.5,21,.8),(5.5,35.5,.8),(4.2,45.6,.8)): put(R.choice([cr,cr2]),x,0,z,h,R.random())
+    put(lad,5.9,0,19,3.6,0,0)
+    # rubble along the walls: lumps of plaster and broken brick
+    for _ in range(int(A.get('rub',420))):
+        s=R.choice([-1,1]);x=s*(FX-.9-abs(R.gauss(0,1.1)));z=R.uniform(2,60)
+        if abs(x)<2.2: continue
+        q=R.uniform(.03,.13)*(1+(R.random()<.06)*1.6);me=bpy.data.meshes.get(f'rk{_%14}')
+        if not me:
+            bm=bmesh.new();bmesh.ops.create_icosphere(bm,subdivisions=2,radius=1)
+            for v in bm.verts: v.co*=1+.5*mn.noise(v.co*1.3+Vector((_*3.1,0,0)));v.co.z*=.7
+            me=bpy.data.meshes.new(f'rk{_%14}');bm.to_mesh(me);bm.free();me.materials.append(MA[R.choice(['stone','wall5','trim','wall0'])])
+        o=O.new('rk',me);sc.collection.objects.link(o);o.location=W(x,q*.35,z);o.scale=(q*R.uniform(.8,1.6),q,q);o.rotation_euler=(R.random(),R.random(),R.random()*6)
+    rope(41,7.4,7.9,1.0,'flags');rope(50,7.9,7.2,1.1,'flags');rope(60,8.,8.4,1.1,'flags');rope(45,5.9,5.6,.5,'wash')
+if P not in('street',): exec(open(B+'places.py').read())
+if P=='town': exec(open(B+'town.py').read())
 # ---------- light
 az=float(A.get('az',38));el=float(A.get('el',24));a=math.radians(az);e=math.radians(el);tosun=W(math.sin(a)*math.cos(e),math.sin(e),math.cos(a)*math.cos(e))
-L=bpy.data.lights.new('sun','SUN');L.energy=float(A.get('sun',9));L.angle=.012;L.color=(1,.70,.42);so=O.new('sun',L);sc.collection.objects.link(so);so.rotation_euler=tosun.to_track_quat('Z','Y').to_euler()
+L=bpy.data.lights.new('sun','SUN');L.energy=float(A.get('sun',9));L.angle=.012;L.color=tuple(float(q) for q in A.get('sc','1,.70,.42').split(','));so=O.new('sun',L);sc.collection.objects.link(so);so.rotation_euler=tosun.to_track_quat('Z','Y').to_euler()
 HAZ={'kloppenheim_06_puresky':-131,'sunflowers_puresky':-126,'kloofendal_48d_partly_cloudy_puresky':-124,'evening_road_01_puresky':-125,'industrial_sunset_puresky':-126,'qwantani_late_afternoon_puresky':-126,'wasteland_clouds_puresky':-126};A.setdefault('rot',HAZ.get(A.get('hdr'),0)-az);w=bpy.data.worlds.new('w');sc.world=w;w.use_nodes=True;nt=w.node_tree;bg=nt.nodes['Background'];bg.inputs[1].default_value=float(A.get('env',1.0));ev=nt.nodes.new('ShaderNodeTexEnvironment');ev.image=bpy.data.images.load(f"{B}hd/{A.get('hdr','qwantani_late_afternoon_puresky')}.hdr");mp=nt.nodes.new('ShaderNodeMapping');tc=nt.nodes.new('ShaderNodeTexCoord');nt.links.new(tc.outputs[0],mp.inputs[0]);nt.links.new(mp.outputs[0],ev.inputs[0]);cl=nt.nodes.new('ShaderNodeMix');cl.data_type='RGBA';cl.blend_type='DARKEN';cl.inputs[0].default_value=1;cl.inputs[7].default_value=(6,5,4,1);nt.links.new(ev.outputs[0],cl.inputs[6]);nt.links.new(cl.outputs[2],bg.inputs[0]);mp.inputs['Rotation'].default_value=(0,0,math.radians(float(A.get('rot',0))))
 # ---------- camera: the game's own eye
 ey=float(A.get('ey',9.2));ez=float(A.get('ez',-24));ly=float(A.get('ly',1.7));lz=float(A.get('lz',8));cd=bpy.data.cameras.new('c');cam=O.new('c',cd);sc.collection.objects.link(cam);sc.camera=cam;cam.location=W(0,ey,ez);cam.rotation_euler=(W(0,ly,lz)-cam.location).to_track_quat('-Z','Y').to_euler();cd.sensor_fit='VERTICAL';cd.sensor_height=24;cd.lens=12/math.tan(math.radians(float(A.get('fov',36))/2));cd.clip_end=2000
@@ -334,11 +351,13 @@ r=sc.render;r.engine='CYCLES';c=sc.cycles;c.device='CPU';c.samples=int(A.get('sp
 r.resolution_y=int(A.get('h',844));r.resolution_x=int(int(A.get('h',844))*float(A.get('asp',.4621)));r.image_settings.media_type='MULTI_LAYER_IMAGE';r.image_settings.file_format='OPEN_EXR_MULTILAYER';r.image_settings.color_depth='16';r.film_transparent=False
 sc.view_settings.view_transform='Standard'
 v=sc.view_layers[0];v.use_pass_z=True
-json.dump(dict(shade=[[round(q,2) for q in b] for b in SHADE],cov=COV,fov=float(A.get('fov',36)),asp=float(A.get('asp',.4621)),sunE=float(A.get('sun',9)),env=float(A.get('env',1)),rot=float(A.get('rot',0)),hdr=A.get('hdr','qwantani_late_afternoon_puresky'),sun=[tosun.x,tosun.z,-tosun.y],ey=ey,ez=ez,ly=ly,lz=lz),open(B+'out_'+A.get('o','a')+'.json','w'))
+fl=lambda k,d:[float(q) for q in A.get(k,d).split(',')]
+json.dump(dict(airD=float(A.get('D',.0035)),airC=fl('ac','.34,.42,.54'),airW=fl('aw','2.0,1.1,.52'),ex=float(A.get('ex',.95)),sunC=list(L.color),place=P,shade=[[round(q,2) for q in b] for b in SHADE],cov=COV,fov=float(A.get('fov',36)),asp=float(A.get('asp',.4621)),sunE=float(A.get('sun',9)),env=float(A.get('env',1)),rot=float(A.get('rot',0)),hdr=A.get('hdr','qwantani_late_afternoon_puresky'),sun=[tosun.x,tosun.z,-tosun.y],ey=ey,ez=ez,ly=ly,lz=lz),open(B+'out_'+A.get('o','a')+'.json','w'))
 if 'save' in A: bpy.ops.wm.save_as_mainfile(filepath=B+A['save'],compress=False)
-if 'noren' not in A:
+if P=='town' and 'noren' not in A: exec(open(B+'town_r.py').read())
+elif 'noren' not in A:
     # colour, then depth, through the compositor-free way: two renders share nothing but the scene
     r.filepath=B+f"out_{A.get('o','a')}.exr";bpy.ops.render.render(write_still=True)
-if 'sky' in A: # the same picture without the sun: what is left where a live man's shadow falls
+if 'sky' in A and P!='town': # the same picture without the sun: what is left where a live man's shadow falls
     L.energy=0;c.samples=max(16,c.samples//2);r.resolution_percentage=50;r.filepath=B+f"out_{A.get('o','a')}_sky.exr";bpy.ops.render.render(write_still=True)
 print('done')
