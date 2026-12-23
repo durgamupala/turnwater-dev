@@ -1662,3 +1662,8 @@ Source note: household files are origin/claude/project-thread-j3sr4e tools/pipes
 - grounded.py's rim-gap check rasters a broad piece at ~7 cm cells: a vertical tent wall whose hem ring sits 4 cm
   inside the eave ring put the eave verts on the outline (rim gap FAIL); keep hem and eave within ~1 cm in plan.
 - Grass at post feet: a few thin double-sided blades (moss cell), never a soil disc.
+
+## Field gun round 6 (23 Dec): check the sun before calling it a material bug
+- GUN_MAT_MATCH (field_gun.py): every painted part must bake to metal <= 0.04 and roughness >= 0.85. Round 4 had metal 0.15-0.25 on the barrel and flange chips. Now all paints are metal 0 and rough 0.90-0.92, and iron_band chips are mostly non-metal.
+- The hall sun sits at azimuth 34.9 deg, elevation 8.75 deg (public/sky/sky.json). In three.js that is sunDir (-0.81, 0.15, -0.56). From c_mid (camera yaw 290, on the -X side) the visible wheel's outer face and the -X sides of the barrel and limber pole catch that low sun (n.l about 0.8). The shield's +Z face is in shade (n.l -0.56). With matching material params the remaining pale vs dark in c_mid is direct grazing sun, not sky specular. Work out n.l from the sky file before you change materials.
+- The LOD sheet shows only the far50 views. Close views of the far root read as a defect even though the game never shows it close.

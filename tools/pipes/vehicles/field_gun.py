@@ -502,16 +502,16 @@ def nodes_for(mat, kind):
     rivh = math_('MAXIMUM', math_('MULTIPLY', ramp(d, 0.010, 0.003), m1), math_('MULTIPLY', ramp(dist_row(pu, pv, 0.0, 0.09), 0.009, 0.003), m2))
   P = {
     # field blue-grey (lighter than olive: separates from brown and green fields at 50 m), matte, worn edges lighter
-    'paint_olive':  dict(c=(0.060, 0.068, 0.073), edge=(0.15, 0.155, 0.155), sub=(0.090, 0.086, 0.082), subm=0.6, r=0.90, chip=0.64, fade=(0.070, 0.078, 0.082)),
-    'paint_barrel': dict(c=(0.054, 0.060, 0.064), edge=(0.12, 0.125, 0.128), sub=(0.10, 0.10, 0.102), subm=0.6, r=0.84, chip=0.62, fade=(0.056, 0.062, 0.066), metal=0.15),
+    'paint_olive':  dict(c=(0.060, 0.068, 0.073), edge=(0.15, 0.155, 0.155), sub=(0.105, 0.100, 0.095), subm=0.0, r=0.90, chip=0.58, fade=(0.070, 0.078, 0.082)),
+    'paint_barrel': dict(c=(0.056, 0.063, 0.068), edge=(0.12, 0.125, 0.128), sub=(0.10, 0.10, 0.102), subm=0.0, r=0.90, chip=0.60, fade=(0.060, 0.068, 0.072)),   # = shield paint: metal 0, same roughness (round 4: metal 0.15-0.25 caught the sky)
     'wood_paint':   dict(c=(0.058, 0.066, 0.070), edge=(0.085, 0.066, 0.046), sub=(0.075, 0.052, 0.032), subm=0.0, r=0.92, chip=0.60, fade=(0.064, 0.072, 0.076)),
     'chest_wood':   dict(c=(0.058, 0.066, 0.070), edge=(0.085, 0.066, 0.046), sub=(0.075, 0.052, 0.032), subm=0.0, r=0.92, chip=0.60, fade=(0.064, 0.072, 0.076)),
     # dark iron, rough, no metallic sheen (round 2's metal 0.35 chips read brown-gold in warm light)
-    'iron_tyre':    dict(c=(0.016, 0.016, 0.017), edge=(0.045, 0.045, 0.047), sub=(0.040, 0.040, 0.042), subm=0.3, r=0.60, chip=0.55, fade=(0.018, 0.018, 0.019), metal=0.30),
+    'iron_tyre':    dict(c=(0.018, 0.018, 0.019), edge=(0.090, 0.088, 0.086), sub=(0.060, 0.058, 0.056), subm=0.55, r=0.55, chip=0.50, fade=(0.020, 0.020, 0.021), metal=0.45),
     'iron_dark':    dict(c=(0.026, 0.027, 0.028), edge=(0.034, 0.035, 0.036), sub=(0.034, 0.035, 0.036), subm=0.0, r=0.60, chip=2.0, fade=(0.030, 0.031, 0.032)),
     'steel_bare':   dict(c=(0.085, 0.085, 0.088), edge=(0.20, 0.20, 0.205), sub=(0.17, 0.17, 0.175), subm=1.0, r=0.58, chip=0.50, fade=(0.10, 0.10, 0.10), metal=0.9),
     'bore':         dict(c=(0.022, 0.021, 0.020), edge=(0.03, 0.03, 0.03), sub=(0.03, 0.03, 0.03), subm=0.0, r=0.8, chip=2.0, fade=(0.022, 0.021, 0.02)),
-    'iron_band':    dict(c=(0.036, 0.039, 0.040), edge=(0.12, 0.12, 0.12), sub=(0.10, 0.098, 0.095), subm=0.8, r=0.72, chip=0.64, fade=(0.048, 0.050, 0.050)),
+    'iron_band':    dict(c=(0.036, 0.039, 0.040), edge=(0.12, 0.12, 0.12), sub=(0.10, 0.098, 0.095), subm=0.25, r=0.84, chip=0.60, fade=(0.048, 0.050, 0.050)),
     'leather_strap': dict(c=(0.045, 0.028, 0.017), edge=(0.07, 0.05, 0.035), sub=(0.05, 0.03, 0.018), subm=0.0, r=0.62, chip=2.0, fade=(0.055, 0.036, 0.022)),
   }[kind]
   base = mix(math_('MULTIPLY', up, 0.4), P['c'], P['fade'])
@@ -540,7 +540,7 @@ def nodes_for(mat, kind):
   cg = n('ShaderNodeMix', data_type='RGBA', blend_type='MULTIPLY'); cg.inputs[0].default_value = 1.0
   Lk.new(col, cg.inputs[6]); g = n('ShaderNodeCombineColor'); [Lk.new(grime, g.inputs[i]) for i in range(3)]; Lk.new(g.outputs[0], cg.inputs[7])
   dust = math_('MULTIPLY', math_('MULTIPLY', up, up), mixf(n1, 0.35, 0.6))   # faint film, broad (n1 ~30 cm), no spots
-  col = mix(math_('MULTIPLY', dust, 0.22), cg.outputs[2], (0.095, 0.090, 0.080))          # road dust settles on the tops
+  col = mix(math_('MULTIPLY', dust, 0.42), cg.outputs[2], (0.100, 0.094, 0.082))          # road dust settles on the tops
   soot = math_('MULTIPLY', attr('soot'), mixf(n1, 0.75, 1.0))
   col = mix(soot, col, (0.016, 0.015, 0.014))                                           # powder soot at the muzzle
   col = mix(mud, col, mudc)
@@ -583,12 +583,12 @@ def bake_atlas(objs):
     img.filepath_raw = os.path.join(OUT, img.name + '.png'); img.file_format = 'PNG'; img.save()
   return imgC, imgM, imgN
 
-def blotch_gate(imgC, objs, limit_cv=0.30, limit_bright=0.04):
+def blotch_gate(imgC, objs, limit_cv=0.30, limit_bright=0.04, imgM=None):
   """GUN_BLOTCH (round 3 review: felloes/pole read as camouflage / birch bark): sample the baked colour atlas over the
   painted parts ABOVE the mud line (world z > 0.55 m at bake time) and require an even paint: luminance coefficient of
   variation under limit_cv and under limit_bright of samples brighter than 1.5x the part's median (cream blotches)."""
   import numpy as np
-  px = S['atlas_px']; A = np.asarray(imgC.pixels[:], dtype=np.float32).reshape(px, px, 4)
+  px = S['atlas_px']; A = np.asarray(imgC.pixels[:], dtype=np.float32).reshape(px, px, 4); MRA = np.asarray(imgM.pixels[:], dtype=np.float32).reshape(px, px, 4) if imgM else None; mr = {}
   lum = 0.2126 * A[..., 0] + 0.7152 * A[..., 1] + 0.0722 * A[..., 2]; rep = {}
   for o in objs:
     if '_LOD' in o.name: continue
@@ -600,6 +600,7 @@ def blotch_gate(imgC, objs, limit_cv=0.30, limit_bright=0.04):
       uvs = [uvl[i].uv for i in p.loop_indices]; c = sum((Vector((u.x, u.y)) for u in uvs), Vector((0, 0))) / len(uvs)
       for q in [c] + [c.lerp(Vector((u.x, u.y)), 0.6) for u in uvs]:
         x, y = min(px - 1, int(q.x * px)), min(px - 1, int(q.y * px)); groups.setdefault(mat, []).append(lum[y, x])
+        if MRA is not None: mr.setdefault(mat, []).append(MRA[y, x, 1:3])
     for mat, v in groups.items():
       v = np.array(v)
       if len(v) < 40: continue
@@ -608,6 +609,10 @@ def blotch_gate(imgC, objs, limit_cv=0.30, limit_bright=0.04):
   print('BLOTCH', json.dumps(rep))
   bad = {k: r for k, r in rep.items() if r['cv'] > limit_cv or r['bright'] > limit_bright}
   assert not bad, ('GUN_BLOTCH paint above the mud line is blotchy', bad)
+  if mr:   # GUN_MAT_MATCH (round 4: barrel/felloes/flanges caught sky sheen the shield did not): every painted part metal ~0, roughness >= 0.85
+    st = {k: (float(np.median(np.array(v)[:, 0])), float(np.median(np.array(v)[:, 1]))) for k, v in mr.items()}; print('MATMATCH', json.dumps(st))
+    badm = {k: v for k, v in st.items() if v[1] > 0.04 or v[0] < 0.85}
+    assert not badm, ('GUN_MAT_MATCH painted parts not matte/non-metal like the shield', badm)
   ref = rep.get('carriage_geo/paint_olive', {}).get('median')   # the shield + cheeks: every painted part must look like the same paint
   off = {k: r['median'] for k, r in rep.items() if ref and abs(r['median'] / ref - 1) > 0.25}
   assert not off, ('GUN_PAINT_MATCH painted parts off the shield paint value', ref, off)
@@ -762,7 +767,7 @@ if __name__ == '__main__':
   if not os.environ.get("FG_KEEP_HIDDEN"): drop_hidden(bake_set)
   uv_all(bake_set)
   imgC, imgM, imgN = bake_atlas(bake_set)
-  BLOTCH = blotch_gate(imgC, bake_set)
+  BLOTCH = blotch_gate(imgC, bake_set, imgM=imgM)
   am = atlas_material(imgC, imgM, imgN)
   for me in {o.data for o in meshes}:
     for k in LAYERS + ('gc',):
