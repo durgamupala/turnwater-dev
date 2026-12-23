@@ -1521,3 +1521,8 @@ Source note: household files are origin/claude/project-thread-j3sr4e tools/pipes
 - Muddy weathering in the game renderer: its warm sun and exposure lift mid-brown mud (0.085) to tan/gold. Use dark wet clay (~0.03-0.05 linear), with crisp mud edges (ramp 0.56-0.63), never a gradient. On iron tyres use clods, not a smear, and metal 0.
 - Thin dark parts (sight bar, ferrules): the bevel edge mask covers the whole part, so `edge` colour plus metallic chips make it near-white against the sky. Use a material with edge = base and no chips (iron_dark).
 - hall_far_gun FARZ scales with the item's size: when the item grows, raise FARZ (0.135 at 4.5 m → 0.17 at 5.8 m) to keep the 50 m framing.
+
+## Field gun round 4 (23 Dec): blotch camouflage, rim facets
+- A wear mask made by thresholding mid-frequency noise (chips: edge*0.3 + noise; dust: up * noise; mud: attr + noise*1.4) gives evenly spaced blotches. Over a mid-value paint in warm sun they read as camouflage or birch bark. Now mud = height attribute + cavity (1-AO), with broad noise only to waver the line. Chips = edge mask × noise, so they sit on true edges only. The edge ramp starts at 0.06, so the 30° facets of tubes don't count as edges. Dust is a faint, even film. Gate: GUN_BLOTCH in field_gun.py samples the baked atlas on painted parts above 0.55 m (luminance CV <= 0.30, at most 4% of samples brighter than 1.5x the median).
+- Rim roundness: 24 sides showed facets at 3 m (6.8 mm chord sag). gun_gate `round` needs 32+ sides and <= 4 mm sag; the rim now has 36.
+- Paint albedo for the game's sun: ~0.06 linear for field blue-grey. 0.09 already reads pale cream on lit faces in the hall view.

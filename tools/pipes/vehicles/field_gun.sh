@@ -3,7 +3,7 @@
 #   bash vehicles/field_gun.sh [SPEC] [OUTDIR]       (GT_DIR = node dir with @gltf-transform + meshoptimizer, default /tmp/gt)
 set -e
 H=$(cd "$(dirname "$0")/.." && pwd); SPEC=${1:-$H/vehicles/specs/town_field_gun.json}; OUT=${2:-/tmp/field_gun}
-mkdir -p "$OUT"; nice -n 10 python3 "$H/vehicles/field_gun.py" "$SPEC" "$OUT" 2>&1 | grep -E 'BUILD|Error|assert|Trace|GUN_|LIMBER_' 
+mkdir -p "$OUT"; nice -n 10 python3 "$H/vehicles/field_gun.py" "$SPEC" "$OUT" 2>&1 | grep -E 'BUILD|BLOTCH|Error|assert|Trace|GUN_|LIMBER_' 
 for id in $(python3 -c "import json,sys;s=json.load(open(sys.argv[1]));print(s['gun_id'],s['limber_id'])" "$SPEC"); do
   npx -y @gltf-transform/cli webp "$OUT/${id}_raw.glb" "$OUT/${id}_w.glb" --quality 92 >/dev/null
   npx -y @gltf-transform/cli meshopt "$OUT/${id}_w.glb" "$OUT/$id.glb" >/dev/null; rm -f "$OUT/${id}_w.glb"

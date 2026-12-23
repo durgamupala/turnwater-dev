@@ -7,11 +7,11 @@
  "wheel": {
   "radius": 0.8,
   "spokes": 12,
-  "segs": 24,
-  "tyre_w": 0.066,
-  "tyre_t": 0.02,
+  "segs": 36,
+  "tyre_w": 0.056,
+  "tyre_t": 0.022,
   "felloe_d": 0.075,
-  "felloe_w": 0.06,
+  "felloe_w": 0.066,
   "hub_r": 0.11,
   "hub_in": 0.16,
   "hub_out": 0.12,
@@ -256,7 +256,7 @@
  },
  "_atlas_note": "one 1024 atlas shared by gun + limber (= the pixels of four 512 maps for two props; 512 gave 70 px/m, too soft for the 2-10 m swoop); the game may load it at 512 on phones",
  "_r3_note": "round 3: matched to the game placeholder gunGeo (siu9vk game/src/next/geo.ts): wheels x +-0.95, radius 0.80, muzzle z ~2.8 y ~1.6 at the 8 deg rest elevation, trail end z -3.0",
- "near_tris_max": 3300,
+ "near_tris_max": 3500,
  "lod_tris": [
   400,
   800
