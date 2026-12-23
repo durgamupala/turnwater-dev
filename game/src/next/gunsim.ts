@@ -68,6 +68,7 @@ export class GunSim {
     if (p.state === 'run') { const [tx, tz] = ROUTE[p.at], dx = tx - p.x, dz = tz - p.z, d = Math.hypot(dx, dz), v = (this.leg === 4 ? 1.75 : 3.6) * dt; if (d > v) { p.x += dx / d * v; p.z += dz / d * v; } else { p.x = tx; p.z = tz; if (p.at === 4) { p.state = 'safe'; this.say('home'); this.bullets = []; this.bombs = []; this.want = this.held = this.due = false; for (const f of this.foes) if (f.state !== 'dead') { if (f.kind === 'sharp') { f.state = 'dead'; f.dead = 99; } else f.flee = true; } return; } p.state = 'hide'; if (p.at > this.leg) { this.leg = p.at; this.legT = -0.8; this.sent = false; if (this.leg === 3 && !this.fallen && this.squad > 2) this.decide(); } } }
     else if (p.state === 'held') { const f = this.foe(p.foe); if (f) { p.x = f.x + 0.5; p.z = f.z - 0.55; } else p.state = 'run'; }
   }
+  /** seconds of quiet left after the choice */ get calm() { return this.leg === 3 ? -0.8 - this.legT : 0; }
   get route() { return ROUTE[this.pia?.at ?? 0]; }
   private go2(p: Pia) { p.at = Math.min(4, p.at + 1); p.state = 'run'; this.say('run'); }
   /** she holds the moment for you, long enough for one of them */
