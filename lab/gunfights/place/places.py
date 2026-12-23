@@ -20,7 +20,7 @@ def grass(n,x0,x1,z0,z1,h=(.2,.5),lane=4.4):
 def hills(c,tr=None,n=60,zz=130,rise=1.):
     MA['hill']=surf('hill',{'mill':'withered_grass'}.get(P,'leafy_grass'),9,c,.5,.0)
     w,d=80,40;v=[];f=[]
-    hf=lambda x,z:rise*(max(0,z-zz*.55)*.16+9*mn.noise(Vector((x*.012,z*.016,2.)))+3*mn.noise(Vector((x*.04,z*.04,7.))))*min(1,max(0,(z-zz*.55)/40))
+    hf=lambda x,z:rise*(max(0,z-zz*.55)*.16+9*mn.noise(Vector((x*.012,z*.016,2.)))+3*mn.noise(Vector((x*.04,z*.04,7.))))*min(1,max(0,(z-max(60,zz*.55))/40))
     for j in range(d+1):
         for i in range(w+1): x=-230+460*i/w;z=60+j/d*300;v.append(W(x,hf(x,z)-.15,z)[:])
     for j in range(d):
@@ -206,3 +206,5 @@ if P=='camp':
     cottage(.2,56,9.5,6,3.0,0,'wood','thatch',3.4,k=1);g=MB();[g.box(W(2.6,1.75,52.75),(.26,.05,1.7),'red',Matrix.Rotation(a,3,'Y')) for a in(-.72,.72)];g.done('cross')
     for x,z,h in((7.5,64,12),(-7.5,66,11),(0,74,13),(-14,70,12),(14,72,13)): plant(R.choice(T),x,z,h)
     grass(3000,-13,13,-12,60,(.15,.4));dress();cart(5.2,34.5,.5)
+# a phone held sideways sees further to both sides
+if float(A.get('asp',.5))>1 and P in('village','mill','camp'): grass(5000,-42,42,-12,58,(.25,.6),13)

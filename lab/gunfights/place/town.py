@@ -21,9 +21,21 @@ g.cyl(W(0,.45,19.5),W(0,.5,19.5),.9,.9,'dark',24)
 for e in(-1,1): g.box(W(e*1.1,1.2,19.5),(.13,.13,2.4),'wood');g.face([W(-1.5,2.2,19.5+e*1.0),W(1.5,2.2,19.5+e*1.0),W(1.5,3.0,19.5),W(-1.5,3.0,19.5)][::e],'roof2',[(0,0),(3,0),(3,1.2),(0,1.2)][::e])
 g.cyl(W(-1.2,1.75,19.5),W(1.2,1.75,19.5),.09,.09,'wood',10);g.done('well',.02);put(buck,.8,.85,19.0,.3)
 for x,z,h,q in((11,26,7,0),(-11.5,25,7,2),(-11,6,5.5,0),(12.5,14,5,1),(7.5,33,7.5,2),(-7.5,34,7,0),(-13,16,5,1),(14,34,8,2)): plant(T[q],x,z,h)
+if float(A.get('asp',.55))>1:
+    RW=random.Random(5)
+    for x,z,h,q in((-17,3,6.5,0),(-20,9,7.5,1),(-24,1,7,2),(-29,13,8,0),(-22,21,7,1),(-33,24,8.5,2),(-27,-6,6,1),(-38,6,8,0),(-41,17,8,1),(-31,33,8,0),(-39,36,8.5,2),(-47,28,8.5,1),(17,8,7,0),(20,16,7.5,2),(24,3,6.5,1),(28,12,8,2),(24,24,8,0),(33,21,8,1),(31,33,8.5,2),(18,-2,5.5,1),(-54,14,8,2),(-52,40,8.5,0)): plant(T[q],x,z,h)
+    for i,(x,z,ya) in enumerate(((-33,42,-.6),(-42,46,-.7),(-26,50,-.4),(33,44,.6),(-50,36,-.8),(-35,14,-1.0))): cottage(x,z,6+RW.random()*2,5.2,2.7,ya,['white','wall0','wall2'][i%3],['thatch','roof0','roof1'][i%3],2.8,k=30+i)
+    # a low field wall and two ploughed strips, so the side is country and not a lawn
+    g=MB()
+    for x0,z0,x1,z1 in((-16,-2,-46,-7),(-46,-7,-60,6),(-17,15,-30,17.5)):
+        n=int(math.hypot(x1-x0,z1-z0)/.52)
+        for i in range(n):
+            t=i/n
+            for r_ in range(3): g.box(W(x0+(x1-x0)*(t+r_%2*.5/n),.15+r_*.25,z0+(z1-z0)*t),(.5+RW.random()*.1,.42-r_*.06+RW.random()*.06,.25),['stone','trim','stonew'][(i*7+r_)%3],Matrix.Rotation(-math.atan2(z1-z0,x1-x0)+RW.uniform(-.06,.06),3,'Z'))
+    g.done('wall',.03)
 S_=[pick('shrub_02','shrub_02_'+q+'_LOD1') for q in 'bcd'];Tg=[pick('grass_medium_02','grass_medium_02_'+q) for q in 'cde']
-for _ in range(9000):
-    x=R.uniform(-26,26);z=R.uniform(-24,60);d=math.hypot(x,z-15)
+for _ in range(9000 if float(A.get('asp',.55))<1 else 17000):
+    x=R.uniform(-26,26) if float(A.get('asp',.55))<1 else R.uniform(-62,34);z=R.uniform(-24,60);d=math.hypot(x,z-15)
     if d<13.6 or(z>15 and abs(x)<3.4): continue
     t=R.random()<.05;plant(R.choice(S_ if t else Tg),x,z,R.uniform(.5,1.1) if t else R.uniform(.25,.55))
 for i in range(14):
