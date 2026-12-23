@@ -193,3 +193,15 @@ All real photos were called real every time.
 
 - The comparison photos and the model changed together, so the gain cannot be split between them.
 - Front running gear is the first reason in both farm_road reviews. On bare ground the rig's dust makes cloudy patches on wings and body.
+
+### Biplane (18c0a899) and stone cottage round 3 (07a2b100) in the fixed scene
+
+| Item | place | size | verdict |
+|---|---|---|---|
+| Biplane | orchard | phone | spotted 88 % |
+| Biplane | farmhouse | phone | spotted 78 % |
+| Stone cottage | orchard | phone | spotted 88 % |
+
+- Biplane: struts that do not pair up, hardly any wires, a plain metal drum for a nose, no lettering, plain slab wings.
+- Cottage: thatch one even fur without ridge, fixings or moss; near-identical small openings, no chimney, no sign of use.
+- Rig: in `farmhouse` the sun shadows are nearly solid black with no grass in them.
