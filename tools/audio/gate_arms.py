@@ -3,10 +3,10 @@
 
   /tmp/sndqa/venv/bin/python3 tools/audio/gate_arms.py DIR [NAME] [--json OUT] [--phone]
 
-Reads DIR/NAME.wav (the scripted battle), NAME_bed.wav (field() only), NAME_warn.wav (field() + early() only), NAME_cues.wav (every cue alone)
-and NAME.json. The phone is the brief's: high-pass 350 Hz 24 dB/oct, low-pass 9 kHz 24 dB/oct, +6 dB over 2-4 kHz. Levels are the phone mix,
+Reads DIR/NAME.wav (the scripted battle), NAME_drag.wav / NAME_rest.wav (only the captured cannon's drag / all but it), NAME_bed.wav (field() only), NAME_warn.wav (field() + early() only), NAME_cues.wav (every cue alone)
+and NAME.json. The phone is the brief's: Butterworth high-pass 350 Hz 24 dB/oct, low-pass 9 kHz 24 dB/oct, +6 dB peaking over 2-4 kHz (a 2-4 kHz band-pass added at +6 dB). Levels are the phone mix,
 mono, 50 ms RMS every 10 ms ("pk" = loudest in a window; a moment's window is the 0.6 s after it, cut at the next scripted moment of another kind). Rules:
-  L1  integrated loudness of the battle, phone: -17 to -15 LUFS;  L2  true peak (4x) of the full-band render <= -1 dBTP
+  L1  BS.1770 integrated loudness (pyloudnorm, stereo) of the whole render through the phone, the win included, no trim: -16 +- 0.7 LUFS;  L2  true peak (4x) of the full-band render <= -1 dBTP
   L3  no clicks: no isolated sample spikes (2nd difference > CLICK_K x its local RMS and > 0.01), no sudden cuts (a 10 ms level held within 6 dB for
       60 ms, above -40 dBFS, then falling > 18 dB in 20 ms); L4  nothing loops audibly: the bed's waveform autocorrelation (phone, 20 s of it) <= LOOP_MAX for lags 0.3-10 s
   W1  the three weapons are different voices (cue sheet, 3 shots each): features = log2 spectral centroid (/0.5 octave), onsets in the first 1.5 s (/3),
@@ -25,18 +25,31 @@ mono, 50 ms RMS every 10 ms ("pk" = loudest in a window; a moment's window is th
   E2  the breaking alarm peaks >= WARN_OVER over the bed, and the warnings are distinct from each other (features as W1, every pair >= W_DIST * 0.8)
   C1  the "now" ping peaks >= NOW_OVER over the mix 0.45-0.08 s before it (the ring's hum included); too soon and dry peak >= 5 dB over the bed
       (cue sheet: too soon is dull, centroid < 1.2 kHz; dry is short, < 0.12 s within 20 dB)
+  W3  the loudness order of the warnings (cue sheet, max 400 ms K-weighted loudness, phone): the riders' horn and the breaking alarm are >= HORN_UNDER dB under
+      the quietest of your weapons (median of its 3 shots), and the volley warning (the commonest danger) is within VOLLEY_NEAR dB of their median
+  E3  every volley warning, as the battle played it (its start from ArmSound.warned), stands over what was playing before it, your own shots included:
+      the mix's peak in its first 0.6 s >= WARN_OVER dB over the mix's median in the 0.3 s before it, and it starts >= LEAD_MIN s before the volley
+      (a shot is scripted just before the 11.5 s warning, a blow lands near the 53.5 s one)
+  X2  in the battle, the captured cannon's drag (NAME_drag, from its start to the clank, 100 ms RMS) is on top of everything else (NAME_rest) for >= DRAG_TOP s
+  W4  the weapon size ladder (cue sheet, phone): the cannon's max 400 ms loudness >= the rifles' + CANNON_OVER dB and >= your returned hit's; its energy
+      over 1.5 s (K-weighted) > the machine gun's >= the rifles' (medians of 3 shots)
+  R3  the three loaded cues are level: their median max 400 ms loudness within READY_SPREAD dB of each other
+  V1  the officer's order varies: 6 plays in the cue sheet, log spectrograms (phone, 0.3-5 kHz) compared; no two in a row correlate >= SHOUT_SAME, and they fall
+      into >= SHOUT_KINDS groups (a play joins a group when it correlates >= SHOUT_SAME with its first); ArmSound's own list of orders never repeats one twice running
   X1  the captured cannon (a win drags their gun home): in the cue sheet it stays within 20 dB of its peak for >= 2 s, with >= 3 onsets (wheels, hooves, clank)
---phone writes DIR/NAME_phone.wav (the battle through the phone model, untrimmed float). Exit 0 only when every rule passes.
+--phone writes DIR/NAME_phone.wav (the battle through the phone model, a listening preview normalised to -1 dBTP; the gate measures before that). Exit 0 only when every rule passes.
 """
 import json, sys, os
 import numpy as np, soundfile as sf, pyloudnorm as pyln
 from scipy import signal
 
-LUFS_LO, LUFS_HI, TP_MAX = -17.0, -15.0, -1.0
+LUFS_LO, LUFS_HI, TP_MAX = -16.7, -15.3, -1.0   # the brief's -15..-17, held to -16 +- 0.7
 CLICK_K, LOOP_MAX = 14.0, 0.3
 W_DIST, OWN_OVER, CEN_STEP = 1.0, 3.0, 1.25
 READY_OVER, READY_MASK, R_DIST, R_PITCH = 6.0, 3.0, 1.0, 1.25
 LEAD_MIN, WARN_OVER, NOW_OVER = 0.8, 5.0, 6.0
+HORN_UNDER, VOLLEY_NEAR, DRAG_TOP = 3.0, 7.0, 2.0
+CANNON_OVER, READY_SPREAD, SHOUT_SAME, SHOUT_KINDS = 2.0, 2.0, 0.9, 4
 HOP = 0.01
 
 
@@ -117,12 +130,12 @@ def loopiness(b, sr, t0=0.3, L=20.0):
 def main(d, name='arms', out_json=None, write_phone=False):
     J = json.load(open(f'{d}/{name}.json')); x, sr = sf.read(f'{d}/{name}.wav'); b, _ = sf.read(f'{d}/{name}_bed.wav'); w, _ = sf.read(f'{d}/{name}_warn.wav'); q, _ = sf.read(f'{d}/{name}_cues.wav')
     P, PB, PW, PQ = phone(x, sr), phone(b, sr), phone(w, sr), phone(q, sr)
-    if write_phone: sf.write(f'{d}/{name}_phone.wav', P.astype(np.float32), sr, subtype='FLOAT')
+    if write_phone: sf.write(f'{d}/{name}_phone.wav', (P * 10 ** ((-1.0 - true_peak(P)) / 20)).astype(np.float32), sr, subtype='FLOAT')   # a preview: normalised so it never clips
     E, EB, EW = env(P, sr), env(PB, sr), env(PW, sr)
     R = {'rules': {}, 'name': name, 'nosfx': J.get('nosfx')}; ok = R['rules']
     def rule(k, passed, **v): ok[k] = {'pass': bool(passed), **v}
     # L1-L4
-    lu = pyln.Meter(sr).integrated_loudness(P[:int(60 * sr)]); tp = true_peak(x); rule('L1 loudness phone', LUFS_LO <= lu <= LUFS_HI, lufs=round(lu, 2), full_band=round(pyln.Meter(sr).integrated_loudness(x[:int(60 * sr)]), 2))
+    lu = pyln.Meter(sr).integrated_loudness(P); tp = true_peak(x); rule('L1 loudness phone', LUFS_LO <= lu <= LUFS_HI, lufs=round(lu, 2), full_band=round(pyln.Meter(sr).integrated_loudness(x), 2), first_60s=round(pyln.Meter(sr).integrated_loudness(P[:int(60 * sr)]), 2))
     rule('L2 true peak', tp <= TP_MAX, dbtp=round(tp, 2))
     ck, nck, drops = clicks(x, sr); rule('L3 clicks', nck == 0 and not drops, spikes=nck, at=ck, cuts=drops)
     lp_, lag = loopiness(PB, sr); rule('L4 no audible loop (bed)', lp_ <= LOOP_MAX, max_autocorr=lp_, lag_s=lag)
@@ -166,7 +179,35 @@ def main(d, name='arms', out_json=None, write_phone=False):
         r['pass'] = bool(onset is not None) and r['over_bed'] >= WARN_OVER and r['over_bed_in_mix'] >= WARN_OVER and (th is None or r['lead'] >= LEAD_MIN); ww.append(r)
     rule('E1 warnings early and over bed', all(r['pass'] for r in ww), warnings=ww)
     WF = {k: mean_f(F[f'warn_{k}']) for k in ('volley', 'gun', 'riders', 'breaking')}; ks = list(WF); wdist = {f'{a}-{c}': round(fdist(WF[a], WF[c]), 2) for i, a in enumerate(ks) for c in ks[i + 1:]}
+    ke = lambda c, L: kloud(PQ[int(c['t'] * sr):int((c['t'] + L) * sr)], sr)
+    sz = {w: {'m400': float(np.median([mom(PQ, sr, c['t'], 1.2) for c in J['cues'] if c['what'] == w])), 'e15': float(np.median([ke(c, 1.5) for c in J['cues'] if c['what'] == w]))} for w in ('fire0', 'fire1', 'fire2', 'hit')}
+    rule('W4 weapon size ladder', sz['fire2']['m400'] >= sz['fire0']['m400'] + CANNON_OVER and sz['fire2']['m400'] >= sz['hit']['m400'] and sz['fire2']['e15'] > sz['fire1']['e15'] >= sz['fire0']['e15'],
+         **{f'{k}_m400': round(v['m400'], 1) for k, v in sz.items()}, **{f'{k}_e15': round(v['e15'], 1) for k, v in sz.items()})
+    rl = {i: float(np.median([mom(PQ, sr, c['t'], 0.8) for c in J['cues'] if c['what'] == f'ready{i}'])) for i in range(3)}
+    rule('R3 loaded cues level', max(rl.values()) - min(rl.values()) <= READY_SPREAD, m400={f'ready{i}': round(v, 1) for i, v in rl.items()}, spread=round(max(rl.values()) - min(rl.values()), 1))
+    od = [c for c in J['cues'] if c['what'] == 'order']; sp = []
+    for c in od:
+        z = PQ[int(c['t'] * sr):int((c['t'] + c['len']) * sr)].mean(axis=1); f_, t_, S_ = signal.spectrogram(z, sr, nperseg=1024, noverlap=768); b_ = (f_ > 300) & (f_ < 5000); sp.append(np.log10(S_[b_] + 1e-12))
+    cor = lambda a, b: float(np.corrcoef(a.ravel(), b.ravel())[0, 1])
+    seq = [round(cor(sp[k], sp[k + 1]), 2) for k in range(len(sp) - 1)]; groups = []
+    for k in range(len(sp)):
+        for gq in groups:
+            if cor(sp[gq[0]], sp[k]) >= SHOUT_SAME: gq.append(k); break
+        else: groups.append([k])
+    ids = (J.get('shouts') or []) + [-9] + (J.get('sheet_shouts') or []); rep_ = any(a == b and a >= 0 for a, b in zip(ids, ids[1:]))
+    rule('V1 order varies', len(sp) >= 6 and max(seq) < SHOUT_SAME and len(groups) >= SHOUT_KINDS and not rep_, consecutive_corr=seq, groups=len(groups), battle_orders=J.get('shouts'), sheet_orders=J.get('sheet_shouts'))
     rule('E2 warnings distinct', min(wdist.values()) >= W_DIST * 0.8, dist=wdist)
+    ml = lambda what: [mom(PQ, sr, c['t'], min(c['len'], 2.0)) for c in J['cues'] if c['what'] == what]
+    own_m = {i: float(np.median(ml(f'fire{i}'))) for i in range(3)}; wl = {k: max(ml(f'warn_{k}')) for k in ('volley', 'gun', 'riders', 'breaking')}; low = min(own_m.values()); medo = float(np.median(list(own_m.values())))
+    rule('W3 warning loudness order', wl['riders'] <= low - HORN_UNDER and wl['breaking'] <= low - HORN_UNDER and wl['volley'] >= medo - VOLLEY_NEAR,
+         own_m400={f'fire{i}': round(v, 1) for i, v in own_m.items()}, warn_m400={k: round(v, 1) for k, v in wl.items()})
+    e3 = []; starts = [x['t'] for x in J.get('warned') or [] if x['k'] == 'volley']
+    for th in J['volleys']:   # the warning as the battle played it (it waits out the front of your own shot, and is louder over it)
+        tw = max([u for u in starts if th - 2.5 < u < th] + [-1])
+        if tw < 0: e3.append({'t': th, 'missing': True, 'over_before': -99, 'lead': 0}); continue
+        k0 = int(round(tw / HOP)); before = float(np.median(E[k0 - 30:k0 - 1])); pk = float(seg(E, tw, min(tw + 0.6, th - 0.05)).max())
+        e3.append({'t': th, 'start': round(tw, 2), 'lead': round(th - tw, 2), 'over_before': round(pk - before, 1)})
+    rule('E3 volley warning over what precedes it', bool(e3) and all(x['over_before'] >= WARN_OVER and x['lead'] >= LEAD_MIN for x in e3), warnings=e3)
     # C1 the catch
     nows = []
     for m in J['moments']:
@@ -180,6 +221,12 @@ def main(d, name='arms', out_json=None, write_phone=False):
     cp = F.get('captured')
     if cp:   # X1 the win's captured cannon (cue sheet): heard as one ~2.6 s move, ending on a clank
         f = cp[0]; rule('X1 captured cannon', f['dur'] >= 2.0 and f['onsets'] >= 3, dur=f['dur'], onsets=f['onsets'], peak=f['peak'], centroid=f['centroid'])
+    dg = J.get('drag')
+    if dg and os.path.exists(f'{d}/{name}_drag.wav'):   # X2 the drag in the battle, on top
+        g_, _ = sf.read(f'{d}/{name}_drag.wav'); r_, _ = sf.read(f'{d}/{name}_rest.wav'); ED, ER = env(phone(g_, sr), sr, 0.1), env(phone(r_, sr), sr, 0.1)
+        a_, b_ = dg['t0'], dg['end'] - 0.05; dd, rr_ = seg(ED, a_, b_ - 0.1), seg(ER, a_, b_ - 0.1); top = float((dd >= rr_).sum() * HOP)
+        rule('X2 captured drag on top in the battle', top >= DRAG_TOP, top_s=round(top, 2), of_s=round(len(dd) * HOP, 2), t0=round(a_, 2), drag_median=round(float(np.median(dd)), 1), rest_median=round(float(np.median(rr_)), 1), median_margin=round(float(np.median(dd - rr_)), 1))
+    else: rule('X2 captured drag on top in the battle', False, missing='NAME_drag.wav / drag times')
     R['moments'] = J['moments']; R['pass'] = all(v['pass'] for v in ok.values())
     if out_json: json.dump(R, open(out_json, 'w'), indent=1, default=lambda o: o.item() if hasattr(o, 'item') else str(o))
     return R

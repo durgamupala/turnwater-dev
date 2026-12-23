@@ -1,13 +1,11 @@
 {
- "note": "Turnwater arms battle (firefight.html?arms) sound layers. Every recording is CC0 1.0 from opengameart.org (no attribution required; credited anyway). Copied unchanged from game/public/next/sfx/ (made there by tools/audio/deadstill_sfx.py and tools/audio/dawn_sfx.py on branch dd-dbat2; the edits below are theirs). Layered, pitched and placed at run time by game/src/next/armsound.ts, which also synthesises every cue so nothing is silent if these fail to load.",
+ "note": "Turnwater arms battle (firefight.html?arms) sound layers. Every recording is CC0 1.0 from opengameart.org (no attribution required; credited anyway). Mostly copied unchanged from game/public/next/sfx/ (made there by tools/audio/deadstill_sfx.py and tools/audio/dawn_sfx.py on branch dd-dbat2; the edits below are theirs). Layered, pitched and placed at run time by game/src/next/armsound.ts, which also synthesises every cue so nothing is silent if these fail to load. wood_*, hurrah_1 and heave_* were added for the arms battle (round 2-3).",
  "files": [
   "bell_2.mp3",
   "bell_3.mp3",
   "cannon_1.mp3",
   "cannon_2.mp3",
   "cannon_3.mp3",
-  "cheer_1.mp3",
-  "cheer_2.mp3",
   "crack_1.mp3",
   "crack_2.mp3",
   "crowd_1.mp3",
@@ -19,7 +17,11 @@
   "grunt_3.mp3",
   "grunt_4.mp3",
   "grunt_5.mp3",
+  "heave_1.mp3",
+  "heave_2.mp3",
+  "heave_3.mp3",
   "hoof_1.mp3",
+  "hurrah_1.mp3",
   "metal_1.mp3",
   "metal_2.mp3",
   "metal_3.mp3",
@@ -294,21 +296,40 @@
    ]
   },
   {
-   "title": "Applause in a large hall or church",
-   "author": "eXpl0it3r",
-   "source_url": "https://opengameart.org/content/applause-in-a-large-hall-or-church",
+   "title": "Cheers",
+   "author": "Nocturnal_Vanguard (AuraVoice)",
+   "source_url": "https://opengameart.org/content/cheers-0",
    "licence": "CC0 1.0",
    "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
    "files": [
     {
-     "file": "cheer_1.mp3",
-     "source_file": "applause-clapping-church-crowd-immersive.wav",
-     "edits": "mono, 5.00-9.50 s (a loop: the end folded into the start), HP 300 Hz, LP 7000 Hz, faded, loudness-matched within its pool on the phone model, peak -1 dBFS, 64 kbps mp3 (Dawn battle, tools/audio/dawn_sfx.py)"
+     "file": "hurrah_1.mp3",
+     "source_file": "cheers_1.ogg",
+     "edits": "mono, cut from 0.2 s, HP 150 Hz, faded, loudnorm -18 LUFS (TP -1.5), 48 kHz, 96 kbps mp3. One voice; armsound.ts stacks 6-7 copies at different pitches and times into a field of men cheering"
+    }
+   ]
+  },
+  {
+   "title": "15 vocal male strain/hurt/pain/jump sounds",
+   "author": "qubodup",
+   "source_url": "https://opengameart.org/content/15-vocal-male-strainhurtpainjump-sounds",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "files": [
+    {
+     "file": "heave_1.mp3",
+     "source_file": "slightscreams.7z/slightscream-05.flac",
+     "edits": "mono, cut from the onset, HP 120 Hz, faded, loudnorm -18 LUFS (TP -1.5), 48 kHz, 96 kbps mp3 (chosen for a sustained strain, not a sharp cry)"
     },
     {
-     "file": "cheer_2.mp3",
-     "source_file": "applause-clapping-church-crowd-immersive.wav",
-     "edits": "mono, 21.00-25.50 s (a loop: the end folded into the start), HP 300 Hz, LP 7000 Hz, faded, loudness-matched within its pool on the phone model, peak -1 dBFS, 64 kbps mp3 (Dawn battle, tools/audio/dawn_sfx.py)"
+     "file": "heave_2.mp3",
+     "source_file": "slightscreams.7z/slightscream-15.flac",
+     "edits": "mono, cut from the onset, HP 120 Hz, faded, loudnorm -18 LUFS (TP -1.5), 48 kHz, 96 kbps mp3 (chosen for a sustained strain, not a sharp cry)"
+    },
+    {
+     "file": "heave_3.mp3",
+     "source_file": "slightscreams.7z/slightscream-10.flac",
+     "edits": "mono, cut from the onset, HP 120 Hz, faded, loudnorm -18 LUFS (TP -1.5), 48 kHz, 96 kbps mp3 (chosen for a sustained strain, not a sharp cry)"
     }
    ]
   }
