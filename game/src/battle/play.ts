@@ -1,4 +1,4 @@
-import { Way } from './way';
+import { still, Way } from './way';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { ArmSound } from '../next/armsound';
@@ -16,7 +16,7 @@ import { war } from '../town/war';
 /* THE ONE-MINUTE BATTLE (battle.html). rules.ts decides, this file shows it and takes the taps.
    ?bot=new plays itself, ?round=2, ?t=20 starts 20 s in, ?film stops the clock: __b.step(dt) then draws one frame. */
 const Q = new URLSearchParams(location.search), /** opened from the player's town square: the town says what stands on the wall, and hears how it went */ TOWN = fromTown(), nextRound = () => Math.max(1, TOWN ? forWall().round : store.get('round')), store = { get: (k: string) => { try { return Number(localStorage.getItem('battle.' + k)) || 0; } catch { return 0; } }, set: (k: string, v: number) => { try { localStorage.setItem('battle.' + k, String(v)); } catch { /* private window */ } } };
-const kit = battleKit(document.body), snd = new ArmSound(), open = document.getElementById('open')!; kit.live(false);
+const kit = battleKit(document.body), snd = new ArmSound(), open = document.getElementById('open')!; kit.live(false); { const w = document.getElementById('way'); if (w) still(w); }
 const st = await makeStage(), fx = new Fx(st), [foes, front, gunG] = await Promise.all([Foes.load(st), Front.load(st, st.kt), new GLTFLoader().loadAsync('battle/foegun.glb')]);
 const cam = st.cam, lerp = (a: number, b: number, k: number) => a + (b - a) * k, rd = (k = 1) => (Math.random() - .5) * 2 * k;
 
