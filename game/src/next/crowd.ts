@@ -18,9 +18,10 @@ export type CivilianClip = 'Stand' | 'Walk' | 'Run' | 'Cower' | 'Fall' | 'Tumble
 export type Clip = SoldierClip | CivilianClip;
 export interface Dress { coat?: THREE.ColorRepresentation; gear?: THREE.ColorRepresentation; scale?: number; /** which of the detailed men: 0 greatcoat, 1 short tunic, 2 officer without a rifle. Left out, one of the first two */ man?: number; /** which of the detailed townspeople, by their place in `folk`. Left out, one by their share */ kin?: number; /** left out, a red coat goes with the slouch hat */ hat?: 'cap' | 'slouch' }
 /** the 1905 soldiers of both armies: near, light and far mesh each, one picture for all (tools/game/soldier/fit.py) */
-export const MEN: Near[] = ['next/sol_a.bin', 'next/sol_b.bin', 'next/sol_c.bin'].map((url) => ({ url, map: 'next/sol05.webp' }));
+const OFFICER: Near = { url: 'next/sol_c.bin', map: 'next/sol05.webp' };
+export const MEN: Near[] = [{ url: 'next/sol_a.bin', map: 'next/sol05.webp' }, { url: 'next/sol_b.bin', map: 'next/sol05.webp' }, OFFICER];
 /** the same men as at the Wall: folds, straps, packs and boots worked out in full and baked onto light bodies (tools/game/soldier/man.py). The officer is the old one */
-export const MEN_FINE: Near[] = [...['a', 'b'].map((n) => ({ url: `next/man_${n}.bin`, map: `next/man_${n}.webp` })), MEN[2]];
+export const MEN_FINE: Near[] = [{ url: 'next/man_a.bin', map: 'next/man_a.webp' }, { url: 'next/man_b.bin', map: 'next/man_b.webp' }, OFFICER]; /* names in full: the page is packed by them */
 export interface Near { url: string; map: string }
 /** the people of the town: a heavy man in an apron, a young man, a young woman */
 export const NEIGHBOURS = [{ url: 'next/m_heavy.bin', map: 'next/m_heavy.webp', kit: 2 + 32, share: 0.34 }, { url: 'next/m_young.bin', map: 'next/m_young.webp', kit: 2 + 16, share: 0.33, small: true }, { url: 'next/w_young.bin', map: 'next/w_young.webp', kit: 4, share: 0.33, small: true }];
