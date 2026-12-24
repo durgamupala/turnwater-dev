@@ -39,7 +39,7 @@ def mat(name,rgb,rough=.85,var=.12,scale=60,extra=None):
     if extra=='wrap': # leg cloths: a slanting seam every 5 cm
         w=n.nodes.new('ShaderNodeTexWave');w.wave_type='BANDS';w.bands_direction='Z';w.wave_profile='SAW';w.inputs['Scale'].default_value=3.2;w.inputs['Distortion'].default_value=.6;mp=n.nodes.new('ShaderNodeMapping');mp.inputs['Rotation'].default_value=(.25,.2,0);n.links.new(tc.outputs['Object'],mp.inputs[0]);n.links.new(mp.outputs[0],w.inputs['Vector']);r=n.nodes.new('ShaderNodeMapRange');r.inputs['From Max'].default_value=.25;r.inputs['To Min'].default_value=.5;n.links.new(w.outputs[1],r.inputs[0]);v=n.nodes.new('ShaderNodeVectorMath');v.operation='SCALE';n.links.new(o_,v.inputs[0]);n.links.new(r.outputs[0],v.inputs['Scale']);o_=v.outputs[0]
     n.links.new(o_,b.inputs['Base Color']);return m
-COAT=mat('coat',(.17,.17,.17));TROU=mat('trousers',(.105,.085,.062));WRAP=mat('wrap',(.21,.165,.105),extra='wrap');LEATH=mat('leather',(.11,.052,.022),.5,.2,18);BAG=mat('canvas',(.27,.21,.13));BRASS=mat('brass',(.55,.36,.12),.35,.05);WOOD=mat('wood',(.2,.092,.035),.5,.25,30);IRON=mat('iron',(.045,.045,.05),.4,.1);FELT=mat('felt',(.105,.105,.105));BOOT=mat('boot',(.05,.03,.02),.5,.2,20)
+COAT=mat('coat',(.17,.17,.17));TROU=mat('trousers',(.105,.085,.062));WRAP=mat('wrap',(.21,.165,.105),extra='wrap');LEATH=mat('leather',(.075,.042,.022),.5,.2,18);BAG=mat('canvas',(.27,.21,.13));BRASS=mat('brass',(.55,.36,.12),.35,.05);WOOD=mat('wood',(.115,.058,.027),.5,.25,30);IRON=mat('iron',(.045,.045,.05),.4,.1);FELT=mat('felt',(.105,.105,.105));BOOT=mat('boot',(.05,.03,.02),.5,.2,20)
 def weights(o): # per vertex: {bone:w}, fingers count for the hand
     g={x.index:x.name for x in o.vertex_groups};R=[]
     for v in o.data.vertices:
@@ -92,7 +92,7 @@ for k in range(1,5):
     for v in nv:
         h=min(prev,key=lambda q:(prev[q].co-v.co).length_squared);cur[h]=v
     for h,v in cur.items():
-        c=base[h];t=k/4;d=Vector((c.x,c.y+.03,0)).normalized();v.co=c+Vector((0,0,-.19*t))+d*(.012+.045*t);s='thigh_l' if c.x>0 else 'thigh_r';mid=min(1,abs(c.x)/.12);v[dl].clear();v[dl][gi['pelvis']]=1-.5*t*mid;v[dl][gi[s]]=.5*t*mid
+        c=base[h];t=k/4;d=Vector((c.x,c.y+.03,0)).normalized();v.co=c+Vector((0,0,-.19*t))+d*(.012+.045*t);s='thigh_l' if c.x>0 else 'thigh_r';mid=min(1,abs(c.x)/.08);v[dl].clear();w_=(.35+.55*t)*mid;v[dl][gi['pelvis']]=1-w_;v[dl][gi[s]]=w_
     prev=cur
 BZ=zm+.115 # the belt sits here
 for v in b.verts: # drawn in by the belt, loose above it
@@ -102,6 +102,8 @@ for v in b.verts: # drawn in by the belt, loose above it
         d=Vector((c.x,c.y+.03,0));k=math.exp(-((c.z-BZ)/.035)**2);u=math.exp(-((c.z-BZ-.10)/.07)**2);l=math.exp(-((c.z-BZ+.09)/.07)**2);c+=d.normalized()*(-.012*k+.014*u+.012*l)
 for v in legv: # wrapped legs: close round the calf, a little loose at the knee
     c=v.co;s=1 if c.x>0 else -1;n='_l' if s>0 else '_r';kz=H['calf'+n].z;fz=H['foot'+n].z
+    if c.z>zm-.2 and v not in sv: # the thigh keeps clear of the skirt
+        d=Vector((c.x-s*.095,c.y,0));c-=d*.17*min(1,(c.z-zm+.2)/.06)
     if c.z<kz-.02:
         t=min(1,(kz-.02-c.z)/.07);p=H['calf'+n].lerp(H['foot'+n],min(1,max(0,(kz-c.z)/(kz-fz))));d=Vector((c.x-p.x,c.y-p.y,0));L=d.length;u=(kz-c.z)/(kz-fz);want=.064-.016*max(0,u-.35)/.65+(.026 if d.y>0 else 0)*max(0,min(1,d.y/L))*max(.35,1-abs(u-.3)/.6);c+=d.normalized()*((want-L)*t if L>want else 0)
 bmesh.ops.subdivide_edges(b,edges=[e for e in b.edges if e.calc_length()>.035],cuts=1,use_grid_fill=True);bmesh.ops.triangulate(b,faces=[f for f in b.faces if len(f.verts)>4]);b.normal_update()

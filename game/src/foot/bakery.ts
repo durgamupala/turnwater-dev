@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { airOn } from '../next/cine';
+import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
+import { loadRoom, type Room } from './litroom';
 import { Shell } from './shell';
 import type { Solids } from './solids';
 import { HALF, PAVE, PLACE, wx, wz, Y } from './town';
@@ -9,9 +11,11 @@ import { HALF, PAVE, PLACE, wx, wz, Y } from './town';
 interface Leaf { o: THREE.Object3D; axis: THREE.Vector3; open: number; k: number; at: THREE.Vector3; mid: THREE.Vector3; q: THREE.Quaternion }
 export class Bakery {
   root = new THREE.Group(); shell!: Shell; leaves: Leaf[] = []; use: Record<string, { verbs: string[]; stand: THREE.Vector3; look: THREE.Vector3 }> = {}; at = new THREE.Vector3(wx((PLACE.bakery[0] + PLACE.bakery[1]) / 2), Y + PAVE, wz(HALF)); gone = false;
+  private room: Room | null = null; constructor(private gl: THREE.WebGLRenderer) { }
+  /** the baked light follows the hour */ hour(dusk: boolean) { const r = this.room; if (!r) return; r.inside.value = dusk ? 3.4 : 5; r.outside.value = dusk ? 0.42 : 1.25; if (dusk) r.tint.value.setRGB(1, 0.78, 0.56); else r.tint.value.setRGB(1, 0.98, 0.92); }
   async load(solids: Solids) {
-    const g = (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('foot/bakery.glb')).scene; this.root.position.copy(this.at); this.root.add(g); this.root.updateMatrixWorld(true); const P: number[] = [], v = new THREE.Vector3(), cut: THREE.Object3D[] = [];
-    g.traverse((o) => { const m = o as THREE.Mesh, tw = typeof o.userData.tw === 'string' ? JSON.parse(o.userData.tw) : {}; if (tw.stand) this.use[o.name] = { verbs: tw.verbs, stand: new THREE.Vector3(...tw.stand as [number, number, number]).add(this.at), look: new THREE.Vector3(...tw.look as [number, number, number]).add(this.at) }; if (o.name.startsWith('col_')) cut.push(o); if (tw.joint === 'hinge') { const at = o.getWorldPosition(new THREE.Vector3()), b = new THREE.Box3().setFromObject(o); this.leaves.push({ o, axis: new THREE.Vector3(...tw.axis as [number, number, number]), open: tw.open_deg * Math.PI / 180, k: 0, at, mid: b.getCenter(new THREE.Vector3()), q: o.quaternion.clone() }); } if (m.isMesh) { m.castShadow = m.receiveShadow = true; } });
+    const kt = new KTX2Loader().setTranscoderPath('basis/').detectSupport(this.gl), R = this.room = await loadRoom('foot/bakery/', 'bakery', new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), kt), g = R.root; kt.dispose(); this.root.position.copy(this.at); this.root.add(g); this.root.updateMatrixWorld(true); const P: number[] = [], v = new THREE.Vector3(), cut: THREE.Object3D[] = [];
+    g.traverse((o) => { const m = o as THREE.Mesh, tw = typeof o.userData.tw === 'string' ? JSON.parse(o.userData.tw) : {}; if (tw.stand) this.use[o.name] = { verbs: tw.verbs, stand: new THREE.Vector3(...tw.stand as [number, number, number]).add(this.at), look: new THREE.Vector3(...tw.look as [number, number, number]).add(this.at) }; if (o.name.startsWith('col_')) cut.push(o); if (tw.joint === 'hinge') { const at = o.getWorldPosition(new THREE.Vector3()), b = new THREE.Box3().setFromObject(o); this.leaves.push({ o, axis: new THREE.Vector3(...tw.axis as [number, number, number]), open: tw.open_deg * Math.PI / 180, k: 0, at, mid: b.getCenter(new THREE.Vector3()), q: o.quaternion.clone() }); }  });
     for (const c of cut) { c.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; const p = m.geometry.getAttribute('position'), I = m.geometry.index, n = I ? I.count : p.count; for (let i = 0; i < n; i++) { v.fromBufferAttribute(p, I ? I.getX(i) : i).applyMatrix4(m.matrixWorld); P.push(v.x, v.y, v.z); } }); c.parent!.remove(c); }
     this.shell = new Shell(P); solids.shells.push(this.shell); airOn(this.root);
   }

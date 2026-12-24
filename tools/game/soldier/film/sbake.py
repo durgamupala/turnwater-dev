@@ -4,7 +4,8 @@ from mathutils import Vector
 bpy.ops.wm.open_mainfile(filepath=sys.argv[1]);OUT=sys.argv[2];SZ=int(sys.argv[3]);O=bpy.data.objects;sc=bpy.context.scene;vl=bpy.context.view_layer
 G={'Human':1.7,'Human.eyebrow009':1.2,'Human.high-poly':1.0,'Human.short02':.8,'Human.male_casualsuit02':1,'Human.shoes03':.6,'kit':.8,'slouch':1.1,'cap':.9,'rifle':.8};TR={'Human':3000,'Human.eyebrow009':90,'Human.high-poly':240,'Human.short02':420,'Human.male_casualsuit02':3000,'Human.shoes03':420,'kit':1300,'slouch':620,'cap':620,'rifle':420}
 if 'Human.eyebrow009' in O:
-    for v in O['Human.eyebrow009'].data.vertices: v.co.y-=.0012
+    V=[v.co for v in O['Human.eyebrow009'].data.vertices];M=[(abs(c.x),c.z) for c in V] # finer brows: at this size the painted hairs would close into a bar
+    for c in V: q=[z for x,z in M if abs(x-abs(c.x))<.006];m=(min(q)+max(q))/2;c.z=m+(c.z-m)*.5;c.y-=.0009
 def sel(l): bpy.ops.object.select_all(action='DESELECT');[o.select_set(True) for o in l];vl.objects.active=l[0]
 def dec(o,n):
     t=sum(len(p.vertices)-2 for p in o.data.polygons)
