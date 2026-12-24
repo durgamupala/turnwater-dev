@@ -95,7 +95,7 @@ export function battleKit(root: HTMLElement) {
     /** the gold arrow over your own head */ you() { const e = make('bk-you', '<span>YOU</span><i></i>'); ui.append(e); return { show(x: number, y: number, word: boolean) { e.style.opacity = '1'; e.style.left = x + 'px'; e.style.top = y + 'px'; (e.children[0] as HTMLElement).style.opacity = word ? '1' : '0'; }, hide() { e.style.opacity = '0'; } }; },
     /** choose a weapon, then tap the field */ picking(on: boolean) { row.classList.toggle('pick', on); },
     /** what the right-hand bar counts */ foe(name: string) { const e = R.querySelector('.h span, .h b ~ span, .nm') as HTMLElement | null; if (e) put(e, name); },
-    clock(s: number) { put(clock.querySelector('span')!, String(Math.max(0, Math.ceil(s)))); clock.classList.toggle('low', s <= 10); },
+    /** below 0 = there is no bell in this fight */ clock(s: number) { clock.style.visibility = s < 0 ? 'hidden' : ''; put(clock.querySelector('span')!, String(Math.max(0, Math.ceil(s)))); clock.classList.toggle('low', s <= 10); },
     /** one line that says how to win. <b> is gold */
     goal(html: string) { const h = html ? `<div class="bk-chip">${GLYPH.flag}<span>${html}</span></div>` : ''; if (aim.dataset.h !== h) { aim.dataset.h = h; aim.innerHTML = h; } },
     weapon(o: { art: string; name: string; note?: string; zoom?: number }): Weapon {
