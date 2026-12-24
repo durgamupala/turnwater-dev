@@ -78,7 +78,7 @@ python3 "$R/lab/preview/pack_planes.py" "$OUT"
 python3 "$R/lab/preview/squeeze.py" "$OUT"
 # a page may hold 512 files: the shade picture of every painted place travels inside its .json (Plate.load in gunplate.ts)
 python3 - "$OUT" <<'P'
-import base64, glob, json, os, sys
+import base64, glob, json, os, re, sys
 o = sys.argv[1]; n = 0
 for d in ('war', 'street/next/plate'):
     for s in glob.glob(f'{o}/{d}/*_s.webp'):
@@ -86,9 +86,11 @@ for d in ('war', 'street/next/plate'):
         if not os.path.exists(j): continue
         i = json.load(open(j)); assert 'shade' in i, j
         i['shadePic'] = 'data:image/webp;base64,' + base64.b64encode(open(s, 'rb').read()).decode(); json.dump(i, open(j, 'w'), separators=(',', ':')); os.remove(s); n += 1
-# the roads of the later days (up = mill, qu = quay) carry their depth there too
-for s in glob.glob(f'{o}/street/next/plate/up?*_z.webp') + glob.glob(f'{o}/street/next/plate/qu?*_z.webp'):
-    j = s[:-7] + '.json'; i = json.load(open(j)); i['depthPic'] = 'data:image/webp;base64,' + base64.b64encode(open(s, 'rb').read()).decode(); json.dump(i, open(j, 'w'), separators=(',', ':')); os.remove(s); n += 1
+# every place but the first day's street (way*, street) carries its depth there too
+for s in glob.glob(f'{o}/street/next/plate/*_z.webp') + glob.glob(f'{o}/war/*_z.webp'):
+    j = s[:-7] + '.json'
+    if not os.path.exists(j) or re.match(r'(way\d|street)(_w)?_z', os.path.basename(s)): continue
+    i = json.load(open(j)); i['depthPic'] = 'data:image/webp;base64,' + base64.b64encode(open(s, 'rb').read()).decode(); json.dump(i, open(j, 'w'), separators=(',', ':')); os.remove(s); n += 1
 print('pictures packed into .json:', n)
 P
 du -sh "$OUT"/*; find "$OUT" -type f | wc -l
