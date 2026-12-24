@@ -10,7 +10,7 @@ export const SECOND: Spec = { yaw: -50, pitch: -5, fov: 60, eye: eye(91, 751, 67
 const STANDS: Spec[] = ([[64, 713, 60.58, 2.8, -36, -4], [70.75, 722.5, 63.63, 2.8, -38, -5], [77.5, 732, 66.43, 3, -42, -6], [84.25, 741.5, 67.67, 3.4, -46, -6]] as const).map(([x, y, g, h, yaw, pitch], i) => ({ yaw, pitch, fov: 60, eye: eye(x, y, g, h), plate: 'w' + i, depth: `w${i}_z`, clouds: .30, fire: .55 }));
 export const PICS = [...STANDS, SECOND], AT = PICS.map((_, i) => WAY * i / 4);
 const E = PICS.map((s) => V(...s.eye!)), A = E[0], B = E[4], DIR = V(B.x - A.x, 0, B.z - A.z).normalize(), SIDE = V(-DIR.z, 0, DIR.x);
-const CREW: [number, number, number, Clip][] = [[5.4, -2.6, .5, 'Duck'], [6.6, .9, -.2, 'Aim'], [7.6, 2.0, -.1, 'Aim'], [8.6, 3.0, -.2, 'Aim']];
+const CREW: [number, number, number, Clip][] = [[5.4, -2.6, .5, 'Duck'], [6.6, .9, -.2, 'Aim'], [7.4, 1.75, -.1, 'Aim'], [8.2, 2.5, -.2, 'Aim']];
 export type Tex = { a: THREE.Texture; b?: THREE.Texture; d: THREE.Texture };
 export interface Ground { x0: number; y0: number; d: number; nx: number; z: number[] }
 export class Way {
