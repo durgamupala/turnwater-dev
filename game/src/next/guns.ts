@@ -3,6 +3,7 @@ import { WayFilm } from './wayfilm';
 import { ArmSound } from './armsound';
 import { Advance, chase, DOOR_Z, SPOTS, STANDS } from './advance';
 import * as THREE from 'three';
+import { Steps } from '../audio/steps'; import { cue, duck, sting } from '../audio/scorecue'; // SND
 import { AIR, airOn, Cine, GRADE, hookAir, installAir, paintSky, Puffs, rnd } from './cine';
 import { Crowd, MEN_FINE, NEIGHBOURS, type Clip } from './crowd';
 import { DIRT, DUST, Fx, GREY, HOT, SOOT } from './gunfx';
@@ -141,6 +142,11 @@ let ac: AudioContext | null = null; const snd = new Map<string, AudioBuffer>(); 
 /** the one-minute battle's sound: this street belongs to the same war */ const war = new ArmSound(), GUN = { rifle: 0, mg: 1, gun: 2 } as const, side = (x: number) => -x * 5;
 const was: boolean[] = []; let beatT = 0; function hear(dt: number) { const on = phase === 'fight'; if (!on) return; /* your last heart, as you would hear it */ if (S.early && !S.over && !S.you.down && S.you.hp === 1 && (beatT -= dt) <= 0) { beatT = 0.85; play(one('body', 7), 0.5, 0.45); } const st = S.station, i = GUN[st.kind], busy = st.kind === 'mg' ? st.hot : st.load > 0; if (was[i] && !busy) war.ready(i); was[i] = busy; let v = 99, r = 99; for (const f of S.foes) if (f.state === 'aim' && f.kind === 'sharp') v = Math.min(v, f.t); else if (f.state !== 'dead' && f.kind === 'cart') r = Math.min(r, f.z); if (v < 99) war.early('volley', v); const c = S.cannon; if (c && c.hp > 0) war.early('gun', c.t); if (S.nest && S.nest.hp > 0 && S.nest.state === 'warn') war.early('breaking', S.nest.t); let sh = -1; for (const b of S.bullets) if (b.big && !b.back) sh = Math.max(sh, Math.min(1, b.t / b.dur)); void r; war.field(dt, { held: S.stopped > 0, shell: sh, riders: -1, over: !!S.over }); }
 function wake() { if (!q.has('shot')) war.wake(); if (ac || q.has('shot')) return; ac = new AudioContext(); for (const [k, n] of [['crack', 4], ['big', 9], ['body', 7], ['metal', 5], ['whoosh', 5]] as const) for (let i = 1; i <= n; i++) play(`${k}_${i}`, 0); }
+/* SND */ const steps = new Steps(); let stepsAc: AudioContext | null = null, sndM = '', sndD = -1, sndT = 0; cue('tension'); // SND
+function sound(dt: number) { if (ac && stepsAc !== ac) { stepsAc = ac; void steps.build(ac, ac.destination, { grounds: ['cobble'] }); } if (phase !== 'fight') return; const A = S instanceof Advance ? S : null; dt = Math.min(dt, 0.05); // SND
+  if (A) { steps.walk(dt, A.running ? Math.max(2.5, A.pace) : 0, 'cobble', -A.you.x * 0.1); const r = A.foes.filter((f) => f.state === 'run' && f.kind === 'rush' && f.z > 0); if (r.length) steps.march(dt, r.length, 4, 'cobble', Math.max(3, r.reduce((a, f) => a + f.z, 0) / r.length), Math.max(-1, Math.min(1, -r.reduce((a, f) => a + f.x, 0) / r.length / 8)), { key: 'foe' }); } // SND
+  if (S.over || !begun) return; let near = 99; for (const f of S.foes) if (f.state !== 'dead') near = Math.min(near, f.z); const d = Math.round(20 * Math.max(0.2, Math.min(1, 0.25 + 0.06 * S.left + (near < 8 ? 0.25 : near < 16 ? 0.1 : 0) + 0.3 * (1 - S.you.hp / S.you.max) + (A?.running ? 0.15 : 0)))) / 20; // SND
+  sndT -= dt; if (sndM !== 'battle' || (d !== sndD && sndT <= 0)) { sndM = 'battle'; sndD = d; sndT = 0.6; cue('battle', d); } } // SND
 
 /** both balloons: yours over your own side of the street, theirs at the far end until you bring it down */
 const iron2 = solid({ rough: 0.8, metal: 0, wear: 0.35 }), sky2 = { ours: new THREE.Mesh(balloonGeo(0x4a78b8, 0xe8dcc0), iron2), them: new THREE.Mesh(balloonGeo(0xa83a30, 0x2a2420), iron2) }, ropes = [0, 1].map(() => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1, 5).translate(0, 0.5, 0), iron2); m.visible = false; s.add(m); return m; }); for (const m of Object.values(sky2)) { m.castShadow = true; m.visible = false; s.add(m); }
@@ -148,6 +154,7 @@ function balloons() { const on = phase !== 'town' && mode === 'home', b = on && 
 
 function events() {
   for (const e of S.ev) {
+    if (e.k === 'charge') steps.vault('cobble', 0, 1); else if (e.k === 'taken') steps.dive('cobble', 0, 'sandbags'); else if (e.k === 'over') sting(e.won ? 'win' : 'loss'); else if (e.k === 'shot' && e.w === 'gun') duck(-6, 500); else if (e.k === 'saved' || e.k === 'say') duck(-5, 1800); // SND
     if (e.k === 'shot') { const y = e.w === 'gun' ? 1.25 : e.w === 'mg' ? 1.0 : 1.42, l = e.w === 'gun' ? 2 : 0.9, p = W(e.x, y, e.z + l); flash(p, e.w === 'gun' ? 2.6 : 0.9); puffSmoke(p, e.w === 'gun' ? 2.2 : 0.55, e.w === 'gun' ? 10 : e.w === 'mg' ? 1 : 3); if (e.w === 'gun') { shake = 0.5; } else shake = Math.max(shake, e.w === 'mg' ? 0.05 : 0.12); war.fire(GUN[e.w], side(e.x) / 50); }
     else if (e.k === 'built') { const gun = e.w.k === 'post', p = W(e.w.x, gun ? 1.25 : deck(e.w.lv) + 1.4, PAD_Z + (gun ? 2.2 : 0.9)); flash(p, gun ? 2.2 : 0.8); puffSmoke(p, gun ? 1.8 : 0.45, gun ? 8 : 2); play(one(gun ? 'big' : 'crack', gun ? 9 : 4), gun ? 0.45 : 0.3); } else if (e.k === 'heal') { const m = S.men[e.m]; hud.plus('♥', toScreen(m.x, 2.6, m.z)); }
     else if (e.k === 'foeshot' && S.stopped > 0) continue; else if (e.k === 'foeshot') { const p = W(e.x, e.sharp ? 5 : 1.45, e.z - 0.8); flash(p, 0.9); puffSmoke(p, 0.5, 3); war.event({ k: 'fire', n: 1, x: side(e.x) }); }
@@ -197,6 +204,7 @@ function stepTown(dt: number) { if (ONE) { stepBrief(dt); return; } townT += dt;
 function step(dt: number) { if (phase === 'town' && !live) { stepTown(dt); return; } if (phase === 'fight') follow();
   standing(dt); balloons(); if (phase === 'plan') { planT += dt; wt += dt; /* a little lower, so the three places clear the panel on a short screen */ stand(0, 0, wide ? 0 : 1.3); fx?.begin(dt); draw(dt, dt); air(); puffs.update(dt); fx?.end(dt, []); hud.step(dt); return; }
   if (live) { const L = live; if (!stepLive(L)) { L.wait(dt); idle(dt); return; } slow = 0; } if (slow > 0) { slow -= dt; dt *= 0.45; } const world = S.stopped > 0 ? 0 : dt; wt += world; if (S.over && !(S.over === 'won' && overT === 0 && homing < 5.5 && (S.folk.some((p) => p.state === 'free') || !!bell && bell.stood < 1.5))) overT += dt; else if (S.over) homing += dt; /* the card waits until the last of them is home */ if (!live) S.step(dt); stepBell(dt); fx?.begin(S.stopped > 0 ? dt * 0.06 : dt); events(); hear(dt); puffs.update(S.stopped > 0 ? dt * 0.06 : dt);
+  sound(dt); // SND
   // the camera leans a little toward the man you are, never while you aim
   if (!S.firing) { const x = -S.you.x * (mode === 'home' ? 0.1 : 0.3); eye.x += (x - eye.x) * Math.min(1, dt * 2.5); look.x += (x * 0.6 - look.x) * Math.min(1, dt * 2.5); } lean += (-S.you.x * 0.1 - lean) * Math.min(1, dt * 2.5); shake = Math.max(0, shake - dt * 1.8); stand(rnd(-1, 1) * shake * 0.12, rnd(-1, 1) * shake * 0.12);
   const cold = S.stopped > 0 ? 0.62 : 0; cine.hit.z += (cold - cine.hit.z) * Math.min(1, dt * 8); cine.hit.w = Math.max(0, cine.hit.w - dt * 1.4); draw(dt, world); air(); fx?.end(S.stopped > 0 ? dt * 0.06 : dt, []); hud.step(dt);
