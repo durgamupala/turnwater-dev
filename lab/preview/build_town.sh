@@ -52,6 +52,18 @@ for k in ('wall', 'street'):
     for p in pages: open(p, 'w').write(text[p])
     print(k, 'shares', len(gone), 'files:', ' '.join(gone))
 P
+# SCORE: the music, played by the outer page (src/audio/score.ts): its engine as score.js, its files packed by phrase like sounds.json (an artifact
+# serves text; each phrase's pack is fetched when that phrase may come next), the stingers in one pack, score.json told where each file went
+(cd "$G" && npx rolldown src/audio/score.ts --format iife --name TownScore --minify -o "$OUT/score.js" >/dev/null)
+python3 - "$OUT" "$G/public/audio/score" <<'P'
+import base64, json, os, sys
+o, src = sys.argv[1], sys.argv[2]; M = json.load(open(src + '/score.json')); os.makedirs(o + '/audio/score', exist_ok=True); M['pack'] = {}
+packs = {f'{g}_{k}.json': sorted({f for fs in S['stems'].values() for f in fs}) for g, G in M['groups'].items() for k, S in G['sections'].items()}
+packs['war_sting.json'] = [s['file'] for s in M['stingers'].values()]
+for p, fs in packs.items():
+    json.dump({f: base64.b64encode(open(f'{src}/{f}', 'rb').read()).decode() for f in fs}, open(f'{o}/audio/score/{p}', 'w')); M['pack'].update({f: p for f in fs})
+json.dump(M, open(o + '/audio/score/score.json', 'w'))
+P
 python3 "$R/lab/preview/pack_kitchen.py" "$OUT"
 python3 "$R/lab/preview/pack_planes.py" "$OUT"
 python3 "$R/lab/preview/squeeze.py" "$OUT"
