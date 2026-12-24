@@ -14,4 +14,11 @@ Target: project files turnwater/speaking_scenes/tove_full.jpg. It looks real, bu
 9. GRASS AND HILLS: `grass.ts`: tufts of 7 to 20 cm in clumps at the feet of walls and along kerbs, thick in places, none where people walk; three rows of hills, each paler.
 10. Small files show pink and green spots: spread colour (not brightness) over 6 dots before packing (`even` in pack.py).
 
-OPEN, as the reviewers name them: windows still flat (deeper frames, a lamp you can see, glass that mirrors the sky); awnings are stiff sheets; plaster patches look painted on; hills hardly show behind the church; saturated shutters. COST: a drawing step takes about 1.5 times as long as before in a software renderer (0.43 to 0.65 s); measure on a phone. Lighter: film = (0, 1, 0, 0) turns the shader part off.
+11. GLASS: the room behind the pane is drawn, then old glass over it: each pane tilts a little, mirrors sky above and the roofs across below, dark thin rims.
+12. DAYLIGHT like the film too: low golden sun (1, .70, .42) at 5.4, shade at half of what looks right by daylight, sky darker than the lit walls. Pale daylight scored 3 of 10 where the evening scored 6. Faded paint (a third of the colour out), canvas instead of white cloth, no lilac in plaster.
+13. MIST: near things stay clear (`AIR.uAirFrom` 5 m), then haze .04 a metre. See FILM.mist, HOUR.mist.
+14. HANGING CLOTH: two sheets, one for each side, that fold along the SAME diagonal, or they cut through each other and the baked light shows dark squares.
+15. EVERY EDGE WORN costs light picture space: the worn slope borrows the light of its neighbour and takes no room of its own.
+16. SLOW PHONES: `baked.fine.value = 0` leaves out the finest grain and the deep joints.
+
+OPEN: hills hardly show behind the church; plaster patches look painted on; crates and sandbags too yellow beside the walls. COST: about 1.5 times the old look in a software renderer; measure on a phone.
