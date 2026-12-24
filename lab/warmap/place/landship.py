@@ -58,8 +58,8 @@ def banner(x, y, z1, z0, w):
 def back():
     """behind the hull: the rest of the ship, the funnels"""
     box(0, 9, 8.2, 12.4, 8, 6.4, PLATE[2], bev=.2); box(0, 8.5, 12.2, 8.6, 6, 2.0, PLATE[0], bev=.15)
-    for x, h, r in ((-2.9, 20.6, .82), (2.9, 20.6, .82), (0, 18.6, .66)):
-        cyl(x, 8, (h + 11) / 2, r, h - 11, SOOTY, r * .92, n=48); [cyl(x, 8, z, r * 1.05, .16, DARK, n=48) for z in (13.4, 15.6, 17.4)]; cyl(x, 8, h - .15, r * 1.14, .5, PLATE[0], r * 1.18, n=48); cyl(x, 8, h + .12, r * .9, .06, VOID, n=48)
+    for x, h, r in ((-3.0, 26.5, .95), (3.0, 26.5, .95), (0, 23.5, .72)):
+        cyl(x, 8, (h + 11) / 2, r, h - 11, SOOTY, r * .92, n=48); [cyl(x, 8, z, r * 1.05, .16, DARK, n=48) for z in (14.5, 17.5, 20.5, 22.4)]; cyl(x, 8, h - .15, r * 1.14, .5, PLATE[0], r * 1.18, n=48); cyl(x, 8, h + .12, r * .9, .06, VOID, n=48)
         for a in (-1, 1): beam((x + a * r, 7.6, 16.5), (x + a * 2.1, 6, 13), .045, DARK)
     for s in (-1, 1): cyl(s * 5.0, 7, 3.4, .75, 5.0, STEEL, n=40); box(s * 5.0, 7, .5, 3.0, 3.2, 1.0, PLATE[1], bev=.15); beam((s * 5.2, 6, 14), (s * 5.2, 6, 18.4), .10, DARK); beam((s * 5.2, 6, 18.2), (0, 7.8, 17.8), .03, DARK); mesh([(s * 5.2, 5.95, 18.3), (s * 5.2 + s * 1.9, 5.8, 18.0), (s * 5.2 + s * 1.7, 5.9, 17.2), (s * 5.2, 5.95, 17.1)], [(0, 1, 2, 3)], BLOOD)
 def hull(open_=False):
@@ -128,7 +128,7 @@ def heart():
     m = bpy.data.materials.new('core'); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']; g = nt.nodes.new('ShaderNodeNewGeometry'); n = nt.nodes.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = 5.5; n.inputs['Detail'].default_value = 10; nt.links.new(g.outputs['Position'], n.inputs[0]); c = nt.nodes.new('ShaderNodeValToRGB'); c.color_ramp.elements[0].position = .36; c.color_ramp.elements[0].color = (.55, .06, .006, 1); c.color_ramp.elements[1].position = .60; c.color_ramp.elements[1].color = (1, .36, .06, 1); nt.links.new(n.outputs[0], c.inputs[0]); nt.links.new(c.outputs[0], b.inputs['Emission Color']); b.inputs['Emission Strength'].default_value = 5; b.inputs['Base Color'].default_value = (.03, .02, .02, 1)
     bpy.ops.mesh.primitive_uv_sphere_add(segments=64, ring_count=32, radius=.98, location=(0, 0, 0)); o = bpy.context.object; o.data.materials.append(m); [setattr(p, 'use_smooth', True) for p in o.data.polygons]
     for i in range(6): a = i * math.pi / 6; bpy.ops.mesh.primitive_torus_add(major_radius=1.04, minor_radius=.055, major_segments=56, rotation=(math.pi / 2, 0, a + .2) if i % 2 else (.35 * (i - 2), 0, 0)); bpy.context.object.data.materials.append(DARK)
-BOX = {'back': (-9, 9, 0, 21.5), 'hull': (-8.4, 8.4, 1.8, 16.4), 'open': (-8.4, 8.4, 1.8, 16.4), 'wreck': (-13, 13, -.6, 17), 'foot': (-2.2, 2.2, 1.5, 8.9), 'arm': (-1.3, 6.1, -1.4, 1.4), 'fore': (-1.2, 5.9, -1.2, 1.2), 'claw': (-1.9, 1.9, -3.1, .9), 'heart': (-1.3, 1.3, -1.3, 1.3)}[PART]; D0 = 44; EYE = 3.0
+BOX = {'back': (-9, 9, 0, 24), 'hull': (-8.4, 8.4, 1.8, 16.4), 'open': (-8.4, 8.4, 1.8, 16.4), 'wreck': (-13, 13, -.6, 20), 'foot': (-2.2, 2.2, 1.5, 8.9), 'arm': (-1.3, 6.1, -1.4, 1.4), 'fore': (-1.2, 5.9, -1.2, 1.2), 'claw': (-1.9, 1.9, -3.1, .9), 'heart': (-1.3, 1.3, -1.3, 1.3)}[PART]; D0 = 44; EYE = 3.0
 if PART == 'wreck':   # down on one side, its doors gone, its funnels broken
     back(); rivets(); b1 = set(sc.collection.objects); hull(True); rivets(); bpy.context.view_layer.update(); T = Matrix.Translation((.6, 0, -3.1)) @ Matrix.Rotation(math.radians(11), 4, 'Y') @ Matrix.Rotation(math.radians(-5), 4, 'X')
     for o in set(sc.collection.objects): o.matrix_world = T @ o.matrix_world

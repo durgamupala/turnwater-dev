@@ -16,7 +16,7 @@ sky = lerp((1.55, .62, .20), (.62, .33, .27), S(2, 13, el)); sky = lerp(sky, (.1
 q = 1 / (dz + .17); n = noise(dx * q * 1.5 + 9 + .0 * q, dy * q * 1.1 + 4, 7); n2 = noise(dx * q * 1.5 + 9.05, dy * q * 1.1 + 4.16, 7); k = S(.43, .60, n) * S(1, 7, el); lit = np.clip((n - n2) * 9 + .35, 0, 1); cloud = lerp((.050, .052, .070), (1.05, .43, .17), lit * (1 - S(8, 36, el)) ** 1.1 * .9 + .0); cloud = cloud + (np.exp(-((az - 5) / 24) ** 2) * (1 - S(4, 22, el)))[..., None] * np.array([.30, .11, .03]); sky = sky * (1 - .93 * k[..., None]) + cloud * .93 * k[..., None]
 m = z > 900; far = np.clip(z, 0, 400); haze = (1 - np.exp(-np.clip(far - 24, 0, None) / 125))[..., None] * .82; hz = lerp((1.0, .47, .20), (.42, .30, .28), S(0, 24, np.abs(az - 4))); 
 edge = m[..., None].astype('f4'); c = np.where(edge > .5, sky, c * (1 - haze) + hz * haze * .55); D['c'] = c.astype('f4'); D['z'] = z; np.savez(src + '/land.npz', **D)
-J['own'] = {'airD': .0016, 'airC': [.42, .33, .30], 'airW': [.8, .45, .22], 'shade': [[-13.6, -40, 8, 90, 6, 3], [13.6, -40, 8, 90, 6, 3]]}; json.dump(J, open(src + '/land.json', 'w')); subprocess.check_call([sys.executable, HERE + '/market_pack.py', src + '/land', dst, 'land'])
+J['own'] = {'airD': .0009, 'airC': [.42, .33, .30], 'airW': [.8, .45, .22], 'shade': [[-13.6, -40, 8, 90, 6, 3], [13.6, -40, 8, 90, 6, 3]]}; json.dump(J, open(src + '/land.json', 'w')); subprocess.check_call([sys.executable, HERE + '/market_pack.py', src + '/land', dst, 'land'])
 info = {}; F = float(os.environ.get('EVEN', 1))
 for p in ('back', 'hull', 'open', 'wreck', 'foot', 'arm', 'fore', 'claw', 'heart'):
     if not os.path.exists(f'{src}/{p}.npz'): continue
