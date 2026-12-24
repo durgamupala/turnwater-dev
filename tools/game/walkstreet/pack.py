@@ -1,0 +1,40 @@
+"""A baked piece for the game: python3 pack.py <name> <out folder> -> <name>.glb (one mesh, uv, uv1, _LAYER), <name>_light.ktx2 (rgb = sqrt(light / scale), a = how much sun arrives), <name>_tint.ktx2 (sRGB, own colour without the photo), <name>.json (scale)"""
+import sys, os, json, struct, subprocess, numpy as np
+from PIL import Image, ImageDraw
+N, OUT = sys.argv[1:3]; WORK = os.environ.get('WORK', '/home/user/walk/'); TK = '/tmp/lab/out/proof/dl_ktx/x/bin/toktx'; d = np.load(WORK + N + '.npz'); S = d['light'].shape[0]
+# how much sun: what arrived, over what would arrive on a wall that faces so
+nl = np.zeros((S, S), 'f4'); im = Image.fromarray(nl); dr = ImageDraw.Draw(im); T = d['tri']; U = d['uv1'] * S; ndl = np.clip(d['nor'] @ d['to'], 0, 1)
+for t in T: dr.polygon([tuple(p) for p in U[t]], fill=float(ndl[t[0]]), outline=float(ndl[t[0]]))
+nl = np.asarray(im); mask = np.zeros((S, S), 'u1'); im = Image.fromarray(mask); dr = ImageDraw.Draw(im); [dr.polygon([tuple(p) for p in U[t]], fill=1, outline=1) for t in T]; mask = np.asarray(im) > 0
+raw = d['sun'][..., 0]; ok = nl > .06; full = np.percentile(raw[ok] / nl[ok], 97); sun = np.where(ok, np.clip(raw / np.maximum(nl, .06) / full, 0, 1), 0)
+# patches: triangles that share a corner in the light picture. Light is smoothed inside its own patch only, so nothing leaks from a sunny wall into the shade beside it
+from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
+_, c = np.unique((d['uv1'] * 65535).round().astype('i8') @ np.array([1, 70000]), return_inverse=True); c = c.reshape(-1); e = np.concatenate([T[:, [0, 1]], T[:, [1, 2]]]); _, lab = connected_components(coo_matrix((np.ones(len(e)), (c[e[:, 0]], c[e[:, 1]])), shape=(c.max() + 1,) * 2)); im = Image.fromarray(np.zeros((S, S), 'i4')); dr = ImageDraw.Draw(im); [dr.polygon([tuple(p) for p in U[t]], fill=int(lab[c[t[0]]]) + 1, outline=int(lab[c[t[0]]]) + 1) for t in T]; ID = np.asarray(im)
+def smooth(a, r, sig):
+    s = np.zeros_like(a); w = np.zeros((S, S, 1), 'f4')
+    for i in range(-r, r + 1):
+        for j in range(-r, r + 1): k = np.exp(-(i * i + j * j) / (2 * sig * sig)); m = ((np.roll(ID, (i, j), (0, 1)) == ID) & (ID > 0))[..., None]; s += np.roll(a, (i, j), (0, 1)) * m * k; w += m * k
+    return s / np.maximum(w, 1e-6)
+def clean(a, on):  # the edges run on, so that no black comes in
+    three = a.ndim == 3; r = np.where(on[..., None], a if three else a[..., None], np.nan).astype('f4'); import warnings; warnings.simplefilter('ignore')
+    for _ in range(5):
+        q = np.stack([np.roll(r, s, (0, 1)) for s in ((0, 1), (1, 0), (0, -1), (-1, 0))]); r = np.where(np.isnan(r), np.nanmean(q, 0), r)
+    r = np.where(np.isnan(r), np.nanmean(r, (0, 1)), r); return r if three else r[..., 0]
+light = clean(smooth(d['light'], 3, 1.6), mask); sun = clean(smooth(sun[..., None], 1, .5)[..., 0], mask); tint = clean(d['tint'][..., :3], mask); K = float(np.percentile(light[mask], 99.8)); flip = lambda a: a[::1]
+def tex(a, f, *how): p = WORK + f + '.png'; Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype('u1')).save(p, compress_level=1); subprocess.run([TK, '--t2', '--genmipmap', *how, '--assign_primaries', 'none', f'{OUT}/{f}.ktx2', p], check=True); return os.path.getsize(f'{OUT}/{f}.ktx2')
+a = tex(np.dstack([np.sqrt(np.clip(light / K, 0, 1)), sun]), N + '_light', '--encode', 'etc1s', '--clevel', '2', '--qlevel', '220', '--assign_oetf', 'linear')
+b = tex(np.clip(tint, 0, 1) ** (1 / 2.2), N + '_tint', '--encode', 'etc1s', '--clevel', '2', '--qlevel', '200', '--assign_oetf', 'linear')
+json.dump(dict(light=K, note='light = K * rgb * rgb; what leaves the wall = tint * photo * light. sun = a. tint is stored as c^(1/2.2). piece stands at (S0, Y, WC)', sun=[float(d['to'][1]) * -1, float(d['to'][2]), -float(d['to'][0])], fine=float(d['fine'])), open(f'{OUT}/{N}.json', 'w'))
+# the mesh: (x, -z, y) of Blender -> (z, y, -x) of the page
+P = d['pos']; P = np.stack([-P[:, 1], P[:, 2], -P[:, 0]], 1); Q = d['nor']; Q = np.stack([-Q[:, 1], Q[:, 2], -Q[:, 0]], 1); L = d['layer'].astype('f4'); P = (P * 1024).round() / 1024; V = np.concatenate([P, Q.round(3), (d['uv0'] * 2048).round() / 2048, d['uv1'], L[:, None]], 1).astype('f4'); V, inv = np.unique(V, axis=0, return_inverse=True); I = inv.reshape(-1)[T].reshape(-1); big = len(V) > 65535; bufs = []; views = []; acc = []
+def add(a, ct, ty, target, norm=False, mm=False):
+    raw = a.tobytes(); off = sum(len(x) for x in bufs); bufs.append(raw + b'\0' * (-len(raw) % 4)); v = dict(buffer=0, byteOffset=off, byteLength=len(raw), target=target)
+    if target == 34962: v['byteStride'] = a.dtype.itemsize * (a.shape[1] if a.ndim > 1 else 1)
+    views.append(v); q = dict(bufferView=len(views) - 1, componentType=ct, count=len(a), type=ty)
+    if norm: q['normalized'] = True
+    if mm: q['min'] = a.min(0).tolist(); q['max'] = a.max(0).tolist()
+    acc.append(q); return len(acc) - 1
+n8 = np.zeros((len(V), 4), 'i1'); n8[:, :3] = (V[:, 3:6] * 127).round(); at = dict(POSITION=add(V[:, :3].astype('f4'), 5126, 'VEC3', 34962, mm=True), NORMAL=add(n8, 5120, 'VEC3', 34962, True), TEXCOORD_0=add(V[:, 6:8].astype('f4'), 5126, 'VEC2', 34962), TEXCOORD_1=add((V[:, 8:10] * 65535).round().astype('u2'), 5123, 'VEC2', 34962, True), _LAYER=add(V[:, 10].astype('f4'), 5126, 'SCALAR', 34962)); idx = add(I.astype('u4' if big else 'u2'), 5125 if big else 5123, 'SCALAR', 34963)
+J = dict(asset=dict(version='2.0'), extensionsUsed=['KHR_mesh_quantization'], extensionsRequired=['KHR_mesh_quantization'], scene=0, scenes=[dict(nodes=[0])], nodes=[dict(name=N, mesh=0)], meshes=[dict(name=N, primitives=[dict(attributes=at, indices=idx, material=0)])], materials=[dict(name='baked')], bufferViews=views, accessors=acc, buffers=[dict(byteLength=sum(map(len, bufs)))]); j = json.dumps(J, separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4); B = b''.join(bufs)
+open(f'{OUT}/{N}.glb', 'wb').write(struct.pack('<4sII', b'glTF', 2, 28 + len(j) + len(B)) + struct.pack('<II', len(j), 0x4E4F534A) + j + struct.pack('<II', len(B), 0x004E4942) + B)
+print(N, 'triangles', len(T), 'corners', len(V), 'glb', os.path.getsize(f'{OUT}/{N}.glb') // 1024, 'KB light', a // 1024, 'KB tint', b // 1024, 'KB scale', round(K, 3), 'full sun', round(float(full), 3))

@@ -1,0 +1,1 @@
+{"note": "row i: w = w0 + (i + .5) * step; column j: s = s0 + (j + .5) * step", "w0": -30.0, "s0": -10.0, "step": 0.25, "rows": 264, "columns": 360}
