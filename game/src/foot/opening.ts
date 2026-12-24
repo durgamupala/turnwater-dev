@@ -10,7 +10,7 @@ import type { Hero } from './hero';
 import type { Solids } from './solids';
 /* The first minute (script, day 1). No sound. A shell hangs in your kitchen, a round hole in the window behind it, and time stands
    still until you push. It goes back the way it came, the hill goes up, and then the street is full of shooting: that is why you go out. */
-const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), ease = (k: number) => { const t = Math.min(1, Math.max(0, k)); return t * t * (3 - 2 * t); }, HOLE = at(-2.2, 1.68, 4.3), HANG = at(-2.2, 1.6, 2.92), /** at the window, to see where it went */ PEEK = at(-2.2, 1.73, 3.72), BACK = 5.6;
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), ease = (k: number) => { const t = Math.min(1, Math.max(0, k)); return t * t * (3 - 2 * t); }, HOLE = at(-2.2, 1.68, 4.3), HANG = at(-2.2, 1.6, 2.92), /** at the window, to see where it went */ PEEK = at(-2.2, 1.73, 3.72), BACK = 5.6, /** off the doorstep */ DOORSTEP = at(0, 0, -5.55).z;
 export type Beat = 'none' | 'hang' | 'sent' | 'call' | 'fight' | 'free';
 export interface World { scene: THREE.Scene; cam: THREE.PerspectiveCamera; home: Home; hero: Hero; eye: Eye; hands: Hands; solids: Solids; puffs: Puffs; snd: HouseSound }
 export class Opening {
@@ -56,7 +56,7 @@ export class Opening {
       if (this.told === 3 && b > 0.75) { this.told = 4; this.bang(1, 0); this.w.eye.jolt(1); this.w.snd.loop('wind', 0.08); }
       if (this.told === 4 && b > 3.6) { this.told = 5; this.say('Pia, under the table: \u201cIs it gone?\u201d', 3); } if (this.told === 5 && b > 6.4) { this.told = 6; this.say('Pia: \u201cWhere did you put it?\u201d', 3); } if (this.told === 6 && b > 8.8) { this.told = 7; this.beat = 'call'; this.t = 0; }
     }
-    if (this.beat === 'sent' || this.beat === 'call') { if (this.beat === 'call') { this.shots -= dt; if (this.shots <= 0) { this.shots = 0.4 + Math.random() * 1.6; this.bang(0.5, room ? 30 : 12); } if (this.told === 7 && t > 0.6) { this.told = 8; this.say('Shooting in your street. Out of the green door!', 9); } } if (!room && this.told >= 3) { this.beat = 'fight'; this.say('', 0); this.onStreet(); } }
+    if (this.beat === 'sent' || this.beat === 'call') { if (this.beat === 'call') { this.shots -= dt; if (this.shots <= 0) { this.shots = 0.4 + Math.random() * 1.6; this.bang(0.5, room ? 30 : 12); } if (this.told === 7 && t > 0.6) { this.told = 8; this.say('Shooting in your street. Out of the green door!', 9); } } if (!room && this.told >= 3 && hero.pos.z < DOORSTEP) { this.beat = 'fight'; this.say('', 0); this.onStreet(); } }
     void hands;
   }
 }
