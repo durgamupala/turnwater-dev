@@ -113,7 +113,7 @@ export class Town {
     for (const [a, c] of [[LANES.s0, 14.3], [16.1, LANES.cut[0][0]], [LANES.cut[0][1], 40], [41.5, LANES.cut[1][0]]]) w(a, c, b0 - T, b0, 1.9);
     // your own yard behind the house, in by the path beside it
     w(PLACE.path[1], PLACE.path[1] + T, -30, -HALF - 6, 2.0); w(2, PLACE.path[1] + T, -30 - T, -30, 2.0); w(2 - T, 2, -30, -HALF - 6, 2.0);
-    if (this.baked) { /* the garden of 7 and 8 is closed at both sides too */ gs.length = 0; for (const s of [PLACE.plot[0] - 0.17, PLACE.plot[1] + 0.17]) w(s - 0.17, s + 0.17, b1 + 7.4, b1 + 12.3, 2.1); } const o = new THREE.Mesh(mergeGeometries(gs)!, m); o.castShadow = o.receiveShadow = true; this.root.add(o);
+    if (this.baked) { /* the garden of 7 and 8 is closed at both sides too */ gs.length = 0; for (const s of [PLACE.plot[0] - 0.17, PLACE.plot[1] + 0.17]) w(s - 0.17, s + 0.17, b1 + 7.4, b1 + 12.3, 2.1); /* and so is your own yard: what the kitchen looks at */ const P = PLACE.path[1]; w(P, P + T, -30, -HALF - 6, 2.0); w(2 - T, P + T, -30 - T, -30, 2.35); w(2 - T, 2, -30, -HALF - 6, 2.0); } const o = new THREE.Mesh(mergeGeometries(gs)!, m); o.castShadow = o.receiveShadow = true; this.root.add(o);
   }
 }
 void V;
