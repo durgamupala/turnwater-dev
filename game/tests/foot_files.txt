@@ -101,6 +101,7 @@ next/home/slate_d.webp
 next/home/slate_n.webp
 next/home/sofa.glb
 next/home/stove.glb
+next/home/stove_pan.glb
 next/home/table_lamp.glb
 next/home/tea_set_01.glb
 next/home/tile_d.webp
