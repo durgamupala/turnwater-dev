@@ -54,6 +54,7 @@ function forkGeo() {   // handle along +z, tines at the origin
 }
 
 type Was = { o: THREE.Object3D; par: THREE.Object3D; p: V3; q: THREE.Quaternion; s: V3; v: boolean };
+const HUE = new THREE.Color();
 export class Home {
   private cosy!: Cosy;
   root = new THREE.Group(); h!: House; I: Record<string, THREE.Object3D> = {}; N: Record<string, THREE.Object3D> = {}; uses: Use[] = []; tufts = 0;
@@ -119,7 +120,7 @@ export class Home {
   /** from the lane you see the big things through the glass; from further off only the house */
   /** furniture throws shadows only while you are in the room with it */
   private casters: THREE.Mesh[] = []; private lit = true;
-  indoorsSeen(d: number, inn = false) { /* from the street at night a lit room glows like any other window */ if (this.dusk) inn ? INDOOR.uHue.value.setRGB(1.1, 0.88, 0.6) : INDOOR.uHue.value.setRGB(0.95, 0.6, 0.27); if (inn !== this.lit) { this.lit = inn; for (const m of this.casters) m.castShadow = inn; } const k = d < 9 ? 2 : d < 26 ? 1 : 0; if (k === this.seen2) return; this.seen2 = k; const big = /table$|sofa|armchair|fireplace|bed$|dresser|lamp|chair/; for (const [n, o] of Object.entries(this.I)) o.visible = k === 2 || (k === 1 && big.test(n)); this.sub.visible = k > 0; for (const o of this.small) o.visible = k > 0; }
+  indoorsSeen(d: number, inn = false) { /* from the street at night a lit room glows like any other window */ { const k = d < 2.5 || inn; HUE.setRGB(...(this.dusk ? (k ? [1.1, 0.88, 0.6] : [0.95, 0.6, 0.27]) : k ? [1.04, 0.99, 0.93] : [0.36, 0.35, 0.34]) as [number, number, number]); INDOOR.uHue.value.lerp(HUE, 0.07); } /* by day the rooms are darker than the street, and the eye needs a moment */ if (inn !== this.lit) { this.lit = inn; for (const m of this.casters) m.castShadow = inn; } const k = d < 9 ? 2 : d < 26 ? 1 : 0; if (k === this.seen2) return; this.seen2 = k; const big = /table$|sofa|armchair|fireplace|bed$|dresser|lamp|chair/; for (const [n, o] of Object.entries(this.I)) o.visible = k === 2 || (k === 1 && big.test(n)); this.sub.visible = k > 0; for (const o of this.small) o.visible = k > 0; }
   sub!: THREE.Mesh; private flames: [THREE.ShaderMaterial, number][] = []; private fireK = { value: 1 }; private stored: THREE.Object3D[] = [];
   /** the picture on the wall is a photograph of your own valley */
   hang(shot: THREE.Texture) { this.I.pic1.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && /artwork/.test((m.material as THREE.Material).name)) { const p = m.geometry.getAttribute('position'), u = m.geometry.getAttribute('uv').clone() as THREE.BufferAttribute; m.geometry.computeBoundingBox(); const b = m.geometry.boundingBox!; const q = new Float32Array(p.count * 2); for (let i = 0; i < p.count; i++) { q[i * 2] = (p.getX(i) - b.min.x) / (b.max.x - b.min.x); q[i * 2 + 1] = (p.getY(i) - b.min.y) / (b.max.y - b.min.y); } void u; m.geometry.setAttribute('uv', new THREE.BufferAttribute(q, 2)); m.material = indoor(new THREE.MeshStandardMaterial({ map: shot, roughness: 0.6 })); } }); }
