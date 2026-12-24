@@ -83,7 +83,7 @@ const hooves = (n: number, g: number): LayerDef[] => Array.from({ length: n }, (
 /** the motorcar's gears: the road speed (m/s) at full revs in each */
 const GEARS = [5, 10, 15];
 const KINDS: Record<Kind, KindDef> = {
-  train: { ref: 10, vol: 1.45, vmax: 22, layers: [
+  train: { ref: 10, vol: 1.3, vmax: 22, layers: [
     // standing: the engine breathes and hisses
     { a: 'train_idle', type: 'loop', g: (s) => 0.5 * (1 - ss(2, 7, s.v)) * s.on },
     // the exhaust: 4 chuffs a turn of the 1.7 m driving wheel (5.3 m), louder with the regulator open; over ~8 m/s the run carries the
@@ -155,11 +155,14 @@ const KINDS: Record<Kind, KindDef> = {
   ] },
   // the bicycle: pedalling (extra.pedal 1) the chain runs over the sprocket and the cranks creak twice a turn (5 m a turn: a 1905
   // roadster's gear); coasting (pedal 0) only the freewheel's pawls tick, faster the faster it rolls; the tyres hiss on the stone
-  bicycle: { ref: 4, vol: 0.5, vmax: 7, layers: [
+  // level: a rider passing 5 m away reads about -23 LUFS on a phone (as loud as your own steps), coasting under it by a few dB, not silent
+  bicycle: { ref: 4, vol: 1.25, vmax: 7, layers: [
     { a: 'bike_chain', type: 'loop', g: (s) => 0.6 * s.pedal * ss(0.3, 2, s.v), r: (s) => pit(0.88 + 0.24 * cl(s.v / 7)) },
     { a: 'bike_crank', type: 'pulse', g: (s) => 0.45 * s.pedal * ss(0.3, 1.5, s.v), hz: (s) => s.pedal > 0.05 ? s.v / 5 : 0, beats: () => [[0, 1], [0.5, 0.75]], r: () => rnd(0.92, 1.06) },
-    { a: 'bike_free', type: 'bed', g: (s) => 0.6 * (1 - s.pedal) * ss(0.4, 2.5, s.v), r: (s) => pit(0.86 + 0.28 * cl(s.v / 7)), grain: [0.2, 0.4] },
-    { a: 'bike_tyre', type: 'bed', g: (s) => 0.45 * ss(0.3, 5, s.v), r: (s) => pit(0.9 + 0.15 * cl(s.v / 7)), grain: [0.25, 0.5] },
+    { a: 'bike_free', type: 'bed', g: (s) => 1.2 * (1 - s.pedal) * ss(0.4, 2.5, s.v), r: (s) => pit(0.86 + 0.28 * cl(s.v / 7)), grain: [0.2, 0.4] },
+    // the tyres on the cobbles, a touch louder coasting (nothing else covers them), and the frame and mudguards rattling over the stones
+    { a: 'bike_tyre', type: 'bed', g: (s) => (0.5 + 0.25 * (1 - s.pedal)) * ss(0.3, 5, s.v), r: (s) => pit(0.9 + 0.15 * cl(s.v / 7)), grain: [0.25, 0.5] },
+    { a: 'wag_jingle', type: 'bed', g: (s) => 0.12 * ss(1, 5, s.v), r: () => rnd(1.05, 1.12), grain: [0.2, 0.4] },
   ] },
 };
 /** one-shots per kind and event: asset, level */
@@ -179,7 +182,7 @@ const REVERB_S = 1.7, WET = 0.16;
 
 export class Movers {
   c: BaseAudioContext | null = null; out!: GainNode; private rev!: ConvolverNode; private buf = new Map<string, AudioBuffer>(); idx: Index = {};
-  loaded: Promise<void> = Promise.resolve(); private list = new Set<M>(); muted = false;
+  loaded: Promise<void> = Promise.resolve(); private list = new Set<M>(); private _muted = false;
   /** what happened, for the gate: [time, kind, event] */ log: [number, string, string][] = [];
   /** false only for tests: the travel delay is held at 0 (no Doppler, no lag), all else the same: the gate's dry reference */ doppler = true;
   build(c: BaseAudioContext, dest: AudioNode, base = '') {
@@ -194,13 +197,16 @@ export class Movers {
     })();
     return this.loaded;
   }
-  mute(on: boolean) { this.muted = on; if (this.c) this.out.gain.setTargetAtTime(on ? 0 : 1, this.c.currentTime, 0.05); }
+  /** muted: the output is silent within 10 ms and nothing new is scheduled (movers keep their state, so unmuting carries on); as in Steps */
+  get muted() { return this._muted; }
+  set muted(on: boolean) { this._muted = on; if (this.c) { const t = this.c.currentTime; hold(this.out.gain, t); this.out.gain.setTargetAtTime(on ? 0 : 1, t, on ? 0.002 : 0.05); } }
+  mute(on: boolean) { this.muted = on; }
   add(kind: 'landship', o?: MoverOpts): LandShip;
   add(kind: 'fieldgun', o?: MoverOpts): FieldGun;
   add(kind: Kind, o?: MoverOpts): Mover;
   add(kind: Kind, o: MoverOpts = {}): Mover { const m = new M(this, kind, o); this.list.add(m); return m; }
   /** call every frame: dt in s, where the ears are and where they face */
-  tick(dt: number, at: Vec, fwd: Vec = { x: 0, y: 0, z: -1 }) { if (!this.c) return; for (const m of this.list) m.tick(dt, at, fwd); }
+  tick(dt: number, at: Vec, fwd: Vec = { x: 0, y: 0, z: -1 }) { if (!this.c || this._muted) return; for (const m of this.list) m.tick(dt, at, fwd); }
   /** @internal */ drop(m: M) { this.list.delete(m); }
   /** @internal */ get(k: string): AudioBuffer | null { if (!this.c) return null; let b = this.buf.get(k); if (!b) { b = this.noise(k); this.buf.set(k, b); } return b; }
   /** @internal */ get wet() { return this.rev; }
@@ -296,7 +302,7 @@ class M implements LandShip, FieldGun {
     for (const x of this.shots) { try { x.stop(t + 2); } catch { /* done */ } }
     this.mv.drop(this); }
   /** a one-shot: a random take of the asset (or take `take`), at `at` (now if 0); returns its source and gain */
-  private shot(k: string, vol: number, em = 0, rate = 1, at = 0, take = -1): [AudioBufferSourceNode, GainNode] | null { const c = this.mv.c!, b = this.mv.get(k), a = this.mv.idx[k]; if (!b || this.dead) return null;
+  private shot(k: string, vol: number, em = 0, rate = 1, at = 0, take = -1): [AudioBufferSourceNode, GainNode] | null { const c = this.mv.c!, b = this.mv.get(k), a = this.mv.idx[k]; if (!b || this.dead || this.mv.muted) return null;
     const takes = a && a.shape === 'shot' ? a.takes : [[0, b.duration, 0] as [number, number, number]], tk = takes[take >= 0 ? Math.min(take, takes.length - 1) : Math.floor(Math.random() * takes.length)];
     const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.playbackRate.value = rate; g.gain.value = vol; s.connect(g); g.connect(this.ems[em].pre);
     const t = Math.max(c.currentTime, at || c.currentTime); if (k === 'ls_charge') s.start(t, tk[0]); else s.start(t, tk[0], tk[1]); s.onended = () => g.disconnect(); this.shots.push(s); if (this.shots.length > 40) this.shots.shift(); return [s, g]; }
@@ -366,7 +372,7 @@ class M implements LandShip, FieldGun {
       // long stretches (3-5.5 s) from random places in the seamless loop, crossfaded at equal power over 0.35 s: a steady engine, never the same twice
       for (const x of l.live) x.playbackRate.setTargetAtTime(r, now, 0.12);
       if (g < 1e-4 && !l.live.length) { l.next = now; return; }
-      const P = a && a.shape === 'loop' ? a.P : 0, Ln = a && a.shape === 'loop' ? a.L : b.duration, X = 0.35; if (l.next < now) l.next = now;
+      const P = a && a.shape === 'loop' ? a.P : 0, Ln = a && a.shape === 'loop' ? a.L : b.duration, X = 0.35; if (l.next < now + TUNE.lead) l.next = now + TUNE.lead;
       while (l.next < now + AHEAD) { const t = l.next, dur = Math.min(rnd(3, 5.5), Ln / 1.25), x = c.createBufferSource(), w = c.createGain(); x.buffer = b; x.playbackRate.value = r;
         w.gain.value = 0; w.gain.setValueCurveAtTime(RISE, t, X); w.gain.setValueAtTime(1, t + X + 1e-4); w.gain.setValueCurveAtTime(FALL, t + dur - X, X);
         const span = Math.max(0, Ln - dur * 1.2); let off = 0;
@@ -378,7 +384,7 @@ class M implements LandShip, FieldGun {
     }
     if (d.type === 'bed') {
       if (g < 1e-4) { l.next = Math.max(l.next, now); return; }
-      const [lo, hi] = d.grain ?? [0.3, 0.6]; if (l.next < now) l.next = now;
+      const [lo, hi] = d.grain ?? [0.3, 0.6]; if (l.next < now + TUNE.lead) l.next = now + TUNE.lead;
       while (l.next < now + AHEAD) { const dur = rnd(lo, hi), x = c.createBufferSource(), w = c.createGain(); x.buffer = b; x.playbackRate.value = r * rnd(0.985, 1.015);
         const span = Math.max(0, b.duration - dur * r * 1.05 - 0.02), off = 0.01 + Math.random() * span;
         w.gain.value = 0; w.gain.setValueCurveAtTime(SINE, l.next, dur); x.connect(w); w.connect(l.g); x.start(l.next, off, dur * r * 1.05); x.stop(l.next + dur + 0.02); x.onended = () => w.disconnect();
@@ -402,5 +408,8 @@ class M implements LandShip, FieldGun {
   }
 }
 /** stop an AudioParam where it is (no jump), then it can glide on */
+/** a curve is never scheduled at the very moment read: on a live context the clock can pass it before the call, and Chrome then clamps
+ *  the curve's start and throws on the next value that touches it ("overlaps setValueCurveAtTime") */
+export const TUNE = { /** s ahead of the clock a crossfade curve starts (a test may set 0 to show the race) */ lead: 0.03 };
 const hold = (p: AudioParam, t: number) => { if (p.cancelAndHoldAtTime) p.cancelAndHoldAtTime(t); else p.cancelScheduledValues(t); };
 const SINE = new Float32Array(33).map((_, i) => Math.sin(Math.PI * i / 32)), RISE = new Float32Array(17).map((_, i) => Math.sin(Math.PI / 2 * i / 16)), FALL = RISE.slice().reverse();

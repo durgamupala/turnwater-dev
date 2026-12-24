@@ -38,6 +38,11 @@ Rules:
       after vs median of the 0.5 s before); each great-gun charge rises in pitch >= CHARGE_MIN x (its strongest line 0.5-5 kHz, 1.15 s in against 0.25 s in: see whine);
       sliding on its belly is >= SLIDE_OVER dB over the engine alone after it stops; the break-up lifts >= EV_OVER dB and holds (every 1 s
       of the 5 s after >= the median before); ship ST max <= SHIP_MAX (the gun and the end at 15 m are the loudest things in the game)
+  B3  the bicycle is heard (drive.wav): passing 5 m away pedalling, its phone ST max is in BIKE_PASS (about one man's own steps);
+      coasting away after (39.5-42.5 s, 9-22 m: freewheel and tyres) is >= the pass - BIKE_COAST dB and >= -36 LUFS
+  M1  Movers.muted (mute.wav): from one frame + 10 ms after muted = true (and a whistle called after it) the output peaks <= -80 dBFS
+  X1  live clock (tests.json): on a real AudioContext, adding and removing 20 movers every 0.1 s for 3 s, tick throws nothing with the
+      curve lead as shipped (and the same test with the lead at 0, the old code, is recorded: it shows the race it guards)
   G1  the field gun pushed (drive.wav) reads -30 LUFS or more at 6 m and >= 10 dB over the moment after the crew stop
 --out writes, for listening, scene/events/soak as full-range mp3 and the scene through the phone model (wav, no normalisation).
 Exit 0 only when every rule passes.
@@ -49,6 +54,7 @@ from scipy import signal
 TRAIN_ST, SCENE_MAX, FAR_MAX = -16.0, -13.0, -30.0
 DOP_TOL, MONO_DB, HNR_MIN, HNR_OVER, LOOP_MAX, CLICK_K, CLICK_ABS, S_DIST, EV_OVER = 0.4, 1.5, -12.0, 5.0, 0.3, 30.0, 0.05, 0.9, 4.0
 BUDGET = 1_500_000
+BIKE_PASS, BIKE_COAST = (-24.5, -21.5), 12.0
 CAR_OVER_WAGON, BIKE_UNDER_CAR, AIR60, REV_MIN, REV_CEN, STEP_OVER, CHARGE_MIN, SLIDE_OVER, SHIP_MAX = 3.0, 8.0, (-28.0, -26.0), 1.05, 1.1, 5.0, 1.1, 4.0, -10.0
 BANNED = ['jet', 'turbine', 'diesel', 'electric', 'motorcycle', 'motorbike', 'scooter', 'helicopter', 'drone', 'subway', 'metro', 'tram',
           'shinkansen', 'siren', 'boeing', 'f-16', 'f16', 'cessna', 'piper', 'hot rod', 'race car', 'racing']
@@ -160,7 +166,7 @@ def main():
     lfar = cl_[(lt + win / 2 <= lh[ld >= 150].max()) & (lt - win / 2 >= lh.min())].max()
     rule('L2', max(ftr, ca.max(), lfar) <= FAR_MAX, f'train >= 200 m: {ftr:.1f}; airship: {ca.max():.1f}; land-ship >= 150 m: {lfar:.1f} LUFS ST (<= {FAR_MAX})')
     # L3
-    tps = {'scene': tp(scene), 'soak': tp(soak), 'events': tp(events), 'drive': tp(drive), 'ship': tp(ship), **{f'stem_{k}': tp(v) for k, v in stems.items()}}
+    tps = {'scene': tp(scene), 'soak': tp(soak), 'events': tp(events), 'drive': tp(drive), 'ship': tp(ship), 'mute': tp(rd('mute')[0]), **{f'stem_{k}': tp(v) for k, v in stems.items()}}
     rule('L3', max(tps.values()) <= -1.0, 'true peak max {:.2f} dBTP ({})'.format(max(tps.values()), max(tps, key=tps.get)))
     # D1
     dl = []; dok = True
@@ -243,6 +249,16 @@ def main():
     # T2
     fp, fc = features(dpm[int(35.5 * sr):int(38.5 * sr)], sr), features(dpm[int(39.5 * sr):int(42.5 * sr)], sr); dpc = float(np.linalg.norm(fp - fc))
     rule('T2', dpc >= S_DIST, f'bicycle pedalling vs coasting feature distance {dpc:.2f} (>= {S_DIST})')
+    # B3
+    cb, _, _ = st_curve(dp[int(30 * sr):int(48 * sr)], sr); lco = lufs(dpm[int(39.5 * sr):int(42.5 * sr)], sr)
+    rule('B3', BIKE_PASS[0] <= cb.max() <= BIKE_PASS[1] and lco >= cb.max() - BIKE_COAST and lco >= -36,
+         f'bicycle passing at 5 m: phone ST max {cb.max():.1f} LUFS (in {BIKE_PASS[0]}..{BIKE_PASS[1]}); coasting away {lco:.1f} (>= pass - {BIKE_COAST} and >= -36)')
+    # M1
+    mu, _ = rd('mute'); ma = meta['mute']['muteAt']; pre = 20 * np.log10(np.abs(mu[int((ma - 1) * sr):int(ma * sr)]).max() + 1e-12); post = 20 * np.log10(np.abs(mu[int((ma + 1 / 30 + 0.01) * sr):]).max() + 1e-12)
+    rule('M1', post <= -80 and pre > -40, f'muted at {ma} s: peak {pre:.1f} dBFS before, {post:.1f} after (<= -80), a whistle called after it unheard')
+    # X1
+    tj = json.load(open(f'{R}/tests.json')); sh, l0 = tj['shipped'], tj['lead0']
+    rule('X1', sh['errs'] == 0 and sh['ticks'] > 100, f"live context, {sh['ticks']} ticks: {sh['errs']} exceptions as shipped; with the curve lead at 0 (the old code) {l0['errs']} ({l0['first'][:70]})")
     # G1
     lp_ = lufs(dpm[int(67 * sr):int(75 * sr)], sr); la_ = lufs(dpm[int(78.0 * sr):int(80.0 * sr)], sr)
     rule('G1', lp_ >= -30 and lp_ - la_ >= 10, f'field gun pushed at 6 m: {lp_:.1f} LUFS phone; after the crew stop {la_:.1f}')

@@ -14,8 +14,12 @@
 //                      you; a bicycle pedalling up and coasting away; the airship overhead at 60 m; the field gun pushed past at 6 m
 //   ship.wav           the land-ship up close, as in the day-7 scene: it walks up from 66 m to 15 m (a step every 1.5 s), swings its arms,
 //                      fires its cannon, loses a leg and goes down sliding on its belly, charges and fires the great gun, loses plates, breaks up
+//   mute.wav           a train and a motorcar running, Movers.muted = true at 3 s, a whistle called at 4 s (must stay silent)
+//   tests.json         live-context test: on a real AudioContext, 20 movers are added and removed every 0.1 s for 3 s (every loop and bed
+//                      starting from silence, many times over), with the curve lead as shipped and with it at 0 (the old code): the
+//                      exceptions thrown by tick are counted
 //   scene.json         the script: each mover's path (sampled 30/s), the events, and Movers.log
-// Math.random is seeded (SEED=n). 48 kHz stereo float WAV. ONLY=scene,stems,soak,events,drive,ship to render a part.
+// Math.random is seeded (SEED=n). 48 kHz stereo float WAV. ONLY=scene,stems,soak,events,drive,ship,mute,test to render a part.
 import { createRequire } from 'module'; import fs from 'fs';
 const req = createRequire(new URL('../../game/x.js', import.meta.url)); let pw; try { pw = req('playwright'); } catch { pw = createRequire('/opt/node-tools/node_modules/')('playwright'); }
 const [out = '/tmp/movers_render', base = 'http://localhost:5197'] = process.argv.slice(2); fs.mkdirSync(out, { recursive: true });
@@ -71,6 +75,10 @@ const EVENTS = { len: 64, movers: [
   { kind: 'bicycle', opts: {}, from: 60, to: 64, path: `(t) => [-6 + 4 * (t - 60), 1, -5]`, events: [[61, 'bell']] },
 ] };
 
+const MUTE = { len: 6, muteAt: 3, movers: [
+  { kind: 'train', opts: {}, from: 0, to: 6, path: line([-40, 2.5, -12], [12, 0, 0], 3.3), thr: 0.8, events: [[4, 'whistle']] },
+  { kind: 'car', opts: {}, from: 0, to: 6, path: line([10, 0.8, -6], [-6, 0, 0], 1.7), thr: 0.6, events: [] },
+] };
 const b = await pw.chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] }), p = await (await b.newContext()).newPage(), errs = [];
 p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') errs.push(m.text()); });
 await p.addInitScript((seed) => { let s = seed; Math.random = () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }, Number(process.env.SEED ?? 0x5eed11));
@@ -84,6 +92,7 @@ const render = (script, only, dry = false) => p.evaluate(async ({ SR, script, on
   const fire = (h, e) => { const [nm, arg] = e.split(':'); if (nm === 'push') h.gunPush(Number(arg)); else if (arg !== undefined) h[nm](nm === 'slide' ? arg === '1' : nm === 'fire' ? arg === '1' : Number(arg)); else if (['arm', 'breakup'].includes(nm)) h[nm](); else h.event(nm); };
   const DT = 1 / 30, track = ms.map(() => []); const L = { x: 0, y: 1.6, z: 0 }, F = { x: 0, y: 0, z: -1 };
   const tick = (t) => {
+    if (script.muteAt && t >= script.muteAt && !mv.muted) mv.muted = true;
     ms.forEach((m, i) => {
       if (t >= m.from && t < m.to) {
         if (!m.h) m.h = mv.add(m.kind, m.opts);
@@ -104,7 +113,7 @@ const wav = (file, [l, r]) => { const L = new Float32Array(Buffer.from(l, 'base6
   h.write('RIFF', 0); h.writeUInt32LE(36 + n * 8, 4); h.write('WAVEfmt ', 8); h.writeUInt32LE(16, 16); h.writeUInt16LE(3, 20); h.writeUInt16LE(2, 22); h.writeUInt32LE(SR, 24); h.writeUInt32LE(SR * 8, 28); h.writeUInt16LE(8, 32); h.writeUInt16LE(32, 34); h.write('data', 36); h.writeUInt32LE(n * 8, 40);
   for (let k = 0; k < n; k++) { d.writeFloatLE(L[k], k * 8); d.writeFloatLE(R[k], k * 8 + 4); } fs.writeFileSync(file, Buffer.concat([h, d])); };
 
-const only = (process.env.ONLY ?? 'scene,stems,soak,events,drive,ship').split(','), meta = { seed: process.env.SEED ?? 'default', SR };
+const only = (process.env.ONLY ?? 'scene,stems,soak,events,drive,ship,mute,test').split(','), meta = { seed: process.env.SEED ?? 'default', SR };
 if (only.includes('scene')) { const r = await render(SCENE, null); wav(`${out}/scene.wav`, r.ch); meta.scene = { len: SCENE.len, log: r.log, movers: r.track }; console.log('scene'); }
 if (only.includes('stems')) for (const k of [...KINDS, 'biplane#0', 'biplane#1']) { const r = await render(SCENE, k); wav(`${out}/stem_${k.replace('#', '')}.wav`, r.ch); console.log('stem', k); }
 if (only.includes('stems')) for (const k of ['biplane#0', 'biplane#1', 'car', 'train']) { const r = await render(SCENE, k, true); wav(`${out}/dry_${k.replace('#', '')}.wav`, r.ch); console.log('dry', k); }
@@ -112,5 +121,21 @@ if (only.includes('soak')) { const r = await render(SOAK, null); wav(`${out}/soa
 if (only.includes('events')) { const r = await render(EVENTS, null); wav(`${out}/events.wav`, r.ch); meta.events = { len: EVENTS.len, log: r.log, movers: r.track.map((m) => ({ kind: m.kind, from: m.from, to: m.to })) }; console.log('events'); }
 if (only.includes('drive')) { const r = await render(DRIVE, null); wav(`${out}/drive.wav`, r.ch); meta.drive = { len: DRIVE.len, log: r.log, movers: r.track }; console.log('drive'); }
 if (only.includes('ship')) { const r = await render(SHIP, null); wav(`${out}/ship.wav`, r.ch); meta.ship = { len: SHIP.len, log: r.log, movers: r.track }; console.log('ship'); }
+if (only.includes('mute')) { const r = await render(MUTE, null); wav(`${out}/mute.wav`, r.ch); meta.mute = { len: MUTE.len, muteAt: MUTE.muteAt, log: r.log }; console.log('mute'); }
+if (only.includes('test')) {
+  const live = (lead) => p.evaluate(async (lead) => {
+    const { Movers, TUNE } = await import('/src/audio/movers.ts'); TUNE.lead = lead; const c = new AudioContext(); await c.resume(); const mv = new Movers(); mv.build(c, c.destination, '/'); await mv.loaded;
+    const K = ['train', 'biplane', 'airship', 'landship', 'fieldgun', 'wagon', 'horse', 'car', 'bicycle']; let errs = 0, ticks = 0, first = ''; const live = [];
+    const t0 = performance.now();
+    while (performance.now() - t0 < 3000) {
+      if (ticks % 6 === 0) { while (live.length) live.pop().remove(); for (let i = 0; i < 20; i++) live.push(mv.add(K[i % K.length], { start: i % 3 === 0 })); }
+      live.forEach((m, i) => m.update({ x: -20 + i * 2, y: 1, z: -10 }, { x: 3 + (i % 5), y: 0, z: 0 }, (ticks % 12) / 12, { pedal: ticks % 2 }));
+      try { mv.tick(1 / 60, { x: 0, y: 1.6, z: 0 }, { x: 0, y: 0, z: -1 }); } catch (e) { errs++; if (!first) first = String(e && e.message || e); }
+      ticks++; const w = performance.now() + 2 + (ticks % 7) * 2; while (performance.now() < w) { /* a busy frame */ } await new Promise((r) => setTimeout(r, 0));
+    }
+    const st = c.state; await c.close(); return { lead, ticks, errs, first, state: st };
+  }, lead);
+  const res = { shipped: await live(0.03), lead0: await live(0) }; fs.writeFileSync(`${out}/tests.json`, JSON.stringify(res, null, 1)); console.log('test', JSON.stringify(res));
+}
 const old = fs.existsSync(`${out}/scene.json`) ? JSON.parse(fs.readFileSync(`${out}/scene.json`)) : {}; fs.writeFileSync(`${out}/scene.json`, JSON.stringify({ ...old, ...meta }));
 await b.close(); if (errs.length) { console.error('page errors:\n' + errs.slice(0, 20).join('\n')); process.exit(1); }
