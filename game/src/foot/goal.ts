@@ -3,7 +3,7 @@ import * as THREE from 'three';
    from going elsewhere, and what you have already done by yourself is skipped. */
 export interface Goal { day: number; name: string; at: () => THREE.Vector3; /** stands inside the house */ inside?: boolean; when?: () => boolean; done: () => boolean }
 export class Goals {
-  private o = document.createElement('div'); private mark = document.createElement('i'); private word = document.createElement('span'); private p = new THREE.Vector3(); private k = 0; private was: Goal | null = null; private passed = new Set<Goal>();
+  private o = document.createElement('div'); private mark = document.createElement('i'); private word = document.createElement('span'); private p = new THREE.Vector3(); private k = 0; private was: Goal | null = null; private passed = new Set<Goal>(); /** another mark that this one must not cover */ beside: Goals | null = null; private at = { x: 0, y: 0, w: 0, on: false };
   constructor(private list: Goal[], /** the way in and out of the house */ private door: () => THREE.Vector3) {
     const css = document.createElement('style'); css.textContent = '.goal{position:fixed;left:0;top:0;z-index:18;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:9px;opacity:0;will-change:transform}.goal i{width:13px;height:13px;background:#ffc84a;transform:rotate(45deg);box-shadow:0 0 0 1.5px rgba(0,0,0,.55),0 2px 8px rgba(0,0,0,.4)}.goal span{font:600 14px/1.2 system-ui,-apple-system,"Segoe UI",sans-serif;color:#fff;background:rgba(12,12,14,.5);border-radius:9px;padding:4px 9px;white-space:nowrap}'; document.head.append(css);
     this.o.className = 'goal'; this.o.append(this.mark, this.word); document.body.append(this.o);
@@ -14,9 +14,10 @@ export class Goals {
     const g = show ? this.now(day) : null; if (g !== this.was) { this.was = g; this.k = Math.min(this.k, 0); }
     let on = !!g; if (g) {
       const a = !g.inside === room ? this.door() : g.at(), d = Math.hypot(a.x - you.x, a.z - you.z), p = this.p.copy(a).applyMatrix4(cam.matrixWorldInverse), W = innerWidth, H = innerHeight, tan = Math.tan(cam.fov * Math.PI / 360), back = p.z > -0.1, z = Math.max(0.1, Math.abs(p.z)); let x = (p.x / (z * tan * cam.aspect) * 0.5 + 0.5) * W, y = (0.5 - p.y / (z * tan) * 0.5) * H;
-      if (back) { x = p.x < 0 ? 0 : W; y = H * 0.42; } const half = Math.max(46, this.word.offsetWidth / 2 + 12); x = Math.max(half, Math.min(W - half, x)); y = Math.max(H < 500 ? 92 : 150, Math.min(H * 0.56, y)); on = d > (g.inside && room ? 1.4 : 3);
+      if (back) { x = p.x < 0 ? 0 : W; y = H * 0.42; } const half = Math.max(46, this.word.offsetWidth / 2 + 12); x = Math.max(half, Math.min(W - half, x)); y = Math.max(H < 500 ? 124 : 150, Math.min(H * 0.56, y)); on = d > (g.inside && room ? 1.4 : 3);
+      const b = this.beside?.at; if (b?.on && Math.abs(b.x - x) < (b.w + this.word.offsetWidth) / 2 + 8 && Math.abs(b.y - y) < 54) y = b.y + 54; this.at.x = x; this.at.y = y; this.at.w = this.word.offsetWidth;
       const s = d > 6 ? `${g.name} \u00b7 ${Math.round(d)} m` : g.name; if (this.word.textContent !== s) this.word.textContent = s; this.o.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-6px)`;
     }
-    this.k += ((on ? 1 : 0) - this.k) * Math.min(1, dt * 4); const v = this.k.toFixed(2); if (this.o.style.opacity !== v) this.o.style.opacity = v;
+    this.at.on = on; this.k += ((on ? 1 : 0) - this.k) * Math.min(1, dt * 4); const v = this.k.toFixed(2); if (this.o.style.opacity !== v) this.o.style.opacity = v;
   }
 }

@@ -45,7 +45,7 @@ export class ThreeBall {
       const o = this.bros.find((x) => x !== b)!, face = this.on || d < 16 ? Math.atan2(you.x - b.x, you.z - b.z) : Math.atan2(o.x - b.x, o.z - b.z), e = wrap(face - b.yaw); b.yaw += Math.sign(e) * Math.min(Math.abs(e), dt * 5); const len = b.clip === 'Wave' ? 1.2 : b.clip === 'Reel' ? 0.9 : 1e9; if (b.ct > len) { b.clip = 'Stand'; b.ct = 0; } this.folk.crowd.set(b.id, b.x, b.y, b.z, b.yaw, b.clip, b.ct * (b.clip === 'Wave' ? 1.5 : 1));
     }
     // a lost ball comes back to them: a boy always has another in his pocket
-    for (const t of [...this.hands.things]) if (t !== this.toss && t.state !== 'held' && (t.state === 'rest' || t.t > 5) && t.t > 1.2) { this.hands.drop(t); this.balls--; const b = this.bros[0].has <= this.bros[1].has ? this.bros[0] : this.bros[1]; b.has++; }
+    for (const t of [...this.hands.things]) if (!t.burst && t !== this.toss && t.state !== 'held' && (t.state === 'rest' || t.t > 5) && t.t > 1.2) { this.hands.drop(t); this.balls--; const b = this.bros[0].has <= this.bros[1].has ? this.bros[0] : this.bros[1]; b.has++; }
     this.hands.marks = this.bros.map((b) => b.mark);
     const s = this.on ? `${this.you}|${this.them}` : ''; if (s !== this.shown) { const [a, c] = this.shown.split('|'); this.shown = s; this.board.classList.toggle('on', this.on); if (this.on) this.board.innerHTML = `<span>You <b class="${a !== String(this.you) && this.you ? 'up' : ''}">${this.you}</b></span><i></i><span><b class="${c !== String(this.them) && this.them ? 'up' : ''}">${this.them}</b> Brothers</span>`; }
   }

@@ -137,10 +137,14 @@ street/church_tint.ktx2
 street/detail.ktx2
 street/far.glb
 street/far.json
+street/far_gone.json
+street/far_gone_light.ktx2
 street/far_light.ktx2
 street/far_tint.ktx2
 street/ground.glb
 street/ground.json
+street/ground_gone.json
+street/ground_gone_light.ktx2
 street/ground_light.ktx2
 street/ground_tint.ktx2
 street/near.glb
@@ -153,6 +157,8 @@ street/shut_light.ktx2
 street/shut_tint.ktx2
 street/walls.glb
 street/walls.json
+street/walls_gone.json
+street/walls_gone_light.ktx2
 street/walls_light.ktx2
 street/walls_tint.ktx2
 tex/pbr/coast_sand_01_d.webp

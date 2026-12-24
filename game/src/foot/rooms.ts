@@ -12,7 +12,7 @@ import type { Pair } from './pair';
 { const C = THREE.ShaderChunk as Record<string, string>; if (!C.opaque_fragment.includes('sane')) C.opaque_fragment = `{ /* sane */ float s = outgoingLight.r + outgoingLight.g + outgoingLight.b; if (!(s >= 0.0 && s < 60.0)) outgoingLight = diffuseColor.rgb * 0.2; }\n` + C.opaque_fragment; }
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 export class Rooms {
-  day = 1; say: (s: string, d?: number) => void = () => { /* page */ }; private glass: THREE.MeshStandardMaterial[] = []; private heard = new Set<string>(); private t = 0; private quiet = 0; private left = 1; private late = false;
+  day = 1; /** something bigger is being said */ hush = false; say: (s: string, d?: number) => void = () => { /* page */ }; private glass: THREE.MeshStandardMaterial[] = []; private heard = new Set<string>(); private t = 0; private quiet = 0; private left = 1; private late = false;
   constructor(private home: Home, private folk: Folk, private pair: Pair, private eye: Eye, private hero: Hero) { }
   load(tl: THREE.TextureLoader) {
     const r = this.home.root, stand = r.getObjectByName('coat_stand'); r.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; const q = m.material as THREE.MeshStandardMaterial; if (/sponge|scourer/.test(q.name)) o.visible = false; if (q.transparent && q.opacity > 0.129 && q.opacity < 0.131 && !this.glass.includes(q)) this.glass.push(q); });
@@ -32,7 +32,7 @@ export class Rooms {
     // who greets you, and what you could take, must not stand behind your own back
     let q: THREE.Vector3 | null = thing; for (const a of this.folk.all) if (a.hail > 0 && Math.hypot(a.x - p.x, a.z - p.z) < 3.2) q = V(a.x, p.y, a.z); if (q && this.eye.wantSide === null) { const dx = q.x - p.x, dz = q.z - p.z, on = dx * f.x + dz * f.z, side = dx * r.x + dz * r.z; if (on > 0.2 && Math.abs(side) < 1.1) { if (q !== thing && Math.abs(side) > 0.08) this.left = side < 0 ? -1 : 1; this.eye.wantSide = room ? 0.8 : q === thing ? 1.05 : 1.0 * this.left; } }
     if (dusk !== this.late) { /* at dusk wool takes the brown of the street, not the blue of the sky */ this.late = dusk; this.folk.crowd.group.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (m?.isMeshStandardMaterial) m.color.setRGB(...(!dusk ? [1, 1, 1] : m.defines?.SKIN !== undefined ? [1.3, 0.95, 0.75] : [0.95, 0.75, 0.6]) as [number, number, number]); }); }
-    if (room) return; const s = this.pair.step, d = Math.hypot(p.x - s.x, p.z - s.z);
+    if (room || this.hush) return; const s = this.pair.step, d = Math.hypot(p.x - s.x, p.z - s.z);
     if (this.pair.up && this.day === 1) this.once('boots', d < 4.2, 'A woman, behind the door: \u201cBoots! Every day, boots!\u201d Somebody laughs.'); else if (!this.pair.up) this.once('gone', Math.hypot(p.x - s.x - 4, p.z - s.z) < 9, 'A neighbour: \u201cNumber 7? There is a 6 and a 9.\u201d', 5.5);
   }
 }

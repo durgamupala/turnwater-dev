@@ -123,7 +123,7 @@ export class Fight {
     const N = this.area.nest, n = S.nest; c.set(this.gunner, N.x + 0.75, this.low + (n.broke ? 0 : 0.42), N.z, n.broke ? N.a : n.a, n.broke ? 'DieBack' : 'Kneel', n.broke ? 1.4 : now); this.nest.rotation.set(n.broke ? 0.5 : 0, n.broke ? N.a + 0.6 : n.a, 0); c.update(cam, dt, innerHeight * Math.min(2, devicePixelRatio));
   }
   /** a hand bomb: a short fire, earth thrown up, dark smoke that climbs and leans away */
-  private blast(p: THREE.Vector3) {
+  blast(p: THREE.Vector3) {
     const P = this.w.puffs, R = (k = 1) => (Math.random() - 0.5) * 2 * k; for (let i = 0; i < 9; i++) P.add({ p: V(p.x + R(0.4), p.y + 0.3 + Math.random() * 0.7, p.z + R(0.4)), v: V(R(4), 1 + Math.random() * 4, R(4)), life: 0.22 + Math.random() * 0.25, size: 0.9 + Math.random() * 0.7, grow: 1.1, drag: 5, up: 1, col: new THREE.Color(5, 4, 3), a: 1, kind: 1 });
     for (let i = 0; i < 16; i++) P.add({ p: V(p.x + R(0.7), p.y + 0.3 + Math.random() * 0.8, p.z + R(0.7)), v: V(R(3), 1.5 + Math.random() * 4.5, R(3)), life: 1.2 + Math.random() * 1.6, size: 0.6 + Math.random() * 0.5, grow: 2.2, drag: 2.6, up: 0.8, col: new THREE.Color(0.17, 0.145, 0.12).multiplyScalar(0.7 + Math.random() * 0.8), a: 0.75 });
     for (let i = 0; i < 12; i++) { const a = i * 0.52 + R(0.2); P.add({ p: V(p.x, p.y + 0.15, p.z), v: V(Math.sin(a) * 6, 0.4, Math.cos(a) * 6), life: 0.8 + Math.random() * 0.5, size: 0.35, grow: 3, drag: 4, up: 0.2, col: new THREE.Color(0.46, 0.4, 0.32), a: 0.5 }); }
