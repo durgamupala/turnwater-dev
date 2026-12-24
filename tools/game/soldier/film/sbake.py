@@ -51,6 +51,15 @@ for o in P:
         for x in list(n.nodes): # the old layer is what the old pictures use
             if x.type=='TEX_IMAGE' and x is not t and not x.inputs[0].links: uvn=n.nodes.new('ShaderNodeUVMap');uvn.uv_map='UVMap';n.links.new(uvn.outputs[0],x.inputs[0])
             if x.type=='BSDF_PRINCIPLED': x.inputs['Metallic'].default_value=0
+for nm,lo in(('Human.short02',(.05,.028,.016)),('Human.eyebrow009',(.075,.043,.026))): # where a hair card is see-through its picture is black: at least brown
+    for m in O[nm].data.materials:
+        n=m.node_tree;b_=next(x for x in n.nodes if x.type=='BSDF_PRINCIPLED')
+        for x in('Alpha',):
+            for l in list(b_.inputs[x].links): n.links.remove(l)
+            b_.inputs[x].default_value=1
+        i=b_.inputs['Base Color'];q=n.nodes.new('ShaderNodeVectorMath');q.operation='MAXIMUM';q.inputs[1].default_value=lo
+        if i.links: n.links.new(i.links[0].from_socket,q.inputs[0])
+        n.links.new(q.outputs[0],i)
 sc.render.engine='CYCLES';b=sc.render.bake;b.margin=5;w=sc.world or bpy.data.worlds.new('w');sc.world=w;w.light_settings.distance=.25
 def bake(kind,spp,grp,**k):
     sc.cycles.samples=spp;R=None
@@ -64,6 +73,10 @@ A=bake('AO',64,[(man+[S],man+[S]),([C_],man+[C_]),([R],[R])])
 AL=None
 c=C*(.30+.70*np.clip(A,0,1)**1.1);c=np.clip(c,0,1);s=np.where(c<=.0031308,c*12.92,1.055*np.maximum(c,1e-6)**(1/2.4)-.055)
 from PIL import Image
+def fill(a,k): # what no face covers takes the colour of its neighbours, so that no seam draws a dark line far off
+    if a.shape[0]<4: return np.where(k[...,None]>0,a,(a*k[...,None]).sum((0,1))/max(k.sum(),1e-6))
+    h=a.shape[0]//2;w=k.reshape(h,2,h,2).sum((1,3));d=(a*k[...,None]).reshape(h,2,h,2,3).sum((1,3))/np.maximum(w,1e-6)[...,None];d=fill(d,np.minimum(w,1));u=np.repeat(np.repeat(d,2,0),2,1);return a*k[...,None]+u*(1-k[...,None])
+s=fill(s,(C.sum(2)>1e-4).astype('f4'))
 Image.fromarray((np.clip(s,0,1)[::-1]*255+.5).astype('u1')).save(OUT+'/film.png')
 REST=eval(sc['REST']);res={}
 def dump(k):
