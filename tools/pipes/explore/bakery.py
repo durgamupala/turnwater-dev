@@ -24,6 +24,7 @@ TOP = F2 + 1.0                        # parapet round the flat part
 DX = 2.4                              # the shortcut's line: street door, arch and lane door
 
 OUT_TINT = (1.06, .945, 1.01)          # the light on the outside walls, brought to the warmer grey of the houses beside it
+REPAINT = [('ground', (.86, 2.2, 1.09), .085, .185, (.15, .098, .030), .26)]          # after the pictures are baked: group, foot, radius, height, colour, roughness (the counter lamp: dark brass)
 TABLE = {
     'render': dict(film='plaster', ph='rough_plaster_broken', tile=3., mute=.78, rgb=(.5, .42, .32), tint=(1.74, 1.52, 1.45)), 'stone': dict(film='stone', ph='sandstone_blocks_08', rgb=(.5, .43, .33), mute=.45, tint=(.78, .78, .77)), 'base': dict(film='stone', ph='sandstone_blocks_05', tile=1.5, rgb=(.45, .4, .33), tint=(.62, .62, .62)),
     'plaster': dict(film='paint', ph='white_plaster_02', even=.95, mute=.6, rgb=(.62, .56, .46), tint=(1.75, 1.62, 1.38)), 'limewash': dict(film='paint', ph='white_plaster_02', rgb=(.66, .63, .57), even=.95, mute=.6, tint=(1.76, 1.68, 1.50)),

@@ -1,7 +1,7 @@
 #!/bin/bash
 # pack.sh LITDIR LOWDIR recipe WORK OUT : packs one building for the phone. Needs KTX (toktx), GT (folder with gltf-transform)
 set -eo pipefail; H=$(cd $(dirname $0); pwd); L=$1; W=$2; N=$3; T=$4; O=$5; KTX=${KTX:-toktx}; q() { $KTX "$@" 2>&1 | head -3 | cut -c1-200; }; mkdir -p $T $O; rm -rf $T/tiles_* $T/$N.glb
-export TC=${TC:-2560}; ${BPY:-python3} $H/pack.py $L $W $N $T ${TP:-896} 2>&1 | { grep -E "^MESH|^LAYERS|Error|line" || true; }; [ -f $T/$N.glb ] || exit 1
+export TC=${TC:-2560}; ${BPY:-python3} $H/pack.py $L $W $N $T ${TP:-896} 2>&1 | { grep -E "^MESH|^REPAINT|^LAYERS|Error|line" || true; }; [ -f $T/$N.glb ] || exit 1
 n=$(ls $T/tiles_col | wc -l)
 q --t2 --encode etc1s --clevel 3 --qlevel ${Q:-110} --genmipmap --layers $n --assign_oetf srgb $O/tiles_col.ktx2 $T/tiles_col/*.png &
 q --t2 --encode etc1s --clevel 3 --qlevel ${QN:-90} --genmipmap --layers $n --assign_oetf linear $O/tiles_nr.ktx2 $T/tiles_nr/*.png &

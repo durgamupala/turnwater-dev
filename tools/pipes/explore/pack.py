@@ -74,7 +74,14 @@ for i, k in enumerate(layers):
         b = pic(s['ph'], 'Rough'); nr = np.dstack([a[..., 0], a[..., 1], b[..., 0] if b is not None else np.full((TP, TP), .8)])
     im8(col).save(f'{out}/tiles_col/{i:02}.png'); im8(nr).resize((TN, TN), Image.LANCZOS).save(f'{out}/tiles_nr/{i:02}.png')
 # ---- furniture pictures
-a = np.asarray(Image.open(low + '/thing_nor.png').convert('RGB'), 'f4') / 255; b = np.asarray(Image.open(low + '/thing_rough.png').convert('L'), 'f4') / 255; n_ = im8(np.dstack([a[..., 0], a[..., 1], b])); TC2 = int(os.environ.get('TC', 3072)) // 2; (n_ if n_.width <= TC2 else n_.resize((TC2, TC2), Image.LANCZOS)).save(out + '/thing_nr.png'); TC = int(os.environ.get('TC', 3072)); c_ = Image.open(low + '/thing_col.png').convert('RGB'); t_ = np.asarray(c_, 'f4') / 255; t_ = lin(t_); g_ = (t_ @ np.array([.3, .6, .1], 'f4'))[..., None]; c_ = im8(srgb((g_ + (t_ - g_) * getattr(R, 'CALM', (.8, .92))[0]) * getattr(R, 'CALM', (.8, .92))[1])); (c_ if c_.width <= TC else c_.resize((TC, TC), Image.LANCZOS)).save(out + '/thing_col.png', compress_level=1)
+def repaint(im, val):          # one thing gets another colour without baking its picture again
+    n = im.shape[0]
+    for g, (x, y, z), r, h, *v in getattr(R, 'REPAINT', ()):
+        q = J[g]; c = q['co'].reshape(-1, 3, 3).mean(1); s = np.repeat((q['part'][::3] == 1) & (np.hypot(c[:, 0] - x, c[:, 1] - y) < r) & (c[:, 2] > z + .004) & (c[:, 2] < z + h), 3); m = Image.new('L', (n, n), 0); d = ImageDraw.Draw(m)
+        for t in q['uv']['atlas'][s].reshape(-1, 3, 2): p = [(u * n - .5, (1 - w) * n - .5) for u, w in t]; d.polygon(p, fill=255); d.line(p + p[:1], fill=255, width=5)
+        im[np.asarray(m) > 0] = v[val]; print('REPAINT', int(s.sum() // 3), 'triangles')
+    return im
+a = np.asarray(Image.open(low + '/thing_nor.png').convert('RGB'), 'f4') / 255; b = np.asarray(Image.open(low + '/thing_rough.png').convert('L'), 'f4') / 255; b = repaint(b.copy(), 1); n_ = im8(np.dstack([a[..., 0], a[..., 1], b])); TC2 = int(os.environ.get('TC', 3072)) // 2; (n_ if n_.width <= TC2 else n_.resize((TC2, TC2), Image.LANCZOS)).save(out + '/thing_nr.png'); TC = int(os.environ.get('TC', 3072)); c_ = Image.open(low + '/thing_col.png').convert('RGB'); t_ = np.asarray(c_, 'f4') / 255; t_ = repaint(lin(t_), 0); g_ = (t_ @ np.array([.3, .6, .1], 'f4'))[..., None]; c_ = im8(srgb((g_ + (t_ - g_) * getattr(R, 'CALM', (.8, .92))[0]) * getattr(R, 'CALM', (.8, .92))[1])); (c_ if c_.width <= TC else c_.resize((TC, TC), Image.LANCZOS)).save(out + '/thing_col.png', compress_level=1)
 # ---- light maps: cube root, so that dim walls keep fine steps, scaled; the scale goes to room.json
 room = dict(layers=layers, metal=[], light={}, groups=list(GROUPS))
 def paint(g, sel):          # the light picture's dots under these corners, two dots wider
