@@ -19,7 +19,7 @@ EV, RZ = 3.3, 5.7                         # eaves and ridge; the ridge runs alon
 CD = (.9, 3.3, F, F + 2.62)               # cart doors
 W1, W2 = (-4.3, -2.7, 1.12, 2.5), (-2.0, -.4, 1.12, 2.5)
 SKY = (-2.4, -.6)                         # glass in the back slope, x from to
-TABLE = {**BT, 'brick': dict(ph='brick_wall_08', rgb=(.36, .24, .18), tint=(1.35, 1.02, .82)), 'limewash': {**BT['limewash'], 'tint': (1.55, 1.5, 1.4)}, 'earth': dict(ph='wood_planks', rgb=(.3, .22, .15), mute=.4, tint=(1.0, .96, .88)),
+TABLE = {**BT, 'stone': {**BT['stone'], 'mute': .5, 'tint': (.72, .72, .70)}, 'brick': dict(ph='brick_wall_08', rgb=(.36, .24, .18), tint=(1.35, 1.02, .82)), 'limewash': {**BT['limewash'], 'tint': (1.55, 1.5, 1.4)}, 'earth': dict(ph='wood_planks', rgb=(.3, .22, .15), mute=.4, tint=(1.0, .96, .88)),
          'coat': dict(ph='poly_wool_herringbone', rgb=(.1, .11, .13), tint=(.46, .49, .56)), 'cast': dict(ph='rust_coarse_01', rgb=(.05, .045, .042), mute=.75, tint=(.42, .39, .37)), 'pencil': dict(rgb=(.05, .045, .04), rough=.8), 'raw': dict(ph='wood_planks', rgb=(.5, .36, .22), mute=.4, tint=(1.75, 1.65, 1.45)), 'leather': dict(rgb=(.20, .105, .05), rough=.6), 'enamel': dict(rgb=(.55, .57, .55), rough=.28)}
 slope = lambda y: EV + (RZ - EV) * (y / (D / 2) if y < D / 2 else (D - y) / (D / 2))
 
@@ -153,12 +153,12 @@ def coat(f, name, mat, hooks, at, lining):
         for i in range(q - 1):
             for g in range(n): h = (g + 1) % n; Fc.append((b + i * n + g, b + i * n + h, b + (i + 1) * n + h, b + (i + 1) * n + g)); mi.append(m)
     sx = .15 if hooks == 1 else .25
-    for s in (-1, 1): tube([(s * (sx * (.75 + .35 * min(1, u * 4)) + .015 * math.sin(u * 5 + s)), .10 + .035 * math.sin(u * 3), -.10 - u * .66) for u in [i / 16 for i in range(17)]], .072, .055, 0, seed=s * 3)
+    for s in (-1, 1): tube([(s * (.014 + sx * (.75 + .35 * min(1, u * 4)) + .015 * math.sin(u * 5 + s)), .10 + .035 * math.sin(u * 3), -.10 - u * .66) for u in [i / 16 for i in range(17)]], .078, .058, 0, seed=s * 3)
     cw = .085 if hooks == 1 else .2   # the turned-down collar
     tube([(cw * math.sin(a), .085 + .05 * math.cos(a) * (1 if hooks == 1 else .6), -.02 - .05 * (1 - math.cos(a)) - (0 if hooks == 1 else .06 * math.cos(a) ** 2)) for a in [math.radians(-150 + 300 * i / 18) for i in range(19)]], .026, .026, 0, 12, 9)
     for i in range(4):   # buttons
         z = -.34 - i * .16; b = len(V); V += [(.045 + .014 * math.cos(math.tau * g / 10), .085 + (.135 if hooks == 1 else .13) + .012 * 0, z + .014 * math.sin(math.tau * g / 10)) for g in range(10)]; Fc.append(tuple(range(b, b + 10))[::-1]); mi.append(1)
-    me = f._mesh(name, V, Fc, [mat, lining], mi, uvs=lambda c, n: ((c.x + (c.y if abs(n.x) > .6 else 0)) / t, c.z / t)); return f.put(me, at, 0, 'ground', 4200, name=name)
+    me = f._mesh(name, V, Fc, [mat, lining], mi, uvs=lambda c, n: ((c.x + (c.y if abs(n.x) > .6 else 0)) / t, c.z / t)); return f.put(me, at, 0, 'ground', 5600, name=name)
 
 
 def lathe(f, k, prof, mats, n=28):
@@ -228,7 +228,7 @@ def dress(f, mat):
     # Corin's bench by the window: everything in its place
     P('hand_plane_no4', (-3.55, .78, h), 8, tris=900); P('wooden_hammer_01', (-2.75, .8, h + .02), 78, tris=400, tilt=(90, 0)); P('handsaw_wood', (-4.05, .72, h + .01), 4, tris=1000, tilt=(0, 90)); P('wooden_lantern_01', (-2.5, .58, h), 20, tris=1200, scale=.6)
     # Tam's bench at the back: everything at once
-    P('handsaw_wood', (-3.2, 6.25, h + .01), 70, tris=1000, tilt=(0, 90)); P('hatchet', (-2.35, 6.30, h + .02), 130, tris=500, tilt=(90, 0)); P('wooden_bowl_01', (-2.1, 6.5, h), 0, tris=500, scale=.8); P('wooden_hammer_01', (-3.65, 6.4, h + .02), 20, tris=400, tilt=(90, 0)); P('wooden_spoon', (-2.75, 6.5, h), 20, tris=200)
+    P('handsaw_wood', (-3.2, 6.25, h + .01), 70, tris=1000, tilt=(0, 90)); P('wooden_bowl_01', (-2.1, 6.5, h), 0, tris=500, scale=.8); P('wooden_hammer_01', (-3.65, 6.4, h + .02), 20, tris=400, tilt=(90, 0)); P('wooden_spoon', (-2.75, 6.5, h), 20, tris=200)
     for i in range(3): P(lathe(f, 'ball', [(.036 * math.sin(math.pi * j / 14) + 1e-4, .036 - .036 * math.cos(math.pi * j / 14)) for j in range(15)], [mat('leather')], 22), (-2.1 + .045 * math.cos(i * 2.1), 6.5 + .045 * math.sin(i * 2.1), h + .035), 40 * i, tris=170)
     # hung on the board, stood on the shelves
     P('wooden_axe_02', (-3.62, YB - .085, 1.42), 0, tris=600, scale=.9); P('handsaw_wood', (-2.15, YB - .06, 1.5), 0, tris=1000, tilt=(90, 0)); P(chisels(f, mat('raw'), mat('iron')), (-3.0, YB - .05, 1.62), 0, tris=600); P(rope(f, mat('hessian')), (4.66, 3.6, 1.75), 90, tris=700); P(spokes(f, mat('raw')), (-1.45, 5.35, F), 20, tris=1000); P('hand_plane_no4', (-2.4, YB - .13, 2.39), 90, tris=700, scale=.9); P('wooden_bucket_01', (.55, YB - .16, 1.58), 0, tris=900, scale=.55); P('wooden_crate_02', (1.6, YB - .16, 1.58), 90, tris=700, scale=.4); P('ceramic_pot', (1.08, YB - .16, 1.58), 0, tris=600, scale=.42)
@@ -278,6 +278,6 @@ if __name__ == '__main__':
         for s, a, x in ((1, 90, .372), (-1, -90, .328)): f.letters('CORIN\n& TAM', (x, -.51, 2.55), .19, mat('gilt'), 'ground').rotation_euler = (math.radians(90), 0, math.radians(a))
     tri = {n: sum(len(p.vertices) - 2 for p in o.data.polygons) for n, o in made.items()}; print('TRIS', sum(v for n, v in tri.items() if not n.startswith('col_')), tri); sc = bpy.context.scene
     sc['tw_lamps'] = json.dumps([[.02, D / 2 + .13, EV - .34, 16, .07], [3.95, 5.55, F + .55, 8, .1]]); sc['tw_movers'] = json.dumps(dict(door_cart_l='ground', door_cart_r='ground', sign='outside'))
-    sc['tw_blocks'] = json.dumps([[-60, 60, -60, 0, -.4, -.02, .24, .21, .18], [-60, 60, 0, 60, -.5, -.06, .24, .21, .18], [-16, -5.05, 0, 8, 0, 6.5, .34, .27, .22], [5.05, 16, 0, 8, 0, 6.0, .36, .31, .26], [-30, -2, -13, -4.4, 0, 6, .32, .28, .23], [5, 30, -13, -4.4, 0, 6, .32, .28, .23], [-2, 5, -14, -5, 0, 6, .4, .37, .32]])
+    sc['tw_blocks'] = json.dumps([[-60, 60, -60, 0, -.4, -.02, .24, .21, .18], [-60, 60, 0, 60, -.5, -.06, .24, .21, .18], [-11, -5.05, 0, .34, 0, 2.1, .34, .27, .22], [5.05, 16, 0, 8, 0, 6.0, .36, .31, .26], [-30, -2, -13, -4.4, 0, 6, .32, .28, .23], [5, 30, -13, -4.4, 0, 6, .32, .28, .23], [-2, 5, -14, -5, 0, 6, .4, .37, .32]])
     if out.endswith('.glb'): bpy.ops.export_scene.gltf(filepath=out, export_format='GLB', export_extras=True, export_yup=True)
     else: bpy.ops.wm.save_as_mainfile(filepath=out)

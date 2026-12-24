@@ -13,7 +13,7 @@ const BUMP = /* glsl */ `
   vec3 T = q2 * du1.x + q1 * du2.x, B = q2 * du1.y + q1 * du2.y; float im = inversesqrt(max(max(dot(T, T), dot(B, B)), 1e-12)); vec2 nm = nr.xy * 2.0 - 1.0; nm.y *= FLIP;
   normal = normalize(T * im * nm.x + B * im * nm.y + normal * sqrt(max(0.05, 1.0 - dot(nm, nm))));`;
 function lit(kind: 'shell' | 'thing', col: THREE.Texture, nr: THREE.Texture, light: THREE.Texture, u: Record<string, THREE.IUniform>): THREE.MeshStandardMaterial {
-  const m = new THREE.MeshStandardMaterial({ vertexColors: kind === 'shell', roughness: 1, side: kind === 'thing' ? THREE.DoubleSide : THREE.FrontSide }), a = kind === 'shell';
+  const m = new THREE.MeshStandardMaterial({ vertexColors: kind === 'shell', roughness: 1, side: kind === 'thing' ? THREE.DoubleSide : THREE.FrontSide, shadowSide: THREE.DoubleSide }), a = kind === 'shell';
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, { uCol: { value: col }, uNr: { value: nr }, uLight: { value: light } }, u);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec2 uv1; varying vec2 vPic, vLight; ${a ? 'flat varying float vLay;' : ''}`).replace('#include <uv_vertex>', `#include <uv_vertex>\nvPic = uv; vLight = uv1; ${a ? 'vLay = floor(color.a * 255.0 + 0.5);' : ''}`);

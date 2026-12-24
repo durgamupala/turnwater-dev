@@ -7,3 +7,13 @@
 5. `litroom.ts`: loads the result in three.js. `view/`: the test page and camera used here.
 
 `views.py ... back` paints faces that look the wrong way red. Red squares where two equal faces cross are harmless.
+
+## Single pieces under old node names (the player's house)
+
+`homeset.py join FULL.glb X.blend`, `METAL=1 lighten.py X.blend DIR 1 PX`, `homeset.py write DIR/low.blend DIR OUT.glb`: every moving part becomes one mesh, one picture a piece, hinges and `tw` words kept.
+
+## Learned
+
+- Run one `lighten.py` at a time: its three bakes take about 5 GB together and a second one gets killed.
+- Test with 512 px / 12 samples first (`light.py ... all 512 12`): small letters and thin bars look black there and are right in the full bake.
+- `mute` in a TABLE entry takes colour out of a photographed material, `even` calms cloudy patches that repeat, HEAL in pack.py removes marks that repeat.

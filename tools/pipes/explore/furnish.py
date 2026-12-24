@@ -216,7 +216,7 @@ class Furnish:
 
     def letters(self, text, at, size, mat, group):
         """sign writer's letters, laid flat on a board that faces the street"""
-        c = bpy.data.curves.new('sign', 'FONT'); c.body = text; c.size = size; c.align_x = 'CENTER'; c.align_y = 'CENTER'; c.resolution_u = 2; c.space_character = 1.25
+        c = bpy.data.curves.new('sign', 'FONT'); c.body = text; c.size = size; c.align_x = 'CENTER'; c.align_y = 'CENTER'; c.resolution_u = 4; c.space_character = 1.25
         o = bpy.data.objects.new('sign_t', c); bpy.context.collection.objects.link(o); bpy.context.view_layer.update(); me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(o)
         me.name = 'sign'; me.materials.clear(); me.materials.append(mat); return self.put(me, at, 0, group, 99999, 1, (90, 0))   # every stroke stays: never thinned
 

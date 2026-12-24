@@ -24,8 +24,8 @@ TOP = F2 + 1.0                        # parapet round the flat part
 DX = 2.4                              # the shortcut's line: street door, arch and lane door
 
 TABLE = {
-    'render': dict(ph='grey_plaster_03', tile=3., rgb=(.6, .52, .4), tint=(1.45, 1.55, 1.8)), 'stone': dict(ph='sandstone_blocks_08', rgb=(.5, .43, .33), tint=(.82, .8, .76)), 'base': dict(ph='sandstone_blocks_05', rgb=(.45, .4, .33), tint=(.62, .62, .62)),
-    'plaster': dict(ph='painted_plaster_wall', rgb=(.62, .56, .46), tint=(1.1, 1.1, 1.0)), 'limewash': dict(ph='white_plaster_02', rgb=(.66, .63, .57), mute=.6, tint=(1.8, 1.75, 1.62)),
+    'render': dict(ph='grey_plaster_03', even=.4, tile=3., rgb=(.6, .52, .4), tint=(1.45, 1.55, 1.8)), 'stone': dict(ph='sandstone_blocks_08', rgb=(.5, .43, .33), tint=(.82, .8, .76)), 'base': dict(ph='sandstone_blocks_05', rgb=(.45, .4, .33), tint=(.62, .62, .62)),
+    'plaster': dict(ph='painted_plaster_wall', rgb=(.62, .56, .46), tint=(1.1, 1.1, 1.0)), 'limewash': dict(ph='white_plaster_02', rgb=(.66, .63, .57), even=.65, mute=.6, tint=(1.8, 1.75, 1.62)),
     'ceiling': dict(ph='white_stucco_02', rgb=(.62, .6, .56), tint=(1., .96, .88)), 'boards': dict(ph='wood_planks', rgb=(.3, .2, .13), mute=.35, tint=(1.15, 1.1, 1.0)),
     'flags': dict(ph='red_sandstone_pavement', rgb=(.3, .3, .29), tint=(1.6, 1.62, 1.62)), 'paint': dict(ph='white_planks_clean', turn=1, rgb=(.2, .27, .24), tint=(.26, .36, .32)),
     'cream': dict(ph='white_planks_clean', turn=1, rgb=(.6, .56, .47), tint=(.8, .75, .62)), 'oak': dict(ph='dark_wood', rgb=(.2, .12, .07), mute=.6, tint=(1.5, 1.35, .95)),
