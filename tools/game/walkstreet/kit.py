@@ -14,10 +14,13 @@ def awning(g, u, w, c, n=8, m=4):
     r = random.Random(int(u * 100)); sag = [0 if i % 4 == 0 else .05 + .03 * r.random() for i in range(n * 2 + 1)]; lip = [r.uniform(-.025, .025) for _ in range(n * 2 + 1)]
     def at(i, k): f = k / m; x = u - w / 2 + w * i / (n * 2); return (x, .1 + 1.25 * f, 3.0 - .58 * f - math.sin(PI * f) * (.07 + sag[i]) - sag[i] * f * .6)
     def edge(i): x, y, z = at(i, m); return (x, y + .012 + lip[i], z - .2 - (.045 if i % 2 else 0))
+    def both(q, off, col):  # cloth is seen from above and from below: two sheets a finger apart, each looking its own way
+        q = [Vector(p) for p in q]; o = Vector(off); out = newell([g.X @ p for p in q]).dot(g.X.to_3x3() @ -o) > 0; flip = g.X.determinant() < 0
+        for ps, ok in ((q, out), ([p + o for p in q], not out)): g.__dict__.setdefault('sure', set()).add(len(g.f)); _face(g, ps if ok != flip else ps[::-1], col)
     for i in range(n * 2):
         col = c if i // 2 % 2 else 'cloth1'
-        for k in range(m): g.face([at(i, k), at(i + 1, k), at(i + 1, k + 1), at(i, k + 1)], col)
-        g.face([at(i, m), at(i + 1, m), edge(i + 1), edge(i)], col)
+        for k in range(m): both([at(i, k), at(i + 1, k), at(i + 1, k + 1), at(i, k + 1)], (0, .004, -.012), col)
+        both([at(i, m), at(i + 1, m), edge(i + 1), edge(i)], (0, -.012, 0), col)
 exec(_s[:_s.index("# ---------- a house: u along")] + _s[_s.index("# ---------- a house: u along"):_s.index("FX=float(")] + _s[_s.index("def church("):_s.index("if P=='street':\n    church(")] + _s[_s.index("# ---------- ground: real stones"):_s.index("GW=15 if")]); sys.argv = _a
 for _i in range(4): _m = MA[f'paint{_i}'].copy(); _m.name = f'slat{_i}'; MA[f'slat{_i}'] = _m; SIZE_SLAT = .88
 bpy.data.materials.remove(MA['trim']); MA['trim'] = surf('trim', 'worn_rock_natural_01', 1.7, (.62, .62, .64), .6); MA['kerb'] = surf('kerb', 'worn_rock_natural_01', 1.3, (.50, .52, .56), .5); MA['step'] = surf('step', 'worn_rock_natural_01', 1.2, (.62, .61, .60), .35)
