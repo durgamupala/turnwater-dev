@@ -1,8 +1,8 @@
 import { Fight, type Help, type Man } from './rules';
 /* THE CLOCK TOWER, going up. The first airship you fight from the square. Then a bomb takes your gun: you run across the square, up the stairs behind the great clock and out to the gun on the roof.
    There the ships are level with you. The last one steers for the tower itself: break it before it arrives, stop the wreck with your hand, and throw it away. Rules only (climb.ts draws the way, fight.ts the fight). */
-/** the way over the square and up the stairs, in metres; seconds for each */ export const SQUARE = 17.4, STAIR = 6.1, RUN = 4.8, UP = 5.2;
-/** his men: where on the way, how far beside it, when they stand up (0..1 the square, 1..2 the stairs) */ const HIS_MEN: [number, number, number][] = [[10, 1.5, .04], [13, -1.5, .22], [15.6, 1.7, .40], [18.6, -.5, .60], [4.9, .1, 1.10], [7.3, .75, 1.36], [7.5, -.8, 1.58]];
+/** the way over the square and up the stairs, in metres; seconds for each */ export const SQUARE = 17.4, STAIR = 5.7, RUN = 4.8, UP = 5.2;
+/** his men: where on the way, how far beside it, when they stand up (0..1 the square, 1..2 the stairs) */ const HIS_MEN: [number, number, number][] = [[10, 1.5, .04], [13, -1.5, .22], [15.6, 1.7, .40], [18.6, -.5, .60], [6.9, .1, 1.06], [7.2, .8, 1.32], [7.4, -.75, 1.54]];
 /** so long the last ship waits */ const ALONE = 17;
 export class Climb extends Fight {
   /** 0 the square, 1 the way, 2 the roof */ part: 0 | 1 | 2 = 0; /** how close the last airship is: 1 = it is at the tower */ close = 0; /** it has turned towards you */ comes = false; /** the burning wreck drifts at you: k 0..1, then you hold it, then it is gone */ last: { k: number; held: number; away: number; hit: boolean } | null = null; private wait = -1; private quietT = 0; private lost = 0;

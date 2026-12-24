@@ -10,7 +10,7 @@ def spot(name, at, e, col, size=.12): l = D.lights.new(name, 'POINT'); l.energy 
 if sys.argv[1] == 'top':
     bpy.ops.wm.open_mainfile(filepath=B + 'r/valley.blend'); D = bpy.data; W = coll('CLIMB'); gm, br, wd = P((.10, .11, .12), .42, .9, 'gunmetal'), P((.55, .36, .12), .3, 1, 'brass'), ph('rwood', 'brown_planks_09', 1.2, (.55, .42, .32)); bag = D.materials['bag']; iron = D.materials['iron']
     # the door stands open: a dark way in with a lamp behind it
-    dk = N('doorway'); dk.set(Base_Color=(.006, .005, .004), Roughness=1); warm = emit('inlamp', (1, .42, .11), .10); q = MB(); y0 = Y - 3.26
+    dk = N('doorway'); dk.set(Base_Color=(.006, .005, .004), Roughness=1); warm = emit('inlamp', (1, .40, .10), .035); q = MB(); y0 = Y - 3.26
     ok, p, *_ = bpy.context.scene.ray_cast(bpy.context.evaluated_depsgraph_get(), (X, Y - 8, Z + 1), (0, 1, 0)); y0 = p[1]; print('door at', y0)
     q.box((X, y0 - .012, Z + 1.13), (1.12, .02, 2.26), 0); q.box((X, y0 - .024, Z + .95), (1.0, .004, 1.9), 1); q.mesh('way in', [dk.m, warm], W); leaf = MB()
     for i in range(6): leaf.box((X - .60 - .03, y0 - .1 - i * .18, Z + 1.13), (.06, .172, 2.2), 0)
@@ -44,6 +44,7 @@ else:
                 t += s
             z += h
     wall((-HW, -.3, 0), (0, 1, 0), L + .6, (1, 0, 0)); wall((HW, -.3, 0), (0, 1, 0), L + .6, (-1, 0, 0)); wall((-HW, L, 0), (1, 0, 0), 2 * HW, (0, -1, 0))
+    w.box((0, L + .1, 6.5), (2 * HW, .34, .86), 0)
     for x in (-HW - .28, HW + .28): w.box((x, L / 2, HI / 2), (.2, L + 1, HI), 1)
     for a, b_ in (((0, L + .3, 3.35), (2 * HW, .2, 6.7)), ((0, L + .3, 11.9), (2 * HW, .2, 2.9)), ((-2.1, L + .3, 8.6), (.62, .2, 4)), ((2.1, L + .3, 8.6), (.62, .2, 4))): w.box(a, b_, 1)
     mo = N('mortar'); mo.set(Base_Color=(.10, .085, .07), Roughness=1); w.mesh('walls', [stone, mo.m], W, .018); f = MB(); f.box((0, L / 2, -.1), (2 * HW, L + 1, .2), 0); f.mesh('ground', [fl], W)
@@ -76,6 +77,6 @@ else:
     c.mesh('clock', [gl.m, gm, br], W, .004)
     # oil lamps on the walls
     lg = MB(); fire = emit('flame', (1, .52, .17), 26)
-    for x, y, z, e in ((-2.02, 1.2, 2.3, 120), (2.02, 3.5, 4.7, 110), (-2.02, 5.7, 7.7, 70)): lg.ico((x, y, z), .055, 0, 10, 8, 1.6); lg.cyl((x, y, z - .2), (x, y, z - .08), .07, .05, 14, 2); lg.cyl((x, y, z + .13), (x, y, z + .2), .08, .03, 14, 1); lg.beam((x, y, z - .16), (x * 1.14, y, z - .16), .03, 1); [lg.cyl((x + .065 * math.cos(a), y + .065 * math.sin(a), z - .1), (x + .065 * math.cos(a), y + .065 * math.sin(a), z + .15), .005, None, 5, 1) for a in (0, 1.57, 3.14, 4.71)]; spot('oil', (x * .93, y, z), e, (1, .53, .20), .07)
+    for x, y, z, e in ((-2.02, 1.2, 2.3, 120), (2.02, 3.5, 4.7, 110), (-2.02, 5.7, 7.7, 70)): lg.ico((x, y, z), .055, 0, 10, 8, 1.6); lg.cyl((x, y, z - .2), (x, y, z - .08), .07, .05, 14, 2); lg.cyl((x, y, z + .13), (x, y, z + .2), .08, .03, 14, 1); lg.beam((x, y, z - .16), (x * 1.14, y, z - .16), .03, 1); [lg.cyl((x + .065 * math.cos(a), y + .065 * math.sin(a), z - .1), (x + .065 * math.cos(a), y + .065 * math.sin(a), z + .15), .005, None, 5, 1) for a in (0, 1.57, 3.14, 4.71)]; spot('oil', (x * .86, y, z + .1), e, (1, .53, .20), .42)
     lg.mesh('lamps', [fire, gm, br], W); a = D.lights.new('moon', 'AREA'); a.energy = 95; a.color = (.45, .66, 1); a.shape = 'DISK'; a.size = 3.1; o = D.objects.new('moon', a); o.location = (0, L - .02 + .1, CZ); o.rotation_euler = (math.radians(-90), 0, 0); W.objects.link(o)
     bpy.context.scene.view_settings.view_transform = 'AgX'; bpy.ops.wm.save_as_mainfile(filepath=B + 'r/stair.blend', compress=False); print('SAVED')
