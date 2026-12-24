@@ -9,7 +9,9 @@ X = float(A.get('half', 7.6))
 def row(names, x, y0, face):
     for n, w in names: put('town_house_' + n, x, y0 + w / 2, face); y0 += w
 row([('d', 11), ('f', 9), ('c', 8.4)], -X - 4.6, -8, 90); row([('c', 9), ('d', 11), ('a', 10)], X + 4.6, -10, -90)
-put('town_clock_tower', 3.4, 33, 0); put('town_house_f', -10.5, 35, 0); put('town_house_a', 13.5, 34, 0); put('town_house_e', -2.5, 50, 0); put('town_house_d', 10, 52, 0); put('town_house_c', -13, 53, 0)
+# the church of the square closes this street too: CHURCH=/tmp/church.blend (project files turnwater/town_square)
+exec(src[src.index('CK, CX, CY = '):src.index('church(TX, TY, CK)')]); church(3.4, 32.9, 1); sys.path.insert(0, REPO + '/lab/warmap/place'); from arches import proud; [proud(o.data) for o in sc.objects if o.type == 'MESH' and o.name.startswith('church')]
+put('town_house_f', -15.5, 40, 0); put('town_house_a', 15.6, 35, 0); put('town_house_e', 4, 56, 0); put('town_house_d', 14, 54, 0); put('town_house_c', -13, 53, 0)
 row([('a', 10), ('c', 9), ('f', 9)], -X - 14.5, -8, 90); row([('f', 9), ('a', 10), ('c', 9)], X + 14.5, -8, -90)
 SPOT = {}
 exec(src[src.index('def hills()'):src.index("# the gun's place")])
