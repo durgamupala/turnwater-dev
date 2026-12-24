@@ -18,7 +18,7 @@ import { Ways } from './ways';
 import { Bram } from './bram';
 import { Dress } from './dress';
 import { Eye } from './eye';
-import { Fight, TRAIN } from './fight';
+import { Fight, SIX, TRAIN } from './fight';
 import { Folk } from './folk';
 import { Hands } from './hands';
 import { Hero, PACE } from './hero';
@@ -169,5 +169,5 @@ function place(x: number, z: number, yaw: number) { hero.pos.set(x, solids.floor
 /** no fight for a test that only wants to walk: ?manual, ?peace */ let fought = q.has('manual') || q.has('peace'); const wc = (z: number) => wz(0) - z;
 /** the men have come up the street: the neighbours are indoors and the shooting starts where you stand */
 /** `won`: what follows; without it the street is cleared and the neighbours come out */ async function shoot(o: Parameters<Fight['start']>[0] = {}, won?: () => void) { fought = true; await fight.load(); hands.clear(); hero.reach(0, hero.pos, 0); hero.reach(1, hero.pos, 0); game.on = false; for (const f of folk.all) f.body.r = -9; fight.onWon = () => { stick.onTap = tapped; if (won) { won(); return; } quiet = 0; game.away = 9; }; fight.start(o); }
-Object.assign(window, { __foot: { goals, fight, shoot, TRAIN, step, title, place, act, start1, shells, bram, bridge, talk, begin, pair, marks, newDay, hero, eye, stick, solids, town, dress, folk, hands, game, bakery, home, me, scene, cam, cine, sun, MOOD, setMood: (k: 'morning') => setMood(MOOD[k]), wx, wz, get offered() { return offered; }, get acting() { return acting; }, info: () => ({ tris: cine.renderer.info.render.triangles, calls: cine.renderer.info.render.calls }), THREE } });
+Object.assign(window, { __foot: { goals, fight, shoot, SIX, TRAIN, step, title, place, act, start1, shells, bram, bridge, talk, begin, pair, marks, newDay, hero, eye, stick, solids, town, dress, folk, hands, game, bakery, home, me, scene, cam, cine, sun, MOOD, setMood: (k: 'morning') => setMood(MOOD[k]), wx, wz, get offered() { return offered; }, get acting() { return acting; }, info: () => ({ tris: cine.renderer.info.render.triangles, calls: cine.renderer.info.render.calls }), THREE } });
 start().catch((e) => { console.error(e); hud.fail('The town did not load. Check your connection and try again.'); });

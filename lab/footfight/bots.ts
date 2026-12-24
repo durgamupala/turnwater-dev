@@ -1,13 +1,13 @@
-/* Hands of three kinds play the walking gun fight by the hundred, in the real street: bash build.sh, then node /tmp/ff/bots.js <fights> [slow|new|good|all] [street|train] (game/src/foot/hand.ts).
+/* Hands of three kinds play the walking gun fight by the hundred, in the real street: bash build.sh, then node /tmp/ff/bots.js <fights> [slow|new|good|all] [street|six|train] (game/src/foot/hand.ts).
    walls.json = the walls of the town as walk.ts has them (s, w, half sizes, turn, top, thin); written by dump.cjs when the town changes. */
 import { FootFight } from '../../game/src/foot/rules';
-import { battlefield } from '../../game/src/foot/battlefield';
+import { battlefield, sixmen } from '../../game/src/foot/battlefield';
 import { trainfight } from '../../game/src/foot/bridgefight';
 import { Hand, type Skill } from '../../game/src/foot/hand';
 import WALLS from './walls.json';
 /** the train on the bridge: a from, to, b from, to, top, thin (as bridge.ts has them) */
 const DECK: [number, number, number, number, number, boolean?][] = [[18, 29, -0.1, 2.8, 3.3], [32, 43, -0.1, 2.8, 1.5], [46, 57, -0.1, 2.8, 3.3], [60, 71, -0.1, 2.8, 3.3], [-0.2, 110, 3.7, 4.02, 0.95, true], [-0.2, 110, -4.02, -3.7, 0.95, true]];
-const DT = 1 / 30, [, , N = '100', ONLY, PLACE = 'street'] = process.argv, F = { x: (s: number) => s, z: (w: number) => -w }, TRAIN = PLACE === 'train', AREA = TRAIN ? trainfight({ x: F.x, z: (b) => b }, DECK.map(([a0, a1, b0, b1, y1, thin]) => ({ x: (a0 + a1) / 2, z: (b0 + b1) / 2, hx: (a1 - a0) / 2, hz: (b1 - b0) / 2, y1, thin }))) : battlefield(F, WALLS.map(([s, w, hx, hz, turn, y1, thin]) => ({ x: s, z: -w, hx, hz, turn, y1, thin: !!thin })));
+const DT = 1 / 30, [, , N = '100', ONLY, PLACE = 'street'] = process.argv, F = { x: (s: number) => s, z: (w: number) => -w }, TRAIN = PLACE === 'train', AREA = TRAIN ? trainfight({ x: F.x, z: (b) => b }, DECK.map(([a0, a1, b0, b1, y1, thin]) => ({ x: (a0 + a1) / 2, z: (b0 + b1) / 2, hx: (a1 - a0) / 2, hz: (b1 - b0) / 2, y1, thin }))) : (PLACE === 'six' ? sixmen : battlefield)(F, WALLS.map(([s, w, hx, hz, turn, y1, thin]) => ({ x: s, z: -w, hx, hz, turn, y1, thin: !!thin })));
 export function play(skill: Skill, seed: number, hard = 1) {
   const S = new FootFight(AREA, seed, hard, !TRAIN), hand = new Hand(skill, DT); let tries = 0;
   while (S.t < 420 && S.over !== 'won') { if (S.over === 'lost') { if (++tries >= 6) break; S.again(); hand.reset(); } S.step(DT, hand.next(S)); S.ev.length = 0; }
