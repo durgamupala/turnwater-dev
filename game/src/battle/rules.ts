@@ -32,8 +32,8 @@ export class Battle {
     this.men = this.total = 120 + (s.men ?? 0) - (woe.farms ? 20 : 0); const R = (this.R = s.R ?? Math.random), F = (this.F = new Fire(R, s.round === 1, this.total, Math.round((s.round === 1 ? 150 : (s.storm ? 290 : 250) + 7 * Math.min(9, s.town ?? 0) + (s.big ? 40 : 0)) * (1 + (s.round === 1 ? .25 : .09) * Math.min(7, (W?.level ?? 1) - 1) + (woe.wall ? .1 : 0))) /* they come in greater numbers as the town grows */, { total: this.total, alive: () => this.men, aim: (r) => (this.men ? { x: (r() - .5) * 26, z: OUR_Z + 3 } : null), hit: (_x, _z, n) => (n && this.men ? (this.men--, 1) : 0) }));
     Object.assign(F, { kill: .4, rate: .8, breakAt: .3, winAt: .3, landP: .55 * (got('rifles') ? .75 : 1) * (woe.bridge ? 1.3 : 1), spd: .6 * (got('light') ? .85 : woe.tower ? 1.2 : 1), calm: 15, vet: s.vet, hold: () => this.shell.on || (this.bomb.on && !this.bomb.thrown) });
     if (s.storm) { Object.assign(F, { near: 440, foeZ: 446, secs: 1e9, breakAt: 0, winAt: 0, spd: F.spd * 1.3, rate: .95, kill: .22 }); this.shell.next = 16.5; this.bomb.next = 27; }
-    /* the first wall ends with a charge: when their line is thin enough, what is left of its middle runs at the wire */ if (s.round === 1 && !W) Object.assign(F, { near: 385, breakAt: .52, winAt: 0 });
-    this.lesson = s.round === 1 ? 0 : 2; if (s.big) this.big = 'ready'; this.open = s.round === 1 ? 1 : 3; this.town = s.guns ? 7 : 1e9; this.guns = [{ x: 9, down: false }, ...(s.round > 2 ? [{ x: -13, down: false }] : [])];
+    /* the first wall ends with a charge: when their line is thin enough, what is left of its middle runs at the wire */ if (s.round === 1 && !W) Object.assign(F, { near: 390, breakAt: .62, winAt: 0, easyN: 18, easyLand: .45 });
+    this.lesson = s.round === 1 ? 0 : 2; if (s.big) this.big = 'ready'; this.open = s.round === 1 && W ? 1 : 3; this.town = s.guns ? 7 : 1e9; this.guns = [{ x: 9, down: false }, ...(s.round > 2 ? [{ x: -13, down: false }] : [])];
   }
   /** the runner group that matters most now: the one nearest our wire */
   get urgent() { return this.rushes.reduce<Rush | null>((a, r) => (!a || r.k > a.k ? r : a), null); }
@@ -51,7 +51,7 @@ export class Battle {
   private runs(i: number) { return this.rushes.some((r) => r.ids.includes(i)); }
   /** the runners come on; stopped or arrived, they are done */
   private advance(dt: number) { const F = this.F;
-    for (const r of this.rushes) { r.k += dt / r.dur; const n = this.alive(r); if (n <= 2) { this.stopped++; this.rest = F.t; r.k = -1; this.ev.push({ k: 'turned', r }); } else if (r.k >= 1) { this.rest = F.t; r.k = -1; const lost = Math.min(this.men, Math.round(n * 1.3)); this.men -= lost; this.ev.push({ k: 'stormed', r, n: lost }); for (const i of r.ids) F.foes[i].up = false; } }
+    for (const r of this.rushes) { r.k += dt / r.dur; const n = this.alive(r); if (n <= 2) { this.stopped++; this.rest = F.t; r.k = -1; this.ev.push({ k: 'turned', r }); } else if (r.k >= 1) { this.rest = F.t; r.k = -1; const lost = Math.min(this.men, Math.round(n * (this.s.storm ? 1.3 : 1.8))); this.men -= lost; this.ev.push({ k: 'stormed', r, n: lost }); for (const i of r.ids) F.foes[i].up = false; } }
     this.rushes = this.rushes.filter((r) => r.k >= 0); }
   private storm(dt: number) { const F = this.F, W = RUSH[this.wave];
     const free = !this.rushes.length && !this.hanging && F.t > this.rest + 1.5, go = !!W && (W.behind ? F.t > this.began + W.behind : F.t >= W.t || (this.wave > 0 && free));
@@ -61,11 +61,13 @@ export class Battle {
     this.advance(dt);
     if (this.wave === RUSH.length && !this.rushes.length) F.nextV = 1e9; /* nothing of theirs still hangs in the air when it is over */ if (this.wave === RUSH.length && !this.rushes.length && !F.volleys.some((v) => !v.done) && this.men >= this.total * .25 && F.t > this.rest + .5) { F.end(true, true); this.ev.push(...F.events.splice(0)); } }
   private rest = 0;
-  /** the first wall's last act: 0 = not yet, 1 = they come, 2 = over */ charge = 0;
-  private lastCharge(dt: number) { const F = this.F;
-    if (!this.charge && this.left <= this.goal && !this.hanging && !this.shell.on) { this.charge = 1; F.secs = 1e9; for (const x of [-17, 19]) { const ids = F.foes.map((m, i) => [m, i] as const).filter(([m, i]) => m.up && !this.runs(i)).sort((a, b) => Math.abs(a[0].x - x) + Math.floor(a[1] / 50) * 5 - Math.abs(b[0].x - x) - Math.floor(b[1] / 50) * 5).slice(0, 14).map(([, i]) => i), r: Rush = { id: ++this.rid, x, k: 0, dur: x < 0 ? 9 : 10.5, ids, n: ids.length, last: true }; this.rushes.push(r); this.ev.push({ k: 'rush', r }); } F.nextV = Math.min(F.nextV, F.t + 1.6); }
-    if (this.charge === 1) { this.advance(dt); if (!this.rushes.length) { this.charge = 2; F.nextV = 1e9; } }
-    if (this.charge === 2 && !F.volleys.some((v) => !v.done) && this.men >= this.total * .25 && F.t > this.rest + .5) { F.end(true, false); this.ev.push(...F.events.splice(0)); } }
+  /** the first wall: their line, and every time it has thinned enough some of it runs at the wire. At the end both sides come, and the middle after them */ charge = 0; private acts = 0;
+  private run(x: number, n: number, dur: number, last: boolean) { const F = this.F, ids = F.foes.map((m, i) => [m, i] as const).filter(([m, i]) => m.up && !this.runs(i)).sort((a, b) => Math.abs(a[0].x - x) + Math.floor(a[1] / 50) * 6 - Math.abs(b[0].x - x) - Math.floor(b[1] / 50) * 6).slice(0, n).map(([, i]) => i), r: Rush = { id: ++this.rid, x, k: 0, dur, ids, n: ids.length, last }; this.rushes.push(r); this.ev.push({ k: 'rush', r }); }
+  private firstWall(dt: number) { const F = this.F, share = this.left / F.foes.length, free = !this.rushes.length && !this.hanging && !this.shell.on && F.t > this.rest + 1.2;
+    if (this.lesson === 2 && !this.charge && free) { if (this.acts === 0 && (share < .93 || F.t > 12)) { this.acts = 1; this.run(-19, 12, 8, false); } else if (this.acts === 1 && (share < .78 || F.t > 22)) { this.acts = 2; this.run(20, 15, 7.5, false); } else if (this.acts === 2 && (share <= F.breakAt || F.t > 36)) { this.acts = 3; this.charge = 1; this.began = F.t; F.secs = 1e9; this.run(-22, 15, 8, true); this.run(21, 15, 9, true); F.nextV = Math.min(F.nextV, F.t + 1.6); } }
+    if (this.acts === 3 && F.t > this.began + 5) { this.acts = 4; if (this.men > this.total * .5) this.run(0, 14, 7.5, true); }
+    if (this.rushes.length) this.advance(dt);
+    if (this.acts === 4 && !this.rushes.length) { this.charge = 2; F.nextV = 1e9; if (!F.volleys.some((v) => !v.done) && this.men >= this.total * .25 && F.t > this.rest + .5) { F.end(true, false); this.ev.push(...F.events.splice(0)); } } }
   /** runners may come: buttons and taps know them */ get stormy() { return !!this.s.storm || this.rushes.length > 0; }
   get goal() { return Math.round(this.F.foes.length * this.F.breakAt); }
   get left() { return this.F.alive(this.F.foes); }
@@ -111,10 +113,10 @@ export class Battle {
     for (const s of this.shots) { s.t += dt; if (s.t >= WEAP[s.w].fly) this.land(s); } this.shots = this.shots.filter((s) => s.t < WEAP[s.w].fly);
     if (this.big === 'away' && (this.bigT += dt) >= BIG.fly) { this.big = 'used'; const x = this.bigX, gun = this.guns.findIndex((g) => !g.down && Math.abs(g.x - x) < BIG.r); if (gun >= 0) this.guns[gun].down = true; let n = this.drop(x, BIG.r, BIG.n, 'big'); for (const r of this.rushes) if (Math.abs(r.x - x) < BIG.r) n += this.cut(r, 99, 1, 'big'); this.ev.push({ k: 'bigland', x, n, gun }); }
     const oa = this.men / this.total; F.rate = oa < .45 ? 1.1 : .8; if (oa < .5 && !this.warned) { this.warned = true; this.ev.push({ k: 'breaking' }); }
-    if (this.s.storm) this.storm(dt); else if (this.s.round === 1 && !this.s.war) this.lastCharge(dt); if (F.over) return;
+    if (this.s.storm) this.storm(dt); else if (this.s.round === 1 && !this.s.war) this.firstWall(dt); if (F.over) return;
     // one danger at a time: their gun, then the airship
     const quiet = !F.volleys.some((v) => !v.done && !v.thrown), S = this.shell, B = this.bomb;
-    if (this.lesson === 2 && quiet && !S.on && !B.on && F.t > S.next && !this.charge && !(this.s.storm && F.t > 44) && this.guns.some((g) => !g.down)) { do this.turn = (this.turn + 1) % this.guns.length; while (this.guns[this.turn].down); Object.assign(S, { on: true, k: 0, dur: 6, frozen: false, thrown: false, next: F.t + (F.easy ? 19 : this.guns.filter((g) => !g.down).length > 1 ? 10.5 : 15) }); this.ev.push({ k: 'gunfire', g: this.turn }); }
+    if (this.lesson === 2 && quiet && !(this.s.round === 1 && this.rushes.length) && !S.on && !B.on && F.t > S.next && !this.charge && !(this.s.storm && F.t > 44) && this.guns.some((g) => !g.down)) { do this.turn = (this.turn + 1) % this.guns.length; while (this.guns[this.turn].down); Object.assign(S, { on: true, k: 0, dur: 6, frozen: false, thrown: false, next: F.t + (F.easy ? 19 : this.guns.filter((g) => !g.down).length > 1 ? 10.5 : 15) }); this.ev.push({ k: 'gunfire', g: this.turn }); }
     if (this.s.round >= 2 && quiet && !S.on && !B.on && F.t > B.next && !(this.s.storm && F.t > 40)) { Object.assign(B, { on: true, k: 0, dur: 9.6, frozen: false, thrown: false }); this.bombHp = 3; /* the crews hurry when it is seen: rifles, then the machine gun, are loaded in time to answer it */ this.cd[0] = Math.min(this.cd[0], .6); this.cd[1] = Math.min(this.cd[1], 2.4); this.ev.push({ k: 'air' }); }
     for (const what of ['shell', 'bomb'] as const) { const o = this[what]; if (!o.on) continue;
       if (o.thrown) { o.ft += real; if (o.ft >= .55) { o.on = false; if (what === 'bomb') o.next = F.t + 14; const gun = what === 'shell' ? this.guns.findIndex((g) => !g.down && Math.abs(g.x - o.x) < 7) : -1; if (gun >= 0) this.guns[gun].down = true; let n = this.drop(o.x, 12, what === 'bomb' ? 16 : 14, what); { const r = this.rushAt(o.x, 14); if (r) n += this.cut(r, 99, 1, what); } this.ev.push({ k: 'back', what, x: o.x, n, gun }); } }

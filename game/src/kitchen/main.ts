@@ -62,11 +62,11 @@ async function night() {
   step = (t, dt) => { u.uDial += (dial * (.75 + (talk > t ? .5 * Math.abs(Math.sin(t * 13) * Math.sin(t * 7.3)) : .06 * Math.sin(t * 5))) - u.uDial) * Math.min(1, dt * 9); lean += Math.sign(to - lean) * Math.min(Math.abs(to - lean), dt / 1.4); const s = lean * lean * (3 - 2 * lean); room.cam.x = seat.x + (book.x - seat.x) * s; room.cam.y = seat.y + (book.y - seat.y) * s; room.cam.z = 1 / (1 + (1 / book.z - 1) * s); u.uClose = Math.min(1, Math.max(0, s * 2 - .6)); };
   up(); await wait(1.2); dial = .45; const [x, y] = room.toScreen(330, 352); hand.style.left = `${x}px`; hand.style.top = `${y}px`; const touch = () => new Promise<PointerEvent>((r) => addEventListener('pointerdown', r, { once: true }));
   // a tap on the notebook opens it, the next one puts it back; a tap anywhere else is the radio
-  for (;;) { const late = setTimeout(() => hand.classList.add('on'), 1800), e = await touch(), [px, py] = room.toPicture(e.clientX, e.clientY); clearTimeout(late); hand.classList.remove('on'); hush.wake(); if (px < 160 || px > 335 || py < 725) break; await look(true); await touch(); await look(false); }
+  let read = false; for (;;) { const late = setTimeout(() => hand.classList.add('on'), 1800), e = await touch(), [px, py] = room.toPicture(e.clientX, e.clientY); clearTimeout(late); hand.classList.remove('on'); hush.wake(); if (px < 160 || px > 335 || py < 725) break; read = true; await look(true); go.textContent = 'CLOSE'; go.classList.add('on'); await touch(); go.classList.remove('on'); await look(false); }
   hush.radio(true); dial = 1; await wait(1.1);
-  for (const [who, text] of say_.lines) { line(who, text); const len = who === 'THE RADIO' ? hush.murmur(text) ?? 0 : 0; talk = performance.now() / 1000 + (len || 1.4); await Promise.race([wait(Math.max(len + 1.5, 1.6 + text.length * .055)), wait(.5).then(touch)]); }
-  // last thing before bed: what she wrote about today
-  hush.radio(false); dial = 0; quiet(); await wait(.5); await look(true); await wait(1.2); await button('SLEEP'); say_.keep(); cv.classList.remove('on'); await wait(.6); if (Q.has('town')) goHome(); else location.reload();
+  for (const [who, text] of say_.lines) { line(who, text); const len = who === 'THE RADIO' ? hush.murmur(text) ?? 0 : 0; talk = performance.now() / 1000 + (len || 1.4); await Promise.race([wait(Math.max(len + 1.5, 1.6 + text.length * .055)), wait(.2).then(touch)]); }
+  // last thing before bed: what she wrote about today, unless it has been read already
+  hush.radio(false); dial = 0; quiet(); if (!read) { await wait(.5); await look(true); await wait(1.2); } await button('SLEEP'); say_.keep(); cv.classList.remove('on'); await wait(.6); if (Q.has('town')) goHome(); else location.reload();
 }
 for (const w of [600, 800]) void document.fonts.load(`${w} 25px Deadstill`).catch(() => {}); // the first line must not change its letters while it is read
 void (Q.get('part') === 'evening' ? night() : opening());
