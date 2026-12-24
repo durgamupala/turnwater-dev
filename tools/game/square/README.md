@@ -19,4 +19,5 @@ The church that closes the first street (`lab/gunfights/place/st.py`, `church()`
 
 # The way up to the Wall
 - `way.py` (the town at dusk with their city behind the hill): `MODELS=.. CHURCH=.. python3 way.py out=/tmp/way state=folk,bare eye=4,-20,12 at=2.5,40,19 fov=56 w=1360 h=1540 spp=24`, then `way_grade.py`.
+- `church.blend` names its pictures by a path relative to `/tmp`: copy it to `/tmp/church.blend` first, or the church comes out without stone. `only=far` draws their city alone (40 s).
 - `hill3.py` (the film from the hill path, past the wrecked gun, into the trench) runs inside the trench's own scene: `trench4.py mode=hill o=u q=.62 spp=12 walk=all eye=-7.4,3,4.3,3,-2.6,60` (sideways: `o=w wide=1 q=.72`), about 20 s a picture, 104 pictures; then `hill_pack.py <folder> game/public/battle/hill_u.bin u` (or `hill_w.bin w`). Scene files: project files `turnwater/look_cause/battle/source/men/` and `look_cause/blender/`. Player: `game/src/battle/hill.ts`; photos: `lab/wall/hill.cjs`.

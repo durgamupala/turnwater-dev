@@ -33,6 +33,8 @@ for i in range(420):
 # the gun of this morning, blown up: on its side in its own black hole
 BL=N('burnt');BL.set(Base_Color=(.012,.010,.009),Roughness=.75,Metallic=.3);EM=N('ember');EM.set(Base_Color=(.02,.01,.005),Emission_Color=(1,.22,.03),Emission_Strength=9.)
 wx,wy=float(A.get('wx',-3.4)),float(A.get('wy',-9.5));wk=WP.gun('wreck',wm,W);wk.scale=(1.9,)*3;wk.location=(wx,wy,hz(wx,wy)+.35);wk.rotation_euler=(math.radians(14),math.radians(-38),math.radians(118))
+# the slot of its shield is shut: seen from here the bright sky in it looked like a white card
+_pm=bpy.data.meshes.new('slot');_pm.from_pydata([(-.11,.185,.90),(.11,.185,.90),(.11,.07,1.43),(-.11,.07,1.43)],[],[(0,1,2,3)]);_po=bpy.data.objects.new('slot',_pm);bpy.context.scene.collection.objects.link(_po);_pm.materials.append(BL.m);_po.parent=wk
 wk.data.materials.clear();wk.data.materials.append(BL.m)
 for p_ in wk.data.polygons: p_.material_index=0
 w=MB()
