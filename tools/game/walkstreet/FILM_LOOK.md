@@ -21,4 +21,6 @@ Target: project files turnwater/speaking_scenes/tove_full.jpg. It looks real, bu
 15. EVERY EDGE WORN costs light picture space: the worn slope borrows the light of its neighbour and takes no room of its own.
 16. SLOW PHONES: `baked.fine.value = 0` leaves out the finest grain and the deep joints.
 
+17. A FLOOR THAT NEVER REPEATS: draw the stones in rows, each row coming round by itself, and let the game slide every row along by its own amount (`setts` in layers.py, `floor(uvp.y * 20.)` in baked.ts). Read every picture there with textureGrad and the unshifted derivatives, or dotted lines run along the rows. Over it, from the place in the street: earth in joints and gutters, polished wheel tracks, puddles (only nearer than 20 m) that mirror houses, not a white sky.
+
 OPEN: hills hardly show behind the church; plaster patches look painted on; crates and sandbags too yellow beside the walls. COST: about 1.5 times the old look in a software renderer; measure on a phone.
