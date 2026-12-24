@@ -8,6 +8,7 @@ export default { base: './', publicDir: false, build: { target: 'es2022', outDir
 C
 (cd "$G" && npx vite build --config .town.config.mjs --logLevel error); rm "$G/.town.config.mjs"
 cp -r "$G/public/town" "$OUT/town"; cp -r "$G/public/war" "$OUT/war"; mkdir -p "$OUT"/{next/font,ui/kit,proof}; cp -r "$G/public/next/arms_sfx" "$OUT/next/"; rm -f "$OUT/next/arms_sfx/credits.json"; cp "$G"/public/ui/kit/{gun,rifle,mg,guns4}.webp "$OUT/ui/kit/"; cp "$G"/public/proof/fx_{steam,fire}_{a,b}.webp "$OUT/proof/"; cp "$G"/public/next/font/bc{600,800}.woff2 "$OUT/next/font/"
+mkdir -p "$OUT/audio"; cp -r "$G"/public/audio/{movers,steps} "$OUT/audio/"; rm -f "$OUT"/audio/*/[Cc][Rr][Ee][Dd][Ii][Tt][Ss]*
 mkdir -p "$OUT/next/plate"; cp "$G"/public/next/plate/door_{u,w}.webp "$OUT/next/plate/"; cp "$R/lab/preview/town_shell.html" "$OUT/index.html"
 if [ -z "${KEEP:-}" ]; then bash "$R/lab/preview/build_battle.sh" "$OUT/wall"
 bash "$R/lab/gunfights/build_guns.sh" "$OUT/street"; else cp -r "$KEEP/wall" "$KEEP/street" "$OUT/"; fi  # KEEP=<earlier out> takes the fights from it
@@ -26,6 +27,14 @@ for k in ('', 'wall', 'street'):
     for p in (['index.html'] if k else ['square.html', 'war.html', 'bakery.html', 'planes.html', 'camp.html', 'ship.html', 'tove.html', 'house.html']): h = open(f'{d}/{p}').read(); assert '<title>' in h; i = h.index('<title>'); open(f'{d}/{p}', 'w').write(h[:i] + SND + h[i:])
 s = open(o + '/square.html').read(); assert s.lower().startswith('<!doctype')
 js = open(glob.glob(o + '/assets/square-*.js')[0]).read(); js += t + open(o + '/war.html').read(); have = json.load(open(o + '/sounds.json'))[0]; used = set(re.findall(r'''(?<![\w/.])(?:next|ui|proof|war)/[\w/.-]+\.(?:mp3|woff2|webp|json)''', js + s)); miss = [f for f in used if f not in have and not os.path.exists(f'{o}/{f}')]; assert not miss, miss
+P
+# engines and footsteps (src/audio): one file each, unpacked by their fetch when a fight first asks
+python3 - "$OUT" <<'P'
+import base64, glob, json, os, sys
+o = sys.argv[1]; SHIM = '<script>(()=>{const real=window.fetch.bind(window),all={};window.fetch=async(u,q)=>{const m=/(^|\\/)audio\\/(movers|steps)\\/([^?\\/]*\\.mp3)$/.exec(String(u?.url??u));if(!m)return real(u,q);const j=await(all[m[2]]??=real(`audio/${m[2]}.json`).then((r)=>r.json())),b=j[0][m[3]];return b?new Response(Uint8Array.from(atob(b),(c)=>c.charCodeAt(0))):new Response("",{status:404})}})()</script>'
+for k in ('movers', 'steps'):
+    fs = sorted(glob.glob(f'{o}/audio/{k}/*.mp3')); json.dump([{os.path.basename(f): base64.b64encode(open(f, 'rb').read()).decode() for f in fs}], open(f'{o}/audio/{k}.json', 'w')); [os.remove(f) for f in fs]
+for p in ('war', 'planes', 'camp', 'ship'): h = open(f'{o}/{p}.html').read(); i = h.index('</title>') + 8; open(f'{o}/{p}.html', 'w').write(h[:i] + SHIM + h[i:])
 P
 # what the fights and the square share lies in the page once: a phone loads it once
 python3 - "$OUT" <<'P'
