@@ -20,11 +20,14 @@ CROWN = -1.55                     # underside of the arch at its top
 SPR = CROWN - R                   # where the arch springs from the pier
 DEEP = -45.                       # the river
 TRACK = -1.35
+OUT_TINT = (1.06, .945, 1.01)
+FOOT = 0                          # no damp green foot: the walls stand in the open, not in a street
 TABLE = {**BT,
-    'block': dict(ph='large_sandstone_blocks_01', rgb=(.42, .38, .31), mute=.45, even=.85, tint=(.86, .84, .82)), 'ring': dict(ph='sandstone_blocks_08', rgb=(.5, .43, .33), mute=.45, tint=(.72, .70, .67)), 'cope': dict(ph='sandstone_blocks_08', rgb=(.5, .43, .33), mute=.5, tint=(.86, .85, .82)),
-    'setts': dict(ph='red_sandstone_pavement', rgb=(.3, .3, .29), mute=.4, tint=(1.35, 1.35, 1.32)), 'ballast': dict(ph='ganges_river_pebbles', tile=1.6, rgb=(.25, .24, .22), mute=.5, tint=(.55, .54, .52)), 'sleeper': dict(ph='old_planks_02', turn=1, rgb=(.12, .09, .07), mute=.3, tint=(.55, .5, .45)),
-    'rock': dict(ph='cliff_side', tile=11., rgb=(.3, .26, .22), mute=.78, even=.35, tint=(.92, .93, .95)), 'rubble': dict(ph='dry_riverbed_rock', tile=2., rgb=(.45, .4, .33), mute=.6, tint=(2.0, 1.92, 1.75)), 'steel': dict(rgb=(.20, .195, .19), rough=.35), 'rusty': dict(ph='metal_plate_02', rgb=(.14, .1, .08), mute=.2, tint=(.75, .62, .52)),
-    'hutwood': dict(ph='weathered_brown_planks', rgb=(.3, .22, .16), mute=.5, tint=(.95, .92, .84)), 'frame': dict(ph='old_planks_02', turn=1, rgb=(.2, .16, .12), mute=.3, tint=(.8, .76, .68)), 'barwhite': dict(ph='white_planks_clean', turn=1, rgb=(.6, .58, .5), tint=(.85, .82, .74)), 'barblack': dict(ph='white_planks_clean', turn=1, rgb=(.05, .05, .05), tint=(.09, .09, .10)),
+    'block': dict(film='stone', relief=.03, ph='large_sandstone_blocks_01', rgb=(.42, .38, .31), mute=.45, even=.85, tint=(.86, .84, .82)), 'ring': dict(film='stone', ph='sandstone_blocks_08', rgb=(.5, .43, .33), mute=.45, tint=(.72, .70, .67)), 'cope': dict(film='stone', ph='sandstone_blocks_08', rgb=(.5, .43, .33), mute=.5, tint=(.86, .85, .82)),
+    'setts': dict(film='slab', ph='red_sandstone_pavement', rgb=(.3, .3, .29), mute=.7, tint=(1.30, 1.33, 1.22)), 'ballast': dict(film='cobble', ph='ganges_river_pebbles', tile=1.6, rgb=(.25, .24, .22), mute=.5, tint=(.55, .54, .52)), 'sleeper': dict(film='wood', ph='old_planks_02', turn=1, rgb=(.12, .09, .07), mute=.3, tint=(.55, .5, .45)),
+    'rock': dict(film='stone', ph='cliff_side', tile=11., rgb=(.3, .26, .22), mute=.78, even=.35, tint=(.92, .93, .95)), 'rubble': dict(film='stone', ph='dry_riverbed_rock', tile=2., rgb=(.45, .4, .33), mute=.6, tint=(2.0, 1.92, 1.75)), 'steel': dict(rgb=(.20, .195, .19), rough=.35), 'rusty': dict(film='metal', ph='metal_plate_02', rgb=(.14, .1, .08), mute=.2, tint=(.75, .62, .52)),
+    'hutwood': dict(film='wood', ph='weathered_brown_planks', rgb=(.3, .22, .16), mute=.5, tint=(.95, .92, .84)), 'frame': dict(film='wood', ph='old_planks_02', turn=1, rgb=(.2, .16, .12), mute=.3, tint=(.8, .76, .68)), 'barwhite': dict(ph='white_planks_clean', turn=1, rgb=(.6, .58, .5), tint=(.85, .82, .74)), 'barblack': dict(ph='white_planks_clean', turn=1, rgb=(.05, .05, .05), tint=(.09, .09, .10)),
+    'grass': dict(film='earth', ph='grass_ground', tile=5., rgb=(.2, .19, .09), mute=.25, tint=(.95, 1.02, .74)), 'path': dict(film='earth', ph='stony_dirt_path', tile=3., rgb=(.3, .26, .2), mute=.4, tint=(.95, .92, .86)), 'water': dict(rgb=(.05, .07, .065), rough=.2),
     'card': dict(rgb=(.66, .63, .54), rough=.6), 'ink': dict(rgb=(.03, .03, .035), rough=.7),
 }
 
@@ -86,16 +89,16 @@ def half(k, n, a, b):
     k.box(n, a, b, ky, ky + .16, -.05, .05, 'cope', grain='x', skip='-z -x +x'); rails(k, n, a, b)
 
 
-def rails(k, n, a, b):
+def rails(k, n, a, b, far=False):
     r = random.Random(int(a)); x = a + .33
     while x < b - .15:
         k.box(n, x - .12, x + .12, TRACK - 1.08 + r.uniform(-.03, .03), TRACK + 1.08 + r.uniform(-.03, .03), -.02, .035, 'sleeper', skip='-z', grain='y')
-        for s in (-1, 1): y = TRACK + s * .755; k.box(n, x - .07, x + .07, y - .11, y + .11, .035, .05, 'rusty', skip='-z')
+        for s in (() if far else (-1, 1)): y = TRACK + s * .755; k.box(n, x - .07, x + .07, y - .11, y + .11, .035, .05, 'rusty', skip='-z')
         x += .6875
     for s in (-1, 1):
         y = TRACK + s * .755; k.box(n, a, b, y - .065, y + .065, .05, .066, 'rusty', skip='-z', grain='x'); k.box(n, a, b, y - .010, y + .010, .066, .112, 'rusty', skip='-z +z', grain='x'); k.box(n, a, b, y - .035, y + .035, .112, .138, 'rusty', skip='+z', grain='x'); k.face(n, [(a, y - .035, .14), (b, y - .035, .14), (b, y + .035, .14), (a, y + .035, .14)], 'steel')
         x = a + 5.5
-        while x < b - 1: [k.box(n, x - .3, x + .3, *sorted((y + d * .012, y + d * .03)), .066, .108, 'rusty', grain='x') for d in (-1, 1)]; x += 11
+        while x < b - 1 and not far: [k.box(n, x - .3, x + .3, *sorted((y + d * .012, y + d * .03)), .066, .108, 'rusty', grain='x') for d in (-1, 1)]; x += 11
 
 
 def stone(k, n, c, s, r, mat='rubble'):
@@ -137,6 +140,31 @@ def gorge(k, n, x, d):
     # the abutment under the bridge's end
     for s in (-1, 1): q = [(x, s * WO, DEEP), (x + d * 1.8, s * WO, DEEP), (x + d * 1.6, s * WO, SPR), (x, s * WO, SPR)]; q = q if (s < 0) == (d > 0) else q[::-1]; k.face(n, q, 'block', [(p[0], p[2]) for p in q])
     q = [(x + d * 1.8, -WO, DEEP), (x + d * 1.8, WO, DEEP), (x + d * 1.6, WO, SPR), (x + d * 1.6, -WO, SPR)]; k.face(n, q if d > 0 else q[::-1], 'block', [(p[1], p[2]) for p in (q if d > 0 else q[::-1])])
+
+
+FAR = 62.                          # how much land lies behind each edge
+
+
+def plain(k, n, x, d):
+    """the land behind the edge at x: rough grass that swells away from the line, bare earth beside the rails and along the edge; d = +1: the gorge lies toward +x"""
+    nu, nz, Y0 = 54, 22, 85; k2 = Kit(); gorge(k2, 'g', x, d); q = k2.q['g']; top = {}
+    for i in range(nu):          # the first two triangles of each column hold its two top points
+        a, b = q[i * nz * 2][0], q[i * nz * 2 + 1][0]; P = sorted({tuple(p) for p in a + b}, key=lambda p: -p[2]); P = [p for p in {tuple(p) for p in a + b}]; ys = sorted({round(p[1], 5) for p in P})
+        for y in ys: c = max((p for p in P if abs(p[1] - y) < 1e-4), key=lambda p: p[2]); top[y] = c
+    T = [top[y] for y in sorted(top)]; m = 12; rows = []
+    def lift(X, y):          # height of the land at a place
+        u = abs(X - x); fl = min(1, max(0, abs(y - 1.6) - 7.5) / 9); return -.07 + fl * min(1, u / 9) * (.55 + .9 * noise.noise(Vector((X * .045, y * .045, 7 + d))) + .35 * noise.noise(Vector((X * .16, y * .16, 3))) + .022 * max(0, abs(y) - 22) + .020 * max(0, u - 18))
+    for j in range(m + 1):
+        t = (j / m) ** 1.35; rows.append([(p[0] + (x - d * FAR - p[0]) * t, p[1], p[2] if j == 0 else lift(p[0] + (x - d * FAR - p[0]) * t, p[1])) for p in T])
+    for j in range(m):
+        for i in range(len(T) - 1):
+            a, b, c, e = rows[j][i], rows[j][i + 1], rows[j + 1][i + 1], rows[j + 1][i]; f = [a, b, c, e] if d > 0 else [e, c, b, a]; my, mx = (a[1] + b[1]) / 2, (a[0] + e[0]) / 2; mt = 'path' if j == 0 or -6 < my < 8.6 else 'grass'
+            for t_ in ((f[0], f[1], f[2]), (f[0], f[2], f[3])): k.face(n, list(t_), mt, [(p[0], p[1]) for p in t_])
+
+
+def river(k):
+    """dark quick water down in the gorge; its movement is the page's shader"""
+    k.face('water_gorge', [(-4, -120, DEEP + .6), (L + 4, -120, DEEP + .6), (L + 4, 120, DEEP + .6), (-4, 120, DEEP + .6)], 'water', [(-4, -120), (L + 4, -120), (L + 4, 120), (-4, 120)])
 
 
 HX, HY = -7., 5.5                 # the hut's middle (b = -5.5 is y = +5.5)
@@ -198,16 +226,20 @@ def dress(f, mat):
 
 
 def build():
-    k = Kit(); k.node('bridge_0_55', (0, 0, 0), dict(what='near half', light=.6)); k.node('bridge_55_110', (55, 0, 0), dict(what='far half', light=.45)); half(k, 'bridge_0_55', 0, 55); half(k, 'bridge_55_110', 55, L)
+    k = Kit(); k.round = dict(cope=.025, ring=.02, frame=.007, barwhite=.004, pine=.006); k.node('bridge_0_55', (0, 0, 0), dict(what='near half', light=.6)); k.node('bridge_55_110', (55, 0, 0), dict(what='far half', light=.45)); half(k, 'bridge_0_55', 0, 55); half(k, 'bridge_55_110', 55, L)
     # the way in front of the bridge
     n = 'bridge_0_55'; k.slab(n, -12, 0, TRACK + 1.34, HY + 2.4, 0, 'setts'); k.slab(n, -12, 0, -HALF - .6, TRACK + 1.18, 0, 'ballast'); k.box(n, -12, 0, TRACK + 1.18, TRACK + 1.34, -.05, .05, 'cope', grain='x', skip='-z +x'); rails(k, n, -12, 0)
+    # the land on both sides, the line running on through it, the river below
+    k.node('plain_near', (0, 0, 0), dict(what='land behind your edge', light=.07)); k.node('plain_far', (L, 0, 0), dict(what='land behind the far edge', light=.07)); plain(k, 'plain_near', 0, 1); plain(k, 'plain_far', L, -1); river(k)
+    for m, a, b in (('plain_near', -FAR, -12), ('plain_far', L, L + FAR)): k.slab(m, a, b, -HALF - .6, TRACK + 1.18, -.004, 'ballast'); rails(k, m, a, b, True); k.box(m, a, b, -HALF - .9, -HALF - .6, -.3, -.004, 'path', skip='-z -x +x', grain='x'); k.slab(m, a, b, TRACK + 1.18, TRACK + 1.5, -.012, 'path')
+    k.box(n, -12, 0, HY + 2.4, HY + 2.56, -.3, .02, 'cope', skip='-z', grain='x'); k.box(n, -12.16, -12, TRACK + 1.34, HY + 2.56, -.3, .02, 'cope', skip='-z', grain='y')
     for m, x, d in (('broken_near', 55, 1), ('broken_far', 55, -1)): k.node(m, (55, 0, 0), dict(what='torn end, hidden until the bridge has fallen', hidden=1)) if d > 0 else k.node(m, (55, 0, 0), dict(what='torn end that falls with the far half', hidden=1, parent='bridge_55_110')); broken(k, m, x, d)
     k.node('gorge_near', (0, 0, 0), dict(what='wall of the gorge', light=.10)); k.node('gorge_far', (L, 0, 0), dict(what='wall of the gorge', light=.10)); gorge(k, 'gorge_near', 0, 1); gorge(k, 'gorge_far', L, -1); hut(k); cards(k); gate(k)
     # plain boxes that stop feet and camera
     for r_, a, b in (('bridge_0_55', 0, 55), ('bridge_55_110', 55, L)):
         k.col(r_, a, b, -WO, WO, -1, 0)
         for s in (-1, 1): k.col(r_, a, b, *sorted((s * HALF, s * WO)), 0, 1.0)
-    k.col('bridge_0_55', -12, 0, -HALF - .6, HY + 2.4, -1, 0); t = .1; h = 1.5; z0 = .16; H = z0 + 2.25; k.col('hut', HX - h, HX + h, HY - h, HY + h, 0, z0); k.col('hut', HX - h, HX + h, HY + h - t, HY + h, z0, H); k.col('hut', HX - h, HX + h, HY - h, HY + h, H, H + .8)
+    k.col('bridge_0_55', -12, 0, -HALF - .6, HY + 2.4, -1, 0); k.col('plain_near', -FAR, 0, -40, 40, -1.2, -.07); k.col('plain_far', L, L + FAR, -40, 40, -1.2, -.07); t = .1; h = 1.5; z0 = .16; H = z0 + 2.25; k.col('hut', HX - h, HX + h, HY - h, HY + h, 0, z0); k.col('hut', HX - h, HX + h, HY + h - t, HY + h, z0, H); k.col('hut', HX - h, HX + h, HY - h, HY + h, H, H + .8)
     for x in (HX - h, HX + h - t): k.col('hut', x, x + t, HY - h, HY + h, z0, H)
     for a, b in ((-h, -1.05), (-.15, h)): k.col('hut', HX + a, HX + b, HY - h, HY - h + t, z0, H)
     k.col('door_hut', HX - 1.05, HX - .15, HY - h, HY - h + .06, z0, z0 + 1.95); k.col('hut', HX + 1.05, HX + 1.95, HY - 2.45, HY - 1.55, 0, .8); k.col('gate', -3.1, -2.9, -HALF + .1, HALF + .5, .9, 1.15); k.col('bridge_0_55', -3.16, -2.84, HALF + .19, HALF + .51, 0, 1.05)

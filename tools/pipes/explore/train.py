@@ -19,12 +19,14 @@ TR = .72                         # half the gauge
 OPEN = 1.92                      # how far a door slides
 OFF = 6.                         # doors are built and lit six metres out, so that the wagon's inside has daylight and no shadow stays on its wall; pack.py puts them back shut
 AT = dict(wagon_a=18, gun_wagon=32, wagon_c=46, wagon_d=60)
+OUT_TINT = (1.06, .945, 1.01)
+FOOT = 0
 TABLE = {
-    'boards': dict(ph='weathered_brown_planks', rgb=(.25, .18, .13), mute=.45, tint=(.86, .84, .78)), 'inner': dict(ph='weathered_brown_planks', rgb=(.3, .22, .15), mute=.35, tint=(2.1, 1.95, 1.65)),
-    'frame': dict(ph='old_planks_02', turn=1, rgb=(.15, .12, .09), mute=.3, tint=(.75, .72, .66)), 'floor': dict(ph='old_planks_02', turn=1, rgb=(.25, .2, .15), tint=(.95, .85, .72)),
-    'black': dict(ph='metal_plate_02', rgb=(.05, .05, .05), mute=.7, tint=(.42, .43, .45)), 'worn': dict(ph='metal_plate_02', rgb=(.12, .11, .1), mute=.4, tint=(.85, .85, .86)),
-    'bright': dict(rgb=(.40, .39, .37), rough=.32, metal=1.), 'coal': dict(ph='gravel_stones', rgb=(.02, .02, .022), tint=(.28, .28, .30)), 'steel': dict(rgb=(.30, .29, .275), rough=.4, metal=1.), 'roofing': dict(ph='bitumen', tile=6., rgb=(.12, .12, .12), tint=(1.5, 1.48, 1.42)), 'gun': dict(ph='green_metal_rust', rgb=(.08, .11, .07), mute=.4, tint=(.50, .52, .50)),
-    'kite': dict(ph='weathered_brown_planks', rgb=(.4, .08, .06), mute=.75, tint=(1.25, .34, .27)), 'white': dict(ph='weathered_brown_planks', rgb=(.6, .58, .5), mute=.9, tint=(2.6, 2.5, 2.25)),
+    'boards': dict(film='wood', ph='weathered_brown_planks', rgb=(.25, .18, .13), mute=.45, tint=(.86, .84, .78)), 'inner': dict(film='wood', ph='weathered_brown_planks', rgb=(.3, .22, .15), mute=.35, tint=(2.1, 1.95, 1.65)),
+    'frame': dict(film='wood', ph='old_planks_02', turn=1, rgb=(.15, .12, .09), mute=.3, tint=(.75, .72, .66)), 'floor': dict(film='wood', ph='old_planks_02', turn=1, rgb=(.25, .2, .15), tint=(.95, .85, .72)),
+    'black': dict(film='metal', ph='metal_plate_02', rgb=(.05, .05, .05), mute=.7, tint=(.42, .43, .45)), 'worn': dict(film='metal', ph='metal_plate_02', rgb=(.12, .11, .1), mute=.4, tint=(.85, .85, .86)),
+    'bright': dict(rgb=(.40, .39, .37), rough=.32, metal=1.), 'coal': dict(film='stone', ph='gravel_stones', rgb=(.02, .02, .022), tint=(.28, .28, .30)), 'steel': dict(rgb=(.30, .29, .275), rough=.4, metal=1.), 'roofing': dict(film='slab', ph='bitumen', tile=6., rgb=(.12, .12, .12), tint=(1.5, 1.48, 1.42)), 'gun': dict(film='metal', ph='green_metal_rust', rgb=(.08, .11, .07), mute=.4, tint=(.50, .52, .50)),
+    'kite': dict(film='wood', ph='weathered_brown_planks', rgb=(.4, .08, .06), mute=.75, tint=(1.25, .34, .27)), 'white': dict(film='wood', ph='weathered_brown_planks', rgb=(.6, .58, .5), mute=.9, tint=(2.6, 2.5, 2.25)),
     'straw': dict(ph='thatch_roof_angled', tile=.8, rgb=(.42, .31, .15), mute=.55, tint=(3.0, 2.35, 1.3)), 'rope': dict(rgb=(.36, .27, .15), rough=.95), 'brass': dict(rgb=(.50, .33, .12), rough=.32, metal=1.), 'iron': dict(rgb=(.04, .04, .042), rough=.5), 'dial': dict(rgb=(.55, .53, .47), rough=.4), 'hole': dict(rgb=(.01, .01, .01)), 'col': dict(rgb=(.8, .1, .6)),
 }
 
@@ -387,7 +389,7 @@ def solid(k):
 
 
 def build():
-    k = Kit(); van(k, 'wagon_a', AT['wagon_a']); flat_gun(k, 'gun_wagon', AT['gun_wagon']); van(k, 'wagon_c', AT['wagon_c']); van(k, 'wagon_d', AT['wagon_d'], door=False); cargo(k); engine(k); solid(k); return k
+    k = Kit(); k.round = dict(frame=.007, floor=.006, black=.004, worn=.004, boards=.005); van(k, 'wagon_a', AT['wagon_a']); flat_gun(k, 'gun_wagon', AT['gun_wagon']); van(k, 'wagon_c', AT['wagon_c']); van(k, 'wagon_d', AT['wagon_d'], door=False); cargo(k); engine(k); solid(k); return k
 
 
 if __name__ == '__main__':

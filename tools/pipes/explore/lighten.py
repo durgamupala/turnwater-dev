@@ -39,7 +39,7 @@ def coarse(me, nu, cols, *rows):
     u = o.uv_layers.new(name='dome'); u.data.foreach_set('uv', U[np.array(F).ravel()].ravel()); return o
 
 
-SEE = ('glass', 'flame', 'flour_dust')          # see-through parts do not go into the shared picture
+SEE = ('glass', 'flame', 'water', 'flour_dust')          # see-through parts do not go into the shared picture
 if len(sys.argv) > 5: pass
 SPARE = json.loads(os.environ.get('SPARE', '{}'))          # {"upper": .6}: rooms few people see get simpler things
 things = [o for o in sc.objects if o.type == 'MESH' and 'tw_group' in o]; src_m = {}

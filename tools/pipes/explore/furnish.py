@@ -7,7 +7,7 @@ import bpy
 from mathutils import Matrix, Vector, noise
 
 
-CALM = {'wooden_bowl_02', 'wooden_table_02', 'round_wooden_table_01'}
+CALM = {'painted_wooden_chair_01', 'wooden_bowl_02', 'wooden_table_02', 'round_wooden_table_01'}
 
 
 class Furnish:
@@ -176,11 +176,11 @@ class Furnish:
             low = min(1, max(0, (-z - .16) / .7))
             for i in range(nu):
                 t = math.tau * i / nu; c, d = math.cos(t), math.sin(t); f = low * (.032 * math.sin(t * 5 + .8 + 2.2 * N(c, d, z * 1.1)) + .013 * math.sin(t * 11 + 3 * N(d, z * 1.7, 4))) + .007 * N(c * 2.4, d * 2.4, z * 6); x = sg(c, .82) * (a + f)
-                sag = .085 * max(0, 1 - (x / .19) ** 2) * max(0, 1 - (-z - .03) / .30) if two else 0
+                sag = .085 * max(0, 1 - (x / .16) ** 2) * max(0, 1 - (-z - .03) / .30) if two else 0
                 V.append((x, max(.004, .078 + (b + f) * d), z - sag - .006 * math.sin(t * 3 + 1) * low))
         m = len(R); F = [(j * nu + i, (j + 1) * nu + i, (j + 1) * nu + (i + 1) % nu, j * nu + (i + 1) % nu) for j in range(m - 1) for i in range(nu)] + [tuple(range(nu)), tuple((m - 1) * nu + i for i in range(nu))[::-1]]
         for s in (-1, 1):          # sleeves: full at the shoulder, bent a little, creased at the elbow
-            P = [(.155, .078, -.150, .062), (.200, .080, -.195, .068), (.228, .084, -.27, .066), (.243, .088, -.38, .061), (.247, .094, -.48, .057), (.243, .103, -.58, .054), (.236, .112, -.70, .050), (.232, .116, -.755, .050)]; P = [(x, y, z + up * .55, r) for x, y, z, r in P]; Q = []; w = 24
+            P = [(.155, .078, -.150, .062), (.194, .080, -.195, .068), (.212, .084, -.27, .070), (.224, .088, -.38, .066), (.230, .094, -.48, .061), (.232, .103, -.58, .056), (.236, .112, -.70, .050), (.232, .116, -.755, .050)]; P = [(x, y, z + up * .55, r) for x, y, z, r in P]; Q = []; w = 24
             for p, q in zip(P, P[1:]): n = max(2, round(abs(p[2] - q[2]) / .014)); Q += [[p[e] + (q[e] - p[e]) * i / n for e in range(4)] for i in range(n)]
             Q.append(list(P[-1])); b = len(V)
             for x, y, z, r in Q:

@@ -65,16 +65,35 @@ function fire(): THREE.Material {
       }` });
   m.onBeforeRender = () => { u.uTime.value = (performance.now() / 1000) % 600; }; return m;
 }
+/** the river seen from high above: dark green water, long streaks that drift with the stream (glb z), pale foam where it runs round the piers (each 22 m along x) */
+function water(tint: { value: THREE.Color }): THREE.Material {
+  const u = { value: 0 }, m = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  m.onBeforeCompile = (s) => {
+    s.uniforms.uTint = tint; s.uniforms.uTime = u;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt; varying vec2 vRun;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAt = (modelMatrix * vec4(position, 1.0)).xyz; vRun = uv;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vAt; varying vec2 vRun; uniform vec3 uTint; uniform float uTime;
+      float wh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float wn(vec2 p) { vec2 i = floor(p), f = fract(p); f *= f * (3.0 - 2.0 * f); return mix(mix(wh(i), wh(i + vec2(1, 0)), f.x), mix(wh(i + vec2(0, 1)), wh(i + 1.0), f.x), f.y); }
+      float w3(vec2 p) { return wn(p) * 0.55 + wn(p * 2.1 + 5.0) * 0.3 + wn(p * 4.3 + 9.0) * 0.15; }`)
+      .replace('#include <color_fragment>', `vec2 q = vRun; float mid = 1.0 - pow(abs(q.x / 55.0 - 1.0), 3.0), t = uTime; q.x += 5.0 * (w3(q * 0.03) - 0.5);
+      float a = w3(vec2(q.x * 0.30, q.y * 0.055 - t * 0.16 * (0.4 + mid))), b = w3(vec2(q.x * 0.9 + 7.0, q.y * 0.16 - t * 0.42 * (0.4 + mid)));
+      vec3 dv = normalize(vAt - cameraPosition); vec3 up = normalize(vec3((b - 0.5) * 0.7, 1.0, (a - 0.5) * 0.5)); float fr = 0.03 + 0.97 * pow(1.0 - clamp(dot(-dv, up), 0.0, 1.0), 5.0); vec3 rf = reflect(dv, up);
+      vec3 deep = mix(vec3(0.045, 0.058, 0.040), vec3(0.085, 0.095, 0.060), a), sky = mix(vec3(0.62, 0.55, 0.44), vec3(0.42, 0.45, 0.46), clamp(rf.y * 1.3, 0.0, 1.0));
+      vec2 pr = vec2(vRun.x - 22.0 * floor(vRun.x / 22.0 + 0.5), vRun.y); float wake = smoothstep(7.0, 2.0, abs(abs(pr.x) - 2.6 - 0.05 * max(0.0, pr.y)) + 1.5 * step(pr.y, -9.0) * (-9.0 - pr.y)) * smoothstep(60.0, 0.0, max(0.0, pr.y)); float bank = smoothstep(9.0, 0.0, min(vRun.x, 110.0 - vRun.x) - 6.0);
+      float foam = smoothstep(0.60, 0.80, b * 0.65 + a * 0.35 + 0.20 * wake + 0.13 * bank);
+      diffuseColor.rgb = mix(deep + sky * (fr + 0.10 * smoothstep(0.55, 0.75, a)), vec3(0.50, 0.48, 0.42), foam * 0.75) * uTint;`);
+  };
+  m.customProgramCacheKey = () => 'litroom_water'; m.onBeforeRender = () => { u.value = (performance.now() / 1000) % 3600; }; return m;
+}
 export async function loadRoom(dir: string, name: string, gl: GLTFLoader, kt: KTX2Loader): Promise<Room> {
-  const J = await (await fetch(dir + 'room.json')).json() as { light: Record<string, number>; groups: string[]; curve?: number; layers?: string[]; lift?: number }, tl = new THREE.TextureLoader();
+  const J = await (await fetch(dir + 'room.json')).json() as { light: Record<string, number>; groups: string[]; curve?: number; layers?: string[]; lift?: number; foot?: number }, tl = new THREE.TextureLoader();
   const K = async (f: string, srgb: boolean) => { const t = await kt.loadAsync(dir + f); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = f.startsWith('tiles') ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; t.anisotropy = 4; t.needsUpdate = true; return t; };
   const L = async (f: string) => { const t = await tl.loadAsync(dir + f); t.colorSpace = THREE.NoColorSpace; t.flipY = false; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; return t; };
   const [g, tc, tn, oc, on, dust, ...ls] = await Promise.all([gl.loadAsync(dir + name + '.glb'), K('tiles_col.ktx2', true), K('tiles_nr.ktx2', false), K('thing_col.ktx2', true), K('thing_nr.ktx2', false), L('dust.webp'), ...J.groups.map((x) => L(`light_${x}.webp`))]);
   const inside = { value: 1 }, outside = { value: 1 }, tint = { value: new THREE.Color(1, 1, 1) }, /** the walls outside, apart from the rooms */ tintOut = { value: new THREE.Color(1, 1, 1) }, mats: Record<string, THREE.Material> = {};
-  J.groups.forEach((x, i) => { const out = x === 'outside', u = { uTop: { value: J.light[x] }, uCurve: { value: J.curve ?? 2 }, uGain: out ? outside : inside, uLift: { value: out ? 1 : J.lift ?? 0.64 }, uTint: out ? tintOut : tint, uRelief: { value: out ? 1.5 : 1.0 }, uFoot: { value: out ? 1 : 0 }, uJump: { value: J.layers?.indexOf('render') ?? -1 } }; mats['shell_' + x] = lit('shell', tc, tn, ls[i], u); mats['thing_' + x] = lit('thing', oc, on, ls[i], u); });
-  mats.glass = pane(tint); mats.flame = fire();
+  J.groups.forEach((x, i) => { const out = x === 'outside', u = { uTop: { value: J.light[x] }, uCurve: { value: J.curve ?? 2 }, uGain: out ? outside : inside, uLift: { value: out ? 1 : J.lift ?? 0.64 }, uTint: out ? tintOut : tint, uRelief: { value: out ? 1.5 : 1.0 }, uFoot: { value: out ? J.foot ?? 1 : 0 }, uJump: { value: J.layers?.indexOf('render') ?? -1 } }; mats['shell_' + x] = lit('shell', tc, tn, ls[i], u); mats['thing_' + x] = lit('thing', oc, on, ls[i], u); });
+  mats.glass = pane(tint); mats.flame = fire(); mats.water = water(tintOut);
   dust.colorSpace = THREE.SRGBColorSpace; mats.dust = new THREE.MeshLambertMaterial({ map: dust, transparent: true, depthWrite: false, opacity: 0.8, polygonOffset: true, polygonOffsetFactor: -2 });
-  g.scene.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; const n = (m.material as THREE.Material).name; if (mats[n]) m.material = mats[n]; const see = n === 'glass' || n === 'dust' || n === 'flame'; m.castShadow = !see; m.receiveShadow = !see; if (n === 'col') m.visible = false; });
+  g.scene.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; const n = (m.material as THREE.Material).name; if (mats[n]) m.material = mats[n]; const see = n === 'glass' || n === 'dust' || n === 'flame' || n === 'water'; m.castShadow = !see; m.receiveShadow = !see; if (n === 'col') m.visible = false; });
   // a door that belongs to a wagon moves with it; what the story shows later starts hidden
   g.scene.updateMatrixWorld(true); const own: [THREE.Object3D, THREE.Object3D][] = [];
   g.scene.traverse((o) => { const t = o.userData.tw, w = (typeof t === 'string' ? JSON.parse(t) : t) as { parent?: string; hidden?: number } | undefined; if (!w) return; const p = w.parent && g.scene.getObjectByName(w.parent); if (p) own.push([p, o]); if (w.hidden) o.visible = false; });

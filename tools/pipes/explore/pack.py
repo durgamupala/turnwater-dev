@@ -28,11 +28,11 @@ def grab(g):
     return dict(co=co, no=cn, uv={k: ga(me.uv_layers[k].data, 'uv', 2) for k in ('UVMap', 'atlas', 'light')}, part=np.repeat(pt, 3), mat=np.repeat(mi, 3), mats=[m.name for m in me.materials], parts=json.loads(o['parts']))
 for g in GROUPS: J[g] = grab(g)
 def borrow(q, thin, under):
-    m = np.array(q['mats'])[q['mat']]; s = np.where(m == thin)[0]; t = np.where(m[::3] == under)[0]; T = q['co'].reshape(-1, 3, 3)[t].astype('f8'); L = q['uv']['light']; U = L.reshape(-1, 3, 2)[t].astype('f8'); a, b = T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]; n = np.cross(a, b); A = np.maximum((n * n).sum(1), 1e-16); left = 0
+    m = np.array(q['mats'])[q['mat']]; s = np.where(m == thin)[0]; t = np.where(np.isin(m[::3], [under] if isinstance(under, str) else list(under)))[0]; T = q['co'].reshape(-1, 3, 3)[t].astype('f8'); L = q['uv']['light']; U = L.reshape(-1, 3, 2)[t].astype('f8'); a, b = T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]; n = np.cross(a, b); A = np.maximum((n * n).sum(1), 1e-16); left = 0
     for i in s:
         p = q['co'][i] - T[:, 0]; v = (np.cross(p, b) * n).sum(1) / A; w = (np.cross(a, p) * n).sum(1) / A; d = np.abs((p * n).sum(1)) / np.sqrt(A); out_ = np.maximum(np.maximum(-v, -w), v + w - 1).clip(0) + d * 9; k = int(np.argmin(out_)); left += out_[k] > .06; L[i] = U[k, 0] * (1 - v[k] - w[k]) + U[k, 1] * v[k] + U[k, 2] * w[k]
     print('LAYERS borrowed light', thin, len(s), 'corners, off the wood', int(left))
-for g in GROUPS: [borrow(J[g], a_, b_) for a_, b_ in getattr(R, 'BORROW', {}).items() if a_ in J[g]['mats'] and b_ in J[g]['mats']]
+for g in GROUPS: [borrow(J[g], a_, b_) for a_, b_ in getattr(R, 'BORROW', {}).items() if a_ in J[g]['mats']]
 for g in GROUPS:
     q = J[g]
     for i in np.unique(q['mat'][q['part'] != 1]): used.append(q['mats'][i]) if q['mats'][i] not in used else None
@@ -90,7 +90,7 @@ def repaint(im, val):          # one thing gets another colour without baking it
     return im
 a = np.asarray(Image.open(low + '/thing_nor.png').convert('RGB'), 'f4') / 255; b = np.asarray(Image.open(low + '/thing_rough.png').convert('L'), 'f4') / 255; b = repaint(b.copy(), 1); n_ = im8(np.dstack([a[..., 0], a[..., 1], b])); TC2 = int(os.environ.get('TC', 3072)) // 2; (n_ if n_.width <= TC2 else n_.resize((TC2, TC2), Image.LANCZOS)).save(out + '/thing_nr.png'); TC = int(os.environ.get('TC', 3072)); c_ = Image.open(low + '/thing_col.png').convert('RGB'); t_ = np.asarray(c_, 'f4') / 255; t_ = repaint(lin(t_), 0); g_ = (t_ @ np.array([.3, .6, .1], 'f4'))[..., None]; c_ = im8(srgb((g_ + (t_ - g_) * getattr(R, 'CALM', (.8, .92))[0]) * getattr(R, 'CALM', (.8, .92))[1])); (c_ if c_.width <= TC else c_.resize((TC, TC), Image.LANCZOS)).save(out + '/thing_col.png', compress_level=1)
 # ---- light maps: cube root, so that dim walls keep fine steps, scaled; the scale goes to room.json
-room = dict(layers=layers, metal=[], light={}, groups=list(GROUPS))
+room = dict(**({'foot': R.FOOT} if hasattr(R, 'FOOT') else {}), layers=layers, metal=[], light={}, groups=list(GROUPS))
 def paint(g, sel):          # the light picture's dots under these corners, two dots wider
     n = np.load(f'{lit}/clean_{g}.npy', mmap_mode='r').shape[0]; im = Image.new('L', (n, n), 0); d = ImageDraw.Draw(im); uv = J[g]['uv']['light'][sel].reshape(-1, 3, 2)
     for t in uv: p = [(u * n - .5, (1 - v) * n - .5) for u, v in t]; d.polygon(p, fill=255); d.line(p + p[:1], fill=255, width=4)
@@ -105,6 +105,9 @@ def face_out(g):          # doors to the open air name the way out in their extr
 for g in GROUPS:
     a = np.load(f'{lit}/clean_{g}.npy').astype('f4')[::-1]; m = a[a.max(2) > 1e-4].mean(0); w = (float(m @ (.2126, .7152, .0722)) / m) ** (.4 if g == 'outside' else .35); w = w * np.array(getattr(R, 'OUT_TINT', (1, 1, 1))) if g == 'outside' else w; a = a * w.astype('f4'); kn = float(np.median(a.max(2)[a.max(2) > 1e-4])) * 3; mx = np.maximum(a.max(2, keepdims=True), 1e-6)
     if g != 'outside': a = np.where(face_out(g)[..., None], a / mx * (mx * .27) ** 1.25, np.where(mx > kn, a / mx * kn * (1 + np.log(mx / kn) * .2), a)); a = np.where(face_out(g)[..., None], a, a * 1.904 * getattr(R, 'GAIN', 1)); em = spot(g, 'ember') | spot(g, 'flame'); a[em] = (.3, .3, .3)          # a door's outer face is lit like the street; embers shine by themselves
+    for i, p in enumerate(J[g]['parts']):          # a part lit elsewhere (tw `like`) gets the brightness and colour of the one it stands for
+        like = json.loads(p['tw'] or '{}').get('like'); k = [q['name'] for q in J[g]['parts']].index(like) if like else -1
+        if k >= 0: m0, m1 = (paint(g, J[g]['part'] == 2 + j) for j in (i, k)); f = a[m1].mean(0) / a[m0].mean(0); a[m0] *= f; print('LAYERS', p['name'], 'lit like', like, f.round(3))
     top = float(np.percentile(a.max(2)[a.max(2) > 1e-5], 99.7)); top = top if g != 'ground' else max(top, .45); room['light'][g] = round(top, 4); room['curve'] = 3; room['lift'] = .8
     im8(np.cbrt(np.clip(a / top, 0, 1))).save(f'{out}/light_{g}.png', compress_level=1)
 # ---- geometry
@@ -148,11 +151,12 @@ bpy.ops.wm.open_mainfile(filepath=low + '/low.blend')
 for o in bpy.data.objects:
     M = o.matrix_world
     if o.type == 'EMPTY' and o.name.startswith('use_'): t = M.translation; G.node(o.name, 0, translation=[t.x, t.z, -t.y], extras=dict(tw=o['tw']))
-    elif o.type == 'MESH' and (o.name.startswith(('col_', 'glass_', 'flame_')) or (o.data.materials and o.data.materials[0].name == 'flour_dust')):
-        me = o.data; me.calc_loop_triangles(); P = np.array([M @ me.vertices[v].co for t in me.loop_triangles for v in t.vertices], 'f4'); col = o.name.startswith('col_'); fl = o.name.startswith('flame_'); d = not col and not fl and not o.name.startswith('glass_')
+    elif o.type == 'MESH' and (o.name.startswith(('col_', 'glass_', 'flame_', 'water_')) or (o.data.materials and o.data.materials[0].name == 'flour_dust')):
+        me = o.data; me.calc_loop_triangles(); P = np.array([M @ me.vertices[v].co for t in me.loop_triangles for v in t.vertices], 'f4'); col = o.name.startswith('col_'); fl = o.name.startswith(('flame_', 'water_')); d = not col and not fl and not o.name.startswith('glass_')
         uv = np.array([me.uv_layers[0].data[l].uv[:] for t in me.loop_triangles for l in t.loops], 'f4') if d or fl else None
+        if fl: uv = uv * (1, -1) + (0, 1)          # the shaders of fire and water count upward, mesh() turns pictures over: undo it, or flames hang from the ceiling
         if d: uv = (uv - uv.min(0)) / (uv.max(0) - uv.min(0))
-        m = G.mesh('dust' if d else o.name, 'col' if col else 'dust' if d else 'flame' if fl else 'glass', yup(P), None if col else np.repeat(np.cross(yup(P)[1::3] - yup(P)[::3], yup(P)[2::3] - yup(P)[::3]) * 1e3, 3, 0) / np.maximum(1e-9, np.linalg.norm(np.repeat(np.cross(yup(P)[1::3] - yup(P)[::3], yup(P)[2::3] - yup(P)[::3]) * 1e3, 3, 0), axis=1, keepdims=True)), uv); G.node('dust' if d else o.name, 0, mesh=m, **({'extras': dict(tw=o['tw'])} if 'tw' in o else {}))
+        m = G.mesh('dust' if d else o.name, 'col' if col else 'dust' if d else 'water' if o.name.startswith('water_') else 'flame' if fl else 'glass', yup(P), None if col else np.repeat(np.cross(yup(P)[1::3] - yup(P)[::3], yup(P)[2::3] - yup(P)[::3]) * 1e3, 3, 0) / np.maximum(1e-9, np.linalg.norm(np.repeat(np.cross(yup(P)[1::3] - yup(P)[::3], yup(P)[2::3] - yup(P)[::3]) * 1e3, 3, 0), axis=1, keepdims=True)), uv); G.node('dust' if d else o.name, 0, mesh=m, **({'extras': dict(tw=o['tw'])} if 'tw' in o else {}))
 G.save(f'{out}/{name}.glb'); room['metal'] = [[*map(float, (0,))]]; json.dump(room, open(out + '/room.json', 'w'))
 # flour on the table: noise, thinning to the edge
 n = 512; rng = np.random.default_rng(4); a = np.zeros((n, n))
