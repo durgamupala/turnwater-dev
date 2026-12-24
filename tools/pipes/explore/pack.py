@@ -54,11 +54,11 @@ for i, k in enumerate(layers):
     im8(col).save(f'{out}/tiles_col/{i:02}.png'); im8(nr).resize((TN, TN), Image.LANCZOS).save(f'{out}/tiles_nr/{i:02}.png')
 # ---- furniture pictures
 a = np.asarray(Image.open(low + '/thing_nor.png').convert('RGB'), 'f4') / 255; b = np.asarray(Image.open(low + '/thing_rough.png').convert('L'), 'f4') / 255; n_ = im8(np.dstack([a[..., 0], a[..., 1], b])); TC2 = int(os.environ.get('TC', 3072)) // 2; (n_ if n_.width <= TC2 else n_.resize((TC2, TC2), Image.LANCZOS)).save(out + '/thing_nr.png'); TC = int(os.environ.get('TC', 3072)); c_ = Image.open(low + '/thing_col.png').convert('RGB'); (c_ if c_.width <= TC else c_.resize((TC, TC), Image.LANCZOS)).save(out + '/thing_col.png', compress_level=1)
-# ---- light maps: square root, scaled; the scale goes to room.json
+# ---- light maps: cube root, so that dim walls keep fine steps, scaled; the scale goes to room.json
 room = dict(layers=layers, metal=[], light={}, groups=list(GROUPS))
 for g in GROUPS:
-    im = bpy.data.images.load(f'{os.path.abspath(lit)}/ld_{g}.exr'); w, h = im.size; a = np.zeros(w * h * 4, 'f4'); im.pixels.foreach_get(a); a = np.nan_to_num(a.reshape(h, w, 4)[::-1, :, :3]); m = a[a.max(2) > 1e-4].mean(0); w = (float(m @ (.2126, .7152, .0722)) / m) ** (0 if g == 'outside' else .35); a = a * w.astype('f4'); top = float(np.percentile(a.max(2)[a.max(2) > 1e-5], 99.7)); room['light'][g] = round(top, 4)
-    im8(np.sqrt(np.clip(a / top, 0, 1))).save(f'{out}/light_{g}.png', compress_level=1)
+    a = np.load(f'{lit}/clean_{g}.npy').astype('f4')[::-1]; m = a[a.max(2) > 1e-4].mean(0); w = (float(m @ (.2126, .7152, .0722)) / m) ** (0 if g == 'outside' else .35); a = a * w.astype('f4'); top = float(np.percentile(a.max(2)[a.max(2) > 1e-5], 99.7)); room['light'][g] = round(top, 4); room['curve'] = 3
+    im8(np.cbrt(np.clip(a / top, 0, 1))).save(f'{out}/light_{g}.png', compress_level=1)
 # ---- geometry
 class Glb:
     def __init__(self): self.b = b''; self.j = dict(asset=dict(version='2.0', generator='explore/pack.py'), scene=0, scenes=[dict(nodes=[0])], nodes=[dict(name='building', children=[])], meshes=[], accessors=[], bufferViews=[], materials=[], extensionsUsed=[])

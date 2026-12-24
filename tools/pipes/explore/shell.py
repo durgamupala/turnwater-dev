@@ -133,7 +133,7 @@ class Kit:
             else: x0, x1, (y0, z0), (y1, z1), t = c[1:6]; V += [(x0, y0, z0 - t), (x1, y0, z0 - t), (x1, y1, z1 - t), (x0, y1, z1 - t), (x0, y0, z0), (x1, y0, z0), (x1, y1, z1), (x0, y1, z1)]
             F += [[k + i for i in f] for f in ((3, 2, 1, 0), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7))]
         for r, (V, F) in rooms.items():
-            me = bpy.data.meshes.new('col_' + r); me.from_pydata(V, [], F); o = bpy.data.objects.new('col_' + r, me); bpy.context.collection.objects.link(o); o.parent = root; o['tw'] = json.dumps(dict(use='collision', room=r)); me.materials.append(material('col')); made['col_' + r] = o
+            me = bpy.data.meshes.new('col_' + r); me.from_pydata(V, [], F); o = bpy.data.objects.new('col_' + r, me); bpy.context.collection.objects.link(o); o.parent = root; o['tw'] = json.dumps(dict(use='collision', room=r, **({'parent': r} if r in self.pivot else {}))); me.materials.append(material('col')); made['col_' + r] = o
         return root, made
 
 

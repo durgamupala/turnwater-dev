@@ -16,7 +16,8 @@ Y = -1.35                        # middle of the track
 FL = 1.05                        # wagon floor
 W = 1.10                         # half width of a body
 TR = .72                         # half the gauge
-OPEN = 1.92                      # doors are built and lit standing open, so the wagon's inside has daylight; the loader shuts them
+OPEN = 1.92                      # how far a door slides
+OFF = 6.                         # doors are built and lit six metres out, so that the wagon's inside has daylight and no shadow stays on its wall; pack.py puts them back shut
 AT = dict(wagon_a=18, gun_wagon=32, wagon_c=46, wagon_d=60)
 TABLE = {
     'boards': dict(ph='weathered_brown_planks', rgb=(.25, .18, .13), mute=.45, tint=(.86, .84, .78)), 'inner': dict(ph='weathered_brown_planks', rgb=(.3, .22, .15), mute=.35, tint=(2.1, 1.95, 1.65)),
@@ -150,8 +151,7 @@ def van(k, n, a0, door=True, no=''):
         k.box(n, mid - dw - .1, mid + dw + 2.0, y + .02, y + .14, FL - .045, FL - .015, 'worn', grain='x')
         k.box(n, mid - .45, mid + .45, y + .02, y + .30, .50, .535, 'floor', grain='x'); [k.box(n, mid + u - .015, mid + u + .015, y + .02, y + .05, .5, FL - .1, 'black', grain='z') for u in (-.42, .42)]
         k.cyl(n, (mid - dw - .02, y + .13, FL + .5), (mid - dw - .02, y + .13, FL + 1.1), .012, 'worn', 6); [k.cyl(n, (mid - dw - .02, y, z), (mid - dw - .02, y + .13, z), .012, 'worn', 6) for z in (FL + .5, FL + 1.1)]
-        m = f'door_{n[-1]}'; k.node(m, (mid + OPEN, y + .1, FL), dict(use='open', joint='slide', axis=[1, 0, 0], closed=0, open=OPEN, parent=n, shift=[-OPEN, 0, 0], what='wagon door')); y0, y1 = y + .095, y + .125
-        shut, mid = mid, mid + OPEN
+        m = f'door_{n[-1]}'; k.node(m, (mid, y + .1 + OFF, FL), dict(use='open', joint='slide', axis=[1, 0, 0], closed=0, open=OPEN, parent=n, shift=[0, -OFF, 0], what='wagon door')); y += OFF; y0, y1 = y + .095, y + .125
         k.box(m, mid - dw - .04, mid + dw + .04, y0, y1, FL + .0, FL + 1.99, 'boards', grain='x')
         for x in (mid - dw - .0, mid + dw + .0): k.box(m, x - .06, x + .06, y1, y1 + .025, FL, FL + 1.99, 'frame', grain='z')
         for z in (FL, FL + .92, FL + 1.87): k.box(m, mid - dw + .06, mid + dw - .06, y1, y1 + .025, z, z + .12, 'frame', grain='x')
@@ -159,7 +159,7 @@ def van(k, n, a0, door=True, no=''):
         for x in (mid - .7, mid + .7): k.box(m, x - .035, x + .035, y1 + .025, y1 + .033, FL + 1.75, FL + 2.12, 'black', grain='z'); k.cyl(m, (x, y - .0 + .07, FL + 2.13), (x, y1 + .034, FL + 2.13), .055, 'worn', 12)
         k.box(m, mid - dw - .1, mid - dw + .16, y1 + .025, y1 + .04, FL + .96, FL + 1.01, 'worn'); k.cyl(m, (mid - dw + .12, y1 + .04, FL + .985), (mid - dw + .12, y1 + .07, FL + .985), .02, 'worn', 8)
         k.cyl(m, (mid - dw + .22, y1 + .075, FL + .85), (mid - dw + .22, y1 + .075, FL + 1.15), .011, 'worn', 6); [k.cyl(m, (mid - dw + .22, y1, z), (mid - dw + .22, y1 + .075, z), .011, 'worn', 6) for z in (FL + .85, FL + 1.15)]
-        mid = shut
+        y -= OFF
     kite(k, n, mid - dw - .75, y + .0015, FL + 1.35)
 
 
@@ -373,8 +373,21 @@ def _flare(k, n, x0, x1, y, s, z):
     k.box(n, x0, x1, *sorted((y + s * .10, y + s * .135)), z + .21, z + .235, 'worn', grain='x')
 
 
+def solid(k):
+    """plain boxes that stop feet and camera; each moves with its wagon. The closed doors are boxes of their own, so an open one lets you in"""
+    w = W; t = .08; H = FL + 2.15
+    for n in ('wagon_a', 'wagon_c', 'wagon_d'):
+        a, b = AT[n], AT[n] + 11; mid = a + 5.5; k.col(n, a, b, Y - w, Y + w, .3, FL); k.col(n, a, b, Y - w, Y + w, H, H + .5); k.col(n, a, b, Y - w, Y - w + t, FL, H); k.col(n, a, a + t, Y - w, Y + w, FL, H); k.col(n, b - t, b, Y - w, Y + w, FL, H)
+        if n == 'wagon_d': k.col(n, a, b, Y + w - t, Y + w, FL, H)
+        else: k.col(n, a, mid - .95, Y + w - t, Y + w, FL, H); k.col(n, mid + .95, b, Y + w - t, Y + w, FL, H); k.col(f'door_{n[-1]}', mid - 1, mid + 1, Y + w, Y + w + .09, FL, FL + 2)
+    a = AT['gun_wagon']; c = a + 5.5; k.col('gun_wagon', a, a + 11, Y - w, Y + w, .3, FL); k.col('gun_wagon', c - .8, c + .8, Y - .7, Y + .7, FL, FL + 2.1)
+    k.col('tender', 74, 80.2, Y - 1.1, Y + 1.1, .3, 1.48); k.col('tender', 74, 78.4, Y - 1.1, Y + 1.1, 1.48, 2.9)
+    k.col('engine', 80.8, 87.9, Y - 1.15, Y + 1.15, .3, 1.48); k.col('engine', 81.6, 87.4, Y - .8, Y + .8, 1.48, 3.0)
+    for s in (-1, 1): k.col('engine', 81.2, 81.95, *sorted((Y + s * 1.05, Y + s * 1.12)), 1.48, 2.45)
+
+
 def build():
-    k = Kit(); van(k, 'wagon_a', AT['wagon_a']); flat_gun(k, 'gun_wagon', AT['gun_wagon']); van(k, 'wagon_c', AT['wagon_c']); van(k, 'wagon_d', AT['wagon_d'], door=False); cargo(k); engine(k); return k
+    k = Kit(); van(k, 'wagon_a', AT['wagon_a']); flat_gun(k, 'gun_wagon', AT['gun_wagon']); van(k, 'wagon_c', AT['wagon_c']); van(k, 'wagon_d', AT['wagon_d'], door=False); cargo(k); engine(k); solid(k); return k
 
 
 if __name__ == '__main__':

@@ -8,6 +8,8 @@ import json, math, os, subprocess, sys, time
 import bpy
 import numpy as np
 from mathutils import Matrix, Vector
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from denoise import finish
 
 src, out, which = sys.argv[1:4]; px = int(sys.argv[4]) if len(sys.argv) > 4 else 2048; spp = int(sys.argv[5]) if len(sys.argv) > 5 else 96
 GROUPS = ('ground', 'upper', 'outside'); os.makedirs(out, exist_ok=True); t0 = time.time()
@@ -83,20 +85,8 @@ bpy.ops.object.select_all(action='DESELECT'); j.select_set(True); bpy.context.vi
 def fetch(): a = np.zeros(px * px * 4, 'f4'); im.pixels.foreach_get(a); return a.reshape(px, px, 4)[..., :3].copy()
 sun.hide_render = True; bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT'}, use_clear=True); tot = fetch(); say('sky and lamps done', tot.mean())
 sun.hide_render = False; bpy.ops.object.bake(type='DIFFUSE', pass_filter={'INDIRECT'}, use_clear=True); tot = tot + fetch(); say('bounced light done', tot.mean())
-def fill(a):
-    """tiny triangles hit no pixel centre and stayed black: give them the light of their neighbours"""
-    k = (a.max(2) > 0).astype('f4'); lv = [(a * k[..., None], k)]
-    while lv[-1][1].shape[0] > 8:
-        c_, w_ = lv[-1]; n_ = c_.shape[0] // 2; w2 = w_.reshape(n_, 2, n_, 2).sum((1, 3)); c2 = c_.reshape(n_, 2, n_, 2, 3).sum((1, 3)); q_ = np.minimum(1, 1 / np.maximum(w2, 1e-6)); lv.append((c2 * q_[..., None], np.minimum(w2, 1)))
-    up = lv[-1][0] / np.maximum(lv[-1][1], 1e-6)[..., None]
-    for c_, w_ in lv[-2::-1]: up = np.repeat(np.repeat(up, 2, 0), 2, 1); up = np.where(w_[..., None] > 0, c_ / np.maximum(w_, 1e-6)[..., None], up)
-    return up
-say('pixels without light', float((tot.max(2) <= 0).mean())); tot = fill(tot)
-np.save(f'{out}/light_{which}.npy', tot.astype('f2'))
-# denoise
-im.pixels.foreach_set(np.dstack([tot, np.ones((px, px))]).astype('f4').ravel()); im.update(); im.filepath_raw = f'{out}/l_{which}.exr'; im.file_format = 'OPEN_EXR'; im.save()
-bpy.data.scenes.new('dn'); s2 = bpy.data.scenes['dn']; s2.use_nodes = True; T = s2.node_tree; T.nodes.clear(); a = T.nodes.new('CompositorNodeImage'); a.image = bpy.data.images.load(f'{out}/l_{which}.exr'); b = T.nodes.new('CompositorNodeDenoise'); b.use_hdr = True; o = T.nodes.new('CompositorNodeComposite'); T.links.new(a.outputs[0], b.inputs[0]); T.links.new(b.outputs[0], o.inputs[0])
-s2.render.resolution_x = s2.render.resolution_y = px; s2.render.image_settings.file_format = 'OPEN_EXR'; s2.render.image_settings.color_depth = '32'; s2.render.filepath = f'{out}/ld_{which}.exr'; s2.camera = bpy.data.objects.new('kk', bpy.data.cameras.new('kk')); bpy.ops.render.render(write_still=True, scene='dn'); say('denoised')
+np.save(f'{out}/light_{which}.npy', tot.astype('f2')); me.uv_layers['light'].data.foreach_get('uv', uv.reshape(-1)); say('pixels without light', float((tot.max(2) <= 0).mean()))
+np.save(f'{out}/clean_{which}.npy', finish(tot, uv.reshape(-1, 3, 2))); say('denoised')
 for g2 in J:
     if g2 != which: bpy.data.objects.remove(J[g2])
-bpy.data.scenes.remove(s2); bpy.ops.wm.save_as_mainfile(filepath=f'{out}/lit_{which}.blend'); say('done')
+bpy.ops.wm.save_as_mainfile(filepath=f'{out}/lit_{which}.blend'); say('done')

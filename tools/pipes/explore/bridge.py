@@ -190,6 +190,7 @@ def cards(k):
 
 
 def dress(f, mat):
+    for i, (t, s) in enumerate((('TOLL', .085), ('FOOT  1', .046), ('HORSE  2', .046), ('CART  4', .046), ('TRAIN  40', .046))): f.letters(t, (HX - 1.30, HY - 1.5 - .0355, .16 + 1.55 - (0 if not i else .035 + i * .085)), s, mat('ink'), 'outside')
     P = f.put; r = random.Random(2)
     # the card table in front of the hut: two chairs, cards, a lantern, a jug
     tx, ty = HX + 1.5, HY - 2.35 + .35; P('round_wooden_table_01', (tx, ty, 0), 20, 'outside', 1500, .8); P('painted_wooden_chair_01', (tx - .75, ty + .1, 0), 95, 'outside', 1100, .85); P('painted_wooden_chair_01', (tx + .78, ty - .1, 0), -80, 'outside', 1100, .85)
@@ -201,7 +202,16 @@ def build():
     # the way in front of the bridge
     n = 'bridge_0_55'; k.slab(n, -12, 0, TRACK + 1.34, HY + 2.4, 0, 'setts'); k.slab(n, -12, 0, -HALF - .6, TRACK + 1.18, 0, 'ballast'); k.box(n, -12, 0, TRACK + 1.18, TRACK + 1.34, -.05, .05, 'cope', grain='x', skip='-z +x'); rails(k, n, -12, 0)
     for m, x, d in (('broken_near', 55, 1), ('broken_far', 55, -1)): k.node(m, (55, 0, 0), dict(what='torn end, hidden until the bridge has fallen', hidden=1)) if d > 0 else k.node(m, (55, 0, 0), dict(what='torn end that falls with the far half', hidden=1, parent='bridge_55_110')); broken(k, m, x, d)
-    k.node('gorge_near', (0, 0, 0), dict(what='wall of the gorge', light=.10)); k.node('gorge_far', (L, 0, 0), dict(what='wall of the gorge', light=.10)); gorge(k, 'gorge_near', 0, 1); gorge(k, 'gorge_far', L, -1); hut(k); cards(k); gate(k); return k
+    k.node('gorge_near', (0, 0, 0), dict(what='wall of the gorge', light=.10)); k.node('gorge_far', (L, 0, 0), dict(what='wall of the gorge', light=.10)); gorge(k, 'gorge_near', 0, 1); gorge(k, 'gorge_far', L, -1); hut(k); cards(k); gate(k)
+    # plain boxes that stop feet and camera
+    for r_, a, b in (('bridge_0_55', 0, 55), ('bridge_55_110', 55, L)):
+        k.col(r_, a, b, -WO, WO, -1, 0)
+        for s in (-1, 1): k.col(r_, a, b, *sorted((s * HALF, s * WO)), 0, 1.0)
+    k.col('bridge_0_55', -12, 0, -HALF - .6, HY + 2.4, -1, 0); t = .1; h = 1.5; z0 = .16; H = z0 + 2.25; k.col('hut', HX - h, HX + h, HY - h, HY + h, 0, z0); k.col('hut', HX - h, HX + h, HY + h - t, HY + h, z0, H); k.col('hut', HX - h, HX + h, HY - h, HY + h, H, H + .8)
+    for x in (HX - h, HX + h - t): k.col('hut', x, x + t, HY - h, HY + h, z0, H)
+    for a, b in ((-h, -1.05), (-.15, h)): k.col('hut', HX + a, HX + b, HY - h, HY - h + t, z0, H)
+    k.col('door_hut', HX - 1.05, HX - .15, HY - h, HY - h + .06, z0, z0 + 1.95); k.col('hut', HX + 1.05, HX + 1.95, HY - 2.45, HY - 1.55, 0, .8); k.col('gate', -3.1, -2.9, -HALF + .1, HALF + .5, .9, 1.15); k.col('bridge_0_55', -3.16, -2.84, HALF + .19, HALF + .51, 0, 1.05)
+    return k
 
 
 if __name__ == '__main__':
