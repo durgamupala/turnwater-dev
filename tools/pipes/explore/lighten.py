@@ -4,7 +4,7 @@
 Writes OUTDIR/low.blend (the same building, things replaced by light copies with the uv layer 'atlas') and
 OUTDIR/thing_{col,nor,rough}.png. Shapes are baked from the full models, so cuts and folds stay visible.
 """
-import math, os, sys, time
+import json, math, os, sys, time
 import bpy, bmesh
 import numpy as np
 from mathutils import Matrix, Vector
@@ -41,10 +41,11 @@ def coarse(me, nu, cols, *rows):
 
 SEE = ('glass', 'flame', 'flour_dust')          # see-through parts do not go into the shared picture
 if len(sys.argv) > 5: pass
+SPARE = json.loads(os.environ.get('SPARE', '{}'))          # {"upper": .6}: rooms few people see get simpler things
 things = [o for o in sc.objects if o.type == 'MESH' and 'tw_group' in o]; src_m = {}
 for o in things:
     if o.data.materials and o.data.materials[0].name == 'flour_dust': continue
-    q = src_m.setdefault(o.data.name, dict(me=o.data, tris=0, scale=0)); q['tris'] = max(q['tris'], o.get('tw_tris', 500)); q['scale'] = max(q['scale'], max(o.matrix_world.to_scale()))
+    q = src_m.setdefault(o.data.name, dict(me=o.data, tris=0, scale=0)); q['tris'] = max(q['tris'], o.get('tw_tris', 500) * SPARE.get(o['tw_group'], 1)); q['scale'] = max(q['scale'], max(o.matrix_world.to_scale()))
 names = sorted(src_m); lows = []; sc.collection.children  # noqa
 work = bpy.data.collections.new('work'); sc.collection.children.link(work); G = 6.0; hi_objs = []; domes = {}
 for i, n in enumerate(names):

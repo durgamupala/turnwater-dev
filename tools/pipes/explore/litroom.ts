@@ -16,15 +16,18 @@ function lit(kind: 'shell' | 'thing', col: THREE.Texture, nr: THREE.Texture, lig
   const m = new THREE.MeshStandardMaterial({ vertexColors: kind === 'shell', roughness: 1, side: kind === 'thing' ? THREE.DoubleSide : THREE.FrontSide, shadowSide: THREE.DoubleSide }), a = kind === 'shell';
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, { uCol: { value: col }, uNr: { value: nr }, uLight: { value: light } }, u);
-    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec2 uv1; varying vec2 vPic, vLight; ${a ? 'flat varying float vLay, vMet;' : ''}`).replace('#include <uv_vertex>', `#include <uv_vertex>\nvPic = uv; vLight = uv1; ${a ? 'vLay = floor(color.a * 255.0 + 0.5); vMet = step(63.5, vLay); vLay -= 64.0 * vMet;' : ''}`);
-    const S = (n: string) => a ? `texture(${n}, vec3(vPic, vLay))` : `texture2D(${n}, vPic)`;
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vPic; ${a ? 'flat varying float vLay, vMet; precision highp sampler2DArray; uniform sampler2DArray uCol, uNr;' : 'uniform sampler2D uCol, uNr;'}\n${GL}`)
-      .replace('#include <map_fragment>', `diffuseColor.rgb *= ${S('uCol')}.rgb; vec3 nr = ${S('uNr')}.rgb; vec3 bk = baked();`)
-      .replace('#include <color_fragment>', a ? 'vec3 vc = vColor.rgb; diffuseColor.rgb *= pow(vc, vec3(2.2));' : '')
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec2 uv1; varying vec2 vPic, vLight; varying vec3 vStand; ${a ? 'flat varying float vLay, vMet;' : ''}`).replace('#include <uv_vertex>', `#include <uv_vertex>\nvStand = position; vPic = uv; vLight = uv1; ${a ? 'vLay = floor(color.a * 255.0 + 0.5); vMet = step(63.5, vLay); vLay -= 64.0 * vMet;' : ''}`);
+    const S = (n: string) => a ? `(jumps ? mix(textureGrad(${n}, vec3(vPic + jA, vLay), gX, gY), textureGrad(${n}, vec3(vPic + jB, vLay), gX, gY), jW) : texture(${n}, vec3(vPic, vLay)))` : `texture2D(${n}, vPic)`;
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vPic; varying vec3 vStand; uniform float uRelief, uFoot, uJump; float dice(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float soft2(vec2 p) { vec2 i = floor(p), f = fract(p); f *= f * (3.0 - 2.0 * f); return mix(mix(dice(i), dice(i + vec2(1, 0)), f.x), mix(dice(i + vec2(0, 1)), dice(i + 1.0), f.x), f.y); }\n${a ? 'flat varying float vLay, vMet; precision highp sampler2DArray; uniform sampler2DArray uCol, uNr;' : 'uniform sampler2D uCol, uNr;'}\n${GL}`)
+      .replace('#include <map_fragment>', `${a ? `bool jumps = abs(vLay - uJump) < 0.5; vec2 gX = dFdx(vPic), gY = dFdy(vPic), jA = vec2(0.0), jB = vec2(0.0); float jW = 0.0; if (jumps) { float k = soft2(vPic * 1.3) * 6.0, i = floor(k); jA = fract(sin(i * vec2(12.9898, 78.233)) * 437.585); jB = fract(sin((i + 1.0) * vec2(12.9898, 78.233)) * 437.585); jW = smoothstep(0.35, 0.65, k - i); } // broken plaster: slow noise picks another place of the photo, or the same scars come back every three metres
+        ` : ''}diffuseColor.rgb *= ${S('uCol')}.rgb; vec3 nr = ${S('uNr')}.rgb; vec3 bk = baked();`)
+      .replace('#include <color_fragment>', a ? `vec3 vc = vColor.rgb; diffuseColor.rgb *= pow(vc, vec3(2.2));
+        if (uFoot > 0.0) { vec2 at = vec2(vStand.x + vStand.z, vStand.y); float n = soft2(at * 2.1) * 0.6 + soft2(at * 7.0) * 0.4, k = smoothstep(0.75, 0.05, vStand.y + (n - 0.5) * 0.7) * uFoot; diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.62, 0.65, 0.52), k); } // the foot of an old wall is damp and a little green` : '')
       .replace('#include <roughnessmap_fragment>', a ? 'float roughnessFactor = clamp(nr.b * (1.0 - 0.4 * vMet), 0.2, 1.0);' : 'float roughnessFactor = clamp(nr.b, 0.2, 1.0);')
       .replace('#include <metalnessmap_fragment>', a ? 'float metalnessFactor = vMet;' : 'float metalnessFactor = 0.0;')
       .replace('#include <normal_fragment_maps>', BUMP.replace('FLIP', '-1.0'))
-      .replace('#include <lights_fragment_maps>', `irradiance += bk * PI;
+      .replace('#include <lights_fragment_maps>', `{ vec3 up = normalize((viewMatrix * vec4(-0.45, 0.8, 0.4, 0.0)).xyz); bk *= clamp(1.0 + uRelief * (dot(normal, up) - dot(normalize(vNormal) * (gl_FrontFacing ? 1.0 : -1.0), up)), 0.4, 1.8); } // baked light knows no relief: joints and grain turn toward the sky or away from it
+        irradiance += bk * PI;
         #if defined(USE_ENVMAP) && defined(RE_IndirectSpecular)
           radiance += getIBLRadiance(geometryViewDir, geometryNormal, material.roughness) * min(1.0, dot(bk, vec3(0.5)));
         #endif`);
@@ -47,12 +50,12 @@ function pane(tint: { value: THREE.Color }): THREE.Material {
   m.customProgramCacheKey = () => 'litroom_pane'; return m;
 }
 export async function loadRoom(dir: string, name: string, gl: GLTFLoader, kt: KTX2Loader): Promise<Room> {
-  const J = await (await fetch(dir + 'room.json')).json() as { light: Record<string, number>; groups: string[]; curve?: number }, tl = new THREE.TextureLoader();
+  const J = await (await fetch(dir + 'room.json')).json() as { light: Record<string, number>; groups: string[]; curve?: number; layers?: string[] }, tl = new THREE.TextureLoader();
   const K = async (f: string, srgb: boolean) => { const t = await kt.loadAsync(dir + f); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = f.startsWith('tiles') ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; t.anisotropy = 4; t.needsUpdate = true; return t; };
   const L = async (f: string) => { const t = await tl.loadAsync(dir + f); t.colorSpace = THREE.NoColorSpace; t.flipY = false; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; return t; };
   const [g, tc, tn, oc, on, dust, ...ls] = await Promise.all([gl.loadAsync(dir + name + '.glb'), K('tiles_col.ktx2', true), K('tiles_nr.ktx2', false), K('thing_col.ktx2', true), K('thing_nr.ktx2', false), L('dust.webp'), ...J.groups.map((x) => L(`light_${x}.webp`))]);
   const inside = { value: 1 }, outside = { value: 1 }, tint = { value: new THREE.Color(1, 1, 1) }, mats: Record<string, THREE.Material> = {};
-  J.groups.forEach((x, i) => { const out = x === 'outside', u = { uTop: { value: J.light[x] }, uCurve: { value: J.curve ?? 2 }, uGain: out ? outside : inside, uLift: { value: out ? 1 : 0.64 }, uTint: tint }; mats['shell_' + x] = lit('shell', tc, tn, ls[i], u); mats['thing_' + x] = lit('thing', oc, on, ls[i], u); });
+  J.groups.forEach((x, i) => { const out = x === 'outside', u = { uTop: { value: J.light[x] }, uCurve: { value: J.curve ?? 2 }, uGain: out ? outside : inside, uLift: { value: out ? 1 : 0.64 }, uTint: tint, uRelief: { value: out ? 1.5 : 1.0 }, uFoot: { value: out ? 1 : 0 }, uJump: { value: J.layers?.indexOf('render') ?? -1 } }; mats['shell_' + x] = lit('shell', tc, tn, ls[i], u); mats['thing_' + x] = lit('thing', oc, on, ls[i], u); });
   mats.glass = pane(tint);
   dust.colorSpace = THREE.SRGBColorSpace; mats.dust = new THREE.MeshLambertMaterial({ map: dust, transparent: true, depthWrite: false, opacity: 0.8, polygonOffset: true, polygonOffsetFactor: -2 });
   g.scene.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; const n = (m.material as THREE.Material).name; if (mats[n]) m.material = mats[n]; const see = n === 'glass' || n === 'dust'; m.castShadow = !see; m.receiveShadow = !see; if (n === 'col') m.visible = false; });

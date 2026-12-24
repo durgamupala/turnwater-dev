@@ -9,14 +9,14 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from denoise import finish
+from denoise import cover, finish
 
 src, out, which = sys.argv[1:4]; px = int(sys.argv[4]) if len(sys.argv) > 4 else 2048; spp = int(sys.argv[5]) if len(sys.argv) > 5 else 96
 GROUPS = ('ground', 'upper', 'outside'); os.makedirs(out, exist_ok=True); t0 = time.time()
 if which == 'all':
     ps = [subprocess.Popen([sys.executable, os.path.abspath(__file__), src, out, g, str(px), str(spp)]) for g in GROUPS]; sys.exit(any(p.wait() for p in ps))
 bpy.ops.wm.open_mainfile(filepath=src); sc = bpy.context.scene; say = lambda *a: print('LIGHT', which, round(time.time() - t0), *a, flush=True)
-SUN = Vector((-.777, .314, .545)); SUNC = (6.4, 4.74, 3.07)          # toSun(158, 33) of the street, in Blender axes
+SUN = Vector((-.777, .314, .545)); SUNC = (4.4, 3.34, 2.29)          # toSun(158, 33) of the street, in Blender axes
 home = json.loads(sc.get('tw_movers', '{}'))
 def group_of(o):
     if o.name.startswith(('col_', 'glass')) or o.type != 'MESH' or o.name == 'gr': return None
@@ -48,7 +48,10 @@ J = {g: join(g) for g in GROUPS if sets[g]}; j = J[which]; me = j.data
 bpy.ops.object.select_all(action='DESELECT'); j.select_set(True); bpy.context.view_layer.objects.active = j
 me.uv_layers.new(name='light'); me.uv_layers.active = me.uv_layers['light']; bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.quads_convert_to_tris(); bpy.ops.uv.select_all(action='SELECT')
 bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0, area_weight=0); bpy.ops.object.mode_set(mode='OBJECT')
-n = len(me.loops); uv = np.zeros(n * 2); dm = np.zeros(n * 2); me.uv_layers['light'].data.foreach_get('uv', uv); me.uv_layers['dome'].data.foreach_get('uv', dm); dm = dm.reshape(-1, 3, 2); uv = uv.reshape(-1, 3, 2); k = np.abs(dm).sum((1, 2)) > 0; uv[k] = dm[k]; me.uv_layers['light'].data.foreach_set('uv', uv.ravel()); me.uv_layers.remove(me.uv_layers['dome'])   # round things lie in one piece
+n = len(me.loops); uv = np.zeros(n * 2); dm = np.zeros(n * 2); me.uv_layers['light'].data.foreach_get('uv', uv); me.uv_layers['dome'].data.foreach_get('uv', dm); dm = dm.reshape(-1, 3, 2); uv = uv.reshape(-1, 3, 2); pt = np.zeros(len(me.polygons), int); me.attributes['part'].data.foreach_get('value', pt); k = (np.abs(dm).sum((1, 2)) > 0) & (pt == 1); uv[k] = dm[k]
+no = np.zeros(len(me.polygons) * 3); me.polygons.foreach_get('normal', no); ar = np.zeros(len(me.polygons)); me.polygons.foreach_get('area', ar); big = (ar > .05) & ~k      # the two slopes of a roof were laid over each other: large flat faces that look different ways become pieces of their own
+if big.any(): uv[big] += (np.unique(no.reshape(-1, 3)[big].round(1) + 0., axis=0, return_inverse=True)[1].ravel() * 2 + 2.)[:, None, None]
+me.uv_layers['light'].data.foreach_set('uv', uv.ravel()); me.uv_layers.remove(me.uv_layers['dome'])   # round things lie in one piece
 bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.average_islands_scale(); bpy.ops.object.mode_set(mode='OBJECT')
 # small things get finer light than bare walls: scale by what they are
 n = len(me.loops); uv = np.zeros(n * 2); me.uv_layers['light'].data.foreach_get('uv', uv); uv = uv.reshape(-1, 2); pt = np.zeros(len(me.polygons), int); me.attributes['part'].data.foreach_get('value', pt); uv[np.repeat(pt, 3) == 1] *= 1.35
@@ -60,10 +63,10 @@ say('triangles', len(me.polygons), 'area m2', round(float(A3)), 'filled', round(
 # ---- the world: the street's own painted sky, its sun, the houses round about, ground
 w = sc.world or bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; nt = w.node_tree; nt.nodes.clear(); N = nt.nodes.new; L = nt.links.new
 tc = N('ShaderNodeTexCoord'); sep = N('ShaderNodeSeparateXYZ'); L(tc.outputs['Generated'], sep.inputs[0]); mp = N('ShaderNodeMapRange'); mp.inputs[1].default_value = -1; mp.inputs[2].default_value = 1; L(sep.outputs[2], mp.inputs[0]); r = N('ShaderNodeValToRGB'); L(mp.outputs[0], r.inputs[0]); e = r.color_ramp.elements
-for x, c in ((.0, (.16, .14, .12)), (.49, (.16, .14, .12)), (.5, (.86, .74, .60)), (.62, (.42, .50, .60)), (1., (.14, .24, .45))): q = e.new(x); q.color = (*c, 1)
+for x, c in ((.0, (.16, .14, .12)), (.49, (.16, .14, .12)), (.5, (1.05, .90, .74)), (.62, (.72, .69, .64)), (1., (.34, .40, .48))): q = e.new(x); q.color = (*c, 1)
 e.remove(e[0]); e.remove(e[-1]) if e[-1].position == 1 and tuple(e[-1].color)[:3] == (1, 1, 1) else None
 d = N('ShaderNodeVectorMath'); d.operation = 'DOT_PRODUCT'; nm = N('ShaderNodeVectorMath'); nm.operation = 'NORMALIZE'; L(tc.outputs['Generated'], nm.inputs[0]); L(nm.outputs[0], d.inputs[0]); d.inputs[1].default_value = SUN; pw = N('ShaderNodeMath'); pw.operation = 'POWER'; mx = N('ShaderNodeMath'); mx.operation = 'MAXIMUM'; mx.inputs[1].default_value = 0; L(d.outputs['Value'], mx.inputs[0]); L(mx.outputs[0], pw.inputs[0]); pw.inputs[1].default_value = 6
-g = N('ShaderNodeMix'); g.data_type = 'RGBA'; g.blend_type = 'ADD'; g.inputs[0].default_value = 1; sc_ = N('ShaderNodeMix'); sc_.data_type = 'RGBA'; sc_.inputs[6].default_value = (0, 0, 0, 1); sc_.inputs[7].default_value = (1.1, .7, .35, 1); L(pw.outputs[0], sc_.inputs[0]); L(r.outputs[0], g.inputs[6]); L(sc_.outputs[2], g.inputs[7])
+g = N('ShaderNodeMix'); g.data_type = 'RGBA'; g.blend_type = 'ADD'; g.inputs[0].default_value = 1; sc_ = N('ShaderNodeMix'); sc_.data_type = 'RGBA'; sc_.inputs[6].default_value = (0, 0, 0, 1); sc_.inputs[7].default_value = (1.2, .85, .5, 1); L(pw.outputs[0], sc_.inputs[0]); L(r.outputs[0], g.inputs[6]); L(sc_.outputs[2], g.inputs[7])
 bg = N('ShaderNodeBackground'); L(g.outputs[2], bg.inputs[0]); bg.inputs[1].default_value = 1.0; wo = N('ShaderNodeOutputWorld'); L(bg.outputs[0], wo.inputs[0])
 sun = bpy.data.objects.new('SunL', bpy.data.lights.new('SunL', 'SUN')); sc.collection.objects.link(sun); m = max(SUNC); sun.data.energy = m; sun.data.color = [c / m for c in SUNC]; sun.data.angle = .012; sun.rotation_euler = SUN.to_track_quat('Z', 'Y').to_euler()
 def block(x0, x1, y0, y1, z0, z1, col):
@@ -85,7 +88,7 @@ bpy.ops.object.select_all(action='DESELECT'); j.select_set(True); bpy.context.vi
 def fetch(): a = np.zeros(px * px * 4, 'f4'); im.pixels.foreach_get(a); return a.reshape(px, px, 4)[..., :3].copy()
 sun.hide_render = True; bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT'}, use_clear=True); tot = fetch(); say('sky and lamps done', tot.mean())
 sun.hide_render = False; bpy.ops.object.bake(type='DIFFUSE', pass_filter={'INDIRECT'}, use_clear=True); tot = tot + fetch(); say('bounced light done', tot.mean())
-np.save(f'{out}/light_{which}.npy', tot.astype('f2')); me.uv_layers['light'].data.foreach_get('uv', uv.reshape(-1)); say('pixels without light', float((tot.max(2) <= 0).mean()))
+np.save(f'{out}/light_{which}.npy', tot.astype('f2')); me.uv_layers['light'].data.foreach_get('uv', uv.reshape(-1)); say('pixels without light', float((tot.max(2) <= 0).mean())); t_ = uv.reshape(-1, 3, 2); a_ = float(np.abs(np.cross(t_[:, 1] - t_[:, 0], t_[:, 2] - t_[:, 0])).sum() / 2); say('laid over each other (must be about 0):', round(a_ - float(cover(t_, px).mean()), 3))
 np.save(f'{out}/clean_{which}.npy', finish(tot, uv.reshape(-1, 3, 2))); say('denoised')
 for g2 in J:
     if g2 != which: bpy.data.objects.remove(J[g2])

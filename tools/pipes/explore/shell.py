@@ -16,16 +16,17 @@ class Kit:
         self.empties = []
         self.cols = []   # (room, x0, x1, y0, y1, z0, z1, rot)
         self.mats = {}
+        self.round = {}  # material -> how far its edges are rounded off, in metres
 
     # ---- faces
-    def face(self, node, vs, mat, uv=None):
+    def face(self, node, vs, mat, uv=None, soft=False):
         vs = [Vector(v) for v in vs]
         n = (vs[1] - vs[0]).cross(vs[2] - vs[0])
         if n.length < 1e-10: return
         if uv is None:
             a = max(range(3), key=lambda i: abs(n[i]))
             uv = [((v.y, v.z) if a == 0 else (v.x, v.z) if a == 1 else (v.x, v.y)) for v in vs]
-        self.q.setdefault(node, []).append((vs, mat, uv))
+        self.q.setdefault(node, []).append((vs, mat, uv, soft))
 
     def box(self, node, x0, x1, y0, y1, z0, z1, mat, skip='', grain=None, xf=None):
         """grain: axis ('x','y','z') the wood grain follows; texture u runs along it"""
@@ -34,6 +35,28 @@ class Kit:
              '-y': [P(x0, y0, z0), P(x1, y0, z0), P(x1, y0, z1), P(x0, y0, z1)], '+y': [P(x1, y1, z0), P(x0, y1, z0), P(x0, y1, z1), P(x1, y1, z1)],
              '-z': [P(x0, y1, z0), P(x1, y1, z0), P(x1, y0, z0), P(x0, y0, z0)], '+z': [P(x0, y0, z1), P(x1, y0, z1), P(x1, y1, z1), P(x0, y1, z1)]}
         off = (x0 * 1.7 + y0 * 2.3 + z0 * 3.1) % 1.0
+        def flat(k, vs):          # uv of a point as seen on face k
+            if not grain: a = 'xyz'.index(k[1]); return [((v.y, v.z) if a == 0 else (v.x, v.z) if a == 1 else (v.x, v.y)) for v in vs]
+            gi = 'xyz'.index(grain); fi = 'xyz'.index(k[1]); o = [i for i in range(3) if i != fi]
+            if gi in o: b = [i for i in o if i != gi][0]; return [(v[gi] + off, v[b] + off * 3) for v in vs]
+            return [(v[o[0]] + off, v[o[1]] + off) for v in vs]
+        gone = skip.split(); size = (x1 - x0, y1 - y0, z1 - z0); a = max(range(3), key=lambda i: size[i]); b, c = [(a + 1) % 3, (a + 2) % 3]
+        r = min(self.round.get(mat, 0), .24 * min(size[b], size[c]))
+        if r >= .0035 and size[a] >= .22 and min(size[b], size[c]) >= .03:          # the four long edges are rounded off: nothing old has a knife edge
+            lo = (x0, y0, z0); hi = (x1, y1, z1); ax = 'xyz'; side = [f'-{ax[c]}', f'+{ax[b]}', f'+{ax[c]}', f'-{ax[b]}']; Q = []
+            for i, (u, w) in enumerate(((lo[b], lo[c]), (hi[b], lo[c]), (hi[b], hi[c]), (lo[b], hi[c]))):
+                su = 1 if i in (0, 3) else -1; sw = 1 if i < 2 else -1; cut = side[i - 1] not in gone and side[i] not in gone
+                Q.append(([(u, w + sw * r), (u + su * r, w)] if i in (0, 2) else [(u + su * r, w), (u, w + sw * r)]) if cut else [(u, w)])
+            def pt(t, q): v = [0, 0, 0]; v[a], v[b], v[c] = t, q[0], q[1]; return Vector(v)
+            def put(k, vs, soft=False): uv = flat(k, vs); self.face(node, [xf @ v for v in vs] if xf else vs, mat, uv, soft)
+            for i in range(4):
+                p, q = Q[i][-1], Q[(i + 1) % 4][0]
+                if side[i] not in gone: put(side[i], [pt(lo[a], p), pt(lo[a], q), pt(hi[a], q), pt(hi[a], p)])
+                if len(Q[i]) == 2: put(side[i] if size[b if i in (0, 2) else c] > size[c if i in (0, 2) else b] else side[i - 1], [pt(lo[a], Q[i][0]), pt(lo[a], Q[i][1]), pt(hi[a], Q[i][1]), pt(hi[a], Q[i][0])], True)
+            ring = [q for z in Q for q in z]
+            if f'+{ax[a]}' not in gone: put(f'+{ax[a]}', [pt(hi[a], q) for q in ring])
+            if f'-{ax[a]}' not in gone: put(f'-{ax[a]}', [pt(lo[a], q) for q in ring[::-1]])
+            return
         for k, vs in F.items():
             if k in skip.split(): continue
             uv = None
@@ -71,7 +94,9 @@ class Kit:
             for vs in r: self.face(node, vs if axis == 'y' else vs[::-1], reveal)
         if '0' in ends: vs = [V(a0, c1, z0), V(a0, c0, z0), V(a0, c0, z1), V(a0, c1, z1)]; self.face(node, vs[::-1] if axis == 'y' else vs, reveal)
         if '1' in ends: vs = [V(a1, c0, z0), V(a1, c1, z0), V(a1, c1, z1), V(a1, c0, z1)]; self.face(node, vs[::-1] if axis == 'y' else vs, reveal)
-        if top: vs = [V(a0, c0, z1), V(a1, c0, z1), V(a1, c1, z1), V(a0, c1, z1)]; self.face(node, vs[::-1] if axis == 'y' else vs, top)
+        for a, b in zip(As, As[1:]) if top else ():          # no ledge across a doorway
+            if any(h[0] < (a + b) / 2 < h[1] and h[2] < z1 < h[3] for h in holes): continue
+            vs = [V(a, c0, z1), V(b, c0, z1), V(b, c1, z1), V(a, c1, z1)]; self.face(node, vs[::-1] if axis == 'y' else vs, top)
 
     def slab(self, node, x0, x1, y0, y1, z, mat, holes=(), up=True, grain='x'):
         xs = sorted({x0, x1, *[h[0] for h in holes], *[h[1] for h in holes]}); ys = sorted({y0, y1, *[h[2] for h in holes], *[h[3] for h in holes]})
@@ -104,8 +129,8 @@ class Kit:
     def build(self, material):
         root = bpy.data.objects.new('building', None); bpy.context.collection.objects.link(root); made = {}
         for node, fs in self.q.items():
-            o0 = self.pivot.get(node, Vector((0, 0, 0))); me = bpy.data.meshes.new(node); vi = {}; V = []; F = []; U = []; MI = []; ms = []
-            for vs, m, uv in fs:
+            o0 = self.pivot.get(node, Vector((0, 0, 0))); me = bpy.data.meshes.new(node); vi = {}; V = []; F = []; U = []; MI = []; ms = []; SO = []
+            for vs, m, uv, soft in fs:
                 if m not in ms: ms.append(m)
                 ix = []
                 for v in vs:
@@ -113,14 +138,14 @@ class Kit:
                     if k not in vi: vi[k] = len(V); V.append(v - o0)
                     ix.append(vi[k])
                 if len(set(ix)) < 3: continue
-                F.append(ix); U.append(uv); MI.append(ms.index(m))
+                SO.append(int(soft)); F.append(ix); U.append(uv); MI.append(ms.index(m))
             me.from_pydata(V, [], F); me.uv_layers.new(name='UVMap'); L = me.uv_layers[0].data
             for p, uv, mi in zip(me.polygons, U, MI):
                 p.material_index = mi
                 m = material(ms[mi]); s = m.get('tile', 1.0)
                 for li, t in zip(p.loop_indices, uv): L[li].uv = (t[1] / s, t[0] / s) if m.get('turn') else (t[0] / s, t[1] / s)
             for m in ms: me.materials.append(material(m))
-            me.polygons.foreach_set('use_smooth', [True] * len(me.polygons)); me.set_sharp_from_angle(angle=.62)   # round things round, corners sharp
+            me.polygons.foreach_set('use_smooth', [True] * len(me.polygons)); me.set_sharp_from_angle(angle=.62); me.attributes.new('soft', 'INT', 'FACE').data.foreach_set('value', SO)   # round things round, corners sharp
             o = bpy.data.objects.new(node, me); bpy.context.collection.objects.link(o); o.parent = root; o.location = o0; made[node] = o
             if node in self.tw: o['tw'] = json.dumps(self.tw[node])
         for n, at, tw in self.empties:

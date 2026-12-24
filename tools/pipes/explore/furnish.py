@@ -92,6 +92,7 @@ class Furnish:
                 th = 2 * math.pi * i / nu; x = L / 2 * sg(math.cos(ph), e if kind != 'boule' else 1) * sg(math.cos(th), e); y = W / 2 * sg(math.cos(ph), e if kind != 'boule' else 1) * sg(math.sin(th), e); z = math.sin(ph); up = max(0, z)
                 z = H * (.36 + .64 * up ** (.9 if kind != 'tin' else .6)) if z > 0 else H * (.36 - .36 * (-z) ** .55)   # flat foot, domed top
                 if kind == 'tin' and z > H * .62: q = 1 + .10 * math.sin(min(1, (z / H - .62) / .2) * math.pi) ; x *= q * .99; y *= q   # the crown swells over the tin's edge
+                z = max(z, H * .11) - H * .11              # it has sat on the oven's floor
                 p = Vector((x, y, z)); w = noise.noise(p * 11 + off) * .045 + noise.noise(p * 30 + off) * .014; p.x *= 1 + w; p.y *= 1 + w; p.z *= 1 + w * 1.2
                 u, v = x / (L / 2), y / (W / 2); wob = noise.noise(Vector((x * 14, y * 14, seed))) * .06
                 if cuts == 'cross': d = min(abs(u + wob), abs(v + wob)) * W / 2; m = max(0, 1 - max(abs(u), abs(v)) / .72)
@@ -128,18 +129,36 @@ class Furnish:
                 p = R @ Vector(((i - (n - 1) / 2) * .70, r.uniform(-.025, .025), z)); self.put(self.sack(r.randrange(8), mat), Vector(at) + p, turn + r.uniform(-4, 4), group, tris, (1, 1, r.uniform(.95, 1.05)))
             z += .142
 
-    def cloth(self, name, w, h, mat, group, at, turn=0, tris=300, wave=.03, fold=0, flat=False):
-        """a hung or laid cloth with soft folds"""
+    def cloth(self, name, w, h, mat, group, at, turn=0, tris=300, wave=.03, fold=0, flat=False, peg=0):
+        """a hung or laid cloth with soft folds; peg = how far it is gathered at the top, where it hangs from one peg (0 .. 1)"""
         nx, ny = 40, 40; V = []; F = []; s = mat.get('tile', .3); U = []
         for j in range(ny + 1):
             for i in range(nx + 1):
                 a, b = i / nx - .5, j / ny; q = noise.noise(Vector((a * 7, b * 2.2, fold))) * wave * (.35 + b)
-                V.append((a * w * (1 - .05 * b), q + .004, -b * h) if not flat else (a * w, (b - .5) * h, q * .4 + .004)); U.append((a * w / s, b * h / s))
+                t = min(1, b / .55); g = 1 - peg * (1 - t * t * (3 - 2 * t)) ; V.append((a * w * (1 - .05 * b) * g, q * (1 + 1.6 * peg * (1 - t)) + .004 + peg * .02 * math.cos(a * 38 + fold) * (1.2 - t), -b * h - peg * abs(a) * w * .5 * (1 - t) ) if not flat else (a * w, (b - .5) * h, q * .4 + .004)); U.append((a * w / s, b * h / s))
         for j in range(ny):
             for i in range(nx): k = j * (nx + 1) + i; F.append((k, k + 1, k + nx + 2, k + nx + 1)[::1 if flat else -1])
         me = bpy.data.meshes.new(name); me.from_pydata(V, [], F); uv = me.uv_layers.new(name='UVMap')
         for l in me.loops: uv.data[l.index].uv = U[l.vertex_index]
         me.polygons.foreach_set('use_smooth', [True] * len(F)); me.materials.append(mat); return self.put(me, at, turn, group, tris, name=name)
+
+    def jacket(self, k, mat, dark, L=.78):
+        """a workman's jacket hung by its loop on a peg: sloping shoulders, collar, two empty sleeves, buttons; y = 0 is the wall, z = 0 the peg"""
+        if k in self.src: return self.src[k]
+        nu, V, F, mi = 36, [], [], []
+        rows = [(.045, .035, -.02), (.062, .045, -.05), (.075, .05, -.075), (.150, .056, -.115), (.205, .06, -.165), (.215, .064, -.25), (.21, .066, -.40), (.218, .072, -.58), (.232, .08, -L), (.225, .074, -L - .004), (.20, .06, -L + .03)]
+        for j, (a, b, z) in enumerate(rows):
+            for i in range(nu): t = math.tau * i / nu; f = max(0, -z - .2) * .05 * math.sin(t * 7 + 1.3 * math.sin(z * 5)) ; V.append((a * math.copysign(abs(math.cos(t)) ** .8, math.cos(t)) * (1 + f), .075 + (b + f * .35) * math.sin(t), z + .012 * math.sin(t * 3) * (z < -.5)))
+        for j in range(len(rows) - 1):
+            for i in range(nu): q = (i + 1) % nu; F.append((j * nu + i, (j + 1) * nu + i, (j + 1) * nu + q, j * nu + q)); mi.append(1 if j < 2 else 0)
+        for s in (-1, 1):
+            c = [(.17, .075, -.16, .062), (.215, .08, -.24, .064), (.235, .085, -.40, .056), (.232, .095, -.56, .050), (.236, .105, -.67, .047), (.236, .105, -.66, .036)]; b = len(V); m = 14
+            for x, y, z, r in c: V.extend((s * x + r * .8 * math.cos(math.tau * i / m), y + r * .75 * math.sin(math.tau * i / m), z + .1 * r * math.sin(math.tau * i / m)) for i in range(m))
+            for j in range(len(c) - 1):
+                for i in range(m): q = (i + 1) % m; F.append((b + j * m + i, b + (j + 1) * m + i, b + (j + 1) * m + q, b + j * m + q)); mi.append(1 if j == 4 else 0)
+        for z in (-.22, -.35, -.48, -.61):          # buttons down the front, which looks away from the wall
+            b = len(V); V.extend((.02 + .011 * math.cos(math.tau * i / 8), y, z + .011 * math.sin(math.tau * i / 8)) for y in (.150, .158) for i in range(8)); F.extend((b + i, b + (i + 1) % 8, b + 8 + (i + 1) % 8, b + 8 + i) for i in range(8)); F.append(tuple(b + 8 + i for i in range(8))); mi += [1] * 9
+        s = mat.get('tile', .3); me = self._mesh(k, V, F, [mat, dark], mi, uvs=lambda c, n: ((c.x + c.y * .5) / s, c.z / s)); bm = __import__('bmesh').new(); bm.from_mesh(me); __import__('bmesh').ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(me); bm.free(); return me
 
     # ---- small made things
     def _mesh(self, k, V, F, mats, mi=None, smooth=True, uvs=None):
@@ -156,7 +175,7 @@ class Furnish:
         for j in range(nv + 1):
             ph = math.pi * j / nv - math.pi / 2
             for a in range(nu):
-                t = 2 * math.pi * a / nu; z = math.sin(ph); p = Vector((.098 * math.cos(ph) ** .8 * math.cos(t) if abs(ph) < 1.57 else 0, .092 * math.cos(ph) ** .8 * math.sin(t) if abs(ph) < 1.57 else 0, .062 * (.3 + .7 * z if z > 0 else .3 - .3 * (-z) ** .5))); V.append(p * (1 + .07 * noise.noise(p * 13 + off)))
+                t = 2 * math.pi * a / nu; z = math.sin(ph); p = Vector((.098 * math.cos(ph) ** .5 * math.cos(t) if abs(ph) < 1.57 else 0, .092 * math.cos(ph) ** .5 * math.sin(t) if abs(ph) < 1.57 else 0, .062 * (.3 + .7 * z if z > 0 else .3 - .3 * (-z) ** .5))); V.append(p * (1 + .07 * noise.noise(p * 13 + off)))
         for j in range(nv):
             for a in range(nu): b = (a + 1) % nu; F.append((j * nu + a, j * nu + b, (j + 1) * nu + b, (j + 1) * nu + a))
         me = self._mesh(k, V, F, [mat], uvs=lambda c, n: (c.x, c.y)); me['grid'] = [nu, 20, 4, 6, 9, 12, 15, 18]; return me
@@ -186,8 +205,12 @@ class Furnish:
         s = wood.get('tile', 1); V = []; F = []
         def bar(x0, x1, y0, y1, z0, z1):
             k = len(V); V.extend((x, y, z) for z in (z0, z1) for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))); F.extend(tuple(k + i for i in f) for f in ((3, 2, 1, 0), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)))
-        bar(-.016, .016, -.014, .014, 0, 1.55); bar(-.14, .14, -.009, .009, 1.5, 1.95); bar(-.1, .1, -.007, .007, 1.95, 2.0)
-        me = self._mesh('peel', V, F, [wood], smooth=False, uvs=lambda c, n: (c.z / s, (c.x + c.y) / s)); return self.put(me, at, 0, 'ground', 36, 1, (7, 0))
+        m_ = 10
+        for z0, z1, q0, q1 in ((0, 1.0, .015, .016), (1.0, 1.62, .016, .013)):
+            k = len(V); V.extend((q * math.cos(math.tau * i / m_), q * math.sin(math.tau * i / m_), z) for q, z in ((q0, z0), (q1, z1)) for i in range(m_)); F.extend((k + i, k + (i + 1) % m_, k + m_ + (i + 1) % m_, k + m_ + i) for i in range(m_)); F.append(tuple(k + i for i in range(m_))[::-1])
+        O = [(.018, 1.50), (.06, 1.53), (.115, 1.58), (.135, 1.65), (.135, 1.90), (.12, 1.98), (.08, 2.03), (.0, 2.05)]; O = O + [(-a, b) for a, b in O[-2::-1]]; k = len(V); q = len(O)          # one thin board with round shoulders
+        V.extend((a, y, b) for y in (-.009, .009) for a, b in O); F.append(tuple(k + i for i in range(q))); F.append(tuple(k + q + i for i in range(q))[::-1]); F.extend((k + (i + 1) % q, k + i, k + q + i, k + q + (i + 1) % q) for i in range(q))
+        me = self._mesh('peel', V, F, [wood], smooth=False, uvs=lambda c, n: (c.z / s, (c.x + c.y) / s)); return self.put(me, at, 0, 'ground', 120, 1, (7, 0))
 
     def bed(self, at, linen, wool):
         """mattress, a blanket that hangs over the sides, and a dented pillow; the bed runs along y, head toward -y"""

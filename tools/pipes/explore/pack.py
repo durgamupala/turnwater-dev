@@ -17,7 +17,15 @@ def grab(g):
     def ga(c, k, w, t='f4'): a = np.zeros(L * w, t); c.foreach_get(k, a); return a.reshape(-1, w) if w > 1 else a
     vi = ga(me.loops, 'vertex_index', 1, 'i4'); co = np.zeros(len(me.vertices) * 3, 'f4'); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3)[vi]
     cn = np.zeros(L * 3, 'f4'); me.corner_normals.foreach_get('vector', cn); pt = np.zeros(n, 'i4'); me.attributes['part'].data.foreach_get('value', pt); mi = np.zeros(n, 'i4'); me.polygons.foreach_get('material_index', mi)
-    return dict(co=co, no=cn.reshape(-1, 3), uv={k: ga(me.uv_layers[k].data, 'uv', 2) for k in ('UVMap', 'atlas', 'light')}, part=np.repeat(pt, 3), mat=np.repeat(mi, 3), mats=[m.name for m in me.materials], parts=json.loads(o['parts']))
+    cn = cn.reshape(-1, 3)
+    if 'soft' in me.attributes:          # a rounded edge: its strip leans from one face to the other, so light runs round it
+        so = np.zeros(n, 'i4'); me.attributes['soft'].data.foreach_get('value', so); so = np.repeat(so, 3) > 0; ps = np.repeat(pt, 3); key = [(*a, b) for a, b in zip((co * 1e4).round().astype('i8').tolist(), ps.tolist())]; near = {}
+        fn = np.cross(co[1::3] - co[::3], co[2::3] - co[::3]); fn = np.repeat(fn / np.maximum(np.linalg.norm(fn, axis=1, keepdims=True), 1e-12), 3, 0)
+        for i in np.where(~so & (ps != 1))[0]: near.setdefault(key[i], []).append(i)
+        for i in np.where(so)[0]:
+            c = near.get(key[i], [])
+            if c: d = fn[c] @ fn[i]; d[d > .98] = 0; b = int(np.argmax(d)); cn[i] = fn[c[b]] if d[b] > .5 else cn[i]
+    return dict(co=co, no=cn, uv={k: ga(me.uv_layers[k].data, 'uv', 2) for k in ('UVMap', 'atlas', 'light')}, part=np.repeat(pt, 3), mat=np.repeat(mi, 3), mats=[m.name for m in me.materials], parts=json.loads(o['parts']))
 for g in GROUPS: J[g] = grab(g)
 for g in GROUPS:
     q = J[g]
@@ -40,24 +48,49 @@ def pic(ph, key):
         m = Image.new('L', (4 * r, 4 * r), 0); ImageDraw.Draw(m).ellipse((r, r, 3 * r, 3 * r), fill=255); m = m.filter(ImageFilter.GaussianBlur(r / 3)); im.paste(im.crop((x + dx - 2 * r, y + dy - 2 * r, x + dx + 2 * r, y + dy + 2 * r)), (x - 2 * r, y - 2 * r), m)
     return np.asarray(im.resize((TP, TP), Image.LANCZOS), 'f4') / 255
 
+def height(nor):          # the relief behind a normal picture, in dots
+    n_ = nor * 2 - 1; z = np.maximum(n_[..., 2], .2); gx, gy = -n_[..., 0] / z, n_[..., 1] / z; gx -= gx.mean(); gy -= gy.mean(); N = len(gx); fy, fx = np.fft.fftfreq(N)[:, None] * 2j * np.pi, np.fft.fftfreq(N)[None] * 2j * np.pi; q = np.abs(fx) ** 2 + np.abs(fy) ** 2; q[0, 0] = 1
+    return np.fft.ifft2((np.conj(fx) * np.fft.fft2(gx) + np.conj(fy) * np.fft.fft2(gy)) / q).real.astype('f4')
+from film import film
+def filmed(col, nor, metres, kind):          # the animated-film look: stains and strong colour calmed, joints darker, relief rounder
+    h = height(nor); lo, hi = np.percentile(h, (.3, 99.7)); c, h2 = film(np.maximum(lin(col), 1e-4).astype('f4'), np.clip((h - lo) / (hi - lo), 0, 1), metres, kind); h2 = h2 * (hi - lo) * 1.15
+    x = (np.roll(h2, -1, 1) - np.roll(h2, 1, 1)) / 2; y = (np.roll(h2, -1, 0) - np.roll(h2, 1, 0)) / 2; m = np.dstack([-x, y, np.ones_like(x)]); return srgb(np.clip(c, 0, 1)), m / np.linalg.norm(m, axis=2, keepdims=True) * .5 + .5
+def metres(s):
+    if s.get('tile'): return s['tile']
+    return (json.load(open(f"{TEX}/{s['ph']}/m.json"))['i'].get('dimensions') or [2000])[0] / 1000
 for i, k in enumerate(layers):
     if k == '-flat': col = np.ones((TP, TP, 3), 'f4'); nr = np.zeros((TP, TP, 3), 'f4') + (.5, .5, .6)
     else:
         s = TABLE[k] if k in TABLE else dict(ph=k); col = pic(s['ph'], 'Diffuse')
+        fk = s.get('film') or next((t['film'] for t in TABLE.values() if t.get('ph') == s['ph'] and t.get('film')), None); a = pic(s['ph'], 'nor_gl')
+        if fk: col, a = filmed(col, a, metres(s), fk)
         if k in TABLE and s.get('even'):              # big cloudy patches repeat across a wall: keep the grain, calm the clouds
             c = lin(col); b = c.reshape(32, TP // 32, 32, TP // 32, 3).mean((1, 3))
             for ax in (0, 1, 0, 1): b = (np.roll(b, 1, ax) + 2 * b + np.roll(b, -1, ax)) / 4
             b = np.dstack([np.asarray(Image.fromarray(np.pad(b[..., i], 8, 'wrap').astype('f4')).resize((TP * 3 // 2,) * 2, Image.BICUBIC))[TP // 4:-(TP // 4), TP // 4:-(TP // 4)] for i in range(3)]); col = srgb(np.clip(c * (c.mean((0, 1)) / b) ** s['even'], 0, 1))
         if k in TABLE and 'mute' in s: c = lin(col); g = c @ np.array([.2126, .7152, .0722], 'f4'); col = srgb(c + (g[..., None] - c) * s['mute'])
         if k in TABLE and 'tint' in s: col = srgb(np.clip(lin(col) * np.array(s['tint'], 'f4'), 0, 1))
-        a, b = pic(s['ph'], 'nor_gl'), pic(s['ph'], 'Rough'); nr = np.dstack([a[..., 0], a[..., 1], b[..., 0] if b is not None else np.full((TP, TP), .8)])
+        b = pic(s['ph'], 'Rough'); nr = np.dstack([a[..., 0], a[..., 1], b[..., 0] if b is not None else np.full((TP, TP), .8)])
     im8(col).save(f'{out}/tiles_col/{i:02}.png'); im8(nr).resize((TN, TN), Image.LANCZOS).save(f'{out}/tiles_nr/{i:02}.png')
 # ---- furniture pictures
-a = np.asarray(Image.open(low + '/thing_nor.png').convert('RGB'), 'f4') / 255; b = np.asarray(Image.open(low + '/thing_rough.png').convert('L'), 'f4') / 255; n_ = im8(np.dstack([a[..., 0], a[..., 1], b])); TC2 = int(os.environ.get('TC', 3072)) // 2; (n_ if n_.width <= TC2 else n_.resize((TC2, TC2), Image.LANCZOS)).save(out + '/thing_nr.png'); TC = int(os.environ.get('TC', 3072)); c_ = Image.open(low + '/thing_col.png').convert('RGB'); (c_ if c_.width <= TC else c_.resize((TC, TC), Image.LANCZOS)).save(out + '/thing_col.png', compress_level=1)
+a = np.asarray(Image.open(low + '/thing_nor.png').convert('RGB'), 'f4') / 255; b = np.asarray(Image.open(low + '/thing_rough.png').convert('L'), 'f4') / 255; n_ = im8(np.dstack([a[..., 0], a[..., 1], b])); TC2 = int(os.environ.get('TC', 3072)) // 2; (n_ if n_.width <= TC2 else n_.resize((TC2, TC2), Image.LANCZOS)).save(out + '/thing_nr.png'); TC = int(os.environ.get('TC', 3072)); c_ = Image.open(low + '/thing_col.png').convert('RGB'); t_ = np.asarray(c_, 'f4') / 255; t_ = lin(t_); g_ = (t_ @ np.array([.3, .6, .1], 'f4'))[..., None]; c_ = im8(srgb((g_ + (t_ - g_) * getattr(R, 'CALM', (.8, .92))[0]) * getattr(R, 'CALM', (.8, .92))[1])); (c_ if c_.width <= TC else c_.resize((TC, TC), Image.LANCZOS)).save(out + '/thing_col.png', compress_level=1)
 # ---- light maps: cube root, so that dim walls keep fine steps, scaled; the scale goes to room.json
 room = dict(layers=layers, metal=[], light={}, groups=list(GROUPS))
+def paint(g, sel):          # the light picture's dots under these corners, two dots wider
+    n = np.load(f'{lit}/clean_{g}.npy', mmap_mode='r').shape[0]; im = Image.new('L', (n, n), 0); d = ImageDraw.Draw(im); uv = J[g]['uv']['light'][sel].reshape(-1, 3, 2)
+    for t in uv: p = [(u * n - .5, (1 - v) * n - .5) for u, v in t]; d.polygon(p, fill=255); d.line(p + p[:1], fill=255, width=4)
+    return np.asarray(im) > 0
+def spot(g, m): q = J[g]; return paint(g, np.array([x == m for x in q['mats']])[q['mat']])
+def face_out(g):          # doors to the open air name the way out in their extras: out = [x, y] in Blender's axes
+    q = J[g]; s = np.zeros(len(q['part']), bool)
+    for i, p in enumerate(q['parts']):
+        o = json.loads(p['tw'] or '{}').get('out')
+        if o: f = np.cross(q['co'][1::3] - q['co'][::3], q['co'][2::3] - q['co'][::3]); s |= (q['part'] == i + 2) & np.repeat(f[:, 0] * o[0] + f[:, 1] * o[1] > .5 * np.linalg.norm(f, axis=1), 3)
+    return paint(g, s)
 for g in GROUPS:
-    a = np.load(f'{lit}/clean_{g}.npy').astype('f4')[::-1]; m = a[a.max(2) > 1e-4].mean(0); w = (float(m @ (.2126, .7152, .0722)) / m) ** (0 if g == 'outside' else .35); a = a * w.astype('f4'); top = float(np.percentile(a.max(2)[a.max(2) > 1e-5], 99.7)); room['light'][g] = round(top, 4); room['curve'] = 3
+    a = np.load(f'{lit}/clean_{g}.npy').astype('f4')[::-1]; m = a[a.max(2) > 1e-4].mean(0); w = (float(m @ (.2126, .7152, .0722)) / m) ** (.4 if g == 'outside' else .35); a = a * w.astype('f4'); kn = float(np.median(a.max(2)[a.max(2) > 1e-4])) * 3; mx = np.maximum(a.max(2, keepdims=True), 1e-6)
+    if g != 'outside': a = np.where(face_out(g)[..., None], a / mx * (mx * .4) ** 1.5625, np.where(mx > kn, a / mx * kn * (1 + np.log(mx / kn) * .2), a)); em = spot(g, 'ember') | spot(g, 'flame'); a[em] = (.3, .3, .3)          # a door's outer face is lit like the street; embers shine by themselves
+    top = float(np.percentile(a.max(2)[a.max(2) > 1e-5], 99.7)); top = top if g != 'ground' else max(top, .3); room['light'][g] = round(top, 4); room['curve'] = 3
     im8(np.cbrt(np.clip(a / top, 0, 1))).save(f'{out}/light_{g}.png', compress_level=1)
 # ---- geometry
 class Glb:
