@@ -1,0 +1,558 @@
+{
+ "about": "Turnwater score: original music composed for the game (tools/audio/score_compose.py) and played only by recorded acoustic instruments from VSCO 2 Community Edition. Licence of the samples: CC0 1.0 (LICENSE in the repository). The music itself is dedicated to the public domain (CC0) by its authors, so nothing here needs attribution; Versilian Studios ask for credit, given here.",
+ "sources": [
+  {
+   "name": "VSCO 2: Community Edition (Versilian Chamber Orchestra 2 CE) 1.1.0",
+   "author": "Versilian Studios (Sam Gossner), Simon Dalzell (Ivy Audio); sample cutting Elan Hickler (Soundemote)",
+   "licence": "CC0 1.0 Universal",
+   "licence_url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/master/LICENSE",
+   "url": "https://github.com/sgossner/VSCO-2-CE",
+   "download": "https://codeload.github.com/sgossner/VSCO-2-CE/zip/refs/heads/master",
+   "homepage": "http://vis.versilstudios.net/vsco-community.html",
+   "samples_used": 251,
+   "sample_list": [
+    "Brass/F Horn/mute/MOHorn_mute_C3_v1_1.wav",
+    "Brass/F Horn/mute/MOHorn_mute_D#2_v1_1.wav",
+    "Brass/F Horn/mute/MOHorn_mute_F2_v1_1.wav",
+    "Brass/F Horn/sus/MOHorn_sus_A#1_v3_1.wav",
+    "Brass/F Horn/sus/MOHorn_sus_A2_v2_1.wav",
+    "Brass/F Horn/sus/MOHorn_sus_A2_v3_1.wav",
+    "Brass/F Horn/sus/MOHorn_sus_C3_v3_1.wav",
+    "Brass/F Horn/sus/MOHorn_sus_D2_v2_1.wav",
+    "Brass/F Horn/sus/MOHorn_sus_D2_v3_1.wav",
+    "Brass/F Horn/sus/MOHorn_sus_F2_v2_1.wav",
+    "Brass/F Horn/sus/MOHorn_sus_F2_v3_1.wav",
+    "Brass/Tenor Trombone/stac/tenortbn_stac_A#2_v2_rr1.wav",
+    "Brass/Tenor Trombone/stac/tenortbn_stac_A#2_v2_rr2.wav",
+    "Brass/Tenor Trombone/stac/tenortbn_stac_A#2_v3_rr1.wav",
+    "Brass/Tenor Trombone/stac/tenortbn_stac_A#2_v3_rr2.wav",
+    "Brass/Tenor Trombone/stac/tenortbn_stac_F2_v2_rr1.wav",
+    "Brass/Tenor Trombone/stac/tenortbn_stac_F2_v2_rr2.wav",
+    "Brass/Tenor Trombone/stac/tenortbn_stac_F2_v3_rr1.wav",
+    "Brass/Tenor Trombone/stac/tenortbn_stac_F2_v3_rr2.wav",
+    "Brass/Tenor Trombone/sus/tenortbn_sus_C3_v2_1.wav",
+    "Brass/Tenor Trombone/sus/tenortbn_sus_D2_v2_1.wav",
+    "Brass/Tenor Trombone/sus/tenortbn_sus_F2_v2_1.wav",
+    "Brass/Trumpet/stac/Sum_SHTrumpet_stac_A#3_v2_rr1.wav",
+    "Brass/Trumpet/stac/Sum_SHTrumpet_stac_D#3_v2_rr1.wav",
+    "Brass/Trumpet/stac/Sum_SHTrumpet_stac_F3_v2_rr1.wav",
+    "Brass/Trumpet/sus/Sum_SHTrumpet_sus_A#3_v1_rr1.wav",
+    "Brass/Trumpet/sus/Sum_SHTrumpet_sus_A#3_v3_rr1.wav",
+    "Brass/Trumpet/sus/Sum_SHTrumpet_sus_A4_v3_rr1.wav",
+    "Brass/Trumpet/sus/Sum_SHTrumpet_sus_D#3_v1_rr1.wav",
+    "Brass/Trumpet/sus/Sum_SHTrumpet_sus_D#3_v3_rr1.wav",
+    "Brass/Trumpet/sus/Sum_SHTrumpet_sus_D4_v1_rr1.wav",
+    "Brass/Trumpet/sus/Sum_SHTrumpet_sus_D4_v3_rr1.wav",
+    "Brass/Trumpet/sus/Sum_SHTrumpet_sus_F4_v3_rr1.wav",
+    "Brass/Trumpet/sus/Sum_SHTrumpet_sus_G3_v1_rr1.wav",
+    "Brass/Trumpet/sus/Sum_SHTrumpet_sus_G3_v3_rr1.wav",
+    "Brass/Tuba/stac/Tuba3_stac_D#1_v2_rr1_Sum.wav",
+    "Brass/Tuba/sus/Tuba3_sus_A#0_v2_rr1_Mid.wav",
+    "Brass/Tuba/sus/Tuba3_sus_A#1_v2_rr1_Mid.wav",
+    "Brass/Tuba/sus/Tuba3_sus_D#1_v2_rr1_Mid.wav",
+    "Brass/Tuba/sus/Tuba3_sus_F1_v2_rr1_Mid.wav",
+    "Keys/Upright Nr1/UR1_C3_mf_RR1.wav",
+    "Keys/Upright Nr1/UR1_C3_mf_RR2.wav",
+    "Keys/Upright Nr1/UR1_C3_pp_RR1.wav",
+    "Keys/Upright Nr1/UR1_C3_pp_RR2.wav",
+    "Keys/Upright Nr1/UR1_C4_mf_RR1.wav",
+    "Keys/Upright Nr1/UR1_C4_mf_RR2.wav",
+    "Keys/Upright Nr1/UR1_C4_pp_RR1.wav",
+    "Keys/Upright Nr1/UR1_C4_pp_RR2.wav",
+    "Keys/Upright Nr1/UR1_C5_mf_RR1.wav",
+    "Keys/Upright Nr1/UR1_C5_mf_RR2.wav",
+    "Keys/Upright Nr1/UR1_C6_pp_RR1.wav",
+    "Keys/Upright Nr1/UR1_G2_mf_RR1.wav",
+    "Keys/Upright Nr1/UR1_G2_mf_RR2.wav",
+    "Keys/Upright Nr1/UR1_G2_pp_RR1.wav",
+    "Keys/Upright Nr1/UR1_G3_pp_RR1.wav",
+    "Keys/Upright Nr1/UR1_G3_pp_RR2.wav",
+    "Keys/Upright Nr1/UR1_G4_mf_RR1.wav",
+    "Keys/Upright Nr1/UR1_G4_mf_RR2.wav",
+    "Keys/Upright Nr1/UR1_G5_pp_RR1.wav",
+    "Keys/Upright Nr1/UR1_G5_pp_RR2.wav",
+    "Keys/Upright Nr1/UR1_G6_pp_RR1.wav",
+    "Keys/Upright Nr1/UR1_G6_pp_RR2.wav",
+    "Miscellania Raw/Misc 1/cymb_timp.wav",
+    "Miscellania Raw/Misc 1/cymb_timp2.wav",
+    "Percussion/BDrumNewhit_v4_rr1_Sum.wav",
+    "Percussion/BDrumNewhit_v4_rr2_Sum.wav",
+    "Percussion/BDrumNewhit_v5_rr1_Sum.wav",
+    "Percussion/BDrumNewhit_v6_rr1_Sum.wav",
+    "Percussion/BDrumNewhit_v6_rr2_Sum.wav",
+    "Percussion/Glock/glock_medium_C6.wav",
+    "Percussion/Glock/glock_medium_G5.wav",
+    "Percussion/Glock/glock_medium_G6.wav",
+    "Percussion/Snare2-HitSN_v3_rr1_Sum.wav",
+    "Percussion/Snare2-HitSN_v3_rr2_Sum.wav",
+    "Percussion/Snare2-HitSN_v5_rr1_Sum.wav",
+    "Percussion/Snare2-HitSN_v5_rr2_Sum.wav",
+    "Percussion/Snare2-HitSN_v7_rr1_Sum.wav",
+    "Percussion/Snare2-HitSN_v7_rr2_Sum.wav",
+    "Percussion/Snare2-rollSN_v3_rr1_Sum.wav",
+    "Percussion/Timpani/Rolls/Timpani4_Roll_v5_rr1_Sum.wav",
+    "Percussion/Timpani/Rolls/Timpani5_Roll_v3_rr1_Sum.wav",
+    "Percussion/Timpani/Timpani1_Hit_v3_rr2_Sum.wav",
+    "Percussion/Timpani/Timpani2_Hit_v3_rr1_Sum.wav",
+    "Percussion/Timpani/Timpani2_Hit_v3_rr2_Sum.wav",
+    "Percussion/Timpani/Timpani3_Hit_v3_rr1_Sum.wav",
+    "Percussion/Timpani/Timpani3_Hit_v3_rr2_Sum.wav",
+    "Percussion/Timpani/Timpani3_Hit_v4_rr1_Sum.wav",
+    "Percussion/Timpani/Timpani5_Hit_v3_rr1_Sum.wav",
+    "Percussion/Timpani/Timpani5_Hit_v3_rr2_Sum.wav",
+    "Strings/Cello Section/pizzT/pizzT_B1_v1_RR1.wav",
+    "Strings/Cello Section/pizzT/pizzT_B1_v1_RR2.wav",
+    "Strings/Cello Section/pizzT/pizzT_F2_v1_RR1.wav",
+    "Strings/Cello Section/pizzT/pizzT_F2_v1_RR2.wav",
+    "Strings/Cello Section/pizzT/pizzT_G1_v1_RR1.wav",
+    "Strings/Cello Section/pizzT/pizzT_G1_v1_RR2.wav",
+    "Strings/Cello Section/spic/spic_A2_v1_RR1.wav",
+    "Strings/Cello Section/spic/spic_A2_v1_RR2.wav",
+    "Strings/Cello Section/spic/spic_B1_v1_RR1.wav",
+    "Strings/Cello Section/spic/spic_B1_v1_RR2.wav",
+    "Strings/Cello Section/spic/spic_B1_v2_RR1.wav",
+    "Strings/Cello Section/spic/spic_B1_v2_RR2.wav",
+    "Strings/Cello Section/spic/spic_C1_v1_RR1.wav",
+    "Strings/Cello Section/spic/spic_C1_v1_RR2.wav",
+    "Strings/Cello Section/spic/spic_C1_v2_RR1.wav",
+    "Strings/Cello Section/spic/spic_C1_v2_RR2.wav",
+    "Strings/Cello Section/spic/spic_C3_v1_RR1.wav",
+    "Strings/Cello Section/spic/spic_C3_v1_RR2.wav",
+    "Strings/Cello Section/spic/spic_D2_v1_RR1.wav",
+    "Strings/Cello Section/spic/spic_D2_v1_RR2.wav",
+    "Strings/Cello Section/spic/spic_D2_v2_RR1.wav",
+    "Strings/Cello Section/spic/spic_D2_v2_RR2.wav",
+    "Strings/Cello Section/spic/spic_E1_v1_RR1.wav",
+    "Strings/Cello Section/spic/spic_E1_v1_RR2.wav",
+    "Strings/Cello Section/spic/spic_E1_v2_RR1.wav",
+    "Strings/Cello Section/spic/spic_E1_v2_RR2.wav",
+    "Strings/Cello Section/spic/spic_F2_v1_RR1.wav",
+    "Strings/Cello Section/spic/spic_F2_v1_RR2.wav",
+    "Strings/Cello Section/spic/spic_F2_v2_RR1.wav",
+    "Strings/Cello Section/spic/spic_F2_v2_RR2.wav",
+    "Strings/Cello Section/spic/spic_G1_v1_RR1.wav",
+    "Strings/Cello Section/spic/spic_G1_v1_RR2.wav",
+    "Strings/Cello Section/spic/spic_G1_v2_RR1.wav",
+    "Strings/Cello Section/spic/spic_G1_v2_RR2.wav",
+    "Strings/Cello Section/susvib/susvib_A2_v1_1.wav",
+    "Strings/Cello Section/susvib/susvib_B1_v1_1.wav",
+    "Strings/Cello Section/susvib/susvib_C1_v1_1.wav",
+    "Strings/Cello Section/susvib/susvib_D2_v1_1.wav",
+    "Strings/Cello Section/susvib/susvib_E1_v1_1.wav",
+    "Strings/Cello Section/susvib/susvib_E1_v1_2.wav",
+    "Strings/Cello Section/susvib/susvib_F2_v1_1.wav",
+    "Strings/Cello Section/susvib/susvib_G1_v1_1.wav",
+    "Strings/Cello Section/trem/trem_A2_v1_1.wav",
+    "Strings/Cello Section/trem/trem_B1_v1_1.wav",
+    "Strings/Cello Section/trem/trem_D2_v1_1.wav",
+    "Strings/Cello Section/trem/trem_F2_v1_1.wav",
+    "Strings/Cello Section/trem/trem_G1_v1_1.wav",
+    "Strings/Harp/KSHarp_A2_mf.wav",
+    "Strings/Harp/KSHarp_A4_mf.wav",
+    "Strings/Harp/KSHarp_B3_mf.wav",
+    "Strings/Harp/KSHarp_B5_mf.wav",
+    "Strings/Harp/KSHarp_C3_mf.wav",
+    "Strings/Harp/KSHarp_C5_mf.wav",
+    "Strings/Harp/KSHarp_D2_mf.wav",
+    "Strings/Harp/KSHarp_D4_mf.wav",
+    "Strings/Harp/KSHarp_D6_mf.wav",
+    "Strings/Harp/KSHarp_E3_mf.wav",
+    "Strings/Harp/KSHarp_E5_mf.wav",
+    "Strings/Harp/KSHarp_F2_mf.wav",
+    "Strings/Harp/KSHarp_F4_mf.wav",
+    "Strings/Harp/KSHarp_F6_mf.wav",
+    "Strings/Harp/KSHarp_G3_mf.wav",
+    "Strings/Harp/KSHarp_G5_mf.wav",
+    "Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_A#0_v1_rr1.wav",
+    "Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_A#0_v1_rr2.wav",
+    "Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_D1_v1_rr1.wav",
+    "Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_D1_v1_rr2.wav",
+    "Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_E0_v1_rr1.wav",
+    "Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_E0_v1_rr2.wav",
+    "Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_G0_v1_rr1.wav",
+    "Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_G0_v1_rr2.wav",
+    "Strings/Solo Contrabass/SusNV/BKCtbss_SusNV_A#0_v1_rr1.wav",
+    "Strings/Solo Contrabass/SusNV/BKCtbss_SusNV_A1_v1_rr1.wav",
+    "Strings/Solo Contrabass/SusNV/BKCtbss_SusNV_C1_v1_rr1.wav",
+    "Strings/Solo Contrabass/SusNV/BKCtbss_SusNV_D1_v1_rr1.wav",
+    "Strings/Solo Contrabass/SusNV/BKCtbss_SusNV_E1_v1_rr1.wav",
+    "Strings/Solo Contrabass/SusNV/BKCtbss_SusNV_F#1_v1_rr1.wav",
+    "Strings/Solo Contrabass/SusNV/BKCtbss_SusNV_G#1_v1_rr1.wav",
+    "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_A4_p.wav",
+    "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_A5_p.wav",
+    "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_C5_p.wav",
+    "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_C6_p.wav",
+    "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_E5_p.wav",
+    "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_E6_p.wav",
+    "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_G5_p.wav",
+    "Strings/Viola Section/pizz/ViolaEns_pizz_B2_v1_rr1.wav",
+    "Strings/Viola Section/pizz/ViolaEns_pizz_B2_v1_rr2.wav",
+    "Strings/Viola Section/pizz/ViolaEns_pizz_G2_v1_rr1.wav",
+    "Strings/Viola Section/pizz/ViolaEns_pizz_G2_v1_rr2.wav",
+    "Strings/Viola Section/spic/Violas_spic_A3_v1_rr1.wav",
+    "Strings/Viola Section/spic/Violas_spic_A3_v1_rr2.wav",
+    "Strings/Viola Section/spic/Violas_spic_B2_v1_rr1.wav",
+    "Strings/Viola Section/spic/Violas_spic_B2_v1_rr2.wav",
+    "Strings/Viola Section/spic/Violas_spic_B2_v2_rr1.wav",
+    "Strings/Viola Section/spic/Violas_spic_B2_v2_rr2.wav",
+    "Strings/Viola Section/spic/Violas_spic_C2_v1_rr1.wav",
+    "Strings/Viola Section/spic/Violas_spic_C2_v1_rr2.wav",
+    "Strings/Viola Section/spic/Violas_spic_C2_v2_rr1.wav",
+    "Strings/Viola Section/spic/Violas_spic_C2_v2_rr2.wav",
+    "Strings/Viola Section/spic/Violas_spic_C4_v1_rr1.wav",
+    "Strings/Viola Section/spic/Violas_spic_C4_v1_rr2.wav",
+    "Strings/Viola Section/spic/Violas_spic_D3_v1_rr1.wav",
+    "Strings/Viola Section/spic/Violas_spic_D3_v1_rr2.wav",
+    "Strings/Viola Section/spic/Violas_spic_D3_v2_rr1.wav",
+    "Strings/Viola Section/spic/Violas_spic_D3_v2_rr2.wav",
+    "Strings/Viola Section/spic/Violas_spic_E2_v1_rr1.wav",
+    "Strings/Viola Section/spic/Violas_spic_E2_v1_rr2.wav",
+    "Strings/Viola Section/spic/Violas_spic_E2_v2_rr1.wav",
+    "Strings/Viola Section/spic/Violas_spic_E2_v2_rr2.wav",
+    "Strings/Viola Section/spic/Violas_spic_F3_v1_rr1.wav",
+    "Strings/Viola Section/spic/Violas_spic_F3_v1_rr2.wav",
+    "Strings/Viola Section/spic/Violas_spic_F3_v2_rr1.wav",
+    "Strings/Viola Section/spic/Violas_spic_F3_v2_rr2.wav",
+    "Strings/Viola Section/spic/Violas_spic_G2_v1_rr1.wav",
+    "Strings/Viola Section/spic/Violas_spic_G2_v1_rr2.wav",
+    "Strings/Viola Section/spic/Violas_spic_G2_v2_rr1.wav",
+    "Strings/Viola Section/spic/Violas_spic_G2_v2_rr2.wav",
+    "Strings/Viola Section/susvib/ViolaEns_susvib_A3_v1_1.wav",
+    "Strings/Viola Section/susvib/ViolaEns_susvib_B2_v1_1.wav",
+    "Strings/Viola Section/susvib/ViolaEns_susvib_D2_v1_1.wav",
+    "Strings/Viola Section/susvib/ViolaEns_susvib_D3_v1_1.wav",
+    "Strings/Viola Section/susvib/ViolaEns_susvib_E2_v1_1.wav",
+    "Strings/Viola Section/susvib/ViolaEns_susvib_F3_v1_1.wav",
+    "Strings/Viola Section/susvib/ViolaEns_susvib_G2_v1_1.wav",
+    "Strings/Viola Section/trem/Violas_trem_B2_v1_rr1.wav",
+    "Strings/Viola Section/trem/Violas_trem_C2_v1_rr1.wav",
+    "Strings/Viola Section/trem/Violas_trem_D3_v1_rr1.wav",
+    "Strings/Viola Section/trem/Violas_trem_F3_v1_rr1.wav",
+    "Strings/Viola Section/trem/Violas_trem_G2_v1_rr1.wav",
+    "Strings/Violin Section/Trem/VlnEns_Trem_A3_v1.wav",
+    "Strings/Violin Section/Trem/VlnEns_Trem_B4_v1.wav",
+    "Strings/Violin Section/Trem/VlnEns_Trem_C4_v1.wav",
+    "Strings/Violin Section/Trem/VlnEns_Trem_D3_v1.wav",
+    "Strings/Violin Section/Trem/VlnEns_Trem_E4_v1.wav",
+    "Strings/Violin Section/Trem/VlnEns_Trem_F#3_v1.wav",
+    "Strings/Violin Section/Trem/VlnEns_Trem_G4_v1.wav",
+    "Strings/Violin Section/susVib/VlnEns_susVib_A3_v1.wav",
+    "Strings/Violin Section/susVib/VlnEns_susVib_C4_v1.wav",
+    "Strings/Violin Section/susVib/VlnEns_susVib_F#3_v1.wav",
+    "Woodwinds/Bassoon/sus/PSBassoon_A#1_v1_1.wav",
+    "Woodwinds/Bassoon/sus/PSBassoon_A1_v1_1.wav",
+    "Woodwinds/Bassoon/sus/PSBassoon_C2_v1_1.wav",
+    "Woodwinds/Bassoon/sus/PSBassoon_G2_v1_1.wav",
+    "Woodwinds/Clarinet/susLong/DCClar_susLong_A#2_v1_rr1_sum.wav",
+    "Woodwinds/Clarinet/susLong/DCClar_susLong_A#2_v2_rr1_sum.wav",
+    "Woodwinds/Clarinet/susLong/DCClar_susLong_A#3_v2_rr1_sum.wav",
+    "Woodwinds/Clarinet/susLong/DCClar_susLong_D3_v2_rr1_sum.wav",
+    "Woodwinds/Clarinet/susLong/DCClar_susLong_D4_v2_rr1_sum.wav",
+    "Woodwinds/Clarinet/susLong/DCClar_susLong_F2_v2_rr1_sum.wav",
+    "Woodwinds/Clarinet/susLong/DCClar_susLong_F3_v2_rr1_sum.wav",
+    "Woodwinds/Clarinet/susLong/DCClar_susLong_F4_v2_rr1_sum.wav",
+    "Woodwinds/Flute/susvib/LDFlute_susvib_A3_v1_1.wav",
+    "Woodwinds/Flute/susvib/LDFlute_susvib_C3_v1_1.wav",
+    "Woodwinds/Flute/susvib/LDFlute_susvib_C4_v1_1.wav",
+    "Woodwinds/Flute/susvib/LDFlute_susvib_C4_v1_2.wav",
+    "Woodwinds/Flute/susvib/LDFlute_susvib_E3_v1_1.wav",
+    "Woodwinds/Flute/susvib/LDFlute_susvib_E4_v1_1.wav",
+    "Woodwinds/Flute/susvib/LDFlute_susvib_E4_v1_2.wav",
+    "Woodwinds/Oboe/Vib/Oboe_Vib_A#3_v1_Main.wav",
+    "Woodwinds/Oboe/Vib/Oboe_Vib_D4_v1_Main.wav",
+    "Woodwinds/Oboe/Vib/Oboe_Vib_F3_v1_Main.wav",
+    "Woodwinds/Oboe/Vib/Oboe_Vib_F4_v1_Main.wav"
+   ]
+  }
+ ],
+ "files": {
+  "evening_va_bed1.mp3": {
+   "made_from": "VSCO 2 CE samples (see sample_list), composed and rendered by tools/audio/score_compose.py, built by tools/audio/score_build.py",
+   "licence": "CC0 1.0"
+  },
+  "evening_va_bed2.mp3": {
+   "made_from": "VSCO 2 CE samples (see sample_list), composed and rendered by tools/audio/score_compose.py, built by tools/audio/score_build.py",
+   "licence": "CC0 1.0"
+  },
+  "evening_va_top1.mp3": {
+   "made_from": "VSCO 2 CE samples (see sample_list), composed and rendered by tools/audio/score_compose.py, built by tools/audio/score_build.py",
+   "licence": "CC0 1.0"
+  },
+  "evening_va_top2.mp3": {
+   "made_from": "VSCO 2 CE samples (see sample_list), composed and rendered by tools/audio/score_compose.py, built by tools/audio/score_build.py",
+   "licence": "CC0 1.0"
+  },
+  "evening_vb_bed1.mp3": {
+   "made_from": "VSCO 2 CE samples (see sample_list), composed and rendered by tools/audio/score_compose.py, built by tools/audio/score_build.py",
+   "licence": "CC0 1.0"
+  },
+  "evening_vb_bed2.mp3": {
+   "made_from": "VSCO 2 CE samples (see sample_list), composed and rendered by tools/audio/score_compose.py, built by tools/audio/score_build.py",
+   "licence": "CC0 1.0"
+  },
+  "evening_vb_top1.mp3": {
+   "made_from": "VSCO 2 CE samples (see sample_list), composed and rendered by tools/audio/score_compose.py, built by tools/audio/score_build.py",
+   "licence": "CC0 1.0"
+  },
+  "evening_vb_top2.mp3": {
+   "made_from": "VSCO 2 CE samples (see sample_list), composed and rendered by tools/audio/score_compose.py, built by tools/audio/score_build.py",
+   "licence": "CC0 1.0"
+  },
+  "evening_vc_bed1.mp3": {
+   "made_from": "VSCO 2 CE samples (see sample_list), composed and rendered by tools/audio/score_compose.py, built by tools/audio/score_build.py",
+   "licence": "CC0 1.0"
+  },
+  "evening_vc_bed2.mp3": {
+   "made_from": "VSCO 2 CE samples (see sample_list), composed and rendered by tools/audio/score_compose.py, built by tools/audio/score_build.py",
+   "licence": "CC0 1.0"
+  },
+  "evening_vc_top1.mp3": {
+   "made_from": "VSCO 2 CE samples (see sample_list), composed and rendered by tools/audio/score_compose.py, built by tools/audio/score_build.py",
+   "licence": "CC0 1.0"
+  },
+  "evening_vc_top2.mp3": {
+   "made_from": "VSCO 2 CE samples (see sample_list), composed and rendered by tools/audio/score_compose.py, built by tools/audio/score_build.py",
+   "licence": "CC0 1.0"
+  },
+  "hit.mp3": {
+   "made_from": "VSCO 2 CE samples (see sample_list), composed and rendered by tools/audio/score_compose.py, built by tools/audio/score_build.py",
+   "licence": "CC0 1.0"
+  },
+  "home_ba_bed1.mp3": {
+   "made_from": "VSCO 2 CE samples (see sample_list), composed and rendered by tools/audio/score_compose.py, built by tools/audio/score_build.py",
+   "licence": "CC0 1.0"
+  },
+  "home_ba_bed2.mp3": {
+   "made_from": "VSCO 2 CE samples (see sample_list), composed and rendered by tools/audio/score_compose.py, built by tools/audio/score_build.py",
+   "licence": "CC0 1.0"
+  },
+  "home_ba_top1.mp3": {
+   "made_from": "VSCO 2 CE samples (see sample_list), composed and rendered by tools/audio/score_compose.py, built by tools/audio/score_build.py",
+   "licence": "CC0 1.0"
+  },
+  "home_ba_top2.mp3": {
+   "made_from": "VSCO 2 CE samples (see sample_list), composed and rendered by tools/audio/score_compose.py, built by tools/audio/score_build.py",
+   "licence": "CC0 1.0"
+  },
+  "home_bb_bed1.mp3": {
+   "made_from": "VSCO 2 CE samples (see sample_list), composed and rendered by tools/audio/score_compose.py, built by tools/audio/score_build.py",
+   "licence": "CC0 1.0"
+  },
+  "home_bb_bed2.mp3": {
+   "made_from": "VSCO 2 CE samples (see sample_list), composed and rendered by tools/audio/score_compose.py, built by tools/audio/score_build.py",
+   "licence": "CC0 1.0"
+  },
+  "home_bb_top1.mp3": {
+   "made_from": "VSCO 2 CE samples (see sample_list), composed and rendered by tools/audio/score_compose.py, built by tools/audio/score_build.py",
+   "licence": "CC0 1.0"
+  },
+  "home_bb_top2.mp3": {
+   "made_from": "VSCO 2 CE samples (see sample_list), composed and rendered by tools/audio/score_compose.py, built by tools/audio/score_build.py",
+   "licence": "CC0 1.0"
+  },
+  "home_ta_bed1.mp3": {
+   "made_from": "VSCO 2 CE samples (see sample_list), composed and rendered by tools/audio/score_compose.py, built by tools/audio/score_build.py",
+   "licence": "CC0 1.0"
+  },
+  "home_ta_bed2.mp3": {
+   "made_from": "VSCO 2 CE samples (see sample_list), composed and rendered by tools/audio/score_compose.py, built by tools/audio/score_build.py",
+   "licence": "CC0 1.0"
+  },
+  "home_ta_top1.mp3": {
+   "made_from": "VSCO 2 CE samples (see sample_list), composed and rendered by tools/audio/score_compose.py, built by tools/audio/score_build.py",
+   "licence": "CC0 1.0"
+  },
+  "home_ta_top2.mp3": {
+   "made_from": "VSCO 2 CE samples (see sample_list), composed and rendered by tools/audio/score_compose.py, built by tools/audio/score_build.py",
+   "licence": "CC0 1.0"
+  },
+  "home_tb_bed1.mp3": {
+   "made_from": "VSCO 2 CE samples (see sample_list), composed and rendered by tools/audio/score_compose.py, built by tools/audio/score_build.py",
+   "licence": "CC0 1.0"
+  },
+  "home_tb_bed2.mp3": {
+   "made_from": "VSCO 2 CE samples (see sample_list), composed and rendered by tools/audio/score_compose.py, built by tools/audio/score_build.py",
+   "licence": "CC0 1.0"
+  },
+  "home_tb_top1.mp3": {
+   "made_from": "VSCO 2 CE samples (see sample_list), composed and rendered by tools/audio/score_compose.py, built by tools/audio/score_build.py",
+   "licence": "CC0 1.0"
+  },
+  "home_tb_top2.mp3": {
+   "made_from": "VSCO 2 CE samples (see sample_list), composed and rendered by tools/audio/score_compose.py, built by tools/audio/score_build.py",
+   "licence": "CC0 1.0"
+  },
+  "kitchen_k_kitchen1.mp3": {
+   "made_from": "VSCO 2 CE samples (see sample_list), composed and rendered by tools/audio/score_compose.py, built by tools/audio/score_build.py",
+   "licence": "CC0 1.0"
+  },
+  "loss.mp3": {
+   "made_from": "VSCO 2 CE samples (see sample_list), composed and rendered by tools/audio/score_compose.py, built by tools/audio/score_build.py",
+   "licence": "CC0 1.0"
+  },
+  "mystery_ma_box1.mp3": {
+   "made_from": "VSCO 2 CE samples (see sample_list), composed and rendered by tools/audio/score_compose.py, built by tools/audio/score_build.py",
+   "licence": "CC0 1.0"
+  },
+  "mystery_ma_box2.mp3": {
+   "made_from": "VSCO 2 CE samples (see sample_list), composed and rendered by tools/audio/score_compose.py, built by tools/audio/score_build.py",
+   "licence": "CC0 1.0"
+  },
+  "mystery_ma_voice1.mp3": {
+   "made_from": "VSCO 2 CE samples (see sample_list), composed and rendered by tools/audio/score_compose.py, built by tools/audio/score_build.py",
+   "licence": "CC0 1.0"
+  },
+  "mystery_ma_voice2.mp3": {
+   "made_from": "VSCO 2 CE samples (see sample_list), composed and rendered by tools/audio/score_compose.py, built by tools/audio/score_build.py",
+   "licence": "CC0 1.0"
+  },
+  "mystery_mb_box1.mp3": {
+   "made_from": "VSCO 2 CE samples (see sample_list), composed and rendered by tools/audio/score_compose.py, built by tools/audio/score_build.py",
+   "licence": "CC0 1.0"
+  },
+  "mystery_mb_box2.mp3": {
+   "made_from": "VSCO 2 CE samples (see sample_list), composed and rendered by tools/audio/score_compose.py, built by tools/audio/score_build.py",
+   "licence": "CC0 1.0"
+  },
+  "mystery_mb_voice1.mp3": {
+   "made_from": "VSCO 2 CE samples (see sample_list), composed and rendered by tools/audio/score_compose.py, built by tools/audio/score_build.py",
+   "licence": "CC0 1.0"
+  },
+  "mystery_mb_voice2.mp3": {
+   "made_from": "VSCO 2 CE samples (see sample_list), composed and rendered by tools/audio/score_compose.py, built by tools/audio/score_build.py",
+   "licence": "CC0 1.0"
+  },
+  "mystery_mc_box1.mp3": {
+   "made_from": "VSCO 2 CE samples (see sample_list), composed and rendered by tools/audio/score_compose.py, built by tools/audio/score_build.py",
+   "licence": "CC0 1.0"
+  },
+  "mystery_mc_box2.mp3": {
+   "made_from": "VSCO 2 CE samples (see sample_list), composed and rendered by tools/audio/score_compose.py, built by tools/audio/score_build.py",
+   "licence": "CC0 1.0"
+  },
+  "mystery_mc_voice1.mp3": {
+   "made_from": "VSCO 2 CE samples (see sample_list), composed and rendered by tools/audio/score_compose.py, built by tools/audio/score_build.py",
+   "licence": "CC0 1.0"
+  },
+  "mystery_mc_voice2.mp3": {
+   "made_from": "VSCO 2 CE samples (see sample_list), composed and rendered by tools/audio/score_compose.py, built by tools/audio/score_build.py",
+   "licence": "CC0 1.0"
+  },
+  "war_p1a_brass1.mp3": {
+   "made_from": "VSCO 2 CE samples (see sample_list), composed and rendered by tools/audio/score_compose.py, built by tools/audio/score_build.py",
+   "licence": "CC0 1.0"
+  },
+  "war_p1a_brass2.mp3": {
+   "made_from": "VSCO 2 CE samples (see sample_list), composed and rendered by tools/audio/score_compose.py, built by tools/audio/score_build.py",
+   "licence": "CC0 1.0"
+  },
+  "war_p1a_drive1.mp3": {
+   "made_from": "VSCO 2 CE samples (see sample_list), composed and rendered by tools/audio/score_compose.py, built by tools/audio/score_build.py",
+   "licence": "CC0 1.0"
+  },
+  "war_p1a_drive2.mp3": {
+   "made_from": "VSCO 2 CE samples (see sample_list), composed and rendered by tools/audio/score_compose.py, built by tools/audio/score_build.py",
+   "licence": "CC0 1.0"
+  },
+  "war_p1a_low1.mp3": {
+   "made_from": "VSCO 2 CE samples (see sample_list), composed and rendered by tools/audio/score_compose.py, built by tools/audio/score_build.py",
+   "licence": "CC0 1.0"
+  },
+  "war_p1a_low2.mp3": {
+   "made_from": "VSCO 2 CE samples (see sample_list), composed and rendered by tools/audio/score_compose.py, built by tools/audio/score_build.py",
+   "licence": "CC0 1.0"
+  },
+  "war_p1a_low3.mp3": {
+   "made_from": "VSCO 2 CE samples (see sample_list), composed and rendered by tools/audio/score_compose.py, built by tools/audio/score_build.py",
+   "licence": "CC0 1.0"
+  },
+  "war_p1b_brass1.mp3": {
+   "made_from": "VSCO 2 CE samples (see sample_list), composed and rendered by tools/audio/score_compose.py, built by tools/audio/score_build.py",
+   "licence": "CC0 1.0"
+  },
+  "war_p1b_brass2.mp3": {
+   "made_from": "VSCO 2 CE samples (see sample_list), composed and rendered by tools/audio/score_compose.py, built by tools/audio/score_build.py",
+   "licence": "CC0 1.0"
+  },
+  "war_p1b_drive1.mp3": {
+   "made_from": "VSCO 2 CE samples (see sample_list), composed and rendered by tools/audio/score_compose.py, built by tools/audio/score_build.py",
+   "licence": "CC0 1.0"
+  },
+  "war_p1b_drive2.mp3": {
+   "made_from": "VSCO 2 CE samples (see sample_list), composed and rendered by tools/audio/score_compose.py, built by tools/audio/score_build.py",
+   "licence": "CC0 1.0"
+  },
+  "war_p1b_low1.mp3": {
+   "made_from": "VSCO 2 CE samples (see sample_list), composed and rendered by tools/audio/score_compose.py, built by tools/audio/score_build.py",
+   "licence": "CC0 1.0"
+  },
+  "war_p1b_low2.mp3": {
+   "made_from": "VSCO 2 CE samples (see sample_list), composed and rendered by tools/audio/score_compose.py, built by tools/audio/score_build.py",
+   "licence": "CC0 1.0"
+  },
+  "war_p1b_low3.mp3": {
+   "made_from": "VSCO 2 CE samples (see sample_list), composed and rendered by tools/audio/score_compose.py, built by tools/audio/score_build.py",
+   "licence": "CC0 1.0"
+  },
+  "war_p2a_brass1.mp3": {
+   "made_from": "VSCO 2 CE samples (see sample_list), composed and rendered by tools/audio/score_compose.py, built by tools/audio/score_build.py",
+   "licence": "CC0 1.0"
+  },
+  "war_p2a_brass2.mp3": {
+   "made_from": "VSCO 2 CE samples (see sample_list), composed and rendered by tools/audio/score_compose.py, built by tools/audio/score_build.py",
+   "licence": "CC0 1.0"
+  },
+  "war_p2a_drive1.mp3": {
+   "made_from": "VSCO 2 CE samples (see sample_list), composed and rendered by tools/audio/score_compose.py, built by tools/audio/score_build.py",
+   "licence": "CC0 1.0"
+  },
+  "war_p2a_drive2.mp3": {
+   "made_from": "VSCO 2 CE samples (see sample_list), composed and rendered by tools/audio/score_compose.py, built by tools/audio/score_build.py",
+   "licence": "CC0 1.0"
+  },
+  "war_p2a_low1.mp3": {
+   "made_from": "VSCO 2 CE samples (see sample_list), composed and rendered by tools/audio/score_compose.py, built by tools/audio/score_build.py",
+   "licence": "CC0 1.0"
+  },
+  "war_p2a_low2.mp3": {
+   "made_from": "VSCO 2 CE samples (see sample_list), composed and rendered by tools/audio/score_compose.py, built by tools/audio/score_build.py",
+   "licence": "CC0 1.0"
+  },
+  "war_p2a_low3.mp3": {
+   "made_from": "VSCO 2 CE samples (see sample_list), composed and rendered by tools/audio/score_compose.py, built by tools/audio/score_build.py",
+   "licence": "CC0 1.0"
+  },
+  "war_p2b_brass1.mp3": {
+   "made_from": "VSCO 2 CE samples (see sample_list), composed and rendered by tools/audio/score_compose.py, built by tools/audio/score_build.py",
+   "licence": "CC0 1.0"
+  },
+  "war_p2b_brass2.mp3": {
+   "made_from": "VSCO 2 CE samples (see sample_list), composed and rendered by tools/audio/score_compose.py, built by tools/audio/score_build.py",
+   "licence": "CC0 1.0"
+  },
+  "war_p2b_drive1.mp3": {
+   "made_from": "VSCO 2 CE samples (see sample_list), composed and rendered by tools/audio/score_compose.py, built by tools/audio/score_build.py",
+   "licence": "CC0 1.0"
+  },
+  "war_p2b_drive2.mp3": {
+   "made_from": "VSCO 2 CE samples (see sample_list), composed and rendered by tools/audio/score_compose.py, built by tools/audio/score_build.py",
+   "licence": "CC0 1.0"
+  },
+  "war_p2b_low1.mp3": {
+   "made_from": "VSCO 2 CE samples (see sample_list), composed and rendered by tools/audio/score_compose.py, built by tools/audio/score_build.py",
+   "licence": "CC0 1.0"
+  },
+  "war_p2b_low2.mp3": {
+   "made_from": "VSCO 2 CE samples (see sample_list), composed and rendered by tools/audio/score_compose.py, built by tools/audio/score_build.py",
+   "licence": "CC0 1.0"
+  },
+  "war_p2b_low3.mp3": {
+   "made_from": "VSCO 2 CE samples (see sample_list), composed and rendered by tools/audio/score_compose.py, built by tools/audio/score_build.py",
+   "licence": "CC0 1.0"
+  },
+  "win.mp3": {
+   "made_from": "VSCO 2 CE samples (see sample_list), composed and rendered by tools/audio/score_compose.py, built by tools/audio/score_build.py",
+   "licence": "CC0 1.0"
+  }
+ }
+}
