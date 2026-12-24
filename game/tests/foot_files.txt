@@ -126,6 +126,8 @@ people/tribe/tribe_combat_v8_david.glb
 people/tribe/tribe_motion.glb
 street/back.glb
 street/back.json
+street/back_gone.json
+street/back_gone_light.ktx2
 street/back_light.ktx2
 street/back_tint.ktx2
 street/church.glb
