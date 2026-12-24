@@ -84,7 +84,7 @@ export class Hud { /** the page was opened from the square, and this win goes st
     }
     if (!S.running) return;
     for (const f of S.foes) { if (f.state === 'dead' || f.flee || f.z > 24 || f.z < 0.5) continue; const p = to(f.x, 1.15, f.z), r = 26 + 22 * Math.min(1, f.z / 16); for (const [c, l] of [['rgba(0,0,0,.5)', 7], [RED, 4]] as [string, number][]) { g.strokeStyle = c; g.lineWidth = l; g.beginPath(); g.arc(p.x, p.y, r, 0, 7); g.stroke(); } }
-    if (S.stand === 1 && !S.used.hip) this.text('TAP THEM AS YOU RUN!', W / 2, H * 0.17, 26, '#fff');
+    if (S.stand === 1 && !S.used.hip && !this.marks.some((m) => m.s.startsWith('SHOOT THEM'))) /* one order at a time */ this.text('TAP THEM AS YOU RUN!', W / 2, H * 0.17, 26, '#fff');
   }
   /** a neighbour in their hands */
   private dragged(S: Advance, to: To) { const g = this.g; for (const p of S.folk) { const f = p.state === 'held' ? S.foe(p.foe) : undefined; if (!f || f.flee) continue; const q = to(f.x, 1.15, f.z), r = 30 + Math.sin(this.t * 8) * 3; for (const [c, l] of [['rgba(0,0,0,.55)', 7], ['#fff', 4]] as [string, number][]) { g.strokeStyle = c; g.lineWidth = l; g.beginPath(); g.arc(q.x, q.y, r, 0, 7); g.stroke(); } this.text('FREE THEM!', Math.min(this.W - 66, Math.max(66, q.x)), q.y - r - 16, 21, '#fff'); } }
