@@ -1,5 +1,6 @@
 /* Two thumbs: the left half of the screen walks (a stick appears where you touch, its edge runs), the right half looks.
    Buttons laid over the page keep their own touches. Keys and a mouse do the same for testing. */
+import { settings } from '../ui/settings';
 export class Stick {
   /** where you push, screen up = +y, length 0..1 */ x = 0; y = 0; run = false; /** seconds since you last turned the view yourself */ idle = 9; moved = false; looked = false;
   private lx = 0; private ly = 0; private walk: { id: number; x: number; y: number } | null = null; private look: { id: number; x: number; y: number; far: number; t: number } | null = null; private keys = new Set<string>(); private base: HTMLDivElement; private knob: HTMLDivElement; on = true; /** a short tap that turned nothing */ onTap: ((x: number, y: number) => void) | null = null;
@@ -19,6 +20,6 @@ export class Stick {
   /** one step: what the thumbs ask for since the last one; look comes back in screen pixels */
   read(dt: number): { x: number; y: number; run: boolean; lx: number; ly: number } {
     this.idle += dt; const k = (a: string, b: string) => Number(this.keys.has(a) || this.keys.has(b)); let x = this.x, y = this.y, run = this.run; const kx = k('KeyD', 'ArrowRight') - k('KeyA', 'ArrowLeft'), ky = k('KeyW', 'ArrowUp') - k('KeyS', 'ArrowDown'); if (kx || ky) { const L = Math.hypot(kx, ky), g = this.keys.has('AltLeft') ? 0.4 : 0.9; x = kx / L * g; y = ky / L * g; run = this.keys.has('ShiftLeft'); this.moved = true; }
-    const o = { x, y, run, lx: this.lx, ly: this.ly }; this.lx = this.ly = 0; return this.on ? o : { x: 0, y: 0, run: false, lx: 0, ly: 0 };
+    const { lookSpeed: v, invertY } = settings(), o = { x, y, run, lx: this.lx * v, ly: this.ly * v * (invertY ? -1 : 1) }; this.lx = this.ly = 0; return this.on ? o : { x: 0, y: 0, run: false, lx: 0, ly: 0 };
   }
 }

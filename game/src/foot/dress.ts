@@ -49,7 +49,7 @@ export class Dress {
       if (k.shade && k.box && !/car/.test(k.file)) for (const a of at) { const [hx, hz, h] = k.box, pole = k.file === 'lamp', q = k.file === 'barrel' ? new THREE.CylinderGeometry(hx * 0.92, hx * 0.92, h, 10) : pole ? new THREE.CylinderGeometry(0.05, 0.08, h, 6) : new THREE.BoxGeometry(hx * 2, h, hz * (k.file === 'bench' ? 1 : 2)); if (pole) this.plain.push(new THREE.BoxGeometry(0.3, 0.55, 0.3).translate(a.x, a.y + 3.45, a.z)); q.translate(0, h / 2, 0); q.applyMatrix4(a.m); this.plain.push(q); }
       if (k.file === 'lamp') this.lamps = at.map((a) => new THREE.Vector3(a.x, a.y + 3.45, a.z)); step(++n / all.length);
     }));
-    this.root.add(shadeOnly(new THREE.Mesh(mergeGeometries(this.plain)!, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })))); this.plain = []; this.washing(tl); airOn(this.root);
+    this.root.add(shadeOnly(new THREE.Mesh(mergeGeometries(this.plain)!, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })))); this.plain = []; this.washing(tl); airOn(this.root); this.contact(); 
   }
   /** washing across the back lane and in your yard: it hangs from its line and moves in the wind */
   private washing(tl: THREE.TextureLoader) {
@@ -60,6 +60,12 @@ export class Dress {
     const o = new THREE.Mesh(mergeGeometries(gs)!, m); o.castShadow = true; this.root.add(o); const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(ropes, 3)); this.root.add(new THREE.LineSegments(rg, new THREE.LineBasicMaterial({ color: 0x2b2620 })));
     // two poles carry the line in your yard
     const pole = [[7.2, -18.2], [12.6, -18.8]].map(([s, w]) => { const g = new THREE.CylinderGeometry(0.035, 0.045, 2.15, 7); g.translate(wx(s), Y + 1.07, wz(w)); this.solids.add({ x: wx(s), z: wz(w), turn: 0, hx: 0.05, hz: 0.05, y0: Y, y1: Y + 2.1, thin: true }); return g; }); const pm = new THREE.Mesh(mergeGeometries(pole)!, new THREE.MeshStandardMaterial({ color: 0x5a4a38, roughness: 0.9 })); pm.castShadow = true; this.root.add(pm);
+  }
+  /** the soft dark under a thing that stands on wheels: without it the car and the cart float */
+  private contact() {
+    const n = 48, c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d')!, im = x.createImageData(n, n); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = Math.abs(i + 0.5 - n / 2) / (n / 2), b = Math.abs(j + 0.5 - n / 2) / (n / 2), f = (v: number) => { const k = Math.max(0, Math.min(1, (1 - v) / 0.42)); return k * k * (3 - 2 * k); }; im.data[(j * n + i) * 4 + 3] = 255 * f(a) * f(b); } x.putImageData(im, 0, 0);
+    const gs = KINDS.filter((k) => /^car/.test(k.file)).flatMap((k) => k.at.map(([s, w, turn = 0, size = 1]) => { const [hx, hz] = k.box!, q = new THREE.PlaneGeometry((hx * 2 + 0.45) * size, (hz * 2 + 0.5) * size), X = wx(s), Z = wz(w); q.rotateX(-Math.PI / 2); q.rotateY(turn); q.translate(X, this.ground(X, Z) + 0.022, Z); return q; }));
+    const m = new THREE.Mesh(mergeGeometries(gs)!, new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), color: 0x0a0908, transparent: true, opacity: 0.78, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })); m.renderOrder = 1; this.root.add(m);
   }
   /** a flame in each lamp and the warm round of light on the stones below it */
   private burn() {
