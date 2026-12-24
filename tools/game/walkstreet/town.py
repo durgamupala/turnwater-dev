@@ -41,7 +41,7 @@ for s in (-1, 1):
     z = -9.
     while z < END - 3:
         L_ = R.uniform(.9, 1.5); e = min(z + L_, END - 3); gone = any(a - .1 < (z + e) / 2 < b + .1 for a, b in (CUT if s > 0 else (PATH,)))
-        if not gone: g.box(W(s * (HALF - 1.4), PAVE / 2 - .1, (z + e) / 2), (.26, e - z - .012, PAVE + .2 + R.uniform(-.012, .012)), 'trim'); [g.box(W(s * (HALF - 1.27 + q * .72 + .36), PAVE / 2 - .1, (z + e) / 2), (.71, e - z - .014, PAVE + .2 + R.uniform(-.008, .004)), 'stone') for q in range(3)]
+        if not gone: g.box(W(s * (HALF - 1.4), PAVE / 2 - .1, (z + e) / 2), (.26, e - z - .012, PAVE + .2 + R.uniform(-.012, .012)), 'kerb'); [g.box(W(s * (HALF - 1.27 + q * .72 + .36), PAVE / 2 - .1, (z + e) / 2), (.71, e - z - .014, PAVE + .2 + R.uniform(-.008, .004)), f'slab{R.choice((0, 0, 1, 2))}') for q in range(3)]
         z = e
 G.append(g.done('g'))
 # walls that close the place: brick with a coping, posts at the ends

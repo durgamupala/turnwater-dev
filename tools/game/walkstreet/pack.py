@@ -20,6 +20,13 @@ def clean(a, on):  # the edges run on, so that no black comes in
     for _ in range(5):
         q = np.stack([np.roll(r, s, (0, 1)) for s in ((0, 1), (1, 0), (0, -1), (-1, 0))]); r = np.where(np.isnan(r), np.nanmean(q, 0), r)
     r = np.where(np.isnan(r), np.nanmean(r, (0, 1)), r); return r if three else r[..., 0]
+# stones: greyer than their photo, and no two alike
+W3 = d['pos'][T].mean(1); area = np.linalg.norm(np.cross(d['pos'][T[:, 1]] - d['pos'][T[:, 0]], d['pos'][T[:, 2]] - d['pos'][T[:, 0]]), axis=1); pt = lab[c[T[:, 0]]]; mid = np.stack([np.bincount(pt, W3[:, i] * area) / np.maximum(np.bincount(pt, area), 1e-9) for i in range(3)], 1); dice = lambda s: (np.sin(mid.round(2) @ np.array([12.9, 78.2, 37.7]) + s) * 43758.5) % 1; of = d['mats'][d['mat'][T[:, 0]]]; FT = np.ones((len(T), 3), 'f4')
+for m, col, lo_, hi_ in (('slab', (.74, .80, .92), .62, 1.1), ('kerb', (.78, .83, .93), .75, 1.1), ('step', (.86, .88, .93), .85, 1.), ('trim', (.84, .87, .94), .82, 1.1)):
+    s = np.char.startswith(of, m); FT[s] = np.array(col) * (lo_ + (hi_ - lo_) * dice(1.)[pt[s]])[:, None] * (1 + .10 * (dice(2.)[pt[s]][:, None] - .5) * np.array([1, 0, -1.4]))
+def lay(ch): im = Image.fromarray(np.ones((S, S), 'f4')); dr = ImageDraw.Draw(im); [dr.polygon([tuple(p) for p in U[t]], fill=float(FT[i, ch]), outline=float(FT[i, ch])) for i, t in enumerate(T) if FT[i, 0] != 1]; return np.asarray(im)
+d = dict(d); g_ = WORK + N + '_gone.npz'; d['light'] = np.maximum(d['light'][..., :3], .1 * np.load(g_)['light'][..., :3] if os.path.exists(g_) else 0); d['light'] = np.maximum(d['light'], np.array([.036, .036, .042]))  # walls that lean on a house made elsewhere are never quite black, where that house leaves an edge of them free
+d['tint'] = d['tint'][..., :3] * np.dstack([lay(0), lay(1), lay(2)])
 light = clean(smooth(d['light'], 3, 1.6), mask); sun = clean(smooth(sun[..., None], 1, .5)[..., 0], mask); tint = clean(d['tint'][..., :3], mask); K = float(np.percentile(light[mask], 99.8))
 # strips (window bars, edges of boards, sides of stones) are one or two dots wide in the pictures, where packing mixes them with their neighbours: they carry light and colour in their corners instead
 lo = np.full((lab.max() + 1, 2), 1e9); hi = -lo; [(np.minimum.at(lo, lab[c], U), np.maximum.at(hi, lab[c], U))]; wide = hi - lo; thin = (wide.min(1) < 4.2) & (wide.max(1) < 110)
@@ -33,6 +40,8 @@ def corners(a, on):  # what the dots of its own patch say, the near ones most
     return r
 def lit(d): r = np.where(ok, np.clip(d['sun'][..., 0] / np.maximum(nl, .06) / full, 0, 1), 0); return np.concatenate([np.sqrt(np.clip(corners(d['light'], mask) / K, 0, 1)), corners(r, mask)], 1)
 flag = thin[lab[c]].astype('f4')[:, None]; VT = np.concatenate([np.clip(corners(d['tint'][..., :3], mask), 0, 1) ** (1 / 2.2), flag], 1); VL = [lit(d)]
+g = d['layer'] == d['layer'].max() if 'glass' in d['mats'] else np.zeros(len(U), bool)  # panes: how wide and high, and a number of their own, for the room behind them
+for k in np.unique(lab[c][g]): v = np.flatnonzero((lab[c] == k) & g); w = np.ptp(d['uv0'][v], 0); VT[v] = [min(w[0] / 3, 1), min(w[1] / 3, 1), (np.sin(d['pos'][v].mean(0) @ [12.9, 78.2, 37.7]) * 43758.5) % 1, 0]
 if not N.endswith('_gone') and os.path.exists(WORK + N + '_gone.npz'): VL.append(lit(np.load(WORK + N + '_gone.npz')))
 print(N, 'strips', int(thin.sum()), 'of', len(thin))
 def tex(a, f, *how): p = WORK + f + '.png'; Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype('u1')).save(p, compress_level=1); subprocess.run([TK, '--t2', '--genmipmap', *how, '--assign_primaries', 'none', f'{OUT}/{f}.ktx2', p], check=True); return os.path.getsize(f'{OUT}/{f}.ktx2')

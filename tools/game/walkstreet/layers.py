@@ -21,6 +21,8 @@ for i, k in enumerate(LAYERS):
         c = np.repeat((1 + .07 * g + .05 * s + .05 * big - .22 * rim)[..., None], 3, 2); c = c * (1 - chip[..., None]) + chip[..., None] * np.array([1.75, 1.5, 1.2]) * (1 + .16 * s + .1 * g)[..., None]; c = np.clip(c, .1, 3.9).astype('f4'); c /= c.mean((0, 1)); h = np.clip(.72 + .035 * g + .03 * s - .34 * chip, 0, 1).astype('f4')
     else:
         c = half(lin(glob.glob(f'/home/user/bk/tx/{k}_Diffuse_2k.*')[0])); m = c.mean((0, 1)); mean[k] = [float(q) for q in m]; c = c / m; g = np.asarray(Image.open(glob.glob(f'/home/user/bk/tx/{k}_Displacement_2k.*')[0]), 'f4'); g = g[..., 0] if g.ndim == 3 else g; g = np.asarray(Image.fromarray(g).resize((N, N), Image.BOX)); lo, hi = np.percentile(g, (.5, 99.5)); h = np.clip((g - lo) / (hi - lo), 0, 1)
+    if k in ('worn_rock_natural_01', 'scuffed_cement'):  # soft photos: more of their own light and dark, and dirt in the hollows, or a stone looks like card
+        g = c.mean(2, keepdims=True); c = (g + (c - g) * .6) ** (1.5 if k[0] == 'w' else 2.6) * (.45 + 1.1 * h[..., None]); c /= c.mean((0, 1)); c = c.astype('f4')
     a = np.dstack([np.sqrt(np.clip(c / 4, 0, 1)), h]); p = f'{WORK}l{i:02}.png'; Image.fromarray((np.clip(a[::-1], 0, 1) * 255 + .5).astype('u1'), 'RGBA').save(p, compress_level=1); files.append(p)  # row 0 is v = 0
 json.dump(mean, open(WORK + 'mean.json', 'w'))
 subprocess.run([TK, '--t2', '--genmipmap', '--layers', str(len(files)), '--encode', 'etc1s', '--clevel', '2', '--qlevel', '128', '--assign_oetf', 'linear', '--assign_primaries', 'none', WORK + 'detail.ktx2', *files], check=True); print(len(files), 'layers', os.path.getsize(WORK + 'detail.ktx2') // 1024, 'KB')
