@@ -18,7 +18,7 @@ export const openPicture = (b: Blob) => ((window as unknown as { openPicture?: t
 
 export async function walkOut(parent: HTMLElement, ready: Promise<unknown>, /** walk: into the old street; out: into the one you fight up */ name = 'walk', dir = 'next/plate/'): Promise<void> {
   const side = innerWidth > innerHeight * 1.05 ? 'w' : 'u', door = document.createElement('div'), pic = document.createElement('img'); let film: { head: Head; pics: Blob[] };
-  door.style.cssText = 'position:fixed;inset:0;z-index:50;background:#0d0906;overflow:hidden;transition:opacity .25s'; pic.style.cssText = 'width:100%;height:100%;object-fit:cover;display:block'; pic.alt = ''; pic.src = `${dir}${name === 'walk' ? 'door' : name + '_door'}_${side}.webp`; door.append(pic); parent.append(door);
+  door.style.cssText = 'position:fixed;inset:0;z-index:50;background:#0d0906;overflow:hidden;transition:opacity .25s'; pic.style.cssText = 'width:100%;height:100%;object-fit:cover;display:block'; pic.alt = ''; pic.src = `${dir}door_${side}.webp`; door.append(pic); parent.append(door);
   const gone = () => { door.style.opacity = '0'; setTimeout(() => door.remove(), 300); };
   document.getElementById('load')?.remove();
   // no film is no reason not to play: then the door simply gives way to the street
