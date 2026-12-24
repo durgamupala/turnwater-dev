@@ -160,6 +160,74 @@ class Furnish:
             b = len(V); V.extend((.02 + .011 * math.cos(math.tau * i / 8), y, z + .011 * math.sin(math.tau * i / 8)) for y in (.150, .158) for i in range(8)); F.extend((b + i, b + (i + 1) % 8, b + 8 + (i + 1) % 8, b + 8 + i) for i in range(8)); F.append(tuple(b + 8 + i for i in range(8))); mi += [1] * 9
         s = mat.get('tile', .3); me = self._mesh(k, V, F, [mat, dark], mi, uvs=lambda c, n: ((c.x + c.y * .5) / s, c.z / s)); bm = __import__('bmesh').new(); bm.from_mesh(me); __import__('bmesh').ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(me); bm.free(); return me
 
+    def coat(self, k, mat, lining, dark, L=1.06, two=False, seed=0):
+        """a good long coat with collar, lapels, pocket flaps and buttons, hung by its loop (or, `two`, with its shoulders over two hooks); y = 0 is the wall, z = 0 the hook.
+        Body and sleeves melt into one skin; collar, lapels and front edge are cloth of their own laid on it"""
+        if k in self.src: return self.src[k]
+        import bmesh
+        from mathutils.bvhtree import BVHTree
+        nu, V, F = 72, [], []; sg = lambda c, p: math.copysign(abs(c) ** p, c); N = lambda *p: noise.noise(Vector(p) + Vector((seed * 5., 1, 2))); up = .085 if two else 0.
+        rows = [(.050, .036, -.030), (.066, .046, -.055), (.100, .054, -.080), (.150, .060, -.110), (.188, .064, -.145), (.204, .068, -.20), (.206, .070, -.30), (.200, .070, -.42), (.204, .074, -.56), (.216, .080, -.74), (.230, .088, -.92), (.240, .094, -L)]
+        if two: rows = [(.190, .036, -.03), (.204, .046, -.06), (.210, .054, -.09)] + [(a, b, z) for a, b, z in rows[4:]]
+        R = []          # rows close together, so that folds can run down
+        for (a, b, z), (a2, b2, z2) in zip(rows, rows[1:]): n = max(1, round((z - z2) / .018)); R += [(a + (a2 - a) * i / n, b + (b2 - b) * i / n, z + (z2 - z) * i / n) for i in range(n)]
+        R.append(rows[-1])
+        for a, b, z in R:
+            low = min(1, max(0, (-z - .16) / .7))
+            for i in range(nu):
+                t = math.tau * i / nu; c, d = math.cos(t), math.sin(t); f = low * (.032 * math.sin(t * 5 + .8 + 2.2 * N(c, d, z * 1.1)) + .013 * math.sin(t * 11 + 3 * N(d, z * 1.7, 4))) + .007 * N(c * 2.4, d * 2.4, z * 6); x = sg(c, .82) * (a + f)
+                sag = .085 * max(0, 1 - (x / .19) ** 2) * max(0, 1 - (-z - .03) / .30) if two else 0
+                V.append((x, max(.004, .078 + (b + f) * d), z - sag - .006 * math.sin(t * 3 + 1) * low))
+        m = len(R); F = [(j * nu + i, (j + 1) * nu + i, (j + 1) * nu + (i + 1) % nu, j * nu + (i + 1) % nu) for j in range(m - 1) for i in range(nu)] + [tuple(range(nu)), tuple((m - 1) * nu + i for i in range(nu))[::-1]]
+        for s in (-1, 1):          # sleeves: full at the shoulder, bent a little, creased at the elbow
+            P = [(.155, .078, -.150, .062), (.200, .080, -.195, .068), (.228, .084, -.27, .066), (.243, .088, -.38, .061), (.247, .094, -.48, .057), (.243, .103, -.58, .054), (.236, .112, -.70, .050), (.232, .116, -.755, .050)]; P = [(x, y, z + up * .55, r) for x, y, z, r in P]; Q = []; w = 24
+            for p, q in zip(P, P[1:]): n = max(2, round(abs(p[2] - q[2]) / .014)); Q += [[p[e] + (q[e] - p[e]) * i / n for e in range(4)] for i in range(n)]
+            Q.append(list(P[-1])); b = len(V)
+            for x, y, z, r in Q:
+                bend = math.exp(-((z - up * .55 + .47) / .09) ** 2)
+                for i in range(w): t = math.tau * i / w; c, d = math.cos(t), math.sin(t); g = r * (1 + .07 * N(c * 1.5, d * 1.5, z * 7 + s * 9) + .09 * bend * math.sin(z * 150 + 2 * c)); V.append((s * x + g * .82 * c, max(.004, y + g * d), z + .16 * r * c * s))
+            F += [(b + j * w + i, b + (j + 1) * w + i, b + (j + 1) * w + (i + 1) % w, b + j * w + (i + 1) % w) for j in range(len(Q) - 1) for i in range(w)] + [tuple(b + i for i in range(w)), tuple(b + (len(Q) - 1) * w + i for i in range(w))[::-1]]
+        raw = bpy.data.meshes.new(k + '_raw'); raw.from_pydata(V, [], F); bm = bmesh.new(); bm.from_mesh(raw); bmesh.ops.triangulate(bm, faces=bm.faces); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(raw); bm.free()
+        o = bpy.data.objects.new('coat_tmp', raw); bpy.context.collection.objects.link(o); q = o.modifiers.new('r', 'REMESH'); q.mode = 'VOXEL'; q.voxel_size = .0065; q = o.modifiers.new('s', 'SMOOTH'); q.factor = .5; q.iterations = 7; bpy.context.view_layer.update()
+        w = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(o); V = [tuple(v.co) for v in w.vertices]; F = [tuple(p.vertices) for p in w.polygons]; z0 = -.115 if two else -.075; vee = lambda c, n: n.y > .3 and z0 - .275 < c.z and abs(c.x) < (.074 if not two else .13) * min(1, (c.z - z0 + .285) / .24) or n.z > .55 and abs(c.x) < (.07 if not two else .13) and c.z > z0 - .06; mi = [1 if p.normal.z < -.8 or vee(p.center, p.normal) else 0 for p in w.polygons]; T = BVHTree.FromPolygons(V, F)
+        def front(x, z): h = T.ray_cast(Vector((x, .5, z)), Vector((0, -1, 0)))[0]; return h.y if h else .10
+        def plate(edge_l, edge_r, n, t, mt=0, c=5):          # cloth laid on the front between two lines from top to bottom, with a thickness and a turned edge
+            b = len(V); at = lambda E, u: (lambda j, f: (E[j][0] + (E[j + 1][0] - E[j][0]) * f, E[j][1] + (E[j + 1][1] - E[j][1]) * f))(min(int(u * (len(E) - 1)), len(E) - 2), u * (len(E) - 1) - min(int(u * (len(E) - 1)), len(E) - 2)); W = c + 3
+            for j in range(n + 1):
+                p, q = at(edge_l, j / n), at(edge_r, j / n)
+                for i in range(W): f = min(1, max(0, (i - 1) / c)); x, z = p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f; V.append((x, front(x, z) + (-.004 if i in (0, W - 1) else t * (1 + .35 * math.sin(math.pi * f))), z))
+            for j in range(n):
+                for i in range(W - 1): v = b + j * W + i; F.append((v, v + 1, v + W + 1, v + W)); mi.append(mt)
+            F.append(tuple(b + i for i in range(W))[::-1]); F.append(tuple(b + n * W + i for i in range(W))); mi.extend((mt, mt))
+        nk = .060
+        plate([(.000, z0 - .27), (.002, -L + .012)], [(.030, z0 - .27), (.032, -L + .012)], 40, .006, 0, 3)          # the front edge laps over
+        for s in (-1, 1):
+            plate(*[[(s * x, z) for x, z in e] for e in ([(nk, z0 + .010), (nk + .010, z0 - .05), (.034, z0 - .16), (.010, z0 - .285)], [(nk + .012, z0 + .004), (.118, z0 - .062), (.088, z0 - .17), (.020, z0 - .292)])][::s], 18, .010, 0)          # lapels
+            plate(*[[(s * x, z) for x, z in e] for e in ([(.085, -.60), (.085, -.648)], [(.178, -.592), (.178, -.640)])][::s], 3, .013, 0)          # pocket flaps
+        b = len(V); A = [math.radians(-128 + 256 * i / 30) for i in range(31)]; prof = [(-.004, -.035), (-.002, .004), (.004, .026), (.014, .030), (.026, .016), (.040, -.018), (.046, -.036), (.040, -.037), (.024, -.012)]; ax, ay = (.150, .052) if two else (nk + .004, .046)          # the collar: up round the neck and turned down; a = 0 is the back
+        for a in A:
+            e = abs(a) / A[-1]; dx, dy = math.sin(a), -math.cos(a); tip = 1 + .30 * max(0, e - .6) / .4
+            for r, z in prof: x = dx * (ax + r * tip); V.append((x, max(.003, .078 + dy * (ay + r * tip * .9) + .006), z0 + .045 - .030 * e ** 2 + z * (1 + .2 * e) - (.06 * max(0, 1 - (x / .16) ** 2) - .05 if two else 0)))
+        n = len(prof); F += [(b + j * n + i, b + j * n + i + 1, b + (j + 1) * n + i + 1, b + (j + 1) * n + i) for j in range(30) for i in range(n - 1)] + [(b + j * n + n - 1, b + j * n, b + (j + 1) * n, b + (j + 1) * n + n - 1) for j in range(30)] + [tuple(b + i for i in range(n))[::-1], tuple(b + 30 * n + i for i in range(n))]; mi += [0] * (30 * n + 2)
+        for z in [z0 - .30 - .125 * i for i in range(4)]:
+            b = len(V); y = max(front(.016 + a, z + b_) for a in (-.012, 0, .012) for b_ in (-.012, 0, .012)) + .003
+            for g, d in ((.0145, 0), (.0145, .004), (.0115, .0055), (.0085, .004)): V.extend((.016 + g * math.cos(math.tau * i / 12), y + d, z + g * math.sin(math.tau * i / 12)) for i in range(12))
+            F += [(b + g * 12 + i, b + g * 12 + 12 + i, b + g * 12 + 12 + (i + 1) % 12, b + g * 12 + (i + 1) % 12) for g in range(3) for i in range(12)] + [tuple(b + 36 + i for i in range(12))]; mi += [2] * 37
+        t = mat.get('tile', .3); me = self._mesh(k, V, F, [mat, lining, dark], mi, uvs=lambda c, n: ((c.x + (c.y if abs(n.x) > .6 else 0)) / t, c.z / t)); nb = len(w.polygons)
+        bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.recalc_face_normals(bm, faces=[f for f in bm.faces if f.index >= nb]); bm.to_mesh(me); bm.free(); return me
+
+    def axe(self, wood, steel):
+        """a felling axe, hanging head up; its blade looks along +x, y = 0 is the board behind it"""
+        if 'axe' in self.src: return self.src['axe']
+        V = []; F = []; mi = []; n = 12
+        H = [(-.016, .0, .013, .019), (-.004, .08, .012, .016), (.004, .20, .0115, .0145), (.003, .34, .011, .014), (-.002, .47, .011, .0145), (.0, .56, .0105, .016), (.0, .62, .010, .015)]          # bend, height, half thick, half wide
+        for x, z, a, b in H: V.extend((x + b * math.cos(math.tau * i / n), .028 + a * math.sin(math.tau * i / n), z) for i in range(n))
+        F += [(j * n + i, j * n + (i + 1) % n, j * n + n + (i + 1) % n, j * n + n + i) for j in range(len(H) - 1) for i in range(n)] + [tuple(range(n))[::-1], tuple((len(H) - 1) * n + i for i in range(n))]; mi += [0] * len(F); b = len(V)
+        S = [(-.045, .022, .021, .555), (-.020, .024, .024, .555), (.022, .021, .026, .556), (.060, .011, .032, .553), (.098, .006, .044, .546), (.122, .0008, .054, .541)]          # poll to edge: x, half thick, half high, middle
+        for x, t, h, z in S: V.extend(((x - (.012 if x > .11 else 0) * (abs(u) > .9), .028 + t * v, z + h * u) for u, v in ((-1, -1), (0, -1.0), (1, -1), (1, 1), (0, 1.0), (-1, 1))))
+        F += [(b + j * 6 + i, b + j * 6 + (i + 1) % 6, b + j * 6 + 6 + (i + 1) % 6, b + j * 6 + 6 + i) for j in range(len(S) - 1) for i in range(6)] + [tuple(b + i for i in range(6))[::-1], tuple(b + (len(S) - 1) * 6 + i for i in range(6))]; mi += [1] * (len(F) - len(mi)); s = wood.get('tile', 1)
+        me = self._mesh('axe', V, F, [wood, steel], mi, uvs=lambda c, nn: (c.z / s, (c.x + c.y) / s)); me.set_sharp_from_angle(angle=.7); import bmesh; bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(me); bm.free(); return me
+
     # ---- small made things
     def _mesh(self, k, V, F, mats, mi=None, smooth=True, uvs=None):
         me = bpy.data.meshes.new(k); me.from_pydata(V, [], F); uv = me.uv_layers.new(name='UVMap'); [me.materials.append(m) for m in mats]

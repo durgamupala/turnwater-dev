@@ -27,6 +27,12 @@ def grab(g):
             if c: d = fn[c] @ fn[i]; d[d > .98] = 0; b = int(np.argmax(d)); cn[i] = fn[c[b]] if d[b] > .5 else cn[i]
     return dict(co=co, no=cn, uv={k: ga(me.uv_layers[k].data, 'uv', 2) for k in ('UVMap', 'atlas', 'light')}, part=np.repeat(pt, 3), mat=np.repeat(mi, 3), mats=[m.name for m in me.materials], parts=json.loads(o['parts']))
 for g in GROUPS: J[g] = grab(g)
+def borrow(q, thin, under):
+    m = np.array(q['mats'])[q['mat']]; s = np.where(m == thin)[0]; t = np.where(m[::3] == under)[0]; T = q['co'].reshape(-1, 3, 3)[t].astype('f8'); L = q['uv']['light']; U = L.reshape(-1, 3, 2)[t].astype('f8'); a, b = T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]; n = np.cross(a, b); A = np.maximum((n * n).sum(1), 1e-16); left = 0
+    for i in s:
+        p = q['co'][i] - T[:, 0]; v = (np.cross(p, b) * n).sum(1) / A; w = (np.cross(a, p) * n).sum(1) / A; d = np.abs((p * n).sum(1)) / np.sqrt(A); out_ = np.maximum(np.maximum(-v, -w), v + w - 1).clip(0) + d * 9; k = int(np.argmin(out_)); left += out_[k] > .06; L[i] = U[k, 0] * (1 - v[k] - w[k]) + U[k, 1] * v[k] + U[k, 2] * w[k]
+    print('LAYERS borrowed light', thin, len(s), 'corners, off the wood', int(left))
+for g in GROUPS: [borrow(J[g], a_, b_) for a_, b_ in getattr(R, 'BORROW', {}).items() if a_ in J[g]['mats'] and b_ in J[g]['mats']]
 for g in GROUPS:
     q = J[g]
     for i in np.unique(q['mat'][q['part'] != 1]): used.append(q['mats'][i]) if q['mats'][i] not in used else None
@@ -98,7 +104,7 @@ def face_out(g):          # doors to the open air name the way out in their extr
     return paint(g, s)
 for g in GROUPS:
     a = np.load(f'{lit}/clean_{g}.npy').astype('f4')[::-1]; m = a[a.max(2) > 1e-4].mean(0); w = (float(m @ (.2126, .7152, .0722)) / m) ** (.4 if g == 'outside' else .35); w = w * np.array(getattr(R, 'OUT_TINT', (1, 1, 1))) if g == 'outside' else w; a = a * w.astype('f4'); kn = float(np.median(a.max(2)[a.max(2) > 1e-4])) * 3; mx = np.maximum(a.max(2, keepdims=True), 1e-6)
-    if g != 'outside': a = np.where(face_out(g)[..., None], a / mx * (mx * .27) ** 1.25, np.where(mx > kn, a / mx * kn * (1 + np.log(mx / kn) * .2), a)); a = np.where(face_out(g)[..., None], a, a * 1.904); em = spot(g, 'ember') | spot(g, 'flame'); a[em] = (.3, .3, .3)          # a door's outer face is lit like the street; embers shine by themselves
+    if g != 'outside': a = np.where(face_out(g)[..., None], a / mx * (mx * .27) ** 1.25, np.where(mx > kn, a / mx * kn * (1 + np.log(mx / kn) * .2), a)); a = np.where(face_out(g)[..., None], a, a * 1.904 * getattr(R, 'GAIN', 1)); em = spot(g, 'ember') | spot(g, 'flame'); a[em] = (.3, .3, .3)          # a door's outer face is lit like the street; embers shine by themselves
     top = float(np.percentile(a.max(2)[a.max(2) > 1e-5], 99.7)); top = top if g != 'ground' else max(top, .45); room['light'][g] = round(top, 4); room['curve'] = 3; room['lift'] = .8
     im8(np.cbrt(np.clip(a / top, 0, 1))).save(f'{out}/light_{g}.png', compress_level=1)
 # ---- geometry
@@ -151,4 +157,4 @@ G.save(f'{out}/{name}.glb'); room['metal'] = [[*map(float, (0,))]]; json.dump(ro
 # flour on the table: noise, thinning to the edge
 n = 512; rng = np.random.default_rng(4); a = np.zeros((n, n))
 for k in range(2, 9): z = np.asarray(Image.fromarray(rng.random((2 ** k + 1, 2 ** k + 1)).astype('f4')).resize((n, n), Image.BICUBIC)); a += (z - .5) * .72 ** k * 3
-y, x = np.mgrid[-1:1:n * 1j, -1:1:n * 1j]; a = np.clip((a * .8 + .62 - np.hypot(x, y) * .95) * 1.7, 0, .85) * np.clip((1 - np.maximum(abs(x), abs(y))) * 5, 0, 1); Image.fromarray(np.dstack([np.full((n, n, 3), 226, 'u1'), (a * 255).astype('u1')])).save(out + '/dust.png'); print('LAYERS', layers, room)
+y, x = np.mgrid[-1:1:n * 1j, -1:1:n * 1j]; q1, q2, q3 = getattr(R, 'DUST_SOFT', (1.7, .85, .62)); a = np.clip((a * .8 + q3 - np.hypot(x, y) * .95) * q1, 0, q2) * np.clip((1 - np.maximum(abs(x), abs(y))) * 5, 0, 1); Image.fromarray(np.dstack([np.zeros((n, n, 3), 'u1') + np.array(getattr(R, 'DUST', (226, 226, 226)), 'u1'), (a * 255).astype('u1')])).save(out + '/dust.png'); print('LAYERS', layers, room)
