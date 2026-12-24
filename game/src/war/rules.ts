@@ -23,7 +23,7 @@ export class Fight {
   constructor(public kind: Kind, public level: number, public help: Help, R: () => number = Math.random) {
     this.R = R; const w = help.woe ?? {}; this.load = help.cannon ? 5.5 : w.street ? 11 : 8; this.menMax = this.men = (kind === 'bridge' ? 30 : 8) + (help.bread ? (kind === 'bridge' ? 8 : 2) : w.farms ? (kind === 'bridge' ? -8 : -2) : 0) + (kind === 'bridge' ? help.scouts ?? 0 : (help.scouts ?? 0) > 2 ? 1 : 0); this.hpMax = this.hp = kind === 'bridge' ? 8 + Math.min(8, 1.5 * (level - 1)) | 0 : 6;
     if (kind === 'tower') this.ships = [[-.2, .62, 0], [1.15, .80, 4], [-.6, .93, 8]].slice(0, 3).map(([x, y, n], i) => ({ x, y, hp: this.hpMax , next: 2.5 + n, dir: x < 0 ? 1 : -1, fell: 0 }));
-    else if (help.trick && !help.boss) this.ships = [{ x: -1, y: .8, hp: 3, next: 9, dir: 1, fell: 0 }]; if (w.bridge) this.big = 5; if (help.boss) { this.hpMax = this.hp = help.stay ? 22 : 24; /* he speaks first */ this.next = 2.6; }
+    else if (help.trick && !help.boss) this.ships = [{ x: -1, y: .8, hp: 3, next: 9, dir: 1, fell: 0 }]; if (w.bridge) this.big = 5; if (help.boss) { this.hpMax = this.hp = help.stay ? 22 : help.bread ? 17 : help.light ? 19 : 23; /* he speaks first */ this.next = 2.6; }
   }
   /** what guards you: the armoured ship */ armoured(i: number) { return this.kind === 'tower' && !!this.help.trick && i === 0; }
   /** how hard this day is: the bridge climbs slower than the tower, it is the harder fight */ get hard() { return 1 + (this.level - 1) * (this.kind === 'bridge' ? 1 : 1.1); }
