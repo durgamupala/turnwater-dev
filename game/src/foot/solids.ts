@@ -1,0 +1,43 @@
+/* Everything you can bump into: turned boxes standing on the ground. Walking, the camera, shots and enemies all read this one list. */
+export interface Solid { x: number; z: number; /** turn about y, as three.js rotation.y */ turn: number; hx: number; hz: number; y0: number; y1: number; /** what it is, for a door or a crate that goes away */ id?: string; /** the camera and shots pass (a chair, a fence rail) */ thin?: boolean; off?: boolean }
+export interface P3 { x: number; y: number; z: number }
+/** how high you step up without climbing */
+export const STEP_UP = 0.36, TALL = 1.75, LOW: [number, number] = [0.8, 1.3];
+const CELL = 4, key = (i: number, j: number) => i * 4096 + j;
+
+export class Solids {
+  list: Solid[] = []; private grid = new Map<number, Solid[]>();
+  /** the ground with nothing on it */ ground: (x: number, z: number) => number = () => 0;
+  add(s: Solid): Solid { this.list.push(s); this.cells(s, (k) => { const g = this.grid.get(k); if (g) g.push(s); else this.grid.set(k, [s]); }); return s; }
+  remove(s: Solid) { const i = this.list.indexOf(s); if (i < 0) return; this.list.splice(i, 1); this.cells(s, (k) => { const g = this.grid.get(k); if (g) this.grid.set(k, g.filter((q) => q !== s)); }); }
+  private cells(s: Solid, f: (k: number) => void) { const c = Math.abs(Math.cos(s.turn)), n = Math.abs(Math.sin(s.turn)), rx = s.hx * c + s.hz * n, rz = s.hx * n + s.hz * c; for (let i = Math.floor((s.x - rx) / CELL); i <= Math.floor((s.x + rx) / CELL); i++) for (let j = Math.floor((s.z - rz) / CELL); j <= Math.floor((s.z + rz) / CELL); j++) f(key(i, j)); }
+  near(x: number, z: number, r: number): Set<Solid> { const o = new Set<Solid>(); for (let i = Math.floor((x - r) / CELL); i <= Math.floor((x + r) / CELL); i++) for (let j = Math.floor((z - r) / CELL); j <= Math.floor((z + r) / CELL); j++) for (const s of this.grid.get(key(i, j)) ?? []) if (!s.off) o.add(s); return o; }
+  /** what your feet stand on here: the ground, or the top of anything low enough to step onto */
+  floor(x: number, z: number, y: number) { let h = this.ground(x, z); for (const s of this.near(x, z, 0.05)) if (s.y1 > h && s.y1 <= y + STEP_UP) { const [a, b] = local(s, x, z); if (Math.abs(a) <= s.hx && Math.abs(b) <= s.hz) h = s.y1; } return h; }
+  /** walk a round body by (dx, dz): it slides along whatever it meets. True when something was in the way */
+  move(p: P3, r: number, dx: number, dz: number, tall = TALL): boolean {
+    const L = Math.hypot(dx, dz), n = Math.max(1, Math.ceil(L / (r * 0.5))); let hit = false;
+    for (let i = 0; i < n; i++) { p.x += dx / n; p.z += dz / n; for (let k = 0; k < 3; k++) if (!this.out(p, r, tall)) break; else hit = true; }
+    return hit;
+  }
+  private out(p: P3, r: number, tall: number) {
+    let any = false; for (const s of this.near(p.x, p.z, r)) {
+      if (s.y1 <= p.y + STEP_UP || s.y0 >= p.y + tall) continue; const [a, b] = local(s, p.x, p.z), qa = Math.max(-s.hx, Math.min(s.hx, a)), qb = Math.max(-s.hz, Math.min(s.hz, b)); let ea = a - qa, eb = b - qb, d = Math.hypot(ea, eb);
+      if (d >= r) continue; if (d < 1e-6) { const ga = s.hx - Math.abs(a), gb = s.hz - Math.abs(b); if (ga < gb) { ea = Math.sign(a) || 1; eb = 0; d = -ga; } else { ea = 0; eb = Math.sign(b) || 1; d = -gb; } } else { ea /= d; eb /= d; }
+      const k = r - d + 1e-4, c = Math.cos(s.turn), n = Math.sin(s.turn); p.x += (ea * c + eb * n) * k; p.z += (-ea * n + eb * c) * k; any = true;
+    } return any;
+  }
+  /** how far a ray gets before something solid, up to max. `fat` thickens every box, so the camera keeps off the walls */
+  ray(o: P3, d: P3, max: number, fat = 0, all = false): { t: number; hit: Solid | null } {
+    let t = max, hit: Solid | null = null; const seen = new Set<Solid>(), n = Math.ceil(max / 2);
+    for (let i = 0; i <= n; i++) for (const s of this.near(o.x + d.x * max * i / n, o.z + d.z * max * i / n, 1.5)) {
+      if (seen.has(s) || (s.thin && !all)) continue; seen.add(s); const [a, b] = local(s, o.x, o.z), c = Math.cos(s.turn), m = Math.sin(s.turn), da = d.x * c - d.z * m, db = d.x * m + d.z * c; let lo = 0, hi = t;
+      for (const [q, v, h0, h1] of [[a, da, -s.hx - fat, s.hx + fat], [b, db, -s.hz - fat, s.hz + fat], [o.y, d.y, s.y0 - fat, s.y1 + fat]] as const) { if (Math.abs(v) < 1e-7) { if (q < h0 || q > h1) { lo = 1; hi = 0; break; } continue; } let u = (h0 - q) / v, w = (h1 - q) / v; if (u > w) [u, w] = [w, u]; if (u > lo) lo = u; if (w < hi) hi = w; }
+      if (lo <= hi && lo < t) { t = lo; hit = s; }
+    } return { t, hit };
+  }
+  /** low enough to shoot over and high enough to hide behind */
+  cover(s: Solid) { const h = s.y1 - this.ground(s.x, s.z); return h >= LOW[0] && h <= LOW[1]; }
+}
+/** world x, z in the box's own frame */
+export function local(s: Solid, x: number, z: number): [number, number] { const c = Math.cos(s.turn), n = Math.sin(s.turn), a = x - s.x, b = z - s.z; return [a * c - b * n, a * n + b * c]; }

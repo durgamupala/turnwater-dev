@@ -1,0 +1,55 @@
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import type { Solids } from './solids';
+/* You, seen from behind: a body on recorded moves. The feet decide the speed of the clip, so they do not slide: how far each
+   recorded step carries is measured from the clip itself, on this body, when it loads. */
+export const PACE = { walk: 1.6, jog: 3.6, run: 5.5 };
+const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a)), L = () => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+/** where each move is found: file and the name inside it. A later body brings its own */
+export interface Moves { [k: string]: { file: string; clip: string } }
+export const MOVES: Moves = { idle: { file: 'people/tribe/tribe_combat_v8_david.glb', clip: 'Idle' }, walk: { file: 'people/tribe/tribe_motion.glb', clip: 'Walk_Loop' }, jog: { file: 'people/tribe/tribe_combat_v8_david.glb', clip: 'Run' }, run: { file: 'people/tribe/tribe_combat_v8_david.glb', clip: 'Sprint' }, carry: { file: 'people/tribe/tribe_motion.glb', clip: 'Carry_Loop' } };
+const GAITS = ['walk', 'jog', 'run'] as const;
+interface Move { a: THREE.AnimationAction; w: number; v: number; len: number }
+export class Hero {
+  o = new THREE.Group(); pos = this.o.position; yaw = 0; /** m/s along the ground */ speed = 0; vx = 0; vz = 0; r = 0.27; bones: Record<string, THREE.Object3D> = {}; mix!: THREE.AnimationMixer; private m: Record<string, Move> = {}; private once: { k: string; t: number; d: number; done: () => void } | null = null; private phase = 0; private lean = 0; private body = new THREE.Group(); /** told at each footfall */ onStep: ((left: boolean, speed: number) => void) | null = null; private st = 0; arms = 0;
+  constructor(public solids: Solids) { this.o.add(this.body); }
+  async load(url: string, moves = MOVES) {
+    const files = [...new Set(Object.values(moves).map((m) => m.file))], [b, ...c] = await Promise.all([url, ...files].map((f) => L().loadAsync(f))), root = b.scene; this.body.add(root); root.traverse((o) => { this.bones[o.name] = o; const m = o as THREE.SkinnedMesh; if (m.isMesh) { m.castShadow = m.receiveShadow = true; m.frustumCulled = false; } });
+    root.updateMatrixWorld(true); const pel = this.bones.pelvis, rest = pel.position.clone(); this.mix = new THREE.AnimationMixer(root);
+    for (const [k, w] of Object.entries(moves)) { const g = c[files.indexOf(w.file)], src = g.animations.find((a) => a.name.startsWith(w.clip)); if (!src) { console.warn('no move', k); continue; } const clip = this.fit(src, rest), a = this.mix.clipAction(clip); a.play(); a.setEffectiveWeight(0); this.m[k] = { a, w: 0, v: 0, len: clip.duration }; }
+    for (const k of GAITS) if (this.m[k]) this.m[k].v = this.carries(this.m[k], root);
+    this.m.idle.w = 1; this.pose(0);
+  }
+  /** a clip recorded on another body: keep the turns, and only the pelvis's height, scaled to these legs */
+  private fit(src: THREE.AnimationClip, rest: THREE.Vector3) {
+    const c = src.clone(); c.tracks = c.tracks.filter((t) => this.bones[t.name.split('.')[0]] && (/quaternion$/.test(t.name) || /pelvis\.position$/.test(t.name)) && !/_leaf|_0[1-4]_?[lr]?\.(quat|pos)/.test(t.name.replace(/(spine|neck)_0\d/, '$1')) && !/^root/.test(t.name)); const q = c.tracks.find((t) => /pelvis\.quaternion$/.test(t.name)); let yaw = 0;
+    if (q) { const v = q.values, Q = new THREE.Quaternion(), f = new THREE.Vector3(); let sx = 0, sy = 0; for (let i = 0; i < v.length; i += 4) { Q.fromArray(v, i); f.set(0, 0, 1).applyQuaternion(Q); const h = Math.atan2(f.x, -f.y); sx += Math.sin(h); sy += Math.cos(h); } yaw = Math.atan2(sx, sy); const u = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -yaw), out = v.slice(); for (let i = 0; i < v.length; i += 4) Q.fromArray(v, i).premultiply(u).toArray(out, i); q.values = out; }
+    for (const t of c.tracks) if (/pelvis\.position$/.test(t.name)) { const v = t.values = t.values.slice(), n = v.length / 3; let mx = 0, my = 0, mz = 0; for (let i = 0; i < n; i++) { mx += v[i * 3] / n; my += v[i * 3 + 1] / n; mz = Math.max(mz, v[i * 3 + 2]); } const k = rest.z / Math.max(0.5, mz), cs = Math.cos(-yaw), sn = Math.sin(-yaw), x0 = v[0], y0 = v[1], dx = (v[(n - 1) * 3] - x0) / (n - 1), dy = (v[(n - 1) * 3 + 1] - y0) / (n - 1), far = Math.hypot(dx, dy) * (n - 1) > 0.25; for (let i = 0; i < n; i++) { const x = v[i * 3] - (far ? x0 + dx * i : mx), y = v[i * 3 + 1] - (far ? y0 + dy * i : my); v[i * 3] = rest.x + (cs * x - sn * y) * k; v[i * 3 + 1] = rest.y + (sn * x + cs * y) * k; v[i * 3 + 2] = v[i * 3 + 2] * k; } }
+    // some takes open with the arms still swinging in: blend the first keys from the last
+    for (const t of c.tracks) if (/(clavicle|upperarm|lowerarm|hand)_[lr]\.quaternion$/.test(t.name)) { const v = t.values = t.values.slice(), n = v.length / 4, at = (i: number) => new THREE.Quaternion().fromArray(v, i * 4); let N = 0; for (let i = 1; i < Math.min(12, n - 1); i++) if (at(i - 1).angleTo(at(i)) > 0.14) N = i; if (N) { const a = at(n - 1), b = at(N); for (let i = 0; i < N; i++) a.clone().slerp(b, (i + 1) / (N + 1)).toArray(v, i * 4); } }
+    c.resetDuration(); return c;
+  }
+  /** metres a second this clip walks at: how fast the foot that carries you goes backwards under you */
+  private carries(m: Move, root: THREE.Object3D) { const N = 60, p = new THREE.Vector3(), F = ['foot_l', 'foot_r'].map((n) => this.bones[n]), was = F.map(() => new THREE.Vector3()), v: number[] = []; for (const q of Object.values(this.m)) q.a.setEffectiveWeight(q === m ? 1 : 0); const low = [9, 9]; const S: { y: number; v: number }[][] = [[], []]; for (let i = 0; i <= N; i++) { m.a.time = m.len * i / N * 0.999; this.mix.update(0); root.updateMatrixWorld(true); F.forEach((f, j) => { p.setFromMatrixPosition(f.matrixWorld); if (i) S[j].push({ y: (p.y + was[j].y) / 2, v: (p.z - was[j].z) / (m.len / N) }); low[j] = Math.min(low[j], p.y); was[j].copy(p); }); } S.forEach((s, j) => { for (const q of s) if (q.y < low[j] + 0.035) v.push(-q.v); }); m.a.setEffectiveWeight(0); v.sort((a, b) => a - b); return Math.max(0.3, v[v.length >> 1] ?? 1); }
+  get speeds() { return Object.fromEntries(Object.entries(this.m).map(([k, m]) => [k, +m.v.toFixed(2)])); }
+  has(k: string) { return !!this.m[k]; }
+  /** one move from start to end over whatever the legs do */
+  play(k: string, rate = 1): Promise<void> { const m = this.m[k]; if (!m) return Promise.resolve(); this.once?.done(); return new Promise((done) => { m.a.time = 0; m.a.timeScale = rate; this.once = { k, t: 0, d: m.len / rate, done }; }); }
+  /** (dx, dz) unit way in the world, want m/s. Turns, speeds up, slides along walls, keeps to the floor */
+  walk(dt: number, dx: number, dz: number, want: number) {
+    const go = want > 0.05; if (go) { const a = wrap(Math.atan2(dx, dz) - this.yaw), k = Math.min(Math.abs(a), dt * (this.speed < 0.6 ? 11 : 7.5 - Math.min(3, this.speed * 0.5)) * Math.min(1, 0.35 + Math.abs(a))); this.yaw = wrap(this.yaw + Math.sign(a) * k); this.lean += (Math.max(-1, Math.min(1, a * 1.6)) * Math.min(0.13, this.speed * 0.028) - this.lean) * Math.min(1, dt * 6); if (Math.abs(a) > 1.9) want *= 0.25; } else this.lean *= Math.exp(-dt * 7);
+    const acc = want > this.speed ? 7.5 : 11; this.speed += Math.max(-acc * dt, Math.min(acc * dt, want - this.speed)); if (this.speed < 0.02) this.speed = 0; const x = this.pos.x, z = this.pos.z, m = this.speed * dt; this.solids.move(this.pos, this.r, Math.sin(this.yaw) * m, Math.cos(this.yaw) * m);
+    if (dt > 0) { this.vx = (this.pos.x - x) / dt; this.vz = (this.pos.z - z) / dt; const real = Math.hypot(this.vx, this.vz); if (real < this.speed * 0.8) this.speed += (real - this.speed) * Math.min(1, dt * 12); } const h = this.solids.floor(this.pos.x, this.pos.z, this.pos.y), y = this.pos.y; this.pos.y = h > y ? Math.min(h, y + dt * 2.6) : Math.max(h, y - dt * 3.4); this.pose(dt);
+  }
+  private pose(dt: number) {
+    const s = this.speed, W: Record<string, number> = {}, g = GAITS.filter((k) => this.m[k]); let rate = 0;
+    // between two gaits both keep the same step, so the legs never cross
+    if (s < 0.12) W.idle = 1; else { const P = g.map((k) => PACE[k]); let i = 0; while (i < g.length - 1 && s > P[i + 1]) i++; const a = g[i], b = g[Math.min(i + 1, g.length - 1)]; let k = s <= P[0] || a === b ? 0 : Math.min(1, (s - P[i]) / (P[i + 1] - P[i])); k = Math.max(0, Math.min(1, (k - 0.25) / 0.5)); const f = Math.min(1, (s - 0.12) / 0.5); W[a] = (1 - k) * f; W[b] = (W[b] ?? 0) + k * f; W.idle = 1 - f; const A = this.m[a], B = this.m[b]; rate = (1 - k) * (s / A.v / A.len) + k * (s / B.v / B.len); }
+    const one = this.once; let over = 0; if (one) { one.t += dt; over = Math.min(1, one.t / 0.14, (one.d - one.t) / 0.2); if (one.t >= one.d) { this.once = null; one.done(); over = 0; } }
+    this.phase = (this.phase + rate * dt) % 1; const pull = 1 - Math.exp(-dt * 11); for (const [k, m] of Object.entries(this.m)) { const base = (W[k] ?? 0) * (1 - over); m.w = dt ? m.w + (base - m.w) * pull : base; let w = m.w; if (one?.k === k) w = over; m.a.setEffectiveWeight(w); if ((g as string[]).includes(k)) { m.a.timeScale = 0; m.a.time = this.phase * m.len; } }
+    this.mix?.update(dt); this.body.rotation.z = -this.lean; this.o.rotation.y = this.yaw; if (this.speed > 0.4 && this.bones.foot_l) { this.st += rate * dt * 2 * Math.max(1, Math.round((this.m.walk?.w > 0.5 ? this.m.walk.len : this.m.jog?.len ?? 1) / 1.15)); if (this.st >= 1) { this.st -= Math.floor(this.st); this.left = !this.left; this.onStep?.(this.left, this.speed); } }
+  }
+  private left = false;
+  hide(h: boolean) { this.body.visible = !h; }
+}
