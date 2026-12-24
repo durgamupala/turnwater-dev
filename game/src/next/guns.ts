@@ -154,7 +154,7 @@ function balloons() { const on = phase !== 'town' && mode === 'home', b = on && 
 
 function events() {
   for (const e of S.ev) {
-    if (e.k === 'charge') steps.vault('cobble', 0, 1); else if (e.k === 'taken') steps.dive('cobble', 0, 'sandbags'); else if (e.k === 'over') sting(e.won ? 'win' : 'loss'); else if (e.k === 'shot' && e.w === 'gun') duck(-6, 500); else if (e.k === 'saved' || e.k === 'say') duck(-5, 1800); // SND
+    if (e.k === 'charge') steps.vault('cobble', 0, 1); else if (e.k === 'taken') steps.dive('cobble', 0, 'sandbags'); else if (e.k === 'over') { sting(e.won ? 'win' : 'loss'); sndM = ''; } else if (e.k === 'shot' && e.w === 'gun') duck(-6, 500); else if (e.k === 'saved' || e.k === 'say') duck(-5, 1800); // SND
     if (e.k === 'shot') { const y = e.w === 'gun' ? 1.25 : e.w === 'mg' ? 1.0 : 1.42, l = e.w === 'gun' ? 2 : 0.9, p = W(e.x, y, e.z + l); flash(p, e.w === 'gun' ? 2.6 : 0.9); puffSmoke(p, e.w === 'gun' ? 2.2 : 0.55, e.w === 'gun' ? 10 : e.w === 'mg' ? 1 : 3); if (e.w === 'gun') { shake = 0.5; } else shake = Math.max(shake, e.w === 'mg' ? 0.05 : 0.12); war.fire(GUN[e.w], side(e.x) / 50); }
     else if (e.k === 'built') { const gun = e.w.k === 'post', p = W(e.w.x, gun ? 1.25 : deck(e.w.lv) + 1.4, PAD_Z + (gun ? 2.2 : 0.9)); flash(p, gun ? 2.2 : 0.8); puffSmoke(p, gun ? 1.8 : 0.45, gun ? 8 : 2); play(one(gun ? 'big' : 'crack', gun ? 9 : 4), gun ? 0.45 : 0.3); } else if (e.k === 'heal') { const m = S.men[e.m]; hud.plus('♥', toScreen(m.x, 2.6, m.z)); }
     else if (e.k === 'foeshot' && S.stopped > 0) continue; else if (e.k === 'foeshot') { const p = W(e.x, e.sharp ? 5 : 1.45, e.z - 0.8); flash(p, 0.9); puffSmoke(p, 0.5, 3); war.event({ k: 'fire', n: 1, x: side(e.x) }); }
