@@ -9,7 +9,7 @@ audio/steps/steps.json
 audio/steps/stone.mp3
 basis/basis_transcoder.js
 basis/basis_transcoder.wasm
-foot/hero.glb
+foot/hero4.glb
 foot/masonry.webp
 foot/p_barrel.glb
 foot/p_basket.glb
@@ -121,8 +121,6 @@ next/sol05.webp
 next/sol_c.bin
 next/w_young.bin
 next/w_young.webp
-people/tribe/tribe_combat_v8_david.glb
-people/tribe/tribe_motion.glb
 street/back.glb
 street/back.json
 street/back_gone.json

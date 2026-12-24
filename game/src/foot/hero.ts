@@ -1,25 +1,29 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import type { Solids } from './solids';
 /* You, seen from behind: a body on recorded moves. The feet decide the speed of the clip, so they do not slide: how far each
    recorded step carries is measured from the clip itself, on this body, when it loads. */
-export const PACE = { walk: 1.6, jog: 3.6, run: 5.5 };
+export const PACE = { walk: 1.5, jog: 3.1, run: 4.7 };
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a)), L = () => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 /** where each move is found: file and the name inside it. A later body brings its own */
 export interface Moves { [k: string]: { file: string; clip: string; /** seconds of it to use, there and back again */ upTo?: number } }
 export const MOVES: Moves = { idle: { file: 'people/tribe/tribe_motion.glb', clip: 'Idle_Talk', upTo: 5.5 }, walk: { file: 'people/tribe/tribe_motion.glb', clip: 'Walk_Loop' }, jog: { file: 'people/tribe/tribe_combat_v8_david.glb', clip: 'Run' }, run: { file: 'people/tribe/tribe_combat_v8_david.glb', clip: 'Sprint' }, carry: { file: 'people/tribe/tribe_motion.glb', clip: 'Carry_Loop' }, hurt: { file: 'people/tribe/tribe_combat_v8_david.glb', clip: 'HitReact' } };
+/** Pia's brother in the animated-film look, body and moves in one file */ const H4 = 'foot/hero4.glb', own = (clip: string) => ({ file: H4, clip });
+export const HERO4: Moves = { idle: own('Idle'), walk: own('Walk'), jog: own('Jog'), run: own('Run'), carry: own('Carry_Loaf'), hurt: own('HitReact'), stop: own('Stop_Hand'), send: own('Send'), push: own('Door_Push'), pick: own('PickUp_Table') };
 const GAITS = ['walk', 'jog', 'run'] as const;
 interface Move { a: THREE.AnimationAction; w: number; v: number; len: number }
 /** the cloak is blue, also with the sun on it: warm light turned the grey wool to khaki. Its gold edge stays gold */
 function blue(m: THREE.MeshStandardMaterial) { const c = m.clone(); c.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n{ vec3 k = diffuseColor.rgb; float gold = smoothstep(1.25, 1.7, k.r / max(k.b, 0.004)); diffuseColor.rgb = mix(k * vec3(0.63, 0.85, 1.32), k, gold); }'); }; c.customProgramCacheKey = () => 'cloak-blue'; return c; }
 export class Hero {
   o = new THREE.Group(); pos = this.o.position; yaw = 0; /** m/s along the ground */ speed = 0; vx = 0; vz = 0; r = 0.27; bones: Record<string, THREE.Object3D> = {}; mix!: THREE.AnimationMixer; private m: Record<string, Move> = {}; private once: { k: string; t: number; d: number; done: () => void } | null = null; private phase = 0; private lean = 0; private body = new THREE.Group(); /** told at each footfall */ onStep: ((left: boolean, speed: number) => void) | null = null; private st = 0; arms = 0;
-  constructor(public solids: Solids) { this.o.add(this.body); }
-  async load(url: string, moves = MOVES) {
-    const files = [...new Set(Object.values(moves).map((m) => m.file))], [b, ...c] = await Promise.all([url, ...files].map((f) => L().loadAsync(f))), root = b.scene; this.body.add(root); root.traverse((o) => { this.bones[o.name] = o; const m = o as THREE.SkinnedMesh; if (m.isMesh) { m.castShadow = m.receiveShadow = true; m.frustumCulled = false; if ((m.material as THREE.Material).name === 'hero_glow') m.visible = false; else m.material = blue(m.material as THREE.MeshStandardMaterial); /* the lit bars on the wrist belong to an older story */ } });
+  private blink = 2; constructor(public solids: Solids) { this.o.add(this.body); }
+  async load(url = H4, moves = url === H4 ? HERO4 : MOVES, gl?: THREE.WebGLRenderer) {
+    const kt = gl && new KTX2Loader().setTranscoderPath('basis/').detectSupport(gl), once = new Map<string, Promise<GLTF>>(), get = (f: string) => { let q = once.get(f); if (!q) { const l = L(); if (kt) l.setKTX2Loader(kt); once.set(f, q = l.loadAsync(f)); } return q; };
+    const files = [...new Set(Object.values(moves).map((m) => m.file))], [b, ...c] = await Promise.all([url, ...files].map(get)), root = b.scene; kt?.dispose(); this.body.add(root); root.traverse((o) => { this.bones[o.name] = o; const m = o as THREE.SkinnedMesh; if (m.isMesh) { m.castShadow = m.receiveShadow = true; m.frustumCulled = false; const n = (m.material as THREE.Material).name; for (const b of ['blink_L', 'blink_R']) { const i = m.morphTargetDictionary?.[b]; if (i !== undefined) this.shut.push([m, i]); } if (/lod1/.test(m.name + (m.parent?.name ?? ''))) { m.visible = false; m.castShadow = false; } else if (/^hero_(body|head|hair)$/.test(n) && url === H4) { /* its own colours, a little lighter: dark wool went black in the shade */ const c = (m.material as THREE.MeshStandardMaterial).color; if (n === 'hero_body') c.setRGB(1.7, 1.62, 1.55); } else if ((m.material as THREE.Material).name === 'hero_glow') m.visible = false; else m.material = blue(m.material as THREE.MeshStandardMaterial); /* the lit bars on the wrist belong to an older story */ } });
     root.updateMatrixWorld(true); const pel = this.bones.pelvis, rest = pel.position.clone(); this.mix = new THREE.AnimationMixer(root);
-    for (const [k, w] of Object.entries(moves)) { const g = c[files.indexOf(w.file)], src = g.animations.find((a) => a.name.startsWith(w.clip)); if (!src) { console.warn('no move', k); continue; } const clip = this.fit(w.upTo ? THREE.AnimationUtils.subclip(src, k, 0, Math.round(w.upTo * 30), 30) : src, rest), a = this.mix.clipAction(clip); if (w.upTo) a.setLoop(THREE.LoopPingPong, Infinity); a.play(); a.setEffectiveWeight(0); this.m[k] = { a, w: 0, v: 0, len: clip.duration }; }
+    for (const [k, w] of Object.entries(moves)) { const g = c[files.indexOf(w.file)], src = g.animations.find((a) => a.name === w.clip) ?? g.animations.find((a) => a.name.startsWith(w.clip)); if (!src) { console.warn('no move', k); continue; } const clip = this.fit(w.upTo ? THREE.AnimationUtils.subclip(src, k, 0, Math.round(w.upTo * 30), 30) : src, rest), a = this.mix.clipAction(clip); if (w.upTo) a.setLoop(THREE.LoopPingPong, Infinity); a.play(); a.setEffectiveWeight(0); this.m[k] = { a, w: 0, v: 0, len: clip.duration }; }
     for (const k of GAITS) if (this.m[k]) this.m[k].v = this.carries(this.m[k], root);
     this.m.idle.w = 1; this.pose(0);
   }
@@ -60,9 +64,10 @@ export class Hero {
     if (s < 0.12) W.idle = 1; else { const P = g.map((k) => PACE[k]); let i = 0; while (i < g.length - 1 && s > P[i + 1]) i++; const a = g[i], b = g[Math.min(i + 1, g.length - 1)]; let k = s <= P[0] || a === b ? 0 : Math.min(1, (s - P[i]) / (P[i + 1] - P[i])); k = Math.max(0, Math.min(1, (k - 0.25) / 0.5)); const f = Math.min(1, (s - 0.12) / 0.5); W[a] = (1 - k) * f; W[b] = (W[b] ?? 0) + k * f; W.idle = 1 - f; const A = this.m[a], B = this.m[b]; rate = (1 - k) * (s / A.v / A.len) + k * (s / B.v / B.len); }
     const one = this.once; let over = 0; if (one) { one.t += dt; over = Math.min(1, one.t / 0.14, (one.d - one.t) / 0.2); if (one.t >= one.d) { this.once = null; one.done(); over = 0; } }
     this.phase = (this.phase + (this.back ? 1 - (rate * dt) % 1 : rate * dt)) % 1; const pull = 1 - Math.exp(-dt * 11); for (const [k, m] of Object.entries(this.m)) { const base = (W[k] ?? 0) * (1 - over); m.w = dt ? m.w + (base - m.w) * pull : base; let w = m.w; if (one?.k === k) w = over; m.a.setEffectiveWeight(w); if ((g as string[]).includes(k)) { m.a.timeScale = 0; m.a.time = this.phase * m.len; } }
-    this.mix?.update(dt); this.arm(); this.body.rotation.z = -this.lean; this.o.rotation.y = this.yaw; if (this.speed > 0.4 && this.bones.foot_l) { this.st += rate * dt * 2 * Math.max(1, Math.round((this.m.walk?.w > 0.5 ? this.m.walk.len : this.m.jog?.len ?? 1) / 1.15)); if (this.st >= 1) { this.st -= Math.floor(this.st); this.left = !this.left; this.onStep?.(this.left, this.speed); } }
+    this.mix?.update(dt); this.wink(dt); this.arm(); this.body.rotation.z = -this.lean; this.o.rotation.y = this.yaw; if (this.speed > 0.4 && this.bones.foot_l) { this.st += rate * dt * 2 * Math.max(1, Math.round((this.m.walk?.w > 0.5 ? this.m.walk.len : this.m.jog?.len ?? 1) / 1.15)); if (this.st >= 1) { this.st -= Math.floor(this.st); this.left = !this.left; this.onStep?.(this.left, this.speed); } }
   }
-  private side = 1;
+  /** the lids close for a moment every few seconds */ private wink(dt: number) { this.blink -= dt; if (this.blink < -0.17) this.blink = 1.8 + Math.random() * 4; if (!this.shut.length) return; const k = this.blink < 0 ? Math.max(0, 1 - Math.abs(this.blink + 0.075) / 0.075) : 0; for (const [m, i] of this.shut) m.morphTargetInfluences![i] = k; }
+  private shut: [THREE.Mesh, number][] = []; private side = 1;
   /** small things in your way: go round them on the side that is open, as anyone would. A wall still stops you */
   private round(dx: number, dz: number): [number, number] {
     const p = this.pos, r = this.r * 0.92, ok = (c: number, n: number) => { const x = dx * c + dz * n, z = dz * c - dx * n; for (const d of [0.28, 0.6, 0.95]) if (this.solids.touches(p.x + x * d, p.z + z * d, p.y, r)) return false; return true; };
