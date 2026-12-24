@@ -10,7 +10,7 @@ export interface Frame { x: (s: number) => number; z: (w: number) => number }
 const UP = Math.PI / 2, DOWN = -Math.PI / 2; // up the street is +x
 /** s, w, half its length along the street, half its width across, height, what it is, turned by */
 const PILES: [number, number, number, number, number, string, number?][] = [
-  [21.5, -2.4, 0.4, 1.4, 1.05, 'bags'], [25.4, 2.8, 0.45, 1.2, 1.1, 'crates'], [29, -4.6, 0.4, 0.9, 1.0, 'barrels'], [33, -1.2, 0.4, 1.5, 1.05, 'bags'], [33.6, 4.4, 0.45, 0.9, 1.1, 'crates'], [38.2, 2.2, 0.4, 1.4, 1.05, 'bags'], [39.2, -3.7, 0.45, 1.2, 1.1, 'crates'],
+  [21.5, -2.4, 0.4, 1.4, 1.05, 'bags'], [25.4, 2.8, 0.45, 1.2, 1.1, 'crates'], [29.6, -4.4, 0.4, 1.1, 1.05, 'bags'], [31.4, 0.6, 0.4, 1.5, 1.05, 'bags'], [33.6, 4.4, 0.45, 0.9, 1.1, 'crates'], [38.2, 2.2, 0.4, 1.4, 1.05, 'bags'], [39.2, -3.7, 0.45, 1.2, 1.1, 'crates'],
   [44, 0.2, 1.75, 0.85, 1.9, 'cart', 0.5], [47.4, -4.2, 0.4, 1.2, 1.05, 'bags'], [47.8, 3.7, 0.4, 0.9, 1.0, 'barrels'], [52.2, 0.8, 0.4, 1.5, 1.05, 'bags'], [55.6, -3.6, 0.45, 1.2, 1.1, 'crates'], [57.2, 4.1, 0.4, 1.1, 1.05, 'bags'], [60.8, -1.3, 0.4, 1.4, 1.05, 'bags'], [65, 3, 0.45, 1.2, 1.1, 'crates'], [66.2, -3.7, 0.4, 1.1, 1.05, 'bags'],
   // the lane behind the houses, the quiet way round
   [38.4, 19.5, 0.45, 0.8, 1.1, 'crates'], [54.4, 19.6, 0.4, 0.9, 1.0, 'barrels'],
@@ -26,7 +26,7 @@ export function battlefield(f: Frame, there: Solid[]): Area {
   return { piles, solids: [...there, ...piles], box: [a.x, a.z, b.x, b.z], start: { ...p(16.4, -5.6), a: UP }, nest: { ...p(71.5, 0), a: DOWN },
     goal: { at: p(70.5, 0), say: 'Soldiers! Push them back to the church' },
     parties: [
-      { name: 'street', near: 17, at: p(39, 0), men: [m(39.1, 2.4, 'rifle'), m(40.1, -3.6, 'rifle', DOWN + 0.3), m(36.4, 0.2, 'rush')], more: { from: p(50, 20.4), men: ['rush', 'rush'] } },
+      { name: 'street', near: 17, at: p(33, 0), men: [m(32.3, 0.9, 'rifle'), m(30.5, -4.2, 'rifle', DOWN + 0.3), m(34.6, -1.6, 'rush')], more: { from: p(50, 20.4), men: ['rush', 'rush'] } },
       { name: 'bakery', near: 14, at: p(52, 0), men: [m(53, 1.2, 'rifle'), m(48.2, -4.4, 'rifle', DOWN + 0.2), m(56.5, -3.4, 'bomb')], more: { from: p(62.4, 12), men: ['rush', 'rifle', 'rush'] } },
       { name: 'church', near: 15, at: p(65, 0), men: [m(61.7, -1.5, 'rifle'), m(58.1, 4, 'bomb'), m(66, 3, 'rifle'), m(67.1, -3.6, 'rifle')], more: { from: p(74, 4.4), men: ['rush', 'rifle', 'rush'] } },
     ] };
