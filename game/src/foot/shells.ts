@@ -10,7 +10,7 @@ import { LANES, LEN, wx, wz, Y } from './town';
    both hang at your shoulders for as long as you like: you walk through your own street with them. Two places are good, back to their
    guns or into the old stone yard at the end of the lane. Anywhere else works too, and the hole stays. */
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), YARD = { s: LANES.s0 + 3.2, w: (LANES.back[0] + LANES.back[1]) / 2 };
-interface World { hands: Hands; folk: Folk; marks: Marks; solids: Solids; /** one round as the opening has it, standing on its base */ round: () => THREE.Mesh; /** fire and smoke here */ blast: (p: THREE.Vector3) => void; /** the same, big and far away */ far: (p: THREE.Vector3) => void; puffs: Puffs; bang: (vol: number, delay: number) => void; say: (s: string, d: number) => void; inside: (x: number, z: number) => boolean }
+interface World { hands: Hands; folk: Folk; marks: Marks; solids: Solids; /** one round as the opening has it, standing on its base */ round: () => THREE.Mesh; /** fire and smoke here */ blast: (p: THREE.Vector3) => void; /** the same, big and far away */ far: (p: THREE.Vector3) => void; puffs: Puffs; bang: (vol: number, delay: number) => void; say: (s: string, d: number) => void; inside: (x: number, z: number) => boolean; /** the old wall falls */ breach: () => void; soon: () => void }
 /** where each comes into sight: low over the houses, one on either side of the tower */ const high = (i: number) => V(wx(LEN + 8), Y + 23 + i * 2, wz(i ? 8 : -9));
 export class TwoShells {
   state: 'wait' | 'come' | 'carry' | 'done' = 'wait'; /** where each of them went */ went: ('guns' | 'yard' | 'street')[] = []; /** seconds since the last one was gone */ after = 0; day = 1; root = new THREE.Group();
@@ -25,7 +25,7 @@ export class TwoShells {
   get carrying() { return this.state === 'come' || this.state === 'carry'; }
   places = { guns: () => this.guns, yard: () => this.yard.clone().add(V(0, 1.7, 0)) };
   begin() {
-    if (this.state !== 'wait') return; const { hands } = this.W; this.state = 'come'; this.t = 0; hands.clear(); hands.lock = true; this.W.bang(0.55, 0); this.W.bang(0.5, 0.5); this.W.say('Two shells, over the church!', 4);
+    if (this.state !== 'wait') return; const { hands } = this.W; this.state = 'come'; this.t = 0; this.W.soon(); hands.clear(); hands.lock = true; this.W.bang(0.55, 0); this.W.bang(0.5, 0.5); this.W.say('Two shells, over the church!', 4);
     for (let i = 0; i < 2; i++) { const o = new THREE.Group(), r = this.W.round(); r.scale.setScalar(1.45); r.position.y = -0.31; o.add(r); airOn(o); const p = high(i); const th = hands.add(o, p, V(-1, 0, 0), 0.1, 1); th.g = 0; th.burst = (at) => this.burst(th, at); this.two.push({ th, from: 0.9 + i * 1.3, here: false }); }
     hands.may = (dir) => this.may(dir); hands.marks.push({ p: this.guns, r: 6, hit: (t) => this.at('guns', t) }, { p: this.yard, r: 1.9, hit: (t) => this.at('yard', t) });
   }
@@ -42,7 +42,7 @@ export class TwoShells {
     if (!this.two.some((q) => q.th === t)) return; const { marks, solids, hands, blast, bang, inside } = this.W, g = solids.ground(at.x, at.z), low = at.y - g < 1.6; yard ||= Math.hypot(at.x - this.yard.x, at.z - this.yard.z) < 4.6; this.gone(t, yard ? 'yard' : 'street'); blast(at); blast(at.clone().add(V(0.7, 0.5, -0.5))); bang(1, 0);
     if (low && !inside(at.x, at.z) && Math.abs((wz(0) - at.z)) < 30) { const x = at.x, z = at.z; marks.add(x, z, yard ? 1.25 : 0.95, this.day); } const d = Math.hypot(at.x - hands.hero.pos.x, at.z - hands.hero.pos.z); hands.eye.jolt(Math.max(0.35, 1.5 - d * 0.06)); if (d < 4.5) hands.hero.play('hurt', 1.4);
     for (const a of this.W.folk.all) if (Math.hypot(a.x - at.x, a.z - at.z) < 40) a.fear = 4;
-    if (yard) { this.dust(this.yard); for (const k of [0.12, 0.3]) this.later.push({ t: this.t + k, f: () => blast(this.yard.clone().add(V((Math.random() - 0.5) * 2, 0.6, (Math.random() - 0.5) * 2))) }); }
+    if (yard) { this.W.breach(); this.dust(this.yard); for (const k of [0.12, 0.3]) this.later.push({ t: this.t + k, f: () => blast(this.yard.clone().add(V((Math.random() - 0.5) * 2, 0.6, (Math.random() - 0.5) * 2))) }); }
     if (yard) for (const s of this.stones) { const e = s.o.position.clone().sub(this.yard).setY(0), l = e.length() || 1; s.v = e.multiplyScalar((2.4 + 4 / l) / l).setY(3 + Math.abs(s.w.y) * 0.7); s.box.off = true; }
   }
   private gone(t: Thing, where: 'guns' | 'yard' | 'street') { this.W.hands.drop(t); this.two = this.two.filter((q) => q.th !== t); this.went.push(where); this.after = 0; if (!this.two.length) { this.state = 'done'; const h = this.W.hands; h.may = null; h.lock = false; h.marks = h.marks.filter((m) => m.p !== this.guns && m.p !== this.yard); } }

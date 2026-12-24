@@ -15,7 +15,7 @@ interface Info { light: number }
 
 export class Baked {
   private detail: Promise<THREE.Texture> | null = null; pieces = new Map<string, THREE.Mesh>();
-  constructor(private gltf: GLTFLoader, private ktx: KTX2Loader, private dir = 'street/', /** how strongly the light from all round counts; 1 = as in nature, more = what an eye used to shade would see */ public gain = { value: 2.4 }) { }
+  constructor(private gltf: GLTFLoader, /** a fresh one is needed for pieces that come late */ public ktx: KTX2Loader, private dir = 'street/', /** how strongly the light from all round counts; 1 = as in nature, more = what an eye used to shade would see */ public gain = { value: 2.4 }) { }
   /** the hour: `sky` colours the light from all round, `noon` = 1 while the sun stands where it was baked, `lamps` = light behind some windows */ hour = { sky: { value: new THREE.Color(1, 1, 1) }, noon: { value: 1 }, lamps: { value: 0 } };
   /** one piece, standing where the page puts it: at (S0, Y, WC) of town.ts */
   async load(name: string): Promise<THREE.Mesh> {
