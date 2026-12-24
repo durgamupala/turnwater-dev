@@ -18,6 +18,6 @@ def one(a):
     return b.getvalue()
 if __name__=='__main__':
     d,out,m=sys.argv[1:4];q=int(sys.argv[4]) if len(sys.argv)>4 else 62;wide=m=='w';fs=sorted(glob.glob(d+'/*.exr'));P=json.load(open(d+'/path.json'));ids=[int(f[-7:-4]) for f in fs]
-    with ProcessPoolExecutor(3) as ex: B=list(ex.map(one,[(f,P[i],wide,q+(12 if i>95 else 0)) for f,i in zip(fs,ids)]))
+    with ProcessPoolExecutor(3) as ex: B=list(ex.map(one,[(f,P[i],wide,q+(12 if i>95 or i<44 else 0)) for f,i in zip(fs,ids)]))
     path=[[round(v,4) for v in (P[i]['e'][0],P[i]['e'][2],-P[i]['e'][1],P[i]['y'],P[i]['p'],P[i]['f'],(P[i]['c']-.62)*(1-WS) if wide else 0)] for i in ids]
     h=json.dumps(dict(fps=24*len(fs)/104 if len(fs)<104 else 24,box=[0,round((1-WS)*.62,6),1,round(WS,6)] if wide else [0,0,1,1],path=path,len=[len(b) for b in B]),separators=(',',':')).encode();open(out,'wb').write(struct.pack('<I',len(h))+h+b''.join(B));print(len(fs),'pictures',sum(map(len,B))//1024,'KB')
