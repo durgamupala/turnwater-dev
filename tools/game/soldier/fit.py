@@ -84,6 +84,9 @@ def man05(f, who, tail):   # a body whose cloth is grey and takes the coat's dye
     parts = [(soldier(f, who + tail, True), 0)] + [(soldier(f, n + tail, True), k) for n, k in KIT05.items()]; parts = [(crease(p), k) for p, k in parts] if tail else parts; out = {k: np.concatenate([p[k] for p, _ in parts]) for k in ('P', 'N', 'UV', 'B', 'W')}; at = np.cumsum([0] + [len(p['P']) for p, _ in parts]); out['F'] = np.concatenate([p['F'] + a for (p, _), a in zip(parts, at)]); k = out['man'] = int(at[-1]); out['S'] = np.full(k, 8); out['K'] = np.concatenate([np.full(len(p['P']), q) for p, q in parts])
     if who != 'C': X, n1, F1, U1 = rifle(f['rifle' + tail]); m = len(X); out.update(P=np.r_[out['P'], X], N=np.r_[out['N'], n1 / np.linalg.norm(n1, axis=1, keepdims=True)], UV=np.r_[out['UV'], U1], F=np.r_[out['F'], F1 + k], B=np.r_[out['B'], np.full((m, 2), B['rifle'])], W=np.r_[out['W'], np.ones(m)], S=np.r_[out['S'], np.full(m, 11)], K=np.r_[out['K'], np.zeros(m)])
     return out
+def manual(f):   # man.py's soldier: body, cap, slouch hat and rifle share one picture
+    k_ = lambda n: next(k for k in f if k.startswith(n)); parts = [(soldier(f, k_(n), True), q) for n, q in (('body', 0), ('cap', 1), ('slouch', 2))]; out = {k: np.concatenate([p[k] for p, _ in parts]) for k in ('P', 'N', 'UV', 'B', 'W')}; at = np.cumsum([0] + [len(p['P']) for p, _ in parts]); out['F'] = np.concatenate([p['F'] + a for (p, _), a in zip(parts, at)]); k = out['man'] = int(at[-1]); out['S'] = np.full(k, 8); out['K'] = np.concatenate([np.full(len(p['P']), q) for p, q in parts])
+    X, n1, F1, U1 = rifle(f[k_('rifle')]); m = len(X); out.update(P=np.r_[out['P'], X], N=np.r_[out['N'], n1 / np.linalg.norm(n1, axis=1, keepdims=True)], UV=np.r_[out['UV'], U1], F=np.r_[out['F'], F1 + k], B=np.r_[out['B'], np.full((m, 2), B['rifle'])], W=np.r_[out['W'], np.ones(m)], S=np.r_[out['S'], np.full(m, 11)], K=np.r_[out['K'], np.zeros(m)]); return out
 LEGS = [B[f'{k}_{e}'] for k in ('thigh', 'calf') for e in 'lr']
 def townsman(P, N, F, UV, o, w):   # the coat takes one dye (slot 14), a headscarf the other (16); face, hands, legs and load keep their own colours (15)
     comp = pieces(P, F); slot = np.full(len(P), 15); size = {c: int((comp == c).sum()) for c in np.unique(comp)}; body = max(size, key=size.get); P, N, o, w = P.copy(), N.copy(), o.copy(), w.copy()
@@ -118,7 +121,9 @@ def shade(P, N, V, F, rays=40, far=0.5):   # how much sky each point sees past t
     return open_ / np.maximum(all_, 1e-6)
 
 if __name__ == '__main__':
-    src, who = sys.argv[3:5] if len(sys.argv) > 3 else ('soldier_v3', 'soldier'); L = [man05(json.load(open(f'/tmp/sol/{src}.json')), who, t) for t in ('', '_lod1', '_far')] if len(who) == 1 else [soldier(json.load(open(f'/tmp/sol/{n}.json')), who) for n in (src, src + '_lod1')]
+    if len(sys.argv) > 4 and sys.argv[4] == 'man': who = 'man'; L = [manual(json.load(open(f'/tmp/sol/{sys.argv[3]}{t}.json'))) for t in ('', '_lod1', '_far')]
+    else: src, who = sys.argv[3:5] if len(sys.argv) > 3 else ('soldier_v3', 'soldier')
+    if who != 'man': L = [man05(json.load(open(f'/tmp/sol/{src}.json')), who, t) for t in ('', '_lod1', '_far')] if len(who) == 1 else [soldier(json.load(open(f'/tmp/sol/{n}.json')), who) for n in (src, src + '_lod1')]
     # the lighter model lost its helmet's brim, which is what tells a soldier from a man in a cap: it wears the crowd's own helmet, cut to the size of his.
     # (soldier_v3d_lod1 keeps its brim but has 2,585 triangles against 1,424: 40 percent more to draw in a battle's opening, and no difference to see there)
     def helmet(A, fine):

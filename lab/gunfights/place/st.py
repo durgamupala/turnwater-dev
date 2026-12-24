@@ -73,9 +73,20 @@ RF=[('clay_roof_tiles_02',2.4,(.75,.62,.55)),('roof_tiles_14',2.6,(1.1,.9,.75)),
 for i,(t,s,c) in enumerate(RF): MA[f'roof{i}']=surf(f'roof{i}',t,s,c,.7,.05,uv=True)
 MA['wood']=surf('wood','weathered_planks',1.4,(.9,.72,.55),.4,.01);MA['pale']=surf('pale','brown_planks_09',1.6,(.8,.72,.6),.5,.008)
 for i,c in enumerate([(.075,.14,.115),(.20,.055,.035),(.075,.115,.18),(.23,.18,.11)]): MA[f'paint{i}']=plain(f'paint{i}',c,.55)
+g=M('pdoor');p=g.pos((1,1,.16));wd=g.tex('weathered_planks','Diffuse',g.pos(1/1.1),True);c=g.mix(.72,wd,(.17,.040,.028));c=g.mix(g.rng(g.noise(p,16,6,.7),.52,.68,0,.8),c,(.16,.105,.07));c=g.mix(g.rng(g.z(),.0,.9,.75,0),c,(.07,.05,.035));MA['pdoor']=g.set(Base_Color=c,Roughness=.7,Normal=g.bump(g.noise(p,22,5),.012,.8))
 MA['frame']=plain('frame',(.42,.38,.31),.6);MA['iron']=plain('iron',(.035,.036,.04),.45,.7);MA['dark']=plain('dark',(.012,.012,.014),.9)
 g=M('glass');g.set(Base_Color=(.015,.02,.025),Roughness=.06,Specular_IOR_Level=.8);MA['glass']=g.m
 g=M('lit');g.set(Base_Color=(.1,.06,.03),Emission_Color=(1,.52,.18),Emission_Strength=2.2,Roughness=.2);MA['lit']=g.m
+def leaded(name,em):
+    g=M(name);p=g.n('ShaderNodeNewGeometry').outputs['Position'];sx=g.n('ShaderNodeSeparateXYZ');g.link(p,sx.inputs[0]);k=.17;u=g.math('DIVIDE',g.math('ADD',sx.outputs[0],g.math('MULTIPLY',sx.outputs[2],.62)),k);v=g.math('DIVIDE',g.math('SUBTRACT',sx.outputs[0],g.math('MULTIPLY',sx.outputs[2],.62)),k)
+    e=g.math('MINIMUM',g.math('PINGPONG',u,.5),g.math('PINGPONG',v,.5));lead=g.math('LESS_THAN',e,.055);cx=g.n('ShaderNodeCombineXYZ');g.link(g.math('FLOOR',u,0),cx.inputs[0]);g.link(g.math('FLOOR',v,0),cx.inputs[1]);wn=g.n('ShaderNodeTexWhiteNoise',noise_dimensions='3D');g.link(cx.outputs[0],wn.inputs['Vector']);ra=g.n('ShaderNodeValToRGB');g.link(wn.outputs['Value'],ra.inputs[0]);cr=ra.color_ramp;cr.interpolation='CONSTANT'
+    cols=[(0,(.03,.045,.05)),(.35,(.045,.06,.055)),(.55,(.02,.05,.09)),(.7,(.10,.075,.03)),(.82,(.09,.02,.02)),(.9,(.03,.07,.045))];cr.elements[0].color=(*cols[0][1],1);cr.elements[1].position=cols[1][0];cr.elements[1].color=(*cols[1][1],1)
+    for q,c_ in cols[2:]: x=cr.elements.new(q);x.color=(*c_,1)
+    ge=g.n('ShaderNodeNewGeometry');vm=g.n('ShaderNodeVectorMath',operation='SUBTRACT');g.link(wn.outputs['Color'],vm.inputs[0]);vm.inputs[1].default_value=(.5,.5,.5);vs=g.n('ShaderNodeVectorMath',operation='SCALE');g.link(vm.outputs[0],vs.inputs[0]);vs.inputs['Scale'].default_value=.10;va=g.n('ShaderNodeVectorMath',operation='ADD');g.link(ge.outputs['Normal'],va.inputs[0]);g.link(vs.outputs[0],va.inputs[1]);vn=g.n('ShaderNodeVectorMath',operation='NORMALIZE');g.link(va.outputs[0],vn.inputs[0])
+    c=g.mix(lead,ra.outputs[0],(.02,.02,.022));ro=g.mix(lead,(.08,)*3,(.6,)*3);g.set(Base_Color=c,Roughness=ro,Specular_IOR_Level=.7,Normal=vn.outputs[0])
+    if em: g.b.inputs['Emission Strength'].default_value=em;g.link(g.mix(lead,g.mix(1.,ra.outputs[0],(14,7.5,3.),'MULTIPLY'),(0,0,0)),g.b.inputs['Emission Color'])
+    MA[name]=g.m
+leaded('leaded',0);leaded('rose',1.6)
 g=M('bag');co=g.pos(1/.5);c=g.tex('hessian_230','Diffuse',co,True);c=g.mix(1.,c,tuple(float(q) for q in A.get('bagc','.98,.90,.74').split(',')),'MULTIPLY');oi=g.n('ShaderNodeAttribute',attribute_name='tone');c=g.mix(oi.outputs['Fac'],c,(.16,.115,.07));c=g.mix(g.rng(g.noise(g.pos(1.),2.5,6),.48,.7,0,.75),c,(.12,.085,.055));MA['bag']=g.set(Base_Color=c,Roughness=.95,Normal=g.bump(g.noise(g.pos(1.),14,5),.02,.8,g.bump(g.tex('hessian_230','Displacement',co),.004)))
 for i,c in enumerate([(.05,.12,.30),(.55,.48,.36),(.35,.05,.035)]): MA[f'cloth{i}']=plain(f'cloth{i}',c,.9)
 # ---------- mesh builder
@@ -207,20 +218,33 @@ def church(cx,cz):
     g=MB();S='stone';T='trim'
     g.box(W(cx+3.2,6,cz+9),(10,17,12),S);
     for e in(-1,1): g.face([W(cx+3.2,17.5,cz+.2),W(cx+3.2+e*5.6,11.6,cz+.2),W(cx+3.2+e*5.6,11.6,cz+18),W(cx+3.2,17.5,cz+18)][::-e],'roof3',[(0,8),(0,0),(18,0),(18,8)][::-e])
-    g.face([W(cx-1.8,12,cz+.5),W(cx+8.2,12,cz+.5),W(cx+3.2,17.2,cz+.5)][::-1],S);g.cyl(W(cx+3.2,13.2,cz+.55),W(cx+3.2,13.2,cz+.3),1.3,1.3,T,28);g.cyl(W(cx+3.2,13.2,cz+.4),W(cx+3.2,13.2,cz+.25),1.05,1.05,'lit',28);[g.box(W(cx+3.2,13.2,cz+.22),(2.1,.06,.09),T,Matrix.Rotation(i*PI/4,3,'Y')) for i in range(4)]
+    g.face([W(cx-1.8,12,cz+.5),W(cx+8.2,12,cz+.5),W(cx+3.2,17.2,cz+.5)][::-1],S);g.cyl(W(cx+3.2,13.2,cz+.55),W(cx+3.2,13.2,cz+.3),1.3,1.3,T,28);g.cyl(W(cx+3.2,13.2,cz+.4),W(cx+3.2,13.2,cz+.25),1.05,1.05,'rose',28);[g.box(W(cx+3.2,13.2,cz+.22),(2.1,.07,.075),T,Matrix.Rotation(i*PI/6,3,'Y')) for i in range(6)];g.cyl(W(cx+3.2,13.2,cz+.24),W(cx+3.2,13.2,cz+.14),.30,.26,T,20);[g.cyl(W(cx+3.2+math.cos((i+.5)*PI/6)*.92,13.2+math.sin((i+.5)*PI/6)*.92,cz+.25),W(cx+3.2+math.cos((i+.5)*PI/6)*.92,13.2+math.sin((i+.5)*PI/6)*.92,cz+.17),.13,.10,T,12) for i in range(12)]
     def point(x,y,w,h,z,m,d=.25,fr=.28):
         n=8;pts=[(x-w/2,y),(x+w/2,y)];r=w;
         for i in range(n+1): a=i/n*PI/3;pts.append((x-w/2+r*math.cos(a),y+h-w*.85+r*math.sin(a)))
         for i in range(1,n+1): a=PI/3-i/n*PI/3;pts.append((x+w/2-r*math.cos(a),y+h-w*.85+r*math.sin(a)))
         g.face([W(px,py,z-.03) for px,py in pts],m)
-        for a,b in zip(pts,pts[1:]+pts[:1]): d_=Vector((b[0]-a[0],b[1]-a[1]));L=d_.length;an=math.atan2(d_.y,d_.x);g.box(W((a[0]+b[0])/2,(a[1]+b[1])/2,z-.1),(L+fr*.6,.3,fr),T,Matrix.Rotation(-an,3,'Y'))
-    for e in(-2.7,2.7): point(cx+3.2+e,4.2,1.5,6,cz,'glass')
+        n_=len(pts);c0=[]
+        for i_ in range(n_):
+            q0,q1,q2=[Vector(pts[(i_+j_)%n_]) for j_ in(-1,0,1)];e0=(q1-q0).normalized();e1=(q2-q1).normalized();m_=Vector((e0.y+e1.y,-e0.x-e1.x)).normalized();c0.append(q1+m_*fr/max(.45,m_.dot(Vector((e0.y,-e0.x)))))
+        for i_ in range(n_):
+            a,b=Vector(pts[i_]),Vector(pts[(i_+1)%n_]);A_,B_=c0[i_],c0[(i_+1)%n_];w3=lambda q,zz:W(q.x,q.y,zz);sp=lambda q0,q1,z0,z1:[w3(q0,z0),w3(q1,z0),w3(q1,z1),w3(q0,z1)]
+            g.face([w3(a,z-.16),w3(b,z-.16),w3(B_,z-.26),w3(A_,z-.26)],T);g.face(sp(a,b,z+.05,z-.16),T);g.face(sp(A_,B_,z-.26,z+.05),T)
+            if i_ and (b-a).length<.6:
+                if i_%2==0: M_=(a+b)/2+((A_+B_)/2-(a+b)/2)*.5;an=math.atan2(b.y-a.y,b.x-a.x);g.box(W(M_.x,M_.y,z-.235),((b-a).length*.86,.09,fr*.9),S,Matrix.Rotation(-an,3,'Y'))
+    for e in(-2.7,2.7):
+        point(cx+3.2+e,4.2,1.5,6,cz,'leaded');X_=cx+3.2+e;g.box(W(X_,7.0,cz-.08),(.11,.12,5.4),T);[g.box(W(X_,y_,cz-.07),(1.5,.05,.05),'iron') for y_ in(5.2,6.2,7.2,8.2)]
     tx=cx-3.9;tw=5.4;g.box(W(tx,11,cz+1.6),(tw,tw,22),S)
     for y in(5.8,12.4,18.6,21.9): g.box(W(tx,y,cz+1.6),(tw+.5,tw+.5,.35),T)
     for e in(-1,1):
         for h,wd in((12,1.0),(7,1.5),(20,.7)): g.box(W(tx+e*tw/2,h/2,cz-1.2),(.9,wd,h),T)
         g.box(W(cx+3.2+e*5,5,cz),(1.0,1.4,10),T);g.box(W(cx+3.2+e*5,10.6,cz+.2),(.9,.9,1.4),T)
-    F=cz+1.6-tw/2;point(tx,0,2.6,4.8,F,'dark',fr=.45);g.box(W(tx,1.9,F-.02),(2.3,.1,3.8),'paint1');point(tx,7.2,1.1,4.2,F,'glass');[point(tx+e*1.15,18.95+.0,1.05,2.7,F,'dark',fr=.2) for e in(-1,1)]
+    F=cz+1.6-tw/2;point(tx,0,2.6,4.8,F,'leaded',fr=.45);g.box(W(tx,3.22,F-.10),(2.7,.24,.26),T)
+    for e in(-1,1): # two leaves of old planks, iron bands across them, a ring to pull
+        for j_ in range(5): g.box(W(tx+e*(.13+j_*.255),1.55,F-.07-.012*((j_*7+e)%3)),(.245,.07,3.1),'pdoor')
+        for y_ in(.55,1.55,2.6): g.box(W(tx+e*.70,y_,F-.135),(1.12,.03,.10),'iron');g.cyl(W(tx+e*.16,y_,F-.13),W(tx+e*.16,y_,F-.17),.075,.05,'iron',12);[g.cyl(W(tx+e*(.32+q_*.24),y_,F-.14),W(tx+e*(.32+q_*.24),y_,F-.165),.028,.018,'iron',8) for q_ in range(4)]
+        for q_ in range(12): a_=q_*PI/6;b_=a_+PI/6;g.cyl(W(tx+e*.17+math.cos(a_)*.10,1.95+math.sin(a_)*.10,F-.16),W(tx+e*.17+math.cos(b_)*.10,1.95+math.sin(b_)*.10,F-.16),.014,.014,'iron',6)
+    point(tx,7.2,1.1,4.2,F,'leaded');[point(tx+e*1.15,18.95+.0,1.05,2.7,F,'dark',fr=.2) for e in(-1,1)]
     g.cyl(W(tx,15.5,F+.05),W(tx,15.5,F-.14),1.45,1.45,T,36);g.cyl(W(tx,15.5,F),W(tx,15.5,F-.18),1.22,1.22,'frame',36);[g.box(W(tx+math.sin(i*PI/6)*1.02,15.5+math.cos(i*PI/6)*1.02,F-.2),(.07,.05,.22),'dark',Matrix.Rotation(i*PI/6,3,'Y')) for i in range(12)];('nohands' in A) or (g.box(W(tx+.28,15.72,F-.22),(.1,.05,.75),'dark',Matrix.Rotation(.9,3,'Y')),g.box(W(tx-.02,15.95,F-.22),(.08,.05,1.05),'dark'))
     n=8;b0=22.1;hh=10.5;C=W(tx,0,cz+1.6)
     for i in range(n):
@@ -258,7 +282,7 @@ if GG:
     if P=='town':
         dv=g.n('ShaderNodeVectorMath',operation='DISTANCE');g.link(p,dv.inputs[0]);dv.inputs[1].default_value=(0,-15,0);lane=g.math('ADD',ax,g.math('MULTIPLY',g.math('GREATER_THAN',sx.outputs[1],-15),50));ax=g.math('MINIMUM',g.math('SUBTRACT',dv.outputs['Value'],8.6),g.math('ADD',lane,1.4))
     ax=g.math('ADD',ax,g.math('MULTIPLY',g.math('SUBTRACT',g.noise(p,.5,6,.65),.5),4.));gm=g.rng(ax,3.6,5.0);x=g.n('ShaderNodeTexImage',image=img(GG,'Diffuse',True));g.link(g.pos(1/3.1),x.inputs[0]);gc=g.mix(1.,x.outputs[0],{'village':(.50,.74,.30),'mill':(.90,.90,.50),'camp':(.55,.55,.40),'town':(.24,.42,.12)}[P],'MULTIPLY');gc=g.mix(g.rng(g.noise(p,.16,4),.4,.65,0,.6),gc,{'village':(.10,.13,.035),'mill':(.26,.21,.09),'camp':(.075,.075,.04),'town':(.05,.08,.02)}[P]);c=g.mix(gm,c,gc)
-wet=g.math('MULTIPLY',g.rng(g.noise(g.pos(1.,(40,7,0)),.42,4,.5),float(A.get('wet',.55)),float(A.get('wet',.55))+.05),g.rng(hh,.40,.72,1,.12));c=g.mix(g.math('MULTIPLY',wet,.6),c,(.02,.017,.014));rr=g.mix(wet,(.78,)*3,(.05,)*3)
+wet=g.math('MULTIPLY',g.rng(g.noise(g.pos(1.,(40,7,0)),.42,4,.5),float(A.get('wet',.55)),float(A.get('wet',.55))+.05),g.rng(hh,.40,.72,1,.12));c=g.mix(g.math('MULTIPLY',wet,.6),c,(.02,.017,.014));rr=g.mix(wet,(.78,)*3,(float(A.get('wr',.05)),)*3)
 MA['ground']=g.set(Base_Color=c,Roughness=rr,Specular_IOR_Level=.5,Normal=g.bump(hh,.03,.6))
 GW=15 if float(A.get('asp',.5))>1 else 9
 if P=='town':
@@ -286,13 +310,19 @@ def sack(seed,L=.66,Wd=.36,Hh=.2):
     for v in bm.verts:
         p=v.co.copy();q=Vector([math.copysign(abs(c)**e,c) for c,e in zip(p,(.55,.6,.72))]);k=abs(q.x);pin=1-.35*max(0,k-.75)/.25;q=Vector((q.x*L/2,q.y*Wd/2*pin,q.z*Hh/2*pin));n=mn.fractal(q*7+of,1.,2.,3);w=mn.noise(Vector((q.x*3,q.y*16,q.z*5))+of);q+=p.normalized()*(n*.018+w*.012*k);v.co=q
     me=bpy.data.meshes.new('sack');bm.to_mesh(me);bm.free();[setattr(f,'use_smooth',True) for f in me.polygons];me.materials.append(MA['bag']);return me
-SK=[sack(i) for i in range(9)]
+def cloth_sacks(): # real ones: cloth, filled and pressed (sacks.py)
+    D=np.load(B+'sk/sacks.npz');L_=[]
+    for k in range(int(D['n'])):
+        v=D[f'v{k}'].copy();v[:,0]*=.92;v[:,1]*=.86;me=bpy.data.meshes.new('sack');me.from_pydata(v.tolist(),[],D[f'f{k}'].tolist());me.polygons.foreach_set('use_smooth',[True]*len(me.polygons));me.materials.append(MA['bag']);L_.append(me)
+    return L_
+SK=cloth_sacks()
 def bags(x,z,n,rows,depth=1):
+    rows=round(rows*.175/.146)
     for r in range(rows):
         for d in range(depth+(1 if r<rows-1 else 0)):
             c=n+1-(r%2)
             for i in range(c):
-                o=O.new('bag',R.choice(SK));sc.collection.objects.link(o);o.location=W(x+(i-(c-1)/2)*.6+R.uniform(-.03,.03),.09+r*.175+R.uniform(-.01,.01),z+(d-.25*r)*.33+R.uniform(-.03,.03));o.rotation_euler=(R.uniform(-.08,.08),R.uniform(-.06,.06),R.uniform(-.14,.14)+(PI if R.random()<.5 else 0));q=R.uniform(.96,1.08);o.scale=(q,q,q);o['tone']=R.uniform(0,.45)
+                o=O.new('bag',R.choice(SK));sc.collection.objects.link(o);o.location=W(x+(i-(c-1)/2)*.61+R.uniform(-.02,.02),r*.146+R.uniform(-.006,.006)-(.01 if r else 0),z+(d-.21*r)*.37+R.uniform(-.03,.03));o.rotation_euler=(R.uniform(-.05,.05),R.uniform(-.035,.035),R.uniform(-.10,.10)+(PI if R.random()<.5 else 0));q=R.uniform(.97,1.04);o.scale=(q,q,q*1.03);o['tone']=R.uniform(0,.62)
 # strings of little flags across the street, and washing
 def rope(z,y0,y1,sag,kind):
     g=MB();n=26;p=[W(-FX+2*FX*i/n,y0+(y1-y0)*i/n-sag*4*(i/n)*(1-i/n),z) for i in range(n+1)]
@@ -361,7 +391,7 @@ if P=='town': exec(open(B+'town.py').read())
 # ---------- light
 az=float(A.get('az',38));el=float(A.get('el',24));a=math.radians(az);e=math.radians(el);tosun=W(math.sin(a)*math.cos(e),math.sin(e),math.cos(a)*math.cos(e))
 L=bpy.data.lights.new('sun','SUN');L.energy=float(A.get('sun',9));L.angle=.012;L.color=tuple(float(q) for q in A.get('sc','1,.70,.42').split(','));so=O.new('sun',L);sc.collection.objects.link(so);so.rotation_euler=tosun.to_track_quat('Z','Y').to_euler()
-HAZ={'kloppenheim_06_puresky':-131,'sunflowers_puresky':-126,'kloofendal_48d_partly_cloudy_puresky':-124,'evening_road_01_puresky':-125,'industrial_sunset_puresky':-126,'qwantani_late_afternoon_puresky':-126,'wasteland_clouds_puresky':-126};A.setdefault('rot',HAZ.get(A.get('hdr'),0)-az);w=bpy.data.worlds.new('w');sc.world=w;w.use_nodes=True;nt=w.node_tree;bg=nt.nodes['Background'];bg.inputs[1].default_value=float(A.get('env',1.0));ev=nt.nodes.new('ShaderNodeTexEnvironment');ev.image=bpy.data.images.load(f"{B}hd/{A.get('hdr','qwantani_late_afternoon_puresky')}.hdr");mp=nt.nodes.new('ShaderNodeMapping');tc=nt.nodes.new('ShaderNodeTexCoord');nt.links.new(tc.outputs[0],mp.inputs[0]);nt.links.new(mp.outputs[0],ev.inputs[0]);cl=nt.nodes.new('ShaderNodeMix');cl.data_type='RGBA';cl.blend_type='DARKEN';cl.inputs[0].default_value=1;cl.inputs[7].default_value=(6,5,4,1);nt.links.new(ev.outputs[0],cl.inputs[6]);nt.links.new(cl.outputs[2],bg.inputs[0]);mp.inputs['Rotation'].default_value=(0,0,math.radians(float(A.get('rot',0))))
+HAZ={'kloppenheim_06_puresky':-131,'sunflowers_puresky':-126,'kloofendal_48d_partly_cloudy_puresky':-124,'evening_road_01_puresky':-125,'industrial_sunset_puresky':-126,'qwantani_late_afternoon_puresky':-126,'wasteland_clouds_puresky':-126};A.setdefault('rot',HAZ.get(A.get('hdr'),0)-az);w=bpy.data.worlds.new('w');sc.world=w;w.use_nodes=True;nt=w.node_tree;bg=nt.nodes['Background'];bg.inputs[1].default_value=float(A.get('env',1.0));ev=nt.nodes.new('ShaderNodeTexEnvironment');ev.image=bpy.data.images.load(f"{B}hd/{A.get('hdr','qwantani_late_afternoon_puresky')}.hdr");mp=nt.nodes.new('ShaderNodeMapping');tc=nt.nodes.new('ShaderNodeTexCoord');nt.links.new(tc.outputs[0],mp.inputs[0]);nt.links.new(mp.outputs[0],ev.inputs[0]);cl=nt.nodes.new('ShaderNodeMix');cl.data_type='RGBA';cl.blend_type='DARKEN';cl.inputs[0].default_value=1;cl.inputs[7].default_value=(6,5,4,1);nt.links.new(ev.outputs[0],cl.inputs[6]);skyh=nt.nodes.new('ShaderNodeHueSaturation');skyh.inputs['Saturation'].default_value=float(A.get('esat',1));nt.links.new(cl.outputs[2],skyh.inputs['Color']);nt.links.new(skyh.outputs[0],bg.inputs[0]);mp.inputs['Rotation'].default_value=(0,0,math.radians(float(A.get('rot',0))))
 # ---------- camera: the game's own eye
 ey=float(A.get('ey',9.2));ez=float(A.get('ez',-24));ly=float(A.get('ly',1.7));lz=float(A.get('lz',8));cd=bpy.data.cameras.new('c');cam=O.new('c',cd);sc.collection.objects.link(cam);sc.camera=cam;cam.location=W(0,ey,ez);lx=float(A.get('lx',0));cam.rotation_euler=(W(lx,ly,lz)-cam.location).to_track_quat('-Z','Y').to_euler();cd.sensor_fit='VERTICAL';cd.sensor_height=24;cd.lens=12/math.tan(math.radians(float(A.get('fov',36))/2));cd.clip_end=2000
 r=sc.render;r.engine='CYCLES';c=sc.cycles;c.device='CPU';c.samples=int(A.get('spp',32));c.use_adaptive_sampling=True;c.adaptive_threshold=.03;c.use_denoising=True;c.denoiser='OPENIMAGEDENOISE';c.max_bounces=5;c.diffuse_bounces=3;c.glossy_bounces=2;c.sample_clamp_indirect=6

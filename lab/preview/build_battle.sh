@@ -15,7 +15,7 @@ stage = open(pub + '/../src/battle/stage.ts').read()
 want = ['scene.json', 'crowd.json', 'env.hdr', 'sky.jpg', 'fx_steam_a.webp', 'fx_steam_b.webp', 'fx_fire_a.webp', 'fx_fire_b.webp', 'basis/basis_transcoder.js', 'basis/basis_transcoder.wasm']
 lists = re.findall(r"await Promise\.all\('([a-z_ ]+)'", stage); assert len(lists) == 3
 want += [n + '.glb' for n in lists[0].split()] + [n + '.ktx2' for n in (lists[1] + ' ' + lists[2]).split()]
-files = ['proof/' + w for w in want] + [os.path.relpath(f, pub) for d in ('battle/*', 'ui/kit/*', 'next/font/bc600.woff2', 'next/font/bc800.woff2', 'next/arms_sfx/*.mp3') for f in glob.glob(f'{pub}/{d}')]
+files = ['proof/' + w for w in want] + [os.path.relpath(f, pub) for d in ('battle/*', 'ui/kit/*', 'next/font/bc600.woff2', 'next/font/bc800.woff2', 'next/arms_sfx/*.mp3', 'audio/steps/steps.json', *(f'audio/steps/{g}.mp3' for g in ('dirt', 'boards', 'civil', 'kit'))) for f in glob.glob(f'{pub}/{d}')]
 for f in files:
     b = open(f'{pub}/{f}', 'rb').read(); p = f'{o}/{f}'; os.makedirs(os.path.dirname(p), exist_ok=True)
     if f.endswith(('.glb', '.ktx2', '.wasm', '.hdr', '.bin.json', '.bin')):

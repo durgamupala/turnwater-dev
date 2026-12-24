@@ -13,6 +13,7 @@ mkdir -p "$OUT/ui/kit"; cp "$G"/public/ui/kit/{rifle,mg,gun}.webp "$OUT/ui/kit/"
 for f in "$G"/public/tex/pbr/*_[dn].webp; do n=$(basename "$f" .webp); if grep -q "$n" "$OUT"/assets/*.js; then cp "$f" "$OUT/tex/pbr/"; fi; done
 mkdir -p "$OUT/next/home"; for n in cobble plaster brick slate; do cp "$G"/public/next/home/${n}_[dn].webp "$OUT/next/home/"; done  # named in code by template, so the grep above can't see them
 mkdir -p "$OUT/next/plate" "$OUT/proof"; cp "$G"/public/next/plate/* "$OUT/next/plate/"; rm -f "$OUT"/next/plate/walk_[uw].bin; for f in "$G"/public/proof/fx_*.webp; do cp "$f" "$OUT/proof/"; done  # (walk_*: only for ?stay, not in the page) the painted places, the true weapons, smoke and fire
+mkdir -p "$OUT/audio/steps"; cp "$G"/public/audio/steps/{steps.json,cobble.mp3,civil.mp3,kit.mp3} "$OUT/audio/steps/"  # boots on the stones
 cp "$R/lab/preview/day_shim.js" "$OUT/shim.js"
 python3 - "$OUT" <<'P'
 import base64, glob, json, os, re, sys
