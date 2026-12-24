@@ -4,7 +4,7 @@ import type { P, Solid } from './ground';
 export type Kind = 'rifle' | 'rush' | 'bomb';
 export interface Post extends P { kind: Kind; /** looks that way until he hears you */ a: number }
 export interface Party { name: string; /** wakes when you are this near, or at a shot */ near: number; at: P; men: Post[]; /** men who come later, when half are down, from here */ more?: { from: P; men: Kind[] } }
-export interface Area { solids: Solid[]; /** what was piled up for the fight; the rest was there before */ piles: Solid[]; box: [number, number, number, number]; start: P & { a: number }; /** where it all leads */ goal: { at: P; say: string }; nest: P & { a: number }; parties: Party[] }
+export interface Area { solids: Solid[]; /** what was piled up for the fight; the rest was there before */ piles: Solid[]; box: [number, number, number, number]; start: P & { a: number }; /** where it all leads */ goal: { at: P; say: string }; /** their iron gun, manned by the last party; a place may have none */ nest: (P & { a: number }) | null; /** in the order you meet them, as many as the place needs */ parties: Party[]; /** the words when you have won */ won: string; /** so many aim at you at the same time */ atOnce?: number }
 export interface Frame { x: (s: number) => number; z: (w: number) => number }
 
 const UP = Math.PI / 2, DOWN = -Math.PI / 2; // up the street is +x
@@ -23,7 +23,7 @@ const touch = (a: Solid, b: Solid) => { const r = (s: Solid) => { const c = Math
 export function battlefield(f: Frame, there: Solid[]): Area {
   const p = (s: number, w: number): P => ({ x: f.x(s), z: f.z(w) }), m = (s: number, w: number, kind: Kind, a = DOWN): Post => ({ ...p(s, w), kind, a });
   const piles = PILES.map(([s, w, hs, hw, h, kind, turn]): Solid => ({ ...p(s, w), hx: hs, hz: hw, y1: h, kind, turn: turn ?? 0, thin: kind === 'stand' })).filter((p) => !there.some((q) => !q.thin && q.y1 > 0.2 && touch(p, q))), a = p(-9, 34.5), b = p(77, -30);
-  return { piles, solids: [...there, ...piles], box: [a.x, a.z, b.x, b.z], start: { ...p(16.4, -5.6), a: UP }, nest: { ...p(71.5, 0), a: DOWN },
+  return { piles, solids: [...there, ...piles], box: [a.x, a.z, b.x, b.z], start: { ...p(16.4, -5.6), a: UP }, nest: { ...p(71.5, 0), a: DOWN }, won: 'THE STREET IS YOURS',
     goal: { at: p(70.5, 0), say: 'Soldiers! Push them back to the church' },
     parties: [
       { name: 'street', near: 17, at: p(33, 0), men: [m(32.3, 0.9, 'rifle'), m(30.5, -4.2, 'rifle', DOWN + 0.3), m(34.6, -1.6, 'rush')], more: { from: p(50, 20.4), men: ['rush', 'rush'] } },
