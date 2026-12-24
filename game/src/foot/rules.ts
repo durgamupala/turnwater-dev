@@ -80,16 +80,16 @@ export class FootFight {
     y.go = a; y.v += (v - y.v) * Math.min(1, dt * 12); if (len > 0.05) { y.x += Math.sin(a) * y.v * dt; y.z += Math.cos(a) * y.v * dt; }
     const wall = g.push(y, T.r); this.stat.metres += Math.hypot(y.x - x0, y.z - z0);
     /* run at something low and you go over it */ if (wall && len > 0.7 && !firing && g.low(wall)) { y.push += dt; if (y.push > (run ? 0.1 : 0.45)) { const to = g.over(y, a, wall); if (to) { y.climb = 1; y.cover = null; y.face = a; y.climbFrom = { x: y.x, z: y.z }; y.climbTo = to; y.push = 0; this.stat.climbs++; this.ev.push({ k: 'climb' }); } } } else y.push = 0;
-    const face = firing ? this.yaw : y.cover && len < 0.1 ? y.cover.a : len > 0.05 ? a : y.face; y.face += clamp(turnTo(y.face, face), -12 * dt, 12 * dt);
+    /* in a fight your chest stays where you look, unless you run */ const face = firing ? this.yaw : y.cover && len < 0.1 && Math.abs(turnTo(this.yaw, y.cover.a)) < 1.2 ? y.cover.a : hot && !run ? this.yaw : len > 0.05 ? a : y.face; y.face += clamp(turnTo(y.face, face), -12 * dt, 12 * dt);
   }
   // ---------- what you stop ----------
   /** seconds until it is here; 9 = it goes past */
   private due(b: Bullet) { if (b.mine) return 9; const y = this.you, dx = y.x - b.x, dy = this.height - 0.25 - b.y, dz = y.z - b.z, s = Math.hypot(b.vx, b.vy, b.vz), a = (dx * b.vx + dy * b.vy + dz * b.vz) / s; return a < -0.3 || Math.sqrt(Math.max(0, dx * dx + dy * dy + dz * dz - a * a)) > 1.5 ? 9 : Math.max(0, a) / s; }
   private within(b: Bomb) { return !b.mine && b.t < b.fuse - 0.05 && Math.hypot(b.tx - this.you.x, b.tz - this.you.z) < T.hand.reach; }
   get full() { return !!this.you.held[0] && !!this.you.held[1]; } get coming() { return this.bullets.some((b) => this.due(b) < 1.3) || this.bombs.some((b) => this.within(b)); }
-  /** the word on the second big button now */ get word(): 'STOP' | 'SEND' | '' { return this.coming && !this.full ? 'STOP' : this.you.held[0] || this.you.held[1] ? 'SEND' : ''; }
+  /** the word on the second big button now */ get word(): 'STOP' | 'SEND' | '' { return this.coming && !this.full && this.stopped <= 0 ? 'STOP' : this.you.held[0] || this.you.held[1] ? 'SEND' : ''; }
   private power(dt: number, i: Input) {
-    const y = this.you; y.lift -= dt; y.open -= dt; if (i.hand && !y.climb) { if (!this.coming && this.word === 'SEND') this.send(); else if (y.lift <= 0 && !this.full) { y.open = T.hand.open; y.lift = T.hand.wait; } }
+    const y = this.you; y.lift -= dt; y.open -= dt; if (i.hand && y.climb <= 0) { if ((!this.coming || this.stopped > 0) && this.word === 'SEND') this.send(); else if (y.lift <= 0 && !this.full) { y.open = T.hand.open; y.lift = T.hand.wait; } }
     /* the very first one stops by itself, an arm's length off, and everything with it */ if (this.bare && !this.stat.caught) { const b = this.bullets.find((q) => !q.mine && Math.hypot(q.x - y.x, q.z - y.z) < 2.2); if (b) { this.take(b); this.stopped = 9; this.target = b.by; this.snap = 0.9; } return; }
     if (y.open <= 0 || this.full) return; const d = (b: { x: number; y: number; z: number }) => Math.hypot(b.x - y.x, b.y - 1.2, b.z - y.z), b = this.bullets.filter((q) => this.due(q) < 1.2 && d(q) < T.hand.reach).sort((p, q) => d(p) - d(q))[0], m = this.bombs.find((q) => this.within(q) && d(q) < T.hand.reach); if (b || m) this.take(b ?? m!);
   }
