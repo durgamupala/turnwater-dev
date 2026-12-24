@@ -44,7 +44,7 @@ export function flowers(at: { x: number; y: number; z: number }[], colours: THRE
   at.forEach((p, i) => { q.setFromEuler(e.set((r() - 0.5) * 1.8, r() * 6.28, (r() - 0.5) * 1.8)); o.setMatrixAt(i, M.compose(v.set(p.x, p.y, p.z), q, s.setScalar(0.016 + r() * 0.012))); o.setColorAt(i, colours[Math.floor(r() * colours.length)]); }); o.computeBoundingSphere(); return o;
 }
 export class Grass {
-  mesh = new THREE.Group(); /** the light from the sky, as on the walls */ sky = { value: new THREE.Color(1, 1, 1) }; private t = { value: 0 };
+  mesh = new THREE.Group(); /** share of the tufts that is drawn: less on a slow phone */ thin = 1; /** the light from the sky, as on the walls */ sky = { value: new THREE.Color(1, 1, 1) }; private t = { value: 0 };
   constructor(at: Tuft[]) {
     const r = dice(77), pos: number[] = [], nor: number[] = [], col: number[] = [], idx: number[] = [];
     for (let i = 0; i < 15; i++) { const a = i / 15 * Math.PI * 2 + r(), lean = 0.25 + r() * 0.75, h = 0.55 + r() * 0.55, w = 0.016 + r() * 0.013, dx = Math.cos(a), dz = Math.sin(a), ox = dx * 0.34 * r(), oz = dz * 0.34 * r(), base = pos.length / 3, tone = 0.75 + r() * 0.5, dry = r() < 0.18 ? 1 : 0;
@@ -56,7 +56,7 @@ export class Grass {
     for (const l of cells.values()) { const o = new THREE.InstancedMesh(g, m, l.length); l.forEach((p, i) => { q.setFromAxisAngle(up, r() * 6.28); M.compose(new THREE.Vector3(p.x, p.y, p.z), q, p.tall ? new THREE.Vector3(p.size * 1.5, p.tall, p.size * 1.5) : new THREE.Vector3(p.size, p.size * (0.8 + r() * 0.5), p.size).multiplyScalar(1.5)); o.setMatrixAt(i, M); const k = 0.7 + r() * 0.5; o.setColorAt(i, p.tall ? c.setRGB(k * (0.55 + r() * 0.3), k * 0.8, k * 0.9) : c.setRGB(k * (0.9 + r() * 0.3), k, k * 0.9)); }); o.receiveShadow = true; o.computeBoundingSphere(); o.userData.long = !!l[0].tall; this.mesh.add(o); } this.mesh.name = 'grass';
   }
   /** cells of ten metres: the far ones are not drawn */
-  update(dt: number, cam?: THREE.Vector3) { this.t.value += dt; if (cam) for (const o of this.mesh.children) { const s = (o as THREE.InstancedMesh).boundingSphere!; const d = s.center.distanceTo(cam), m = o as THREE.InstancedMesh & { userData: { all?: number } }, all = m.userData.all ??= m.count; o.visible = d < 32; /* fewer tufts where they are only a few dots high */ m.count = Math.ceil(all * (d < 10 ? 1 : d < 18 ? 0.55 : 0.28) ** (m.userData.long ? 0.45 : 1)); } }
+  update(dt: number, cam?: THREE.Vector3) { this.t.value += dt; if (cam) for (const o of this.mesh.children) { const s = (o as THREE.InstancedMesh).boundingSphere!; const d = s.center.distanceTo(cam), m = o as THREE.InstancedMesh & { userData: { all?: number } }, all = m.userData.all ??= m.count; o.visible = d < 32; /* fewer tufts where they are only a few dots high */ m.count = Math.ceil(all * this.thin * (d < 10 ? 1 : d < 18 ? 0.48 : 0.2) ** (m.userData.long ? 0.45 : 1)); } }
 }
 /** hills beyond the roofs, each row paler: `near` = colour of the first row, `far` = colour of the air at the horizon */
 export function hills(near: THREE.Color, far: THREE.Color, at: THREE.Vector3): THREE.Group {
