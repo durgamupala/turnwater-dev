@@ -1,4 +1,4 @@
-"""The street and the land-ship's pieces -> what src/war/ship_look.ts reads. python land_pack.py <folder with land_0.npz land_8 land_16 land_22 (landstreet.py p=), gun.npz (gun=1), hull.npz ...> <out folder>
+"""The street and the land-ship's pieces -> what src/war/ship_look.ts reads. python land_pack.py <folder with land_0.npz land_14 land_28 land_40 (landstreet.py p=), gun.npz (gun=1), hull.npz ...> <out folder>
    Paints the evening over the street (clouds lit from below by fires in the hills, haze up the street), then market_pack.py writes the plate; the pieces become see-through pictures."""
 import sys, os, json, math, subprocess, numpy as np
 from PIL import Image

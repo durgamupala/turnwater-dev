@@ -3,7 +3,10 @@ Server: http://127.0.0.1:PORT (curl it; each answer is JSON with "img", a pictur
  /start                                     opens the game
  /act?x=&y=&ms=500                          touch and keep the finger there for 500 ms, then let go (a tap is ms=80)
  /act?x=&y=&xb=&yb=&ms=500                  two fingers at once
- any of them with &keep=1                   the finger stays down until your next call        /act?ms=300   just wait
+ /act?x=&y=&ms=500&keep=1                   that finger stays down after the call. Then:
+    /act?xb=&yb=&ms=100                      your other thumb taps there, the first one stays where it is
+    /act?ms=300&keep=1                       just wait, still holding        /act?ms=100   let go
+ /act?ms=300                                 just wait
 Time only moves with your calls: 200 ms plus your ms. When things are quick, use short calls (60 to 300 ms).
 The setting: a small old town, around 1905, defends itself with a hand that can stop things. This is the last evening of the first week. It should be the biggest moment so far.
 Use nothing but the server and its pictures; do not read code or other files, do not start other agents.
