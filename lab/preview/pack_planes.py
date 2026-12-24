@@ -19,4 +19,4 @@ for j in glob.glob(o + '/assets/*.js'):
     n = re.sub(r'(?<![\w/.])next/(?:army|sol_\w|sol05|[mw]_\w+)\.(?:bin|webp)', there, t)
     if n != t: open(j, 'w').write(n)
 SHIM = '<script>window.createImageBitmap=undefined;(()=>{const real=window.fetch.bind(window);window.fetch=async(u,q)=>{const url=String(u?.url??u);if(!/\\.(bin|glb)$/.test(url))return real(u,q);const r=await real(url+".json");if(!r.ok)return r;const [{b64,gz}]=await r.json(),b=Uint8Array.from(atob(b64??gz),(c)=>c.charCodeAt(0));return new Response(gz?new Blob([b]).stream().pipeThrough(new DecompressionStream("gzip")):b)}})()</script>'
-for p in ('/planes.html', '/camp.html', '/ship.html'): h = open(o + p).read(); assert '<title>' in h and SHIM not in h; i = h.index('<title>'); open(o + p, 'w').write(h[:i] + SHIM + h[i:])
+for p in ('/planes.html', '/camp.html', '/ship.html', '/war.html'): h = open(o + p).read(); assert '<title>' in h and SHIM not in h; i = h.index('<title>'); open(o + p, 'w').write(h[:i] + SHIM + h[i:])
