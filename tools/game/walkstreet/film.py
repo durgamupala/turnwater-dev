@@ -9,7 +9,7 @@ KIND = {
     'stone':   dict(fine=.008, grit=.70, blot=.30, flat=.70, sat=.60, round_=.012, hollow=.60),
     'slab':    dict(fine=.012, grit=.60, blot=.30, flat=.50, sat=.45, round_=.010, hollow=.50),   # speckled natural stone and cement
     'paint':   dict(fine=.006, grit=.35, blot=.30, flat=.40, sat=.60, round_=.004, hollow=.25),
-    'cobble':  dict(fine=.007, grit=.70, blot=.15, flat=.75, sat=.45, round_=.014, hollow=1.0),
+    'cobble':  dict(fine=.007, grit=.70, blot=.15, flat=.75, sat=.40, round_=.022, hollow=1.3),
     'plaster': dict(fine=.010, grit=.70, blot=.35, flat=.55, sat=.60, round_=.007, hollow=.45),
     'tiles':   dict(fine=.008, grit=.60, blot=.35, flat=.70, sat=.75, round_=.012, hollow=.60),
     'wood':    dict(fine=.004, grit=.60, blot=.40, flat=.65, sat=.70, round_=.005, hollow=.45),
