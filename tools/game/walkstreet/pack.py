@@ -28,6 +28,9 @@ def lay(ch): im = Image.fromarray(np.ones((S, S), 'f4')); dr = ImageDraw.Draw(im
 d = dict(d); g_ = WORK + N + '_gone.npz'; d['light'] = np.maximum(d['light'][..., :3], .1 * np.load(g_)['light'][..., :3] if os.path.exists(g_) else 0); d['light'] = np.maximum(d['light'], np.array([.036, .036, .042]))  # walls that lean on a house made elsewhere are never quite black, where that house leaves an edge of them free
 d['tint'] = d['tint'][..., :3] * np.dstack([lay(0), lay(1), lay(2)])
 light = clean(smooth(d['light'], 3, 1.6), mask); sun = clean(smooth(sun[..., None], 1, .5)[..., 0], mask); tint = clean(d['tint'][..., :3], mask); K = float(np.percentile(light[mask], 99.8))
+def even(a):  # colour is spread over a hand's breadth, brightness stays sharp: the small files would show it as pink and green spots
+    s = smooth(a.astype('f4'), 6, 3.5); w = np.array([.3, .6, .1]); on = ID > 0; q = s * ((a @ w) / np.maximum(s @ w, 1e-4))[..., None]; return np.where(on[..., None], q, a)
+light, tint = even(light), even(tint)
 # strips (window bars, edges of boards, sides of stones) are one or two dots wide in the pictures, where packing mixes them with their neighbours: they carry light and colour in their corners instead
 lo = np.full((lab.max() + 1, 2), 1e9); hi = -lo; [(np.minimum.at(lo, lab[c], U), np.maximum.at(hi, lab[c], U))]; wide = hi - lo; thin = (wide.min(1) < 4.2) & (wide.max(1) < 110)
 def corners(a, on):  # what the dots of its own patch say, the near ones most
