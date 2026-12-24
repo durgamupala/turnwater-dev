@@ -7,14 +7,14 @@ const C = (r: number, g: number, b: number) => new THREE.Color(r, g, b);
 /** what changes in MOOD of walk.ts; the rest of a mood stays */
 export const FILM = {
   /** Baked.film by default, see baked.ts */ film: [0.2, 0.55, -0.08, 1] as [number, number, number, number],
-  morning: { sunC: C(1, 0.76, 0.52), sunK: 4.4, cool: C(0.66, 0.62, 0.57), warm: C(1.1, 0.78, 0.5), haze: 0.0065, out: 1.05, sky: { zenith: C(0.34, 0.40, 0.48), mid: C(0.72, 0.69, 0.64), low: C(1.05, 0.90, 0.74), glow: C(1.2, 0.85, 0.5), cloudLit: C(1.25, 1.08, 0.88), cloudDark: C(0.55, 0.54, 0.55), cover: 0.36 } },
+  morning: { sunC: C(1, 0.70, 0.42), sunK: 5.4, cool: C(0.44, 0.43, 0.42), warm: C(1.0, 0.66, 0.38), haze: 0.0055, out: 1.02, sky: { zenith: C(0.20, 0.26, 0.34), mid: C(0.46, 0.46, 0.45), low: C(0.84, 0.68, 0.52), glow: C(1.15, 0.76, 0.42), cloudLit: C(1.0, 0.82, 0.62), cloudDark: C(0.33, 0.34, 0.37), cover: 0.42 } },
   evening: { sunC: C(1, 0.6, 0.34), sunK: 2, cool: C(0.25, 0.235, 0.225), warm: C(0.6, 0.36, 0.2), haze: 0.0045, out: 2, sky: { zenith: C(0.10, 0.12, 0.17), mid: C(0.33, 0.31, 0.30), low: C(0.74, 0.56, 0.42), glow: C(1.1, 0.6, 0.28), cloudLit: C(0.8, 0.52, 0.36), cloudDark: C(0.17, 0.16, 0.18), cover: 0.36 } },
   /** the grass morning: no sun, white air, the far houses are only shapes (speaking_scenes/pia_misty_street.mp4) */
   mist: { sunC: C(1, 0.95, 0.88), sunK: 0.35, cool: C(0.47, 0.48, 0.47), warm: C(0.55, 0.53, 0.49), haze: 0.04, from: 5, film: [0.2, 0.42, -0.16, 0.9] as [number, number, number, number], out: 1.0, sky: { zenith: C(0.56, 0.57, 0.56), mid: C(0.66, 0.655, 0.63), low: C(0.68, 0.665, 0.635), glow: C(0.70, 0.675, 0.64), cloudLit: C(0.70, 0.69, 0.665), cloudDark: C(0.60, 0.60, 0.59), cover: 0.3 } },
 };
 /** baked walls: hour.sky, hour.lamps; grass: Grass.sky; hills(near, far, at) */
 export const HOUR = {
-  morning: { walls: C(1.12, 1.09, 1.0), lamps: 0, grass: C(0.8, 0.78, 0.72), hills: [C(0.24, 0.26, 0.26), C(1.0, 0.88, 0.74)] },
+  morning: { walls: C(0.66, 0.67, 0.68), lamps: 0.22, grass: C(0.55, 0.55, 0.53), hills: [C(0.15, 0.17, 0.18), C(0.66, 0.56, 0.45)] },
   evening: { walls: C(0.33, 0.315, 0.295), lamps: 0.85, grass: C(0.30, 0.28, 0.26), hills: [C(0.085, 0.088, 0.095), C(0.36, 0.285, 0.23)] },
   mist: { walls: C(0.80, 0.81, 0.79), lamps: 0.12, grass: C(0.50, 0.52, 0.50), hills: null },
 };
