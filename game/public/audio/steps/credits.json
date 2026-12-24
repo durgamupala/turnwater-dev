@@ -1,0 +1,243 @@
+{
+ "licence_note": "Every recording below is CC0 1.0 (public domain dedication) on opengameart.org; licence read from each page by tools/audio/steps_fetch.py. Edits and layering are own work (tools/audio/steps_build.py).",
+ "sources": [
+  {
+   "title": "4 dry snow steps",
+   "author": "qubodup",
+   "url": "https://opengameart.org/content/4-dry-snow-steps",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "files_used": [
+    "snow_step_dry-01.flac",
+    "snow_step_dry-02.flac",
+    "snow_step_dry-03.flac",
+    "snow_step_dry-04.flac"
+   ],
+   "used_in": "snow"
+  },
+  {
+   "title": "40 CC0 water / splash / slime SFX",
+   "author": "rubberduck",
+   "url": "https://opengameart.org/content/40-cc0-water-splash-slime-sfx",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "files_used": [
+    "slime_01.ogg",
+    "slime_02.ogg",
+    "slime_03.ogg",
+    "slime_04.ogg",
+    "slime_05.ogg",
+    "slime_06.ogg",
+    "slime_07.ogg",
+    "slime_08.ogg",
+    "slime_09.ogg",
+    "slime_10.ogg",
+    "slime_11.ogg",
+    "slime_12.ogg",
+    "slime_13.ogg",
+    "slime_14.ogg",
+    "slime_15.ogg",
+    "slime_16.ogg"
+   ],
+   "used_in": "mud (squelch)"
+  },
+  {
+   "title": "50 RPG sound effects",
+   "author": "Kenney",
+   "url": "https://opengameart.org/content/50-rpg-sound-effects",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "files_used": [
+    "beltHandle1.ogg",
+    "beltHandle2.ogg",
+    "clothBelt.ogg",
+    "clothBelt2.ogg",
+    "creak1.ogg",
+    "creak2.ogg",
+    "creak3.ogg",
+    "footstep00.ogg",
+    "footstep01.ogg",
+    "footstep02.ogg",
+    "footstep03.ogg",
+    "footstep04.ogg",
+    "footstep05.ogg",
+    "footstep06.ogg",
+    "footstep07.ogg",
+    "footstep08.ogg",
+    "footstep09.ogg",
+    "handleCoins.ogg",
+    "metalClick.ogg",
+    "metalLatch.ogg"
+   ],
+   "used_in": "stone; kit buckle/leather/clink/creak"
+  },
+  {
+   "title": "52 CC0 drums and synths",
+   "author": "fvcalderan",
+   "url": "https://opengameart.org/content/52-cc0-drums-and-synths",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "files_used": [
+    "side-stick.ogg",
+    "snare0.ogg",
+    "snare1.ogg",
+    "snare2.ogg"
+   ],
+   "used_in": "kit drum/rim"
+  },
+  {
+   "title": "9 wet snow steps",
+   "author": "qubodup",
+   "url": "https://opengameart.org/content/9-wet-snow-steps",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "files_used": [
+    "snow_step_wet-01.flac",
+    "snow_step_wet-02.flac",
+    "snow_step_wet-03.flac",
+    "snow_step_wet-04.flac",
+    "snow_step_wet-05.flac",
+    "snow_step_wet-06.flac",
+    "snow_step_wet-07.flac",
+    "snow_step_wet-08.flac",
+    "snow_step_wet-09.flac"
+   ],
+   "used_in": "snow"
+  },
+  {
+   "title": "An Interesting Snare Drum Sound",
+   "author": "Spring Spring",
+   "url": "https://opengameart.org/content/an-interesting-snare-drum-sound",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "files_used": [
+    "best_snare_0.wav"
+   ],
+   "used_in": "kit drum"
+  },
+  {
+   "title": "Different steps on wood, stone, leaves, gravel and mud",
+   "author": "TinyWorlds",
+   "url": "https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "files_used": [
+    "gravel.ogg",
+    "leaves01.ogg",
+    "leaves02.ogg",
+    "mud02.ogg",
+    "stone01.ogg",
+    "wood01.ogg",
+    "wood02.ogg",
+    "wood03.ogg"
+   ],
+   "used_in": "cobble (grit), wood, gravel, grass (leaves), mud"
+  },
+  {
+   "title": "Fantasy Weapons and Apparel SFX Library",
+   "author": "Vehicle",
+   "url": "https://opengameart.org/content/fantasy-weapons-and-apparel-sfx-library",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "files_used": [
+    "belt-buckle-01.wav",
+    "belt-buckle-02.wav",
+    "belt-buckle-03.wav",
+    "belt-buckle-04.wav",
+    "belt-buckle-05.wav",
+    "boots-leather-jump-01.wav",
+    "boots-leather-jump-02.wav",
+    "boots-leather-jump-03.wav",
+    "boots-leather-step-01.wav",
+    "boots-leather-step-02.wav",
+    "boots-leather-step-03.wav",
+    "boots-leather-step-04.wav",
+    "quiver-leather-squeeze-02.wav",
+    "quiver-leather-squeeze-05.wav",
+    "quiver-leather-squeeze-08.wav",
+    "quiver-leather-squeeze-11.wav"
+   ],
+   "used_in": "cobble, stone, wood, gravel, grass, mud (boot heel); kit buckle/leather/land"
+  },
+  {
+   "title": "Fantozzi's Footsteps (Grass/Sand & Stone)",
+   "author": "qubodup",
+   "url": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "files_used": [
+    "Fantozzi-SandL1.flac",
+    "Fantozzi-SandL2.flac",
+    "Fantozzi-SandL3.flac",
+    "Fantozzi-SandR1.flac",
+    "Fantozzi-SandR2.flac",
+    "Fantozzi-SandR3.flac",
+    "Fantozzi-StoneL1.flac",
+    "Fantozzi-StoneL2.flac",
+    "Fantozzi-StoneL3.flac",
+    "Fantozzi-StoneR1.flac",
+    "Fantozzi-StoneR2.flac",
+    "Fantozzi-StoneR3.flac"
+   ],
+   "used_in": "cobble, grass, mud"
+  },
+  {
+   "title": "Horse Trotting",
+   "author": "EZduzziteh",
+   "url": "https://opengameart.org/content/horse-trotting",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "files_used": [
+    "Trot.ogg"
+   ],
+   "used_in": "hooves"
+  },
+  {
+   "title": "Metal Impact Sounds",
+   "author": "BMacZero",
+   "url": "https://opengameart.org/content/metal-impact-sounds",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "files_used": [
+    "clink1_0.wav",
+    "clink2.wav",
+    "clink3.wav"
+   ],
+   "used_in": "kit clink"
+  },
+  {
+   "title": "Steps in wood floor",
+   "author": "mikeask",
+   "url": "https://opengameart.org/content/steps-in-wood-floor",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "files_used": [
+    "steps%20in%20wood%20floor.wav"
+   ],
+   "used_in": "wood"
+  },
+  {
+   "title": "Walking on snow sound",
+   "author": "IgnasD",
+   "url": "https://opengameart.org/content/walking-on-snow-sound",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "files_used": [
+    "SnowWalk.ogg",
+    "SnowWalk2.ogg"
+   ],
+   "used_in": "snow"
+  },
+  {
+   "title": "Water Splash and sand footsteps",
+   "author": "Peludo",
+   "url": "https://opengameart.org/content/water-splash-and-sand-footsteps",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "files_used": [
+    "sand_footsteps_0.mp3"
+   ],
+   "used_in": "gravel, mud"
+  }
+ ]
+}
