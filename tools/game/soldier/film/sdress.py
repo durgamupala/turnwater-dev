@@ -35,11 +35,11 @@ def mat(name,rgb,rough=.85,var=.12,scale=60,extra=None):
     def mul(c,sc_,k,det=3,stretch=(1,1,1)):
         t=n.nodes.new('ShaderNodeTexNoise');t.inputs['Scale'].default_value=sc_;t.inputs['Detail'].default_value=det;mp=n.nodes.new('ShaderNodeMapping');mp.inputs['Scale'].default_value=stretch;n.links.new(tc.outputs['Object'],mp.inputs[0]);n.links.new(mp.outputs[0],t.inputs['Vector']);r=n.nodes.new('ShaderNodeMapRange');r.inputs['From Min'].default_value=.3;r.inputs['From Max'].default_value=.7;r.inputs['To Min'].default_value=1-k;r.inputs['To Max'].default_value=1+k;n.links.new(t.outputs[0],r.inputs[0]);v=n.nodes.new('ShaderNodeVectorMath');v.operation='SCALE';n.links.new(c,v.inputs[0]);n.links.new(r.outputs[0],v.inputs['Scale']);return v.outputs[0]
     c=n.nodes.new('ShaderNodeRGB');c.outputs[0].default_value=(*rgb,1);o_=mul(c.outputs[0],5,var);o_=mul(o_,scale,var);o_=mul(o_,420,var*1.1,1)
-    if name in('coat','trousers'): o_=mul(o_,9,.26,2,(1.7,1.7,.3));o_=mul(o_,22,.13,2,(1.6,1.6,.35)) # soft folds: down the skirt, across the sleeve
+    if name in('coat','trousers'): o_=mul(o_,8,.2,1,(1.7,1.7,.22));o_=mul(o_,20,.09,1,(1.6,1.6,.3)) # soft folds: down the skirt, across the sleeve
     if extra=='wrap': # leg cloths: a slanting seam every 5 cm
         w=n.nodes.new('ShaderNodeTexWave');w.wave_type='BANDS';w.bands_direction='Z';w.wave_profile='SAW';w.inputs['Scale'].default_value=3.2;w.inputs['Distortion'].default_value=.6;mp=n.nodes.new('ShaderNodeMapping');mp.inputs['Rotation'].default_value=(.25,.2,0);n.links.new(tc.outputs['Object'],mp.inputs[0]);n.links.new(mp.outputs[0],w.inputs['Vector']);r=n.nodes.new('ShaderNodeMapRange');r.inputs['From Max'].default_value=.25;r.inputs['To Min'].default_value=.5;n.links.new(w.outputs[1],r.inputs[0]);v=n.nodes.new('ShaderNodeVectorMath');v.operation='SCALE';n.links.new(o_,v.inputs[0]);n.links.new(r.outputs[0],v.inputs['Scale']);o_=v.outputs[0]
     n.links.new(o_,b.inputs['Base Color']);return m
-COAT=mat('coat',(.17,.17,.17));TROU=mat('trousers',(.105,.085,.062));WRAP=mat('wrap',(.21,.165,.105),extra='wrap');LEATH=mat('leather',(.075,.042,.022),.5,.2,18);BAG=mat('canvas',(.27,.21,.13));BRASS=mat('brass',(.55,.36,.12),.35,.05);WOOD=mat('wood',(.115,.058,.027),.5,.25,30);IRON=mat('iron',(.045,.045,.05),.4,.1);FELT=mat('felt',(.105,.105,.105));BOOT=mat('boot',(.05,.03,.02),.5,.2,20)
+COAT=mat('coat',(.17,.17,.17));TROU=mat('trousers',(.105,.085,.062));WRAP=mat('wrap',(.21,.165,.105),extra='wrap');LEATH=mat('leather',(.075,.042,.022),.5,.2,18);BAG=mat('canvas',(.27,.21,.13));BRASS=mat('brass',(.55,.36,.12),.35,.05);WOOD=mat('wood',(.115,.058,.027),.5,.25,30);IRON=mat('iron',(.045,.045,.05),.4,.1);FELT=mat('felt',(.105,.105,.105));BEARD=mat('beard',(.075,.043,.024),.9,.3,40);BOOT=mat('boot',(.05,.03,.02),.5,.2,20)
 def weights(o): # per vertex: {bone:w}, fingers count for the hand
     g={x.index:x.name for x in o.vertex_groups};R=[]
     for v in o.data.vertices:
@@ -92,7 +92,7 @@ for k in range(1,5):
     for v in nv:
         h=min(prev,key=lambda q:(prev[q].co-v.co).length_squared);cur[h]=v
     for h,v in cur.items():
-        c=base[h];t=k/4;d=Vector((c.x,c.y+.03,0)).normalized();v.co=c+Vector((0,0,-.19*t))+d*(.012+.045*t);s='thigh_l' if c.x>0 else 'thigh_r';mid=min(1,abs(c.x)/.08);v[dl].clear();w_=(.35+.55*t)*mid;v[dl][gi['pelvis']]=1-w_;v[dl][gi[s]]=w_
+        c=base[h];t=k/4;d=Vector((c.x,c.y+.03,0)).normalized();v.co=c+Vector((0,0,-.19*t))+d*(.012+.045*t);s='thigh_l' if c.x>0 else 'thigh_r';mid=min(1,abs(c.x)/.06);v[dl].clear();w_=(.45+.53*t)*mid;v[dl][gi['pelvis']]=1-w_;v[dl][gi[s]]=w_
     prev=cur
 BZ=zm+.115 # the belt sits here
 for v in b.verts: # drawn in by the belt, loose above it
@@ -192,6 +192,14 @@ for i in range(n+1): # the peak
 for i in range(n):
     for j in range(3): F.append((i*4+j,(i+1)*4+j,(i+1)*4+j+1,i*4+j+1))
 cp.append(new('peak',V,F,LEATH,[{'head':1}]*len(V)))
+face=[] # a moustache and a beard, each worn by some of the men: grown from the skin of his own face
+def grow(name,inside,thick):
+    P=[v.co for v in body.data.vertices];F=[[*p.vertices] for p in body.data.polygons if inside(p.center) and p.normal.y<.5];use=sorted({i for f in F for i in f});at={i:k for k,i in enumerate(use)};E={}
+    for f in F:
+        for a,c in zip(f,f[1:]+f[:1]): k=(min(a,c),max(a,c));E[k]=E.get(k,0)+1
+    rim={i for k,n in E.items() if n==1 for i in k};V=[P[i]+body.data.vertices[i].normal*((.0008 if i in rim else thick)+(0 if i in rim else .004*noise.noise(P[i]*90))) for i in use];o=new(name,V,[[at[i] for i in f] for f in F],BEARD,[{'head':1}]*len(V));print(name,len(F));return o
+tash=grow('tash',lambda c:abs(c.x)<.034 and 1.6145-.25*max(0,abs(c.x)-.015)<c.z<1.631-.3*max(0,abs(c.x)-.012) and c.y<-.12,.0065)
+beard=grow('beard',lambda c:1.553<c.z<1.602+1.5*max(0,abs(c.x)-.034) and c.z<1.665 and -.2<c.y<-.045,.011)
 b=bmesh.new();b.from_mesh(hair.data);bmesh.ops.delete(b,geom=[v for v in b.verts if v.co.z>HZ+.004 or v.co.y<yc-.045],context='VERTS');b.to_mesh(hair.data);b.free()
 for v in hair.data.vertices: # what is left lies close under the hat
     d=Vector((v.co.x/HX,(v.co.y-yc)/HY,0));L=d.length

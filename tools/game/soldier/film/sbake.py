@@ -2,7 +2,7 @@
 import bpy,sys,math,json,numpy as np
 from mathutils import Vector
 bpy.ops.wm.open_mainfile(filepath=sys.argv[1]);OUT=sys.argv[2];SZ=int(sys.argv[3]);O=bpy.data.objects;sc=bpy.context.scene;vl=bpy.context.view_layer
-G={'Human':1.7,'Human.eyebrow009':1.2,'Human.high-poly':1.0,'Human.short02':.8,'Human.male_casualsuit02':1,'Human.shoes03':.6,'kit':.8,'slouch':1.1,'cap':.9,'rifle':.8};TR={'Human':3000,'Human.eyebrow009':90,'Human.high-poly':240,'Human.short02':420,'Human.male_casualsuit02':3000,'Human.shoes03':420,'kit':1300,'slouch':620,'cap':620,'rifle':420}
+G={'Human':1.7,'tash':.8,'beard':.7,'Human.eyebrow009':1.2,'Human.high-poly':1.0,'Human.short02':.8,'Human.male_casualsuit02':1,'Human.shoes03':.6,'kit':.8,'slouch':1.1,'cap':.9,'rifle':.8};TR={'tash':70,'beard':240,'Human':2100,'Human.eyebrow009':90,'Human.high-poly':240,'Human.short02':420,'Human.male_casualsuit02':2300,'Human.shoes03':420,'kit':900,'slouch':480,'cap':420,'rifle':396}
 if 'Human.eyebrow009' in O:
     V=[v.co for v in O['Human.eyebrow009'].data.vertices];M=[(abs(c.x),c.z) for c in V] # finer brows: at this size the painted hairs would close into a bar
     for c in V: q=[z for x,z in M if abs(x-abs(c.x))<.006];m=(min(q)+max(q))/2;c.z=m+(c.z-m)*.5;c.y-=.0009
@@ -60,6 +60,9 @@ for nm,lo in(('Human.short02',(.05,.028,.016)),('Human.eyebrow009',(.075,.043,.0
         i=b_.inputs['Base Color'];q=n.nodes.new('ShaderNodeVectorMath');q.operation='MAXIMUM';q.inputs[1].default_value=lo
         if i.links: n.links.new(i.links[0].from_socket,q.inputs[0])
         n.links.new(q.outputs[0],i)
+for m in O['Human'].data.materials: # a matt, quieter skin
+    n=m.node_tree;b_=next((x for x in n.nodes if x.type=='BSDF_PRINCIPLED'),None);i=b_.inputs['Base Color']
+    if i.links: q=n.nodes.new('ShaderNodeHueSaturation');q.inputs['Saturation'].default_value=.86;q.inputs['Value'].default_value=.74;n.links.new(i.links[0].from_socket,q.inputs['Color']);n.links.new(q.outputs[0],i)
 sc.render.engine='CYCLES';b=sc.render.bake;b.margin=5;w=sc.world or bpy.data.worlds.new('w');sc.world=w;w.light_settings.distance=.25
 def bake(kind,spp,grp,**k):
     sc.cycles.samples=spp;R=None
@@ -67,11 +70,11 @@ def bake(kind,spp,grp,**k):
         for o in P: o.hide_render=o not in g[1]
         sel(g[0]);bpy.ops.object.bake(type=kind,use_clear=i==0,**k)
     a=np.empty(SZ*SZ*4,'f4');I.pixels.foreach_get(a);return a.reshape(SZ,SZ,4)[...,:3].copy()
-man=[o for o in P if o.name not in('slouch','cap','rifle')];S,C_,R=O['slouch'],O['cap'],O['rifle'];base=[o for o in man]
+man=[o for o in P if o.name not in('slouch','cap','rifle','tash','beard')];M_=[O['tash'],O['beard']];S,C_,R=O['slouch'],O['cap'],O['rifle'];base=[o for o in man]
 C=bake('DIFFUSE',8,[([*P],P)],pass_filter={'COLOR'});print('colour',C.mean((0,1)))
-A=bake('AO',64,[(man+[S],man+[S]),([C_],man+[C_]),([R],[R])])
+A=bake('AO',64,[(man+[S],man+[S]),([C_],man+[C_]),([R],[R]),(M_,man+M_)])
 AL=None
-c=C*(.30+.70*np.clip(A,0,1)**1.1);c=np.clip(c,0,1);s=np.where(c<=.0031308,c*12.92,1.055*np.maximum(c,1e-6)**(1/2.4)-.055)
+c=C*(.42+.58*np.clip(A,0,1));c=np.clip(c,0,1);s=np.where(c<=.0031308,c*12.92,1.055*np.maximum(c,1e-6)**(1/2.4)-.055)
 from PIL import Image
 def fill(a,k): # what no face covers takes the colour of its neighbours, so that no seam draws a dark line far off
     if a.shape[0]<4: return np.where(k[...,None]>0,a,(a*k[...,None]).sum((0,1))/max(k.sum(),1e-6))

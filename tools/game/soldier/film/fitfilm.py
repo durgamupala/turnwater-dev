@@ -29,7 +29,7 @@ for k in range(3):
                 for a, b in w.items(): a = 'Head' if a == 'head' else a; full[i, B[a]] += b / s; Q[i] += b / s * ((T[a] @ [*P[i], 1])[:3] if a in T else tr[i])
             full[:, B['pelvis']] += full[:, 0]; full[:, 0] = 0
         o2 = np.argsort(-full, 1)[:, :2]; w = np.take_along_axis(full, o2, 1); w = w[:, 0] / np.maximum(w.sum(1), 1e-6)
-        out['P'].append(Q); out['N'].append(N / np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-6)); out['UV'].append(np.array(o['UV'])); out['B'].append(o2); out['W'].append(w); out['S'].append(np.array(o['S'])); out['K'].append(np.full(m, {'cap': 1, 'slouch': 2}.get(name, 0))); out['F'].append(F + at0); at0 += m
+        out['P'].append(Q); out['N'].append(N / np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-6)); out['UV'].append(np.array(o['UV'])); out['B'].append(o2); out['W'].append(w); out['S'].append(np.array(o['S'])); out['K'].append(np.full(m, {'cap': 1, 'slouch': 2, 'tash': 3, 'beard': 4}.get(name, 0))); out['F'].append(F + at0); at0 += m
     L.append({a: np.concatenate(b) for a, b in out.items()})
 blob = bytearray(); H = []
 def put(a, t): blob.extend(b'\0' * (-len(blob) % 4)); o = len(blob); blob.extend(np.ascontiguousarray(a, dtype=t).tobytes()); return o
