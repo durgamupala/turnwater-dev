@@ -526,7 +526,7 @@
    "licence": "CC0 1.0",
    "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
    "via": "https://huggingface.co/datasets/Fhrozen/FSD50k (FSD50K, clips/dev/405112.wav)",
-   "used_in": "boards"
+   "used_in": "boards, wood"
   },
   {
    "title": "Heels_3 people.wav",

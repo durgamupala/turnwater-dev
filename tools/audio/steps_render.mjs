@@ -44,6 +44,7 @@ S.crowd_few = { dur: 10, hero: [], ev: [], groups: [{ t0: 0, t1: 10, fn: 'crowd'
 S.horses_trot = { dur: 10, hero: [], ev: [], groups: [{ t0: 0, t1: 10, fn: 'hooves', n: 6, gait: 'trot', ground: 'cobble', d0: 20, d1: 20, pan: 0, o: 'h' }] };
 S.horses_gallop = { dur: 10, hero: [], ev: [], groups: [{ t0: 0, t1: 10, fn: 'hooves', n: 8, gait: 'gallop', ground: 'mud', d0: 20, d1: 20, pan: 0, o: 'h' }] };
 S.horses_charge_cobble = { dur: 10, hero: [], ev: [], groups: [{ t0: 0, t1: 10, fn: 'hooves', n: 20, gait: 'gallop', ground: 'cobble', d0: 60, d1: 12, pan: 0, o: 'h' }] };
+S.muted = { dur: 6, hero: [[0.2, 6, 1.4, 'cobble', 0]], ev: [[3.0, 'mute']], groups: [{ t0: 0, t1: 6, fn: 'march', n: 50, speed: 1.5, ground: 'cobble', d0: 15, d1: 15, pan: 0, o: { key: 'm' } }] };   // steps.muted = true at 3 s
 S.horse_one_walk = { dur: 8, hero: [], ev: [], groups: [{ t0: 0, t1: 8, fn: 'hooves', n: 1, gait: 'walk', ground: 'cobble', d0: 8, d1: 8, pan: 0, o: 'h' }] };
 S.horse_one_walk_dirt = { dur: 8, hero: [], ev: [], groups: [{ t0: 0, t1: 8, fn: 'hooves', n: 1, gait: 'walk', ground: 'dirt', d0: 8, d1: 8, pan: 0, o: 'h' }] };
 
@@ -57,7 +58,7 @@ const runner = async ({ sc, SR, SEED }) => {
     T = f * dt;
     let sp = 0, gr = 'cobble', pn = 0; for (const [a, b, v, g, p] of sc.hero) if (T >= a && T < b) { sp = v; gr = g; pn = p; } else if (T >= b && T < b + 0.6) gr = g;
     if (sc.hero.length) st.walk(dt, sp, gr, pn);
-    while (ev.length && ev[0][0] <= T) { const [, k, g, a] = ev.shift(); if (k === 'land') st.land(g, a); else if (k === 'dive') st.dive(g, 0, a); else st[k](g); }
+    while (ev.length && ev[0][0] <= T) { const [, k, g, a] = ev.shift(); if (k === 'land') st.land(g, a); else if (k === 'dive') st.dive(g, 0, a); else if (k === 'mute') st.muted = true; else st[k](g); }
     for (const g of sc.groups) { if (T < g.t0 || T >= g.t1) continue; const u = (T - g.t0) / (g.t1 - g.t0), d = g.d0 + (g.d1 - g.d0) * u;
       if (g.fn === 'hooves') st.hooves(dt, g.n, g.gait, g.ground, d, g.pan, g.o); else if (g.fn === 'crowd') st.crowd(dt, g.n, g.speed, g.ground, d, g.pan, g.o); else st.march(dt, g.n, g.speed, g.ground, d, g.pan, g.o); }
   }

@@ -140,3 +140,14 @@ def harvest(x, gap=0.3, rel=-20, maxlen=0.5, hpf=90, late=-6.0, late_after=0.15,
         t = tidy(s, maxlen=maxlen, hpf=hpf, tail_db=tail_db)
         if len(t) > 0.06 * SR and late_peak(t, late_after) < late: out.append(t)
     return out
+
+
+def limit(x, thr, look=0.0015, release=0.03):
+    """a look-ahead peak limiter (gain never above 1): peaks over `thr` come down, the body of the step is untouched"""
+    from scipy.ndimage import minimum_filter1d
+    g = np.minimum(1.0, thr / (np.abs(x) + 1e-12)); k = max(1, int(look * SR))
+    g = minimum_filter1d(g, 2 * k + 1)   # look ahead and behind: the gain is already down when the peak arrives
+    a = np.exp(-1 / (release * SR)); out = np.empty_like(g); s = 1.0
+    for i, v in enumerate(g):
+        s = v if v < s else v + (s - v) * a; out[i] = s
+    return x * out
