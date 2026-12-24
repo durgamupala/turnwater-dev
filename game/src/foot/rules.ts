@@ -21,7 +21,7 @@ export interface Foe extends P { id: number; kind: Kind; party: number; a: numbe
 export interface Bullet { x: number; y: number; z: number; vx: number; vy: number; vz: number; by: number; mine: boolean; t: number; hurt: number; near: boolean; /** a bomb on its way back */ bomb?: boolean; /** the man it was meant for */ to?: number }
 /** what hangs at your shoulder */ export interface Held { bomb: boolean; by: number; /** caught at the last moment: it leaves faster */ hot: boolean; /** when */ t: number; x: number; y: number; z: number }
 export interface Bomb { x: number; z: number; y: number; x0: number; z0: number; tx: number; tz: number; t: number; fly: number; fuse: number; mine: boolean }
-export interface Ev { k: 'shot' | 'foeshot' | 'hit' | 'kill' | 'hurt' | 'down' | 'dry' | 'reload' | 'swap' | 'roll' | 'climb' | 'throw' | 'boom' | 'stab' | 'wake' | 'goal' | 'turn' | 'nest' | 'whiz' | 'won' | 'wall' | 'blow' | 'low' | 'stop' | 'send' | 'arm'; x?: number; y?: number; z?: number; x0?: number; y0?: number; z0?: number; id?: number; n?: number; how?: string }
+export interface Ev { k: 'shot' | 'foeshot' | 'hit' | 'kill' | 'hurt' | 'down' | 'dry' | 'reload' | 'swap' | 'roll' | 'climb' | 'throw' | 'boom' | 'stab' | 'wake' | 'goal' | 'turn' | 'nest' | 'whiz' | 'won' | 'wall' | 'blow' | 'low' | 'stop' | 'send' | 'arm' | 'clang'; x?: number; y?: number; z?: number; x0?: number; y0?: number; z0?: number; id?: number; n?: number; how?: string }
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v)), rng = (s: number) => () => { s |= 0; s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 
@@ -54,7 +54,7 @@ export class FootFight {
   /** the angles from the camera's shoulder to a man */ to(f: P, h = 1.2): [number, number] { const e = this.eye(this.side), d = Math.max(0.5, dist(f, e)); return [Math.atan2(f.x - e.x, f.z - e.z), Math.atan2(h - T.stand, Math.max(4, d))]; }
   private shown(f: Foe) { return f.state !== 'dead' && f.state !== 'gone' && !(f.state === 'idle' && dist(f, this.you) > 40); }
   /** the man you most likely mean: close to the middle of the view, near, in sight */
-  private pick(cone: number): Foe | null { let b: Foe | null = null, bs = 1e9; for (const f of this.foes) { if (!this.shown(f)) continue; const d = dist(f, this.you); if (d > 48) continue; const off = Math.abs(turnTo(this.yaw, this.to(f)[0])); if (off > cone) continue; let s = off * 22 + d * 0.35 + (f.state === 'rush' || f.state === 'stab' ? -7 : 0) + (f.state === 'aim' ? -3 : 0) + (f.crouch ? 5 : 0) + (f.id === this.target ? -3.5 : 0); if (s >= bs) continue; if (this.line(f) === null) s += 14; if (s < bs) { bs = s; b = f; } } return b; }
+  private pick(cone: number): Foe | null { let b: Foe | null = null, bs = 1e9; for (const f of this.foes) { if (!this.shown(f)) continue; const d = dist(f, this.you); if (d > 48) continue; const off = Math.abs(turnTo(this.yaw, this.to(f)[0])); if (off > cone) continue; let s = off * 22 + d * 0.35 + (f.state === 'rush' || f.state === 'stab' ? -7 : 0) + (f.state === 'aim' ? -5 : 0) + (f.crouch ? 5 : 0) + (f.id === this.target ? -3.5 : 0); if (s >= bs) continue; if (this.line(f) === null) s += 14; if (s < bs) { bs = s; b = f; } } return b; }
   /** the ring's man can be shot from here */ get sure() { const f = this.foe(this.target); return !!f && this.line(f) !== null; }
   private look(dt: number, i: Input) {
     const y = this.you, press = i.fire && !this.held; this.held = i.fire; this.aimT = i.fire ? 0.9 : Math.max(0, this.aimT - dt); this.let = Math.max(0, this.let - dt); this.snap = Math.max(0, this.snap - dt); this.pulling = Math.max(0, this.pulling - dt);
@@ -74,22 +74,22 @@ export class FootFight {
     if (i.dodge && y.roll <= 0 && y.rollCool <= 0) { y.roll = T.roll; y.rollCool = T.rollCool; y.rollA = len > 0.15 ? a : this.yaw + Math.PI; y.cover = null; y.load = 0; this.stat.rolls++; this.ev.push({ k: 'roll' }); }
     if (y.roll > 0) { y.roll -= dt; const v = (T.rollGo / T.roll) * (0.6 + 0.8 * Math.max(0, y.roll / T.roll)); y.x += Math.sin(y.rollA) * v * dt; y.z += Math.cos(y.rollA) * v * dt; y.face = y.rollA; g.push(y, T.r); y.v = v; y.go = y.rollA; this.stat.metres += Math.hypot(y.x - x0, y.z - z0); return; }
     /* cover: still, or slow, beside something low while there is a fight */
-    const near = hot ? g.beside(y, y.cover ? 0.95 : 0.8) : null, away = near && len > 0.3 && Math.cos(turnTo(near.a, a)) < -0.35, run = !!i.run && len > 0.6 && !i.fire; y.still = len < 0.15 ? y.still + dt : 0;
+    const near = hot ? g.beside(y, y.cover ? 1.2 : 1.1) : null, away = near && len > 0.3 && Math.cos(turnTo(near.a, a)) < -0.35, run = !!i.run && len > 0.6 && !i.fire; y.still = len < 0.15 ? y.still + dt : 0;
     if (near && !away && !run && (y.cover || y.still > 0.06)) { y.cover = { s: near.s, a: near.a }; const k = Math.min(1, dt * 9); y.x += (near.at.x - y.x) * k; y.z += (near.at.z - y.z) * k; } else if (!near || away || run) y.cover = null;
     const firing = i.fire || this.aimT > 0.45, v = len < 0.05 ? 0 : y.cover ? T.crouch : firing ? 2.4 * Math.max(0.5, len) : run ? T.run : T.walk + (T.jog - T.walk) * Math.min(1, len / 0.8); y.up += clamp((firing ? 1 : y.cover ? 0 : 1) - y.up, -dt / 0.22, dt / T.up);
     y.go = a; y.v += (v - y.v) * Math.min(1, dt * 12); if (len > 0.05) { y.x += Math.sin(a) * y.v * dt; y.z += Math.cos(a) * y.v * dt; }
     const wall = g.push(y, T.r); this.stat.metres += Math.hypot(y.x - x0, y.z - z0);
     /* run at something low and you go over it */ if (wall && len > 0.7 && !firing && g.low(wall)) { y.push += dt; if (y.push > (run ? 0.1 : 0.45)) { const to = g.over(y, a, wall); if (to) { y.climb = 1; y.cover = null; y.face = a; y.climbFrom = { x: y.x, z: y.z }; y.climbTo = to; y.push = 0; this.stat.climbs++; this.ev.push({ k: 'climb' }); } } } else y.push = 0;
-    const face = firing ? this.yaw : y.cover && len < 0.1 ? y.cover.a : len > 0.05 ? a : y.face; y.face += clamp(turnTo(y.face, face), -12 * dt, 12 * dt);
+    /* in a fight your chest stays where you look, unless you run */ const face = firing ? this.yaw : y.cover && len < 0.1 && Math.abs(turnTo(this.yaw, y.cover.a)) < 1.2 ? y.cover.a : hot && !run ? this.yaw : len > 0.05 ? a : y.face; y.face += clamp(turnTo(y.face, face), -12 * dt, 12 * dt);
   }
   // ---------- what you stop ----------
   /** seconds until it is here; 9 = it goes past */
   private due(b: Bullet) { if (b.mine) return 9; const y = this.you, dx = y.x - b.x, dy = this.height - 0.25 - b.y, dz = y.z - b.z, s = Math.hypot(b.vx, b.vy, b.vz), a = (dx * b.vx + dy * b.vy + dz * b.vz) / s; return a < -0.3 || Math.sqrt(Math.max(0, dx * dx + dy * dy + dz * dz - a * a)) > 1.5 ? 9 : Math.max(0, a) / s; }
   private within(b: Bomb) { return !b.mine && b.t < b.fuse - 0.05 && Math.hypot(b.tx - this.you.x, b.tz - this.you.z) < T.hand.reach; }
   get full() { return !!this.you.held[0] && !!this.you.held[1]; } get coming() { return this.bullets.some((b) => this.due(b) < 1.3) || this.bombs.some((b) => this.within(b)); }
-  /** the word on the second big button now */ get word(): 'STOP' | 'SEND' | '' { return this.coming && !this.full ? 'STOP' : this.you.held[0] || this.you.held[1] ? 'SEND' : ''; }
+  /** the word on the second big button now */ get word(): 'STOP' | 'SEND' | '' { return this.coming && !this.full && this.stopped <= 0 ? 'STOP' : this.you.held[0] || this.you.held[1] ? 'SEND' : ''; }
   private power(dt: number, i: Input) {
-    const y = this.you; y.lift -= dt; y.open -= dt; if (i.hand && !y.climb) { if (!this.coming && this.word === 'SEND') this.send(); else if (y.lift <= 0 && !this.full) { y.open = T.hand.open; y.lift = T.hand.wait; } }
+    const y = this.you; y.lift -= dt; y.open -= dt; if (i.hand && y.climb <= 0) { if ((!this.coming || this.stopped > 0) && this.word === 'SEND') this.send(); else if (y.lift <= 0 && !this.full) { y.open = T.hand.open; y.lift = T.hand.wait; } }
     /* the very first one stops by itself, an arm's length off, and everything with it */ if (this.bare && !this.stat.caught) { const b = this.bullets.find((q) => !q.mine && Math.hypot(q.x - y.x, q.z - y.z) < 2.2); if (b) { this.take(b); this.stopped = 9; this.target = b.by; this.snap = 0.9; } return; }
     if (y.open <= 0 || this.full) return; const d = (b: { x: number; y: number; z: number }) => Math.hypot(b.x - y.x, b.y - 1.2, b.z - y.z), b = this.bullets.filter((q) => this.due(q) < 1.2 && d(q) < T.hand.reach).sort((p, q) => d(p) - d(q))[0], m = this.bombs.find((q) => this.within(q) && d(q) < T.hand.reach); if (b || m) this.take(b ?? m!);
   }
@@ -101,6 +101,7 @@ export class FootFight {
   }
   /** a gun of theirs comes to your hand */ private arm(g: Gun, f: P) { if (this.you.has[g]) return; this.you.has[g] = true; this.you.gun = g; this.you.clip[g] = T.guns[g].clip; this.you.cool = 0.75; this.ev.push({ k: 'arm', x: f.x, z: f.z, how: g }); }
   /** too close to a wall to shoot at anything but the wall */ get walled() { const e = this.eye(); return !this.foe(this.target) && this.ground.ray(e.x, T.stand, e.z, e.x + Math.sin(this.yaw) * 1.5, T.stand, e.z + Math.cos(this.yaw) * 1.5) < 1; }
+  /** the aim is on the man at the iron gun */ get onNest() { const n = this.area.nest, d = dist(n, this.you); return !this.nest.broke && this.awake[2] && d < 34 && Math.abs(turnTo(this.yaw, this.to(n)[0])) < 0.05 + 0.6 / d && this.ground.sees(this.you, 1.55, n, 1.5); }
   private shooting(dt: number, i: Input) {
     const y = this.you, G = T.guns[y.gun]; if (i.swap && y.climb <= 0 && y.has.rifle && y.has.pistol) { y.gun = y.gun === 'rifle' ? 'pistol' : 'rifle'; y.load = 0; y.cool = 0.25; this.ev.push({ k: 'swap', how: y.gun }); return; }
     if (y.load > 0) { y.load -= dt; if (y.load <= 0) y.clip[y.gun] = G.clip; } if ((i.reload || y.clip[y.gun] <= 0) && y.has[y.gun] && y.load <= 0 && y.cool <= 0 && y.blow <= 0 && y.roll <= 0 && y.climb <= 0 && y.clip[y.gun] < G.clip) { y.load = G.load; this.ev.push({ k: 'reload' }); }
@@ -111,10 +112,12 @@ export class FootFight {
     this.want = i.fire || (this.want && y.cool > 0); if (!this.want || y.roll > 0 || y.climb > 0 || y.load > 0 || y.cool > 0) return; if (y.up < 0.75) return;
     if (y.clip[y.gun] <= 0 || this.walled) return;
     const f = this.foe(this.target), e = this.eye(), ang = f ? turnTo(this.yaw, this.to(f)[0]) : 9; if (f && this.line(f) !== null && (this.snap > 0 || this.pulling > 0) && Math.abs(ang) > T.near + 0.3 / Math.max(1, dist(f, y))) return;
+    /* he has ducked: wait for him, do not empty the gun into his bags */ if (f && f.crouch && dist(f, y) > 4 && Math.abs(ang) < 0.12 && this.line(f) === null) return;
     y.clip[y.gun]--; y.cool = G.gap; y.firedT = this.t; this.stat.shots++; this.noise(y, 20); if (!i.fire) this.want = false; if (y.clip[y.gun] === 0) this.ev.push({ k: 'low' });
     /* the shot flies where you look; a man close enough to the line is meant */
     const w = f ? T.near + 0.36 / Math.max(1, dist(f, y)) : 0, l = f && Math.abs(ang) < w ? this.line(f) : null; y.lean = l ?? 0; const from = l === null ? e : this.eye(l);
     if (f && l !== null) { const d = dist(f, y), open = !f.crouch, hurt = G.hurt * (d > G.far ? 0.5 : 1); this.ev.push({ k: 'shot', x0: from.x, y0: this.height - 0.15, z0: from.z, x: f.x, y: open ? 1.2 : 0.8, z: f.z, how: y.gun }); this.hit(f, hurt, y, 'shot'); return; }
+    if (this.onNest) { const n = this.area.nest; this.ev.push({ k: 'shot', x0: e.x, y0: this.height - 0.15, z0: e.z, x: n.x, y: 1.4, z: n.z, how: y.gun }, { k: 'clang', x: n.x, z: n.z }); this.crack(y.gun === 'rifle' ? 0.6 : 0.3); return; }
     const reach = 60, bx = e.x + Math.sin(this.yaw) * reach, bz = e.z + Math.cos(this.yaw) * reach, by = T.stand + Math.tan(this.pitch) * reach, u = this.ground.ray(e.x, T.stand, e.z, bx, by, bz); this.ev.push({ k: 'shot', x0: e.x, y0: this.height - 0.15, z0: e.z, x: e.x + (bx - e.x) * u, y: T.stand + (by - T.stand) * u, z: e.z + (bz - e.z) * u, how: y.gun }); if (u < 1) this.ev.push({ k: 'wall', x: e.x + (bx - e.x) * u, y: T.stand + (by - T.stand) * u, z: e.z + (bz - e.z) * u });
   }
   private hit(f: Foe, hurt: number, from: P, how: string) { const quiet = f.state === 'idle'; f.hp -= hurt; f.hit = this.t; f.from = Math.atan2(f.x - from.x, f.z - from.z); this.stat.hits++; if (f.hp <= 0) { f.state = 'dead'; f.dead = 0; this.kills++; this.chain = this.t - this.lastKill < 4 ? this.chain + 1 : 1; this.lastKill = this.t; this.best = Math.max(this.best, this.chain); this.ev.push({ k: 'kill', id: f.id, x: f.x, z: f.z, n: this.chain, how }); if (!this.you.has.rifle) this.arm('rifle', f); else if (!this.you.has.pistol && this.kills > 2 && dist(f, this.you) < 16) this.arm('pistol', f); } else { this.ev.push({ k: 'hit', id: f.id, x: f.x, z: f.z }); if (f.state !== 'idle') { f.state = 'reel'; f.t = 0.45; } } /* a blow from behind is quiet */ if (how !== 'blow' || quiet === false) this.wake(f.party); }
