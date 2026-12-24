@@ -31,14 +31,15 @@ export async function walkOut(parent: HTMLElement, ready: Promise<unknown>, /** 
   WALK.short = () => 99;
   await new Promise<void>((over) => { WALK.at = (cam, plate) => {
     first ??= plate; if (!plate || plate !== first) { /* the phone was turned: the street is painted anew */ WALK.short = () => 0; over(); return; } const u = plate.mat.uniforms, now = performance.now() / 1000;
-    if (tail >= 0) { /* the eye has arrived: the film melts into the still picture of the same view */ const k = 1 - ease(0, 0.4, now - tail); u.uFilm.value = k; if (k <= 0) over(); return; }
+    if (tail >= 0) { /* the eye has arrived: the film melts into the still picture of the same view */ const k = .3 * (1 - ease(0, 0.4, now - tail)); u.uFilm.value = k; if (k <= 0) over(); return; }
     let want = start ? Math.min(N - 1, Math.floor((now - start) * head.fps)) : 0; while (want > shown && !got.get(want)) want--; /* a late picture is waited for */
     if (want > shown && want >= 0) { const b = got.get(want)!; for (const [i, o] of got) if (i < want && o) { o[0].close(); o[1].close(); got.set(i, null); } C.image = b[0]; Z.image = b[1]; C.needsUpdate = Z.needsUpdate = true; if (!start) { start = now + 0.35; hush.door(); setTimeout(gone, 60); } shown = want; need(want + 1); }
     if (shown < 0) return; if (!kept) kept = [u.tC.value, u.tZ.value, u.tS.value]; u.tC.value = C; u.tZ.value = Z; u.tS.value = half;
     const s = head.path[shown], t = shown / (N - 1), want0 = Math.tan(cam.fov * RAD / 2), end = want0 / Math.tan(head.fov * RAD / 2), cover = Math.min(end, head.asp / cam.aspect), k = cover + (end - cover) * ease(0.75, 1, t), h = Math.tan(s.f * RAD / 2), p = s.p * RAD;
     cam.position.set(...s.e); cam.lookAt(s.e[0], s.e[1] - Math.sin(p), s.e[2] + Math.cos(p)); cam.updateMatrixWorld(); cam.matrixWorld.extractBasis(X, Y, B); u.uX.value = X.clone().divideScalar(h * head.asp); u.uY.value = Y.clone().divideScalar(h); u.uF.value = B.clone().negate(); u.uE.value = cam.position.clone();
     const m = 1 / (h * k); cam.projectionMatrix.elements[5] = m; cam.projectionMatrix.elements[0] = m / cam.aspect; cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
-    if (shown === N - 1) { plate.aim(); [u.tC.value, u.tZ.value, u.tS.value] = kept; u.tFilm.value = C; u.uFilm.value = 1; cam.updateProjectionMatrix(); cam.position.copy(plate.eye); cam.lookAt(plate.look); cam.updateMatrixWorld(); tail = now; const there = now + 1.45; WALK.short = () => Math.max(0, (there - performance.now() / 1000) * 5.8); }
+    /* the still picture at the end of the way lends the film its sharpness wherever both see the same stones */ plate.beside(null, plate, 0, innerHeight * Math.min(3, devicePixelRatio) * m);
+    if (shown === N - 1) { plate.mat.uniforms.uOn.value.set(0, 0); plate.aim(); [u.tC.value, u.tZ.value, u.tS.value] = kept; u.tFilm.value = C; u.uFilm.value = .3; cam.updateProjectionMatrix(); cam.position.copy(plate.eye); cam.lookAt(plate.look); cam.updateMatrixWorld(); tail = now; const there = now + 1.45; WALK.short = () => Math.max(0, (there - performance.now() / 1000) * 5.8); }
   }; });
   WALK.at = null; for (const o of got.values()) if (o) { o[0].close(); o[1].close(); } C.dispose(); Z.dispose(); half.dispose(); door.remove();
 }
