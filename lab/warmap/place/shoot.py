@@ -1,7 +1,7 @@
 """python shoot.py out=name [view=top|bridge|...] [w= h=] [crop=x0,x1,y0,y1 in 0..1 of the full picture] [spp=] -> r/name.png + depth"""
 import sys; sys.path.insert(0,'/tmp/lab/out/c_models')
 from L import *
-A=dict(x.split('=') for x in sys.argv[1:]);bpy.ops.wm.open_mainfile(filepath=B+'r/valley.blend');sc=bpy.context.scene
+A=dict(x.split('=') for x in sys.argv[1:]);bpy.ops.wm.open_mainfile(filepath=B+'r/'+A.get('blend','valley')+'.blend');sc=bpy.context.scene
 world(A.get('hdr','alps_field/alps_field_2k.hdr'),float(A.get('sky',.55)),float(A.get('srot',0)))
 s=bpy.data.lights.new('sun','SUN');s.energy=float(A.get('sun',7.5));s.color=[float(v) for v in A.get('sunc','1,.74,.47').split(',')];s.angle=.012;so=bpy.data.objects.new('sun',s);az,el=[math.radians(float(v)) for v in A.get('sd','-48,19').split(',')];'LAMPS' in bpy.data.collections and setattr(bpy.data.collections['LAMPS'],'hide_render',A.get('night')!='1')
 d=Vector((math.sin(az)*math.cos(el),math.cos(az)*math.cos(el),math.sin(el)));so.rotation_euler=d.to_track_quat('Z','Y').to_euler();sc.collection.objects.link(so)
