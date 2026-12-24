@@ -28,7 +28,7 @@ const KEY = 'guns.home', fresh = (): Progress => ({ n: 0, town: { save: 0, wagon
 /** ONE GAME: opened from the square there is one town (the square), one evening (the kitchen) and one day, story().day. The Street shows none of its own and follows that day. The valley sends its own fights and keeps counting attacks */
 export const ONE = SQUARE && !valley; let told0: Story = ONE ? story() : { day: 1 };
 /** which moment of the story The Street plays on which day, in this order. One that was missed waits, so the tale stays whole */
-const MOMENTS: [day: number, name: 'street' | 'door' | Exclude<Act, ''>][] = [[1, 'street'], [3, 'door'], [4, 'osk'], [5, 'names'], [6, 'nest'], [6, 'camp'], [7, 'tower']];
+const MOMENTS: [day: number, name: 'street' | 'door' | Exclude<Act, ''>][] = [[1, 'street'], [3, 'door'], [4, 'osk'], [5, 'names'], [6, 'nest'], /* the camp of that night is camp.html (src/war/camp.ts) */ [7, 'tower']];
 const played = (k: string) => !!told0.beats?.includes(k);
 /** the moment that waits now; '' = today's are done, and any street will do */
 export const due = (p: Progress): (typeof MOMENTS)[number][1] | '' => MOMENTS.find(([d, k]) => d <= told0.day && (k === 'street' ? !p.n && !played(k) : k === 'door' ? !p.tale.lost : !played(k)))?.[1] ?? (p.tale.gone && played('nest') ? 'nest' : '');
