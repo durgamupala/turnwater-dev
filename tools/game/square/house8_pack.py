@@ -1,8 +1,8 @@
 # python3 house8_pack.py <folder with house, gone, spots.json and people/> <game/public/town/house>: grade both pictures alike, put the people on one sheet, write the plan
 import glob, json, os, sys, numpy as np; from PIL import Image; from bakery_look import look
 src, out = sys.argv[1:3]; os.makedirs(out, exist_ok=True)
-for n in ('house', 'gone'): Image.fromarray((look(f'{src}/{n}') * 255).astype(np.uint8)).save(f'{out}/{n}.webp', quality=82, method=6)
-def warm(a): a = a * np.array((1.12, 1., .86), np.float32) * 1.05; return (a * .6 + a * a * (3 - 2 * a) * .4).clip(0, 1)
+for n in ('house', 'gone'): Image.fromarray((look(f'{src}/{n}', near=20) * 255).astype(np.uint8)).save(f'{out}/{n}.webp', quality=82, method=6)
+def warm(a): a = a * np.array((1.12, 1., .86), np.float32) * 1.45; a = a / (1 + a * .28); return (a * .6 + a * a * (3 - 2 * a) * .4).clip(0, 1)
 J = json.load(open(src + '/spots.json')); J['people'] = {}; S = Image.new('RGBA', (2048, 2048)); x = y = h = 0
 for f in sorted(glob.glob(src + '/people/*.json')):
     n = os.path.basename(f)[:-5]; J['people'][n] = []
