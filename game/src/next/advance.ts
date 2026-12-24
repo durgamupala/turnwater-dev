@@ -1,0 +1,49 @@
+import { FAR, GunSim, type Aim, type Foe, type FoeKind } from './gunsim';
+
+/* The first street, fought forward. You clear a barricade, run up the street under fire and take the next one, three times, until you stand under the church where the bell maker hides.
+   All rules stay as gunsim.ts has them, measured from where YOU stand: when you run, everything else comes toward you. `ground` says how far up the street you are. */
+
+/** how far up the street each barricade stands */ export const STANDS = [0, 20, 40];
+/** which of the four attacks waits at which barricade */ const AT = [0, 0, 1, 2];
+/** what they hide behind, seen from each barricade */ export const SPOTS: [number, number][][] = [
+  [[-3.4, 16.5], [2.9, 15.5], [-1.5, 13.5], [4.4, 18.2], [-4.6, 18.6]],
+  [[3.6, 16.5], [-2.8, 15.2], [1.6, 13.4], [-4.5, 18.4], [4.7, 12.6]],
+  [[-3.6, 17], [2.8, 15.4], [-1.2, 13.2], [4.6, 18.8], [-4.6, 13.4]]];
+/** nobody comes from beyond the church: from here on they pour out on both sides of it */ const CHURCH = 71;
+/** the doors along the way: seconds into the run, side, and whether he shoots or charges */ type Door = [t: number, side: number, far: number, shoots: boolean];
+const DOORS: Door[][] = [[[0.3, -1, 15, false], [1.15, 1, 16, false], [1.7, -1, 18, true], [2.5, 1, 15, false]], [[0.25, 1, 15, false], [0.8, -1, 18, true], [1.4, 1, 15, false], [1.9, -1, 16, false], [2.5, 1, 16, false]]];
+export const RUN = { /** seconds from one barricade to the next */ dur: 4.2, /** seconds of quiet before the way is open */ calm: 0.7, /** wait longer than this and more of them come */ idle: 6, /** 1: he runs by himself */ auto: 0 };
+
+export class Advance extends GunSim {
+  /** metres you have gained */ ground = 0; /** the barricade you hold, or run to */ stand = 0; /** the street in front of you is empty: the next barricade is yours for a touch */ ready = false; /** seconds into the run; 0 while you stand */ runT = 0; /** how fast the street goes by, metres a second */ pace = 0;
+  protected doors: Door[] = []; protected idleT = 0; protected from = 0; /** times you started the run yourself, and how long you waited */ went = 0; waited = 0;
+  get running() { return this.runT > 0; } get runU() { return Math.min(1, this.runT / RUN.dur); }
+  protected get spots() { return SPOTS[this.stand]; }
+  /** first your rifle, then their machine gun, then the cannon: one new thing at each barricade */
+  locked(i: number) { const k = this.stations[i]?.kind; return this.running || k === 'mg' && this.stand < 1 || k === 'gun' && this.stand < 2; }
+  go(i: number) { if (!this.locked(i)) super.go(i); }
+  stopTime() { return this.running ? false : super.stopTime(); }
+  /** over the sandbags and up the street */
+  advance() { if (!this.ready || this.running || this.over || this.you.down) return; const m = this.you; this.ready = false; this.from = this.ground; this.stand++; this.runT = 1e-3; this.went++; this.want = this.held = this.due = false; this.aim = null; m.to = -1; m.at = 0; m.up = 0; this.stations[0].ammo = this.clip(this.stations[0]); this.stations[0].load = 0; this.doors = [...DOORS[this.stand - 1]]; this.bullets = []; this.use('run'); this.ev.push({ k: 'charge' }); /* those who still held the next one do not wait for you: their backs are yours too */ for (let i = 0; i < 3; i++) { const f = this.add('rush', (i - 1) * 2.1 + (this.R() - 0.5), 21.5 + this.R() * 2); f.sided = f.flee = true; } }
+  /** whoever runs away no longer holds up the fight */ get left() { return this.foes.filter((f) => f.state !== 'dead' && !f.flee && f.kind !== 'cart').length; }
+  /** on the run there is no time to aim: one touch, one shot, from the hip */
+  press(a: Aim) { if (!this.running) { super.press(a); return; } const m = this.you, f = this.foe(a.id); if (m.down || this.over || m.cool > 0 || !f) return; m.cool = 0.22; m.firedT = this.t; this.shoot(m, this.stations[0], { x: f.x, z: f.z, id: f.id }, 1); this.use('hip'); }
+  release() { if (!this.running) super.release(); }
+  step(dt: number) {
+    if (this.running && !this.over) { this.runT += dt; const u = this.runU, e = u < 0.12 ? u * u / 0.24 : u > 0.88 ? 0.88 - (1 - u) * (1 - u) / 0.24 : u - 0.06, to = STANDS[this.stand], was = this.ground; this.ground = this.from + (to - this.from) * e / 0.88; this.shift(this.ground - was); this.pace = (this.ground - was) / Math.max(dt, 1e-4); const m = this.you; m.x += (Math.sin(u * Math.PI * 2) * 0.55 * (this.stand % 2 ? 1 : -1) - m.x) * Math.min(1, dt * 5); m.z = -0.9 + 2.6 * Math.sin(u * Math.PI);
+      while (this.doors.length && this.runT >= this.doors[0][0]) { const [, s, far, shoots] = this.doors.shift()!, f = this.add(shoots ? 'rifle' : 'rush', s * 5.9, far); f.amb = f.sided = true; f.tx = s * (shoots ? 3.6 : 0.6); f.tz = far; if (shoots) { f.x = s * 4.6; f.state = 'aim'; f.aimFor = f.t = 1.7; } this.ev.push({ k: 'out', s, z: far }); }
+      if (u >= 1) this.arrive(); }
+    super.step(dt); }
+  protected arrive() { this.runT = 0; this.pace = 0; this.ground = STANDS[this.stand]; const m = this.you; m.x = this.stations[0].x; m.z = this.stations[0].z - 0.9; m.hp = Math.min(m.max, m.hp + 1); this.waveT = 1.3; this.idleT = 0; for (const f of this.foes) if (f.state !== 'dead' && f.z < 6) { f.state = 'dead'; f.dead = 99; } this.ev.push({ k: 'taken', i: this.stand }); }
+  /** you go forward: everything else comes toward you by as much */
+  protected shift(d: number) { for (const f of this.foes) { f.z -= d; f.tz -= d; if (f.z < -7 && f.state !== 'dead') { f.state = 'dead'; f.dead = 99; } } for (const b of this.bullets) b.z0 -= d; for (const s of this.shots) { s.from.z -= d; s.aim.z -= d; } for (const b of this.bombs) { b.z -= d; b.z0 -= d; } }
+  protected spawn(dt: number) {
+    if (this.running) return; const next = this.wave + 1, more = next < this.waves.length && AT[next] > this.stand;
+    if (!more) { this.ready = false; super.spawn(dt); return; }
+    this.ambush(dt); this.waveT += dt; const quiet = !this.left && !this.ambT.length; if (!this.ready) { if (quiet && this.waveT > 1.2 && (this.idleT += dt) > RUN.calm) { this.ready = true; this.idleT = 0; this.ev.push({ k: 'way' }); if (RUN.auto) this.advance(); } return; }
+    this.waited += dt; this.idleT += dt; if (this.idleT > RUN.idle && !this.left) { /* stand still and they come back */ this.idleT = 0; for (let i = 0; i < 3; i++) this.add('rush', (this.R() - 0.5) * 6, 32 + i * 1.6).tx = (this.R() - 0.5) * 4; }
+  }
+  protected add(kind: FoeKind, x: number, z = FAR + this.R() * 4) { const over = this.ground + z - CHURCH, f = super.add(kind, x, z); if (over <= 0) return f; if (kind === 'rush') { const s = f.id % 2 ? 1 : -1; f.x = s * 14; f.z = f.tz = 25 + (f.seed * 97) % 4; f.wait = Math.max(0, over - 6) / 3.6; } else if (kind === 'cart' || kind === 'pusher') { f.z -= FAR - 30; f.tz = f.z; } else f.z = f.tz = Math.min(z, CHURCH - this.ground); return f; }
+  protected think(f: Foe, dt: number) { if (f.wait !== undefined && f.state !== 'dead' && !f.flee) { /* round the corner of the church */ if ((f.wait -= dt) > 0) return; const s = Math.sign(f.x); f.x -= s * 5.2 * dt; if (Math.abs(f.x) < 4.6) { f.wait = undefined; f.tx = s * f.seed * 3; } return; } super.think(f, dt); }
+  protected climb(f: Foe, dt: number) { if (this.running) this.breach(f); else super.climb(f, dt); }
+}
