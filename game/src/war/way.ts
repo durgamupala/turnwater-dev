@@ -10,6 +10,7 @@ export const SECOND: Spec = { yaw: -50, pitch: -5, fov: 60, eye: eye(91, 751, 67
 const STANDS: Spec[] = ([[64, 713, 60.58, 2.8, -36, -4], [70.75, 722.5, 63.63, 2.8, -38, -5], [77.5, 732, 66.43, 3, -42, -6], [84.25, 741.5, 67.67, 3.4, -46, -6]] as const).map(([x, y, g, h, yaw, pitch], i) => ({ yaw, pitch, fov: 60, eye: eye(x, y, g, h), plate: 'w' + i, depth: `w${i}_z`, clouds: .30, fire: .55 }));
 export const PICS = [...STANDS, SECOND], AT = PICS.map((_, i) => WAY * i / 4);
 const E = PICS.map((s) => V(...s.eye!)), A = E[0], B = E[4], DIR = V(B.x - A.x, 0, B.z - A.z).normalize(), SIDE = V(-DIR.z, 0, DIR.x);
+const CREW: [number, number, number, Clip][] = [[5.4, -2.6, .5, 'Duck'], [6.6, .9, -.2, 'Aim'], [7.6, 2.0, -.1, 'Aim'], [8.6, 3.0, -.2, 'Aim']];
 export type Tex = { a: THREE.Texture; b?: THREE.Texture; d: THREE.Texture };
 export interface Ground { x0: number; y0: number; d: number; nx: number; z: number[] }
 export class Way {
@@ -36,6 +37,8 @@ export class Way {
     const back = Math.atan2(-DIR.x, -DIR.z), on = Math.atan2(DIR.x, DIR.z); f.foes.forEach((m, i) => { const id = this.ids[i]; if (!m.t || m.s - s < 5.5) return this.crowd.set(id, 0, -900, 0, 0, 'Stand', 0); const up = Math.min(1, m.t / .35), p = this.point(m.s, m.x); let clip: Clip = up < 1 ? 'Jog' : 'Aim', t = m.t; if (m.gone) { clip = i % 2 ? 'Blown' : 'DieBack'; t = Math.min(m.gone, .94); } else if (m.fired) { clip = 'Duck'; t = m.t; } p.addScaledVector(DIR, (1 - up) * 1.6); p.y -= (1 - up) * .9; this.crowd.set(id, p.x, p.y, p.z, back, clip, t); });
     /* your neighbours, a little ahead on both sides */ this.ours.forEach((id, i) => { const x = [-2.3, 2.7, -3.3, 3.6][i], q = s + 14.5 - (i >> 1) * 2 - (i % 2) * .7 - (f.road!.go ? 0 : 1.5), p = this.point(Math.min(q, WAY + 3 - i), x); this.crowd.set(id, p.x, p.y, p.z, on, f.road!.go ? 'Jog' : 'Aim', this.T * (f.road!.go ? 1.25 : .3) + i * .31); });
     this.last = h; this.crowd.update(pl.cam, dt, h * 2); }
-  /** you are at the second gun */ end() { this.mesh.forEach((m) => { m.visible = false; }); this.hide(); this.crowd.update(this.pl.cam, .01, this.last * 2); this.crowd.group.visible = false; this.pl.move(SECOND, this.tex[4]); this.pl.plate.visible = true; this.tex.slice(0, 4).forEach((t) => { t.a.dispose(); t.d.dispose(); }); }
+  /** the crew of the second gun: when a shot lands, some of them fall */ private crew = CREW.map(() => ({ down: 0 })); /** where the others were when you came */ fell(n: number) { for (const c of this.crew) if (!c.down && n-- > 0) c.down = .001; }
+  hold(dt: number) { this.T += dt; const on = Math.atan2(DIR.x, DIR.z); CREW.forEach(([s, x, turn, clip], i) => { const c = this.crew[i], p = this.point(WAY + s, x), id = this.ours[i]; if (c.down) c.down += dt; /* another man steps up to the gun */ if (c.down > 3.2) c.down = 0; const t = c.down; this.crowd.set(id, p.x, p.y, p.z, on + turn, t ? (i % 2 ? 'Blown' : 'DieBack') : clip, t ? Math.min(t, .94) : this.T * .3 + i * .37); }); this.crowd.update(this.pl.cam, dt, this.last * 2); }
+  /** you are at the second gun */ end() { this.mesh.forEach((m) => { m.visible = false; }); this.hide(); this.pl.move(SECOND, this.tex[4]); this.pl.plate.visible = true; this.tex.slice(0, 4).forEach((t) => { t.a.dispose(); t.d.dispose(); }); }
 }
 void NEAR; void FAR;
