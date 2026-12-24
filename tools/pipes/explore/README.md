@@ -17,3 +17,10 @@
 - Run one `lighten.py` at a time: its three bakes take about 5 GB together and a second one gets killed.
 - Test with 512 px / 12 samples first (`light.py ... all 512 12`): small letters and thin bars look black there and are right in the full bake.
 - `mute` in a TABLE entry takes colour out of a photographed material, `even` calms cloudy patches that repeat, HEAL in pack.py removes marks that repeat.
+
+## Notes of 24 Dec
+
+- `denoise.py` cleans the baked light with Open Image Denoise's lightmap filter (pip: pyoidn; set OIDN to its libOpenImageDenoise.so). Blender's own denoiser kept the grain and every room looked speckled. Light is now stored as a cube root (`curve` in room.json).
+- Look settings with it: inside 5, outside 1.25.
+- `train.py`, `bridge.py`: day 2 train and bridge. `view/tb.sh NAME 1 1536 1536 12` builds, lights and packs a test version in about two minutes.
+- A door that must be lit from both sides stands away from the wall during the bake (`shift` in its tw puts it back).
