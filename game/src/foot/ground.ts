@@ -36,7 +36,7 @@ export class Ground {
   }
   /** how far a straight line gets before it meets something: 1 = all the way */
   ray(ax: number, ay: number, az: number, bx: number, by: number, bz: number, skip?: Solid): number {
-    let best = 1; for (const s of this.solids) { if (s === skip || s.thin) continue; const [u0, v0] = this.local(s, ax, az), [u1, v1] = this.local(s, bx, bz); let t0 = 0, t1 = best;
+    let best = 1; const x0 = Math.min(ax, bx), x1 = Math.max(ax, bx), z0 = Math.min(az, bz), z1 = Math.max(az, bz); for (const s of this.solids) { if (s === skip || s.thin) continue; const q = s.hx + s.hz; if (s.x + q < x0 || s.x - q > x1 || s.z + q < z0 || s.z - q > z1) continue; const [u0, v0] = this.local(s, ax, az), [u1, v1] = this.local(s, bx, bz); let t0 = 0, t1 = best;
       for (const [o, d, h] of [[u0, u1 - u0, s.hx], [v0, v1 - v0, s.hz]]) { if (Math.abs(d) < 1e-9) { if (Math.abs(o) > h) { t1 = -1; break; } continue; } let a = (-h - o) / d, b = (h - o) / d; if (a > b) [a, b] = [b, a]; t0 = Math.max(t0, a); t1 = Math.min(t1, b); if (t0 > t1) break; }
       if (t0 > t1) continue; const dy = by - ay; if (dy < 0) { const t = (s.y1 - ay) / dy; t0 = Math.max(t0, t); } else if (ay > s.y1) continue; else if (dy > 0) { const t = (s.y1 - ay) / dy; if (t < t0) continue; } if (t0 <= t1 && t0 < best) best = t0; }
     return best;

@@ -27,7 +27,7 @@ export class Solids {
       if (d >= r) continue; if (d < 1e-6) { const ga = s.hx - Math.abs(a), gb = s.hz - Math.abs(b); if (ga < gb) { ea = Math.sign(a) || 1; eb = 0; d = -ga; } else { ea = 0; eb = Math.sign(b) || 1; d = -gb; } } else { ea /= d; eb /= d; }
       const k = r - d + 1e-4, c = Math.cos(s.turn), n = Math.sin(s.turn); p.x += (ea * c + eb * n) * k; p.z += (-ea * n + eb * c) * k; any = true;
     }
-    for (const b of this.bodies) { const ex = p.x - b.x, ez = p.z - b.z, d = Math.hypot(ex, ez), k = r + b.r - d; if (k > 0 && d > 1e-4) { p.x += ex / d * k; p.z += ez / d * k; any = true; } }
+    for (const b of this.bodies) { const ex = p.x - b.x, ez = p.z - b.z, d = Math.hypot(ex, ez), k = r + b.r - d; if (k > 0 && d > 1e-4) { const u = ex / d, v = ez / d; /* always a little to the same side, so nobody meets head on and stops */ p.x += (u * 0.86 + v * 0.62) * k; p.z += (v * 0.86 - u * 0.62) * k; any = true; } }
     return any;
   }
   /** how far a ray gets before something solid, up to max. `fat` thickens every box, so the camera keeps off the walls */
