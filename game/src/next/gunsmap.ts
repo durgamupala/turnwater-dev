@@ -36,7 +36,7 @@ function tick(h: Hud, x: number, y: number) { const g = h.g; g.strokeStyle = '#f
 /** over the street: who is being dragged off, where a shell must land to meet a wagon, the shell coming in, and what the job is for the first seconds */
 export function work(h: Hud, S: GunSim, to: To, first: boolean) {
   const g = h.g, { W, t } = h; if (S.over) return; tale(h, S, to, first); if (S.choice) return;
-  if (S.act === 'osk') { const o = oskAt(S); if (o.z < 60 && S.stopped <= 0) h.boss('Colonel Osk', to(o.x, 2.7, o.z)); if (S.ran) return; }
+  if (S.act === 'osk') { const o = oskAt(S); if (!o.far && S.stopped <= 0) h.boss('Colonel Osk', to(o.x, 2.7, o.z)); if (S.ran) return; }
   if (S.act === 'names') S.folk.forEach((p, i) => { if (p.state === 'held' || p.state === 'free') { const q = to(p.x, 2.1, p.z); h.text(FOUR[i], q.x, q.y - 26, 19, p.state === 'free' ? GREEN : '#fff'); } });
   if (S.nest && S.nest.hp > 0 && S.stopped <= 0) iron(h, S, to);
   for (const p of S.folk) if (p.state === 'held' || p.state === 'free') { const q = to(p.x, 2.1, p.z), y = q.y - 6 + Math.sin(t * 6) * 2; g.fillStyle = p.state === 'free' ? GREEN : BLUE; g.strokeStyle = 'rgba(0,0,0,.6)'; g.lineWidth = 2; g.beginPath(); g.moveTo(q.x - 7, y - 9); g.lineTo(q.x + 7, y - 9); g.lineTo(q.x, y); g.closePath(); g.stroke(); g.fill(); }
@@ -59,7 +59,7 @@ function iron(h: Hud, S: GunSim, to: To) {
   const bx = Math.min(W - 26, Math.max(26, a.x)), by = to(0, 2.9, 0).y - 34; g.fillStyle = RED; for (let i = 0; i < 3; i++) { const o = bx + d * (i * 17 + ((t * 40) % 17)); g.globalAlpha = 1 - i * 0.28; g.beginPath(); g.moveTo(o, by - 11); g.lineTo(o + d * 13, by); g.lineTo(o, by + 11); g.fill(); } g.globalAlpha = 1;
   if (n.state === 'warn' || near) h.text(up ? 'LET GO! GET DOWN!' : 'STAY DOWN', W / 2, by - 34, up ? 32 : 24, up ? (Math.floor(t * 9) % 2 ? '#fff' : RED) : '#cfe4ff');
 }
-/** Osk stands by his cannon and runs when it breaks */ export const oskAt = (S: GunSim) => ({ x: 2.5 + Math.min(1, S.ran) * 0.6, z: 33 + Math.max(0, S.ran - 0.5) * 5 });
+/** Osk stands by his cannon and runs when it breaks */ export const oskAt = (S: GunSim) => ({ x: 2.5 + Math.min(1, S.ran) * 0.6, z: S.cannon!.z + 2 + Math.max(0, S.ran - 0.5) * 5, /** out of sight */ far: S.ran > 5.9 });
 export interface Box { x: number; y: number; w: number; h: number; go: Won | 'door' | 'hold' | 'sleep'; make?: Made }
 /** the town screen. `news` is what has just been won or made, u how long you have been looking */
 /** held sideways the town keeps the left of the screen and the cards stand in a column on the right */ const COL = 352;

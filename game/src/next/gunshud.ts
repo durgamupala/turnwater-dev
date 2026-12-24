@@ -1,4 +1,4 @@
-import { Advance, DOOR_Z, STANDS } from './advance';
+import { Advance, DOOR_Z, STANDS } from './advance'; import { Storm } from './storm';
 import { homeWord } from '../town/save';
 import { war as valley } from '../town/war';
 import type { Bullet, Foe, GunSim, Kind, Kit, Mode, Perk } from './gunsim';
@@ -80,9 +80,9 @@ export class Hud { /** the page was opened from the square, and this win goes st
       const far = STANDS[S.stand + 1] - S.ground, p = to(0, 0.7, far), k = 1 + Math.sin(t * 7) * 0.1, y = Math.max(150, p.y); g.lineJoin = g.lineCap = 'round';
       for (let i = 0; i < 3; i++) { /* chevrons running up the street to it */ const u = (t * 1.1 + i / 3) % 1, a = to(0, 0, 2.5 + u * (far - 4)), w = 30 * (1 - 0.5 * u); g.globalAlpha = Math.sin(u * Math.PI); for (const [c, l] of [['rgba(0,0,0,.55)', 9], [GOLD, 5]] as [string, number][]) { g.strokeStyle = c; g.lineWidth = l * (1 - 0.4 * u); g.beginPath(); g.moveTo(a.x - w, a.y + w * 0.42); g.lineTo(a.x, a.y); g.lineTo(a.x + w, a.y + w * 0.42); g.stroke(); } }
       g.globalAlpha = 1; for (const [c, l] of [['rgba(0,0,0,.55)', 8], [GOLD, 4]] as [string, number][]) { g.strokeStyle = c; g.lineWidth = l; g.beginPath(); g.ellipse(p.x, y, 58 * k, 24 * k, 0, 0, 7); g.stroke(); }
-      this.text(S.stand ? 'TO THE CHURCH!' : 'TAKE THEIR BARRICADE!', p.x, y - 50, 28, GOLD); if (S.stand === 0) this.finger({ x: p.x, y: y + 6 }); return;
+      this.text(S.stand ? (S instanceof Storm ? (S.cannon ? 'TO THEIR CANNON!' : 'TO THE IRON GUN!') : 'TO THE CHURCH!') : 'TAKE THEIR BARRICADE!', p.x, y - 50, 28, GOLD); if (S.stand === 0) this.finger({ x: p.x, y: y + 6 }); return;
     }
-    if (!S.running) return;
+    if (!S.running) { if (S instanceof Storm && S.owed && !S.left && S.stopped <= 0) { /* what still holds you here */ this.text(S.cannon ? 'SEND A SHELL BACK' : 'HIT THE IRON GUN WITH YOUR CANNON', W / 2, H * 0.17, 24, GOLD); this.text('then the way is open', W / 2, H * 0.17 + 24, 17, '#fff'); } return; }
     for (const f of S.foes) { if (f.state === 'dead' || f.flee || f.z > 24 || f.z < 0.5) continue; const p = to(f.x, 1.15, f.z), r = 26 + 22 * Math.min(1, f.z / 16); for (const [c, l] of [['rgba(0,0,0,.5)', 7], [RED, 4]] as [string, number][]) { g.strokeStyle = c; g.lineWidth = l; g.beginPath(); g.arc(p.x, p.y, r, 0, 7); g.stroke(); } }
     if (S.stand === 1 && !S.used.hip) this.text('TAP THEM AS YOU RUN!', W / 2, H * 0.17, 26, '#fff');
   }

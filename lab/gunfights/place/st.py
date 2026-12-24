@@ -168,7 +168,7 @@ def house(s,X,z0,L,floors,wall,rf,shop,dorm,k):
     SHADE.append([s*(X+4.25),z0+L/2,8.5,L,top,3.6]);return g.done(f'house{s}_{z0}',.012)
 FX=float(A.get('fx',6.7))
 # way=<way.json from lab/gunfights/way.ts>: the first street fought forward (game/src/next/advance.ts): three barricades, doors that stand open, an open square before the church, and the path of the eye
-WAY=json.load(open(A['way'])) if 'way' in A and P=='street' else None
+WAY=json.load(open(A['way'])) if 'way' in A and P in('street','mill') else None
 if P=='street':
     k=0
     for s in(-1,1):
@@ -195,7 +195,7 @@ for wx,wz in(WAY['windows'] if WAY else ((-5.2,26),(5.2,23)) if P!='town' else (
     for f in(-1.22,1.22):
         g.box(W(c,4.27 if f>0 else 3.98,wz+f),(w,.07,.07),'iron');[g.box(W(q,3.85 if f>0 else 3.72,wz+f),(.04,.04,.8 if f>0 else .55),'iron') for q in np.linspace(i,s*e,8)]
     g.done('balcony',.01)
-if WAY: # the doors they burst out of: open, black inside, the leaf thrown back against the wall
+if WAY and WAY['doors']: # the doors they burst out of: open, black inside, the leaf thrown back against the wall
     for q,(s,z) in enumerate(WAY['doors']):
         g=MB();x=s*(FX-.03);F=lambda u,y,w:W(x-s*w,y,z+u)
         g.box(F(0,1.2,.0),(.06,1.5,2.4),'dark');g.box(F(0,2.52,.05),(.24,2.1,.26),'trim')
@@ -258,6 +258,8 @@ if GG:
     if P=='town':
         dv=g.n('ShaderNodeVectorMath',operation='DISTANCE');g.link(p,dv.inputs[0]);dv.inputs[1].default_value=(0,-15,0);lane=g.math('ADD',ax,g.math('MULTIPLY',g.math('GREATER_THAN',sx.outputs[1],-15),50));ax=g.math('MINIMUM',g.math('SUBTRACT',dv.outputs['Value'],8.6),g.math('ADD',lane,1.4))
     ax=g.math('ADD',ax,g.math('MULTIPLY',g.math('SUBTRACT',g.noise(p,.5,6,.65),.5),4.));gm=g.rng(ax,3.6,5.0);x=g.n('ShaderNodeTexImage',image=img(GG,'Diffuse',True));g.link(g.pos(1/3.1),x.inputs[0]);gc=g.mix(1.,x.outputs[0],{'village':(.50,.74,.30),'mill':(.90,.90,.50),'camp':(.55,.55,.40),'town':(.24,.42,.12)}[P],'MULTIPLY');gc=g.mix(g.rng(g.noise(p,.16,4),.4,.65,0,.6),gc,{'village':(.10,.13,.035),'mill':(.26,.21,.09),'camp':(.075,.075,.04),'town':(.05,.08,.02)}[P]);c=g.mix(gm,c,gc)
+    if WAY: # two ruts of cart wheels up to the mill, and dry grass left standing between them
+        rx=g.math('ABSOLUTE',g.math('ADD',sx.outputs[0],g.math('MULTIPLY',g.math('SUBTRACT',g.noise(p,.13,3),.5),1.8)),0);ru=g.rng(g.math('ABSOLUTE',g.math('SUBTRACT',rx,1.05),0),.09,.34,1,0);ru=g.math('MULTIPLY',ru,g.rng(g.noise(p,.9,5),.3,.6,.35,.8));c=g.mix(g.math('MULTIPLY',g.math('MULTIPLY',g.rng(rx,.2,.62,1,0),g.rng(g.noise(p,1.1,6,.7),.44,.62)),.75),c,gc);c=g.mix(ru,c,(.075,.052,.034))
 wet=g.math('MULTIPLY',g.rng(g.noise(g.pos(1.,(40,7,0)),.42,4,.5),float(A.get('wet',.55)),float(A.get('wet',.55))+.05),g.rng(hh,.40,.72,1,.12));c=g.mix(g.math('MULTIPLY',wet,.6),c,(.02,.017,.014));rr=g.mix(wet,(.78,)*3,(.05,)*3)
 MA['ground']=g.set(Base_Color=c,Roughness=rr,Specular_IOR_Level=.5,Normal=g.bump(hh,.03,.6))
 GW=15 if float(A.get('asp',.5))>1 else 9
@@ -265,9 +267,10 @@ if P=='town':
     ground(-20,20,-32,34,.05,'g0',.06);ground(-60,60,33.9,130,.25,'g1',.0)
     if GW>9: ground(-90,-19.9,-32,34,.2,'gs0',.03);ground(19.9,70,-32,34,.2,'gs1',.03);ground(-170,-59.8,-32,130,.6,'gs2',0);ground(59.8,120,-32,130,.6,'gs3',0)
 elif P!='quay':
-    ground(-GW,GW,-17,20.2,.03,'g0',.075);ground(-12,12,20,45,.05,'g1',.075);ground(-40,40,43.9,100,.1,'g2',.03);ground(-60,-12,20,44,.25,'g3',0);ground(12,60,20,44,.25,'g4',0)
+    Gn,Gf=(66,135) if WAY and P=='mill' else (44,100) # how far the fine ground goes, and all of it
+    ground(-GW,GW,-17,20.2,.03,'g0',.075);ground(-12,12,20,Gn+1,.05,'g1',.075);ground(-40,40,Gn-.1,Gf,.1,'g2',.03);sa=.075 if Gn>44 else 0;ground(-60,-12,20,Gn,.25,'g3',sa);ground(12,60,20,Gn,.25,'g4',sa)
     if GW>9:
-        for k,q in enumerate((-1,1)): [ground(min(q*a,q*b),max(q*a,q*b),z0,z1,st,f'gw{k}{j}',am) for j,(a,b,z0,z1,st,am) in enumerate(((GW-.1,60,-17,20.3,.1,.05),(59.8,160,-17,44.2,.6,0),(39.8,160,43.9,100,.6,0)))]
+        for k,q in enumerate((-1,1)): [ground(min(q*a,q*b),max(q*a,q*b),z0,z1,st,f'gw{k}{j}',am) for j,(a,b,z0,z1,st,am) in enumerate(((GW-.1,60,-17,20.3,.1,.05),(59.8,160,-17,Gn+.2,.6,0),(39.8,160,Gn-.1,Gf,.6,0)))]
 else:
     ground(-7.4,9,-17,20.2,.03,'g0',.075);ground(-7.4,12,20,43.7,.05,'g1',.075);ground(-4.6,40,43.6,100,.1,'g2',.03)
 # pavement kerbs along the houses
@@ -339,7 +342,7 @@ for i,(cx,z) in enumerate(COV):
     else:
         for k in(-.72,0,.72): put(bar,x+k,0,z+R.uniform(-.1,.1),1.05,R.uniform(0,6))
 for G_ in(WAY['stands'] if WAY else [0] if P!='town' else []): bags(0,G_+.4,2,5,1);bags(2.95,G_+1.75,3,4,1);bags(-3-1.45,G_+1.5,1,4,1);bags(-3+1.45,G_+1.5,1,4,1)
-if WAY: [put(bar,-x,0,z,.95,x) for x,z in((4.3,50.9),(3.35,50.7))]
+if WAY and P=='street': [put(bar,-x,0,z,.95,x) for x,z in((4.3,50.9),(3.35,50.7))]
 if P=='street':
     for x,z in((FX-1.0,14),(-FX+1.0,9.5),(FX-1.,41),(-FX+1.,39),(FX-1.,57),(-FX+1.,55)): put(lamp,x,.1,z,4.4,0 if x>0 else PI)
     for x,z,h in((5.3,10.5,.95),(5.0,11.6,.95),(-5.4,14.2,.95),(5.2,30.5,1.),(-5.3,31,1.),(-4.6,44,1.),(4.4,47,1.)): put(bar,x,0,z,h,R.random()*6)

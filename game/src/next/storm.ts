@@ -29,5 +29,6 @@ export class Storm extends Advance {
   protected shift(d: number) { super.shift(d); for (const g of [this.cannon, this.nest]) if (g) g.z -= d; }
   step(dt: number) { super.step(dt); const b = this.big;
     if (this.running && this.cannon) while (this.falls.length && this.runT >= this.falls[0][0]) { const s = this.falls.shift()![1]; this.ev.push({ k: 'cannonfire', x: this.cannon.x, z: this.cannon.z - 2 }); this.blast(s * 4.4, 9.5, 0, false); }
+    /* the way is open while they load: no warning to stay down and to go in one breath */ if (this.ready && this.nest) { this.nest.state = 'open'; this.nest.t = 2; this.nest.got = 9; }
     /* it cannot be broken from afar: only from the last barricade */ if (b && this.stand < STANDS.length - 1 && !this.over) b.hp = Math.max(b.hp, b.max - this.asked); }
 }

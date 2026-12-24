@@ -11,16 +11,18 @@ def pick(mod,name,mats=None):
 def plant(t,x,z,h,y=0,yaw=None,sx=1):
     o,lo,hi=t;k=h/(hi-lo);n=O.new('pl',o.data);sc.collection.objects.link(n);n.location=W(x,y-lo*k,z);n.scale=(k*sx,k*sx,k);n.rotation_euler=(0,0,R.uniform(0,6.28) if yaw is None else yaw);return n
 def trees(): return [pick('island_tree_01','island_tree_01_LOD1'),pick('tree_small_02','tree_small_02_LOD1'),pick('jacaranda_tree','jacaranda_tree_LOD1')]
-def grass(n,x0,x1,z0,z1,h=(.2,.5),lane=4.4):
+def grass(n,x0,x1,z0,z1,h=(.2,.5),lane=4.4,even=False):
     T=[pick('grass_medium_02','grass_medium_02_'+q) for q in 'cde'];S=[pick('shrub_02','shrub_02_'+q+'_LOD1') for q in 'bcd']
     for _ in range(n):
-        z=z0+(z1-z0)*R.random()**1.5;x=R.uniform(x0,x1)
+        z=z0+(z1-z0)*R.random()**(1. if even else 1.5);x=R.uniform(x0,x1)
         if abs(x)<lane+R.uniform(-.5,.8): continue
-        t=R.random()<.05;plant(R.choice(S if t else T),x,z,R.uniform(.5,1.0) if t else R.uniform(*h)*(1+z*.012))
+        t=R.random()<.05;plant(R.choice(S if t else T),x,z,R.uniform(.5,1.0) if t else R.uniform(*h)*(1+(0 if even else z*.012)))
 def hills(c,tr=None,n=60,zz=130,rise=1.):
     MA['hill']=surf('hill',{'mill':'withered_grass'}.get(P,'leafy_grass'),9,c,.5,.0)
     w,d=80,40;v=[];f=[]
-    hf=lambda x,z:rise*(max(0,z-zz*.55)*.16+9*mn.noise(Vector((x*.012,z*.016,2.)))+3*mn.noise(Vector((x*.04,z*.04,7.))))*min(1,max(0,(z-max(60,zz*.55))/40))
+    # along the road up to the mill the foot of the hills wanders, so no straight edge shows behind the mill
+    lift=(lambda x,z:(lambda t:t*t*(3-2*t))(min(1,max(0,(z-100-14*mn.noise(Vector((x*.03,3.3,0))))/60)))) if WAY else (lambda x,z:min(1,max(0,(z-max(60,zz*.55))/40)))
+    hf=lambda x,z:rise*(max(0,z-zz*.55)*.16+9*mn.noise(Vector((x*.012,z*.016,2.)))+3*mn.noise(Vector((x*.04,z*.04,7.))))*lift(x,z)
     for j in range(d+1):
         for i in range(w+1): x=-230+460*i/w;z=60+j/d*300;v.append(W(x,hf(x,z)-.15,z)[:])
     for j in range(d):
@@ -95,14 +97,23 @@ if P=='village':
     cottage(.4,80,10,7,3.6,0,'white','thatch',4.2,k=2);plant(T[2],7.5,84,12);plant(T[0],-8,79,8);plant(T[1],-13,86,8);plant(T[0],13,88,8)
     grass(3800,-13,13,-12,75);cart(5.0,34,.4);hay(-5.2,33.5);hay(-6.0,32.2,.6);dress();rope(44,4.4,4.6,.6,'wash')
 if P=='mill':
-    T=trees();hills((.46,.52,.17),T,90,150,.8)
-    for s in(-1,1): drywall(s*6.2,-8,21);drywall(s*6.4,38,58,.85)
+    # fought forward (way=<way.json>): the road runs past three barricades to their gun, and the mill stands behind it
+    MZ=WAY['mill'] if WAY else 66;T=trees();hills((.46,.52,.17),T,90,190 if WAY else 150,.8)
+    for s in(-1,1): drywall(s*6.2,-30 if WAY else -8,21);drywall(s*6.4,*((26.5,57) if WAY else (38,58)),.85);WAY and drywall(s*6.5,62,84,.8)
+    if WAY:
+        for x,z in((-8.6,69),(8.9,66),(-12,78),(13,80),(9.8,22),(-9.2,11),(14,48),(-15,40)): hay(x,z,R.uniform(.9,1.25))
+        for x,z,h in((11.5,36,7),(-12.5,33,7.5),(-14,68,8),(15,60,7.5),(17,96,9),(-17,100,9),(-9.5,-4,6),(10.5,-7,6.5)): plant(R.choice(T),x,z,h)
+        TF=[pick('grass_medium_02','grass_medium_02_'+q) for q in 'cde']
+        for _ in range(420): z=R.uniform(-14,92);plant(R.choice(TF),R.gauss(0,.22),z,R.uniform(.08,.2))
+        for G_ in WAY['stands'][1:]:
+            for x,z,h in((5.4,9.3,.7),(-5.3,11.6,.75)): put(R.choice([cr,cr2]),x,0,G_+z,h,R.random())
+            for x,z in((5.4,12.2),(-5.4,7.7),(-5.0,8.6)): put(bar,x,0,G_+z,.95,R.random()*6)
     for i,(x,z) in enumerate(((7.6,33),(-7.8,30),(9.5,41),(-9.6,46),(8.4,50),(-7.4,37),(11,60),(-12,58))): hay(x,z,R.uniform(.9,1.25))
     for x,z,h in((-9.5,20,6),(10,17,6.5),(-10.5,54,6.5),(12,72,8),(-13,76,8)): plant(R.choice(T),x,z,h)
-    g=MB();cx,cz=.6,66;C=W(cx,0,cz);n=20
+    MA['lime']=surf('lime','worn_plaster_wall',3.6,(1.75,1.72,1.62),.5) if WAY else MA['white'];g=MB();cx,cz=.6,MZ;C=W(cx,0,cz);n=20
     for a in range(n):
         for j in range(8):
-            f=lambda i,j:C+Vector((math.cos(i*2*PI/n)*(3.9-1.5*j/8),math.sin(i*2*PI/n)*(3.9-1.5*j/8),12.5*j/8));g.face([f(a,j),f(a+1,j),f(a+1,j+1),f(a,j+1)],'white')
+            f=lambda i,j:C+Vector((math.cos(i*2*PI/n)*(3.9-1.5*j/8),math.sin(i*2*PI/n)*(3.9-1.5*j/8),12.5*j/8));g.face([f(a,j),f(a+1,j),f(a+1,j+1),f(a,j+1)],'lime')
         q=lambda i:C+Vector((math.cos(i*2*PI/n)*2.75,math.sin(i*2*PI/n)*2.75,12.4));g.face([q(a),q(a+1),C+Vector((0,0,15.6))],'wood')
     for y in(1.0,6.0,10.2): g.cyl(C+Vector((0,0,y)),C+Vector((0,0,y+.18)),4.0-1.5*y/12.5,4.0-1.5*y/12.5,'trim',28)
     F=cz-3.9;g.box(W(cx,1.35,F+.1),(1.6,.5,2.7),'paint1');g.box(W(cx,2.8,F+.1),(2.1,.6,.25),'trim')
@@ -115,7 +126,7 @@ if P=='mill':
         # canvas on part of the sail, torn
         for k in range(10):
             if (i+k)%7!=3: g.face([hub+d*(1.6+k*.55)+p*.08+Vector((0,.05,0)),hub+d*(1.6+k*.55)+p*1.65+Vector((0,.05,0)),hub+d*(2.15+k*.55)+p*1.65+Vector((0,.05,0)),hub+d*(2.15+k*.55)+p*.08+Vector((0,.05,0))],'cloth1')
-    g.done('mill',.01);SHADE.append([cx,cz,6.5,6.5,12.5,4]);cottage(-10,70,8,5.5,2.8,.35,'white','roof2',2.8,k=1);cart(-4.9,45,.7);grass(5200,-16,16,-12,70,(.25,.6));dress()
+    g.done('mill',.01);SHADE.append([cx,cz,6.5,6.5,12.5,4]);cottage(-10,MZ+4,8,5.5,2.8,.35,'white','roof2',2.8,k=1);cart(*((-9.4,50) if WAY else (-4.9,45)),.7);grass(9000 if WAY else 5200,-18 if WAY else -16,18 if WAY else 16,-30 if WAY else -12,122 if WAY else 70,(.25,.6),even=bool(WAY));dress()
 if P=='quay':
     QX=-4.6
     k=2;s=1;z=-6.
