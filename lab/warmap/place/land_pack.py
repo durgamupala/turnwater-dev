@@ -19,7 +19,7 @@ for ST in [n[:-4] for n in sorted(os.listdir(src)) if n.startswith('land_') and 
     edge = m[..., None].astype('f4'); c = np.where(edge > .5, sky, c * (1 - haze) + hz * haze * .55); D['c'] = c.astype('f4'); D['z'] = z; np.savez(src + '/pack_.npz', **D)
     J['own'] = {'airD': .0009, 'airC': [.42, .33, .30], 'airW': [.8, .45, .22], 'shade': [[-13.6, -40, 8, 90, 6, 3], [13.6, -40, 8, 90, 6, 3]]}; json.dump(J, open(src + '/pack_.json', 'w')); subprocess.check_call([sys.executable, HERE + '/market_pack.py', src + '/pack_', dst, ST])
 info = {}; F = float(os.environ.get('EVEN', 1))
-for p in ('back', 'hull', 'open', 'wreck', 'foot', 'arm', 'fore', 'claw', 'heart', 'gun'):
+for p in ('back', 'hull', 'open', 'wreck', 'foot', 'arm', 'fore', 'claw', 'heart', 'gun', 'block'):
     if not os.path.exists(f'{src}/{p}.npz'): continue
     v = np.load(f'{src}/{p}.npz')['c']; a = v[..., 3:].clip(0, 1); rgb = v[..., :3] / np.maximum(a, 1e-4); solid = a[..., 0] > .02
     for _ in range(3):   # colour runs a little past the edge, so no dark seam shows
