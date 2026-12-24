@@ -18,8 +18,9 @@ want += [n + '.glb' for n in lists[0].split()] + [n + '.ktx2' for n in (lists[1]
 files = ['proof/' + w for w in want] + [os.path.relpath(f, pub) for d in ('battle/*', 'ui/kit/*', 'next/font/bc600.woff2', 'next/font/bc800.woff2', 'next/arms_sfx/*.mp3') for f in glob.glob(f'{pub}/{d}')]
 for f in files:
     b = open(f'{pub}/{f}', 'rb').read(); p = f'{o}/{f}'; os.makedirs(os.path.dirname(p), exist_ok=True)
-    if f.endswith(('.glb', '.ktx2', '.wasm', '.hdr', '.bin.json')):
-        size[os.path.basename(f)] = len(b); json.dump([{'b64': base64.b64encode(b).decode()}], open(p if p.endswith('.json') else p + '.json', 'w'))
+    if f.endswith(('.glb', '.ktx2', '.wasm', '.hdr', '.bin.json', '.bin')):
+        if not f.endswith('.bin'): size[os.path.basename(f)] = len(b)  # the films up the hill come after the start card
+        json.dump([{'b64': base64.b64encode(b).decode()}], open(p if p.endswith('.json') else p + '.json', 'w'))
     else: shutil.copy(f'{pub}/{f}', p)
 s = open(shim).read(); assert '/*SIZES*/{}' in s; open(o + '/shim.js', 'w').write(s.replace('/*SIZES*/{}', json.dumps(size)))
 P
