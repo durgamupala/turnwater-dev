@@ -97,7 +97,7 @@ export class Steps {
     // the crowd's own soft ceiling: hundreds of men thicken, never clip
     this.crowdBus = c.createDynamicsCompressor(); this.crowdBus.threshold.value = -14; this.crowdBus.knee.value = 8; this.crowdBus.ratio.value = 4; this.crowdBus.attack.value = 0.004; this.crowdBus.release.value = 0.25;
     this.crowdBus.connect(this.master);
-    const want = [...(o.grounds ?? GROUNDS), 'civil', 'hooves', 'kit'];
+    const want = [...(o.grounds ?? [...GROUNDS, 'hooves']), 'civil', 'kit'] as string[];
     this.loaded = Promise.all(want.map((f) => this.need(f))).then(() => undefined);
     return this.loaded;
   }
