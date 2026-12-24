@@ -24,7 +24,7 @@ export function battlefield(f: Frame, there: Solid[]): Area {
   const p = (s: number, w: number): P => ({ x: f.x(s), z: f.z(w) }), m = (s: number, w: number, kind: Kind, a = DOWN): Post => ({ ...p(s, w), kind, a });
   const piles = PILES.map(([s, w, hs, hw, h, kind, turn]): Solid => ({ ...p(s, w), hx: hs, hz: hw, y1: h, kind, turn: turn ?? 0, thin: kind === 'stand' })).filter((p) => !there.some((q) => !q.thin && q.y1 > 0.2 && touch(p, q))), a = p(-9, 34.5), b = p(77, -30);
   return { piles, solids: [...there, ...piles], box: [a.x, a.z, b.x, b.z], start: { ...p(16.4, -5.6), a: UP }, nest: { ...p(71.5, 0), a: DOWN },
-    goal: { at: p(70.5, 0), say: 'They run for the gate. Drive them back to the church' },
+    goal: { at: p(70.5, 0), say: 'Soldiers! Push them back to the church' },
     parties: [
       { name: 'street', near: 17, at: p(39, 0), men: [m(39.1, 2.4, 'rifle'), m(40.1, -3.6, 'rifle', DOWN + 0.3), m(36.4, 0.2, 'rush')], more: { from: p(50, 20.4), men: ['rush', 'rush'] } },
       { name: 'bakery', near: 14, at: p(52, 0), men: [m(53, 1.2, 'rifle'), m(48.2, -4.4, 'rifle', DOWN + 0.2), m(56.5, -3.4, 'bomb')], more: { from: p(62.4, 12), men: ['rush', 'rifle', 'rush'] } },
