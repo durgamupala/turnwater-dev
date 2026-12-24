@@ -1,4 +1,4 @@
-/* The street fought forward, played by a hand that never misses, photographed as it goes. node forward.cjs <address?town&shot&adv> <out prefix> [w h] [seconds between photos] */
+/* The street fought forward, played by a hand that never misses, photographed as it goes. node forward.cjs <address?town&shot> <out prefix> [w h] [seconds between photos] */
 const { chromium } = require('playwright'), [, , A, O, w = 390, h = 844, every = 2.5] = process.argv;
 (async () => { const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await (await b.newContext({ viewport: { width: +w, height: +h }, hasTouch: true })).newPage(); p.on('pageerror', (e) => console.log('ERR', e.message)); await p.goto(A); await p.waitForFunction('window.__g&&__g.ready', null, { timeout: 90000 });
   let n = 0, last = -9, over = 0; for (let i = 0; i < 700 && over < 40; i++) {
