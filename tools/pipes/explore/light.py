@@ -19,7 +19,7 @@ bpy.ops.wm.open_mainfile(filepath=src); sc = bpy.context.scene; say = lambda *a:
 SUN = Vector((-.777, .314, .545)); SUNC = (4.4, 3.34, 2.29)          # toSun(158, 33) of the street, in Blender axes
 home = json.loads(sc.get('tw_movers', '{}'))
 def group_of(o):
-    if o.name.startswith(('col_', 'glass')) or o.type != 'MESH' or o.name == 'gr': return None
+    if o.name.startswith(('col_', 'glass', 'flame')) or o.type != 'MESH' or o.name == 'gr': return None
     if 'tw_group' in o: return o['tw_group'] if o.data.materials and o.data.materials[0].name != 'flour_dust' else None
     if o.name.startswith('in_'): return o.name[3:]
     if o.name == 'outside': return 'outside'

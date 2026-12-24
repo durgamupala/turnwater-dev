@@ -68,6 +68,7 @@ for i, k in enumerate(layers):
             c = lin(col); b = c.reshape(32, TP // 32, 32, TP // 32, 3).mean((1, 3))
             for ax in (0, 1, 0, 1): b = (np.roll(b, 1, ax) + 2 * b + np.roll(b, -1, ax)) / 4
             b = np.dstack([np.asarray(Image.fromarray(np.pad(b[..., i], 8, 'wrap').astype('f4')).resize((TP * 3 // 2,) * 2, Image.BICUBIC))[TP // 4:-(TP // 4), TP // 4:-(TP // 4)] for i in range(3)]); col = srgb(np.clip(c * (c.mean((0, 1)) / b) ** s['even'], 0, 1))
+        if k in TABLE and 'soft' in s: c = lin(col); m_ = c.mean((0, 1)); col = srgb(np.clip(m_ * (np.maximum(c, 1e-4) / m_) ** s['soft'], 0, 1))
         if k in TABLE and 'mute' in s: c = lin(col); g = c @ np.array([.2126, .7152, .0722], 'f4'); col = srgb(c + (g[..., None] - c) * s['mute'])
         if k in TABLE and 'tint' in s: col = srgb(np.clip(lin(col) * np.array(s['tint'], 'f4'), 0, 1))
         b = pic(s['ph'], 'Rough'); nr = np.dstack([a[..., 0], a[..., 1], b[..., 0] if b is not None else np.full((TP, TP), .8)])
@@ -88,9 +89,9 @@ def face_out(g):          # doors to the open air name the way out in their extr
         if o: f = np.cross(q['co'][1::3] - q['co'][::3], q['co'][2::3] - q['co'][::3]); s |= (q['part'] == i + 2) & np.repeat(f[:, 0] * o[0] + f[:, 1] * o[1] > .5 * np.linalg.norm(f, axis=1), 3)
     return paint(g, s)
 for g in GROUPS:
-    a = np.load(f'{lit}/clean_{g}.npy').astype('f4')[::-1]; m = a[a.max(2) > 1e-4].mean(0); w = (float(m @ (.2126, .7152, .0722)) / m) ** (.4 if g == 'outside' else .35); a = a * w.astype('f4'); kn = float(np.median(a.max(2)[a.max(2) > 1e-4])) * 3; mx = np.maximum(a.max(2, keepdims=True), 1e-6)
-    if g != 'outside': a = np.where(face_out(g)[..., None], a / mx * (mx * .4) ** 1.5625, np.where(mx > kn, a / mx * kn * (1 + np.log(mx / kn) * .2), a)); em = spot(g, 'ember') | spot(g, 'flame'); a[em] = (.3, .3, .3)          # a door's outer face is lit like the street; embers shine by themselves
-    top = float(np.percentile(a.max(2)[a.max(2) > 1e-5], 99.7)); top = top if g != 'ground' else max(top, .3); room['light'][g] = round(top, 4); room['curve'] = 3
+    a = np.load(f'{lit}/clean_{g}.npy').astype('f4')[::-1]; m = a[a.max(2) > 1e-4].mean(0); w = (float(m @ (.2126, .7152, .0722)) / m) ** (.4 if g == 'outside' else .35); w = w * np.array(getattr(R, 'OUT_TINT', (1, 1, 1))) if g == 'outside' else w; a = a * w.astype('f4'); kn = float(np.median(a.max(2)[a.max(2) > 1e-4])) * 3; mx = np.maximum(a.max(2, keepdims=True), 1e-6)
+    if g != 'outside': a = np.where(face_out(g)[..., None], a / mx * (mx * .27) ** 1.25, np.where(mx > kn, a / mx * kn * (1 + np.log(mx / kn) * .2), a)); a = np.where(face_out(g)[..., None], a, a * 1.904); em = spot(g, 'ember') | spot(g, 'flame'); a[em] = (.3, .3, .3)          # a door's outer face is lit like the street; embers shine by themselves
+    top = float(np.percentile(a.max(2)[a.max(2) > 1e-5], 99.7)); top = top if g != 'ground' else max(top, .45); room['light'][g] = round(top, 4); room['curve'] = 3; room['lift'] = .8
     im8(np.cbrt(np.clip(a / top, 0, 1))).save(f'{out}/light_{g}.png', compress_level=1)
 # ---- geometry
 class Glb:
@@ -133,11 +134,11 @@ bpy.ops.wm.open_mainfile(filepath=low + '/low.blend')
 for o in bpy.data.objects:
     M = o.matrix_world
     if o.type == 'EMPTY' and o.name.startswith('use_'): t = M.translation; G.node(o.name, 0, translation=[t.x, t.z, -t.y], extras=dict(tw=o['tw']))
-    elif o.type == 'MESH' and (o.name.startswith(('col_', 'glass_')) or (o.data.materials and o.data.materials[0].name == 'flour_dust')):
-        me = o.data; me.calc_loop_triangles(); P = np.array([M @ me.vertices[v].co for t in me.loop_triangles for v in t.vertices], 'f4'); col = o.name.startswith('col_'); d = not col and not o.name.startswith('glass_')
-        uv = np.array([me.uv_layers[0].data[l].uv[:] for t in me.loop_triangles for l in t.loops], 'f4') if d else None
+    elif o.type == 'MESH' and (o.name.startswith(('col_', 'glass_', 'flame_')) or (o.data.materials and o.data.materials[0].name == 'flour_dust')):
+        me = o.data; me.calc_loop_triangles(); P = np.array([M @ me.vertices[v].co for t in me.loop_triangles for v in t.vertices], 'f4'); col = o.name.startswith('col_'); fl = o.name.startswith('flame_'); d = not col and not fl and not o.name.startswith('glass_')
+        uv = np.array([me.uv_layers[0].data[l].uv[:] for t in me.loop_triangles for l in t.loops], 'f4') if d or fl else None
         if d: uv = (uv - uv.min(0)) / (uv.max(0) - uv.min(0))
-        m = G.mesh('dust' if d else o.name, 'col' if col else 'dust' if d else 'glass', yup(P), None if col else np.repeat(np.cross(yup(P)[1::3] - yup(P)[::3], yup(P)[2::3] - yup(P)[::3]) * 1e3, 3, 0) / np.maximum(1e-9, np.linalg.norm(np.repeat(np.cross(yup(P)[1::3] - yup(P)[::3], yup(P)[2::3] - yup(P)[::3]) * 1e3, 3, 0), axis=1, keepdims=True)), uv); G.node('dust' if d else o.name, 0, mesh=m, **({'extras': dict(tw=o['tw'])} if 'tw' in o else {}))
+        m = G.mesh('dust' if d else o.name, 'col' if col else 'dust' if d else 'flame' if fl else 'glass', yup(P), None if col else np.repeat(np.cross(yup(P)[1::3] - yup(P)[::3], yup(P)[2::3] - yup(P)[::3]) * 1e3, 3, 0) / np.maximum(1e-9, np.linalg.norm(np.repeat(np.cross(yup(P)[1::3] - yup(P)[::3], yup(P)[2::3] - yup(P)[::3]) * 1e3, 3, 0), axis=1, keepdims=True)), uv); G.node('dust' if d else o.name, 0, mesh=m, **({'extras': dict(tw=o['tw'])} if 'tw' in o else {}))
 G.save(f'{out}/{name}.glb'); room['metal'] = [[*map(float, (0,))]]; json.dump(room, open(out + '/room.json', 'w'))
 # flour on the table: noise, thinning to the edge
 n = 512; rng = np.random.default_rng(4); a = np.zeros((n, n))
