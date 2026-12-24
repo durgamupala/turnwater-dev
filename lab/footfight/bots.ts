@@ -6,11 +6,11 @@ import { Hand, type Skill } from '../../game/src/foot/hand';
 import WALLS from './walls.json';
 const DT = 1 / 30, [, , N = '100', ONLY] = process.argv, AREA = battlefield({ x: (s) => s, z: (w) => -w }, WALLS.map(([s, w, hx, hz, turn, y1, thin]) => ({ x: s, z: -w, hx, hz, turn, y1, thin: !!thin })));
 export function play(skill: Skill, seed: number, hard = 1) {
-  const S = new FootFight(AREA, seed, hard), hand = new Hand(skill, DT); let tries = 0;
+  const S = new FootFight(AREA, seed, hard, true), hand = new Hand(skill, DT); let tries = 0;
   while (S.t < 420 && S.over !== 'won') { if (S.over === 'lost') { if (++tries >= 6) break; S.again(); hand.reset(); } S.step(DT, hand.next(S)); S.ev.length = 0; }
   return { won: S.over === 'won', tries, t: S.t, S };
 }
 for (const hand of (ONLY ? [ONLY] : ['slow', 'new', 'good']) as Skill[]) {
   const n = +N, t0 = performance.now(), r = Array.from({ length: n }, (_, k) => play(hand, k * 77 + 5)), av = (f: (x: (typeof r)[0]) => number) => (r.reduce((a, x) => a + f(x), 0) / n).toFixed(1), lost: Record<string, number> = {}; for (const x of r) for (const [k, v] of Object.entries(x.S.stat.lost)) lost[k] = (lost[k] ?? 0) + v;
-  console.log(hand.padEnd(5), `done ${Math.round((r.filter((x) => x.won).length / n) * 100)}%`, `first try ${Math.round((r.filter((x) => x.won && !x.tries).length / n) * 100)}%`, `falls ${av((x) => x.tries)}`, `time ${av((x) => x.t)}`, `metres ${av((x) => x.S.stat.metres)}`, `in cover ${av((x) => (x.S.stat.coverT / Math.max(1, x.S.stat.fightT)) * 100)}%`, `hits ${av((x) => (x.S.stat.hits / Math.max(1, x.S.stat.shots)) * 100)}%`, `rolls ${av((x) => x.S.stat.rolls)} climbs ${av((x) => x.S.stat.climbs)}`, JSON.stringify(lost), `${((performance.now() - t0) / r.reduce((a, x) => a + x.t / DT, 0)).toFixed(3)} ms a step`);
+  console.log(hand.padEnd(5), `done ${Math.round((r.filter((x) => x.won).length / n) * 100)}%`, `first try ${Math.round((r.filter((x) => x.won && !x.tries).length / n) * 100)}%`, `falls ${av((x) => x.tries)}`, `time ${av((x) => x.t)}`, `metres ${av((x) => x.S.stat.metres)}`, `in cover ${av((x) => (x.S.stat.coverT / Math.max(1, x.S.stat.fightT)) * 100)}%`, `hits ${av((x) => (x.S.stat.hits / Math.max(1, x.S.stat.shots)) * 100)}%`, `caught ${av((x) => x.S.stat.caught)} sent ${av((x) => x.S.stat.sent)}`, `rolls ${av((x) => x.S.stat.rolls)} climbs ${av((x) => x.S.stat.climbs)}`, JSON.stringify(lost), `${((performance.now() - t0) / r.reduce((a, x) => a + x.t / DT, 0)).toFixed(3)} ms a step`);
 }
