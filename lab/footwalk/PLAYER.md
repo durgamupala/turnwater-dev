@@ -12,7 +12,7 @@ The game waits while you think. You play with `curl` on http://localhost:PORT:
   - `hold=x,y`: the same, but your finger stays down for the whole time.
 - The answer names one picture with three moments: start, middle and end of that time. Look at it with the Read tool before your next move.
 
-Play as a real player would, at most 120 moves, until you have slept that night and seen the next morning. Go where you want to go. Use long times (3000 to 6000) for walking and for listening. Note down as you play: where you did not know what to do, where you were stuck, what surprised you.
+Play as a real player would, at most 160 moves, until you have slept that night and seen the next morning. Go where you want to go. Use long times (3000 to 6000) for walking and for listening. Note down as you play: where you did not know what to do, where you were stuck, what surprised you.
 
 Then answer, short and honest, 1 to 10: looks / I knew what to do / I felt free to go where I like / the story made me care / the hard choice was hard / I want to play tomorrow's day.
 (The people and all surfaces are to be repainted later in the style of a fine animated film; judge the place, the play and the story, and name a look fault only when it hides something or breaks the moment.)
