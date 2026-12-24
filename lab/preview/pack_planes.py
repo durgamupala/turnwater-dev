@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Finishes the planes of day 5 and the camp of day 6 in an already built page: python3 lab/preview/pack_planes.py <built folder>
+"""Finishes the planes of day 5 the camp of day 6 and the land-ship of day 7 in an already built page: python3 lab/preview/pack_planes.py <built folder>
 The people it shares with the street it reads from there, so a phone loads them once. The aeroplane travels as
 text, because an artifact serves no .glb and no .bin; a small fetch in the page turns both back."""
 import base64, glob, gzip, json, os, re, shutil, sys
 o = sys.argv[1]; pub = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../game/public'); g = o + '/war/plane.glb'
 carry = lambda a, b: json.dump([{'gz': base64.b64encode(gzip.compress(open(a, 'rb').read(), 9, mtime=0)).decode()}], open(b, 'w'))
 carry(g, g + '.json'); os.remove(g)
+m = o + '/war/marshal.bin'; carry(m, m + '.json'); os.remove(m)  # the Marshal of day 7
 for j in glob.glob(o + '/assets/*.js'):
     t = open(j).read()
     def there(m):
