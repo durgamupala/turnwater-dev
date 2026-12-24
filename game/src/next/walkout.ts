@@ -11,20 +11,20 @@ export const WALK: { /** guns.ts calls it after it has set the camera, while not
 const RAD = Math.PI / 180, ease = (a: number, b: number, t: number) => { const k = Math.min(1, Math.max(0, (t - a) / (b - a))); return k * k * (3 - 2 * k); };
 
 /** one file: the length of the head, the head, then each colour picture followed by its depth. They lie upside down, as a picture card wants them */
-async function read(u: string) { const r = await fetch(u); if (!r.ok) throw new Error(`${u} ${r.status}`); const b = await r.blob(), n = new Uint32Array(await b.slice(0, 4).arrayBuffer())[0], head = JSON.parse(await b.slice(4, 4 + n).text()) as Head; let at = 4 + n; return { head, pics: head.len.map((l) => b.slice(at, at += l, 'image/webp')) }; }
+export async function readFilm<H extends { len: number[] }>(u: string) { const r = await fetch(u); if (!r.ok) throw new Error(`${u} ${r.status}`); const b = await r.blob(), n = new Uint32Array(await b.slice(0, 4).arrayBuffer())[0], head = JSON.parse(await b.slice(4, 4 + n).text()) as H; let at = 4 + n; return { head, pics: head.len.map((l) => b.slice(at, at += l, 'image/webp')) }; }
 
 /** the packed page takes the browser's own picture opener away from three.js (lab/preview/day_shim.js) and keeps it under another name */
-const open = (b: Blob) => ((window as unknown as { openPicture?: typeof createImageBitmap }).openPicture ?? window.createImageBitmap)(b);
+export const openPicture = (b: Blob) => ((window as unknown as { openPicture?: typeof createImageBitmap }).openPicture ?? window.createImageBitmap)(b);
 
-export async function walkOut(parent: HTMLElement, ready: Promise<unknown>, dir = 'next/plate/'): Promise<void> {
-  const side = innerWidth > innerHeight * 1.05 ? 'w' : 'u', door = document.createElement('div'), pic = document.createElement('img'); let film: Awaited<ReturnType<typeof read>>;
+export async function walkOut(parent: HTMLElement, ready: Promise<unknown>, /** walk: into the old street; out: into the one you fight up */ name = 'walk', dir = 'next/plate/'): Promise<void> {
+  const side = innerWidth > innerHeight * 1.05 ? 'w' : 'u', door = document.createElement('div'), pic = document.createElement('img'); let film: { head: Head; pics: Blob[] };
   door.style.cssText = 'position:fixed;inset:0;z-index:50;background:#0d0906;overflow:hidden;transition:opacity .25s'; pic.style.cssText = 'width:100%;height:100%;object-fit:cover;display:block'; pic.alt = ''; pic.src = `${dir}door_${side}.webp`; door.append(pic); parent.append(door);
   const gone = () => { door.style.opacity = '0'; setTimeout(() => door.remove(), 300); };
   document.getElementById('load')?.remove();
   // no film is no reason not to play: then the door simply gives way to the street
-  try { const f = read(`${dir}walk_${side}.bin`); f.catch(() => 0); await ready; film = await Promise.race([f, new Promise<never>((_, no) => setTimeout(() => no(new Error('late')), 8000))]); } catch { gone(); return; }
+  try { const f = readFilm<Head>(`${dir}${name}_${side}.bin`); f.catch(() => 0); await ready; film = await Promise.race([f, new Promise<never>((_, no) => setTimeout(() => no(new Error('late')), 8000))]); } catch { gone(); return; }
   const { head, pics } = film, N = head.path.length, got = new Map<number, [ImageBitmap, ImageBitmap] | null>(); let shown = -1, start = 0, first: Plate | null = null, kept: [THREE.Texture, THREE.Texture, THREE.Texture] | null = null, tail = -1;
-  const need = (k: number) => { for (let i = k; i < Math.min(N, k + 6); i++) if (!got.has(i)) { got.set(i, null); void Promise.all([open(pics[i * 2]), open(pics[i * 2 + 1])]).then((b) => got.set(i, b)); } };
+  const need = (k: number) => { for (let i = k; i < Math.min(N, k + 6); i++) if (!got.has(i)) { got.set(i, null); void Promise.all([openPicture(pics[i * 2]), openPicture(pics[i * 2 + 1])]).then((b) => got.set(i, b)); } };
   const tex = (f: THREE.MagnificationTextureFilter) => { const t = new THREE.Texture(); t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = false; t.minFilter = t.magFilter = f; t.flipY = false; return t; }, C = tex(THREE.LinearFilter), Z = tex(THREE.NearestFilter), half = new THREE.DataTexture(new Uint8Array([115, 115, 115, 255]), 1, 1); half.needsUpdate = true;
   const X = new THREE.Vector3(), Y = new THREE.Vector3(), B = new THREE.Vector3(), hush = new Hush(); hush.wake(); need(0);
   (window as unknown as { __walk: unknown }).__walk = { /** for the photographs (lab/gunfights/walk.cjs) */ get shown() { return shown; } };
