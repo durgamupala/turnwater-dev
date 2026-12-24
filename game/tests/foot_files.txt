@@ -164,3 +164,4 @@ street/walls_light.ktx2
 street/walls_tint.ktx2
 tex/pbr/coast_sand_01_d.webp
 tex/pbr/rough_wood_d.webp
+next/home/era4_locomotive.glb

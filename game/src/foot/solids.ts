@@ -24,6 +24,8 @@ export class Solids {
     for (let i = 0; i < n; i++) { p.x += dx / n; p.z += dz / n; for (let k = 0; k < 3; k++) if (!this.out(p, r, tall)) break; else hit = true; }
     return hit;
   }
+  /** would a body of radius r standing here touch anything? */
+  touches(x: number, z: number, y: number, r: number) { for (const s of this.near(x, z, r)) { if (s.y1 <= y + STEP_UP || s.y0 >= y + TALL) continue; const [a, b] = local(s, x, z); if (Math.hypot(Math.max(0, Math.abs(a) - s.hx), Math.max(0, Math.abs(b) - s.hz)) < r) return true; } return this.bodies.some((b) => Math.hypot(b.x - x, b.z - z) < b.r + r); }
   private out(p: P3, r: number, tall: number) {
     let any = false; for (const s of this.near(p.x, p.z, r)) {
       if (s.y1 <= p.y + STEP_UP || s.y0 >= p.y + tall) continue; const [a, b] = local(s, p.x, p.z), qa = Math.max(-s.hx, Math.min(s.hx, a)), qb = Math.max(-s.hz, Math.min(s.hz, b)); let ea = a - qa, eb = b - qb, d = Math.hypot(ea, eb);
