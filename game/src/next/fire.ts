@@ -12,7 +12,7 @@ export class Fire {
   /** veteran levels won from earlier battles: each makes a sent curtain 10% deadlier */
   vet = 0;
   /** share of a sent curtain's shots that find a man */ kill = 0.55;
-  /** volleys come this much more often (lower = more often) */ rate = 1; /** at the bell you win only if their line is below this share (0 = old rule: whoever has more left) */ breakAt = 0; /** their line breaks at once when it falls to this share */ winAt = 0.22; /** share of an unstopped volley's shots that drop a man */ landP = 0.5; /** shots fly at this share of full speed */ spd = 1; /** first seconds that stay calm: one volley at a time, far apart */ calm = 0; /** while this says so, no new volley starts */ hold: () => boolean = () => false;
+  /** volleys come this much more often (lower = more often) */ rate = 1; /** at the bell you win only if their line is below this share (0 = old rule: whoever has more left) */ breakAt = 0; /** their line breaks at once when it falls to this share */ winAt = 0.22; /** share of an unstopped volley's shots that drop a man */ landP = 0.5; /** shots fly at this share of full speed */ spd = 1; /** first seconds that stay calm: one volley at a time, far apart */ calm = 0; /** seconds until the bell, and how near their line comes */ secs = SECS; near = FOE_STOP; /** while this says so, no new volley starts */ hold: () => boolean = () => false;
   t = 0; ours: Man[] = []; foes: Man[] = []; volleys: Volley[] = []; events: Ev[] = []; over: '' | 'won' | 'lost' = ''; held = false; nextV = 2.6; nextOurs = 3; foeZ = FOE_Z0; private id = 0; stops = 0; perfects = 0;
   /** 1 = everything runs; while a curtain hangs the rest of the battle crawls */ get pace() { return this.volleys.some((v) => v.frozen && !v.thrown) ? 0.12 : 1; }
   constructor(public R: () => number = Math.random, public easy = false, nOurs = 120, nFoes = 160, public line: Line | null = null) {
@@ -28,7 +28,7 @@ export class Fire {
   send(x: number, z: number) { const v = this.volleys.find((w) => w.frozen && !w.thrown && !w.done); if (!v) return false; if (v.power < 0.6) { this.events.push({ k: 'drop', v }); return false; } v.thrown = true; v.at = { x, z }; v.flyT = 0; this.events.push({ k: 'throw', v }); return true; }
   get hanging() { return this.volleys.find((w) => w.frozen && !w.thrown && !w.done) ?? null; }
   step(dt: number) {
-    if (this.over) return; const real = dt; dt *= this.pace; this.t += dt; if (this.foeZ > FOE_STOP) this.foeZ = Math.max(FOE_STOP, this.foeZ - dt * 1.3);
+    if (this.over) return; const real = dt; dt *= this.pace; this.t += dt; if (this.foeZ > this.near) this.foeZ = Math.max(this.near, this.foeZ - dt * 1.3);
     this.foes.forEach((m, i) => { m.z = this.foeAt(m, i); });
     // their volleys: a third of their line fires together, at a stretch of yours
     if (this.t >= this.nextV && this.calm && (this.hold() || (this.t < this.calm * 2 && this.volleys.some((v) => !v.done && !v.thrown)))) this.nextV = this.t + 0.5;
@@ -45,9 +45,9 @@ export class Fire {
         if (v.flyT >= T) { v.done = true; const r = 7 + v.power * 3; let n = 0; const want = v.power < 0.6 ? 0 : Math.round(v.bullets.length * v.power * this.kill * (1 + 0.1 * this.vet)); for (const m of this.foes) if (m.up && n < want && Math.hypot(m.x - v.at!.x, m.z - v.at!.z) < r) { m.up = false; m.fell = this.t; n++; } this.events.push({ k: 'hit', x: v.at!.x, z: v.at!.z, n, power: v.power }); } } }
     this.volleys = this.volleys.filter((v) => !v.done || this.t - 0 < 0 );
     const fa = this.alive(this.foes) / this.foes.length, oa = this.alive(this.ours) / (this.line ? this.line.total : this.ours.length);
-    if (fa <= this.winAt) this.end(true, false); else if (oa < 0.25) this.end(false, false); else if (this.t >= SECS) this.end(fa < oa && (!this.breakAt || fa < this.breakAt), true);
+    if (fa <= this.winAt) this.end(true, false); else if (oa < 0.25) this.end(false, false); else if (this.t >= this.secs) this.end(fa < oa && (!this.breakAt || fa < this.breakAt), true);
   }
-  private end(won: boolean, held: boolean) { this.over = won ? 'won' : 'lost'; this.held = held; this.events.push({ k: 'end', won, held }); }
+  end(won: boolean, held: boolean) { this.over = won ? 'won' : 'lost'; this.held = held; this.events.push({ k: 'end', won, held }); }
 }
 
 /* robots that play it like people: they see a volley late, sometimes miss it, and aim the curtain at the thickest part of the line */
