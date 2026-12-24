@@ -73,7 +73,13 @@ def wheel(x, y, z, r, yaw, tilt=0):
 bpy.ops.mesh.primitive_plane_add(size=400); bpy.context.object.data.materials.append(MUDM); bpy.context.object.location.z = -.03
 bpy.ops.mesh.primitive_grid_add(x_subdivisions=2, y_subdivisions=2, size=1); g = bpy.context.object; g.scale = (26, 60, 1); g.location = (0, 12, 0); g.data.materials.append(COB)
 TX, TY = float(A.get('tx', -3.6)), float(A.get('ty', 40))
-put('town_clock_tower', TX, TY, float(A.get('tyaw', 0)))
+# the church tower that closes the street of the first fight stands here too, so both places are one town: CHURCH = the file from lab/gunfights/place/st.py church=<file.blend>
+CK, CX, CY = float(A.get('ck', .86)), -3.7, -77.6
+def church(x, y, k):
+    with bpy.data.libraries.load(os.environ['CHURCH']) as (a, b): b.objects = list(a.objects)
+    M = Matrix.Translation((x, y, 0)) @ Matrix.Rotation(math.pi, 4, 'Z') @ Matrix.Scale(k, 4) @ Matrix.Translation((-CX, -CY, 0))
+    for o in b.objects: o.matrix_world = M @ o.matrix_world; sc.collection.objects.link(o)
+church(TX, TY, CK)
 HY = float(A.get('hyaw', 0))
 def row(names, x, y0, face):
     for n, w in names: put('town_house_' + n, x, y0 + w / 2, face); y0 += w
@@ -228,7 +234,7 @@ def shoot(out):
     z = next(c.pixels for p in OpenEXR.File(out + '.exr').parts for n, c in p.channels.items() if 'Depth' in n); np.save(out + '.npy', np.minimum(z, 1e4).astype(np.float32)); os.remove(out + '.exr')
 def anchors(f):
     from bpy_extras.object_utils import world_to_camera_view as wv; import json; bpy.context.view_layer.update(); pr = lambda x, y, z: (lambda c: [round(c.x, 4), round(1 - c.y, 4)])(wv(sc, co, Vector((x, y, z)))); K = SITE
-    json.dump({'at': {'tower': pr(K['tower'][0], K['tower'][1], 8.9), 'kitchen': pr(K['kitchen'][0], K['kitchen'][1], 4.2), 'forge': pr(K['forge'][0], K['forge'][1], 7.2), 'gun': pr(GX, GY, 1.4), **{f'home{i + 1}': pr(q[1], q[2], 2.1) for i, q in enumerate(HOME)}, 'stall': pr(BX, BY, 3.9), 'fire': pr(K['kitchen'][0] - .9, K['kitchen'][1] - 2.3, .4), 'smoke': pr(K['forge'][0] - 1.9, K['forge'][1] + 1.5, 6.5), 'muzzle': pr(-1.3, -.6, 1.5)}, 'site': {k: pr(x, y - 1, 0) for k, (x, y) in K.items()}}, open(f, 'w'))
+    json.dump({'at': {'tower': pr(K['tower'][0], K['tower'][1], 8.9), 'kitchen': pr(K['kitchen'][0], K['kitchen'][1], 4.2), 'forge': pr(K['forge'][0], K['forge'][1], 7.2), 'gun': pr(GX, GY, 1.4), **{f'home{i + 1}': pr(q[1], q[2], 2.1) for i, q in enumerate(HOME)}, 'stall': pr(BX, BY, 3.9), 'fire': pr(K['kitchen'][0] - .9, K['kitchen'][1] - 2.3, .4), 'smoke': pr(K['forge'][0] - 1.9, K['forge'][1] + 1.5, 6.5), 'muzzle': pr(-1.3, -.6, 1.5), 'clock': (lambda a, b: [*a, round((a[1] - b[1]) * HH / W, 4)])(pr(TX, TY - 2.9 * CK, 15.5 * CK), pr(TX, TY - 2.9 * CK, 17.94 * CK))}, 'site': {k: pr(x, y - 1, 0) for k, (x, y) in K.items()}}, open(f, 'w'))
 if 'anchors' in A: anchors(A['anchors']); print('DONE'); sys.exit()
 LIGHT = {'eve': (float(A.get('eaz', 232)), float(A.get('eel', 24)), 8.5, 60, 'env_late_afternoon.hdr'), 'dawn': (200, 30, 4.5, 0, 'env_sunrise.hdr'), 'dusk': (float(A.get('daz', 300)), float(A.get('del', 7)), float(A.get('dsun', 1.6)), 60, 'env_dusk.hdr')}
 if 'lights' in A:

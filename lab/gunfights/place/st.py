@@ -210,7 +210,7 @@ def church(cx,cz):
         for h,wd in((12,1.0),(7,1.5),(20,.7)): g.box(W(tx+e*tw/2,h/2,cz-1.2),(.9,wd,h),T)
         g.box(W(cx+3.2+e*5,5,cz),(1.0,1.4,10),T);g.box(W(cx+3.2+e*5,10.6,cz+.2),(.9,.9,1.4),T)
     F=cz+1.6-tw/2;point(tx,0,2.6,4.8,F,'dark',fr=.45);g.box(W(tx,1.9,F-.02),(2.3,.1,3.8),'paint1');point(tx,7.2,1.1,4.2,F,'glass');[point(tx+e*1.15,18.95+.0,1.05,2.7,F,'dark',fr=.2) for e in(-1,1)]
-    g.cyl(W(tx,15.5,F+.05),W(tx,15.5,F-.14),1.45,1.45,T,36);g.cyl(W(tx,15.5,F),W(tx,15.5,F-.18),1.22,1.22,'frame',36);[g.box(W(tx+math.sin(i*PI/6)*1.02,15.5+math.cos(i*PI/6)*1.02,F-.2),(.07,.05,.22),'dark',Matrix.Rotation(i*PI/6,3,'Y')) for i in range(12)];g.box(W(tx+.28,15.72,F-.22),(.1,.05,.75),'dark',Matrix.Rotation(.9,3,'Y'));g.box(W(tx-.02,15.95,F-.22),(.08,.05,1.05),'dark')
+    g.cyl(W(tx,15.5,F+.05),W(tx,15.5,F-.14),1.45,1.45,T,36);g.cyl(W(tx,15.5,F),W(tx,15.5,F-.18),1.22,1.22,'frame',36);[g.box(W(tx+math.sin(i*PI/6)*1.02,15.5+math.cos(i*PI/6)*1.02,F-.2),(.07,.05,.22),'dark',Matrix.Rotation(i*PI/6,3,'Y')) for i in range(12)];('nohands' in A) or (g.box(W(tx+.28,15.72,F-.22),(.1,.05,.75),'dark',Matrix.Rotation(.9,3,'Y')),g.box(W(tx-.02,15.95,F-.22),(.08,.05,1.05),'dark'))
     n=8;b0=22.1;hh=10.5;C=W(tx,0,cz+1.6)
     for i in range(n):
         a=[(math.cos((i+q+.5)*2*PI/n)*3.05,math.sin((i+q+.5)*2*PI/n)*3.05) for q in(0,1)];g.face([C+Vector((*a[0],b0)),C+Vector((*a[1],b0)),C+Vector((0,0,b0+hh))],'roof3',[(0,0),(2.3,0),(1.15,hh)])
@@ -357,6 +357,9 @@ sc.view_settings.view_transform='Standard'
 v=sc.view_layers[0];v.use_pass_z=True
 fl=lambda k,d:[float(q) for q in A.get(k,d).split(',')]
 json.dump(dict(airD=float(A.get('D',.0035)),airC=fl('ac','.34,.42,.54'),airW=fl('aw','2.0,1.1,.52'),ex=float(A.get('ex',.95)),sunC=list(L.color),place=P,shade=[[round(q,2) for q in b] for b in SHADE],cov=COV,fov=float(A.get('fov',36)),asp=float(A.get('asp',.4621)),sunE=float(A.get('sun',9)),env=float(A.get('env',1)),rot=float(A.get('rot',0)),hdr=A.get('hdr','qwantani_late_afternoon_puresky'),sun=[tosun.x,tosun.z,-tosun.y],ey=ey,ez=ez,ly=ly,lz=lz,lx=lx),open(B+'out_'+A.get('o','a')+'.json','w'))
+if 'church' in A:
+    # only the church, for the square: the same tower closes both places (tools/game/square/scene.py church=...)
+    [bpy.data.objects.remove(o) for o in list(bpy.data.objects) if not o.name.startswith('church')];bpy.data.orphans_purge(do_recursive=True);bpy.ops.wm.save_as_mainfile(filepath=A['church'],compress=False);sys.exit()
 if 'save' in A: bpy.ops.wm.save_as_mainfile(filepath=B+A['save'],compress=False)
 if 'near' in A: # the street goes on past the eye, for wide screens and for the way out of the door; these houses do not take the sun from the fight
     st_=R.getstate();R.seed(71);was=set(bpy.data.objects);ns=len(SHADE)
