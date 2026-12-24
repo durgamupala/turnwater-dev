@@ -15,7 +15,7 @@ export function evening(): { lines: Line[]; /** the page Pia fills tonight: kitc
     4: [R('Osk ran. He will tell them there were more of you.'), ...(baked ? [P('Bram smells of flour now.'), R('Good. Let him not know why.')] : [P('Can we get bread from Bram in the morning?'), R('...'), R('Go early.')])],
     5: [P('Nobody remembers the bakery.'), R('You do.'), P('Not even Bram.'), R('Write down the things you love, Pia. In pen.')],
     6: [P('The note in the hut. It is about you.'), R('The voice comes in through their clock tower. Tomorrow.'), P('Are you in the clock tower?'), R('No, love. It is only where you hear me best.')],
-    7: [R('The tower is still there. So am I.'), P('What is your name?'), R('...'), R('Ask me when you are older.')],
+    7: [R('The tower is still there. So am I.'), P('He left a door open.'), R('He wants you to follow him. Not yet.'), R('Tomorrow, take the old woman her key.')],
   };
   const lines = day[Math.max(1, st.day)] ?? [how, st.brother ? R(`Is ${st.brother} still setting two plates? Let him.`) : R('Keep the lamp low tonight. They look for windows.'), P('She sounds like she misses us.'), R('Sleep.')];
   const last = lines.filter((l) => l[0] === 'THE RADIO' && l[1] !== '...').at(-1)![1];
