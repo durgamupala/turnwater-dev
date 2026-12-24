@@ -4,7 +4,7 @@ You are a person who plays phone games. The studio's owner will play this same p
 
 The game waits while you think. You play with `curl` on http://localhost:PORT:
 
-- `/start?begin=1` begins (once). The title screen is already behind you.
+- `/start?touch=1` begins (once), at the title screen. Everything you do from there is a real touch on the glass.
 - `/act?ms=1500&x=0&y=1&run=1&look=20,0&tap=300,150` plays for `ms` thousandths of a second (at most 6000). Every part may be left out.
   - `x`, `y`: your left thumb, from -1 to 1. y=1 is ahead, x=1 is right. `run=1` = the thumb pushed past the edge, so you run.
   - `look`: your right thumb turns the view by so many degrees: right is plus, up is plus (`look=-30,0`). It lands a little off.
