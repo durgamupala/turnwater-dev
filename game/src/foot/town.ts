@@ -7,6 +7,7 @@ import { DOOR, OUT } from '../next/house';
 import { FLOOR } from '../next/home';
 import { HOME } from '../next/town';
 import { scan } from '../next/place';
+import { breaks } from './marks';
 import type { Solid, Solids } from './solids';
 import SHADE from './shade.json';
 
@@ -66,7 +67,7 @@ export class Town {
   raise(k: Kind, s: number, front: number, kx: number) { const name = 'town_house_' + k, b = this.size[name], d = b.max.z - b.min.z, o = new THREE.Group(); o.add(this.G[name].clone()); o.scale.set(kx, 1, 1); o.position.set(wx(s), Y + PAVE - 0.02 - Math.min(0, b.min.y), wz(front + b.max.z)); const [at, n] = SHADE[('house_' + k) as 'house_a'], g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(this.shades.slice(at, at + n), 3)); const shade = this.caster(g); this.root.remove(shade); return { o, shade, solid: this.box(s, front + 0.45 + (d - 0.9) / 2, (b.max.x - b.min.x) * kx, d - 0.9, -1, b.max.y) }; }
   private house(src: THREE.Group, p: Plot) { const o = src.clone(), b = this.size['town_house_' + p.k], fz = b.max.z, g = new THREE.Group(), d = b.max.z - b.min.z; /* the models face +z */ g.add(o); g.scale.set(p.kx ?? 1, 1, 1); g.rotation.y = p.face > 0 ? 0 : Math.PI; g.position.set(wx(p.s), Y + PAVE - 0.02 - Math.min(0, b.min.y), wz(p.front + p.face * fz)); this.root.add(g); if (p.front > 12) this.back.push(g); g.updateMatrixWorld(true); this.cast.push(['house_' + p.k, g.matrixWorld]); this.box(p.s, p.front + p.face * (0.45 + (d - 0.9) / 2), (b.max.x - b.min.x) * (p.kx ?? 1), d - 0.9, -1, b.max.y); }
   private ground(tl: THREE.TextureLoader) {
-    const mat = (f: string, rep: number, col: number, rough = 0.9) => { const m = new THREE.MeshStandardMaterial({ map: scan(tl, 'next/home/' + f + '_d', true, rep), normalMap: scan(tl, 'next/home/' + f + '_n', false, rep), roughness: rough, color: col }); hookAir(m); return m; };
+    const mat = (f: string, rep: number, col: number, rough = 0.9) => { const m = new THREE.MeshStandardMaterial({ map: scan(tl, 'next/home/' + f + '_d', true, rep), normalMap: scan(tl, 'next/home/' + f + '_n', false, rep), roughness: rough, color: col }); hookAir(m); return breaks(m); };
     const slab = (s0: number, s1: number, w0: number, w1: number, y: number, h = 0.5) => { const g = new THREE.BoxGeometry(s1 - s0, h, Math.abs(w1 - w0)); g.translate(wx((s0 + s1) / 2), Y + y - h / 2, wz((w0 + w1) / 2)); const p = g.getAttribute('position'), n = g.getAttribute('normal'), u = g.getAttribute('uv'); for (let i = 0; i < p.count; i++) u.setXY(i, Math.abs(n.getX(i)) > 0.5 ? p.getZ(i) : p.getX(i), Math.abs(n.getY(i)) > 0.5 ? p.getZ(i) : p.getY(i)); return g; };
     const put = (gs: THREE.BufferGeometry[], m: THREE.Material) => { const o = new THREE.Mesh(mergeGeometries(gs)!, m); o.receiveShadow = true; this.root.add(o); return o; };
     put([slab(-60, LEN + 40, -HALF - 40, HALF + 40, -0.03)], mat('path', 0.32, 0x9a8f7c)); put([slab(-9, LEN + 6, -HALF + 1.5, HALF - 1.5, 0), ...LANES.cut.map(([a, b]) => slab(a, b, HALF - 1.5, LANES.back[0], 0)), slab(LANES.s0, LANES.s1, ...LANES.back, 0)], mat('cobble', 0.42, 0xb3aa9a, 0.82));
