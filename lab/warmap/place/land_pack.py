@@ -2,7 +2,7 @@
    Paints the evening over the street (clouds lit from below by fires in the hills, haze up the street), then market_pack.py writes the plate; the pieces become see-through pictures."""
 import sys, os, json, math, subprocess, numpy as np
 from PIL import Image
-src, dst = sys.argv[1:3]; HERE = os.path.dirname(os.path.abspath(__file__)); os.makedirs(dst, exist_ok=True); rs = np.random.RandomState(8)
+src, dst = sys.argv[1:3]; HERE = os.path.dirname(os.path.abspath(__file__)); os.makedirs(dst, exist_ok=True); rs = np.random.RandomState(int(os.environ.get('SEED', 3)))
 def noise(x, y, oct=6):
     out = np.zeros_like(x); amp = .5
     for o in range(oct):
@@ -13,7 +13,7 @@ fy, fz = math.cos(up) - Y * math.sin(up), math.sin(up) + Y * math.cos(up); L = n
 def lerp(a, b, k): return np.asarray(a, 'f4') * (1 - k[..., None]) + np.asarray(b, 'f4') * k[..., None]
 S = lambda a, b, v: (lambda q: q * q * (3 - 2 * q))(np.clip((v - a) / (b - a), 0, 1))
 sky = lerp((1.55, .62, .20), (.62, .33, .27), S(2, 13, el)); sky = lerp(sky, (.17, .19, .26), S(9, 27, el)); sky = lerp(sky, (.075, .10, .16), S(24, 44, el)); sun = np.exp(-(((az - 5) / 17) ** 2 + ((el - 5) / 9) ** 2)); sky = sky + sun[..., None] * np.array([1.5, .66, .20])
-q = 1 / (dz + .17); n = noise(dx * q * 1.5 + 9 + .0 * q, dy * q * 1.1 + 4, 7); n2 = noise(dx * q * 1.5 + 9.05, dy * q * 1.1 + 4.16, 7); k = S(.43, .60, n) * S(1, 7, el); lit = np.clip((n - n2) * 9 + .35, 0, 1); cloud = lerp((.050, .052, .070), (1.05, .43, .17), lit * (1 - S(8, 36, el)) ** 1.1 * .9 + .0); cloud = cloud + (np.exp(-((az - 5) / 24) ** 2) * (1 - S(4, 22, el)))[..., None] * np.array([.30, .11, .03]); sky = sky * (1 - .93 * k[..., None]) + cloud * .93 * k[..., None]
+q = 1 / (dz + .17); rs = np.random.RandomState(int(os.environ.get("SEED", 5))); n = noise(dx * q * 1.1 + 9, dy * q * 1.9 + 4, 7); rs = np.random.RandomState(int(os.environ.get("SEED", 5))); n2 = noise(dx * q * 1.1 + 9.05, dy * q * 1.9 + 4.2, 7); k = S(.43, .60, n) * S(1, 7, el) * (1 - .55 * S(16, 30, el)); lit = np.clip((n - n2) * 9 + .35, 0, 1); cloud = lerp((.050, .052, .070), (1.05, .43, .17), lit * (1 - S(8, 36, el)) ** 1.1 * .9 + .0); cloud = cloud + (np.exp(-((az - 5) / 24) ** 2) * (1 - S(4, 22, el)))[..., None] * np.array([.30, .11, .03]); sky = sky * (1 - .93 * k[..., None]) + cloud * .93 * k[..., None]
 m = z > 900; far = np.clip(z, 0, 400); haze = (1 - np.exp(-np.clip(far - 24, 0, None) / 125))[..., None] * .82; hz = lerp((1.0, .47, .20), (.42, .30, .28), S(0, 24, np.abs(az - 4))); 
 edge = m[..., None].astype('f4'); c = np.where(edge > .5, sky, c * (1 - haze) + hz * haze * .55); D['c'] = c.astype('f4'); D['z'] = z; np.savez(src + '/land.npz', **D)
 J['own'] = {'airD': .0009, 'airC': [.42, .33, .30], 'airW': [.8, .45, .22], 'shade': [[-13.6, -40, 8, 90, 6, 3], [13.6, -40, 8, 90, 6, 3]]}; json.dump(J, open(src + '/land.json', 'w')); subprocess.check_call([sys.executable, HERE + '/market_pack.py', src + '/land', dst, 'land'])
