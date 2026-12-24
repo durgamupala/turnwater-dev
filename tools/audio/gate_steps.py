@@ -17,6 +17,8 @@ Phone = HP 350 Hz 24 dB/oct + LP 9 kHz 24 dB/oct + 3 kHz peak +6 dB (2-4 kHz). C
   loudness   hero walk -28.5..-24 LUFS (phone) on every ground, run -24.5..-21.5, 300 men at 20 m -24..-20 LUFS (phone), 6 trotting / 8 galloping horses at 20 m -28..-20, true peak <= -1 dBTP everywhere (4x oversampled)
   clicks     every take in every sprite starts and ends at silence (first 0.5 ms <= -30 dB, last 1 ms <= -40 dB re its peak); in the renders no sample jump
              at a step's start bigger than half its own transient's
+  level      every step take of a ground within 3 dB of the others (phone RMS, first 200 ms); in the walks and runs, each footfall
+             within 3 dB of the one before (creaked steps aside); steps.muted = true silences the output (<= -80 dBFS) at once
   budget     game/public/audio/steps/ <= 800 KB
 Writes gate.json next to the renders and prints a table; exit 1 if anything fails."""
 import sys, os, json, glob, subprocess
@@ -145,6 +147,24 @@ if cur: grp.append(cur)
 dup = sum(len(c) - len(set(e['i'] for e in c)) for c in grp)
 check('in_step_no_cluster_twice_in_a_beat', dup == 0, {'beats': len(grp), 'duplicates': dup})
 
+# step level: no footfall drops out. Each step's phone-band energy over 200 ms from its start; next to the step before it, within 3 dB
+# (steps with a floor creak under them or still ringing from the step before are left out: the creak is meant)
+even = {}
+for n in [f'hero_{g}' for g in G] + ['hero_run', 'hero_runmud', 'hero_runboards']:
+    x = phone(load(n)).mean(1); t = tr(n)['trace']; cr = [e['t'] for e in t if e['k'] == 'creak']
+    L = []
+    for e in sorted((e for e in t if e['k'] == 'hero'), key=lambda e: e['t']):
+        a = int(e['t'] * SR); b = a + int(0.2 * SR)
+        if b > len(x): continue
+        L.append(None if any(-0.9 < c - e['t'] < 0.2 for c in cr) else 10 * np.log10((x[a:b] ** 2).mean() + 1e-12))
+    adj = [abs(p_ - q) for p_, q in zip(L, L[1:]) if p_ is not None and q is not None]; v = [l for l in L if l is not None]
+    even[n] = {'max_adjacent_dB': round(float(max(adj)), 2), 'sd_dB': round(float(np.std(v)), 2), 'range_dB': round(float(max(v) - min(v)), 1)}
+check('step_level_adjacent_le_3dB', all(e['max_adjacent_dB'] <= 3.0 for e in even.values()), even)
+# steps.muted = true at 3 s: silence within 50 ms, and nothing new after
+xm = load('muted'); tail = xm[int(3.08 * SR):]; head = xm[int(1 * SR):int(2.9 * SR)]
+mdb = round(float(20 * np.log10(np.abs(tail).max() + 1e-12)), 1)
+check('muted_silences', mdb <= -80 and 20 * np.log10(np.abs(head).max() + 1e-12) > -40, {'after_mute_peak_dBFS': mdb})
+
 # ---------------- density, distance, loudness, peaks ----------------
 lv = {}; crest = {}
 for n in (10, 100, 400):
@@ -180,7 +200,7 @@ check('true_peak_dBTP', max(peaks.values()) <= -1.0, {'max': max(peaks.values())
 
 # ---------------- clicks ----------------
 meta = json.load(open(os.path.join(A, 'steps.json')))
-bad = []; doubles = []
+bad = []; doubles = []; spread = {}
 for f, pools in meta['files'].items():
     raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', os.path.join(A, f + '.mp3'), '-f', 'f32le', '-ac', '1', '-ar', str(SR), '-'], capture_output=True).stdout
     x = np.frombuffer(raw, np.float32)
@@ -192,6 +212,9 @@ for f, pools in meta['files'].items():
             j = np.argmax(np.abs(x[i0:i0 + int(0.2 * SR)]) > 0.25 * pk); sh.append((i0 + j) / SR - ref)
     s = float(np.median(sh))
     for pool, takes in pools.items():
+        if f not in ('kit', 'hooves'):
+            lv_ = [20 * np.log10(np.sqrt((phone(x[int((at + s) * SR):int((at + s + 0.2) * SR)].astype(float)) ** 2).mean()) + 1e-12) for at, dur, _, ref in takes]
+            spread[f'{f}/{pool}'] = round(float(max(lv_) - min(lv_)), 2)
         for k, (at, dur, _, ref) in enumerate(takes):
             a, b = int((at + s) * SR), int((at + s + dur) * SR); seg = x[a:b]; pk = np.abs(seg).max(); ms = int(0.001 * SR); hs = int(0.0005 * SR)
             h, t = 20 * np.log10(np.abs(seg[:hs]).max() / pk + 1e-9), 20 * np.log10(np.abs(seg[-ms:]).max() / pk + 1e-9)
@@ -201,6 +224,7 @@ for f, pools in meta['files'].items():
                 if lp_ > -6: doubles.append([f, pool, k, round(float(lp_), 1)])
             if h > -30 or t > -40: bad.append([f, pool, k, round(float(h), 1), round(float(t), 1)])
 check('take_edges_silent', not bad, bad[:12])
+check('takes_level_within_3dB', all(v <= 3.0 for v in spread.values()), spread)
 check('one_footfall_per_take', not doubles, doubles[:12])
 jumps = []
 for n in [f'hero_{g}' for g in G] + ['hero_run', 'hero_runboards']:

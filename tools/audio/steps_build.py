@@ -9,7 +9,8 @@ Every take is a real recorded step, hoof, body fall, buckle or drum stroke:
   (40 ms cos^2 after all EQ)
 - rumble cut (HP 70-120 Hz)
 - voiced so the transient lives in the phone band (presence 2.8 kHz / body 520 Hz / air where a recording is dull)
-- normalised to the same phone-band punch (30 ms RMS through the phone filter)
+- step takes: levelled to the same phone-band RMS over their first 200 ms (a pool's spread is under 1 dB); kit and hooves: the same
+  phone-band punch (30 ms RMS through the phone filter)
 - a take that holds a second event (anything within 7 dB of its peak after 150 ms) is dropped: one take, one footfall
 Grounds with no recording of their own are layered from real ones (mud = dirt/sand step + a real slime squelch, cobble = stone step +
 boot heel + grit, stone = indoor heel steps + a short room). One mono mp3 sprite per ground (+ hooves, civil, kit), 90 ms of silence
@@ -49,6 +50,11 @@ def best(groups, n):
     return out
 
 
+def step_level(x):
+    """phone-band RMS over a take's first 200 ms"""
+    y = phone(x)[:int(0.2 * SR)]; return np.sqrt((y ** 2).sum() / (0.2 * SR))   # a short take counts its silence: as heard
+
+
 def single(t, after=0.13): return late_peak(t, after) < LATE   # 0.13 s here is 0.15 s from the start of the packed take (its pre-roll)
 
 
@@ -86,7 +92,7 @@ gravelFS = best([H('394856', 'gravel', gap=.3, rel=-22, maxlen=.45), H('394859',
 gravelRun = best([H('401346', 'gravel run', gap=.25, rel=-20, maxlen=.35), H('394858', 'gravel run', gap=.2, rel=-16, maxlen=.35)], 10)
 dirtFS = best([H('422854', 'dirt', gap=.3, rel=-22, maxlen=.4), H('353799', 'dirt', gap=.4, rel=-20, maxlen=.45)], 6)
 woodFS = best([H('388504', 'wood', gap=.3, rel=-22, maxlen=.4), H('388509', 'wood', gap=.3, rel=-22, maxlen=.4)], 10)
-boardsFS = best([H('405112', 'boards', gap=.3, rel=-24, maxlen=.4)], 9)
+boardsFS = best([H('405112', 'boards, wood', gap=.3, rel=-24, maxlen=.4)], 9)
 runBoot = best([H('420400', 'run (cobble, stone, boards, dirt)', gap=.25, rel=-30, maxlen=.32, rise=8)], 12)
 heels = best([H(i, 'civil heels', gap=.3, rel=r, maxlen=.3) for i, r in (('406688', -18), ('429310', -20), ('391920', -20), ('345685', -14), ('406674', -14))], 16)
 shoes = best([H(i, 'civil shoes', gap=g, rel=r, maxlen=.32) for i, g, r in (('406678', .3, -18), ('427684', .3, -24), ('429317', .25, -18))], 15)
@@ -134,8 +140,8 @@ grounds['cobble'] = {'cobble': cob, 'run': [(voice(mix((unit(r), 1.0, 0), (unit(
 # stone: church or hall floor indoors: clean heel clicks (Kenney's indoor steps, leather boot heels) in a small stone room
 st = [(room(voice(unit(s), pres=7, body=3, air=3), seed=i), LR(i)) for i, s in enumerate(kfs)] + [(room(voice(unit(b), pres=7, body=2, air=2), seed=20 + i), LR(i)) for i, b in enumerate(boots[:2])]
 grounds['stone'] = {'stone': st, 'run': [(room(voice(unit(r), pres=6, air=3), rt=0.45, seed=40 + i), LR(i)) for i, r in enumerate(runBoot[:8])]}
-# wood: one family, a house's floorboards (mikeask, singingmonk02), EQ-matched; creaks are kit takes laid under some steps
-grounds['wood'] = {'wood': [(voice(unit(s), pres=6, body=3), LR(i)) for i, s in enumerate(woodMK + woodFS)][:14]}
+# wood: a house's floorboards (mikeask, singingmonk02, monte32's leather boot on a wooden floor), EQ-matched; creaks are kit takes laid under some steps
+grounds['wood'] = {'wood': [(voice(hp(unit(s), 160), pres=6, body=3), LR(i)) for i, s in enumerate(woodMK + woodFS + boardsFS[:5])]}   # HP 160: the floor's thump is below any phone, and it made the peaks run away
 # boards: the Wall's planks and duckboards outdoors: a leather boot on a wooden floor (monte32), TinyWorlds' plank knocks, boot + plank
 bd = [(voice(unit(s), pres=6, body=2, air=1), LR(i)) for i, s in enumerate(boardsFS)]
 bd += [(voice(mix((unit(boots[i]), 0.8, 0), (unit(woodTW[i % 3]), 0.9, 0.002)), pres=3, body=2), LR(i)) for i in range(3)]
@@ -203,8 +209,20 @@ def pack(name, groups):
     """groups: {pool: [(audio, foot)]} -> one sprite; steps.json gets {pool: [[start, dur, foot, ref]]}"""
     pcm = [np.zeros(int(GAP * SR))]; t = GAP; pools = {}
     for pool, takes in groups.items():
-        for x, foot in takes:
-            y = norm(x, LEVEL.get(pool, -14) if name in ('kit', 'hooves') else -14)
+        even = name not in ('kit', 'hooves')
+        if even:
+            # step pools: every take at the same phone-band energy over its first 200 ms (what a listener hears as the step's level),
+            # the whole pool lowered together if any take would pass -1 dBFS, so the takes stay level with each other
+            # a take that is all peak and no body (a floor knock whose energy sits under a phone's 350 Hz) cannot be levelled with the
+            # others without its peak running away: keep the takes whose peak is <= 24 dB over their 200 ms phone level (at least 8)
+            crest = [20 * np.log10(np.abs(x).max() / (step_level(x) + 1e-12)) for x, _ in takes]
+            order = np.argsort(crest); keep = sorted(set(int(i) for i in order[:8]) | {i for i, c in enumerate(crest) if c <= 24})
+            if len(keep) < len(takes): print(f'  {name}/{pool}: crest drop {len(takes) - len(keep)} (max kept {max(crest[i] for i in keep):.1f} dB)')
+            takes = [takes[i] for i in keep]
+            gains = [10 ** (-22 / 20) / (step_level(x) + 1e-12) for x, _ in takes]
+            room_ = min(1.0, min(10 ** (-1 / 20) / (np.abs(x).max() * g + 1e-12) for (x, _), g in zip(takes, gains)))
+        for k, (x, foot) in enumerate(takes):
+            y = x * gains[k] * room_ if even else norm(x, LEVEL.get(pool, -14))
             # the last word on the edges, after all the EQ: silent in, silent out
             # 10 ms more silence in front: the mp3's pre-echo of the attack falls into silence, not into the take's first sample
             y = np.concatenate([np.zeros(int(0.01 * SR)), y])

@@ -22,6 +22,8 @@
                    steps.vault('cobble');                 // over a barricade: push-off, gear in the air, a heavy landing
                    steps.dive('dirt', 0, 'sandbags');     // into cover: the body onto sandbags / boards / the ground, rifle and kit after
    A group that is not called for 1.5 s fades out and is freed. dt is in seconds (cap it, as pages do, at 0.05).
+   steps.muted = true silences it at once (and schedules nothing); steps.vol scales it.
+   Every step take of a ground is levelled to the same phone-band energy over its first 200 ms, so no footfall drops out.
    Levels (into dest at unity, phone-voiced): the hero walking about -25..-28 LUFS on a phone, running about -23; 300 men at 20 m about -22;
    six trotting horses at 20 m about -25. steps.vol scales all.
    Gate: tools/audio/gate_steps.py on renders from tools/audio/steps_render.mjs (assets: steps_fetch.py, steps_fetch_fsd.py, steps_build.py). */
@@ -46,10 +48,10 @@ const META = 'steps.json';
 const HARD = new Set<Ground>(['cobble', 'stone', 'wood', 'boards']);
 const SOFT = new Set<Ground>(['mud', 'grass', 'snow', 'dirt']);
 /** the natural loudness of each ground (a heel on setts is loud, grass and snow are soft) */
-const GROUND_VOL: Record<Ground, number> = { cobble: 1, stone: 0.97, wood: 1.89, gravel: 1.43, grass: 0.95, mud: 1.03, snow: 1.06, boards: 1.45, dirt: 1.07 };
+const GROUND_VOL: Record<Ground, number> = { cobble: 1.69, stone: 1.37, wood: 1.72, gravel: 1.79, grass: 1.36, mud: 1.4, snow: 1.35, boards: 1.79, dirt: 1.6 };
 // ---------- the mix (linear, into dest) ----------
 const HERO = 0.45;       // the hero walking on cobble: ~-25 LUFS phone
-const RUN = 1.18;        // a running footfall (the run takes are heavier already): ~-23
+const RUN = 0.82;        // a running footfall (the run takes are heavier and denser already): ~-23.5
 const MARCH = 0.118;     // one man in a group at 10 m
 const CIVIL = 0.6;       // a civilian's shoe against a soldier's boot
 const HOOF = 0.28;       // one horse at 10 m: six trotting on setts at 20 m ~-25 LUFS phone, louder than a squad
@@ -67,8 +69,12 @@ const lvlAt = (d: number) => { d = Math.max(1, d); return d > REF_D ? REF_D / d 
 const shuffle = (n: number) => { const a = [...Array(n).keys()]; for (let i = n - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 export class Steps {
+  /** overall level (0..1+); applied on the next call */
   vol = 1;
-  muted = false;
+  private mute = false;
+  /** true silences everything at once (a page's mute setting) and schedules nothing new; false brings it back */
+  get muted() { return this.mute; }
+  set muted(m: boolean) { this.mute = m; if (this.c && this.master) { const t = this.now(), g = this.master.gain; g.cancelScheduledValues(t); g.setValueAtTime(m ? this.vol : 0, t); g.linearRampToValueAtTime(m ? 0 : this.vol, t + 0.01); } }
   trace: StepEv[] | null = null;
   /** the clock (default the context's); an offline render can drive its own */
   clock: (() => number) | null = null;
@@ -86,7 +92,7 @@ export class Steps {
 
   build(c: BaseAudioContext, dest: AudioNode, o: { base?: string; grounds?: Ground[] } = {}) {
     this.c = c; if (o.base) this.base = o.base;
-    this.master = c.createGain(); this.master.gain.value = this.vol; this.master.connect(dest);
+    this.master = c.createGain(); this.master.gain.value = this.mute ? 0 : this.vol; this.master.connect(dest);
     this.heroBus = c.createGain(); this.heroBus.connect(this.master);
     // the crowd's own soft ceiling: hundreds of men thicken, never clip
     this.crowdBus = c.createDynamicsCompressor(); this.crowdBus.threshold.value = -14; this.crowdBus.knee.value = 8; this.crowdBus.ratio.value = 4; this.crowdBus.attack.value = 0.004; this.crowdBus.release.value = 0.25;
@@ -97,6 +103,9 @@ export class Steps {
   }
 
   private now() { return this.clock ? this.clock() : this.c!.currentTime; }
+  private lastVol = -1;
+  /** follow steps.vol (never while muted) */
+  private level() { if (this.mute || this.vol === this.lastVol) return; this.lastVol = this.vol; this.master.gain.setTargetAtTime(this.vol, this.now(), 0.02); }
 
   /** load one sprite (once); resolves when decoded */
   private need(name: string): Promise<void> {
@@ -132,7 +141,7 @@ export class Steps {
   }
 
   private play(file: string, pool: string, i: number, when: number, o: Play) {
-    const c = this.c, p = this.pool(file, pool); if (!c || !p || this.muted) return;
+    const c = this.c, p = this.pool(file, pool); if (!c || !p || this.mute) return;
     const tk = p.t[i], src = c.createBufferSource(), g = c.createGain(); src.buffer = p.s.b; const r = o.rate ?? 1; src.playbackRate.value = r;
     const off = o.off ?? 0, dur = Math.min(o.dur ?? tk.dur, tk.dur - off), t0 = Math.max(when, c.currentTime);
     if (o.att || off) { g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(o.gain, t0 + Math.max(o.att ?? 0, 0.004)); } else g.gain.value = o.gain;
@@ -147,7 +156,7 @@ export class Steps {
   // ---------------- the hero ----------------
   /** call every frame: speed in m/s (0 standing), the ground under the boots, pan -1..1 */
   walk(dt: number, speed: number, ground: Ground, pan = 0) {
-    if (!this.c) return; this.master.gain.value = this.vol; const h = this.hero; h.g = ground;
+    if (!this.c) return; this.level(); const h = this.hero; h.g = ground;
     const moving = speed > 0.25;
     if (!moving) {
       if (h.moving && h.top > 0.9) this.stop(ground, pan, h.top > 2.6 ? 1 : 0.6);
@@ -171,7 +180,7 @@ export class Steps {
     if (!this.pool(ground)) return;
     const run = clamp((speed - 2) / 1.6, 0, 1), useRun = run > 0.4 && !!this.pool(ground, 'run') && Math.random() < 0.3 + 0.7 * run, pool = useRun ? 'run' : ground;
     const i = this.pick(ground, pool, foot);
-    const v = HERO * GROUND_VOL[ground] * (1 + (RUN - 1) * run) * db(rnd(-1.5, 1.5));   // left and right at one level; only the tone differs
+    const v = HERO * GROUND_VOL[ground] * (1 + (RUN - 1) * run) * db(rnd(-1, 1));   // every footfall within a dB of the last two takes' level; left and right alike, only the tone differs
     const rate = rnd(0.96, 1.04) * (foot === 'L' ? 0.992 : 1.008) * (1 + 0.02 * run);
     this.play(ground, pool, i, when, { gain: v, rate, pan });
     this.log({ t: when, k: 'hero', g: ground, i, v, foot, pool });
@@ -212,7 +221,7 @@ export class Steps {
   land(ground: Ground = this.hero.g, power = 1, pan = 0) { if (this.c) this.landAt(this.now() + LOOK, ground, power, pan); }
 
   private landAt(t: number, ground: Ground, power: number, pan: number) {
-    if (!this.pool(ground)) return; const v = HERO * GROUND_VOL[ground] * (0.9 + 0.5 * power);
+    if (!this.pool(ground)) return; const v = HERO * GROUND_VOL[ground] * (0.65 + 0.35 * power);   // heavy, but under -1 dBTP with its layers
     const i = this.ground(ground, t, v, rnd(0.9, 0.95), pan);
     this.ground(ground, t + rnd(0.02, 0.04), v * 0.6, rnd(0.95, 1.02), pan);
     this.kit('land', t, v * 0.8, pan); this.kit('buckle', t + rnd(0.04, 0.08), v * db(-7), pan); this.kit('clink', t + rnd(0.1, 0.16), v * db(-12), pan);
@@ -273,7 +282,7 @@ export class Steps {
 
   /** a group of men walking or marching: n 1..500, speed m/s, distance m. Out of step unless o.inStep (then drill time and a side drum) */
   march(dt: number, n: number, speed: number, ground: Ground, distance: number, pan = 0, o: MarchOpts = {}) {
-    if (!this.c) return; this.master.gain.value = this.vol; this.sweep();
+    if (!this.c) return; this.level(); this.sweep();
     n = Math.round(clamp(n, 0, 600)); const key = o.key ?? 'march';
     if (n < 1 || speed < 0.25) { const g = this.groups.get(key); if (g) g.bus.gain.setTargetAtTime(0, this.now(), 0.2); return; }
     const civ = !!o.soft;
@@ -383,7 +392,7 @@ export class Steps {
     const nv = Math.min(n, 8), per = n / nv, g = this.group(key, 'hoof', nv);
     const soft = SOFT.has(ground), lpG = { grass: 2600, mud: 2000, snow: 2800, dirt: 4500, gravel: 8000, wood: 9000, boards: 9000, cobble: 20000, stone: 20000 }[ground];
     // shod hooves ring on setts and stone: a brighter top
-    this.place(g, distance, pan, lpG, HOOF * (soft ? 0.75 : 1), ground === 'cobble' || ground === 'stone' ? 4 : 0);
+    this.place(g, distance, pan, lpG, HOOF, ground === 'cobble' || ground === 'stone' ? 4 : 0);
     // a stride: footfalls as fractions of it (walk 4-beat, trot 2-beat diagonal pairs, canter 3-beat, gallop 4-beat) and strides per second
     const G = { walk: { f: [0, 0.25, 0.5, 0.75], hz: 0.95, pair: 0 }, trot: { f: [0, 0.5], hz: 1.4, pair: 1 }, canter: { f: [0, 0.3, 0.42], hz: 1.65, pair: 0 }, gallop: { f: [0, 0.1, 0.27, 0.37], hz: 2.1, pair: 0 } }[gait];
     const fast = gait === 'canter' || gait === 'gallop', pool = (): string => (fast ? (soft || Math.random() < 0.5 ? 'gallop' : 'shod') : soft ? 'dirt' : 'shod');
