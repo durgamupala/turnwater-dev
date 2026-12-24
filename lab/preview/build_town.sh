@@ -11,6 +11,7 @@ cp -r "$G/public/town" "$OUT/town"; cp -r "$G/public/war" "$OUT/war"; mkdir -p "
 mkdir -p "$OUT/next/plate"; cp "$G"/public/next/plate/door_{u,w}.webp "$OUT/next/plate/"; cp "$R/lab/preview/town_shell.html" "$OUT/index.html"
 if [ -z "${KEEP:-}" ]; then bash "$R/lab/preview/build_battle.sh" "$OUT/wall"
 bash "$R/lab/gunfights/build_guns.sh" "$OUT/street"; else cp -r "$KEEP/wall" "$KEEP/street" "$OUT/"; fi  # KEEP=<earlier out> takes the fights from it
+rm -f "$OUT"/street/next/plate/{town,town_w}{.json,.webp,_s.webp,_z.webp} "$OUT"/street/next/plate/{t,tw}_*.webp  # the street's own old town: here the square is the town (home() in guns.ts), nobody sees it
 python3 - "$OUT" <<'P'
 import base64, glob, json, os, re, sys
 o = sys.argv[1]
