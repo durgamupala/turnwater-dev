@@ -1,5 +1,6 @@
 """The street up to the clock tower, seen from the tower's foot, late in the day: where the land-ship comes (day 7, src/war/ship). Same kit as the square (tools/game/square/scene.py).
-   MODELS=<unpacked town models> python landstreet.py out=/tmp/s [w= h= spp= share=1] -> out.npz + out.json, packed by market_pack.py. The eye is 3 m up; the game looks level and shifts the picture, so any part of this picture lies right."""
+   MODELS=<unpacked town models> python landstreet.py out=/tmp/s [w= h= spp= share=1] -> out.npz + out.json, packed by market_pack.py. The eye is 3 m up; the game looks level and shifts the picture, so any part of this picture lies right.
+   You push your gun up the street between the parts of the fight, so the same street is painted from four stands: p=0, 8, 16, 22 metres up it. The gun itself goes with you: gun=1 paints it alone, see-through (land_gun)."""
 import os, sys, math, json, numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); SQ = os.path.abspath(HERE + '/../../../tools/game/square'); src = open(SQ + '/scene.py').read(); __file__ = SQ + '/scene.py'
 exec(src[:src.index('# ---------- always there')]); R = random.Random(5)
@@ -21,14 +22,34 @@ for i in range(9):
     for s in (-1, 1): y = 62 + i * 5.2 + (2.6 if s > 0 else 0); box(s * 5.6, y, .004, 3.3, 3.9, .02, MUDM, R.uniform(-4, 4))
 # your side: sandbags, crates, the gun pointing up the street, your people's things
 bags([(-5.4, 9.2), (-1.5, 10.1)], 5); bags([(1.5, 10.1), (5.6, 9.2)], 5); bags([(-7.6, 11.6), (-5.4, 11.0)], 4); bags([(5.7, 11.0), (8.0, 11.8)], 4)
-put('town_field_gun', 0, 8.9, float(A.get('gyaw', 180)), 0, 1.05); crate(-4.2, 7.7, 0, .8, 14); crate(-4.0, 7.7, .64, .55, -10); barrel(4.2, 7.9); barrel(4.9, 8.4, 0, .9); crate(3.2, 7.4, 0, .6, 30)
+P = float(A.get('p', 0)); GUN = put('town_field_gun', 0, 8.9 + P, float(A.get('gyaw', 180)), 0, 1.05); crate(-4.2, 7.7, 0, .8, 14); crate(-4.0, 7.7, .64, .55, -10); barrel(4.2, 7.9); barrel(4.9, 8.4, 0, .9); crate(3.2, 7.4, 0, .6, 30)
 for x, y in ((-9.6, 17), (9.7, 33), (-9.7, 50), (9.7, 70)): lamp(x, y, False)
 for x, y, a in ((-7.4, 24, 20), (7.8, 41, -35), (-6.9, 60, 70)):   # things people left when they ran
     crate(x, y, 0, .8, a); barrel(x + 1.2, y + .7); beam((x - 1, y - .5, .1), (x + 1.6, y - 1.0, .12), .16, WOODD)
+# what you get behind on the way: carts pushed over, a wall blown open, stones. The middle stays free for the gun
+def cart(x, y, a, t):   # a hay cart on its side
+    M = Matrix.Translation((x, y, .78)) @ Matrix.Rotation(math.radians(a), 4, 'Z') @ Matrix.Rotation(math.radians(t), 4, 'Y'); was = set(sc.collection.objects)
+    for i in range(6): box(-.62 + i * .25, 0, 0, .23, 2.9, .05, R.choice((WOOD, WOODD)))
+    for s in (-1, 1):
+        for k in (.16, .42, .66): box(s * .78, 0, k, .05, 3.0, .15, WOOD, 0)
+        for y_ in (-1.4, -.5, .5, 1.4): box(s * .83, y_, .32, .07, .09, .85, WOODD)
+        bpy.ops.mesh.primitive_torus_add(major_radius=.62, minor_radius=.05, major_segments=40, location=(s * 1.02, .1, -.22), rotation=(0, math.pi / 2, 0)); bpy.context.object.data.materials.append(WOODD)
+        for q in range(6): c_, s_ = math.cos(q * math.pi / 6), math.sin(q * math.pi / 6); beam((s * 1.02, .1 - .6 * c_, -.22 - .6 * s_), (s * 1.02, .1 + .6 * c_, -.22 + .6 * s_), .05, WOODD)
+        beam((s * .4, 1.4, -.05), (s * .34, 3.3, .05), .09, WOODD)
+    beam((-1.05, .1, -.22), (1.05, .1, -.22), .09, WOODD); bpy.context.view_layer.update()
+    for o in set(sc.collection.objects) - was: o.matrix_world = M @ o.matrix_world
+cart(-4.7, 18.9, 70, 86); cart(5.6, 27.4, 118, -82)
+bags([(1.9, 18.4), (5.2, 17.9)], 4); barrel(5.9, 18.2); barrel(6.6, 18.0, 0, .9); crate(6.2, 19.2, 0, .8, 20); crate(-7.2, 17.8, 0, .8, 12); barrel(-2.5, 18.0, 0, .85)
+rubble(-4.6, 26.6, 130, 1.2); beam((-6.4, 25.6, .2), (-2.6, 27.0, 1.5), .22, WOODD); beam((-5.6, 27.4, .1), (-4.0, 25.8, 1.9), .18, WOODD); barrel(-2.2, 25.8, 0, .9); crate(3.0, 25.7, 0, .75, 25)
+rubble(4.9, 33.0, 120, 1.1); rubble(-5.2, 32.6, 110, 1.1); bags([(-4.4, 31.6), (-1.9, 32.2)], 3); beam((3.2, 32.2, .1), (6.6, 33.6, 1.7), .22, WOODD); crate(2.6, 31.8, 0, .7, -20)
 put('ds_wagon' if A.get('wagon') else 'town_gun_limber', 8.2, 20.5, 64, 0, 1.1)
 az, el = float(A.get('az', 232)), float(A.get('el', 24)); S = bpy.data.lights.new('sun', 'SUN'); S.energy = float(A.get('sun', 9.0)); S.angle = math.radians(1.2); S.color = (1, .69, .42); so = bpy.data.objects.new('sun', S); sc.collection.objects.link(so)
 D = Vector((math.sin(math.radians(az)) * math.cos(math.radians(el)), math.cos(math.radians(az)) * math.cos(math.radians(el)), math.sin(math.radians(el)))); so.rotation_euler = D.to_track_quat('Z', 'Y').to_euler()
 w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; nt = w.node_tree; bg = nt.nodes['Background']; e = nt.nodes.new('ShaderNodeTexEnvironment'); HDR = REPO + '/lab/public/sky/' + A.get('env', 'env_dusk.hdr'); e.image = bpy.data.images.load(HDR); SKY = float(A.get('sky', .42)); bg.inputs[1].default_value = SKY
 tc = nt.nodes.new('ShaderNodeTexCoord'); mp = nt.nodes.new('ShaderNodeMapping'); mp.inputs['Rotation'].default_value[2] = math.radians(float(A.get('turn', 0))); nt.links.new(tc.outputs['Generated'], mp.inputs[0]); nt.links.new(mp.outputs[0], e.inputs[0]); nt.links.new(e.outputs[0], bg.inputs[0])
-FOV = float(A.get('fov', 60)); eye = [0, 0, 3]; at = [0, 10, 3 + 10 * math.tan(math.radians(float(A.get('up', 9))))]; cam = bpy.data.cameras.new('c'); co = bpy.data.objects.new('c', cam); sc.collection.objects.link(co); sc.camera = co; W, HH = int(A.get('w', 440)), int(A.get('h', 640)); cam.sensor_fit = 'VERTICAL'; cam.angle_y = math.radians(FOV); co.location = eye; co.rotation_euler = (Vector(at) - Vector(eye)).to_track_quat('-Z', 'Y').to_euler()
-m_ = open(REPO + '/lab/warmap/place/market.py').read(); exec(m_[m_.index('r = sc.render;'):].replace("'ez': -eye[1], 'lx': at[0], 'ly': at[2], 'lz': -at[1]", "'ez': 0, 'lx': 0, 'ly': at[2], 'lz': -at[1]"))
+FOV = float(A.get('fov', 60)); eye = [0, P, 3]; at = [0, P + 10, 3 + 10 * math.tan(math.radians(float(A.get('up', 9))))]; cam = bpy.data.cameras.new('c'); co = bpy.data.objects.new('c', cam); sc.collection.objects.link(co); sc.camera = co; W, HH = int(A.get('w', 440)), int(A.get('h', 640)); cam.sensor_fit = 'VERTICAL'; cam.angle_y = math.radians(FOV); co.location = eye; co.rotation_euler = (Vector(at) - Vector(eye)).to_track_quat('-Z', 'Y').to_euler()
+for o in GUN: o.visible_camera = False   # its shade lies in the street, the gun is a picture of its own
+if A.get('gun'):   # the same light on the gun alone: 3 m wide, 2.6 m high, seen from the eye
+    for o in sc.objects: o.visible_camera = o in GUN
+    BOX = (-1.6, 1.6, -.1, 2.6); px = float(A.get('px', 260)); wx, wz = BOX[1] - BOX[0], BOX[3] - BOX[2]; D0 = 8.9; co.location = (0, P, 3); co.rotation_euler = (math.pi / 2, 0, 0); cam.sensor_fit = 'HORIZONTAL'; cam.angle_x = 2 * math.atan(wx / 2 / D0); cam.shift_y = ((BOX[2] + BOX[3]) / 2 - 3) / wx; W, HH = round(wx * px), round(wz * px); s_ = open(REPO + '/lab/warmap/place/landship.py').read(); r = sc.render; exec(s_[s_.index("r.engine = 'CYCLES'"):].replace('round(wx * px), round(wz * px)', 'W, HH')); sys.exit()
+m_ = open(REPO + '/lab/warmap/place/market.py').read(); exec(m_[m_.index('r = sc.render;'):].replace("'ez': -eye[1], 'lx': at[0], 'ly': at[2], 'lz': -at[1]", "'ez': 0, 'p': P, 'lx': 0, 'ly': at[2], 'lz': -10"))
