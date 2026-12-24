@@ -52,8 +52,8 @@ def height(nor):          # the relief behind a normal picture, in dots
     n_ = nor * 2 - 1; z = np.maximum(n_[..., 2], .2); gx, gy = -n_[..., 0] / z, n_[..., 1] / z; gx -= gx.mean(); gy -= gy.mean(); N = len(gx); fy, fx = np.fft.fftfreq(N)[:, None] * 2j * np.pi, np.fft.fftfreq(N)[None] * 2j * np.pi; q = np.abs(fx) ** 2 + np.abs(fy) ** 2; q[0, 0] = 1
     return np.fft.ifft2((np.conj(fx) * np.fft.fft2(gx) + np.conj(fy) * np.fft.fft2(gy)) / q).real.astype('f4')
 from film import film
-def filmed(col, nor, metres, kind):          # the animated-film look: stains and strong colour calmed, joints darker, relief rounder
-    h = height(nor); lo, hi = np.percentile(h, (.3, 99.7)); c, h2 = film(np.maximum(lin(col), 1e-4).astype('f4'), np.clip((h - lo) / (hi - lo), 0, 1), metres, kind); h2 = h2 * (hi - lo) * 1.15
+def filmed(col, nor, metres, kind, relief=None):          # the animated-film look: stains and strong colour calmed, joints darker, relief rounder
+    h = height(nor); lo, hi = np.percentile(h, (.3, 99.7)); c, h2 = film(np.maximum(lin(col), 1e-4).astype('f4'), np.clip((h - lo) / (hi - lo), 0, 1), metres, kind); h2 = h2 * (relief * len(h) / metres if relief else (hi - lo) * 1.15)          # relief: metres from the lowest to the highest point
     x = (np.roll(h2, -1, 1) - np.roll(h2, 1, 1)) / 2; y = (np.roll(h2, -1, 0) - np.roll(h2, 1, 0)) / 2; m = np.dstack([-x, y, np.ones_like(x)]); return srgb(np.clip(c, 0, 1)), m / np.linalg.norm(m, axis=2, keepdims=True) * .5 + .5
 def metres(s):
     if s.get('tile'): return s['tile']
@@ -63,7 +63,7 @@ for i, k in enumerate(layers):
     else:
         s = TABLE[k] if k in TABLE else dict(ph=k); col = pic(s['ph'], 'Diffuse')
         fk = s.get('film') or next((t['film'] for t in TABLE.values() if t.get('ph') == s['ph'] and t.get('film')), None); a = pic(s['ph'], 'nor_gl')
-        if fk: col, a = filmed(col, a, metres(s), fk)
+        if fk: col, a = filmed(col, a, metres(s), fk, s.get('relief'))
         if k in TABLE and s.get('even'):              # big cloudy patches repeat across a wall: keep the grain, calm the clouds
             c = lin(col); b = c.reshape(32, TP // 32, 32, TP // 32, 3).mean((1, 3))
             for ax in (0, 1, 0, 1): b = (np.roll(b, 1, ax) + 2 * b + np.roll(b, -1, ax)) / 4
@@ -71,6 +71,7 @@ for i, k in enumerate(layers):
         if k in TABLE and 'soft' in s: c = lin(col); m_ = c.mean((0, 1)); col = srgb(np.clip(m_ * (np.maximum(c, 1e-4) / m_) ** s['soft'], 0, 1))
         if k in TABLE and 'mute' in s: c = lin(col); g = c @ np.array([.2126, .7152, .0722], 'f4'); col = srgb(c + (g[..., None] - c) * s['mute'])
         if k in TABLE and 'tint' in s: col = srgb(np.clip(lin(col) * np.array(s['tint'], 'f4'), 0, 1))
+        if k in TABLE and 'cap' in s: c = lin(col); col = srgb(np.dstack([np.minimum(c[..., 0], s['cap'][0] * c[..., 1]), c[..., 1], np.minimum(c[..., 2], s['cap'][1] * c[..., 1])]))          # red and blue held to so much of green: no lilac
         b = pic(s['ph'], 'Rough'); nr = np.dstack([a[..., 0], a[..., 1], b[..., 0] if b is not None else np.full((TP, TP), .8)])
     im8(col).save(f'{out}/tiles_col/{i:02}.png'); im8(nr).resize((TN, TN), Image.LANCZOS).save(f'{out}/tiles_nr/{i:02}.png')
 # ---- furniture pictures
