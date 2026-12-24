@@ -46,12 +46,18 @@ export class Hero {
     const acc = want > this.speed ? 7.5 : 11; this.speed += Math.max(-acc * dt, Math.min(acc * dt, want - this.speed)); if (this.speed < 0.02) this.speed = 0; const x = this.pos.x, z = this.pos.z, m = this.speed * dt; this.solids.move(this.pos, this.r, Math.sin(this.yaw) * m, Math.cos(this.yaw) * m);
     if (dt > 0) { this.vx = (this.pos.x - x) / dt; this.vz = (this.pos.z - z) / dt; const real = Math.hypot(this.vx, this.vz); if (real < this.speed * 0.8) this.speed += (real - this.speed) * Math.min(1, dt * 12); } const h = this.solids.floor(this.pos.x, this.pos.z, this.pos.y), y = this.pos.y; this.pos.y = h > y ? Math.min(h, y + dt * 4.2) : Math.max(h, y - dt * 4.6); this.pose(dt);
   }
+  /** someone else moves you (a fight): stand here, chest that way, `lift` off the floor. The legs follow the ground covered, backwards too */
+  glide(dt: number, x: number, z: number, yaw: number, lift = 0) {
+    const p = this.pos; if (dt > 0) { this.vx = (x - p.x) / dt; this.vz = (z - p.z) / dt; const v = Math.min(6.5, Math.hypot(this.vx, this.vz)); this.speed += (v - this.speed) * Math.min(1, dt * 14); if (this.speed < 0.05) this.speed = 0; } p.x = x; p.z = z; this.yaw = wrap(yaw); this.lean *= Math.exp(-dt * 7); const h = this.solids.floor(x, z, p.y - this.lift), y = p.y - this.lift; this.lift = lift; p.y = lift + (h > y ? Math.min(h, y + dt * 2.6) : Math.max(h, y - dt * 3.4));
+    this.back = this.speed > 0.3 && Math.cos(wrap(Math.atan2(this.vx, this.vz) - this.yaw)) < -0.25; this.pose(dt); this.back = false;
+  }
+  private lift = 0; private back = false;
   private pose(dt: number) {
     const s = this.speed, W: Record<string, number> = {}, g = GAITS.filter((k) => this.m[k]); let rate = 0;
     // between two gaits both keep the same step, so the legs never cross
     if (s < 0.12) W.idle = 1; else { const P = g.map((k) => PACE[k]); let i = 0; while (i < g.length - 1 && s > P[i + 1]) i++; const a = g[i], b = g[Math.min(i + 1, g.length - 1)]; let k = s <= P[0] || a === b ? 0 : Math.min(1, (s - P[i]) / (P[i + 1] - P[i])); k = Math.max(0, Math.min(1, (k - 0.25) / 0.5)); const f = Math.min(1, (s - 0.12) / 0.5); W[a] = (1 - k) * f; W[b] = (W[b] ?? 0) + k * f; W.idle = 1 - f; const A = this.m[a], B = this.m[b]; rate = (1 - k) * (s / A.v / A.len) + k * (s / B.v / B.len); }
     const one = this.once; let over = 0; if (one) { one.t += dt; over = Math.min(1, one.t / 0.14, (one.d - one.t) / 0.2); if (one.t >= one.d) { this.once = null; one.done(); over = 0; } }
-    this.phase = (this.phase + rate * dt) % 1; const pull = 1 - Math.exp(-dt * 11); for (const [k, m] of Object.entries(this.m)) { const base = (W[k] ?? 0) * (1 - over); m.w = dt ? m.w + (base - m.w) * pull : base; let w = m.w; if (one?.k === k) w = over; m.a.setEffectiveWeight(w); if ((g as string[]).includes(k)) { m.a.timeScale = 0; m.a.time = this.phase * m.len; } }
+    this.phase = (this.phase + (this.back ? 1 - (rate * dt) % 1 : rate * dt)) % 1; const pull = 1 - Math.exp(-dt * 11); for (const [k, m] of Object.entries(this.m)) { const base = (W[k] ?? 0) * (1 - over); m.w = dt ? m.w + (base - m.w) * pull : base; let w = m.w; if (one?.k === k) w = over; m.a.setEffectiveWeight(w); if ((g as string[]).includes(k)) { m.a.timeScale = 0; m.a.time = this.phase * m.len; } }
     this.mix?.update(dt); this.arm(); this.body.rotation.z = -this.lean; this.o.rotation.y = this.yaw; if (this.speed > 0.4 && this.bones.foot_l) { this.st += rate * dt * 2 * Math.max(1, Math.round((this.m.walk?.w > 0.5 ? this.m.walk.len : this.m.jog?.len ?? 1) / 1.15)); if (this.st >= 1) { this.st -= Math.floor(this.st); this.left = !this.left; this.onStep?.(this.left, this.speed); } }
   }
   private left = false;
