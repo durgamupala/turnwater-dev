@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Crowd, MEN_FINE, type Clip } from '../next/crowd';
+import { Crowd, MEN_FILM, type Clip } from '../next/crowd';
 import { airOn, type Puffs } from '../next/cine';
 import { cartGeo, mgGeo } from '../next/gunsprops';
 import { box, cyl, join, part, solid } from '../next/geo';
@@ -20,7 +20,7 @@ import { wx, wz } from './town';
 /* The gun fight inside the walking town: your hero, your stick, your camera. walk.ts makes one, calls start() when the story says so,
    and while `on` gives each step to move() instead of walking himself, then draw() just before the picture is taken.
    The rules are in rules.ts, the men and what they hide behind in battlefield.ts, the hands and the gun in arms.ts. */
-const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v)), RED = 0x8c2f28;
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v)), COATS = [0x3c4c3c, 0x465240, 0x36483e]; /* bottle green, worn by the sun: never red, that is the kite's */
 type Key = 'fire' | 'hand' | 'dodge' | 'swap' | 'reload' | 'bomb'; interface Button { k: Key; x: number; y: number; r: number }
 const icon = (draw: (c: CanvasRenderingContext2D) => void) => { const c = document.createElement('canvas'); c.width = c.height = 96; const x = c.getContext('2d')!; x.lineCap = 'round'; x.lineJoin = 'round'; x.translate(48, 48); draw(x); return c; };
 const PIC = {
@@ -77,7 +77,7 @@ export class Fight {
     addEventListener('keydown', (e) => { if (!this.on || e.repeat) return; const k = ({ Space: 'dodge', KeyR: 'reload', KeyQ: 'swap', KeyG: 'bomb', KeyF: 'hand' } as Record<string, string>)[e.code]; if (k) this.once.add(k); if (e.code === 'KeyE') this.held.add('key'); }); addEventListener('keyup', (e) => { if (e.code === 'KeyE') this.held.delete('key'); }); addEventListener('blur', () => this.held.clear()); w.el.addEventListener('pointerdown', () => { if (this.on) this.sound.wake(); });
   }
   /** the men and their things: before the first fight, while something else is on the screen */
-  async load() { if (this.crowd) return; const tl = new THREE.TextureLoader(); this.tex = await Promise.all(['rough_wood_d', 'coast_sand_01_d'].map(async (n) => { const t = await tl.loadAsync(`tex/pbr/${n}.webp`); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; })); this.crowd = await Crowd.load('next/army.bin', { near: MEN_FINE, max: 40, shadowFar: 60, budget: 1.1e5, suit: true }); this.crowd.heroes = 8; airOn(this.crowd.group); this.crowd.edge.value = 1.1; this.w.scene.add(this.crowd.group); this.crowd.group.visible = false; }
+  async load() { if (this.crowd) return; const tl = new THREE.TextureLoader(); this.tex = await Promise.all(['rough_wood_d', 'coast_sand_01_d'].map(async (n) => { const t = await tl.loadAsync(`tex/pbr/${n}.webp`); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; })); this.crowd = await Crowd.load('next/army.bin', { near: MEN_FILM, max: 40, shadowFar: 60, budget: 1.1e5 }); this.crowd.heroes = 8; airOn(this.crowd.group); this.crowd.edge.value = 1.1; this.w.scene.add(this.crowd.group); this.crowd.group.visible = false; }
 
   /** what they piled up in the street stands there from the start: call it once, when the walls of the town are known */
   ready(site: Site = STREET) { if (this.site === site && this.added.length) return; for (const s of this.added) this.w.solids.remove(s); this.added = []; for (const o of [...this.place.children]) { this.place.remove(o); o.traverse((q) => (q as THREE.Mesh).geometry?.dispose()); } this.nest.clear(); this.site = site; this.build(this.field()); }
@@ -85,7 +85,7 @@ export class Fight {
   /** the men come. You stay where you stand */
   start(o: { seed?: number; hard?: number; bot?: Skill; /** you have a gun already */ armed?: boolean; /** where; the first street when left out */ site?: Site } = {}) {
     const { eye, stick } = this.w, yaw = eye.yaw; this.ready(o.site); const area = this.area = this.field();
-    this.S = new FootFight(area, o.seed ?? Math.floor(Math.random() * 1e6), o.hard ?? this.hard, !o.armed); this.S.yaw = yaw; this.bot = o.bot ? new Hand(o.bot, 1 / 60) : null; for (const id of this.ids.values()) this.crowd.remove(id); this.ids.clear(); this.gait.clear(); this.lies.clear(); if (this.gunner < 0) { this.gunner = this.crowd.add('soldier', { coat: RED, hat: 'slouch' }); }
+    this.S = new FootFight(area, o.seed ?? Math.floor(Math.random() * 1e6), o.hard ?? this.hard, !o.armed); this.S.yaw = yaw; this.bot = o.bot ? new Hand(o.bot, 1 / 60) : null; for (const id of this.ids.values()) this.crowd.remove(id); this.ids.clear(); this.gait.clear(); this.lies.clear(); if (this.gunner < 0) { this.gunner = this.crowd.add('soldier', { coat: COATS[0], hat: 'slouch' }); }
     this.on = true; this.crowd.group.visible = this.place.visible = true; for (const s of this.added) s.off = false; this.hud.style.display = 'block'; stick.onTap = (x, y) => { this.tap = this.under(x, y) || undefined; if (this.S.over && this.endT > 1.4) this.next(); else if (this.S.word === 'STOP') this.once.add('hand'); }; this.told.clear(); this.gift.t = this.palm.t = 9; this.puffs = []; this.traces = []; this.endT = 0; this.drawn = this.clock; this.size(); this.tell('go', area.goal.say, 4);
   }
   /** back to walking; what they piled up stays */
@@ -126,7 +126,7 @@ export class Fight {
   }
   private people(dt: number) {
     const S = this.S, c = this.crowd, st = c.stride as Record<string, number>, { cam, solids } = this.w; if (S.stopped <= 0) this.frozen = S.t; const now = this.frozen;
-    for (const f of S.foes) { let id = this.ids.get(f.id); if (id === undefined) { id = c.add('soldier', { coat: f.kind === 'rush' ? 0x5e1f1f : f.kind === 'bomb' ? 0x7a5524 : RED, gear: 0x3a2c22, hat: 'slouch' }); this.ids.set(f.id, id); } let k: Clip = 'Ready', w = now + f.seed * 5;
+    for (const f of S.foes) { let id = this.ids.get(f.id); if (id === undefined) { id = c.add('soldier', { coat: f.kind === 'bomb' ? 0x6e5c38 : COATS[f.id % COATS.length], gear: [0x38352c, 0x423828, 0x2e362f][f.id % 3], hat: f.kind === 'rush' ? 'cap' : 'slouch', scale: 0.96 + ((f.id * 0.618) % 1) * 0.08 }); this.ids.set(f.id, id); } let k: Clip = 'Ready', w = now + f.seed * 5;
       if (f.state === 'dead') { const l = this.lie(f); k = l.k; f.a += turnTo(f.a, l.a) * Math.min(1, dt * 9); w = Math.min(1.5, f.dead); } else if (f.state === 'reel') { k = 'Reel'; w = 0.45 - f.t; } else if (f.state === 'stab') { k = 'Charge'; w = f.t < 0.15 ? 0.3 : 0.05; } else if (f.v > 0.3) { k = f.v > 4 ? (f.seed > 0.5 ? 'Sprint' : 'Dash') : 'Jog'; w = (this.gait.get(f.id) ?? f.seed * 3) + (S.stopped > 0 ? 0 : (dt * f.v) / Math.max(0.3, st[k] ?? 1)); this.gait.set(f.id, w); } else if (now - f.fired < 0.55) { k = 'Fire'; w = now - f.fired; } else if (f.state === 'aim') k = 'Aim'; else if (f.state === 'throw') { k = 'Wave'; w = 0.7 - f.t; } else if (f.crouch || (f.state === 'idle' && Math.hypot(f.x - S.you.x, f.z - S.you.z) > 26)) k = 'Kneel';
       /* never a giant back in front of the lens */ const near = Math.hypot(cam.position.x - f.x, cam.position.z - f.z) < 1; c.set(id, f.x, near ? -40 : solids.floor(f.x, f.z, this.low + 0.2) - (k === 'Kneel' ? 0.22 : 0) /* what shows can be hit, so his hat stays behind the bags */, f.z, f.a, k, w); }
     const N = S.gunAt, n = S.nest; c.set(this.gunner, N.x + 0.75, this.low + (n.broke ? 0 : 0.42), N.z, n.broke ? N.a : n.a, n.broke ? 'DieBack' : 'Kneel', n.broke ? 1.4 : now); this.nest.rotation.set(n.broke ? 0.5 : 0, n.broke ? N.a + 0.6 : n.a, 0); c.update(cam, dt, innerHeight * Math.min(2, devicePixelRatio));

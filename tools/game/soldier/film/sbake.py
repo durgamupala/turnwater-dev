@@ -1,0 +1,82 @@
+# The film-look soldier, step 3: one light body, one picture. sbake.py in.blend outdir [size]
+import bpy,sys,math,json,numpy as np
+from mathutils import Vector
+bpy.ops.wm.open_mainfile(filepath=sys.argv[1]);OUT=sys.argv[2];SZ=int(sys.argv[3]);O=bpy.data.objects;sc=bpy.context.scene;vl=bpy.context.view_layer
+G={'Human':1.7,'Human.eyebrow009':1.2,'Human.high-poly':1.0,'Human.short02':.8,'Human.male_casualsuit02':1,'Human.shoes03':.6,'kit':.8,'slouch':1.1,'cap':.9,'rifle':.8};TR={'Human':3000,'Human.eyebrow009':90,'Human.high-poly':240,'Human.short02':420,'Human.male_casualsuit02':3000,'Human.shoes03':420,'kit':1300,'slouch':620,'cap':620,'rifle':420}
+if 'Human.eyebrow009' in O:
+    for v in O['Human.eyebrow009'].data.vertices: v.co.y-=.0012
+def sel(l): bpy.ops.object.select_all(action='DESELECT');[o.select_set(True) for o in l];vl.objects.active=l[0]
+def dec(o,n):
+    t=sum(len(p.vertices)-2 for p in o.data.polygons)
+    if t>n: m=o.modifiers.new('d','DECIMATE');m.ratio=n/t;m.use_collapse_triangulate=True;sel([o]);bpy.ops.object.modifier_apply(modifier='d')
+    else: m=o.modifiers.new('t','TRIANGULATE');sel([o]);bpy.ops.object.modifier_apply(modifier='t')
+    print(o.name,t,'->',len(o.data.polygons))
+P=[O[n] for n in G]
+for o in P: # drop the inside of eyes: the clear shell in front of the iris
+    if o.name=='Human.high-poly':
+        import bmesh;b=bmesh.new();b.from_mesh(o.data);seen=set();I=[]
+        for f in b.faces:
+            if f in seen: continue
+            st=[f];c={f}
+            while st:
+                for e in st.pop().edges:
+                    for h in e.link_faces:
+                        if h not in c: c.add(h);st.append(h)
+            seen|=c;I.append(c)
+        print('eye parts',[(len(c),round(min(v.co.y for f in c for v in f.verts),4)) for c in I]);
+        if len(I)>2: # per side the foremost part is the shell
+            D=[]
+            for s in(1,-1):
+                q=[c for c in I if s*sum(v.co.x for f in c for v in f.verts)>0];q.sort(key=lambda c:min(v.co.y for f in c for v in f.verts));D+=list(q[0])
+            bmesh.ops.delete(b,geom=D,context='FACES')
+        b.to_mesh(o.data);b.free()
+    dec(o,TR[o.name])
+    if not o.data.uv_layers: o.data.uv_layers.new(name='UVMap')
+    src=o.data.uv_layers[0].name;q=o.data.uv_layers.new(name='B',do_init=True)
+    o.data.uv_layers.active=q
+    if o.name in('kit','slouch','cap','rifle','Human.male_casualsuit02'): sel([o]);bpy.ops.object.mode_set(mode='EDIT');bpy.ops.mesh.select_all(action='SELECT');bpy.ops.uv.smart_project(angle_limit=math.radians(70),island_margin=.0,area_weight=.4);bpy.ops.object.mode_set(mode='OBJECT')
+# same density for all, times a wish
+for o in P:
+    me=o.data;u=np.empty(len(me.loops)*2,'f4');me.uv_layers['B'].data.foreach_get('uv',u);u=u.reshape(-1,2);a=0;A=0
+    for p in me.polygons: i=p.loop_start;q=u[i:i+3];a+=abs((q[1]-q[0])[0]*(q[2]-q[0])[1]-(q[1]-q[0])[1]*(q[2]-q[0])[0])/2;A+=p.area
+    u*=math.sqrt(A/a)*G[o.name];me.uv_layers['B'].data.foreach_set('uv',u.ravel())
+sel(P);bpy.ops.object.mode_set(mode='EDIT');bpy.ops.mesh.select_all(action='SELECT');bpy.ops.uv.select_all(action='SELECT');bpy.ops.uv.pack_islands(rotate=True,scale=True,margin_method='FRACTION',margin=.0025);bpy.ops.object.mode_set(mode='OBJECT')
+I=bpy.data.images.new('bake',SZ,SZ,float_buffer=True);I.colorspace_settings.name='Non-Color'
+for o in P:
+    for m in o.data.materials:
+        n=m.node_tree;t=n.nodes.get('BK') or n.nodes.new('ShaderNodeTexImage');t.name='BK';t.image=I
+        for x in n.nodes: x.select=False
+        t.select=True;n.nodes.active=t
+        for x in list(n.nodes): # the old layer is what the old pictures use
+            if x.type=='TEX_IMAGE' and x is not t and not x.inputs[0].links: uvn=n.nodes.new('ShaderNodeUVMap');uvn.uv_map='UVMap';n.links.new(uvn.outputs[0],x.inputs[0])
+            if x.type=='BSDF_PRINCIPLED': x.inputs['Metallic'].default_value=0
+sc.render.engine='CYCLES';b=sc.render.bake;b.margin=5;w=sc.world or bpy.data.worlds.new('w');sc.world=w;w.light_settings.distance=.25
+def bake(kind,spp,grp,**k):
+    sc.cycles.samples=spp;R=None
+    for i,g in enumerate(grp):
+        for o in P: o.hide_render=o not in g[1]
+        sel(g[0]);bpy.ops.object.bake(type=kind,use_clear=i==0,**k)
+    a=np.empty(SZ*SZ*4,'f4');I.pixels.foreach_get(a);return a.reshape(SZ,SZ,4)[...,:3].copy()
+man=[o for o in P if o.name not in('slouch','cap','rifle')];S,C_,R=O['slouch'],O['cap'],O['rifle'];base=[o for o in man]
+C=bake('DIFFUSE',8,[([*P],P)],pass_filter={'COLOR'});print('colour',C.mean((0,1)))
+A=bake('AO',64,[(man+[S],man+[S]),([C_],man+[C_]),([R],[R])])
+AL=None
+c=C*(.30+.70*np.clip(A,0,1)**1.1);c=np.clip(c,0,1);s=np.where(c<=.0031308,c*12.92,1.055*np.maximum(c,1e-6)**(1/2.4)-.055)
+from PIL import Image
+Image.fromarray((np.clip(s,0,1)[::-1]*255+.5).astype('u1')).save(OUT+'/film.png')
+REST=eval(sc['REST']);res={}
+def dump(k):
+    out={}
+    for o in P:
+        me=o.data;me.calc_loop_triangles();g={x.index:x.name for x in o.vertex_groups};L=len(me.loops);co=np.array([v.co[:] for v in me.vertices]);n=np.array([x.vector[:] for x in me.corner_normals]);u=np.empty(L*2,'f4');me.uv_layers['B'].data.foreach_get('uv',u);u=u.reshape(-1,2);vi=np.array([l.vertex_index for l in me.loops]);W=[{g[e.group]:e.weight for e in v.groups} for v in me.vertices]
+        slot=np.full(L,15);mn=[m.name for m in me.materials]
+        for p in me.polygons:
+            if mn[p.material_index] in('coat','felt'): slot[p.loop_start:p.loop_start+p.loop_total]=8 if mn[p.material_index]=='coat' else 9
+        key=np.c_[vi,np.round(u*4096),np.round(n*20),slot];_,first,inv=np.unique(key,axis=0,return_index=True,return_inverse=True);inv=inv.ravel();F=np.array([inv[list(t.loops)] for t in me.loop_triangles])
+        q=co[vi[first]];m=n[first];w=o.name=='rifle'
+        out[o.name]=dict(P=(q if w else np.c_[q[:,0],q[:,2],-q[:,1]]).round(5).tolist(),N=(m if w else np.c_[m[:,0],m[:,2],-m[:,1]]).round(4).tolist(),UV=np.c_[u[first][:,0],1-u[first][:,1]].round(6).tolist(),W=[W[i] for i in vi[first]],S=slot[first].tolist(),F=F.tolist())
+    json.dump(dict(parts=out,rest={a:(b[0],b[2],-b[1]) for a,b in REST.items()}),open(f'{OUT}/film{k}.json','w'));print(k,{a:len(x['F']) for a,x in out.items()})
+dump(0)
+for k,r in((1,.30),(2,.35)):
+    for o in P: m=o.modifiers.new('d','DECIMATE');m.ratio=r if o.name!='rifle' else .6;sel([o]);bpy.ops.object.modifier_apply(modifier='d')
+    dump(k)
