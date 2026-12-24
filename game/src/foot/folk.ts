@@ -21,7 +21,7 @@ interface One { id: number; r: (typeof ROUNDS)[number]; i: number; d: 1 | -1; x:
 export class Folk {
   crowd!: Crowd; all: One[] = [];
   async load(solids: Solids) {
-    const c = this.crowd = await Crowd.load('next/army.bin', { folk: NEIGHBOURS, max: 24, shadowFar: 40, budget: 7e4 }), R = seeded(9); c.close = 7;
+    const c = this.crowd = await Crowd.load('next/army.bin', { folk: NEIGHBOURS, max: 48, shadowFar: 40, budget: 7e4 }), R = seeded(9); c.close = 7;
     for (const r of ROUNDS) { const id = c.add('civilian', r.dress), i = Math.floor(R() * r.way.length), [s, w] = r.way[i], body = { x: wx(s), z: wz(w), r: 0.26 }; solids.bodies.push(body); this.all.push({ id, r, i, d: 1, x: wx(s), z: wz(w), yaw: R() * 6, v: 0, wait: R() * 4, t: R() * 5, hail: 0, fear: 0, seen: 0, body }); }
   }
   update(dt: number, cam: THREE.PerspectiveCamera, h: number, you: P3, solids: Solids) {
