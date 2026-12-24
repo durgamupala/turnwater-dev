@@ -4,6 +4,7 @@ CUT = ((27., 31.2), (60.4, 64.4)); BACK = (18.4, 22.4); B0, B1 = -5., 66.
 BAKERY = (9.3, 16.3, 6.7, 16.7)          # z from, to; x from, to: a piece of its own, made elsewhere, gone on day 5
 HOME = (8., 20., -7.4, -17.); PATH = (20.2, 22.6)
 PLOT = (23., 35.5)                       # houses 7 and 8 of the back lane: two shut houses on day 1, grass from day 2
+GAP = (18., 22.8); YARD = -.6            # the piece of the lane's end wall that a shell can bring down, and how far its floor reaches into the lane; behind it a passage runs back to the street
 SHOP = (1., 11.)                         # the brothers' workshop on the back lane, can be entered: made elsewhere, a plain front until then
 # far row, near row, back lane: side (+1 = the front looks toward -x), front x, z from, length, floors, floor height, wall, roof, shop, dormers, paint
 def rows():

@@ -2,7 +2,8 @@
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import *
 from plan import *
-PIC = dict(church=1024, far=2048, near=2048, back=1024, shut=512, ground=2048, walls=512)
+FONT = '/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf'
+PIC = dict(church=1024, far=2048, near=2048, back=1024, shut=512, ground=2048, walls=512, yard=512, fallen=512, gate=1024); LOOSE = ('yard', 'fallen')  # these two take each other's place
 def back_frame(s, x, z0): return Matrix(((0, s, 0, x), (-1, 0, 0, -z0), (0, 0, 1, 0), (0, 0, 0, 1)))  # a wall that looks the other way: out is away from the street
 def dwelling(h, backside):
     s, X, z0, L_ = h['s'], abs(h['x']), h['z'], h['L']; R.seed(int(z0 * 100) + 7 * s); bays = max(2, round(L_ / 2.5)); door = R.randrange(bays); GW_[0] = h['wall']
@@ -33,9 +34,9 @@ def flat(x0, x1, z0, z1, y, m, n=6.):
         for j in range(nz): a, b, c, d = x0 + (x1 - x0) * i / nx, x0 + (x1 - x0) * (i + 1) / nx, z0 + (z1 - z0) * j / nz, z0 + (z1 - z0) * (j + 1) / nz; g.face([W(a, y, c), W(b, y, c), W(b, y, d), W(a, y, d)], m)
     return g.done('g')
 MA['mud'] = surf('mud', 'brown_mud_leaves_01', 2., (.95, .85, .75), .3); SIZE['mud'] = ('brown_mud_leaves_01', 2., False)
-G = P_['ground']; G += [flat(-5.6, 5.6, -9, END - 1, 0, 'ground', 4.)] + [flat(5.6, BACK[0] + .02, a - .3, b + .3, 0, 'ground', 4.) for a, b in CUT] + [flat(BACK[0] - .02, BACK[1], B0, B1, 0, 'ground', 4.)]
+G = P_['ground']; G += [flat(-5.6, 5.6, -9, END - 1, 0, 'ground', 4.)] + [flat(5.6, BACK[0] + .02, a - .3, b + .3, 0, 'ground', 4.) for a, b in CUT] + [flat(BACK[0] - .02, BACK[1], YARD, B1, 0, 'ground', 4.), flat(*BACK, -9, B0 - .34, 0, 'ground', 4.), flat(*BACK, B1, B1 + 10, 0, 'ground', 4.), flat(5.5, BACK[0] + .3, -9, B0 - .3, -.012, 'mud', 4.), flat(BACK[1] - .3, BACK[1] + 4, -9, B0, -.012, 'mud', 4.)]
 G += [flat(-12, -5.6, *PATH, 0, 'mud', 3.), flat(-15, -5.6, END - 3.2, END + 6, 0, 'ground', 4.), flat(5.6, 15, END - 3.2, END + 6, 0, 'ground', 4.)]
-G += [flat(HALF + 8.4, BACK[0], a, b, 0, 'mud', 4.) for a, b in ((B0, CUT[0][0]), (CUT[0][1], CUT[1][0]), (CUT[1][1], B1))] + [flat(BACK[1], BACK[1] + 12.4, *PLOT, 0, 'mud', 4.), flat(BACK[1], BACK[1] + .8, B0, B1, .002, 'mud', 6.)] + [flat(-30, -HALF, 2, 22.7, -.01, 'mud', 4.), flat(-HALF - 6, -5.5, -9, -6.9, -.01, 'mud', 4.), flat(5.5, HALF + 6, -9, -6.9, -.01, 'mud', 4.)] + [flat(*x, -9, END - 3, .03, 'mud', 8.) for x in ((-7.2, -5.5), (5.5, 7.2))]
+G += [flat(HALF + 8.4, BACK[0], a, b, .004, 'mud', 4.) for a, b in ((B0, CUT[0][0]), (CUT[0][1], CUT[1][0]), (CUT[1][1], B1))] + [flat(BACK[1], BACK[1] + 12.4, *PLOT, 0, 'mud', 4.), flat(BACK[1] - .03, BACK[1] + .8, B0, B1, .002, 'mud', 6.)] + [flat(-30, -HALF, 2, 22.7, -.01, 'mud', 4.), flat(-15.7, -5.5, -9, -6.9, -.01, 'mud', 4.)] + [flat(*x, -9, END - 3, .03, 'mud', 8.) for x in ((-7.2, -5.5), (5.5, 7.2))]
 R.seed(9); g = MB()
 for s in (-1, 1):
     z = -9.
@@ -47,25 +48,74 @@ G.append(g.done('g'))
 # walls that close the place: brick with a coping, posts at the ends
 g = MB()
 def wall(z0, z1, x0, x1, h):
-    g.box(W((x0 + x1) / 2, h / 2, (z0 + z1) / 2), (abs(x1 - x0), z1 - z0, h), 'wall5'); lx, lz = abs(x1 - x0), z1 - z0; n = max(1, round(max(lx, lz) / 1.1))
+    g.box(W((x0 + x1) / 2, h / 2 - .035, (z0 + z1) / 2), (abs(x1 - x0), z1 - z0, h + .07), 'wall5'); lx, lz = abs(x1 - x0), z1 - z0; n = max(1, round(max(lx, lz) / 1.1))
     for i in range(n): t = (i + .5) / n; c = ((x0 + x1) / 2, h + .05, z0 + lz * t) if lz > lx else (min(x0, x1) + lx * t, h + .05, (z0 + z1) / 2); g.box(W(*c), (lx + .12, lz / n - .01, .1) if lz > lx else (lx / n - .01, lz + .12, .1), 'trim')
-T = .34; wall(-9.4, -9, -HALF - 6, HALF + 6, 2.7); wall(END - 2.2, END + 1, -HALF - 5, -HALF + .4, 2.6); wall(END - 2.2, END + 2.6, HALF - .4, HALF + 5, 2.6)
-wall(B0 - T, B0, HALF + 8, BACK[1] + 8, 2.4); wall(B1, B1 + T, HALF + 8, BACK[1] + 8, 2.4); wall(B0, SHOP[0], BACK[1], BACK[1] + T, 2.1); wall(PLOT[0], PLOT[1], BACK[1] + 12, BACK[1] + 12 + T, 2.1)
-for a, c in ((B0, 9.3), (17.2, CUT[0][0]), (CUT[0][1], 40.), (41.5, CUT[1][0])): wall(a, c, BACK[0] - T, BACK[0], 1.9)
+T = .34; wall(-9.4, -9, -15.6, BACK[1] + 4, 2.7); wall(-9.4, B0, BACK[1] + 4, BACK[1] + 4 + T, 2.7); wall(-9.4, B0, -15.6 - T, -15.6, 2.7); wall(END - 2.2, END + 1, -HALF - 5, -HALF + .4, 2.6); wall(END - 2.2, END + 2.6, HALF - .4, HALF + 5, 2.6)
+wall(B0 - T, B0, HALF + 8, GAP[0], 2.4); wall(B0 - T, B0, GAP[1], BACK[1] + 4, 2.4); wall(B0, SHOP[0], BACK[1], BACK[1] + T, 2.1); wall(PLOT[0], PLOT[1], BACK[1] + 12, BACK[1] + 12 + T, 2.1)
+for a, c in ((YARD, 9.3), (17.2, CUT[0][0]), (CUT[0][1], 40.), (41.5, CUT[1][0])): wall(a, c, BACK[0] - T, BACK[0], 1.9)
+R.seed(31)
+for x, z, y, sx, sz, sy in ((24.6, -8.4, 0, 1.1, .6, .5), (25.7, -8.3, 0, .8, .7, .45), (24.9, -8.4, .5, 1., .55, .42), (25.9, -6.9, 0, .6, 1.2, .5), (12.2, -8.7, 0, .9, .45, .4)): g.box(W(x, y + sy / 2 - .01, z), (sx, sz, sy), 'step', Matrix.Rotation(R.uniform(-.12, .12), 3, 'Z'))  # what the masons left
 P_['walls'] = [g.done('w')]
+floor = lambda: flat(BACK[0] - .02, BACK[1], B0 - .36, YARD, 0, 'ground', 2.2)
+g = MB(); wall(B0 - T, B0, *GAP, 2.4); wall(B0, YARD, BACK[0] - T, BACK[0], 1.9); P_['yard'] = [g.done('y'), floor()]
+# the same after the shell: teeth of brick left and right, heaps beside the way, single stones in it
+g = MB(); wall(B0, YARD, BACK[0] - T, BACK[0], 1.9); zc = B0 - T / 2
+for side, x0 in ((1, GAP[0]), (-1, GAP[1])):
+    x = x0
+    for h in (2.36, 2.36, 2.0, 1.52, 1.36, .9, .62, .3): w = R.uniform(.12, .19); [g.box(W(x + side * w / 2, h_ / 2 - .01, zc + k * T / 4), (w + .004, T / 2, h_), 'wall5') for k, h_ in ((-1, h + R.uniform(-.14, .06)), (1, h + R.uniform(-.14, .06)))]; x += side * w
+def lump(x, z, y, s, m): g.box(W(x, y, z), (s * R.uniform(.8, 1.5), s * R.uniform(.7, 1.1), s * R.uniform(.45, .8)), m, Matrix.Rotation(R.uniform(0, 6.3), 3, 'Z') @ Matrix.Rotation(R.uniform(-.5, .5), 3, 'X') @ Matrix.Rotation(R.uniform(-.4, .4), 3, 'Y'))
+for cx, cz, rad, top, n in ((18.75, -4.5, 1.0, .62, 46), (22.0, -4.35, 1.0, .7, 46), (18.7, -6.1, .9, .42, 26), (22.1, -6.2, .9, .45, 26)):
+    ring = lambda k, q: W(cx + math.cos(q) * rad * k * (1 + .16 * math.sin(3 * q + cx)), top * max(0, 1 - k) ** .8 * .72 - .01, cz + math.sin(q) * rad * k * .9)
+    for k0, k1 in ((0, .4), (.4, .75), (.75, 1.05)):
+        for i in range(10):
+            a, b = i * PI / 5, (i + 1) * PI / 5; q = [ring(k0, a), ring(k1, a), ring(k1, b), ring(k0, b)] if k0 else [ring(0, 0), ring(k1, a), ring(k1, b)]; q = q[::-1] if newell(q).z < 0 else q; g.__dict__.setdefault('sure', set()).add(len(g.f)); g.face(q, 'slab0')
+    for i in range(n): q, k = R.uniform(0, 2 * PI), R.random() ** .6; lump(cx + math.cos(q) * rad * k * 1.1, cz + math.sin(q) * rad * k, top * max(0, 1 - k) ** .8 * .72 + .05, R.uniform(.12, .34), 'wall5' if R.random() < .8 else 'step')
+for i in range(34): lump(R.uniform(19.2, 21.6), R.uniform(-7.2, -2.6), .03, R.uniform(.05, .12), 'wall5')
+for x, z in ((19.5, -3.4), (21.4, -3.1), (19.3, -6.9)): g.box(W(x, .06, z), (.9, .44, .1), 'trim', Matrix.Rotation(R.uniform(0, 3), 3, 'Z') @ Matrix.Rotation(.1, 3, 'X'))  # its coping
+P_['fallen'] = [g.done('f'), floor()]
+# the way to the bridge: a narrow house across the end of the back lane, an arch under it, a dark passage behind
+g = MB(); X0, LG = 15., 7.9; R.seed(66); UP = 3.75; g.X = Matrix(((1, 0, 0, X0), (0, 1, 0, -B1), (0, 0, 1, 0), (0, 0, 0, 1))); g.front = True; a0, a1 = BACK[0] - X0, BACK[1] - X0; ac = (a0 + a1) / 2; RA = (4 + 1.1 ** 2) / 2.2; low = 3.1 - RA; N_ = 14
+arc = [(ac + (a1 - a0) / 2 * math.sin(k) / math.sin(math.asin(2 / RA)), low + RA * math.cos(k)) for k in (math.asin(2 / RA) * (2 * i / N_ - 1) for i in range(N_ + 1))]
+def quad(p, q, m): g.face([(p[0], 0, p[1]), (q[0], 0, p[1]), (q[0], 0, q[1]), (p[0], 0, q[1])], m)
+quad((0, 0), (a0, UP), 'wall5'); quad((a1, 0), (LG, UP), 'wall5')
+for (u, v), (u2, v2) in zip(arc, arc[1:]):
+    g.face([(u, 0, v), (u2, 0, v2), (u2, 0, UP), (u, 0, UP)], 'wall5')
+    for d0, d1 in ((0, 2), (2, 5), (5, 10)): g.face([(u, -d0, v), (u, -d1, v), (u2, -d1, v2), (u2, -d0, v2)], 'wall5')
+for d0, d1 in ((0, 2), (2, 5), (5, 10)): g.face([(a0, -d0, 0), (a0, -d1, 0), (a0, -d1, arc[0][1]), (a0, -d0, arc[0][1])], 'wall5'); g.face([(a1, -d1, 0), (a1, -d0, 0), (a1, -d0, arc[0][1]), (a1, -d1, arc[0][1])], 'wall5')
+g.face([(a0, -10, 0), (a1, -10, 0), (a1, -10, 3.2), (a0, -10, 3.2)], 'dark')
+for i in range(15): k = math.asin(2 / RA) * (2 * (i + .5) / 15 - 1); g.box((ac + (RA + .17) * math.sin(k), .03, low + (RA + .17) * math.cos(k)), (.30, .16 if i != 7 else .24, .36 if i != 7 else .46), 'step', Matrix.Rotation(k, 3, 'Y'))
+for u, e in ((a0, -1), (a1, 1)):
+    for i in range(5): g.box((u + e * (.2 if i % 2 else .14), .02, .2 + i * .4), (.4 if i % 2 else .28, .1, .37), 'step')
+quad_top = MB(); quad_top.X = g.X @ Matrix.Translation((0, 0, UP)); quad_top.front = True; GW_[0] = 'wall1'; top = facade(quad_top, LG, 1, 2.9, 3, 'wall1', 3, False, 2); quad_top.front = False; b = len(quad_top.f); roof(quad_top, LG, top, 9., 3.2, 'roof2', 1)
+for i in range(b, len(quad_top.f)):  # its gables look away from its middle
+    if i in quad_top.sure: continue
+    q = [Vector(quad_top.v[j]) for j in quad_top.f[i]]; n = newell(q).normalized()
+    if abs(n.x) > .95:
+        quad_top.sure.add(i)
+        if n.x * (sum(p.x for p in q) / len(q) - X0 - LG / 2) < 0: quad_top.f[i] = quad_top.f[i][::-1]
+g.box((ac, .10, 3.52), (2.5, .05, .36), 'pale'); [g.box((ac + e * 1.12, .13, 3.52), (.05, .02, .40), 'iron') for e in (-1, 1)]
+P_['gate'] = [g.done('g'), quad_top.done('gt')]
+tx = bpy.data.curves.new('words', 'FONT'); tx.body = 'To the bridge'; tx.size = .30; tx.align_x = 'CENTER'; tx.align_y = 'CENTER'; tx.resolution_u = 2; tx.font = bpy.data.fonts.load(FONT); wo = O.new('words', tx); sc.collection.objects.link(wo); bpy.context.view_layer.update(); wm = bpy.data.meshes.new_from_object(wo.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+g = MB(); g.X = Matrix(((1, 0, 0, X0), (0, 1, 0, -B1), (0, 0, 1, 0), (0, 0, 0, 1))); 
+for p in wm.polygons:  # seen from the lane, w runs to the left
+    q = [(ac - wm.vertices[v].co.x, .15, 3.52 + wm.vertices[v].co.y) for v in p.vertices]; q = q if newell([Vector(a) for a in q]).y > 0 else q[::-1]; g.__dict__.setdefault('sure', set()).add(len(g.f)); g.face(q, 'dark')
+P_['gate'].append(g.done('w')); bpy.data.objects.remove(wo)
+INSIDE['gate'] = MB(); INSIDE['gate'].box(W(X0 + LG / 2, 5.3, B1 + 4.6), (LG - .1, 7.9, 2.9), 'dark'); INSIDE['gate'].box(W(X0 + 1.6, 1.8, B1 + 5), (3.1, 9.4, 3.5), 'dark'); INSIDE['gate'].done('inside_gate')
 # where eyes can be: the street, the lanes, your yard, the bakery's roof
 eyes = [W(x, y, z) for z in range(-8, 74, 4) for x in (-6.2, -2.5, 2.5, 6.2) for y in (.7, 1.7, 3.2)] + [W(x, y, z) for z in (68, 70.5, 72.) for x in (-8.5, -6, -3.5, -1, 2, 5, 8.5) for y in (.9, 1.7, 3.2)]
 eyes += [W(x, y, (a + b) / 2 + q) for a, b in CUT for x in (8, 11, 14, 17) for y in (.9, 2.6) for q in (-1.5, 1.5)] + [W(x, y, z) for z in range(-4, 66, 3) for x in (18.9, 20.4, 22.) for y in (.8, 2.6)] + [W(x, 7.9, z) for x in (12, 14, 16.2) for z in (9.8, 12.8, 15.8)] + [W(x, y, z) for x in (-9, -14, -22, -28) for z in (9, 14, 21) for y in (1.6, 2.8)] + [W(x, 1.6, z) for x in (25, 30, 34) for z in (25, 29, 33.5)]
+eyes += [W(x, y, z) for x in (19, 21.8) for z in (58, 62, 65.5, 69, 72.5) for y in (.9, 1.7, 2.7)]
+eyes += [W(x, y, z) for x in range(7, 26, 3) for z in (-8.3, -7.6) for y in (.9, 1.7, 2.8)] + [W(x, y, z) for x in (16.4, 19, 21.8, 24.5) for z in (-6.2,) for y in (.9, 1.7, 2.8)] + [W(x, 1.7, -8) for x in (-9, -12, -15)]
 _b = set(O); bpy.ops.import_scene.gltf(filepath=WORK + 'bakery_grey.glb'); bak = MB()  # the bakery's box model from its makers: only its outside
 for q in [q for q in O if q not in _b]:
     if q.type == 'MESH' and not q.name.startswith('col') and (q.name.startswith(('outside', 'glass_outside')) or 'door' in q.name): X_ = Matrix.Translation(W(HALF, PAVE, 12.8)) @ Matrix.Rotation(-PI / 2, 4, 'Z') @ q.matrix_world; [bak.face([X_ @ q.data.vertices[v].co for v in p.vertices], 'wall0') for p in q.data.polygons]
 for q in [q for q in O if q not in _b]: bpy.data.objects.remove(q)
 print('bakery', len(bak.f), [round(min(v[i] for v in bak.v), 1) for i in range(3)], [round(max(v[i] for v in bak.v), 1) for i in range(3)]); bak = bak.done('bakery'); hm = MB(); hm.box(W(-12.2, 2.2, 14), (9.6, 12, 4.4), 'wall4'); hm = hm.done('home'); far = MB(); far.box(W(0, -.6, 40), (300, 300, .9), 'mud'); far = far.done('beyond')
 F = {k: gather(v) for k, v in P_.items()}; F['church'] = [([Vector((p.x, p.y, max(p.z, 0))) for p in P], *r) for P, *r in F['church'] if max(p.z for p in P) > .001]; rest = gather([bak, hm, far]); [bpy.data.objects.remove(o) for v in P_.values() for o in v]
-F['ground'] = [(P[::-1] if m == 'mud' and newell(P).z < 0 else P, m, uv, 1 if m == 'mud' else sure) for P, m, uv, sure in F['ground']]  # earth looks up, also where a slab lies on it
+for k in ('ground', 'yard', 'fallen'): F[k] = [(P[::-1] if m in ('mud', 'ground') and newell(P).z < 0 else P, m, uv, 1 if m in ('mud', 'ground') else sure) for P, m, uv, sure in F[k]]  # earth looks up, also where a slab lies on it
 # looking round from every such place: whatever a look meets first must stay, however little of it shows
 _v, _t, _of = [], [], []
-for k, v in list(F.items()) + [('', rest)]:
+for k, v in [q for q in F.items() if q[0] not in LOOSE] + [('', rest)]:
     for i, q in enumerate(v): b = len(_v); _v += q[0]; _t.append(tuple(range(b, b + len(q[0])))); _of.append((k, i))
 _tree = BVHTree.FromPolygons(_v, _t); MUST = {k: set() for k in PIC}; rr = random.Random(1)
 for e in eyes:
@@ -74,15 +124,16 @@ for e in eyes:
         if h[2] is not None and _of[h[2]][0]: MUST[_of[h[2]][0]].add(_of[h[2]][1])
 for i, q in enumerate(F['ground']):
     if q[1] == 'mud': MUST['ground'].add(i)
+for k in LOOSE: MUST[k] = set(range(len(F[k])))
 only = sys.argv[1:] or list(PIC); tot = 0
 door = W(-3.7, 1.5, 74)
 def dens(k):
     if k == 'church': return lambda c, n: max(.32, min(1.6, 1.5 - (c - door).length * .062)) * (1 if n.z > -.2 else .5)
-    if k in ('ground', 'walls'): return lambda c, n: 1.
+    if k in ('ground', 'walls', 'yard', 'fallen'): return lambda c, n: 1.
     return lambda c, n: (1.35 if c.z < 3.3 else .8 if c.z < 6.8 else .5) * (.5 if n.z < -.5 else 1)
 bpy.ops.wm.save_as_mainfile
 for k in PIC:
-    print('---', k); f = tidy(F[k], eyes, [q for j, v in F.items() if j != k for q in v] + rest, must=MUST[k]) if k in only else [(P, m, uv, newell(P).normalized()) for P, m, uv, _ in F[k] if newell(P).length > 1e-6]
+    print('---', k); f = tidy(F[k], eyes, [q for j, v in F.items() if j != k and j not in LOOSE for q in v] + rest, must=MUST[k]) if k in only else [(P, m, uv, newell(P).normalized()) for P, m, uv, _ in F[k] if newell(P).length > 1e-6]
     o = mesh(k, f); tot += sum(len(q[0]) - 2 for q in f)
     if k in only: o['fine'] = pack(o, PIC[k], dens(k)); o['pic'] = PIC[k]
 print('all triangles', tot); plain_photos(); so, to = sun(); sky(); so['to'] = list(to); bpy.ops.wm.save_as_mainfile(filepath=WORK + 'town.blend', compress=False)
