@@ -24,8 +24,8 @@ export interface Manifest { v: 2; rate?: number; groups: Record<string, Group>; 
 
 /** each place's mood until its page says otherwise (keys of PAGES in town_shell.html). Fights start where the war call is heard */
 export const PAGE_MOOD: Record<string, [Mood, number?]> = { home: ['calm'], bram: ['calm'], tove: ['mystery'], house: ['mystery'], open: ['kitchen'], evening: ['evening'],
-  wall: ['battle', 0.6], street: ['battle', 0.6], planes: ['battle', 0.6], map: ['tension'], day2: ['tension'], camp: ['tension'] };
-const FIGHTS = new Set(['wall', 'street', 'planes', 'camp', 'map', 'day2']);
+  wall: ['battle', 0.6], street: ['battle', 0.6], planes: ['battle', 0.6], landship: ['battle', 0.8], map: ['tension'], day2: ['tension'], camp: ['tension'] };
+const FIGHTS = new Set(['wall', 'street', 'planes', 'landship', 'camp', 'map', 'day2']);
 
 const XF = 1.6, XF_CUT = 0.6, TAU = 0.35, KEY = 'tw.sound', LEAD = 3, RESUME = new Set(['home', 'evening', 'mystery']);
 const ss = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
