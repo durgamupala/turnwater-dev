@@ -326,6 +326,7 @@ export class ArmSound {
    *  theirgun (their cannon fires), shell (it lands on your line, n lost), shellback (your held shell lands on them; gun: it hit their gun),
    *  crash (their riders reach you, n lost), ridersback (the riders you held thrown into their line, n), captured (a win drags their cannon to your side, ~2.6 s),
    *  land (one of your shots lands: w weapon, n down, gun: their gun is down, broke: their charge is broken) */
+  /** one of your own running steps on dry ground */ step() { if (!this.c) return; const t = this.at; if (!this.play('earth', t, { vol: 0.16, rate: rnd(1.5, 1.8), hp: 250, lp: 2200, dur: 0.12, to: this.own, pan: rnd(-0.15, 0.15) })) this.burst(t, 0.1, 0.08, 'bandpass', 700, 400, 1, this.own, 0, 0, 0.002); }
   event(e: ArmEvent) { this.count(`ev_${e.k}`); if (!this.c) return; const t = this.at, n = e.n ?? 0, pan = Math.max(-0.8, Math.min(0.8, (e.x ?? 0) / 50));
     switch (e.k) {
       case 'fire': {   // their volley: many muskets, far, darker and under your rifles
