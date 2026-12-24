@@ -1,0 +1,16 @@
+import { HUT } from '../next/gunstale';
+/* The hut nobody may go into: a dark room and your lamp. Hold the light to a thing and you see what it is. The picture is painted by lab/warmap/place/hut.py, the words are the ones of the street's hut (gunstale.ts). */
+interface Find { /** in shares of the picture */ x: number; y: number; r: number; lines: number[] }
+/** the drawings, the bed with the glove, the note */ export const FINDS: Find[] = [{ x: .40, y: .27, r: .24, lines: [0, 1] }, { x: .36, y: .66, r: .22, lines: [2, 3] }, { x: .80, y: .46, r: .13, lines: [4] }]; const ASP = 1048 / 1688;
+export function hutRoom(root: HTMLElement, o: { tone(vol: number, dur: number, a: number, b?: number, wait?: number): void; brother?: string }, done: () => void) {
+  const words = HUT({ lost: o.brother === 'Corin' ? 'Tam' : 'Corin' } as Parameters<typeof HUT>[0]), $ = (q: string) => root.querySelector(q) as HTMLElement, dark = $('.dark'), talk = $('.talk'), tell = $('.tell'), go = $('.gold'), seen = new Set<number>(); let on = -1, since = 0, line = 0, busy = 0, down = false, x = 0, y = 0; const queue: number[] = [];
+  root.classList.remove('off', 'all'); go.classList.add('off'); talk.classList.add('off'); const count = () => { tell.innerHTML = seen.size ? `${seen.size} of 3 things seen` : 'Hold your lamp to the wall<small>Move it with your finger</small>'; }; count();
+  const box = () => { const W = root.clientWidth, H = root.clientHeight, h = Math.max(H, W / ASP), w = h * ASP; return { W, H, w, h, l: (W - w) / 2, t: (H - h) / 2 }; }, place = (u: number, v: number) => { x = u; y = v; dark.style.setProperty('--x', `${u}px`); dark.style.setProperty('--y', `${v}px`); }; { const b = box(); place(b.W * .5, b.H * .5); }
+  const speak = (i: number) => { const [who, says] = words[i]; talk.children[0].textContent = who; talk.children[1].textContent = says; talk.classList.remove('off'); busy = performance.now() + 1500 + says.length * 34; line = i; o.tone(.05, .3, 392, 370); };
+  const move = (e: PointerEvent) => { const b = root.getBoundingClientRect(); place(e.clientX - b.left, e.clientY - b.top - (e.pointerType === 'touch' ? 34 : 0)); }; const ac = new AbortController(), S = { signal: ac.signal };
+  root.addEventListener('pointerdown', (e) => { if (e.target === go) return; down = true; move(e); if (performance.now() < busy - 900) return; busy = Math.min(busy, performance.now() + 250); }, S); root.addEventListener('pointermove', (e) => { if (down) move(e); }, S); addEventListener('pointerup', () => { down = false; }, S);
+  const tick = () => { if (ac.signal.aborted) return; requestAnimationFrame(tick); const now = performance.now(), b = box(), f = FINDS.findIndex((q, i) => !seen.has(i) && Math.hypot(x - b.l - q.x * b.w, y - b.t - q.y * b.h) < q.r * b.w); if (f !== on) { on = f; since = now; }
+    if (now > busy && queue.length) speak(queue.shift()!); else if (now > busy && down && on >= 0 && now - since > 350) { seen.add(on); count(); queue.push(...FINDS[on].lines); on = -1; }
+    if (seen.size === FINDS.length && !queue.length && now > busy && line !== 5) { speak(5); tell.innerHTML = ''; root.classList.add('all'); go.classList.remove('off'); } };
+  tick(); go.onclick = () => { ac.abort(); done(); };
+}

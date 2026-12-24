@@ -4,7 +4,7 @@
 import os, sys, math, json, numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); SQ = os.path.abspath(HERE + '/../../../tools/game/square'); src = open(SQ + '/scene.py').read(); __file__ = SQ + '/scene.py'
 exec(src[:src.index('# ---------- always there')])
-HERE = REPO + '/lab/warmap/place'; N = int(A.get('n', 0)); C = json.load(open(HERE + '/../../camp/camps.json'))[N]; SX = 11.6 / 390; SY = SX * 1.26; R = random.Random(60 + N)
+HERE = REPO + '/lab/warmap/place'; N = int(A.get('n', 0)); C = json.load(open(REPO + '/game/src/war/camps.json'))[N]; SX = 11.6 / 390; SY = SX * 1.26; R = random.Random(60 + N)
 def at(x, y): return (x - 195) * SX, (700 - y) * SY
 def noisy(name, a, b, scale, tex=None, rough=.95):
     """two grounds in one: worn earth where men walk, grass elsewhere"""
@@ -122,9 +122,10 @@ for di in range(60, 260):
         ey, ez = far_ / 2 + of * .25 - di * math.cos(PIT), di * math.sin(PIT)
         def pr(x, y): dd = (y - ey) * math.cos(PIT) + ez * math.sin(PIT); u = (y - ey) * math.sin(PIT) - ez * math.cos(PIT); return 195 + fl * x / dd, 422 - fl * u / dd
         a, b = pr(5.8, 0), pr(5.8, far_)
-        if a[0] <= 392 and a[1] <= 806 and b[1] >= 92 and (best is None or di < best[0] - .01 or di < best[0] + .01 and abs(a[1] - 800) < best[3]): best = (di, ey, ez, abs(a[1] - 800))
+        if a[0] <= 392 and a[1] <= 780 and b[1] >= 84 and (best is None or di < best[0] - .01 or di < best[0] + .01 and abs(a[1] - 776) < best[3]): best = (di, ey, ez, abs(a[1] - 776))
     if best and di > best[0]: break
 eye = (0, best[1], best[2]); at_ = (0, best[1] + best[2] / math.tan(PIT), 0); print('EYE', eye, at_)
 cam = bpy.data.cameras.new('c'); co = bpy.data.objects.new('c', cam); sc.collection.objects.link(co); sc.camera = co; cam.sensor_fit = 'VERTICAL'; cam.angle_y = math.radians(FOV); co.location = eye; co.rotation_euler = (Vector(at_) - Vector(eye)).to_track_quat('-Z', 'Y').to_euler(); cam.clip_end = 600
 mk = open(HERE + '/market.py').read(); exec(mk[mk.index('r = sc.render;'):mk.index("json.dump({'sun'")])
-json.dump({'sun': [D.x, D.z, -D.y], 'ex_': eye[0], 'ey': eye[2], 'ez': -eye[1], 'lx': at_[0], 'ly': at_[2], 'lz': -at_[1], 'fov': FOV, 'asp': W / HH, 'sunE': S.energy or float(A.get('sun', 1.9)), 'sunC': list(S.color), 'env': SKY, 'hdr': HDR, 'sx': SX, 'sy': SY}, open(out + '.json', 'w'))
+json.dump({'sun': [D.x, D.z, -D.y], 'ex_': eye[0], 'ey': eye[2], 'ez': -eye[1], 'lx': at_[0], 'ly': at_[2], 'lz': -at_[1], 'fov': FOV, 'asp': W / HH, 'sunE': S.energy or float(A.get('sun', 1.9)), 'sunC': list(S.color), 'env': SKY, 'hdr': HDR, 'sx': SX, 'sy': SY, 'gain': 5, 'own': {'ex': 1, 'airD': .0012, 'airC': [.05, .08, .14], 'airW': [.07, .09, .14], 'lamps': [[*p, .5, 9] for p in FIR] + [[-5.7, 5, 1.8, 4], [5.7, 14.5, 1.8, 4], [-5.7, 21, 1.8, 4], [hx - .8, hy + .2, 1, 5]],
+    'shade': [[(x0 + x1) / 2, -(y0 + y1) / 2, x1 - x0, y1 - y0, .5, 1.6] for x0, y0, x1, y1 in rect] + [[hx, -hy - .9, 2.7, 2.1, 1.75, .8]]}}, open(out + '.json', 'w'))
