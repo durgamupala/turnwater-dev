@@ -7,6 +7,7 @@ const CELL = 4, key = (i: number, j: number) => i * 4096 + j;
 
 export class Solids {
   list: Solid[] = []; private grid = new Map<number, Solid[]>();
+  /** round things that move: people, a cart */ bodies: { x: number; z: number; r: number }[] = [];
   /** the ground with nothing on it */ ground: (x: number, z: number) => number = () => 0;
   add(s: Solid): Solid { this.list.push(s); this.cells(s, (k) => { const g = this.grid.get(k); if (g) g.push(s); else this.grid.set(k, [s]); }); return s; }
   remove(s: Solid) { const i = this.list.indexOf(s); if (i < 0) return; this.list.splice(i, 1); this.cells(s, (k) => { const g = this.grid.get(k); if (g) this.grid.set(k, g.filter((q) => q !== s)); }); }
@@ -25,7 +26,9 @@ export class Solids {
       if (s.y1 <= p.y + STEP_UP || s.y0 >= p.y + tall) continue; const [a, b] = local(s, p.x, p.z), qa = Math.max(-s.hx, Math.min(s.hx, a)), qb = Math.max(-s.hz, Math.min(s.hz, b)); let ea = a - qa, eb = b - qb, d = Math.hypot(ea, eb);
       if (d >= r) continue; if (d < 1e-6) { const ga = s.hx - Math.abs(a), gb = s.hz - Math.abs(b); if (ga < gb) { ea = Math.sign(a) || 1; eb = 0; d = -ga; } else { ea = 0; eb = Math.sign(b) || 1; d = -gb; } } else { ea /= d; eb /= d; }
       const k = r - d + 1e-4, c = Math.cos(s.turn), n = Math.sin(s.turn); p.x += (ea * c + eb * n) * k; p.z += (-ea * n + eb * c) * k; any = true;
-    } return any;
+    }
+    for (const b of this.bodies) { const ex = p.x - b.x, ez = p.z - b.z, d = Math.hypot(ex, ez), k = r + b.r - d; if (k > 0 && d > 1e-4) { p.x += ex / d * k; p.z += ez / d * k; any = true; } }
+    return any;
   }
   /** how far a ray gets before something solid, up to max. `fat` thickens every box, so the camera keeps off the walls */
   ray(o: P3, d: P3, max: number, fat = 0, all = false): { t: number; hit: Solid | null } {

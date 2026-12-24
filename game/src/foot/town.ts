@@ -2,12 +2,13 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-import { airOn, hookAir } from '../next/cine';
+import { airOn, hookAir, seeded } from '../next/cine';
 import { DOOR, OUT } from '../next/house';
 import { FLOOR } from '../next/home';
 import { HOME } from '../next/town';
 import { scan } from '../next/place';
 import type { Solid, Solids } from './solids';
+import SHADE from './shade.json';
 
 /* Your street, in real metres. Street frame: s runs from your end to the church, w across it (your side is w < 0). In the world
    s is +x and w is -z. Until the painted street arrives as a baked place, it is made of the town's own houses. */
@@ -21,7 +22,7 @@ const L = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
     `cut` = where they leave (s from, to), `back` = the lane behind (w from, to) */
 export const LANES = { cut: [[27, 31.2], [60.4, 64.4]] as [number, number][], back: [18.4, 22.4] as [number, number], s0: -5, s1: 66 };
 /** what stands where (s from, to). The bakery is across from your door with its back door on the lane; the plot stays empty until day 8 */
-export const PLACE = { bakery: [8, 18], home: [8, 20], path: [20.2, 22.6], shop: [1, 11], plot: [23, 35.5], yard: [-9, -28] } as const;
+export const PLACE = { bakery: [9.3, 16.3], home: [8, 20], path: [20.2, 22.6], shop: [1, 11], plot: [23, 35.5], yard: [-9, -28] } as const;
 type Kind = 'a' | 'b' | 'c' | 'd' | 'e' | 'f';
 interface Plot { k: Kind; s: number; /** where its front wall stands */ front: number; /** +1: its back is toward greater w */ face: 1 | -1; /** squeeze along the street */ kx?: number }
 export class Town {
@@ -30,17 +31,31 @@ export class Town {
   private box(s: number, w: number, ds: number, dw: number, y0: number, y1: number, more: Partial<Solid> = {}) { return this.solids.add({ x: wx(s), z: wz(w), turn: 0, hx: ds / 2, hz: dw / 2, y0: Y + y0, y1: Y + y1, ...more }); }
   async load(tl: THREE.TextureLoader, step: (k: number) => void) {
     const kinds: Kind[] = ['a', 'b', 'c', 'd', 'e', 'f'], files = [...kinds.map((k) => 'town_house_' + k), 'town_clock_tower', 'town_stone_wall_straight', 'town_fence_gate']; let n = 0; const G: Record<string, THREE.Group> = {};
-    await Promise.all(files.map(async (f) => { const g = (await L.loadAsync('foot/' + f + '.glb')).scene; g.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) m.castShadow = m.receiveShadow = true; }); G[f] = g; this.size[f] = new THREE.Box3().setFromObject(g); step(++n / files.length); }));
+    await Promise.all(files.map(async (f) => { const g = (await L.loadAsync('foot/' + f + '.glb')).scene; g.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) m.receiveShadow = true; }); G[f] = g; this.size[f] = new THREE.Box3().setFromObject(g); step(++n / files.length); }));
     // the row on your side leaves room for your own house, then the lane; the far row runs unbroken to the church
     const wide = (k: Kind) => this.size['town_house_' + k].max.x - this.size['town_house_' + k].min.x, plots: Plot[] = [], row = (ks: Kind[], s: number, end: number, front: number, face: 1 | -1) => { const sum = ks.reduce((a, k) => a + wide(k), 0), f = (end - s) / sum; for (const k of ks) { const q = wide(k) * f; plots.push({ k, s: s + q / 2, front, face, kx: f }); s += q; } };
-    row(['c'], -7, 8, HALF, 1); row(['e'], ...PLACE.bakery, HALF, 1); row(['a'], 18, LANES.cut[0][0], HALF, 1); row(['b', 'd', 'c'], LANES.cut[0][1], LANES.cut[1][0], HALF, 1); row(['f'], LANES.cut[1][1], LEN - 2, HALF, 1);
+    row(['c', 'b'], -7, PLACE.bakery[0], HALF, 1); row(['e'], ...PLACE.bakery, HALF, 1); row(['a'], PLACE.bakery[1], LANES.cut[0][0], HALF, 1); row(['b', 'd', 'c'], LANES.cut[0][1], LANES.cut[1][0], HALF, 1); row(['f'], LANES.cut[1][1], LEN - 2, HALF, 1);
     row(['b'], -7, 7.6, -HALF, -1); row(['d', 'f', 'a', 'c', 'e'], PLACE.path[1], LEN - 2, -HALF, -1);
     row(['f'], ...PLACE.shop, LANES.back[1] + 0.3, 1); row(['a'], 11, PLACE.plot[0], LANES.back[1] + 0.3, 1); row(['d', 'b', 'a'], PLACE.plot[1], 66, LANES.back[1] + 0.3, 1);
     for (const p of plots) this.house(G['town_house_' + p.k], p); void 0;
+    this.far(tl, new Float32Array(await (await fetch('foot/shade.bin')).arrayBuffer()));
     this.ground(tl); this.church(G.town_clock_tower, tl); this.walls(tl);
     airOn(this.root);
   }
-  private house(src: THREE.Group, p: Plot) { const o = src.clone(), b = this.size['town_house_' + p.k], fz = b.max.z, g = new THREE.Group(), d = b.max.z - b.min.z; /* the models face +z */ g.add(o); g.scale.set(p.kx ?? 1, 1, 1); g.rotation.y = p.face > 0 ? 0 : Math.PI; g.position.set(wx(p.s), Y + PAVE - 0.02 - Math.min(0, b.min.y), wz(p.front + p.face * fz)); this.root.add(g); this.box(p.s, p.front + p.face * (0.45 + (d - 0.9) / 2), (b.max.x - b.min.x) * (p.kx ?? 1), d - 0.9, -1, b.max.y); }
+  private cast: [string, THREE.Matrix4][] = []; private shades!: Float32Array;
+  /** throws a shadow and is never seen */
+  private caster(g: THREE.BufferGeometry) { const o = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide })); o.name = 'shade'; o.castShadow = true; o.raycast = () => { /* never touched */ }; this.root.add(o); return o; }
+  /** light shapes of the houses: their shadows, and the rest of the town beyond the garden walls, under the hills */
+  private far(tl: THREE.TextureLoader, D: Float32Array) {
+    this.shades = D; const v = new THREE.Vector3(), join = (L: [string, THREE.Matrix4][], paint?: (i: number, n: THREE.Vector3) => THREE.Color) => { let N = 0; for (const [k] of L) N += SHADE[k as 'house_a'][1]; const P = new Float32Array(N), C = paint ? new Float32Array(N) : null, A = V(), B = V(), E = V(); let o = 0; L.forEach(([k, M], j) => { const [at, n] = SHADE[k as 'house_a']; for (let i = 0; i < n; i += 9) { for (let q = 0; q < 9; q += 3) v.set(D[at + i + q], D[at + i + q + 1], D[at + i + q + 2]).applyMatrix4(M).toArray(P, o + i + q); if (C) { A.fromArray(P, o + i); B.fromArray(P, o + i + 3).sub(A); E.fromArray(P, o + i + 6).sub(A); const c = paint!(j, B.cross(E).normalize()); for (let q = 0; q < 9; q += 3) c.toArray(C, o + i + q); } } o += n; }); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); if (C) g.setAttribute('color', new THREE.BufferAttribute(C, 3)); return g; };
+    this.caster(join(this.cast)); const R = seeded(23), L: [string, THREE.Matrix4][] = []; for (let i = 0; i < 46; i++) { const s = -70 + R() * 190, side = R() < 0.5 ? -1 : 1, w = side * (side < 0 ? 44 + R() * 46 : 50 + R() * 60), m = new THREE.Matrix4().makeRotationY((R() < 0.5 ? 0 : Math.PI / 2) + (R() - 0.5) * 0.4); m.scale(v.set(1 + R() * 0.3, 0.8 + R() * 0.3, 1)); m.setPosition(wx(s), Y - 0.2 + Math.max(0, Math.abs(w) - 45) * 0.03, wz(w)); L.push(['house_' + 'abcdef'[Math.floor(R() * 6)], m]); }
+    const wall = [0x8f8371, 0x7d6656, 0x9b9484, 0x86705c, 0x77807a], roof = [0x5b3b30, 0x4b4e55, 0x634636], cw = L.map((_, i) => new THREE.Color(wall[i % 5])), cr = L.map((_, i) => new THREE.Color(roof[i % 3])), g = join(L, (j, n) => n.y > 0.35 ? cr[j] : cw[j]); g.computeVertexNormals(); const o = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide })); this.root.add(o);
+    // hills all round: the one behind your house carries the enemy's gun
+    const NA = 120, NR = 16, P: number[] = [], U: number[] = [], C: number[] = [], I: number[] = [], cx = wx(34), cz = wz(0), hs = (x: number, y: number) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); }, vn = (x: number, y: number) => { const i = Math.floor(x), j = Math.floor(y), f = x - i, k = y - j, a = f * f * (3 - 2 * f), b = k * k * (3 - 2 * k); return (hs(i, j) * (1 - a) + hs(i + 1, j) * a) * (1 - b) + (hs(i, j + 1) * (1 - a) + hs(i + 1, j + 1) * a) * b; }, fb = (x: number, y: number) => vn(x, y) * 0.55 + vn(x * 2.1 + 5, y * 2.1) * 0.28 + vn(x * 4.3, y * 4.3 + 9) * 0.17, green = new THREE.Color(0x55603a), dry = new THREE.Color(0x8a7d50), wood = new THREE.Color(0x2c3822), k = new THREE.Color();
+    for (let j = 0; j <= NR; j++) { const r = 62 + 560 * Math.pow(j / NR, 1.5); for (let i = 0; i <= NA; i++) { const a = i / NA * Math.PI * 2, x = Math.cos(a) * r, z = Math.sin(a) * r, up = Math.max(0, Math.sin(a)), t = Math.min(1, Math.max(0, (r - 90) / 330)), h = t * t * (3 - 2 * t) * (26 + 46 * up + 44 * (fb(Math.cos(a) * 3 + 8, Math.sin(a) * 3 + r * 0.004) - 0.4)), f = fb(x * 0.02 + 40, z * 0.02); P.push(cx + x, Y - 0.35 + h, cz + z); U.push(x / 7, z / 7); k.copy(green).lerp(dry, Math.min(1, fb(x * 0.011, z * 0.011) * 1.2)); if (f > 0.56) k.lerp(wood, Math.min(1, (f - 0.56) * 9)); C.push(k.r, k.g, k.b); } }
+    for (let j = 0; j < NR; j++) for (let i = 0; i < NA; i++) { const a = j * (NA + 1) + i, b = a + NA + 1; I.push(a, a + 1, b, a + 1, b + 1, b); } const hg = new THREE.BufferGeometry(); hg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); hg.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); hg.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); hg.setIndex(I); hg.computeVertexNormals(); this.root.add(new THREE.Mesh(hg, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide }))); void tl;
+  }
+  private house(src: THREE.Group, p: Plot) { const o = src.clone(), b = this.size['town_house_' + p.k], fz = b.max.z, g = new THREE.Group(), d = b.max.z - b.min.z; /* the models face +z */ g.add(o); g.scale.set(p.kx ?? 1, 1, 1); g.rotation.y = p.face > 0 ? 0 : Math.PI; g.position.set(wx(p.s), Y + PAVE - 0.02 - Math.min(0, b.min.y), wz(p.front + p.face * fz)); this.root.add(g); g.updateMatrixWorld(true); this.cast.push(['house_' + p.k, g.matrixWorld]); this.box(p.s, p.front + p.face * (0.45 + (d - 0.9) / 2), (b.max.x - b.min.x) * (p.kx ?? 1), d - 0.9, -1, b.max.y); }
   private ground(tl: THREE.TextureLoader) {
     const mat = (f: string, rep: number, col: number, rough = 0.9) => { const m = new THREE.MeshStandardMaterial({ map: scan(tl, 'next/home/' + f + '_d', true, rep), normalMap: scan(tl, 'next/home/' + f + '_n', false, rep), roughness: rough, color: col }); hookAir(m); return m; };
     const slab = (s0: number, s1: number, w0: number, w1: number, y: number, h = 0.5) => { const g = new THREE.BoxGeometry(s1 - s0, h, Math.abs(w1 - w0)); g.translate(wx((s0 + s1) / 2), Y + y - h / 2, wz((w0 + w1) / 2)); const p = g.getAttribute('position'), n = g.getAttribute('normal'), u = g.getAttribute('uv'); for (let i = 0; i < p.count; i++) u.setXY(i, Math.abs(n.getX(i)) > 0.5 ? p.getZ(i) : p.getX(i), Math.abs(n.getY(i)) > 0.5 ? p.getZ(i) : p.getY(i)); return g; };
@@ -49,7 +64,7 @@ export class Town {
     const [A, B] = LANES.cut, pv = [slab(-9, LEN - 3, -HALF - 0.9, -HALF + 1.5, PAVE), slab(-9, A[0], HALF - 1.5, HALF + 0.6, PAVE), slab(A[1], B[0], HALF - 1.5, HALF + 0.6, PAVE), slab(B[1], LEN - 3, HALF - 1.5, HALF + 0.6, PAVE)]; put(pv, mat('plaster', 0.5, 0x8e877b, 0.88));
     this.solids.ground = (x, z) => { const s = x - S0, w = WC - z, a = Math.abs(w); if (Math.abs(x - HOME.x) < OUT.x && z > HOME.z - OUT.z && z < HOME.z + OUT.z) return FLOOR; { const u = x - HOME.x, v = z - HOME.z; if (Math.abs(u - DOOR.x) < 0.95 && v < 0 && v > -OUT.z - 0.75) return FLOOR - 0.03; if (Math.abs(u - DOOR.x) < 1.1 && v < 0 && v > -OUT.z - 1.15) return FLOOR - 0.17; } return Y + (s > -9 && s < LEN - 3 && a > HALF - 1.5 && a < HALF + 0.9 && !(w > 0 && LANES.cut.some(([p, r]) => s > p && s < r)) ? PAVE : 0); };
   }
-  private church(tower: THREE.Group, tl: THREE.TextureLoader) { const b = this.size.town_clock_tower, t = tower.clone(); t.rotation.y = -Math.PI / 2; const d = b.max.z - b.min.z; t.position.set(wx(LEN + d / 2 + 1), Y, wz(-3.6)); this.root.add(t); this.box(LEN + d / 2 + 1, -3.6, d, b.max.x - b.min.x, 0, 20);
+  private church(tower: THREE.Group, tl: THREE.TextureLoader) { const b = this.size.town_clock_tower, t = tower.clone(); t.rotation.y = -Math.PI / 2; const d = b.max.z - b.min.z; t.position.set(wx(LEN + d / 2 + 1), Y, wz(-3.6)); this.root.add(t); { const q = new Float32Array(this.shades); const [at, n] = SHADE.clock_tower; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(q.slice(at, at + n), 3)); const o = this.caster(g); o.position.copy(t.position); o.rotation.copy(t.rotation); } this.box(LEN + d / 2 + 1, -3.6, d, b.max.x - b.min.x, 0, 20);
     const m = new THREE.MeshStandardMaterial({ map: scan(tl, 'next/home/brick_d', true, 0.4), normalMap: scan(tl, 'next/home/brick_n', false, 0.4), color: 0x9d978c, roughness: 0.95 }); const sh = new THREE.Shape([[-6, 0], [6, 0], [6, 9], [0, 14.5], [-6, 9]].map(([x, y]) => new THREE.Vector2(x, y))), g = new THREE.ExtrudeGeometry(sh, { depth: 18, bevelEnabled: false }); g.rotateY(Math.PI / 2); const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; o.position.set(wx(LEN + 2.5), Y, wz(5.6)); this.root.add(o); this.box(LEN + 11.5, 5.6, 18, 12, 0, 14); }
   /** what closes the place: yards, garden walls, a gate. Nothing you cannot see ever stops you */
   private walls(tl: THREE.TextureLoader) {
