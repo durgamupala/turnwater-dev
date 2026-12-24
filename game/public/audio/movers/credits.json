@@ -1,0 +1,328 @@
+{
+ "note": "Every recording here is CC0 (public domain dedication). Assets: index.json; build: tools/audio/movers_build.py",
+ "sources": {
+  "train_start_away": {
+   "title": "R20-44-Steam Train Start and Away",
+   "author": "craigsmith",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/craigsmith/sounds/480824/",
+   "via": "Hugging Face mirror of Freesound (licence column CC0-1.0)",
+   "used_in": [
+    "train_run"
+   ]
+  },
+  "train_idle_leaves": {
+   "title": "G47-17-Steam Locomotive Idles and Leaves",
+   "author": "craigsmith",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/craigsmith/sounds/438766/",
+   "via": "Hugging Face mirror of Freesound (licence column CC0-1.0)",
+   "used_in": [
+    "train_chuff"
+   ]
+  },
+  "train_idle": {
+   "title": "G47-05-Steam Engine Train",
+   "author": "craigsmith",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/craigsmith/sounds/438754/",
+   "via": "Hugging Face mirror of Freesound (licence column CC0-1.0)",
+   "used_in": [
+    "train_idle"
+   ]
+  },
+  "train_clack": {
+   "title": "R16-20-Train Wheels Clacking",
+   "author": "craigsmith",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/craigsmith/sounds/480813/",
+   "via": "Hugging Face mirror of Freesound (licence column CC0-1.0)",
+   "used_in": [
+    "train_roll"
+   ]
+  },
+  "train_whistle_hi": {
+   "title": "R21-49-High Train Whistle",
+   "author": "craigsmith",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/craigsmith/sounds/480008/",
+   "via": "Hugging Face mirror of Freesound (licence column CC0-1.0)",
+   "used_in": [
+    "train_whistle"
+   ]
+  },
+  "oga_steam_whistle": {
+   "title": "Steam whistle",
+   "author": "bart",
+   "licence": "CC0 1.0",
+   "url": "https://opengameart.org/content/steam-whistle",
+   "via": "OpenGameArt",
+   "used_in": [
+    "train_whistle_long"
+   ]
+  },
+  "train_brake": {
+   "title": "freno tren",
+   "author": "lluiset7",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/lluiset7/sounds/367438/",
+   "via": "Hugging Face mirror of Freesound (licence column CC0-1.0)",
+   "used_in": [
+    "train_brake"
+   ]
+  },
+  "bip_circles": {
+   "title": "G01-07-Biplane Slowly Circles",
+   "author": "craigsmith",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/craigsmith/sounds/437714/",
+   "via": "Hugging Face mirror of Freesound (licence column CC0-1.0)",
+   "used_in": [
+    "bip_run"
+   ]
+  },
+  "bip_rotary_revs": {
+   "title": "G02-10-Rotary Biplane Engine Revs and Idles",
+   "author": "craigsmith",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/craigsmith/sounds/437734/",
+   "via": "Hugging Face mirror of Freesound (licence column CC0-1.0)",
+   "used_in": [
+    "bip_idle",
+    "bip_gun",
+    "bip_start"
+   ]
+  },
+  "whoosh_airplane": {
+   "title": "R02-27-Airplane Whoosh",
+   "author": "craigsmith",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/craigsmith/sounds/479500/",
+   "via": "Hugging Face mirror of Freesound (licence column CC0-1.0)",
+   "used_in": [
+    "whoosh"
+   ]
+  },
+  "air_2eng_steady": {
+   "title": "G06-13 2 Engine Prop Steady Engine",
+   "author": "craigsmith",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/craigsmith/sounds/437831/",
+   "via": "Hugging Face mirror of Freesound (licence column CC0-1.0)",
+   "used_in": [
+    "air_run"
+   ]
+  },
+  "ls_quiet_motor_wood": {
+   "title": "G40-09-Quiet Motor (a slow wood-burning engine)",
+   "author": "craigsmith",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/craigsmith/sounds/438657/",
+   "via": "Hugging Face mirror of Freesound (licence column CC0-1.0)",
+   "used_in": [
+    "ls_engine"
+   ]
+  },
+  "ls_thresher": {
+   "title": "G15-20a-Thresher",
+   "author": "craigsmith",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/craigsmith/sounds/438116/",
+   "via": "Hugging Face mirror of Freesound (licence column CC0-1.0)",
+   "used_in": [
+    "ls_steam"
+   ]
+  },
+  "ls_m4_tank": {
+   "title": "G15-25-M-4 Tank Slow Drive By (tracks)",
+   "author": "craigsmith",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/craigsmith/sounds/438121/",
+   "via": "Hugging Face mirror of Freesound (licence column CC0-1.0)",
+   "used_in": [
+    "ls_track"
+   ]
+  },
+  "ls_squeaky_machine": {
+   "title": "R04-58-Squeaky Metal Machine",
+   "author": "craigsmith",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/craigsmith/sounds/482743/",
+   "via": "Hugging Face mirror of Freesound (licence column CC0-1.0)",
+   "used_in": [
+    "ls_groan"
+   ]
+  },
+  "ls_clank_roll": {
+   "title": "R09-32-Clanking and Rolling",
+   "author": "craigsmith",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/craigsmith/sounds/482745/",
+   "via": "Hugging Face mirror of Freesound (licence column CC0-1.0)",
+   "used_in": [
+    "ls_clank"
+   ]
+  },
+  "oga_clank": {
+   "title": "Mechanical Sounds",
+   "author": "BMacZero",
+   "licence": "CC0 1.0",
+   "url": "https://opengameart.org/content/mechanical-sounds",
+   "via": "OpenGameArt",
+   "used_in": [
+    "ls_clank"
+   ]
+  },
+  "wag_roll_constant": {
+   "title": "R27-26-Wagon Roll Constant",
+   "author": "craigsmith",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/craigsmith/sounds/480047/",
+   "via": "Hugging Face mirror of Freesound (licence column CC0-1.0)",
+   "used_in": [
+    "wag_roll"
+   ]
+  },
+  "wag_rolls_rattles": {
+   "title": "R22-03-Wagon Rolls with Rattles",
+   "author": "craigsmith",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/craigsmith/sounds/480035/",
+   "via": "Hugging Face mirror of Freesound (licence column CC0-1.0)",
+   "used_in": [
+    "wag_roll"
+   ]
+  },
+  "wag_metal_rattles": {
+   "title": "R27-41-Metal Gear Rattles on Army",
+   "author": "craigsmith",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/craigsmith/sounds/481931/",
+   "via": "Hugging Face mirror of Freesound (licence column CC0-1.0)",
+   "used_in": [
+    "wag_jingle"
+   ]
+  },
+  "wag_stops": {
+   "title": "R21-66-Wooden Wagon Stops",
+   "author": "craigsmith",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/craigsmith/sounds/480032/",
+   "via": "Hugging Face mirror of Freesound (licence column CC0-1.0)",
+   "used_in": [
+    "wag_stop"
+   ]
+  },
+  "horse_stone": {
+   "title": "R13-17-Horse on Stone",
+   "author": "craigsmith",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/craigsmith/sounds/479689/",
+   "via": "Hugging Face mirror of Freesound (licence column CC0-1.0)",
+   "used_in": [
+    "hoof"
+   ]
+  },
+  "horse_pavement": {
+   "title": "G38-10-Horse Walks on Pavement",
+   "author": "craigsmith",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/craigsmith/sounds/437103/",
+   "via": "Hugging Face mirror of Freesound (licence column CC0-1.0)",
+   "used_in": [
+    "hoof"
+   ]
+  },
+  "horse_stagecoach_steady": {
+   "title": "G52-02-Steady Stage Coach",
+   "author": "craigsmith",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/craigsmith/sounds/437073/",
+   "via": "Hugging Face mirror of Freesound (licence column CC0-1.0)",
+   "used_in": [
+    "gallop"
+   ]
+  },
+  "horse_breath": {
+   "title": "R13-05-Horse Breathing",
+   "author": "craigsmith",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/craigsmith/sounds/479677/",
+   "via": "Hugging Face mirror of Freesound (licence column CC0-1.0)",
+   "used_in": [
+    "snort"
+   ]
+  },
+  "car_crank_idle": {
+   "title": "G13.1-06-Car Crank, Idle, Car Doors",
+   "author": "craigsmith",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/craigsmith/sounds/438033/",
+   "via": "Hugging Face mirror of Freesound (licence column CC0-1.0)",
+   "used_in": [
+    "car_idle",
+    "car_start"
+   ]
+  },
+  "car_old_highspeed": {
+   "title": "R03-54-Old Auto Motor Constant High Speed",
+   "author": "craigsmith",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/craigsmith/sounds/481694/",
+   "via": "Hugging Face mirror of Freesound (licence column CC0-1.0)",
+   "used_in": [
+    "car_run"
+   ]
+  },
+  "car_old_engine": {
+   "title": "R04-47-Old Car Engine",
+   "author": "craigsmith",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/craigsmith/sounds/481719/",
+   "via": "Hugging Face mirror of Freesound (licence column CC0-1.0)",
+   "used_in": [
+    "car_rattle"
+   ]
+  },
+  "bike_chain": {
+   "title": "Bike chain",
+   "author": "payattention",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/payattention/sounds/80996/",
+   "via": "Hugging Face mirror of Freesound (licence column CC0-1.0)",
+   "used_in": [
+    "bike_chain"
+   ]
+  },
+  "bike_wheel_tick": {
+   "title": "32-170514 1533 (bike wheel tick)",
+   "author": "Gaulish27",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/Gaulish27/sounds/393036/",
+   "via": "Hugging Face mirror of Freesound (licence column CC0-1.0)",
+   "used_in": [
+    "bike_tick"
+   ]
+  },
+  "wag_light": {
+   "title": "G52-13-Light Wagon",
+   "author": "craigsmith",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/craigsmith/sounds/437084/",
+   "via": "Hugging Face mirror of Freesound (licence column CC0-1.0)",
+   "used_in": [
+    "bike_tyre"
+   ]
+  },
+  "bike_bell_cs": {
+   "title": "R04-61-Bicycle Bell",
+   "author": "craigsmith",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/craigsmith/sounds/479987/",
+   "via": "Hugging Face mirror of Freesound (licence column CC0-1.0)",
+   "used_in": [
+    "bike_bell"
+   ]
+  }
+ }
+}
