@@ -1,5 +1,5 @@
 {
- "licence_note": "Every recording below is CC0 1.0 (public domain dedication) on opengameart.org; licence read from each page by tools/audio/steps_fetch.py. Edits and layering are own work (tools/audio/steps_build.py).",
+ "licence_note": "Every recording below is CC0 1.0. opengameart.org: licence read from each page (tools/audio/steps_fetch.py). Freesound: CC0 rows of FSD50K (licence field per clip) from the huggingface.co mirror (tools/audio/steps_fetch_fsd.py); author and Freesound ID credited. VSCO 2 CE: CC0 (its LICENSE). Edits and layering are own work (tools/audio/steps_build.py).",
  "sources": [
   {
    "title": "4 dry snow steps",
@@ -39,7 +39,59 @@
     "slime_15.ogg",
     "slime_16.ogg"
    ],
-   "used_in": "mud (squelch)"
+   "used_in": "mud squelch"
+  },
+  {
+   "title": "42 Snow and Gravel Footsteps",
+   "author": "qubodup",
+   "url": "https://opengameart.org/content/42-snow-and-gravel-footsteps",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "files_used": [
+    "Corsica_S-Walking_on_snow_covered_gravel_01.flac",
+    "Corsica_S-Walking_on_snow_covered_gravel_02.flac",
+    "Corsica_S-Walking_on_snow_covered_gravel_03.flac",
+    "Corsica_S-Walking_on_snow_covered_gravel_04.flac",
+    "Corsica_S-Walking_on_snow_covered_gravel_05.flac",
+    "Corsica_S-Walking_on_snow_covered_gravel_06.flac",
+    "Corsica_S-Walking_on_snow_covered_gravel_07.flac",
+    "Corsica_S-Walking_on_snow_covered_gravel_08.flac",
+    "Corsica_S-Walking_on_snow_covered_gravel_09.flac",
+    "Corsica_S-Walking_on_snow_covered_gravel_10.flac",
+    "Corsica_S-Walking_on_snow_covered_gravel_11.flac",
+    "Corsica_S-Walking_on_snow_covered_gravel_12.flac",
+    "Corsica_S-Walking_on_snow_covered_gravel_13.flac",
+    "Corsica_S-Walking_on_snow_covered_gravel_14.flac",
+    "Corsica_S-Walking_on_snow_covered_gravel_15.flac",
+    "Corsica_S-Walking_on_snow_covered_gravel_16.flac",
+    "Corsica_S-Walking_on_snow_covered_gravel_17.flac",
+    "Corsica_S-Walking_on_snow_covered_gravel_18.flac",
+    "Corsica_S-Walking_on_snow_covered_gravel_and_ice_01.flac",
+    "Corsica_S-Walking_on_snow_covered_gravel_and_ice_02.flac",
+    "Corsica_S-Walking_on_snow_covered_gravel_and_ice_03.flac",
+    "Corsica_S-Walking_on_snow_covered_gravel_and_ice_04.flac",
+    "Corsica_S-Walking_on_snow_covered_gravel_and_ice_05.flac",
+    "Corsica_S-Walking_on_snow_covered_gravel_and_ice_06.flac",
+    "Corsica_S-Walking_on_snow_covered_gravel_and_ice_07.flac",
+    "Corsica_S-Walking_on_snow_covered_gravel_and_ice_08.flac",
+    "Corsica_S-Walking_on_snow_covered_gravel_and_ice_09.flac",
+    "Corsica_S-Walking_on_snow_covered_gravel_and_ice_10.flac",
+    "Corsica_S-Walking_on_snow_covered_gravel_and_ice_11.flac",
+    "Corsica_S-Walking_on_snow_covered_gravel_and_ice_12.flac",
+    "Corsica_S-Walking_on_snow_covered_gravel_and_ice_13.flac",
+    "Corsica_S-Walking_on_snow_covered_gravel_and_ice_14.flac",
+    "Corsica_S-Walking_on_snow_covered_gravel_and_ice_15.flac",
+    "Corsica_S-Walking_on_snow_covered_gravel_and_ice_16.flac",
+    "Corsica_S-Walking_on_snow_covered_gravel_and_ice_17.flac",
+    "Corsica_S-Walking_on_snow_covered_gravel_and_ice_18.flac",
+    "Corsica_S-Walking_on_snow_covered_gravel_and_ice_19.flac",
+    "Corsica_S-Walking_on_snow_covered_gravel_and_ice_20.flac",
+    "Corsica_S-Walking_on_snow_covered_gravel_and_ice_21.flac",
+    "Corsica_S-Walking_on_snow_covered_gravel_and_ice_22.flac",
+    "Corsica_S-Walking_on_snow_covered_gravel_and_ice_23.flac",
+    "Corsica_S-Walking_on_snow_covered_gravel_and_ice_24.flac"
+   ],
+   "used_in": "snow"
   },
   {
    "title": "50 RPG sound effects",
@@ -69,21 +121,7 @@
     "metalClick.ogg",
     "metalLatch.ogg"
    ],
-   "used_in": "stone; kit buckle/leather/clink/creak"
-  },
-  {
-   "title": "52 CC0 drums and synths",
-   "author": "fvcalderan",
-   "url": "https://opengameart.org/content/52-cc0-drums-and-synths",
-   "licence": "CC0 1.0",
-   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-   "files_used": [
-    "side-stick.ogg",
-    "snare0.ogg",
-    "snare1.ogg",
-    "snare2.ogg"
-   ],
-   "used_in": "kit drum/rim"
+   "used_in": "kit buckle, kit clink, kit creak, kit leather, stone"
   },
   {
    "title": "9 wet snow steps",
@@ -105,17 +143,6 @@
    "used_in": "snow"
   },
   {
-   "title": "An Interesting Snare Drum Sound",
-   "author": "Spring Spring",
-   "url": "https://opengameart.org/content/an-interesting-snare-drum-sound",
-   "licence": "CC0 1.0",
-   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-   "files_used": [
-    "best_snare_0.wav"
-   ],
-   "used_in": "kit drum"
-  },
-  {
    "title": "Different steps on wood, stone, leaves, gravel and mud",
    "author": "TinyWorlds",
    "url": "https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud",
@@ -131,7 +158,7 @@
     "wood02.ogg",
     "wood03.ogg"
    ],
-   "used_in": "cobble (grit), wood, gravel, grass (leaves), mud"
+   "used_in": "boards, cobble, cobble grit, grass, mud"
   },
   {
    "title": "Fantasy Weapons and Apparel SFX Library",
@@ -157,7 +184,7 @@
     "quiver-leather-squeeze-08.wav",
     "quiver-leather-squeeze-11.wav"
    ],
-   "used_in": "cobble, stone, wood, gravel, grass, mud (boot heel); kit buckle/leather/land"
+   "used_in": "boot heel layer (cobble, stone, boards, grass, mud, dirt), kit buckle, kit land, kit leather"
   },
   {
    "title": "Fantozzi's Footsteps (Grass/Sand & Stone)",
@@ -179,18 +206,437 @@
     "Fantozzi-StoneR2.flac",
     "Fantozzi-StoneR3.flac"
    ],
-   "used_in": "cobble, grass, mud"
+   "used_in": "cobble, grass, mud, dirt"
   },
   {
-   "title": "Horse Trotting",
-   "author": "EZduzziteh",
-   "url": "https://opengameart.org/content/horse-trotting",
+   "title": "thump (on carpet)",
+   "author": "animationIsaac",
+   "freesound_id": 133282,
+   "url": "https://freesound.org/s/133282/",
    "licence": "CC0 1.0",
    "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-   "files_used": [
-    "Trot.ogg"
-   ],
-   "used_in": "hooves"
+   "via": "https://huggingface.co/datasets/Fhrozen/FSD50k (FSD50K, clips/dev/133282.wav)",
+   "used_in": "kit body (dive)"
+  },
+  {
+   "title": "sfx-horse-steps-1.wav",
+   "author": "davilca",
+   "freesound_id": 159498,
+   "url": "https://freesound.org/s/159498/",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "via": "https://huggingface.co/datasets/Fhrozen/FSD50k (FSD50K, clips/eval/159498.wav)",
+   "used_in": "hooves dirt"
+  },
+  {
+   "title": "Creak_floorboard 01.wav",
+   "author": "Adam_N",
+   "freesound_id": 164494,
+   "url": "https://freesound.org/s/164494/",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "via": "https://huggingface.co/datasets/Fhrozen/FSD50k (FSD50K, clips/dev/164494.wav)",
+   "used_in": "kit creak"
+  },
+  {
+   "title": "dirt/gravel footstep 2",
+   "author": "Yoyodaman234",
+   "freesound_id": 166510,
+   "url": "https://freesound.org/s/166510/",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "via": "https://huggingface.co/datasets/Fhrozen/FSD50k (FSD50K, clips/dev/166510.wav)",
+   "used_in": "gravel"
+  },
+  {
+   "title": "Paso Fino Horse",
+   "author": "AlecCorday",
+   "freesound_id": 173159,
+   "url": "https://freesound.org/s/173159/",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "via": "https://huggingface.co/datasets/Fhrozen/FSD50k (FSD50K, clips/eval/173159.wav)",
+   "used_in": "hooves dirt"
+  },
+  {
+   "title": "Horse Galloping.wav",
+   "author": "Max_Headroom",
+   "freesound_id": 175356,
+   "url": "https://freesound.org/s/175356/",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "via": "https://huggingface.co/datasets/Fhrozen/FSD50k (FSD50K, clips/dev/175356.wav)",
+   "used_in": "hooves gallop"
+  },
+  {
+   "title": "BodyFall.wav",
+   "author": "000600",
+   "freesound_id": 187136,
+   "url": "https://freesound.org/s/187136/",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "via": "https://huggingface.co/datasets/Fhrozen/FSD50k (FSD50K, clips/dev/187136.wav)",
+   "used_in": "kit body (dive)"
+  },
+  {
+   "title": "Footstep Drag Indoors .wav",
+   "author": "abbahoot",
+   "freesound_id": 221650,
+   "url": "https://freesound.org/s/221650/",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "via": "https://huggingface.co/datasets/Fhrozen/FSD50k (FSD50K, clips/dev/221650.wav)",
+   "used_in": "kit scuff"
+  },
+  {
+   "title": "dirt/gravel footstep 3",
+   "author": "Yoyodaman234",
+   "freesound_id": 223154,
+   "url": "https://freesound.org/s/223154/",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "via": "https://huggingface.co/datasets/Fhrozen/FSD50k (FSD50K, clips/dev/223154.wav)",
+   "used_in": "gravel"
+  },
+  {
+   "title": "Paardengetrappel.001(13).wav",
+   "author": "kupper",
+   "freesound_id": 23500,
+   "url": "https://freesound.org/s/23500/",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "via": "https://huggingface.co/datasets/Fhrozen/FSD50k (FSD50K, clips/dev/23500.wav)",
+   "used_in": "hooves shod"
+  },
+  {
+   "title": "Horse walk with shoes",
+   "author": "saeho90",
+   "freesound_id": 345656,
+   "url": "https://freesound.org/s/345656/",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "via": "https://huggingface.co/datasets/Fhrozen/FSD50k (FSD50K, clips/dev/345656.wav)",
+   "used_in": "hooves shod"
+  },
+  {
+   "title": "Walking Right>Left.wav",
+   "author": "Provan9",
+   "freesound_id": 345685,
+   "url": "https://freesound.org/s/345685/",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "via": "https://huggingface.co/datasets/Fhrozen/FSD50k (FSD50K, clips/dev/345685.wav)",
+   "used_in": "civil heels"
+  },
+  {
+   "title": "Body fall_04.wav",
+   "author": "Adam_N",
+   "freesound_id": 346692,
+   "url": "https://freesound.org/s/346692/",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "via": "https://huggingface.co/datasets/Fhrozen/FSD50k (FSD50K, clips/dev/346692.wav)",
+   "used_in": "kit body (dive)"
+  },
+  {
+   "title": "Body fall_03.wav",
+   "author": "Adam_N",
+   "freesound_id": 346693,
+   "url": "https://freesound.org/s/346693/",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "via": "https://huggingface.co/datasets/Fhrozen/FSD50k (FSD50K, clips/dev/346693.wav)",
+   "used_in": "kit body (dive)"
+  },
+  {
+   "title": "Body fall_02.wav",
+   "author": "Adam_N",
+   "freesound_id": 346694,
+   "url": "https://freesound.org/s/346694/",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "via": "https://huggingface.co/datasets/Fhrozen/FSD50k (FSD50K, clips/dev/346694.wav)",
+   "used_in": "kit body (dive)"
+  },
+  {
+   "title": "Body fall_01.wav",
+   "author": "Adam_N",
+   "freesound_id": 346695,
+   "url": "https://freesound.org/s/346695/",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "via": "https://huggingface.co/datasets/Fhrozen/FSD50k (FSD50K, clips/dev/346695.wav)",
+   "used_in": "kit body (dive)"
+  },
+  {
+   "title": "Footsteps_6_Dirt_shoe.wav",
+   "author": "monte32",
+   "freesound_id": 353799,
+   "url": "https://freesound.org/s/353799/",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "via": "https://huggingface.co/datasets/Fhrozen/FSD50k (FSD50K, clips/dev/353799.wav)",
+   "used_in": "dirt"
+  },
+  {
+   "title": "chuze_rozvrzana_podlaha.wav",
+   "author": "13FPanska_Kamm_Oliver",
+   "freesound_id": 379288,
+   "url": "https://freesound.org/s/379288/",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "via": "https://huggingface.co/datasets/Fhrozen/FSD50k (FSD50K, clips/dev/379288.wav)",
+   "used_in": "kit creak"
+  },
+  {
+   "title": "Horse and Carriage.mp3",
+   "author": "maadmacs",
+   "freesound_id": 388391,
+   "url": "https://freesound.org/s/388391/",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "via": "https://huggingface.co/datasets/Fhrozen/FSD50k (FSD50K, clips/dev/388391.wav)",
+   "used_in": "hooves shod"
+  },
+  {
+   "title": "Footsteps.wav",
+   "author": "singingmonk02",
+   "freesound_id": 388504,
+   "url": "https://freesound.org/s/388504/",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "via": "https://huggingface.co/datasets/Fhrozen/FSD50k (FSD50K, clips/dev/388504.wav)",
+   "used_in": "wood"
+  },
+  {
+   "title": "Footsteps2.wav",
+   "author": "singingmonk02",
+   "freesound_id": 388509,
+   "url": "https://freesound.org/s/388509/",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "via": "https://huggingface.co/datasets/Fhrozen/FSD50k (FSD50K, clips/dev/388509.wav)",
+   "used_in": "wood"
+  },
+  {
+   "title": "PasosTacones.wav",
+   "author": "Trancox",
+   "freesound_id": 391920,
+   "url": "https://freesound.org/s/391920/",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "via": "https://huggingface.co/datasets/Fhrozen/FSD50k (FSD50K, clips/eval/391920.wav)",
+   "used_in": "civil heels"
+  },
+  {
+   "title": "Horse Galopp Race Pferderennen 01 .mp3",
+   "author": "taddeo67",
+   "freesound_id": 392235,
+   "url": "https://freesound.org/s/392235/",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "via": "https://huggingface.co/datasets/Fhrozen/FSD50k (FSD50K, clips/dev/392235.wav)",
+   "used_in": "hooves herd (a charge)"
+  },
+  {
+   "title": "Horse Galopp horse-racing Pferderennen 03 .mp3",
+   "author": "taddeo67",
+   "freesound_id": 392236,
+   "url": "https://freesound.org/s/392236/",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "via": "https://huggingface.co/datasets/Fhrozen/FSD50k (FSD50K, clips/dev/392236.wav)",
+   "used_in": "hooves herd (a charge)"
+  },
+  {
+   "title": "Horse Galopp Race Pferderennen 02 .mp3",
+   "author": "taddeo67",
+   "freesound_id": 392237,
+   "url": "https://freesound.org/s/392237/",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "via": "https://huggingface.co/datasets/Fhrozen/FSD50k (FSD50K, clips/dev/392237.wav)",
+   "used_in": "hooves herd (a charge)"
+  },
+  {
+   "title": "tlf-walking_running_gravel_01.wav",
+   "author": "islandan",
+   "freesound_id": 394856,
+   "url": "https://freesound.org/s/394856/",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "via": "https://huggingface.co/datasets/Fhrozen/FSD50k (FSD50K, clips/dev/394856.wav)",
+   "used_in": "gravel"
+  },
+  {
+   "title": "tlf-walking_running_gravel_03.wav",
+   "author": "islandan",
+   "freesound_id": 394858,
+   "url": "https://freesound.org/s/394858/",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "via": "https://huggingface.co/datasets/Fhrozen/FSD50k (FSD50K, clips/dev/394858.wav)",
+   "used_in": "gravel run"
+  },
+  {
+   "title": "tlf-walking_running_gravel_02.wav",
+   "author": "islandan",
+   "freesound_id": 394859,
+   "url": "https://freesound.org/s/394859/",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "via": "https://huggingface.co/datasets/Fhrozen/FSD50k (FSD50K, clips/dev/394859.wav)",
+   "used_in": "gravel"
+  },
+  {
+   "title": "Jogging in a forest.MP3",
+   "author": "SoundsForHim",
+   "freesound_id": 395562,
+   "url": "https://freesound.org/s/395562/",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "via": "https://huggingface.co/datasets/Fhrozen/FSD50k (FSD50K, clips/dev/395562.wav)",
+   "used_in": "grass"
+  },
+  {
+   "title": "footsteps - gravel 01.wav",
+   "author": "Anthousai",
+   "freesound_id": 398778,
+   "url": "https://freesound.org/s/398778/",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "via": "https://huggingface.co/datasets/Fhrozen/FSD50k (FSD50K, clips/dev/398778.wav)",
+   "used_in": "gravel"
+  },
+  {
+   "title": "SFX_Steps_Gravel_Run.wav",
+   "author": "GiocoSound",
+   "freesound_id": 401346,
+   "url": "https://freesound.org/s/401346/",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "via": "https://huggingface.co/datasets/Fhrozen/FSD50k (FSD50K, clips/dev/401346.wav)",
+   "used_in": "gravel run"
+  },
+  {
+   "title": "WoodType_1_Footstep_LeatherBoot.wav",
+   "author": "monte32",
+   "freesound_id": 405112,
+   "url": "https://freesound.org/s/405112/",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "via": "https://huggingface.co/datasets/Fhrozen/FSD50k (FSD50K, clips/dev/405112.wav)",
+   "used_in": "boards"
+  },
+  {
+   "title": "Heels_3 people.wav",
+   "author": "tlcolbe",
+   "freesound_id": 406674,
+   "url": "https://freesound.org/s/406674/",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "via": "https://huggingface.co/datasets/Fhrozen/FSD50k (FSD50K, clips/dev/406674.wav)",
+   "used_in": "civil heels"
+  },
+  {
+   "title": "Male dress shoes_fast walk_draggingly slow.wav",
+   "author": "tlcolbe",
+   "freesound_id": 406678,
+   "url": "https://freesound.org/s/406678/",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "via": "https://huggingface.co/datasets/Fhrozen/FSD50k (FSD50K, clips/dev/406678.wav)",
+   "used_in": "civil shoes"
+  },
+  {
+   "title": "Walking down hallway_hardwood_quiet heel_medium speed.wav",
+   "author": "tlcolbe",
+   "freesound_id": 406688,
+   "url": "https://freesound.org/s/406688/",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "via": "https://huggingface.co/datasets/Fhrozen/FSD50k (FSD50K, clips/dev/406688.wav)",
+   "used_in": "civil heels"
+  },
+  {
+   "title": "Run along the road.wav",
+   "author": "Magdaadga",
+   "freesound_id": 420400,
+   "url": "https://freesound.org/s/420400/",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "via": "https://huggingface.co/datasets/Fhrozen/FSD50k (FSD50K, clips/dev/420400.wav)",
+   "used_in": "run (cobble, stone, boards, dirt)"
+  },
+  {
+   "title": "Footsteps_Forest_2.wav",
+   "author": "KieranKeegan",
+   "freesound_id": 422739,
+   "url": "https://freesound.org/s/422739/",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "via": "https://huggingface.co/datasets/Fhrozen/FSD50k (FSD50K, clips/dev/422739.wav)",
+   "used_in": "grass"
+  },
+  {
+   "title": "Footsteps_Forest_4.wav",
+   "author": "KieranKeegan",
+   "freesound_id": 422745,
+   "url": "https://freesound.org/s/422745/",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "via": "https://huggingface.co/datasets/Fhrozen/FSD50k (FSD50K, clips/dev/422745.wav)",
+   "used_in": "grass"
+  },
+  {
+   "title": "Footsteps_Dirt_02.wav",
+   "author": "IPaddeh",
+   "freesound_id": 422854,
+   "url": "https://freesound.org/s/422854/",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "via": "https://huggingface.co/datasets/Fhrozen/FSD50k (FSD50K, clips/dev/422854.wav)",
+   "used_in": "dirt"
+  },
+  {
+   "title": "03-Pasos Zapato.wav",
+   "author": "efsdcnveoi",
+   "freesound_id": 427684,
+   "url": "https://freesound.org/s/427684/",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "via": "https://huggingface.co/datasets/Fhrozen/FSD50k (FSD50K, clips/eval/427684.wav)",
+   "used_in": "civil shoes"
+  },
+  {
+   "title": "Passos arrastados.wav",
+   "author": "pollyschambers",
+   "freesound_id": 428981,
+   "url": "https://freesound.org/s/428981/",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "via": "https://huggingface.co/datasets/Fhrozen/FSD50k (FSD50K, clips/dev/428981.wav)",
+   "used_in": "kit scuff"
+  },
+  {
+   "title": "23-pasos tacones.wav",
+   "author": "Tomycatts",
+   "freesound_id": 429310,
+   "url": "https://freesound.org/s/429310/",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "via": "https://huggingface.co/datasets/Fhrozen/FSD50k (FSD50K, clips/dev/429310.wav)",
+   "used_in": "civil heels"
+  },
+  {
+   "title": "25-pasos fuerte sobre concreto.wav",
+   "author": "Tomycatts",
+   "freesound_id": 429317,
+   "url": "https://freesound.org/s/429317/",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "via": "https://huggingface.co/datasets/Fhrozen/FSD50k (FSD50K, clips/dev/429317.wav)",
+   "used_in": "civil shoes"
   },
   {
    "title": "Metal Impact Sounds",
@@ -217,6 +663,34 @@
    "used_in": "wood"
   },
   {
+   "title": "VSCO 2 Community Edition (Snare2)",
+   "author": "Versilian Studios (Sam Gossner)",
+   "url": "https://github.com/sgossner/VSCO-2-CE",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "files_used": [
+    "Snare2-HitSN_v3_rr1_Sum.wav",
+    "Snare2-HitSN_v3_rr2_Sum.wav",
+    "Snare2-HitSN_v5_rr1_Sum.wav",
+    "Snare2-HitSN_v5_rr2_Sum.wav",
+    "Snare2-HitSN_v7_rr1_Sum.wav",
+    "Snare2-HitSN_v7_rr2_Sum.wav",
+    "Snare2-HitSN_v9_rr1_Sum.wav",
+    "Snare2-HitSN_v9_rr2_Sum.wav",
+    "Snare2-rollSN_v3_rr1_Sum.wav",
+    "Snare2-rollSN_v5_rr1_Sum.wav",
+    "Snare2-taps_v1_rr1_Sum.wav",
+    "Snare2-taps_v1_rr2_Sum.wav",
+    "Snare2-taps_v2_rr1_Sum.wav",
+    "Snare2-taps_v2_rr2_Sum.wav",
+    "Snare2-taps_v3_rr1_Sum.wav",
+    "Snare2-taps_v3_rr2_Sum.wav",
+    "Snare2-taps_v4_rr1_Sum.wav",
+    "Snare2-taps_v4_rr2_Sum.wav"
+   ],
+   "used_in": "kit drum, kit roll, kit tap"
+  },
+  {
    "title": "Walking on snow sound",
    "author": "IgnasD",
    "url": "https://opengameart.org/content/walking-on-snow-sound",
@@ -227,17 +701,6 @@
     "SnowWalk2.ogg"
    ],
    "used_in": "snow"
-  },
-  {
-   "title": "Water Splash and sand footsteps",
-   "author": "Peludo",
-   "url": "https://opengameart.org/content/water-splash-and-sand-footsteps",
-   "licence": "CC0 1.0",
-   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-   "files_used": [
-    "sand_footsteps_0.mp3"
-   ],
-   "used_in": "gravel, mud"
   }
  ]
 }
