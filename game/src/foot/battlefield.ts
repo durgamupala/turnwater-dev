@@ -31,11 +31,12 @@ export function battlefield(f: Frame, there: Solid[]): Area {
       { name: 'church', near: 15, at: p(65, 0), men: [m(61.7, -1.5, 'rifle'), m(58.1, 4, 'bomb'), m(66, 3, 'rifle'), m(67.1, -3.6, 'rifle')], more: { from: p(74, 4.4), men: ['rush', 'rifle', 'rush'] } },
     ] };
 }
-/** the sample: the six men of the script and three who come after them, in the first 50 metres of the street. No iron gun; the last man ends it */
+/** the sample: the six men of the script and three who come after them, all before the cart at s 44, so the walk back to the bakery is short. No iron gun; the last man ends it */
 export function sixmen(f: Frame, there: Solid[]): Area {
   const A = battlefield(f, there), p = (s: number, w: number): P => ({ x: f.x(s), z: f.z(w) }), m = (s: number, w: number, kind: Kind, a = DOWN): Post => ({ ...p(s, w), kind, a });
-  return { ...A, nest: null, won: '', goal: { at: p(58, 0), say: 'Soldiers! Push them back' }, parties: [
+  const piles = A.piles.filter((q) => Math.abs(q.x - f.x(17)) < 34 && Math.abs(q.z - f.z(0)) < 7);
+  return { ...A, piles, solids: [...there, ...piles], nest: null, won: '', goal: { at: p(47, 0), say: '' }, parties: [
     { name: 'street', near: 17, at: p(33, 0), men: [m(32.3, 0.9, 'rifle'), m(30.5, -4.2, 'rifle', DOWN + 0.3), m(35.5, -1.6, 'rush')] },
-    { name: 'bakery', near: 14, at: p(51, 0), men: [m(48.2, -4.4, 'rifle', DOWN + 0.2), m(53, 1.2, 'rifle'), m(56.5, -3.4, 'bomb')], more: { from: p(62.4, 12), men: ['rush', 'rifle', 'rush'] } },
+    { name: 'corner', near: 12, at: p(41, 0), men: [m(39.1, 2.2, 'rifle'), m(40.1, -3.7, 'rifle', DOWN + 0.2), m(46.4, 1.2, 'bomb')], more: { from: p(58, -1), men: ['rush', 'rifle', 'rush'] } },
   ] };
 }

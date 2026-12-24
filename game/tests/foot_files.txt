@@ -115,10 +115,8 @@ next/m_heavy.bin
 next/m_heavy.webp
 next/m_young.bin
 next/m_young.webp
-next/man_a.bin
-next/man_a.webp
-next/man_b.bin
-next/man_b.webp
+next/film_a.bin
+next/film_a.webp
 next/sol05.webp
 next/sol_c.bin
 next/w_young.bin
