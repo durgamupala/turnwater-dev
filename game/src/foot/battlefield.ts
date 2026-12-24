@@ -15,12 +15,12 @@ const PILES: [number, number, number, number, number, string, number?][] = [
   // the lane behind the houses and the empty plot
   [28.1, 11.8, 0.9, 0.4, 1.0, 'barrels'], [38.4, 19.5, 0.45, 0.8, 1.1, 'crates'], [45.4, 21.3, 0.4, 0.9, 1.05, 'bags'], [53, 19.4, 0.4, 0.9, 1.0, 'barrels'], [59, 21.2, 0.4, 0.9, 1.05, 'bags'], [27, 26.4, 1.2, 0.4, 1.05, 'bags'], [31.4, 25.8, 0.4, 1.2, 1.05, 'bags'], [28.6, 30.4, 1.3, 0.45, 1.1, 'crates'], [33.2, 30.2, 0.4, 0.9, 1.0, 'barrels'],
   // the church steps with the iron gun behind bags
-  [70.4, 0, 0.45, 1.9, 1.1, 'bags'],
+  [70.4, 0, 0.45, 1.9, 1.1, 'bags'], [71.75, 0, 0.95, 0.85, 1.3, 'stand'],
 ];
 /** `there` = the walls that were there before, tops measured from the road */
 export function battlefield(f: Frame, there: Solid[]): Area {
   const p = (s: number, w: number): P => ({ x: f.x(s), z: f.z(w) }), m = (s: number, w: number, kind: Kind, a = DOWN): Post => ({ ...p(s, w), kind, a });
-  const piles = PILES.map(([s, w, hs, hw, h, kind, turn]): Solid => ({ ...p(s, w), hx: hs, hz: hw, y1: h, kind, turn: turn ?? 0 })), a = p(-9, 34.5), b = p(77, -30);
+  const piles = PILES.map(([s, w, hs, hw, h, kind, turn]): Solid => ({ ...p(s, w), hx: hs, hz: hw, y1: h, kind, turn: turn ?? 0, thin: kind === 'stand' })), a = p(-9, 34.5), b = p(77, -30);
   return { piles, solids: [...there, ...piles], box: [a.x, a.z, b.x, b.z], start: { ...p(16.4, -5.6), a: UP }, nest: { ...p(71.5, 0), a: DOWN },
     goals: [{ at: p(25.4, 32.6), say: 'They hold the bell maker in the yard behind the houses' }, { at: p(73, 0), say: 'Silence the iron gun at the church' }],
     parties: [
