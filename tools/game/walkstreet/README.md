@@ -18,3 +18,12 @@ Also learned: strips narrower than four dots (window bars, edges) carry light an
 Windows: panes have no photo. Their corners carry the pane's size and a number of its own, and baked.ts draws a room behind them (`room()`), dim by day, lit by `hour.lamps`. Stones: `slab`, `kerb`, `step` and `trim` are cut each from another place of the photo (kit.py, OWN) and get their own shade in pack.py. New photos (CC0, Poly Haven): worn_rock_natural_01, scuffed_cement, 2k, into `/home/user/bk/tx/`.
 
 Two ways out of the back lane (24 Dec): `yard` = the lane's end wall as long as it stands, `fallen` = the same place after a shell (show one, hide the other, load `fallen` only when needed; both bring their own floor), `gate` = the house over an arch at the far end with the sign "To the bridge" and a dark passage, always there. None of the three has a second light for the day the bakery is gone. In bake.py `yard` and `fallen` never see each other. Two floors at the same height bake black where they overlap: give one 4 mm.
+
+## Your own house (home.py)
+The outside of the player's house is a piece like the others (`home`). Its holes sit where `game/src/next/house.ts` has door and windows, the rooms behind are the game's own. `python3 home.py` puts it into an existing town.blend without touching the other pieces; town.py builds it too. A changed town.py moves the light places of every piece: bake all of them again (about 20 minutes, and 10 for the `gone` set).
+
+## The grass morning
+`FILM.mist` and `HOUR.mist` in `filmlook.ts`, `plot()` for the long grass, `gardens()` for what lies behind the yard. `AIR.uAirFrom` (cine.ts) = how far away the mist begins; without it things close by look washed out.
+
+## Slow phones
+`baked.fine.value = 0` leaves out the relief and the fine grain on close stones.
