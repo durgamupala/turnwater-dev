@@ -76,7 +76,7 @@ for i,c in enumerate([(.075,.14,.115),(.20,.055,.035),(.075,.115,.18),(.23,.18,.
 MA['frame']=plain('frame',(.42,.38,.31),.6);MA['iron']=plain('iron',(.035,.036,.04),.45,.7);MA['dark']=plain('dark',(.012,.012,.014),.9)
 g=M('glass');g.set(Base_Color=(.015,.02,.025),Roughness=.06,Specular_IOR_Level=.8);MA['glass']=g.m
 g=M('lit');g.set(Base_Color=(.1,.06,.03),Emission_Color=(1,.52,.18),Emission_Strength=2.2,Roughness=.2);MA['lit']=g.m
-g=M('bag');co=g.pos(1/.5);c=g.tex('hessian_230','Diffuse',co,True);c=g.mix(1.,c,(.98,.90,.74),'MULTIPLY');oi=g.n('ShaderNodeAttribute',attribute_name='tone');c=g.mix(oi.outputs['Fac'],c,(.16,.115,.07));c=g.mix(g.rng(g.noise(g.pos(1.),2.5,6),.48,.7,0,.75),c,(.12,.085,.055));MA['bag']=g.set(Base_Color=c,Roughness=.95,Normal=g.bump(g.noise(g.pos(1.),14,5),.02,.8,g.bump(g.tex('hessian_230','Displacement',co),.004)))
+g=M('bag');co=g.pos(1/.5);c=g.tex('hessian_230','Diffuse',co,True);c=g.mix(1.,c,tuple(float(q) for q in A.get('bagc','.98,.90,.74').split(',')),'MULTIPLY');oi=g.n('ShaderNodeAttribute',attribute_name='tone');c=g.mix(oi.outputs['Fac'],c,(.16,.115,.07));c=g.mix(g.rng(g.noise(g.pos(1.),2.5,6),.48,.7,0,.75),c,(.12,.085,.055));MA['bag']=g.set(Base_Color=c,Roughness=.95,Normal=g.bump(g.noise(g.pos(1.),14,5),.02,.8,g.bump(g.tex('hessian_230','Displacement',co),.004)))
 for i,c in enumerate([(.05,.12,.30),(.55,.48,.36),(.35,.05,.035)]): MA[f'cloth{i}']=plain(f'cloth{i}',c,.9)
 # ---------- mesh builder
 class MB:
@@ -358,6 +358,31 @@ v=sc.view_layers[0];v.use_pass_z=True
 fl=lambda k,d:[float(q) for q in A.get(k,d).split(',')]
 json.dump(dict(airD=float(A.get('D',.0035)),airC=fl('ac','.34,.42,.54'),airW=fl('aw','2.0,1.1,.52'),ex=float(A.get('ex',.95)),sunC=list(L.color),place=P,shade=[[round(q,2) for q in b] for b in SHADE],cov=COV,fov=float(A.get('fov',36)),asp=float(A.get('asp',.4621)),sunE=float(A.get('sun',9)),env=float(A.get('env',1)),rot=float(A.get('rot',0)),hdr=A.get('hdr','qwantani_late_afternoon_puresky'),sun=[tosun.x,tosun.z,-tosun.y],ey=ey,ez=ez,ly=ly,lz=lz,lx=lx),open(B+'out_'+A.get('o','a')+'.json','w'))
 if 'save' in A: bpy.ops.wm.save_as_mainfile(filepath=B+A['save'],compress=False)
+if 'near' in A: # the street goes on past the eye, for wide screens and for the way out of the door; these houses do not take the sun from the fight
+    st_=R.getstate();R.seed(71);was=set(bpy.data.objects);ns=len(SHADE)
+    for s in(-1,1):
+        z=-28.25
+        for i,L_ in enumerate((7.6,7.1,7.4)): house(s,FX+R.uniform(0,.3),z,L_,[3,2,3][(i+(s>0))%3],f'wall{(i*2+(s>0)+3)%6}',f'roof{(i+(s>0)*2+1)%4}',i==1,[0,1,2][i],40+i+(s>0)*3);z+=L_+.02
+    for o in set(bpy.data.objects)-was: o.visible_shadow=False
+    del SHADE[ns:];R.setstate(st_)
+if 'smoke' in A: # what burns behind the roofs: standing sheets of smoke, lit by the same sun
+    for i,(x,z,wd,ht,le,de) in enumerate(((-15,96,26,60,.4,1.),(19,130,34,78,.45,.9))):
+        m=bpy.data.materials.new(f'smoke{i}');m.use_nodes=True;t=m.node_tree;n=t.nodes;lk=t.links.new;out=n['Material Output'];n.remove(n['Principled BSDF']);tc=n.new('ShaderNodeTexCoord');sp=n.new('ShaderNodeSeparateXYZ');lk(tc.outputs['UV'],sp.inputs[0])
+        def M(op,a,b=0.,cl=False):
+            q=n.new('ShaderNodeMath');q.operation=op;q.use_clamp=cl
+            for j,v_ in enumerate((a,b)):
+                if hasattr(v_,'node'): lk(v_,q.inputs[j])
+                else: q.inputs[j].default_value=v_
+            return q.outputs[0]
+        mp_=n.new('ShaderNodeMapping');lk(tc.outputs['UV'],mp_.inputs[0]);mp_.inputs['Scale'].default_value=(wd/9,ht/14,1);mp_.inputs['Location'].default_value=(i*7.3,3.1,i*2.)
+        def NO(sc_,det,dis):
+            q=n.new('ShaderNodeTexNoise');q.inputs['Scale'].default_value=sc_;q.inputs['Detail'].default_value=det;q.inputs['Roughness'].default_value=.6;q.inputs['Distortion'].default_value=dis;lk(mp_.outputs[0],q.inputs['Vector']);return q.outputs[0]
+        u_,v_=sp.outputs[0],sp.outputs[1];big=NO(.9,2,.3);fine=NO(2.4,9,.6);mid=M('ADD',.38,M('MULTIPLY',M('POWER',v_,1.5),le));off=M('ABSOLUTE',M('SUBTRACT',M('ADD',u_,M('MULTIPLY',M('SUBTRACT',big,.5),.35)),mid));wid=M('ADD',.13,M('MULTIPLY',v_,.26));edge=M('SUBTRACT',1.,M('DIVIDE',off,wid));dens=M('MULTIPLY',M('ADD',M('MULTIPLY',edge,1.1),M('MULTIPLY',M('SUBTRACT',fine,.52),3.2)),1.5,True);al=M('MULTIPLY',M('MULTIPLY',dens,M('MULTIPLY',M('SUBTRACT',1.,v_),2.2,True)),de*.97)
+        em=n.new('ShaderNodeEmission');mx=n.new('ShaderNodeMix');mx.data_type='RGBA';lk(M('MULTIPLY',M('ADD',M('SUBTRACT',fine,.35),M('MULTIPLY',M('SUBTRACT',mid,u_),1.2)),2.2,True),mx.inputs[0]);mx.inputs[6].default_value=(.035,.034,.038,1);mx.inputs[7].default_value=(.40,.33,.28,1);lk(mx.outputs[2],em.inputs[0]);tr=n.new('ShaderNodeBsdfTransparent');ms=n.new('ShaderNodeMixShader');lk(al,ms.inputs[0]);lk(tr.outputs[0],ms.inputs[1]);lk(em.outputs[0],ms.inputs[2]);lk(ms.outputs[0],out.inputs[0])
+        me=bpy.data.meshes.new('sm');me.from_pydata([W(x-wd/2,2,z),W(x+wd/2,2,z),W(x+wd/2,2+ht,z),W(x-wd/2,2+ht,z)],[],[(0,1,2,3)]);uv=me.uv_layers.new()
+        for j,q in enumerate(((0,0),(1,0),(1,1),(0,1))): uv.data[j].uv=q
+        me.materials.append(m);o=O.new('sm',me);sc.collection.objects.link(o);o.visible_shadow=False;o.visible_diffuse=False
+if 'walk' in A: exec(open(B+'walk.py').read());A['noren']=1;A.pop('sky',0)
 if P=='town' and 'noren' not in A: exec(open(B+'town_r.py').read())
 elif 'noren' not in A:
     # colour, then depth, through the compositor-free way: two renders share nothing but the scene

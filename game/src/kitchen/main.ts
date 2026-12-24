@@ -52,7 +52,7 @@ async function opening() {
   blast.need(0); await wait(.25); await glide(hill, 1.5); await wait(.55); u.uBoom = 0; hush.boom(.22); navigator.vibrate?.([0, 220, 60]); await wait(1.5); say.classList.add('top'); line('PIA', 'You threw it back.'); await wait(1.4); hush.tap(); await wait(.6); quiet(); await wait(1.3); hush.birds();
   // the eye goes down to what the child wrote that morning
   await glide(book, 1.9); await wait(2.6); say.classList.remove('top'); say.classList.add('high'); line('PIA', 'That was her kite.'); await wait(3); line('PIA', 'They are in our street now. Go!'); await button('OUT OF THE DOOR');
-  beat('kitchen'); quiet(); cv.classList.remove('on'); await wait(.5); if (Q.has('town')) tell({ town: 'go', to: 'street' }); else location.href = 'guns.html';
+  beat('kitchen'); quiet(); /* the door, from inside: the street opens on this same picture (next/walkout.ts) */ const door = document.createElement('img'); door.src = `next/plate/door_${innerWidth > innerHeight * 1.05 ? 'w' : 'u'}.webp`; door.alt = ''; door.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .7s;z-index:40'; const seen = await door.decode().then(() => true, () => false); if (seen) { document.body.append(door); void door.offsetWidth; door.style.opacity = '1'; hush.tap(); await wait(.75); } else { cv.classList.remove('on'); await wait(.5); } if (Q.has('town')) tell({ town: 'go', to: 'street' }); else location.href = 'guns.html';
 }
 
 async function night() {
