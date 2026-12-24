@@ -101,7 +101,7 @@ hx, hy = -.40, -1.15; box(hx, hy, .155, .19, .07, .075, BED, 24, None, .025); [b
 # ---------- light: a lamp held in front of you, and the moon through a gap
 def area(loc, to, e, size, col):
     L = bpy.data.lights.new('a', 'AREA'); L.energy = e; L.size = size; L.color = col; o = bpy.data.objects.new('a', L); sc.collection.objects.link(o); o.location = loc; o.rotation_euler = (Vector(to) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
-area((-.55, -2.4, 1.75), (0, 0, 1.1), 74, .20, (1, .62, .30)); area((1.7, -1.5, 2.9), (.1, -.2, .8), 26, .10, (.45, .66, 1)); area((0, -3, 3.2), (0, 0, 1), 5, 2.5, (.8, .8, 1))
+area((-.55, -2.4, 1.75), (0, 0, 1.1), 74, .20, (1, .62, .30)); area((.35, -2.3, 3.3), (0, -.2, .8), 24, .10, (.45, .66, 1)); area((0, -3, 3.2), (0, 0, 1), 5, 2.5, (.8, .8, 1))
 w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[1].default_value = .0
 cam = bpy.data.cameras.new('c'); co = bpy.data.objects.new('c', cam); sc.collection.objects.link(co); sc.camera = co; cam.sensor_fit = 'VERTICAL'; cam.angle_y = math.radians(47); co.location = (0, -4.0, 2.15); co.rotation_euler = (Vector((0, 0, 1.14)) - co.location).to_track_quat('-Z', 'Y').to_euler(); cam.clip_end = 60
 mk = open(HERE + '/market.py').read(); exec(mk[mk.index('r = sc.render;'):mk.index("out = A['out']")]); c.max_bounces = 7; r.threads = 4
