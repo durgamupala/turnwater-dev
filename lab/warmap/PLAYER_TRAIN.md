@@ -3,7 +3,7 @@ Server: http://127.0.0.1:PORT (curl it; each answer is JSON with "img", a pictur
  /act?x=&y=&ms=500   touch, then let 500 ms pass (at most 6000)        /act?ms=400   just wait
 Things move quickly: use 300 to 500 ms while a fight is on, and look at the last moment of the picture before you touch. Use nothing but the server and its pictures; do not read code or other files, do not start other agents.
 The setting: a small old town, around 1905, defends itself with a hand that can stop time. This is the second day.
-Open it with /start?day=2&go=day2 (once). Play until you have won, or lost three times; use the buttons on the last screen, never /start again. When you lose, do what you would really do.
+The fight is already open: begin with /act?ms=400. Play until you have won, or lost three times (a second go after a win is fine if you would really want one); use the buttons on the last screen, never /start. When you lose, do what you would really do.
 Then answer honestly, in under 400 words. Nobody hopes for a certain answer.
 1. Every try: won or lost, how close, how many men left.
 2. Tell the fight as you would tell a friend, in five sentences.
