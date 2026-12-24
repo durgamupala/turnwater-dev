@@ -2,8 +2,8 @@
 //   node tools/audio/steps_render.mjs OUTDIR
 // No dev server: steps.ts is transpiled with TypeScript and run in a blank page whose fetches of /audio/steps/* are served from
 // game/public/audio/steps/. Each scene is its own OfflineAudioContext (48 kHz stereo) -> OUTDIR/<scene>.wav (float) + <scene>.json (the
-// scheduled events, steps.trace). Scenes: main (the 60 s listening script) and the gate's stems (hero per ground, run, marches of
-// 10/100/400 approaching 60 -> 10 m on cobble and mud, 300 men standing off at 20 m, horses). Math.random is seeded (SEED=n).
+// scheduled events, steps.trace). Scenes: main (the 62 s listening script) and the gate's stems (hero per ground, run, marches of
+// 10/100/400 approaching 60 -> 10 m on cobble and mud, 300 men standing off at 20 m, civilians, vault/dive one-shots, horses). Math.random is seeded (SEED=n).
 import { createRequire } from 'module'; import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url';
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.resolve(here, '../..');
 const req = createRequire(new URL('../../game/x.js', import.meta.url));
@@ -18,28 +18,34 @@ const js = ts.transpileModule(src, { compilerOptions: { target: ts.ScriptTarget.
 
 // ---------------- the scenes ----------------
 // hero: [t0, t1, speed, ground, pan]; ev: [t, 'stop'|'turn'|'land', ground, arg]; groups: {t0, t1, fn:'march'|'crowd'|'hooves', n, speed|gait, ground, d0, d1, pan, o}
-const G = ['cobble', 'mud', 'gravel', 'grass', 'wood', 'stone', 'snow'];
+const G = ['cobble', 'mud', 'gravel', 'grass', 'wood', 'stone', 'snow', 'boards', 'dirt'];
 const S = {};
-S.main = { dur: 60, hero: [], ev: [], groups: [] };
-G.forEach((g, i) => S.main.hero.push([0.3 + i * 3.6, 0.3 + i * 3.6 + 3.0, 1.4, g, 0]));
-S.main.hero.push([25.6, 29.4, 4.2, 'cobble', 0]); S.main.ev.push([30.2, 'turn', 'cobble'], [30.9, 'land', 'cobble', 1]);
-S.main.groups.push({ t0: 31.5, t1: 37.5, fn: 'march', n: 10, speed: 1.6, ground: 'cobble', d0: 60, d1: 10, pan: -0.3, o: { key: 'ten' } });
-S.main.groups.push({ t0: 37.5, t1: 43.5, fn: 'march', n: 100, speed: 1.6, ground: 'mud', d0: 60, d1: 10, pan: 0.2, o: { key: 'hundred' } });
-S.main.groups.push({ t0: 43.5, t1: 50.5, fn: 'march', n: 400, speed: 1.4, ground: 'cobble', d0: 60, d1: 10, pan: 0, o: { key: 'column', inStep: true } });
-S.main.groups.push({ t0: 50.5, t1: 55.2, fn: 'hooves', n: 6, gait: 'trot', ground: 'cobble', d0: 50, d1: 12, pan: 0.3, o: 'trot' });
-S.main.groups.push({ t0: 55.2, t1: 60, fn: 'hooves', n: 8, gait: 'gallop', ground: 'mud', d0: 45, d1: 10, pan: -0.2, o: 'gallop' });
+S.main = { dur: 62, hero: [], ev: [], groups: [] };
+G.forEach((g, i) => S.main.hero.push([0.3 + i * 3.0, 0.3 + i * 3.0 + 2.5, 1.4, g, 0]));
+S.main.hero.push([27.3, 30.8, 4.2, 'cobble', 0]); S.main.ev.push([31.3, 'turn', 'cobble'], [31.8, 'vault', 'cobble'], [33.0, 'dive', 'dirt', 'sandbags']);
+S.main.groups.push({ t0: 34.2, t1: 40, fn: 'march', n: 10, speed: 1.6, ground: 'cobble', d0: 60, d1: 10, pan: -0.3, o: { key: 'ten' } });
+S.main.groups.push({ t0: 40, t1: 46, fn: 'march', n: 100, speed: 1.6, ground: 'mud', d0: 60, d1: 10, pan: 0.2, o: { key: 'hundred' } });
+S.main.groups.push({ t0: 46, t1: 53, fn: 'march', n: 400, speed: 1.4, ground: 'cobble', d0: 60, d1: 10, pan: 0, o: { key: 'column', inStep: true } });
+S.main.groups.push({ t0: 53, t1: 57.3, fn: 'hooves', n: 6, gait: 'trot', ground: 'cobble', d0: 50, d1: 12, pan: 0.3, o: 'trot' });
+S.main.groups.push({ t0: 57.3, t1: 62, fn: 'hooves', n: 8, gait: 'gallop', ground: 'mud', d0: 45, d1: 10, pan: -0.2, o: 'gallop' });
 for (const g of G) S[`hero_${g}`] = { dur: 16, hero: [[0.2, 16, 1.4, g, 0]], ev: [], groups: [] };
 S.hero_run = { dur: 16, hero: [[0.2, 16, 4.2, 'cobble', 0]], ev: [], groups: [] };
 S.hero_runmud = { dur: 16, hero: [[0.2, 16, 4.2, 'mud', 0]], ev: [], groups: [] };
+S.hero_runboards = { dur: 16, hero: [[0.2, 16, 4.2, 'boards', 0]], ev: [], groups: [] };
+S.oneshots = { dur: 12, hero: [], ev: [[0.5, 'vault', 'cobble'], [2.5, 'dive', 'dirt', 'sandbags'], [4.5, 'dive', 'boards', 'boards'], [6.5, 'vault', 'boards'], [8.5, 'dive', 'mud', 'ground'], [10.3, 'land', 'gravel', 1]], groups: [] };
 for (const n of [10, 100, 400]) for (const g of ['cobble', 'mud']) S[`march_${n}_${g}`] = { dur: 12, hero: [], ev: [], groups: [{ t0: 0, t1: 12, fn: 'march', n, speed: 1.5, ground: g, d0: 60, d1: 10, pan: 0, o: { key: 'm' } }] };
 S.march_400_cobble_step = { dur: 12, hero: [], ev: [], groups: [{ t0: 0, t1: 12, fn: 'march', n: 400, speed: 1.4, ground: 'cobble', d0: 60, d1: 10, pan: 0, o: { key: 'm', inStep: true } }] };
 for (const n of [10, 100, 400]) S[`fixed_${n}`] = { dur: 8, hero: [], ev: [], groups: [{ t0: 0, t1: 8, fn: 'march', n, speed: 1.5, ground: 'cobble', d0: 20, d1: 20, pan: 0, o: { key: 'm' } }] };
 S.fixed_300 = { dur: 8, hero: [], ev: [], groups: [{ t0: 0, t1: 8, fn: 'march', n: 300, speed: 1.5, ground: 'cobble', d0: 20, d1: 20, pan: 0, o: { key: 'm' } }] };
-S.fixed_300_step = { dur: 8, hero: [], ev: [], groups: [{ t0: 0, t1: 8, fn: 'march', n: 300, speed: 1.4, ground: 'cobble', d0: 20, d1: 20, pan: 0, o: { key: 'm', inStep: true } }] };
+S.fixed_300_step = { dur: 12, hero: [], ev: [], groups: [{ t0: 0, t1: 12, fn: 'march', n: 300, speed: 1.4, ground: 'cobble', d0: 20, d1: 20, pan: 0, o: { key: 'm', inStep: true } }] };
 S.fixed_300_mud = { dur: 8, hero: [], ev: [], groups: [{ t0: 0, t1: 8, fn: 'march', n: 300, speed: 1.5, ground: 'mud', d0: 20, d1: 20, pan: 0, o: { key: 'm' } }] };
+S.crowd_cobble = { dur: 10, hero: [], ev: [], groups: [{ t0: 0, t1: 10, fn: 'crowd', n: 30, speed: 1.2, ground: 'cobble', d0: 12, d1: 12, pan: 0, o: 'c' }] };
+S.crowd_few = { dur: 10, hero: [], ev: [], groups: [{ t0: 0, t1: 10, fn: 'crowd', n: 3, speed: 1.2, ground: 'stone', d0: 6, d1: 6, pan: 0, o: 'c' }] };
 S.horses_trot = { dur: 10, hero: [], ev: [], groups: [{ t0: 0, t1: 10, fn: 'hooves', n: 6, gait: 'trot', ground: 'cobble', d0: 20, d1: 20, pan: 0, o: 'h' }] };
 S.horses_gallop = { dur: 10, hero: [], ev: [], groups: [{ t0: 0, t1: 10, fn: 'hooves', n: 8, gait: 'gallop', ground: 'mud', d0: 20, d1: 20, pan: 0, o: 'h' }] };
+S.horses_charge_cobble = { dur: 10, hero: [], ev: [], groups: [{ t0: 0, t1: 10, fn: 'hooves', n: 20, gait: 'gallop', ground: 'cobble', d0: 60, d1: 12, pan: 0, o: 'h' }] };
 S.horse_one_walk = { dur: 8, hero: [], ev: [], groups: [{ t0: 0, t1: 8, fn: 'hooves', n: 1, gait: 'walk', ground: 'cobble', d0: 8, d1: 8, pan: 0, o: 'h' }] };
+S.horse_one_walk_dirt = { dur: 8, hero: [], ev: [], groups: [{ t0: 0, t1: 8, fn: 'hooves', n: 1, gait: 'walk', ground: 'dirt', d0: 8, d1: 8, pan: 0, o: 'h' }] };
 
 // ---------------- in the page ----------------
 const runner = async ({ sc, SR, SEED }) => {
@@ -51,7 +57,7 @@ const runner = async ({ sc, SR, SEED }) => {
     T = f * dt;
     let sp = 0, gr = 'cobble', pn = 0; for (const [a, b, v, g, p] of sc.hero) if (T >= a && T < b) { sp = v; gr = g; pn = p; } else if (T >= b && T < b + 0.6) gr = g;
     if (sc.hero.length) st.walk(dt, sp, gr, pn);
-    while (ev.length && ev[0][0] <= T) { const [, k, g, a] = ev.shift(); if (k === 'land') st.land(g, a); else st[k](g); }
+    while (ev.length && ev[0][0] <= T) { const [, k, g, a] = ev.shift(); if (k === 'land') st.land(g, a); else if (k === 'dive') st.dive(g, 0, a); else st[k](g); }
     for (const g of sc.groups) { if (T < g.t0 || T >= g.t1) continue; const u = (T - g.t0) / (g.t1 - g.t0), d = g.d0 + (g.d1 - g.d0) * u;
       if (g.fn === 'hooves') st.hooves(dt, g.n, g.gait, g.ground, d, g.pan, g.o); else if (g.fn === 'crowd') st.crowd(dt, g.n, g.speed, g.ground, d, g.pan, g.o); else st.march(dt, g.n, g.speed, g.ground, d, g.pan, g.o); }
   }

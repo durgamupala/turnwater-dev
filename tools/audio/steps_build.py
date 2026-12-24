@@ -1,189 +1,122 @@
-"""Build the footstep sprites for game/src/audio/steps.ts from CC0 recordings (opengameart.org, fetched by steps_fetch.py).
+"""Build the footstep sprites for game/src/audio/steps.ts from CC0 recordings.
 
     /tmp/sndqa/venv/bin/python3 tools/audio/steps_build.py [RAW=/tmp/stp/raw] [OUT=game/public/audio/steps]
 
-Every take is a real recorded step, hoof, buckle or drum hit: sliced at its onset (5 ms pre-roll, 3.5 ms fade in), trimmed where it falls
-40 dB under its peak (+40 ms, 30 ms cos^2 fade out), rumble cut (HP 70 Hz), voiced so the transient lives in the phone band (a gentle
-+dB presence where the recording is dull), and normalised so every take hits the same phone-band punch (30 ms RMS through the phone filter).
-Grounds that have no recording of their own are layered from real ones (mud = sand/boot step + a real slime squelch, cobble = stone step +
-boot heel + gravel grit, stone = indoor heel steps + a short room). One mono mp3 sprite per ground (+ hooves, kit), 90 ms of silence
-between takes, and steps.json with each take's [start, length, foot] in seconds. credits.json lists every source."""
+Sources: opengameart.org packs (steps_fetch.py -> RAW), Freesound clips from the FSD50K mirror on huggingface.co, CC0 rows only
+(steps_fetch_fsd.py -> /tmp/stp/fsd), and the VSCO 2 Community Edition side drum (CC0, /tmp/score_dl/vsco).
+Every take is a real recorded step, hoof, body fall, buckle or drum stroke:
+- sliced at its onset (15 ms pre-roll so the mp3's pre-echo lands in silence), trimmed where it falls 40 dB under its peak, faded out
+  (40 ms cos^2 after all EQ)
+- rumble cut (HP 70-120 Hz)
+- voiced so the transient lives in the phone band (presence 2.8 kHz / body 520 Hz / air where a recording is dull)
+- normalised to the same phone-band punch (30 ms RMS through the phone filter)
+- a take that holds a second event (anything within 7 dB of its peak after 150 ms) is dropped: one take, one footfall
+Grounds with no recording of their own are layered from real ones (mud = dirt/sand step + a real slime squelch, cobble = stone step +
+boot heel + grit, stone = indoor heel steps + a short room). One mono mp3 sprite per ground (+ hooves, civil, kit), 90 ms of silence
+between takes; steps.json holds each take's [start, length, foot, first-loud-sample] in seconds; credits.json lists every source."""
 import sys, os, json, subprocess, glob
 import numpy as np
-from scipy.signal import butter, sosfilt, sosfiltfilt, resample_poly
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from steps_lib import *
 
 RAW = sys.argv[1] if len(sys.argv) > 1 else '/tmp/stp/raw'
 OUT = sys.argv[2] if len(sys.argv) > 2 else os.path.join(os.path.dirname(__file__), '../../game/public/audio/steps')
-SR = 48000
+FSD = '/tmp/stp/fsd'
+VSCO = '/tmp/score_dl/vsco/x/VSCO-2-CE-master/Percussion'
 GAP = 0.09
-KBPS = 64
-rng = np.random.default_rng(1905)
+KBPS, OUT_SR = 44, 32000   # mono; footsteps carry nothing above 16 kHz that a phone or a mix needs
+LATE = -7.0                # a take may hold nothing within 6 dB of its peak after 150 ms
+
+P = lambda *a: os.path.join(RAW, *a)
+SRC = {}   # source -> {files, used}
+def use(src, f, where):
+    e = SRC.setdefault(src, {'files': set(), 'used': set()}); e['files'].add(os.path.basename(f)); e['used'].add(where); return load(f)
+def fsd(i, where): return use('fsd:' + i, f'{FSD}/clips/{i}.wav', where)
+def vsco(f, where): return use('vsco', f'{VSCO}/{f}', where)
 
 
-def load(f):
-    r = subprocess.run(['ffmpeg', '-v', 'error', '-i', f, '-f', 'f32le', '-ac', '1', '-ar', str(SR), '-'], capture_output=True).stdout
-    return np.frombuffer(r, np.float32).astype(np.float64)
+def strength(t):
+    """how clean an event is: its 3 ms peak over its median level"""
+    e = env(hp(t, 300), 0.003); return e.max() / (np.median(e) + 1e-9)
 
 
-def sos(kind, f, order=2):
-    return butter(order, f, kind, fs=SR, output='sos')
-
-
-def hp(x, f, o=2): return sosfilt(sos('highpass', f, o), x)
-def lp(x, f, o=2): return sosfilt(sos('lowpass', f, o), x)
-def bp(x, a, b, o=2): return sosfilt(butter(o, [a, b], 'bandpass', fs=SR, output='sos'), x)
-
-
-def peaking(x, f0, gain_db, q=0.8):
-    """RBJ peaking EQ"""
-    A = 10 ** (gain_db / 40); w = 2 * np.pi * f0 / SR; al = np.sin(w) / (2 * q)
-    b = np.array([1 + al * A, -2 * np.cos(w), 1 - al * A]); a = np.array([1 + al / A, -2 * np.cos(w), 1 - al / A])
-    return sosfilt(np.concatenate([b / a[0], a / a[0]])[None, :], x)
-
-
-def shelf_hi(x, f0, gain_db):
-    A = 10 ** (gain_db / 40); w = 2 * np.pi * f0 / SR; al = np.sin(w) / 2 * np.sqrt(2); c = np.cos(w)
-    b = np.array([A * ((A + 1) + (A - 1) * c + 2 * np.sqrt(A) * al), -2 * A * ((A - 1) + (A + 1) * c), A * ((A + 1) + (A - 1) * c - 2 * np.sqrt(A) * al)])
-    a = np.array([(A + 1) - (A - 1) * c + 2 * np.sqrt(A) * al, 2 * ((A - 1) - (A + 1) * c), (A + 1) - (A - 1) * c - 2 * np.sqrt(A) * al])
-    return sosfilt(np.concatenate([b / a[0], a / a[0]])[None, :], x)
-
-
-PHONE = [sos('highpass', 350, 4), sos('lowpass', 9000, 4)]
-def phone(x):
-    y = x
-    for s in PHONE: y = sosfilt(s, y)
-    return peaking(y, 3000, 6, 0.9)
-
-
-def env(x, w=0.002):
-    k = max(1, int(w * SR)); return np.sqrt(np.convolve(x ** 2, np.ones(k) / k, 'same') + 1e-20)
-
-
-def tidy(x, maxlen=0.6, tail_db=-40, hpf=70, pre=0.005):
-    """one clean step: onset-aligned, trimmed, faded; returns (audio, onset index inside it)"""
-    x = hp(x, hpf, 2) if hpf else x.copy()
-    e = env(x); pk = e.max()
-    on = int(np.argmax(e > pk * 10 ** (-30 / 20)))
-    st = max(0, on - int(pre * SR))
-    x = x[st:]; e = e[st:]
-    above = np.where(e > pk * 10 ** (tail_db / 20))[0]
-    end = min(len(x), (above[-1] if len(above) else len(x)) + int(0.04 * SR), int(maxlen * SR))
-    x = x[:end].copy()
-    f = min(int(0.03 * SR), len(x) // 3); x[-f:] *= np.cos(np.linspace(0, np.pi / 2, f)) ** 2
-    fi = int(0.0035 * SR); x[:fi] *= np.sin(np.linspace(0, np.pi / 2, fi)) ** 2
-    return x
-
-
-def onsets(x, gap=0.25, rel=-24, hpf=150, rise=6):
-    """onsets of separate hits in a long take: the 5 ms envelope rising `rise` dB over its 40 ms minimum, within `rel` dB of the loudest"""
-    y = hp(x, hpf, 2); e = env(y, 0.005); pk = np.percentile(e, 99.8)
-    k = int(0.04 * SR); out = []; i = k; g = int(gap * SR)
-    while i < len(e):
-        if e[i] > pk * 10 ** (rel / 20) and e[i] > e[i - k:i].min() * 10 ** (rise / 20):
-            # walk back to the foot of the rise
-            j = i
-            while j > 1 and e[j - 1] < e[j] and e[j] > e[i] * 0.3: j -= 1
-            out.append(j); i += g
-        else:
-            i += int(0.001 * SR)
+def best(groups, n):
+    """up to n takes from several sources, round-robin, each source's cleanest first"""
+    ranked = [sorted(g, key=lambda t: -strength(t)) for g in groups if g]; out = []
+    while len(out) < n and any(ranked):
+        for r in ranked:
+            if r and len(out) < n: out.append(r.pop(0))
     return out
 
 
-def slices(x, gap=0.25, rel=-24, maxlen=0.6, **kw):
-    on = onsets(x, gap, rel, **kw); res = []
-    for a, b in zip(on, on[1:] + [len(x)]):
-        s = x[max(0, a - int(0.01 * SR)):min(b - int(0.005 * SR), a + int(maxlen * SR))]
-        if len(s) > 0.06 * SR: res.append(s)
-    return res
+def single(t, after=0.13): return late_peak(t, after) < LATE   # 0.13 s here is 0.15 s from the start of the packed take (its pre-roll)
 
 
-def punch(x):
-    """phone-band punch: loudest 30 ms RMS through the phone filter"""
-    return env(phone(x), 0.03).max()
-
-
-def norm(x, target_db=-14.0, ceil_db=-1.0):
-    g = 10 ** (target_db / 20) / (punch(x) + 1e-12)
-    y = x * g
-    pk = np.abs(y).max()
-    if pk > 10 ** (ceil_db / 20): y *= 10 ** (ceil_db / 20) / pk
-    return y
-
-
-def mix(*parts):
-    """parts: (audio, gain, delay s) summed onto the first's onset"""
-    n = max(len(p[0]) + int(p[2] * SR) for p in parts); y = np.zeros(n)
-    for a, g, d in parts:
-        o = int(d * SR); y[o:o + len(a)] += g * a
-    return y
-
-
-def unit(x): return x / (np.abs(x).max() + 1e-12)
-
-
-def room(x, rt=0.55, wet_db=-13, lpf=4500, seed=0):
-    """a small stone room: early reflections (delayed copies of the step) + an exponentially decaying diffuse tail.
-    It is reverb applied to a real step, not a synthesised step."""
-    r = np.random.default_rng(seed); n = int(rt * SR); t = np.arange(n) / SR
-    ir = r.standard_normal(n) * np.exp(-6.9 * t / rt); ir = lp(hp(ir, 300), lpf); ir[:int(0.012 * SR)] = 0
-    for d, g in [(0.011, .5), (0.019, .38), (0.027, .3), (0.041, .22)]: ir[int(d * SR)] += g * 3
-    ir /= np.sqrt((ir ** 2).sum())
-    wet = np.convolve(x, ir)[:len(x) + n]; wet = np.pad(wet, (0, len(x) + n - len(wet)))
-    y = np.zeros(len(x) + n); y[:len(x)] = x
-    y += unit(wet) * np.abs(x).max() * 10 ** (wet_db / 20) * 3
-    return tidy(y, maxlen=1.0, tail_db=-46, hpf=0)
-
-
-def rate(x, r):
-    """resample to play r times faster (pitch up)"""
-    from fractions import Fraction
-    f = Fraction(1 / r).limit_denominator(60)
-    return resample_poly(x, f.numerator, f.denominator)
-
-
-P = lambda *a: os.path.join(RAW, *a)
-SRC = {}   # source slug -> files used (for credits)
-def use(slug, f):
-    SRC.setdefault(slug, set()).add(os.path.basename(f)); return load(f)
-
-
-# ---------------- the raw takes ----------------
+# ---------------- opengameart takes ----------------
 fz = 'fantozzis-footsteps-grasssand-stone'; fzd = P(fz, 'x/Fantozzi-footsteps/flac')
 tw = 'different-steps-on-wood-stone-leaves-gravel-and-mud'; twd = P(tw, 'x')
 vh = 'fantasy-weapons-and-apparel-sfx-library'; vhd = P(vh, 'x/sfx')
 kn = '50-rpg-sound-effects'; knd = P(kn, 'x/OGG')
-pe = 'water-splash-and-sand-footsteps'
 mk = 'steps-in-wood-floor'
-gb = 'footsteps-0'
-ws, ds, cs, ig = '9-wet-snow-steps', '4-dry-snow-steps', '42-snow-and-gravel-footsteps', 'walking-on-snow-sound'
+ws, ds, ig = '9-wet-snow-steps', '4-dry-snow-steps', 'walking-on-snow-sound'
 rd = '40-cc0-water-splash-slime-sfx'
-hz = 'horse-trotting'
-fv, spr, bm = '52-cc0-drums-and-synths', 'an-interesting-snare-drum-sound', 'metal-impact-sounds'
+bm = 'metal-impact-sounds'
 
-stoneFZ = {s: tidy(use(fz, f'{fzd}/Fantozzi-Stone{s}.flac')) for s in ['L1', 'L2', 'L3', 'R1', 'R2', 'R3']}
-sandFZ = {s: tidy(use(fz, f'{fzd}/Fantozzi-Sand{s}.flac')) for s in ['L1', 'L2', 'L3', 'R1', 'R2', 'R3']}
-boots = [tidy(use(vh, f'{vhd}/boots-leather-step-0{i}.wav'), maxlen=0.5) for i in range(1, 5)]
-jumps = [tidy(use(vh, f'{vhd}/boots-leather-jump-0{i}.wav'), maxlen=0.6) for i in range(1, 4)]
-kfs = [tidy(use(kn, f'{knd}/footstep0{i}.ogg'), maxlen=0.4) for i in range(10)]
-gravelTW = use(tw, f'{twd}/gravel.ogg')
-grit = [tidy(hp(s, 1200), maxlen=0.25) for s in slices(gravelTW, gap=0.05, rel=-18, maxlen=0.25)] + [tidy(hp(gravelTW[int(a * SR):int((a + .25) * SR)], 1200), maxlen=.25) for a in (0.0, 0.2, 0.4)]
-sandPE = [tidy(s, maxlen=0.55) for s in slices(use(pe, P(pe, 'sand_footsteps_0.mp3')), gap=0.4, rel=-14)]
-woodMK = [tidy(s, maxlen=0.5, hpf=110) for s in slices(use(mk, P(mk, 'steps%20in%20wood%20floor.wav')), gap=0.35, rel=-16)]
-woodTW = [tidy(use(tw, f'{twd}/wood0{i}.ogg'), hpf=110) for i in (1, 2, 3)]
-creaks = [tidy(use(kn, f'{knd}/creak{i}.ogg'), maxlen=0.9, hpf=120) for i in (1, 2, 3)]
-leaves = [tidy(use(tw, f'{twd}/leaves0{i}.ogg'), maxlen=0.45) for i in (1, 2)]
-mudTW = tidy(use(tw, f'{twd}/mud02.ogg'))
-stoneTW = tidy(use(tw, f'{twd}/stone01.ogg'), hpf=120)
-slime = [tidy(use(rd, P(rd, f'x/slime_{i:02d}.ogg')), maxlen=0.4) for i in range(1, 17)]
-wet = [tidy(use(ws, P(ws, f'x/qubodup-wet_snow_steps/snow_step_wet-0{i}.flac'))) for i in range(1, 10)]
-dry = [tidy(use(ds, P(ds, f'x/qubodup-snow_steps_dry/snow_step_dry-0{i}.flac')), hpf=110) for i in range(1, 5)]
-igs = [tidy(use(ig, P(ig, f'x/SnowWalk/{n}.ogg'))) for n in ('SnowWalk', 'SnowWalk2')]
-trot = use(hz, P(hz, 'Trot.ogg'))
-hoofs = [tidy(s, maxlen=0.22, hpf=120, tail_db=-34) for s in slices(trot, gap=0.075, rel=-16, maxlen=0.22, hpf=400, rise=8)]
+stoneFZ = {s: tidy(use(fz, f'{fzd}/Fantozzi-Stone{s}.flac', 'cobble')) for s in ['L1', 'L2', 'L3', 'R1', 'R2', 'R3']}
+sandFZ = {s: tidy(use(fz, f'{fzd}/Fantozzi-Sand{s}.flac', 'grass, mud, dirt')) for s in ['L1', 'L2', 'L3', 'R1', 'R2', 'R3']}
+boots = [tidy(use(vh, f'{vhd}/boots-leather-step-0{i}.wav', 'boot heel layer (cobble, stone, boards, grass, mud, dirt)'), maxlen=0.5) for i in range(1, 5)]
+jumps = [tidy(use(vh, f'{vhd}/boots-leather-jump-0{i}.wav', 'kit land'), maxlen=0.6) for i in range(1, 4)]
+kfs = [tidy(use(kn, f'{knd}/footstep0{i}.ogg', 'stone'), maxlen=0.4) for i in range(10)]
+gravelTW = use(tw, f'{twd}/gravel.ogg', 'cobble grit')
+grit = [tidy(hp(gravelTW[int(a * SR):int((a + .25) * SR)], 1200), maxlen=.25) for a in (0.0, 0.1, 0.2, 0.3, 0.4)]
+woodMK = [tidy(s, maxlen=0.45, hpf=110) for s in slices(use(mk, P(mk, 'steps%20in%20wood%20floor.wav'), 'wood'), gap=0.35, rel=-16)]
+woodTW = [tidy(use(tw, f'{twd}/wood0{i}.ogg', 'boards'), hpf=110) for i in (1, 2, 3)]
+leaves = [tidy(use(tw, f'{twd}/leaves0{i}.ogg', 'grass'), maxlen=0.45) for i in (1, 2)]
+mudTW = tidy(use(tw, f'{twd}/mud02.ogg', 'mud'))
+stoneTW = tidy(use(tw, f'{twd}/stone01.ogg', 'cobble'), hpf=120)
+slime = [tidy(use(rd, P(rd, f'x/slime_{i:02d}.ogg'), 'mud squelch'), maxlen=0.4) for i in range(1, 17)]
+wet = [tidy(use(ws, P(ws, f'x/qubodup-wet_snow_steps/snow_step_wet-0{i}.flac'), 'snow')) for i in range(1, 10)]
+dry = [tidy(use(ds, P(ds, f'x/qubodup-snow_steps_dry/snow_step_dry-0{i}.flac'), 'snow'), hpf=110) for i in range(1, 5)]
+igs = [tidy(use(ig, P(ig, f'x/SnowWalk/{n}.ogg'), 'snow')) for n in ('SnowWalk', 'SnowWalk2')]
+
+# ---------------- Freesound (FSD50K, CC0 rows) takes ----------------
+H = lambda i, where, **k: harvest(fsd(i, where), **k)
+gravelFS = best([H('394856', 'gravel', gap=.3, rel=-22, maxlen=.45), H('394859', 'gravel', gap=.3, rel=-20, maxlen=.45), H('398778', 'gravel', gap=.3, rel=-22, maxlen=.45),
+                 [tidy(fsd(i, 'gravel'), maxlen=.45) for i in ('166510', '223154')]], 16)
+gravelRun = best([H('401346', 'gravel run', gap=.25, rel=-20, maxlen=.35), H('394858', 'gravel run', gap=.2, rel=-16, maxlen=.35)], 10)
+dirtFS = best([H('422854', 'dirt', gap=.3, rel=-22, maxlen=.4), H('353799', 'dirt', gap=.4, rel=-20, maxlen=.45)], 6)
+woodFS = best([H('388504', 'wood', gap=.3, rel=-22, maxlen=.4), H('388509', 'wood', gap=.3, rel=-22, maxlen=.4)], 10)
+boardsFS = best([H('405112', 'boards', gap=.3, rel=-24, maxlen=.4)], 9)
+runBoot = best([H('420400', 'run (cobble, stone, boards, dirt)', gap=.25, rel=-30, maxlen=.32, rise=8)], 12)
+heels = best([H(i, 'civil heels', gap=.3, rel=r, maxlen=.3) for i, r in (('406688', -18), ('429310', -20), ('391920', -20), ('345685', -14), ('406674', -14))], 16)
+shoes = best([H(i, 'civil shoes', gap=g, rel=r, maxlen=.32) for i, g, r in (('406678', .3, -18), ('427684', .3, -24), ('429317', .25, -18))], 15)
+scuffs = best([H('221650', 'kit scuff', gap=.4, rel=-20, maxlen=.5, rise=4, late=-3), H('428981', 'kit scuff', gap=.25, rel=-18, maxlen=.45, rise=4, late=-3)], 7)
+bodies = [tidy(fsd(i, 'kit body (dive)'), maxlen=0.7, hpf=60) for i in ('346692', '346693', '346694', '346695', '187136', '133282')]
+creakFS = H('164494', 'kit creak', gap=.4, rel=-20, maxlen=.8, rise=4, late=-3) + H('379288', 'kit creak', gap=.4, rel=-10, maxlen=.55, rise=4, late=-3)
+# horses: real hooves. Shod hooves on roads and setts (a horse walking in shoes, horses trampling on a road, a cab in a street),
+# hooves on a dirt road, a horse galloping on hard dry ground, and a racing field for the mass of a charge
+HS = dict(rel=-24, maxlen=0.2, late=-6, late_after=0.1, rise=8, hpf=120, tail_db=-34)
+shod = best([H('345656', 'hooves shod', gap=.15, **{**HS, 'rel': -30}), H('23500', 'hooves shod', gap=.12, **HS), H('388391', 'hooves shod', gap=.1, **{**HS, 'rel': -20, 'rise': 6})], 20)
+hoofDirt = best([H('159498', 'hooves dirt', gap=.12, **{**HS, 'rel': -22, 'rise': 6}), H('173159', 'hooves dirt', gap=.1, **{**HS, 'rel': -22, 'rise': 6})], 16)
+gallop = best([H('175356', 'hooves gallop', gap=.09, **{**HS, 'rel': -18, 'maxlen': .18, 'rise': 6})], 16)
+herd = []
+for i in ('392235', '392236', '392237'):
+    x = hp(fsd(i, 'hooves herd (a charge)'), 90)
+    for a in (0.3, 1.8):
+        seg = x[int(a * SR):int((a + 1.3) * SR)].copy(); f = int(0.15 * SR); seg[:f] *= np.sin(np.linspace(0, np.pi / 2, f)) ** 2; seg[-f:] *= np.cos(np.linspace(0, np.pi / 2, f)) ** 2; herd.append(seg)
+
+# the side drum: VSCO 2 CE Snare2, snares on (strokes), taps (ghost notes, the off-beat), rolls (cut for ruffs)
+drum = [tidy(vsco(f'Snare2-HitSN_v{v}_rr{r}_Sum.wav', 'kit drum'), maxlen=0.45, hpf=80) for v in (3, 5, 7, 9) for r in (1, 2)]
+taps = [tidy(vsco(f'Snare2-taps_v{v}_rr{r}_Sum.wav', 'kit tap'), maxlen=0.3, hpf=80) for v in (1, 2, 3, 4) for r in (1, 2)]
+rolls = []
+for v in (3, 5):
+    x = vsco(f'Snare2-rollSN_v{v}_rr1_Sum.wav', 'kit roll'); x = tidy(x, maxlen=1.0, hpf=80)
+    for a in (0.0, 0.35):
+        seg = x[int(a * SR):int((a + 0.42) * SR)].copy(); f = int(0.006 * SR); seg[:f] *= np.linspace(0, 1, f); g = int(0.06 * SR); seg[-g:] *= np.cos(np.linspace(0, np.pi / 2, g)) ** 2; rolls.append(seg)
 
 
 def voice(x, pres=0.0, body=0.0, air=0.0):
-    """make the step read on a phone: presence (2.8 kHz), body (500 Hz, the lowest a phone plays), air shelf (6 kHz)"""
+    """make the step read on a phone: presence (2.8 kHz), body (520 Hz, the lowest a phone plays), air shelf (6 kHz)"""
     y = x
     if pres: y = peaking(y, 2800, pres, 0.7)
     if body: y = peaking(y, 520, body, 0.9)
@@ -191,111 +124,119 @@ def voice(x, pres=0.0, body=0.0, air=0.0):
     return y
 
 
+LR = lambda i: 'LR'[i % 2]
 grounds = {}
-# cobble: a hard heel on wet setts, outdoors. Fantozzi's stone steps carry the scrape and grit; a leather boot heel under them gives weight;
-# some takes are a boot heel with a little gravel grit (the stones are uneven).
-cob = []
-for i, (k, s) in enumerate(stoneFZ.items()):
-    b = boots[i % 4]
-    cob.append((voice(mix((unit(s), 1.0, 0.0), (unit(b), 0.55, 0.004)), pres=2), k[0]))
-for i, b in enumerate(boots):
-    g = grit[i % len(grit)]
-    cob.append((voice(mix((unit(b), 1.0, 0), (unit(g), 0.35, 0.006 + 0.004 * i)), pres=5, body=2), 'LR'[i % 2]))
-cob.append((voice(mix((unit(stoneTW), 1.0, 0), (unit(grit[-1]), 0.3, 0.004)), pres=4), 'R'))
-cob.append((voice(mix((unit(stoneFZ['L2']), 0.8, 0), (unit(boots[3]), 0.7, 0.002), (unit(grit[0]), 0.25, 0.01)), pres=3), 'L'))
-grounds['cobble'] = cob
-
+# cobble: a hard heel on setts outdoors: Fantozzi's stone steps (scrape and grit) over a leather boot heel; boot heels with a little grit
+cob = [(voice(mix((unit(s), 1.0, 0.0), (unit(boots[i % 4]), 0.55, 0.004)), pres=2), k[0]) for i, (k, s) in enumerate(stoneFZ.items())]
+cob += [(voice(mix((unit(b), 1.0, 0), (unit(grit[i % len(grit)]), 0.25, 0.006)), pres=5, body=2, air=2), LR(i)) for i, b in enumerate(boots)]
+cob += [(voice(mix((unit(stoneTW), 1.0, 0), (unit(grit[-1]), 0.2, 0.004)), pres=4), 'R'), (voice(mix((unit(stoneFZ['L2']), 0.8, 0), (unit(boots[3]), 0.7, 0.002)), pres=3), 'L')]
+grounds['cobble'] = {'cobble': cob, 'run': [(voice(mix((unit(r), 1.0, 0), (unit(stoneFZ[k]), 0.45, 0.003)), pres=4, air=2), k[0]) for r, k in zip(runBoot, list(stoneFZ) * 2)]}
 # stone: church or hall floor indoors: clean heel clicks (Kenney's indoor steps, leather boot heels) in a small stone room
-st = [(room(voice(unit(s), pres=7, body=3, air=3), seed=i), 'LR'[i % 2]) for i, s in enumerate(kfs)]
-st += [(room(voice(unit(b), pres=7, body=2, air=2), seed=20 + i), 'LR'[i % 2]) for i, b in enumerate(boots[:2])]
-grounds['stone'] = st
-
-# wood: floorboards (mikeask's floor, TinyWorlds' wood steps); creaks are separate takes (kit) that steps.ts lays under some steps
-wd = [(voice(unit(s), pres=4, body=4), 'LR'[i % 2]) for i, s in enumerate(woodMK + woodTW)]
-wd += [(voice(mix((unit(boots[i]), 0.9, 0), (unit(woodTW[i % 3]), 0.8, 0.003)), pres=4, body=4), 'LR'[i % 2]) for i in range(2)]
-grounds['wood'] = wd
-
-# gravel: crunchy sand-and-stone steps (Peludo), TinyWorlds' gravel, with the boot heel under some
-gv = [(voice(unit(s), pres=1), 'LR'[i % 2]) for i, s in enumerate(sandPE)]
-gv += [(voice(mix((unit(tidy(gravelTW, maxlen=0.6)), 1, 0), (unit(boots[0]), 0.4, 0)), pres=1), 'L')]
-gv += [(voice(mix((unit(sandPE[(i * 3) % len(sandPE)]), 0.9, 0), (unit(grit[i % len(grit)]), 0.6, 0.03), (unit(boots[i + 1]), 0.35, 0)), pres=1), 'LR'[i % 2]) for i in range(2)]
-grounds['gravel'] = gv
-
+st = [(room(voice(unit(s), pres=7, body=3, air=3), seed=i), LR(i)) for i, s in enumerate(kfs)] + [(room(voice(unit(b), pres=7, body=2, air=2), seed=20 + i), LR(i)) for i, b in enumerate(boots[:2])]
+grounds['stone'] = {'stone': st, 'run': [(room(voice(unit(r), pres=6, air=3), rt=0.45, seed=40 + i), LR(i)) for i, r in enumerate(runBoot[:8])]}
+# wood: one family, a house's floorboards (mikeask, singingmonk02), EQ-matched; creaks are kit takes laid under some steps
+grounds['wood'] = {'wood': [(voice(unit(s), pres=6, body=3), LR(i)) for i, s in enumerate(woodMK + woodFS)][:14]}
+# boards: the Wall's planks and duckboards outdoors: a leather boot on a wooden floor (monte32), TinyWorlds' plank knocks, boot + plank
+bd = [(voice(unit(s), pres=6, body=2, air=1), LR(i)) for i, s in enumerate(boardsFS)]
+bd += [(voice(mix((unit(boots[i]), 0.8, 0), (unit(woodTW[i % 3]), 0.9, 0.002)), pres=3, body=2), LR(i)) for i in range(3)]
+grounds['boards'] = {'boards': bd, 'run': [(voice(mix((unit(r), 0.8, 0), (unit(woodTW[i % 3]), 0.8, 0.002)), pres=4), LR(i)) for i, r in enumerate(runBoot[:8])]}
+# gravel: real gravel walks (islandan, Anthousai, Yoyodaman234); runs on gravel (GiocoSound, islandan)
+grounds['gravel'] = {'gravel': [(voice(unit(s), pres=2), LR(i)) for i, s in enumerate(gravelFS)], 'run': [(voice(unit(s), pres=2), LR(i)) for i, s in enumerate(gravelRun)]}
+# dirt: packed earth (IPaddeh, monte32) and Fantozzi's sand steps over a boot heel
+dt = [(lp(voice(unit(s), pres=2, body=4), 6000), LR(i)) for i, s in enumerate(dirtFS)]
+dt += [(lp(voice(mix((lp(unit(s), 3500), 0.7, 0), (lp(unit(boots[i % 4]), 3000), 0.8, 0.002)), pres=2, body=5), 6000), k[0]) for i, (k, s) in enumerate(sandFZ.items())]
+grounds['dirt'] = {'dirt': dt, 'run': [(voice(mix((lp(unit(r), 4000), 0.8, 0), (lp(unit(dirtFS[i % len(dirtFS)]), 5000), 0.6, 0.003)), pres=3), LR(i)) for i, r in enumerate(runBoot[:8])]}
 # grass: Fantozzi's grass/sand steps, softened, with a leaf rustle on some; leather boots darkened into turf
 gr = []
 for i, (k, s) in enumerate(sandFZ.items()):
-    parts = [(lp(unit(s), 5000), 1.0, 0)]
-    if i % 2 == 0: parts.append((lp(unit(leaves[(i // 2) % 2]), 6000), 0.35, 0.01))
+    parts = [(lp(unit(s), 5000), 1.0, 0)] + ([(lp(unit(leaves[(i // 2) % 2]), 6000), 0.35, 0.01)] if i % 2 == 0 else [])
     gr.append((voice(mix(*parts), body=2), k[0]))
-for i, b in enumerate(boots):
-    gr.append((voice(mix((lp(unit(b), 2500), 1.0, 0), (lp(unit(sandFZ['L1' if i % 2 else 'R2']), 5000), 0.45, 0.005), (lp(unit(leaves[i % 2]), 6000), 0.3, 0.02)), pres=3), 'LR'[i % 2]))
-grounds['grass'] = gr
-
-# mud: a step into wet earth: the sand/boot step darkened, with a real slime squelch pulling out after it, and TinyWorlds' mud step
+gr += [(voice(mix((lp(unit(b), 2500), 1.0, 0), (lp(unit(sandFZ['L1' if i % 2 else 'R2']), 5000), 0.45, 0.005), (lp(unit(leaves[i % 2]), 6000), 0.3, 0.02)), pres=3), LR(i)) for i, b in enumerate(boots)]
+gr += [(voice(mix((lp(unit(sandFZ[k]), 6000), 0.8, 0), (hp(unit(leaves[i % 2]), 1500), 0.45, 0.02 + 0.01 * i)), air=2), k[0]) for i, k in enumerate(['L2', 'R3', 'L3', 'R1'])]
+# and real steps in a grassy forest (KieranKeegan, SoundsForHim jogging)
+gr += [(voice(lp(unit(tidy(fsd(i, 'grass'), maxlen=.4)), 7000), pres=2), LR(k)) for k, i in enumerate(('422745', '422739'))]
+gr += [(voice(lp(unit(s), 7000), pres=1), LR(i)) for i, s in enumerate(H('395562', 'grass', gap=.3, rel=-22, maxlen=.4, late=-7))]
+grounds['grass'] = {'grass': gr}
+# mud: a step into wet earth: TinyWorlds' mud step; dirt/sand/boot steps darkened, with a real slime squelch pulling out after them
 md = [(voice(mix((unit(mudTW), 1, 0), (lp(unit(slime[0]), 4000), 0.4, 0.05)), pres=2), 'L')]
-for i, (k, s) in enumerate(sandFZ.items()):
-    md.append((voice(mix((lp(unit(s), 2600), 0.8, 0), (unit(boots[i % 4]), 0.35, 0), (lp(unit(slime[1 + i]), 4500), 0.75, 0.03 + 0.01 * (i % 3))), pres=3, body=2), k[0]))
-for i in range(5):
-    md.append((voice(mix((lp(unit(boots[i % 4]), 1800), 0.9, 0), (lp(unit(slime[8 + i]), 5000), 0.8, 0.02 + 0.015 * i), (lp(unit(sandPE[i]), 2500), 0.3, 0)), pres=4, body=3), 'RL'[i % 2]))
-grounds['mud'] = md
-
+md += [(voice(mix((lp(unit(s), 2600), 0.8, 0), (unit(boots[i % 4]), 0.35, 0), (lp(unit(slime[1 + i]), 4500), 0.75, 0.03 + 0.01 * (i % 3))), pres=3, body=2), k[0]) for i, (k, s) in enumerate(sandFZ.items())]
+md += [(voice(mix((lp(unit(dirtFS[i % len(dirtFS)]), 2200), 0.9, 0), (lp(unit(boots[i % 4]), 1800), 0.5, 0), (lp(unit(slime[8 + i]), 5000), 0.8, 0.02 + 0.015 * i)), pres=4, body=3), 'RL'[i % 2]) for i in range(5)]
+md += [(voice(mix((lp(unit(dirtFS[(i + 2) % len(dirtFS)]), 2400), 0.9, 0), (lp(unit(slime[13 + i % 3]), 4500), 0.6, 0.025 + 0.01 * i)), pres=4, body=3), LR(i)) for i in range(5)]
+grounds['mud'] = {'mud': md}
 # snow: qubodup's wet and dry snow steps, IgnasD's snow walk
-sn = [(voice(unit(s), pres=1), 'LR'[i % 2]) for i, s in enumerate(wet)] + [(voice(unit(s), pres=4, body=2), 'LR'[i % 2]) for i, s in enumerate(dry)] + [(voice(unit(s)), 'LR'[i % 2]) for i, s in enumerate(igs)]
-grounds['snow'] = sn
+grounds['snow'] = {'snow': [(voice(unit(s), pres=1), LR(i)) for i, s in enumerate(wet)] + [(voice(unit(s), pres=4, body=2), LR(i)) for i, s in enumerate(dry)] + [(voice(unit(s)), LR(i)) for i, s in enumerate(igs)]}
+# more snow: Corsica_S's steps on snow-covered gravel (the single-event ones)
+cs = '42-snow-and-gravel-footsteps'
+grounds['snow']['snow'] += [(voice(unit(t), pres=2), LR(i)) for i, t in enumerate(t for t in (tidy(use(cs, f, 'snow'), maxlen=.5) for f in sorted(glob.glob(P(cs, 'x/*/*.flac')))) if single(t))]
+# more setts: other pairings of Fantozzi's stone steps and the boot heels
+grounds['cobble']['cobble'] += [(voice(mix((unit(stoneFZ[k]), 0.9, 0.0), (unit(boots[(i + 2) % 4]), 0.7, 0.006)), pres=3, air=1), k[0]) for i, k in enumerate(['R2', 'L3', 'R1', 'L1'])]
+# every step take is one footfall (stone's room tail is the room, not a second step)
+DROPPED = {}
+for g, pools in grounds.items():
+    for pool in pools:
+        keep = [(x, f) for x, f in pools[pool] if g == 'stone' or single(x)]; DROPPED[f'{g}/{pool}'] = len(pools[pool]) - len(keep); pools[pool] = keep
+print('dropped (second event inside):', {k: v for k, v in DROPPED.items() if v})
 
-# hooves: single hits sliced from EZduzziteh's trotting horse (the gaits are made in steps.ts by timing them); keep the 14 cleanest
-hq = sorted(hoofs, key=lambda h: -(env(hp(h, 400), .01).max() / (np.median(env(h, .01)) + 1e-9)))
-hooves = [(voice(unit(h), pres=4, body=2), '') for h in hq[:14]]
+civil = {'heel': [(voice(unit(s), pres=2, air=1), LR(i)) for i, s in enumerate(heels) if single(s)], 'shoe': [(voice(unit(s), pres=4, body=2), LR(i)) for i, s in enumerate(shoes) if single(s)]}
+hooves = {'shod': [(voice(unit(h), pres=3, air=2), '') for h in shod if single(h, 0.08)], 'dirt': [(voice(unit(h), pres=3, body=2), '') for h in hoofDirt if single(h, 0.08)],
+          'gallop': [(voice(unit(h), pres=3, body=2), '') for h in gallop if single(h, 0.08)], 'herd': [(voice(unit(h), pres=2), '') for h in herd]}
 
-# kit: gear on a running soldier (buckles, sling leather, canteen and bayonet clinks), the side drum, the boot landing, floor creaks
 kit = {}
-kit['buckle'] = [tidy(use(vh, f'{vhd}/belt-buckle-0{i}.wav'), maxlen=0.35) for i in range(1, 6)] + [tidy(use(kn, f'{knd}/beltHandle{i}.ogg'), maxlen=0.35) for i in (1, 2)]
-kit['leather'] = [tidy(use(vh, f'{vhd}/quiver-leather-squeeze-{i:02d}.wav'), maxlen=0.35) for i in (2, 5, 8, 11)] + [tidy(use(kn, f'{knd}/clothBelt{n}.ogg'), maxlen=0.4) for n in ('', '2')]
-kit['clink'] = [tidy(use(bm, P(bm, f)), maxlen=0.3) for f in ('clink1_0.wav', 'clink2.wav', 'clink3.wav')] + [tidy(use(kn, f'{knd}/{n}.ogg'), maxlen=0.3) for n in ('metalClick', 'metalLatch', 'handleCoins')]
-kit['drum'] = [tidy(use(fv, P(fv, f'x/snare{i}.ogg')), maxlen=0.45) for i in range(3)] + [tidy(use(spr, P(spr, 'best_snare_0.wav')), maxlen=0.45)]
-kit['rim'] = [tidy(use(fv, P(fv, 'x/side-stick.ogg')), maxlen=0.25)]
+kit['buckle'] = [tidy(use(vh, f'{vhd}/belt-buckle-0{i}.wav', 'kit buckle'), maxlen=0.35) for i in range(1, 6)] + [tidy(use(kn, f'{knd}/beltHandle{i}.ogg', 'kit buckle'), maxlen=0.35) for i in (1, 2)]
+kit['leather'] = [tidy(use(vh, f'{vhd}/quiver-leather-squeeze-{i:02d}.wav', 'kit leather'), maxlen=0.35) for i in (2, 5, 8, 11)] + [tidy(use(kn, f'{knd}/clothBelt{n}.ogg', 'kit leather'), maxlen=0.4) for n in ('', '2')]
+kit['clink'] = [tidy(use(bm, P(bm, f), 'kit clink'), maxlen=0.3) for f in ('clink1_0.wav', 'clink2.wav', 'clink3.wav')] + [tidy(use(kn, f'{knd}/{n}.ogg', 'kit clink'), maxlen=0.3) for n in ('metalClick', 'metalLatch', 'handleCoins')]
 kit['land'] = jumps
-kit['creak'] = creaks
+kit['creak'] = [tidy(use(kn, f'{knd}/creak{i}.ogg', 'kit creak'), maxlen=0.9, hpf=120) for i in (1, 2, 3)] + creakFS
+kit['scuff'] = scuffs
+kit['body'] = bodies
 kit = {k: [(voice(unit(x), pres=2), '') for x in v] for k, v in kit.items()}
-# the drum heard from the street is a field side drum, not a kit: a little darker, its rattle kept
-kit['drum'] = [(lp(x, 7000), f) for x, f in kit['drum']]
+kit['drum'] = [(voice(unit(x), pres=1), '') for x in drum]
+kit['tap'] = [(voice(unit(x), pres=1), '') for x in taps]
+kit['roll'] = [(voice(unit(x), pres=1), '') for x in rolls]
 
 # ---------------- pack ----------------
 os.makedirs(OUT, exist_ok=True)
-TARGET = {'cobble': -14, 'stone': -14, 'wood': -14, 'gravel': -14, 'grass': -14, 'mud': -14, 'snow': -14, 'hooves': -13}
-KIT_T = {'buckle': -15, 'leather': -15, 'clink': -16, 'drum': -12, 'rim': -14, 'land': -13, 'creak': -16}
-meta = {'sr': SR, 'files': {}}
+for f in glob.glob(os.path.join(OUT, '*.mp3')): os.remove(f)
+LEVEL = {'buckle': -15, 'leather': -15, 'clink': -16, 'drum': -12, 'tap': -15, 'roll': -14, 'land': -13, 'creak': -16, 'scuff': -15, 'body': -12, 'herd': -16, 'gallop': -13, 'shod': -13, 'dirt': -13}
+meta = {'sr': OUT_SR, 'files': {}}
 def pack(name, groups):
-    """groups: {pool: [(audio, foot)]} -> one sprite; returns {pool: [[start, dur, foot]]}"""
+    """groups: {pool: [(audio, foot)]} -> one sprite; steps.json gets {pool: [[start, dur, foot, ref]]}"""
     pcm = [np.zeros(int(GAP * SR))]; t = GAP; pools = {}
     for pool, takes in groups.items():
         for x, foot in takes:
-            tgt = TARGET.get(pool, KIT_T.get(pool, -14))
-            y = norm(x, tgt)
+            y = norm(x, LEVEL.get(pool, -14) if name in ('kit', 'hooves') else -14)
             # the last word on the edges, after all the EQ: silent in, silent out
-            fo = int(0.025 * SR); y[-fo:] *= np.cos(np.linspace(0, np.pi / 2, fo)) ** 2; fi = int(0.0045 * SR); y[:fi] *= np.sin(np.linspace(0, np.pi / 2, fi)) ** 2
+            # 10 ms more silence in front: the mp3's pre-echo of the attack falls into silence, not into the take's first sample
+            y = np.concatenate([np.zeros(int(0.01 * SR)), y])
+            fo = int((0.06 if name == 'hooves' else 0.04) * SR); y[-fo:] *= np.cos(np.linspace(0, np.pi / 2, fo)) ** 2; fi = int(0.012 * SR); y[:fi] *= np.sin(np.linspace(0, np.pi / 2, fi)) ** 2
             ref = t + int(np.argmax(np.abs(y) > 0.25 * np.abs(y).max())) / SR   # first loud sample: steps.ts finds it again in the decoded mp3 (encoder delay)
             pools.setdefault(pool, []).append([round(t, 5), round(len(y) / SR, 5), foot, round(ref, 5)])
             pcm += [y, np.zeros(int(GAP * SR))]; t += len(y) / SR + GAP
     a = np.concatenate(pcm).astype(np.float32)
     wav = f'/tmp/stp/{name}.f32'; a.tofile(wav)
     mp3 = os.path.join(OUT, f'{name}.mp3')
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', wav, '-c:a', 'libmp3lame', '-b:a', f'{KBPS}k', '-ar', str(SR), mp3], check=True)
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', wav, '-c:a', 'libmp3lame', '-b:a', f'{KBPS}k', '-ar', str(OUT_SR), mp3], check=True)
     meta['files'][name] = pools
-    print(f'{name:7s} {sum(len(v) for v in pools.values()):3d} takes {t:5.1f} s {os.path.getsize(mp3) // 1024:4d} KB')
+    print(f'{name:7s} {" ".join(f"{k}:{len(v)}" for k, v in pools.items()):60s} {t:5.1f} s {os.path.getsize(mp3) // 1024:4d} KB')
 
-for g, takes in grounds.items(): pack(g, {g: takes})
-pack('hooves', {'hooves': hooves})
+for g, pools in grounds.items(): pack(g, pools)
+pack('civil', civil)
+pack('hooves', hooves)
 pack('kit', kit)
 json.dump(meta, open(os.path.join(OUT, 'steps.json'), 'w'), separators=(',', ':'))
 
 # ---------------- credits ----------------
-M = json.load(open(P('meta.json')))
-cred = {'licence_note': 'Every recording below is CC0 1.0 (public domain dedication) on opengameart.org; licence read from each page by tools/audio/steps_fetch.py. Edits and layering are own work (tools/audio/steps_build.py).',
-        'sources': [dict(title=M[s]['title'], author=M[s]['author'], url=M[s]['url'], licence='CC0 1.0', licence_url='https://creativecommons.org/publicdomain/zero/1.0/', files_used=sorted(f), ) for s, f in sorted(SRC.items())]}
-USED = {fz: 'cobble, grass, mud', tw: 'cobble (grit), wood, gravel, grass (leaves), mud', vh: 'cobble, stone, wood, gravel, grass, mud (boot heel); kit buckle/leather/land', kn: 'stone; kit buckle/leather/clink/creak',
-        pe: 'gravel, mud', mk: 'wood', ws: 'snow', ds: 'snow', ig: 'snow', rd: 'mud (squelch)', hz: 'hooves', fv: 'kit drum/rim', spr: 'kit drum', bm: 'kit clink'}
-for c in cred['sources']:
-    slug = c['url'].rsplit('/', 1)[1]; c['used_in'] = USED.get(slug, '')
+M = json.load(open(P('meta.json'))); F = json.load(open(f'{FSD}/meta.json'))
+src = []
+for s, e in sorted(SRC.items()):
+    used = ', '.join(sorted(e['used'])); files = sorted(e['files'])
+    if s.startswith('fsd:'):
+        m = F[s[4:]]; src.append(dict(title=m['title'], author=m['author'], freesound_id=m['freesound_id'], url=m['url'], licence='CC0 1.0', licence_url='https://creativecommons.org/publicdomain/zero/1.0/', via=m['via'], used_in=used))
+    elif s == 'vsco':
+        src.append(dict(title='VSCO 2 Community Edition (Snare2)', author='Versilian Studios (Sam Gossner)', url='https://github.com/sgossner/VSCO-2-CE', licence='CC0 1.0', licence_url='https://creativecommons.org/publicdomain/zero/1.0/', files_used=files, used_in=used))
+    else:
+        src.append(dict(title=M[s]['title'], author=M[s]['author'], url=M[s]['url'], licence='CC0 1.0', licence_url='https://creativecommons.org/publicdomain/zero/1.0/', files_used=files, used_in=used))
+cred = {'licence_note': 'Every recording below is CC0 1.0. opengameart.org: licence read from each page (tools/audio/steps_fetch.py). Freesound: CC0 rows of FSD50K (licence field per clip) from the huggingface.co mirror (tools/audio/steps_fetch_fsd.py); author and Freesound ID credited. VSCO 2 CE: CC0 (its LICENSE). Edits and layering are own work (tools/audio/steps_build.py).',
+        'sources': src}
 json.dump(cred, open(os.path.join(OUT, 'credits.json'), 'w'), indent=1)
 print('total', sum(os.path.getsize(f) for f in glob.glob(OUT + '/*')) // 1024, 'KB')

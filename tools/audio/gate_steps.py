@@ -5,11 +5,16 @@
 Phone = HP 350 Hz 24 dB/oct + LP 9 kHz 24 dB/oct + 3 kHz peak +6 dB (2-4 kHz). Checks:
   distinct   each ground's hero walk has its own spectrum: 1/3-octave band profile (phone, step frames only, level removed),
              every pair >= 1.5 dB RMS apart
-  pattern    hero: inter-step interval CV >= 0.08 (from the scheduled steps and from onsets in the audio), no take twice in a row
-             groups out of step: per-file CV median >= 0.08, none under 0.05 (8 s stems: ~14 strides a file); in step: group beat CV >= 0.02 (a drum-led column keeps time, its men smear it)
+  pattern    hero: inter-step interval CV 0.02-0.05 from the schedule (0.02-0.07 heard in the audio, where onset picking adds its own error): a real walk, neither a
+             metronome nor a limp; left/right strides within 3%, levels within 1 dB; the run lands on run takes; no take twice in a row
+             groups out of step: per-file CV median >= 0.08, none under 0.05 (a file is many men; 8 s stems: ~14 strides a file);
+             in step: drill time 110-122 paces/min, drum strokes + ghost taps + rolls, no baked cluster twice in one beat; in step: group beat CV >= 0.02 (a drum-led column keeps time, its men smear it)
   density    10 < 100 < 400 men (out of step, 20 m): louder (+3 dB each), smoother (envelope crest falls), no clipping
   distance   60 m -> 10 m approach (first vs last 1.5 s, ~57 m vs ~14 m): >= 9 dB louder at the end, brighter (4-12 kHz over 0.3-2 kHz up >= 2 dB)
-  loudness   hero walk -28..-24 LUFS (phone), 300 men at 20 m -24..-20 LUFS (phone), 6 trotting / 8 galloping horses at 20 m -28..-20, true peak <= -1 dBTP everywhere (4x oversampled)
+  takes      every step / shoe / hoof take is one footfall: nothing within 6 dB of its peak after 150 ms (100 ms for hooves)
+  sources    hooves: shod takes on cobble, dirt takes on dirt, gallop takes for a gallop, a herd rumble under a charge;
+             civilians: shoe and heel takes; vault and dive play their scuff / body-fall takes
+  loudness   hero walk -28.5..-24 LUFS (phone) on every ground, run -24.5..-21.5, 300 men at 20 m -24..-20 LUFS (phone), 6 trotting / 8 galloping horses at 20 m -28..-20, true peak <= -1 dBTP everywhere (4x oversampled)
   clicks     every take in every sprite starts and ends at silence (first 0.5 ms <= -30 dB, last 1 ms <= -40 dB re its peak); in the renders no sample jump
              at a step's start bigger than half its own transient's
   budget     game/public/audio/steps/ <= 800 KB
@@ -21,7 +26,7 @@ from scipy.signal import butter, sosfilt, resample_poly
 R = sys.argv[1] if len(sys.argv) > 1 else '/tmp/stp/render'
 A = sys.argv[2] if len(sys.argv) > 2 else os.path.join(os.path.dirname(__file__), '../../game/public/audio/steps')
 SR = 48000
-G = ['cobble', 'mud', 'gravel', 'grass', 'wood', 'stone', 'snow']
+G = ['cobble', 'mud', 'gravel', 'grass', 'wood', 'stone', 'snow', 'boards', 'dirt']
 meter = pyln.Meter(SR)
 res = {}; fails = []
 
@@ -82,7 +87,7 @@ check('distinct_min_pair_dB', D[mn] >= 1.5, {'min': [mn, D[mn]], 'pairs': D})
 
 # ---------------- pattern ----------------
 hero_cv, hero_cv_audio, repeats = {}, {}, 0
-for n in [f'hero_{g}' for g in G] + ['hero_run', 'hero_runmud']:
+for n in [f'hero_{g}' for g in G] + ['hero_run', 'hero_runmud', 'hero_runboards']:
     t = [e for e in tr(n)['trace'] if e['k'] == 'hero']; ts = np.array([e['t'] for e in t])
     hero_cv[n] = round(cv(np.diff(ts)), 3)
     rp = [(n, a['t']) for a, b in zip(t, t[1:]) if a['i'] == b['i']]; repeats += len(rp)
@@ -95,8 +100,18 @@ for n in [f'hero_{g}' for g in G] + ['hero_run', 'hero_runmud']:
         d = np.diff(e[a:b]); k = int(np.argmax(d)); heard.append((a + k) / SR)
     ons = np.array(heard) * SR
     hero_cv_audio[n] = round(cv(np.diff(ons) / SR), 3)
-check('hero_interval_cv', min(hero_cv.values()) >= 0.08, hero_cv)
-check('hero_interval_cv_audio', min(hero_cv_audio.values()) >= 0.08, hero_cv_audio)
+check('hero_interval_cv_0.02-0.05', all(0.02 <= v <= 0.05 for v in hero_cv.values()), hero_cv)
+check('hero_interval_cv_audio_0.02-0.07', all(0.02 <= v <= 0.07 for v in hero_cv_audio.values()), hero_cv_audio)
+# a walk, not a limp: left and right strides within 3% of each other, left and right levels within 1 dB
+lr = {}
+for n in [f'hero_{g}' for g in G] + ['hero_run']:
+    t = sorted([e for e in tr(n)['trace'] if e['k'] == 'hero'], key=lambda e: e['t']); iv = {'L': [], 'R': []}; lvls = {'L': [], 'R': []}
+    for a, b in zip(t, t[1:]): iv[b['foot']].append(b['t'] - a['t'])
+    for e in t: lvls[e['foot']].append(20 * np.log10(e['v']))
+    lr[n] = {'stride_ratio': round(float(np.mean(iv['L']) / np.mean(iv['R'])), 3), 'level_dB': round(float(np.mean(lvls['L']) - np.mean(lvls['R'])), 2)}
+check('hero_left_right', all(abs(v['stride_ratio'] - 1) <= 0.03 and abs(v['level_dB']) <= 1.0 for v in lr.values()), lr)
+runp = [e.get('pool') for e in tr('hero_run')['trace'] if e['k'] == 'hero']
+check('hero_run_uses_run_takes', runp.count('run') / len(runp) >= 0.6, round(runp.count('run') / len(runp), 2))
 for n in ['march_10_cobble', 'march_100_mud', 'march_400_cobble', 'horses_trot', 'horses_gallop', 'march_400_cobble_step', 'main']:
     t = tr(n)['trace']
     for key in set(e.get('key') for e in t):
@@ -113,9 +128,22 @@ for n in ('fixed_10', 'fixed_100', 'fixed_400'):
         ts = np.array(sorted(e['t'] for e in t if e['f'] == f))
         if len(ts) > 5: per_file.append(cv(np.diff(ts)))
 check('group_out_of_step_cv', np.median(per_file) >= 0.08 and min(per_file) >= 0.05, {'min': round(min(per_file), 3), 'median': round(float(np.median(per_file)), 3), 'files': len(per_file)})
-drum = sorted(e['t'] for e in tr('fixed_300_step')['trace'] if e['k'] == 'drum' and e['v'] > 0.04)
-dd = np.diff(drum); dd = dd[dd > 0.6]
+drum = sorted(e['t'] for e in tr('fixed_300_step')['trace'] if e['k'] in ('drum', 'roll'))   # a stroke or a roll on every beat
+dd = np.diff(drum); dd = dd[dd > 0.3]
 check('in_step_beat_cv', cv(dd) >= 0.02, round(cv(dd), 3))
+spm = 60 / float(np.mean(dd))
+check('in_step_drill_time_116spm', 110 <= spm <= 122, round(spm, 1))
+dk = [e['k'] for e in tr('fixed_300_step')['trace']]
+check('drum_beating_strokes_taps_rolls', dk.count('drum') >= 8 and dk.count('tap') >= 5 and dk.count('roll') >= 2, {k: dk.count(k) for k in ('drum', 'tap', 'roll')})
+# in step, one beat never plays the same baked cluster twice
+ts = sorted((e for e in tr('fixed_300_step')['trace'] if e['k'] == 'cluster'), key=lambda e: e['t'])
+grp = []; cur = []
+for e in ts:
+    if cur and e['t'] - cur[0]['t'] > 0.25: grp.append(cur); cur = []
+    cur.append(e)
+if cur: grp.append(cur)
+dup = sum(len(c) - len(set(e['i'] for e in c)) for c in grp)
+check('in_step_no_cluster_twice_in_a_beat', dup == 0, {'beats': len(grp), 'duplicates': dup})
 
 # ---------------- density, distance, loudness, peaks ----------------
 lv = {}; crest = {}
@@ -135,18 +163,24 @@ for n in (10, 100, 400):
         appr[f'{n}_{g}'] = {'gain_dB': round(10 * np.log10((b ** 2).mean() / (a ** 2).mean()), 1), 'bright_far_near_dB': [cen(fa), cen(fb)]}
 check('distance_fade', all(v['gain_dB'] >= 9 and v['bright_far_near_dB'][1] - v['bright_far_near_dB'][0] >= 2 for v in appr.values()), appr)
 hl = {g: round(lufs(phone(load('hero_' + g))[SR // 2:]), 2) for g in G}; hl['run'] = round(lufs(phone(load('hero_run'))[SR // 2:]), 2)
-walk = [hl[g] for g in ('cobble', 'gravel', 'wood', 'stone')]
-check('hero_lufs_phone', all(-28 <= v <= -24 for v in walk) and min(hl.values()) >= -33 and hl['run'] <= -21, hl)
+check('hero_lufs_phone', all(-28.5 <= hl[g] <= -24 for g in G) and -24.5 <= hl['run'] <= -21.5, hl)
 m3 = {k: round(lufs(phone(load(k))[SR:]), 2) for k in ('fixed_300', 'fixed_300_step', 'fixed_300_mud')}
 check('march300_20m_lufs_phone', all(-24 <= v <= -20 for v in m3.values()), m3)
 hv = {k: round(lufs(phone(load(k))[SR:]), 2) for k in ('horses_trot', 'horses_gallop')}
 check('hooves_lufs_phone', all(-28 <= v <= -20 for v in hv.values()), hv)
+hp_ = {n: sorted(set(e.get('pool') for e in tr(n)['trace'] if e['k'] == 'hoof')) for n in ('horses_trot', 'horses_gallop', 'horse_one_walk_dirt', 'horses_charge_cobble')}
+herd = sum(1 for e in tr('horses_charge_cobble')['trace'] if e['k'] == 'herd')
+check('hooves_per_gait_and_ground', hp_['horses_trot'] == ['shod'] and hp_['horses_gallop'] == ['gallop'] and hp_['horse_one_walk_dirt'] == ['dirt'] and 'shod' in hp_['horses_charge_cobble'] and herd >= 5, {**hp_, 'herd_grains': herd})
+cp = [e.get('pool') for e in tr('crowd_cobble')['trace'] if e['k'] in ('man', 'cluster')] + [e.get('pool') for e in tr('crowd_few')['trace'] if e['k'] == 'man']
+check('civilians_wear_shoes', set(cp) == {'heel', 'shoe'}, {k: cp.count(k) for k in set(cp)})
+os_ = [e['k'] for e in tr('oneshots')['trace']]
+check('vault_and_dive', os_.count('vault') == 2 and os_.count('dive') == 3 and os_.count('body') == 3, {k: os_.count(k) for k in ('vault', 'dive', 'body', 'land', 'scuff')})
 peaks = {os.path.basename(f)[:-4]: round(tp(sf.read(f)[0]), 2) for f in sorted(glob.glob(os.path.join(R, '*.wav'))) if not f.endswith('_phone.wav')}
 check('true_peak_dBTP', max(peaks.values()) <= -1.0, {'max': max(peaks.values()), 'worst': max(peaks, key=peaks.get)})
 
 # ---------------- clicks ----------------
 meta = json.load(open(os.path.join(A, 'steps.json')))
-bad = []
+bad = []; doubles = []
 for f, pools in meta['files'].items():
     raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', os.path.join(A, f + '.mp3'), '-f', 'f32le', '-ac', '1', '-ar', str(SR), '-'], capture_output=True).stdout
     x = np.frombuffer(raw, np.float32)
@@ -161,10 +195,15 @@ for f, pools in meta['files'].items():
         for k, (at, dur, _, ref) in enumerate(takes):
             a, b = int((at + s) * SR), int((at + s + dur) * SR); seg = x[a:b]; pk = np.abs(seg).max(); ms = int(0.001 * SR); hs = int(0.0005 * SR)
             h, t = 20 * np.log10(np.abs(seg[:hs]).max() / pk + 1e-9), 20 * np.log10(np.abs(seg[-ms:]).max() / pk + 1e-9)
+            if f not in ('kit', 'hooves', 'stone', 'civil') or pool in ('heel', 'shoe', 'shod', 'dirt', 'gallop'):
+                e20 = np.sqrt(np.convolve(seg.astype(float) ** 2, np.ones(960) / 960, 'same')); a150 = int(0.15 * SR) if f != 'hooves' else int(0.1 * SR)
+                lp_ = 20 * np.log10(e20[a150:].max() / e20.max() + 1e-12) if len(e20) > a150 else -99
+                if lp_ > -6: doubles.append([f, pool, k, round(float(lp_), 1)])
             if h > -30 or t > -40: bad.append([f, pool, k, round(float(h), 1), round(float(t), 1)])
 check('take_edges_silent', not bad, bad[:12])
+check('one_footfall_per_take', not doubles, doubles[:12])
 jumps = []
-for n in [f'hero_{g}' for g in G] + ['hero_run']:
+for n in [f'hero_{g}' for g in G] + ['hero_run', 'hero_runboards']:
     x = load(n).mean(1); d = np.abs(np.diff(x))
     ev = sorted(tr(n)['trace'], key=lambda e: e['t'])
     for q, e in enumerate(ev):
