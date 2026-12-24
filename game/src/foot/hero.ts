@@ -7,17 +7,17 @@ import type { Solids } from './solids';
 export const PACE = { walk: 1.6, jog: 3.6, run: 5.5 };
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a)), L = () => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 /** where each move is found: file and the name inside it. A later body brings its own */
-export interface Moves { [k: string]: { file: string; clip: string } }
-export const MOVES: Moves = { idle: { file: 'people/tribe/tribe_combat_v8_david.glb', clip: 'Idle' }, walk: { file: 'people/tribe/tribe_motion.glb', clip: 'Walk_Loop' }, jog: { file: 'people/tribe/tribe_combat_v8_david.glb', clip: 'Run' }, run: { file: 'people/tribe/tribe_combat_v8_david.glb', clip: 'Sprint' }, carry: { file: 'people/tribe/tribe_motion.glb', clip: 'Carry_Loop' }, hurt: { file: 'people/tribe/tribe_combat_v8_david.glb', clip: 'HitReact' } };
+export interface Moves { [k: string]: { file: string; clip: string; /** seconds of it to use, there and back again */ upTo?: number } }
+export const MOVES: Moves = { idle: { file: 'people/tribe/tribe_motion.glb', clip: 'Idle_Talk', upTo: 5.5 }, walk: { file: 'people/tribe/tribe_motion.glb', clip: 'Walk_Loop' }, jog: { file: 'people/tribe/tribe_combat_v8_david.glb', clip: 'Run' }, run: { file: 'people/tribe/tribe_combat_v8_david.glb', clip: 'Sprint' }, carry: { file: 'people/tribe/tribe_motion.glb', clip: 'Carry_Loop' }, hurt: { file: 'people/tribe/tribe_combat_v8_david.glb', clip: 'HitReact' } };
 const GAITS = ['walk', 'jog', 'run'] as const;
 interface Move { a: THREE.AnimationAction; w: number; v: number; len: number }
 export class Hero {
   o = new THREE.Group(); pos = this.o.position; yaw = 0; /** m/s along the ground */ speed = 0; vx = 0; vz = 0; r = 0.27; bones: Record<string, THREE.Object3D> = {}; mix!: THREE.AnimationMixer; private m: Record<string, Move> = {}; private once: { k: string; t: number; d: number; done: () => void } | null = null; private phase = 0; private lean = 0; private body = new THREE.Group(); /** told at each footfall */ onStep: ((left: boolean, speed: number) => void) | null = null; private st = 0; arms = 0;
   constructor(public solids: Solids) { this.o.add(this.body); }
   async load(url: string, moves = MOVES) {
-    const files = [...new Set(Object.values(moves).map((m) => m.file))], [b, ...c] = await Promise.all([url, ...files].map((f) => L().loadAsync(f))), root = b.scene; this.body.add(root); root.traverse((o) => { this.bones[o.name] = o; const m = o as THREE.SkinnedMesh; if (m.isMesh) { m.castShadow = m.receiveShadow = true; m.frustumCulled = false; } });
+    const files = [...new Set(Object.values(moves).map((m) => m.file))], [b, ...c] = await Promise.all([url, ...files].map((f) => L().loadAsync(f))), root = b.scene; this.body.add(root); root.traverse((o) => { this.bones[o.name] = o; const m = o as THREE.SkinnedMesh; if (m.isMesh) { m.castShadow = m.receiveShadow = true; m.frustumCulled = false; if ((m.material as THREE.Material).name === 'hero_glow') m.visible = false; /* the lit bars on the wrist belong to an older story */ } });
     root.updateMatrixWorld(true); const pel = this.bones.pelvis, rest = pel.position.clone(); this.mix = new THREE.AnimationMixer(root);
-    for (const [k, w] of Object.entries(moves)) { const g = c[files.indexOf(w.file)], src = g.animations.find((a) => a.name.startsWith(w.clip)); if (!src) { console.warn('no move', k); continue; } const clip = this.fit(src, rest), a = this.mix.clipAction(clip); a.play(); a.setEffectiveWeight(0); this.m[k] = { a, w: 0, v: 0, len: clip.duration }; }
+    for (const [k, w] of Object.entries(moves)) { const g = c[files.indexOf(w.file)], src = g.animations.find((a) => a.name.startsWith(w.clip)); if (!src) { console.warn('no move', k); continue; } const clip = this.fit(w.upTo ? THREE.AnimationUtils.subclip(src, k, 0, Math.round(w.upTo * 30), 30) : src, rest), a = this.mix.clipAction(clip); if (w.upTo) a.setLoop(THREE.LoopPingPong, Infinity); a.play(); a.setEffectiveWeight(0); this.m[k] = { a, w: 0, v: 0, len: clip.duration }; }
     for (const k of GAITS) if (this.m[k]) this.m[k].v = this.carries(this.m[k], root);
     this.m.idle.w = 1; this.pose(0);
   }
