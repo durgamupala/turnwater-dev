@@ -118,7 +118,7 @@ class Kit:
             for p, uv, mi in zip(me.polygons, U, MI):
                 p.material_index = mi
                 m = material(ms[mi]); s = m.get('tile', 1.0)
-                for li, t in zip(p.loop_indices, uv): L[li].uv = (t[0] / s, t[1] / s)
+                for li, t in zip(p.loop_indices, uv): L[li].uv = (t[1] / s, t[0] / s) if m.get('turn') else (t[0] / s, t[1] / s)
             for m in ms: me.materials.append(material(m))
             o = bpy.data.objects.new(node, me); bpy.context.collection.objects.link(o); o.parent = root; o.location = o0; made[node] = o
             if node in self.tw: o['tw'] = json.dumps(self.tw[node])
@@ -144,6 +144,7 @@ def scan_materials(tex, table, res='1k', grey=False):
     def make(name):
         if name in done: return done[name]
         s = table.get(name, {}); m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']; done[name] = m
+        if s.get('turn'): m['turn'] = 1
         b.inputs['Base Color'].default_value = (*s.get('rgb', (.5, .48, .45)), 1); b.inputs['Roughness'].default_value = s.get('rough', .8); b.inputs['Metallic'].default_value = s.get('metal', 0)
         if s.get('alpha'): b.inputs['Alpha'].default_value = s['alpha']
         if grey or 'ph' not in s: m['tile'] = 1.0; return m

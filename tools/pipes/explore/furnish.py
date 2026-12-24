@@ -1,0 +1,241 @@
+"""Puts things into a building made with shell.py: free scans and models (Poly Haven, CC0), baked loaves, cloth sacks.
+
+Every thing gets `tw_group` (the room it is drawn with) and `tw_tris` (how light the phone copy may become).
+"""
+import glob, json, math, os, random
+import bpy
+from mathutils import Matrix, Vector, noise
+
+
+class Furnish:
+    def __init__(self, models, sacks, root, kit):
+        self.models, self.sacks, self.root, self.kit, self.src, self.n = models, sacks, root, kit, {}, 0
+
+    # ---- one source mesh per thing, origin at the middle of its foot
+    def _join(self, objs, name):
+        bpy.context.view_layer.update(); bpy.ops.object.select_all(action='DESELECT'); ms = [o for o in objs if o.type == 'MESH']
+        for o in ms: o.data = o.data.copy(); o.data.transform(o.matrix_world); o.parent = None; o.matrix_world = Matrix(); o.select_set(True)
+        bpy.context.view_layer.objects.active = ms[0]
+        if len(ms) > 1: bpy.ops.object.join()
+        o = ms[0]; me = o.data; P = [v.co for v in me.vertices]; lo = [min(p[i] for p in P) for i in range(3)]; hi = [max(p[i] for p in P) for i in range(3)]
+        me.transform(Matrix.Translation((-(lo[0] + hi[0]) / 2, -(lo[1] + hi[1]) / 2, -lo[2]))); me.name = name; bpy.data.objects.remove(o)
+        for x in objs:
+            try: bpy.data.objects.remove(x)
+            except ReferenceError: pass
+        me['size'] = [hi[i] - lo[i] for i in range(3)]; return me
+
+    def model(self, a, parts=None):
+        k = a + (('_' + parts) if parts else '')
+        if k not in self.src:
+            before = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=f'{self.models}/{a}/{a}.gltf'); new = [o for o in bpy.data.objects if o not in before]
+            if parts:
+                for o in list(new):
+                    if o.type == 'MESH' and parts not in o.name: new.remove(o); bpy.data.objects.remove(o)
+            self.src[k] = self._join(new, k)
+        return self.src[k]
+
+    def put(self, me, at, turn=0, group='ground', tris=1000, scale=1, tilt=(0, 0), name=None):
+        """turn in degrees about z; tilt = (about x, about y) in degrees, applied first"""
+        if isinstance(me, str): me = self.model(me)
+        self.n += 1; o = bpy.data.objects.new(f'{name or me.name}_{self.n:03}', me); bpy.context.collection.objects.link(o); o.parent = self.root
+        s = scale if isinstance(scale, (tuple, list)) else (scale,) * 3
+        o.matrix_world = Matrix.Translation(at) @ Matrix.Rotation(math.radians(turn), 4, 'Z') @ Matrix.Rotation(math.radians(tilt[0]), 4, 'X') @ Matrix.Rotation(math.radians(tilt[1]), 4, 'Y') @ Matrix.Diagonal((*s, 1))
+        o['tw_group'] = group; o['tw_tris'] = tris; return o
+
+    # ---- bread
+    def crust(self):
+        if 'crust' in bpy.data.materials: return bpy.data.materials['crust']
+        m = bpy.data.materials.new('crust'); m.use_nodes = True; nt = m.node_tree; N = nt.nodes; L = nt.links; b = N['Principled BSDF']
+        def noise_(sc, d=6, r=.6): n = N.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = sc; n.inputs['Detail'].default_value = d; n.inputs['Roughness'].default_value = r; L.new(tc.outputs['Object'], n.inputs[0]); return n.outputs[0]
+        def ramp(src, *st):
+            r = N.new('ShaderNodeValToRGB'); e = r.color_ramp.elements
+            while len(e) < len(st): e.new(.5)
+            for x, (p, c) in zip(e, st): x.position = p; x.color = (*c, 1) if isinstance(c, tuple) else (c, c, c, 1)
+            L.new(src, r.inputs[0]); return r.outputs[0]
+        def mix(a, b_, f, kind='MIX'):
+            x = N.new('ShaderNodeMix'); x.data_type = 'RGBA'; x.blend_type = kind
+            for s, i in ((f, 0), (a, 6), (b_, 7)):
+                if hasattr(s, 'node'): L.new(s, x.inputs[i])
+                elif i: x.inputs[i].default_value = (*s, 1)
+                else: x.inputs[i].default_value = s
+            return x.outputs[2]
+        def math_(op, a, b_):
+            x = N.new('ShaderNodeMath'); x.operation = op; x.use_clamp = True
+            for i, s in enumerate((a, b_)):
+                if hasattr(s, 'node'): L.new(s, x.inputs[i])
+                else: x.inputs[i].default_value = s
+            return x.outputs[0]
+        tc = N.new('ShaderNodeTexCoord'); at = N.new('ShaderNodeAttribute'); at.attribute_name = 'loaf'; sp = N.new('ShaderNodeSeparateColor'); L.new(at.outputs['Color'], sp.inputs[0]); cut, dark, flour = sp.outputs[0], sp.outputs[1], sp.outputs[2]
+        oi = N.new('ShaderNodeObjectInfo')
+        t = math_('ADD', math_('MULTIPLY', dark, .75), math_('MULTIPLY', math_('SUBTRACT', noise_(16), .3), .7))
+        col = ramp(t, (.05, (.40, .20, .065)), (.35, (.27, .105, .028)), (.65, (.13, .042, .012)), (.95, (.045, .016, .007)))
+        col = mix(col, ramp(noise_(70), (.3, (.42, .23, .085)), (.7, (.60, .40, .19))), cut)
+        dust = math_('MULTIPLY', flour, ramp(noise_(48, 10, .75), (.44, 0.), (.60, .85))); col = mix(col, (.62, .55, .45), dust)
+        L.new(col, b.inputs['Base Color']); L.new(ramp(dust, (0, .48), (1, .92)), b.inputs['Roughness'])
+        bp = N.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = .5; bp.inputs['Distance'].default_value = .0025; L.new(noise_(95, 8, .7), bp.inputs['Height']); L.new(bp.outputs[0], b.inputs['Normal'])
+        return m
+
+    def loaf(self, kind, seed=0):
+        k = f'loaf_{kind}_{seed}'
+        if k in self.src: return self.src[k]
+        L, W, H, e, cuts = dict(boule=(.25, .25, .125, 1.0, 'cross'), batard=(.35, .165, .11, .85, 'long'), tin=(.27, .125, .15, .42, 'top'), baguette=(.56, .075, .058, .7, 'many'), roll=(.095, .085, .052, .95, 'none'))[kind]
+        r = random.Random(seed * 31 + len(kind)); off = Vector((r.random() * 50, r.random() * 50, 3)); nu, nv = 112, 56; V = []; C = []; F = []
+        sg = lambda c, p: math.copysign(abs(c) ** p, c)
+        for j in range(nv + 1):
+            ph = -math.pi / 2 + math.pi * j / nv
+            for i in range(nu):
+                th = 2 * math.pi * i / nu; x = L / 2 * sg(math.cos(ph), e if kind != 'boule' else 1) * sg(math.cos(th), e); y = W / 2 * sg(math.cos(ph), e if kind != 'boule' else 1) * sg(math.sin(th), e); z = math.sin(ph); up = max(0, z)
+                z = H * (.36 + .64 * up ** (.9 if kind != 'tin' else .6)) if z > 0 else H * (.36 - .36 * (-z) ** .55)   # flat foot, domed top
+                if kind == 'tin' and z > H * .62: q = 1 + .10 * math.sin(min(1, (z / H - .62) / .2) * math.pi) ; x *= q * .99; y *= q   # the crown swells over the tin's edge
+                p = Vector((x, y, z)); w = noise.noise(p * 11 + off) * .045 + noise.noise(p * 30 + off) * .014; p.x *= 1 + w; p.y *= 1 + w; p.z *= 1 + w * 1.2
+                u, v = x / (L / 2), y / (W / 2); wob = noise.noise(Vector((x * 14, y * 14, seed))) * .06
+                if cuts == 'cross': d = min(abs(u + wob), abs(v + wob)) * W / 2; m = max(0, 1 - max(abs(u), abs(v)) / .72)
+                elif cuts == 'long': d = abs(v + .22 * u + wob) * W / 2; m = max(0, 1 - abs(u) / .78)
+                elif cuts == 'top': d = abs(v + wob) * W / 2; m = max(0, 1 - abs(u) / .82)
+                elif cuts == 'many': t = u * 2.5 + 2.5; c = (t % 1) - .5; d = abs(c * .55 + v * .28 + wob * .5) * L / 5; m = max(0, 1 - abs(v) / .8) * (abs(u) < .94)
+                else: d, m = 1, 0
+                m = min(1, m * 3.5) * (up > .15); wd = dict(cross=.016, long=.024, top=.013, many=.012).get(cuts, .01); cut = m * math.exp(-(d / wd) ** 2); lip = m * math.exp(-((d - wd * 1.5) / (wd * .5)) ** 2)
+                p.z += -.010 * cut * (H / .12) + .007 * lip * (H / .12)
+                V.append(p); C.append((min(1, cut * 1.35), min(1, .25 + .55 * up ** 2 + .5 * lip + .30 * noise.noise(p * 7 + off) + (.18 if j < 3 else 0)), min(1, (.75 if kind in ('boule', 'batard') else .30) * up ** .5 * (1 - cut)), 1))
+        for j in range(nv):
+            for i in range(nu): a, b = j * nu + i, j * nu + (i + 1) % nu; F.append((a, b, b + nu, a + nu))
+        me = bpy.data.meshes.new(k); me.from_pydata(V, [], F); me.validate(); at = me.color_attributes.new('loaf', 'FLOAT_COLOR', 'POINT')
+        if len(me.vertices) == len(C): at.data.foreach_set('color', [c for q in C for c in q])
+        me.polygons.foreach_set('use_smooth', [True] * len(me.polygons)); me.materials.append(self.crust()); self.src[k] = me; return me
+
+    # ---- flour sacks: real cloth shapes, worn hessian
+    def sack(self, i, mat):
+        k = f'sack_{i}'
+        if k not in self.src:
+            import numpy as np
+            d = np.load(self.sacks); V, F, U = d[f'v{i}'], d[f'f{i}'], d[f'u{i}']; F = [list(dict.fromkeys(f)) for f in F.tolist()]; F = [f for f in F if len(f) > 2]
+            me = bpy.data.meshes.new(k); me.from_pydata(V.tolist(), [], F); uv = me.uv_layers.new(name='UVMap'); s = mat.get('tile', .3)
+            for l in me.loops: uv.data[l.index].uv = U[l.vertex_index] / s
+            me.polygons.foreach_set('use_smooth', [True] * len(me.polygons)); me.materials.append(mat); self.src[k] = me
+        return self.src[k]
+
+    def stack(self, at, turn, layers, across, mat, group, tris=420, seed=0):
+        """sacks two to a course lengthwise, laid like bricks"""
+        r = random.Random(seed); R = Matrix.Rotation(math.radians(turn), 3, 'Z'); z = 0
+        for l in range(layers):
+            n = across - (l % 2)
+            for i in range(n):
+                p = R @ Vector(((i - (n - 1) / 2) * .70, r.uniform(-.025, .025), z)); self.put(self.sack(r.randrange(8), mat), Vector(at) + p, turn + r.uniform(-4, 4), group, tris, (1, 1, r.uniform(.95, 1.05)))
+            z += .142
+
+    def cloth(self, name, w, h, mat, group, at, turn=0, tris=300, wave=.03, fold=0, flat=False):
+        """a hung or laid cloth with soft folds"""
+        nx, ny = 40, 40; V = []; F = []; s = mat.get('tile', .3); U = []
+        for j in range(ny + 1):
+            for i in range(nx + 1):
+                a, b = i / nx - .5, j / ny; q = noise.noise(Vector((a * 7, b * 2.2, fold))) * wave * (.35 + b)
+                V.append((a * w * (1 - .05 * b), q + .004, -b * h) if not flat else (a * w, (b - .5) * h, q * .4 + .004)); U.append((a * w / s, b * h / s))
+        for j in range(ny):
+            for i in range(nx): k = j * (nx + 1) + i; F.append((k, k + 1, k + nx + 2, k + nx + 1)[::1 if flat else -1])
+        me = bpy.data.meshes.new(name); me.from_pydata(V, [], F); uv = me.uv_layers.new(name='UVMap')
+        for l in me.loops: uv.data[l.index].uv = U[l.vertex_index]
+        me.polygons.foreach_set('use_smooth', [True] * len(F)); me.materials.append(mat); return self.put(me, at, turn, group, tris, name=name)
+
+    # ---- small made things
+    def _mesh(self, k, V, F, mats, mi=None, smooth=True, uvs=None):
+        me = bpy.data.meshes.new(k); me.from_pydata(V, [], F); uv = me.uv_layers.new(name='UVMap'); [me.materials.append(m) for m in mats]
+        for i, p in enumerate(me.polygons):
+            p.material_index = mi[i] if mi else 0; p.use_smooth = smooth and len(p.vertices) < 5
+            for l in p.loop_indices: uv.data[l].uv = uvs(me.vertices[me.loops[l].vertex_index].co, p.normal)
+        self.src[k] = me; return me
+
+    def dough(self, i, mat):
+        k = f'dough_{i}'
+        if k in self.src: return self.src[k]
+        V = []; F = []; nu, nv = 40, 18; off = Vector((i * 9, 2, 5))
+        for j in range(nv + 1):
+            ph = math.pi * j / nv - math.pi / 2
+            for a in range(nu):
+                t = 2 * math.pi * a / nu; z = math.sin(ph); p = Vector((.098 * math.cos(ph) ** .8 * math.cos(t) if abs(ph) < 1.57 else 0, .092 * math.cos(ph) ** .8 * math.sin(t) if abs(ph) < 1.57 else 0, .062 * (.3 + .7 * z if z > 0 else .3 - .3 * (-z) ** .5))); V.append(p * (1 + .07 * noise.noise(p * 13 + off)))
+        for j in range(nv):
+            for a in range(nu): b = (a + 1) % nu; F.append((j * nu + a, j * nu + b, (j + 1) * nu + b, (j + 1) * nu + a))
+        return self._mesh(k, V, F, [mat], uvs=lambda c, n: (c.x, c.y))
+
+    def dust(self, like):
+        """a thin drift of flour on the table: noise-edged, see-through"""
+        if 'flour_dust' in self.src: return self.src['flour_dust']
+        m = bpy.data.materials.new('flour_dust'); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = (.72, .68, .6, 1); b.inputs['Roughness'].default_value = .95
+        tc = nt.nodes.new('ShaderNodeTexCoord'); n = nt.nodes.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = 9; n.inputs['Detail'].default_value = 9; n.inputs['Roughness'].default_value = .72; g = nt.nodes.new('ShaderNodeVectorMath'); g.operation = 'LENGTH'; nt.links.new(tc.outputs['Object'], g.inputs[0]); nt.links.new(tc.outputs['Object'], n.inputs[0])
+        a = nt.nodes.new('ShaderNodeMapRange'); a.inputs[1].default_value = .16; a.inputs[2].default_value = .56; a.inputs[3].default_value = .32; a.inputs[4].default_value = -.35; nt.links.new(g.outputs['Value'], a.inputs[0]); q = nt.nodes.new('ShaderNodeMath'); q.operation = 'ADD'; nt.links.new(a.outputs[0], q.inputs[0]); nt.links.new(n.outputs[0], q.inputs[1])
+        e = nt.nodes.new('ShaderNodeMapRange'); e.inputs[1].default_value = .5; e.inputs[2].default_value = .85; e.inputs[4].default_value = .8; nt.links.new(q.outputs[0], e.inputs[0]); nt.links.new(e.outputs[0], b.inputs['Alpha'])
+        return self._mesh('flour_dust', [(-.7, -.38, 0), (.7, -.38, 0), (.7, .36, 0), (-.7, .36, 0)], [(0, 1, 2, 3)], [m], uvs=lambda c, n: (c.x, c.y))
+
+    def log(self, i, bark, wood):
+        k = f'log_{i}'
+        if k in self.src: return self.src[k]
+        V = []; F = []; mi = []; n = 20; L = .42; st = 8; tb, tw = bark.get('tile', 1), wood.get('tile', 1)
+        for j in range(st + 1):
+            for a in range(n): t = 2 * math.pi * a / n; q = .05 * (1 + .16 * noise.noise(Vector((math.cos(t) * 1.3, math.sin(t) * 1.3, i * 7 + j * .2)))); V.append(((j / st - .5) * L, q * math.cos(t), q * math.sin(t)))
+        for j in range(st):
+            for a in range(n): b = (a + 1) % n; F.append((j * n + a, j * n + b, (j + 1) * n + b, (j + 1) * n + a)); mi.append(0)
+        F += [tuple(range(n))[::-1], tuple(st * n + a for a in range(n))]; mi += [1, 1]
+        return self._mesh(k, V, F, [bark, wood], mi, uvs=lambda c, nn: (c.y / tw, c.z / tw) if abs(nn.x) > .9 else (c.x / tb, math.atan2(c.z, c.y) * .05 / tb))
+
+    def peel(self, at, wood):
+        """the long wooden shovel for the oven, leaning on its side"""
+        s = wood.get('tile', 1); V = []; F = []
+        def bar(x0, x1, y0, y1, z0, z1):
+            k = len(V); V.extend((x, y, z) for z in (z0, z1) for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))); F.extend(tuple(k + i for i in f) for f in ((3, 2, 1, 0), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)))
+        bar(-.016, .016, -.014, .014, 0, 1.55); bar(-.14, .14, -.009, .009, 1.5, 1.95); bar(-.1, .1, -.007, .007, 1.95, 2.0)
+        me = self._mesh('peel', V, F, [wood], smooth=False, uvs=lambda c, n: (c.z / s, (c.x + c.y) / s)); return self.put(me, at, 0, 'ground', 36, 1, (7, 0))
+
+    def bed(self, at, linen, wool):
+        """mattress, a blanket that hangs over the sides, and a dented pillow; the bed runs along y, head toward -y"""
+        x, y, z = at; s = linen.get('tile', .3)
+        def pad(k, w, l, h, top, mat, sag, crush, tris, zz, yy):
+            V = []; F = []; nx, ny = 36, 60; t = mat.get('tile', .3)
+            for side in (1, -1):
+                for j in range(ny + 1):
+                    for i in range(nx + 1):
+                        a, b = i / nx * 2 - 1, j / ny * 2 - 1; r = (max(0, 1 - abs(a) ** top) * max(0, 1 - abs(b) ** top)) ** .5; q = noise.noise(Vector((a * 3, b * 5, zz))) * crush * r + noise.noise(Vector((a * 9, b * 13, zz))) * crush * .35 * r
+                        V.append((a * w / 2, b * l / 2, side * h / 2 * r + (q - sag * math.exp(-(a * a + b * b) * 2.5) if side > 0 else 0)))
+            m = (nx + 1) * (ny + 1)
+            for j in range(ny):
+                for i in range(nx): c = j * (nx + 1) + i; F.append((c, c + 1, c + nx + 2, c + nx + 1)); F.append((m + c + nx + 1, m + c + nx + 2, m + c + 1, m + c))
+            return self.put(self._mesh(k, V, F, [mat], uvs=lambda c, n: (c.x / t, c.y / t)), (x, y + yy, z + zz), 0, 'upper', tris)
+        pad('mattress', .84, 1.86, .15, 14, linen, .01, .006, 420, .53, 0); pad('pillow', .60, .38, .15, 3.2, linen, .035, .02, 420, .67, -.68)
+        V = []; F = []; nx, ny = 48, 60; t = wool.get('tile', .3); W, D = .88, .26
+        for j in range(ny + 1):
+            for i in range(nx + 1):
+                a = (i / nx - .5) * (W + 2 * D); b = j / ny; over = max(0, abs(a) - W / 2); q = noise.noise(Vector((a * 4, b * 6, 3))) * .016 + noise.noise(Vector((a * 11, b * 15, 8))) * .006
+                fold = .022 * math.sin(b * 31 + 2 * noise.noise(Vector((b * 5, 1, 1)))) * min(1, over / .2)
+                V.append((math.copysign(min(abs(a), W / 2 + min(.03, over * .4)) + fold, a) if over else a, -.36 + b * 1.24, .625 - max(0, over - .02) + q * (1 if not over else .5)))
+        for j in range(ny):
+            for i in range(nx): c = j * (nx + 1) + i; F.append((c, c + 1, c + nx + 2, c + nx + 1))
+        self.put(self._mesh('blanket', V, F, [wool], uvs=lambda c, n: ((c.x + (c.z if abs(n.x) > .6 else 0)) / t, c.y / t)), (x, y, z), 0, 'upper', 900)
+
+    def letters(self, text, at, size, mat, group):
+        """sign writer's letters, laid flat on a board that faces the street"""
+        c = bpy.data.curves.new('sign', 'FONT'); c.body = text; c.size = size; c.align_x = 'CENTER'; c.align_y = 'CENTER'; c.resolution_u = 2; c.space_character = 1.25
+        o = bpy.data.objects.new('sign_t', c); bpy.context.collection.objects.link(o); bpy.context.view_layer.update(); me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(o)
+        me.name = 'sign'; me.materials.clear(); me.materials.append(mat); return self.put(me, at, 0, group, sum(len(p.vertices) - 2 for p in me.polygons), 1, (90, 0))
+
+    def tubes(self, k, runs, mats, sides=7):
+        """round bars: runs = [(points, radius, material index)], joined ends mitred"""
+        V = []; F = []; mi = []; smooth = True
+        for pts, rad, m in runs:
+            P = [Vector(p) for p in pts]; s = None; k0 = len(V)
+            for i, p in enumerate(P):
+                a = (P[min(i + 1, len(P) - 1)] - P[max(i - 1, 0)]).normalized(); s = (a.orthogonal() if s is None else s - a * s.dot(a)).normalized(); t = a.cross(s)
+                V += [p + (s * math.cos(2 * math.pi * j / sides) + t * math.sin(2 * math.pi * j / sides)) * rad for j in range(sides)]
+            for i in range(len(P) - 1):
+                for j in range(sides): q = (j + 1) % sides; b = k0 + i * sides; F.append((b + j, b + q, b + sides + q, b + sides + j)); mi.append(m)
+            F.append(tuple(k0 + j for j in range(sides))[::-1]); F.append(tuple(k0 + (len(P) - 1) * sides + j for j in range(sides))); mi += [m, m]
+        return self._mesh(k, V, F, mats, mi, uvs=lambda c, n: (c.x + c.y, c.z))
+
+    def bedstead(self, at, iron, brass, w=.9, l=1.98):
+        """an iron bedstead with brass knobs, head toward -y; stands on its feet at `at`"""
+        R = []
+        for y, h in ((-l / 2, 1.18), (l / 2, .86)):
+            arch = [(-w / 2, y, 0), (-w / 2, y, h - .16)] + [(-w / 2 + .16 - .16 * math.cos(a), y, h - .16 + .16 * math.sin(a)) for a in (.45, .9, 1.25, 1.57)] + [(w / 2 - .16 + .16 * math.sin(a), y, h - .16 + .16 * math.cos(a)) for a in (0, .35, .7, 1.12)] + [(w / 2, y, h - .16), (w / 2, y, 0)]
+            R.append((arch, .017, 0)); R.append(([(-w / 2, y, .42), (w / 2, y, .42)], .012, 0)); R.append(([(-w / 2, y, h - .22), (w / 2, y, h - .22)], .010, 0))
+            for x in (-.27, -.09, .09, .27): R.append(([(x, y, .42), (x, y, h - .01)], .007, 0)); R.append(([(x, y, h - .245), (x, y, h - .23), (x, y, h - .21), (x, y, h - .195)], .014, 1))
+            for x in (-w / 2, w / 2): R.append(([(x, y, h - .175), (x, y, h - .13)], .022, 1)); R.append(([(x, y, 0), (x, y, .05)], .021, 0))
+        for x in (-w / 2, w / 2): R.append(([(x, -l / 2, .43), (x, l / 2, .43)], .016, 0))
+        for i in range(5): y = -l / 2 + .25 + i * .37; R.append(([(-w / 2, y, .44), (w / 2, y, .44)], .008, 0))
+        me = self.tubes('bedstead', R, [iron, brass]); return self.put(me, at, 0, 'upper', 99999)
