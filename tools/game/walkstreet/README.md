@@ -6,8 +6,8 @@ Needs `/home/user/bk` (unpack `turnwater/gun_fights/street_scene/scene.tar` from
 
 1. `python3 layers.py` : the photo stack `detail.ktx2` and `mean.json` (once).
 2. `python3 town.py` : builds everything, leaves out what nobody can see from the street, lanes, yard and bakery roof, lays out the light pictures: `town.blend` (1 min).
-3. `python3 bake.py <piece> 16` : light (near, far 4 min each, the others 1 min). `gone` at the end = without the bakery and the two shut houses.
-4. `python3 pack.py <piece> game/public/street`, `node squeeze.mjs game/public/street/*.glb` (needs `meshoptimizer`; set `MESHOPT` to a folder that has it), `python3 probe.py game/public/street` (sun and shade for people).
+3. `python3 bake.py <piece> 16` : light (near, far 4 min each, the others 1 min). `gone` at the end = without the bakery and the two shut houses; pack `<piece>_gone` into another folder and keep only its light picture and json.
+4. `python3 pack.py <piece> game/public/street`, `node squeeze.mjs game/public/street/*.glb` (needs `meshoptimizer`; set `MESHOPT` to a folder that has it), `python3 probe.py game/public/street` (sun and shade for people; run it with Blender's python).
 
 Look at it: `game/walk_look.html?p=church,far,near,back,shut,ground,walls&cam=s,y,w,toS,toY,toW`. In the game: `game/src/foot/baked.ts`.
 
