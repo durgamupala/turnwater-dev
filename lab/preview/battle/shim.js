@@ -1,5 +1,5 @@
 // Runs before the battle. Decodes the files the page host only takes as text, shows real loading progress, and writes the phone's speed under the end card.
-window.createImageBitmap = undefined;   // makes three.js read pictures through <img>, which the page's rules allow
+window.openPicture = window.createImageBitmap?.bind(window); window.createImageBitmap = undefined;   // makes three.js read pictures through <img>, which the page's rules allow
 (() => {
   const SIZES = /*SIZES*/{}, all = Object.values(SIZES).reduce((a, b) => a + b, 0) || 1, real = window.fetch.bind(window), $ = (q) => document.querySelector(q);
   let got = 0, bad = false;
@@ -7,7 +7,7 @@ window.createImageBitmap = undefined;   // makes three.js read pictures through 
   // soldiers are kept as the change from one picture to the next (lab/preview/squeeze.py): c = numbers in a picture, F = pictures, o = what comes before them
   const unfold = (z, { o, c, F }) => { const n = c * F, out = new Uint8Array(o + n * 3), P = new Uint16Array(n); out.set(z.subarray(0, o)); let i = o; for (let k = 0; k < c; k++) { let v = 0; for (let f = 0; f < F; f++, i++) { const q = z[i] | z[i + n] << 8; v += (q >> 1) ^ -(q & 1); P[f * c + k] = v << 3; } } out.set(new Uint8Array(P.buffer), o); const N = o + n * 2; for (let k = 0; k < n; k++) { const v = (z[N + k] + (k >= c ? out[N + k - c] : 0)) & 255; out[N + k] = v; } for (let k = 0; k < n; k++) out[N + k] <<= 1; return out; };
   window.fetch = async (u, o) => {
-    const url = String(u?.url ?? u); if (!/\.(glb|ktx2|wasm|hdr|bin\.json)$/.test(url)) { const r = await real(u, o); step(url); return r; }
+    const url = String(u?.url ?? u); if (!/\.(glb|ktx2|wasm|hdr|bin|bin\.json)$/.test(url)) { const r = await real(u, o); step(url); return r; }
     const r = await real(url.endsWith('.json') ? url : url + '.json'); if (!r.ok) return r; const [{ b64, gz, men }] = await r.json(), s = atob(b64 ?? gz), bytes = Uint8Array.from(s, (c) => c.charCodeAt(0)); step(url); const out = new Response(gz ? new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip')) : bytes); return men ? new Response(unfold(new Uint8Array(await out.arrayBuffer()), men)) : out;
   };
   const stop = (m) => { if (bad || window.__ready) return; bad = true; const i = $('#open i'); if (i) i.textContent = `It stopped loading: ${String(m).slice(0, 120)}`; };

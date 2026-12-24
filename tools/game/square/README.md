@@ -16,3 +16,8 @@ The church that closes the first street (`lab/gunfights/place/st.py`, `church()`
 - `town/clock.webp`: `st.py o=clk` with the street's light, `ey=15.5 ez=52 lx=-3.7 ly=15.5 lz=75 fov=24 asp=.75 h=1200 spp=48 nohands=1`, graded by `view.py`. Dial at 455,600, 294 across.
 - The square draws its own hands (`hands()` in `square.ts`); `hands.py` paints them on a still. `at.clock` in `pack.json` is where the dial is. `lab/preview/town_shell.html` flies through that clock between places.
 - Only `base_*.webp` had to be drawn again for the church; the buildings' layers still fit.
+
+# The way up to the Wall
+- `way.py` (the town at dusk with their city behind the hill): `MODELS=.. CHURCH=.. python3 way.py out=/tmp/way state=folk,bare eye=4,-20,12 at=2.5,40,19 fov=56 w=1360 h=1540 spp=24`, then `way_grade.py`.
+- `church.blend` names its pictures by a path relative to `/tmp`: copy it to `/tmp/church.blend` first, or the church comes out without stone. `only=far` draws their city alone (40 s).
+- `hill3.py` (the film from the hill path, past the wrecked gun, into the trench) runs inside the trench's own scene: `trench4.py mode=hill o=u q=.62 spp=12 walk=all eye=-7.4,3,4.3,3,-2.6,60` (sideways: `o=w wide=1 q=.72`), about 20 s a picture, 104 pictures; then `hill_pack.py <folder> game/public/battle/hill_u.bin u` (or `hill_w.bin w`). Scene files: project files `turnwater/look_cause/battle/source/men/` and `look_cause/blender/`. Player: `game/src/battle/hill.ts`; photos: `lab/wall/hill.cjs`.
