@@ -1,5 +1,6 @@
 # The way up: the town at dusk, the hill behind it, and the dark city standing on that hill with its gate lit.
 # Two pictures so the eye can fly into the gate: near (town and hill, see-through sky) and far (city). Then way_grade.py.
+# only=far draws the city alone.
 #   MODELS=/tmp/u python3 way.py out=/tmp/way state=folk,bare w=750 h=850 spp=24
 import sys; sys.argv += [] if any(a.startswith('state=') for a in sys.argv) else ['state=folk,bare']
 import scene as s, math, random, json, numpy as np
@@ -15,7 +16,16 @@ def windows(x, w, y, z0, z1, p, dx=5, dz=7):
     for i in range(int(w / dx)):
         for j in range(int((z1 - z0) / dz)):
             if R.random() < p: s.box(x - w / 2 + (i + .5) * dx, y - .3, z0 + (j + .5) * dz, 1.1, .5, 2.4, WIN, bev=0)
+def spire(x, y, w, h, p):   # the tall ones: the same stepped, pinnacled towers that stand over the fight (their city must be one city)
+    z = Z0 - 40; b = w; top = Z0 + h
+    for k, (f, up) in enumerate(((1, h * .74), (.8, h * 1.06), (.56, h * 1.3), (.34, h * 1.46))):
+        b = w * f; t = Z0 + up; s.box(x, y, (z + t) / 2, b, b, t - z, DARK, bev=.2); s.box(x, y, t, b + 1.1, b + 1.1, 1.1, DARK, bev=.15); n = max(2, int(b / 4))
+        for i in range(n + 1): s.box(x - b / 2 + i * b / n, y - b / 2 - .25, (z + t) / 2 + .8, .7, .8, t - z + 1.6, DARK, bev=0)   # ribs
+        for q in (-1, 1): [s.cyl(x + q * b / 2, y + o * b / 2, t + w * .13, w * .05, w * .3, ROOF, .03, n=6) for o in (-1, 1)]   # a pinnacle on each corner
+        windows(x, b - 2, y - b / 2 - .1, max(z, Z0) + 5, t - 4, p, 2.9, 5); z = t; top = t
+    s.cyl(x, y, top + w * .55, b * .46, w * 1.1, ROOF, .1, n=8); s.cyl(x, y, top + w * 1.25, .22, w * .5, ROOF, .05, n=5)
 def tower(x, y, w, h, roof, p=.3):   # great dark blocks: steep slate roofs on some, chimneys on the rest
+    if roof > 9: spire(x, y, w, h, p); return
     s.box(x, y, Z0 - 40 + (h + 40) / 2, w, w, h + 40, DARK, bev=.3); s.box(x, y, Z0 + h * .8, w + 1.6, w + 1.6, 1.4, DARK, bev=.2); s.box(x, y, Z0 + h, w + 2, w + 2, 1.8, DARK, bev=.2); top = Z0 + h + .9; windows(x, w - 2, y - w / 2, Z0 + 6, Z0 + h - 4, p, 3.4, 6)
     if roof:
         q = w / 2 + .6; s.mesh([(x - q, y - q, top), (x + q, y - q, top), (x + q, y + q, top), (x - q, y + q, top), (x - q * .5, y, top + roof), (x + q * .5, y, top + roof)], [(0, 1, 5, 4), (1, 2, 5), (2, 3, 4, 5), (3, 0, 4)], ROOF); s.cyl(x - q * .5, y, top + roof + 3, .25, 7, ROOF, .05, n=5); s.cyl(x + q * .5, y, top + roof + 3, .25, 7, ROOF, .05, n=5)
@@ -32,7 +42,7 @@ arch = [(GX - r, WY + 2, Z0)] + [(GX - r * math.cos(i * math.pi / n), WY + 2, Z0
 for i in range(-3, 4): s.box(GX + i * 1.6, WY + 1, Z0 + 15, .42, .3, 31, BAR, bev=0)
 for i in range(9): s.box(GX, WY + 1, Z0 + 1.5 + i * 3.3, 12, .3, .42, BAR, bev=0)
 for a in (-1, 1): tower(GX + a * 13, WY - 1, 10, 58, 9, .35)
-for x, y, w, h, rf in ((-66, 30, 24, 74, 0), (-38, 60, 30, 100, 16), (4, 80, 40, 124, 22), (40, 45, 22, 84, 0), (72, 60, 32, 104, 15), (-100, 40, 28, 64, 12), (106, 40, 26, 76, 0), (-134, 50, 30, 78, 0), (140, 50, 30, 88, 14), (-50, 20, 13, 54, 7), (54, 16, 13, 60, 8), (30, 110, 20, 112, 0)): tower(GX + x, WY + y, w, h, rf, .3)
+for x, y, w, h, rf in ((-66, 30, 24, 74, 0), (-38, 60, 25, 92, 16), (4, 80, 30, 98, 22), (40, 45, 22, 74, 0), (70, 60, 26, 100, 15), (-100, 40, 24, 74, 12), (106, 40, 26, 76, 0), (-134, 50, 30, 78, 0), (140, 50, 26, 84, 14), (-50, 20, 13, 54, 7), (54, 16, 13, 60, 8), (30, 110, 20, 112, 0)): tower(GX + x, WY + y, w, h, rf, .3)
 RED = s.mat('cityflag', col=(.42, .02, .015), rough=.9)
 hz = lambda x: max(v.co.z for v in hill.data.vertices if abs(v.co.x - x) < 4 and 245 < v.co.y < CY - 14)
 for i in range(9):   # their flags along the crest
@@ -51,4 +61,5 @@ def shoot(name, hide):
 from bpy_extras.object_utils import world_to_camera_view as wv
 bpy.context.view_layer.update(); p = lambda x, z: (lambda c: [round(c.x, 4), round(1 - c.y, 4)])(wv(sc, s.co, Vector((x, WY + 2, z))))
 json.dump({'gate': p(GX, Z0 + 15), 'top': p(GX, Z0 + 30), 'foot': p(GX, Z0), 'left': p(GX - 6, Z0 + 15), 'right': p(GX + 6, Z0 + 15), 'chimneys': [(lambda c: [round(c.x, 4), round(1 - c.y, 4)])(wv(sc, s.co, Vector(q))) for q in CHIM]}, open(A['out'] + '.json', 'w'))
-shoot('_near', city); shoot('_far', [o for o in bpy.data.objects if o not in city and o.type == 'MESH']); print('DONE', Z0, open(A['out'] + '.json').read())
+if 'only' not in A: shoot('_near', city)
+shoot('_far', [o for o in bpy.data.objects if o not in city and o.type == 'MESH']); print('DONE', Z0, open(A['out'] + '.json').read())
