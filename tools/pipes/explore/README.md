@@ -24,3 +24,6 @@
 - Look settings with it: inside 5, outside 1.25.
 - `train.py`, `bridge.py`: day 2 train and bridge. `view/tb.sh NAME 1 1536 1536 12` builds, lights and packs a test version in about two minutes.
 - A door that must be lit from both sides stands away from the wall during the bake (`shift` in its tw puts it back).
+- Film look: `film.py` runs per layer in pack.py (TABLE key `film`), `Kit.round` in shell.py softens edges, light.py uses the film sky and sun. View with inside 5, outside 1.4, sun 4.4.
+- REPAINT in a recipe recolours one thing at pack time, without a new bake (the bakery's counter lamp).
+- Bakery, full light of 24 Dec: fresh reviewer "ship", shop 8, front 7, bedroom 6. 5.94 MB, about 61,700 visible triangles.
