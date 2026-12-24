@@ -9,6 +9,7 @@ import { indoorAll } from '../next/indoor';
 import { Hud, type Dot } from '../next/livehud';
 import { HOME } from '../next/town';
 import { Eye } from './eye';
+import { Fight } from './fight';
 import { Folk } from './folk';
 import { Hero, PACE } from './hero';
 import { Solids } from './solids';
@@ -40,7 +41,7 @@ const solids = new Solids();
 /** the home puts its furniture into a walking grid; the same boxes go into the solids */
 class Grid extends Nav { quiet = false; override rect(cx: number, cz: number, w: number, d: number, r = 0, pad = 0.2, v = 1) { super.rect(cx, cz, w, d, r, pad, v); if (this.quiet || v < 0) return; const wall = Math.min(w, d) <= 0.31 && Math.max(w, d) > 0.4, tall = wall || (w > 1.2 && w < 1.4 && d === 1.2); solids.add({ x: cx, z: cz, turn: r, hx: w / 2, hz: d / 2, y0: FLOOR - (wall ? 1 : 0), y1: FLOOR + (tall ? 3.4 : w < 0.6 && d < 0.6 ? 0.95 : 0.9), thin: !tall }); } }
 const nav = new Grid(HOME.x - 9, HOME.z - 7, HOME.x + 9, HOME.z + 7), me = new Body(cam, nav, snd), puffs = new Puffs(400, 400, C(0.5, 0.42, 0.34)); scene.add(puffs.group);
-me.floor = (x, z) => solids.ground(x, z); me.indoors = Home.inside; const home = new Home(me, snd, puffs), town = new Town(solids), stick = new Stick(cine.renderer.domElement), eye = new Eye(cam, solids), hero = new Hero(solids), steps = new Steps(), folk = new Folk(); scene.add(hero.o);
+me.floor = (x, z) => solids.ground(x, z); me.indoors = Home.inside; const home = new Home(me, snd, puffs), town = new Town(solids), stick = new Stick(cine.renderer.domElement), eye = new Eye(cam, solids), hero = new Hero(solids), steps = new Steps(), folk = new Folk(), fight = new Fight({ scene, cam, el: cine.renderer.domElement, solids, hero, eye, stick }); scene.add(hero.o);
 /** what you carry: in front of your eyes when you look through them, in front of your chest when you are seen */
 const chest = new THREE.Group(); chest.position.set(0.04, 1.5, 0.02); chest.rotation.y = Math.PI; hero.o.add(chest);
 let t = 0, expo = 1, acting = false, /** 0 behind you, 1 in your own eyes */ inn = 0, uses: Use[] = [], heard = false;
@@ -57,7 +58,7 @@ const news: Use = { id: 'news', say: () => 'Hear the news', p: () => home.pt('ra
 /** the one thing the button offers: near, in reach of your hands and in front of you */
 let offered: string | null = null; const scr = V(), fwd = V();
 function offer(): Dot[] {
-  if (acting) { offered = null; return []; } const W = innerWidth, H = innerHeight, one = first(), at = one ? me.eye : hero.pos, nx = home.next(), out: Dot[] = []; cam.getWorldDirection(fwd); let best: Use | null = null, bs = 1e9;
+  if (acting || fight.on) { offered = null; btn.classList.remove('on'); return []; } const W = innerWidth, H = innerHeight, one = first(), at = one ? me.eye : hero.pos, nx = home.next(), out: Dot[] = []; cam.getWorldDirection(fwd); let best: Use | null = null, bs = 1e9;
   const room = inside(); for (const u of uses) { if (!u.on() || evening() && (u.id === 'eggs' || u.id === 'toast')) continue; const p = u.p(); if (Home.inside(p.x, p.z) !== room) continue; const d = Math.hypot(p.x - at.x, p.z - at.z), reach = one ? 2.4 : Math.min(2.1, u.near ?? 1.9); if (d > reach * 1.9) continue; const a = Math.abs(wrap(Math.atan2(p.x - at.x, p.z - at.z) - Math.atan2(fwd.x, fwd.z))); scr.copy(p).project(cam); const seen = scr.z < 1 && Math.abs(scr.x) < 0.98 && Math.abs(scr.y) < 0.98; const s = d + a * 0.9 - (u.id === nx ? 1.7 : 0); if (d < reach && s < bs && (seen || d < 1)) { bs = s; best = u; } if (seen) out.push({ id: u.id, x: (scr.x * 0.5 + 0.5) * W, y: (0.5 - scr.y * 0.5) * H, say: u.say(), big: false, near: false }); }
   offered = best ? (best as Use).id : null; if (best) { const u = best as Use, i = out.findIndex((d) => d.id === u.id); if (i >= 0) out.splice(i, 1); btn.textContent = u.say(); } btn.classList.toggle('on', !!best); return out.filter((d, i) => out.findIndex((e) => Math.hypot(e.x - d.x, e.y - d.y) < 30) === i);
 }
@@ -67,7 +68,7 @@ const btn = document.createElement('button'); btn.className = 'use'; btn.onclick
 function step(dt: number, draw = true) {
   t += dt; const s = stick.read(dt), one = first(), room = inside(); let pace = 0;
   if (one) { if (s.lx || s.ly) me.turn(-s.lx * 2.4 / Math.min(innerWidth, 700), -s.ly * 2.4 / Math.min(innerWidth, 700)); }
-  else { eye.look(s.lx, s.ly); const L = Math.min(1, Math.hypot(s.x, s.y)); if (L > 0) { const y = eye.yaw, sn = Math.sin(y), cs = Math.cos(y), dx = (sn * s.y - cs * s.x) / L, dz = (cs * s.y + sn * s.x) / L; pace = room ? 0.7 + 1.0 * L : s.run ? PACE.run : L < 0.55 ? 0.7 + L * 1.6 : PACE.walk + (L - 0.55) / 0.45 * (PACE.jog - PACE.walk); hero.walk(dt, dx, dz, pace); } else hero.walk(dt, 0, 0, 0); }
+  else if (fight.on) fight.move(dt, s); else { eye.look(s.lx, s.ly); const L = Math.min(1, Math.hypot(s.x, s.y)); if (L > 0) { const y = eye.yaw, sn = Math.sin(y), cs = Math.cos(y), dx = (sn * s.y - cs * s.x) / L, dz = (cs * s.y + sn * s.x) / L; pace = room ? 0.7 + 1.0 * L : s.run ? PACE.run : L < 0.55 ? 0.7 + L * 1.6 : PACE.walk + (L - 0.55) / 0.45 * (PACE.jog - PACE.walk); hero.walk(dt, dx, dz, pace); } else hero.walk(dt, 0, 0, 0); }
   if (ac && !one) steps.walk(dt, hero.speed, under());
   // the body that uses things keeps its own clock; outside a scene it only stands where you are, for the doors and the fire
   if (one) { me.update(dt); eyeP.copy(cam.position); eyeQ.copy(cam.quaternion); } else { me.feet.copy(hero.pos); me.yaw = eye.yaw; me.pitch = eye.pitch; me.eye.copy(hero.pos).y += me.eyeH; me.mode = 'walk'; }
@@ -75,9 +76,9 @@ function step(dt: number, draw = true) {
   if (!one || inn < 1) { if (one) { /* leaving: the last picture from behind stays the start */ cam.position.copy(camP); cam.quaternion.copy(camQ); } else { const dx = hero.pos.x - HOME.x - DOOR.x, dz = Math.abs(hero.pos.z - HOME.z + OUT.z - 0.1); /* through the front door straight behind you */ if (Math.abs(dx) < 0.9 && dz < 2.2) eye.wantSide = 0.06; eye.update(dt, hero.pos, stick.idle, hero.yaw, hero.speed, room); camP.copy(cam.position); camQ.copy(cam.quaternion); } if (inn > 0) { const k = inn * inn * (3 - 2 * inn); cam.position.lerpVectors(camP, eyeP, k); cam.quaternion.slerpQuaternions(camQ, eyeQ, k); cam.updateMatrixWorld(); } } hero.hide(inn > 0.55 || !one && eye.far < 0.62);
   { const by = inn > 0.55 ? cam : chest; if (me.hand.parent !== by) by.add(me.hand); }
   if (one) { const f = (cam.aspect < 0.8 ? 66 : 56) + me.fov; if (Math.abs(cam.fov - f) > 0.05) { cam.fov += (f - cam.fov) * Math.min(1, dt * 6); cam.updateProjectionMatrix(); } }
-  home.update(dt, 1); folk.crowd?.update && folk.update(dt, cam, innerHeight * cine.dpr, hero.pos, solids); puffs.update(dt); home.indoorsSeen(Math.hypot(cam.position.x - HOME.x, cam.position.z - HOME.z), room);
+  home.update(dt, 1); if (folk.crowd) folk.crowd.group.visible = !fight.on; if (folk.crowd && !fight.on) folk.update(dt, cam, innerHeight * cine.dpr, hero.pos, solids); puffs.update(dt); home.indoorsSeen(Math.hypot(cam.position.x - HOME.x, cam.position.z - HOME.z), room);
   const w = room ? mood.in : mood.out; expo += (w - expo) * Math.min(1, dt * 2.2); cine.grade.exposure = expo; fill.intensity = room ? 0 : home.dusk ? 0.5 : 1.2; snd.loop('wind', room ? 0.08 : 0.35); shadows(room ? V(HOME.x, FLOOR + 1.2, HOME.z) : hero.pos.clone().addScaledVector(V(Math.sin(eye.yaw), 0, Math.cos(eye.yaw)), 28), room ? 9 : 44);
-  hud.top(!!home.seat && home.seat !== 'bed' && !acting, false); if (draw) { hud.draw(offer()); cine.render(scene, cam); }
+  hud.top(!!home.seat && home.seat !== 'bed' && !acting, false); if (draw) { hud.draw(offer()); if (fight.on) fight.draw(dt); cine.render(scene, cam); }
 }
 /** what is under your shoes, for the sound of the step */
 function under(): Ground { const S = hero.pos.x - S0, w = wz(0) - hero.pos.z, a = Math.abs(w); return inside() ? 'boards' : a > HALF - 1.5 && a < HALF + 1 && S > -9 && S < LEN && !(w > 0 && LANES.cut.some(([p, r]) => S > p && S < r)) ? 'stone' : a < HALF || w > 0 && (w < LANES.back[0] || w < LANES.back[1] && S > LANES.s0 && S < LANES.s1) ? 'cobble' : 'dirt'; }
@@ -95,5 +96,7 @@ async function start() {
 }
 /** stand here, facing this way */
 function place(x: number, z: number, yaw: number) { hero.pos.set(x, solids.floor(x, z, FLOOR + 0.3), z); hero.yaw = eye.yaw = yaw; hero.speed = 0; eye.pitch = -0.1; eye.snap(); }
-Object.assign(window, { __foot: { step, place, act, hero, eye, stick, solids, town, folk, home, me, scene, cam, cine, sun, MOOD, setMood: (k: 'morning') => setMood(MOOD[k]), wx, wz, get offered() { return offered; }, get acting() { return acting; }, info: () => ({ tris: cine.renderer.info.render.triangles, calls: cine.renderer.info.render.calls }), THREE } });
+/** the men have come up the street: the neighbours are indoors and the shooting starts where you stand */
+async function shoot(o: Parameters<Fight['start']>[0] = {}) { await fight.load(); for (const f of folk.all) f.body.r = -9; fight.start(o); }
+Object.assign(window, { __foot: { fight, shoot, step, place, act, hero, eye, stick, solids, town, folk, home, me, scene, cam, cine, sun, MOOD, setMood: (k: 'morning') => setMood(MOOD[k]), wx, wz, get offered() { return offered; }, get acting() { return acting; }, info: () => ({ tris: cine.renderer.info.render.triangles, calls: cine.renderer.info.render.calls }), THREE } });
 start().catch((e) => { console.error(e); hud.fail('The town did not load. Check your connection and try again.'); });

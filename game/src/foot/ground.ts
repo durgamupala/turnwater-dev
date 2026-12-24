@@ -1,6 +1,6 @@
 /* What a fight on foot stands on: boxes you cannot walk or shoot through, low ones you hide behind, and the ways round them.
    Metres, y up. A direction is an angle a: forward is (sin a, cos a), your right hand is (-cos a, sin a). No drawing in here. */
-export interface Solid { x: number; z: number; /** turned by */ turn?: number; /** half its width and depth */ hx: number; hz: number; /** the top; it stands on the ground */ y1: number; kind?: string }
+export interface Solid { x: number; z: number; /** turned by */ turn?: number; /** half its width and depth */ hx: number; hz: number; /** the top; it stands on the ground */ y1: number; kind?: string; /** you walk round it, shots and eyes pass */ thin?: boolean }
 export interface P { x: number; z: number }
 /** a place behind a low solid: where to stand, and which way the solid lies */
 export interface Nook extends P { a: number; s: Solid }
@@ -17,7 +17,7 @@ export class Ground {
     for (let j = 0; j < this.H; j++) for (let i = 0; i < this.W; i++) if (!this.free(x0 + (i + 0.5) * CELL, z0 + (j + 0.5) * CELL, 0.34)) this.shut[j * this.W + i] = 1;
     for (const s of solids) if (this.low(s)) this.nooksOf(s);
   }
-  low(s: Solid) { return s.y1 >= LOW[0] && s.y1 <= LOW[1]; }
+  low(s: Solid) { return !s.thin && s.y1 >= LOW[0] && s.y1 <= LOW[1]; }
   private local(s: Solid, x: number, z: number): [number, number] { const c = Math.cos(s.turn ?? 0), n = Math.sin(s.turn ?? 0), dx = x - s.x, dz = z - s.z; return [dx * c - dz * n, dx * n + dz * c]; }
   private world(s: Solid, u: number, v: number): P { const c = Math.cos(s.turn ?? 0), n = Math.sin(s.turn ?? 0); return { x: s.x + u * c + v * n, z: s.z - u * n + v * c }; }
   /** places along its two long sides, 1.1 m apart */
@@ -36,7 +36,7 @@ export class Ground {
   }
   /** how far a straight line gets before it meets something: 1 = all the way */
   ray(ax: number, ay: number, az: number, bx: number, by: number, bz: number, skip?: Solid): number {
-    let best = 1; for (const s of this.solids) { if (s === skip) continue; const [u0, v0] = this.local(s, ax, az), [u1, v1] = this.local(s, bx, bz); let t0 = 0, t1 = best;
+    let best = 1; for (const s of this.solids) { if (s === skip || s.thin) continue; const [u0, v0] = this.local(s, ax, az), [u1, v1] = this.local(s, bx, bz); let t0 = 0, t1 = best;
       for (const [o, d, h] of [[u0, u1 - u0, s.hx], [v0, v1 - v0, s.hz]]) { if (Math.abs(d) < 1e-9) { if (Math.abs(o) > h) { t1 = -1; break; } continue; } let a = (-h - o) / d, b = (h - o) / d; if (a > b) [a, b] = [b, a]; t0 = Math.max(t0, a); t1 = Math.min(t1, b); if (t0 > t1) break; }
       if (t0 > t1) continue; const dy = by - ay; if (dy < 0) { const t = (s.y1 - ay) / dy; t0 = Math.max(t0, t); } else if (ay > s.y1) continue; else if (dy > 0) { const t = (s.y1 - ay) / dy; if (t < t0) continue; } if (t0 <= t1 && t0 < best) best = t0; }
     return best;
