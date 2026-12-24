@@ -30,15 +30,16 @@ if want('tower'):
     z = depth('tw2_z'); savez(z, 'tw_z'); save(grade(air(Image.open(R + 'tw2.png'), z, (.10, .15, .26), 900, .35) * (1 + 2.4 * np.clip((np.linspace(0, 1, 1688)[:, None, None] - .66) / .24, 0, 1)), 1.05, 1.08, .012), 'tw')
     for a in ('ship70', 'ship110'): cut(a, a, lambda c: grade(c, 1.05, 1.05, 0))
 if want('climb'):   # the way up the clock tower and the roof (tower_way.sh)
-    for n in ('t0', 't1', 't2', 't3', 's0', 's1', 's2', 's3', 'top'):
+    for n in ('t0', 't1', 't2', 't3', 'd0', 's0', 's1', 's2', 's3', 'top'):
         if not os.path.exists(R + n + '_z.exr'): continue
         z = depth(n + '_z'); o = 'c_' + n
-        if n[0] == 's':   # the wheels stand so close before the great clock that they may lie on it: nothing is torn at their edges while you climb. Eyes as in tower_way.sh
-            ey, ez, p = {'s0': (.2, 1.75, 22), 's1': (2.4, 2.85, 20), 's2': (4.5, 6.2, 5), 's3': (5.9, 7.6, -7)}[n]; p = np.radians(p); v = (1 - 2 * (np.arange(z.shape[0]) + .5) / z.shape[0])[:, None] * np.tan(np.radians(31)); ry, rz = np.cos(p) - v * np.sin(p), np.sin(p) + v * np.cos(p); z = np.where((ey + z * ry > 7.55) & (ez + z * rz > 6.25), (8.66 - ey) / ry, z).astype('f4')
+        if n[0] in 'sd':   # the wheels stand so close before the great clock that they may lie on it: nothing is torn at their edges while you climb. Eyes as in tower_way.sh
+            ey, ez, p = {'d0': (-2.9, 2.23, 2), 's0': (.2, 1.75, 22), 's1': (2.4, 2.85, 20), 's2': (4.5, 6.2, 5), 's3': (5.9, 7.6, -7)}[n]; p = np.radians(p); v = (1 - 2 * (np.arange(z.shape[0]) + .5) / z.shape[0])[:, None] * np.tan(np.radians(31)); ry, rz = np.cos(p) - v * np.sin(p), np.sin(p) + v * np.cos(p); z = np.where((ey + z * ry > 7.55) & (ez + z * rz > 6.25), (8.66 - ey) / ry, z).astype('f4')
         savez(z, o + '_z'); im = Image.open(R + n + '.png')
-        if n[0] == 's': a = np.asarray(im.convert('RGB')).astype('f4') / 255; l = a[..., 2:] ; a = grade(a * (1 - .42 * np.clip((l - .55) / .35, 0, 1)), 1.06, 1.08, .012)   # the milk glass is moonlight, not a lamp
+        if n[0] in 'sd': a = np.asarray(im.convert('RGB')).astype('f4') / 255; l = a[..., 2:] ; a = grade(a * (1 - .42 * np.clip((l - .55) / .35, 0, 1)), 1.06, 1.08, .012)   # the milk glass is moonlight, not a lamp
         else:
             a = air(im, z, (.10, .15, .26), 900, .35)
+            if n in ('t2', 't3'): l = a[..., 2:]; a = a * (1 - .42 * np.clip((l - .55) / .35, 0, 1))   # the same glass, seen through the door
             if n == 'top': k = np.asarray(Image.fromarray((z > 3900).astype('f4')).resize(im.size, Image.BILINEAR))[..., None]; y = np.linspace(0, 1, im.size[1])[:, None, None]; a = a * (1 - k) + k * (a * np.array((.42, .56, .78), 'f4') * (1 - .25 * np.clip((y - .1) / .4, 0, 1)))
             a = grade(a, 1.05, 1.08, .012)
         save(a, o, 86)

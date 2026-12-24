@@ -4,33 +4,31 @@
 import sys; sys.path.insert(0, '/tmp/lab/out/c_models')
 from L import *
 import math, random
-R = random.Random(5); X, Y, Z = -144.164, 439.829, 10.72; FLOOR = 34.59
+R = random.Random(5); X, Y, Z = -144.164, 439.829, 10.72; FLOOR = Z + 18.65
 def P(rgb, rough, metal, name): m = N(name); w = m.coord(1); n = m.noise(w, 9, 6); m.set(Base_Color=m.mix(n, rgb, tuple(c * .45 for c in rgb)), Metallic=metal, Roughness=m.ramp(n, .3, .7, rough - .1, rough + .15), Normal=m.bump(m.noise(w, 40, 4), .003, .5)); return m.m
 def spot(name, at, e, col, size=.12): l = D.lights.new(name, 'POINT'); l.energy = e; l.color = col; l.shadow_soft_size = size; o = D.objects.new(name, l); o.location = at; bpy.context.scene.collection.objects.link(o); return o
 if sys.argv[1] == 'top':
-    bpy.ops.wm.open_mainfile(filepath=B + 'r/valley.blend'); D = bpy.data; W = coll('CLIMB'); gm, br, wd = P((.10, .11, .12), .42, .9, 'gunmetal'), P((.55, .36, .12), .3, 1, 'brass'), ph('rwood', 'brown_planks_09', 1.2, (.55, .42, .32)); bag = D.materials['bag']; iron = D.materials['iron']
-    # the door stands open: a dark way in with a lamp behind it
-    dk = N('doorway'); dk.set(Base_Color=(.006, .005, .004), Roughness=1); warm = emit('inlamp', (1, .40, .10), .035); q = MB(); y0 = Y - 3.26
-    ok, p, *_ = bpy.context.scene.ray_cast(bpy.context.evaluated_depsgraph_get(), (X, Y - 8, Z + 1), (0, 1, 0)); y0 = p[1]; print('door at', y0)
-    q.box((X, y0 - .012, Z + 1.13), (1.12, .02, 2.26), 0); q.box((X, y0 - .024, Z + .95), (1.0, .004, 1.9), 1); q.mesh('way in', [dk.m, warm], W); leaf = MB()
-    for i in range(6): leaf.box((X - .60 - .03, y0 - .1 - i * .18, Z + 1.13), (.06, .172, 2.2), 0)
-    leaf.box((X - .67, y0 - .55, Z + .5), (.02, 1.0, .09), 1); leaf.box((X - .67, y0 - .55, Z + 1.8), (.02, 1.0, .09), 1); leaf.mesh('door leaf', [wd, gm], W, .006); spot('door light', (X, y0 - .45, Z + 1.7), 60, (1, .55, .22))
+    bpy.ops.wm.open_mainfile(filepath=B + 'r/valley.blend'); D = bpy.data; W = coll('CLIMB'); gm, br, wd = P((.10, .11, .12), .42, .9, 'gunmetal'), P((.55, .36, .12), .3, 1, 'brass'), ph('rwood', 'brown_planks_09', 1.2, (.55, .42, .32)); 
+    # the red doors stand open: through them the real stairs, painted from this spot (r/doorway.png, see tower_way.sh)
+    F0 = Y - 2.7; red = P((.36, .05, .03), .6, 0, 'door red'); me = D.meshes.new('way in'); y_ = F0 - .125; me.from_pydata([(X - 1.16, y_, Z + .45), (X + 1.16, y_, Z + .45), (X + 1.16, y_, Z + 3.95), (X - 1.16, y_, Z + 3.95)], [], [(0, 1, 2, 3)]); uv = me.uv_layers.new()
+    for i, c in enumerate(((0, 0), (1, 0), (1, 1), (0, 1))): uv.data[i].uv = c
+    wi = N('way in'); t = wi.n('ShaderNodeTexImage'); t.image = D.images.load(B + 'r/doorway.png'); u_ = wi.n('ShaderNodeUVMap'); wi.l(u_.outputs[0], t.inputs[0]); wi.set(Base_Color=(0, 0, 0), Emission_Color=t.outputs[0], Emission_Strength=1.1, Roughness=1); me.materials.append(wi.m); W.objects.link(D.objects.new('way in', me)); leaf = MB()
+    for s_ in (-1, 1):
+        for i in range(6): leaf.box((X + s_ * (1.19 + i * .022), F0 - .2 - i * .18, Z + 2.2), (.06, .172, 3.45), 0)
+        for z in (1.1, 3.2): leaf.box((X + s_ * 1.16, F0 - .65, Z + z), (.02, 1.05, .09), 1)
+    leaf.mesh('door leaves', [red, gm], W, .006); spot('door light', (X, F0 - 1.1, Z + 4.1), 60, (1, .55, .22))
     # the top. a = metres ahead of the eye, r = to the right, both along the look (yaw 165)
-    yaw = math.radians(165); F = Vector((-math.sin(yaw), math.cos(yaw), 0)); S = Vector((F.y, -F.x, 0)); E = Vector((X - .15, Y - 2.15, 0)); at = lambda a, r, z: E + F * a + S * r + Vector((0, 0, FLOOR + z))
+    yaw = math.radians(165); F = Vector((-math.sin(yaw), math.cos(yaw), 0)); S = Vector((F.y, -F.x, 0)); E = Vector((X, Y - 3.28, 0)); at = lambda a, r, z: E + F * a + S * r + Vector((0, 0, FLOOR + z))
     g = MB(); a0, a1 = at(1.05, -.34, .86), at(2.75, -.13, 1.27); d = (a1 - a0).normalized(); g.cyl(a0, a0 + d * .8, .092, .092, 24, 0); g.cyl(a0 + d * .8, a1, .042, .036, 20, 0); g.cyl(a1 - d * .13, a1, .058, .058, 20, 0); g.cyl(a0 - d * .02, a0 + d * .06, .102, .102, 24, 1); g.cyl(a0 + d * .74, a0 + d * .81, .104, .104, 24, 1); g.box(a0 - d * .16, (.17, .3, .19), 0, d.to_track_quat('Y', 'Z').to_matrix()); g.cyl(a0 + d * .42, a0 + d * .42 - Vector((0, 0, .9)), .055, .075, 16, 0)
     for k in range(5): g.cyl(a0 + d * (.14 + k * .13), a0 + d * (.155 + k * .13), .097, .097, 24, 0)
     g.mesh('roof gun', [gm, br], W, .004)
-    b = MB()
-    for row in range(3):
-        for i in range(9): c = at(1.32 + R.uniform(-.03, .03), -1.6 + (i + .5 * (row % 2)) * .42, .12 + row * .2); b.lathe([(.01, -.25), (.10, -.22), (.14, -.12), (.15, 0), (.14, .12), (.10, .22), (.01, .25)], Matrix.Translation(c) @ Matrix.Rotation(math.radians(165 - 180) + R.uniform(-.15, .15), 4, 'Z') @ Matrix.Rotation(math.pi / 2, 4, 'Y') @ Matrix.Diagonal((.72, 1.1, 1, 1)), 14)
-    bo = b.mesh('roof bags', [bag], W); sm = bo.modifiers.new('s', 'SUBSURF'); sm.levels = sm.render_levels = 1
     # the lamp at the right
-    l = MB(); c = at(1.75, .40, .62); l.cyl(c - F * .14, c + F * .14, .15, .17, 28, 1); l.cyl(c + F * .14, c + F * .165, .182, .182, 28, 0); l.cyl(c - Vector((0, 0, .16)), c - Vector((0, 0, .7)), .03, .05, 12, 0); l.cyl(c - F * .16, c - F * .14, .11, .15, 24, 0); l.mesh('roof lamp', [gm, br], W, .003); spot('lamp glow', tuple(at(.75, .1, 1.25)), 5, (1, .62, .32), .2)
+    l = MB(); c = at(1.24, .35, .84); l.cyl(c - F * .14, c + F * .14, .15, .17, 28, 1); l.cyl(c + F * .14, c + F * .165, .182, .182, 28, 0); l.cyl(c - Vector((0, 0, .16)), c - Vector((0, 0, .7)), .03, .05, 12, 0); l.cyl(c - F * .16, c - F * .14, .11, .15, 24, 0); l.mesh('roof lamp', [gm, br], W, .003); spot('lamp glow', tuple(at(.75, .1, 1.25)), 5, (1, .62, .32), .2)
     # people are at home: windows of the near houses are lit by what falls on their walls
     for x, y in ((-150, 398), (-128, 392), (-168, 396), (-158, 372), (-184, 380), (-140, 366), (-122, 372), (-200, 402)): z = 14.5; spot('home', (x, y, z), 260, (1, .56, .22), .3)
     bpy.ops.wm.save_as_mainfile(filepath=B + 'r/climb.blend', compress=False); print('SAVED')
 else:
-    reset(); D = bpy.data; W = coll('STAIR'); stone, wd, fl = ph('wall', 'rock_face_03', 3.2, (.62, .56, .48), .7, 1, .6), ph('step', 'brown_planks_09', 1.5, (.62, .46, .33), 1, .9, .5), ph('floor', 'cobblestone_floor_04', 2.5, (.6, .55, .5)); gm, br = P((.09, .095, .10), .45, .85, 'iron2'), P((.60, .38, .12), .28, 1, 'brass2')
+    reset(); D = bpy.data; W = coll('STAIR'); stone, wd, fl = ph('wall', 'sandstone', 3.2, (.80, .72, .60), .9, 1, .5), ph('step', 'brown_planks_09', 1.5, (.62, .46, .33), 1, .9, .5), ph('floor', 'cobblestone_floor_04', 2.5, (.6, .55, .5)); gm, br = P((.09, .095, .10), .45, .85, 'iron2'), P((.60, .38, .12), .28, 1, 'brass2')
     HW, L, HI = 2.3, 8.6, 13.; UP = lambda y: max(0, min(1, (y - 1.4) / 5.4)) * 6.0
     # walls laid course by course, so the lamp light catches the edges of the stones
     w = MB()
