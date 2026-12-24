@@ -7,7 +7,7 @@ import bpy
 from mathutils import Matrix, Vector, noise
 
 
-CALM = {'wooden_bowl_02'}
+CALM = {'wooden_bowl_02', 'wooden_table_02'}
 
 
 class Furnish:
@@ -106,7 +106,7 @@ class Furnish:
             for i in range(nu): a, b = j * nu + i, j * nu + (i + 1) % nu; F.append((a, b, b + nu, a + nu))
         me = bpy.data.meshes.new(k); me.from_pydata(V, [], F); me.validate(); at = me.color_attributes.new('loaf', 'FLOAT_COLOR', 'POINT')
         if len(me.vertices) == len(C): at.data.foreach_set('color', [c for q in C for c in q])
-        me.polygons.foreach_set('use_smooth', [True] * len(me.polygons)); me.materials.append(self.crust()); self.src[k] = me; return me
+        me.polygons.foreach_set('use_smooth', [True] * len(me.polygons)); me.materials.append(self.crust()); me['grid'] = [nu, 14 if kind == 'roll' else 16, 8, 16, 24, 32, 39, 46, 51, 56] if kind != 'roll' else [nu, 14, 8, 20, 32, 42, 50, 56]; self.src[k] = me; return me
 
     # ---- flour sacks: real cloth shapes, worn hessian
     def sack(self, i, mat):
@@ -159,7 +159,7 @@ class Furnish:
                 t = 2 * math.pi * a / nu; z = math.sin(ph); p = Vector((.098 * math.cos(ph) ** .8 * math.cos(t) if abs(ph) < 1.57 else 0, .092 * math.cos(ph) ** .8 * math.sin(t) if abs(ph) < 1.57 else 0, .062 * (.3 + .7 * z if z > 0 else .3 - .3 * (-z) ** .5))); V.append(p * (1 + .07 * noise.noise(p * 13 + off)))
         for j in range(nv):
             for a in range(nu): b = (a + 1) % nu; F.append((j * nu + a, j * nu + b, (j + 1) * nu + b, (j + 1) * nu + a))
-        return self._mesh(k, V, F, [mat], uvs=lambda c, n: (c.x, c.y))
+        me = self._mesh(k, V, F, [mat], uvs=lambda c, n: (c.x, c.y)); me['grid'] = [nu, 20, 3, 6, 9, 12, 14, 16, 18]; return me
 
     def dust(self, like):
         """a thin drift of flour on the table: noise-edged, see-through"""
@@ -203,7 +203,7 @@ class Furnish:
             for j in range(ny):
                 for i in range(nx): c = j * (nx + 1) + i; F.append((c, c + 1, c + nx + 2, c + nx + 1)); F.append((m + c + nx + 1, m + c + nx + 2, m + c + 1, m + c))
             return self.put(self._mesh(k, V, F, [mat], uvs=lambda c, n: (c.x / t, c.y / t)), (x, y + yy, z + zz), 0, 'upper', tris)
-        pad('mattress', .84, 1.86, .15, 14, linen, .01, .006, 420, .53, 0); pad('pillow', .60, .38, .15, 3.2, linen, .035, .02, 420, .67, -.68)
+        pad('mattress', .84, 1.86, .15, 14, linen, .01, .006, 460, .53, 0); pad('pillow', .60, .38, .15, 3.2, linen, .035, .02, 760, .67, -.68)
         V = []; F = []; nx, ny = 48, 60; t = wool.get('tile', .3); W, D = .88, .26
         for j in range(ny + 1):
             for i in range(nx + 1):
@@ -214,9 +214,44 @@ class Furnish:
             for i in range(nx): c = j * (nx + 1) + i; F.append((c, c + 1, c + nx + 2, c + nx + 1))
         self.put(self._mesh('blanket', V, F, [wool], uvs=lambda c, n: ((c.x + (c.z if abs(n.x) > .6 else 0)) / t, c.y / t)), (x, y, z), 0, 'upper', 900)
 
+    def lathe(self, k, prof, mats, n=28, mi=None, extra=()):
+        """turned on a wheel: prof = [(radius, height)], mi = material per ring; extra = [(points, radius, material)] handles and bars"""
+        if k in self.src: return self.src[k]
+        V = [(r * math.cos(math.tau * i / n), r * math.sin(math.tau * i / n), z) for r, z in prof for i in range(n)]; F = [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for j in range(len(prof) - 1) for i in range(n)]
+        q = [mi[j] if mi else 0 for j in range(len(prof) - 1) for i in range(n)]
+        if extra: h = self.tubes(k + '_x', extra, mats, 8); b = len(V); V += [v.co[:] for v in h.vertices]; F += [tuple(b + i for i in p.vertices) for p in h.polygons]; q += [p.material_index for p in h.polygons]
+        return self._mesh(k, V, F, mats, q, uvs=lambda c, nn: (math.atan2(c.y, c.x) * .1, c.z))
+
+    def broom(self, wood, straw, iron):
+        """a birch pole and a bound head of broom straw; the phone gets a plain wedge that carries the straws as a picture"""
+        if 'broom' in self.src: return self.src['broom']
+        r = random.Random(3); R = [([(0, 0, .36), (.003, 0, .8), (-.002, .002, 1.2), (0, 0, 1.42)], .0135, 0)]
+        for i in range(420):
+            a = r.uniform(-1, 1); b = r.uniform(-1, 1); R.append(([(a * .034, b * .022, .43), (a * .062, b * .030, .30), (a * .115 + r.uniform(-.006, .006), b * .034, .16), (a * .145 + r.uniform(-.01, .01), b * .036, r.uniform(0, .03))], .0021, 1))
+        for z, w in ((.40, .042), (.36, .050), (.32, .060)): R.append(([(w * math.cos(t), .034 * math.sin(t), z) for t in [math.tau * i / 16 for i in range(17)]], .0032, 2))
+        me = self.tubes('broom', R, [wood, straw, iron], 5); V = []; F = []
+        def ring(p): V.extend(p); return len(V) - len(p)
+        pole = [ring([(.0135 * math.cos(t) + x, .0135 * math.sin(t), z) for t in [math.tau * i / 8 for i in range(8)]]) for x, z in ((0, .4), (.003, .8), (0, 1.42))]
+        head = [ring([(w * c * (1 if abs(s) < .9 else 1), d * s, z) for c, s in ((-1, 0), (-.7, -.8), (0, -1), (.7, -.8), (1, 0), (.7, .8), (0, 1), (-.7, .8))]) for w, d, z in ((.036, .024, .435), (.054, .032, .36), (.070, .034, .28), (.118, .037, .16), (.150, .039, .004))]
+        for q in (pole, head):
+            for a, b in zip(q, q[1:]):
+                for i in range(8): j = (i + 1) % 8; f = (a + i, a + j, b + j, b + i); f = f if q is pole else f[::-1]; F += [(f[0], f[1], f[2]), (f[0], f[2], f[3])]
+        for b, s in ((pole[-1], 1), (head[0], 1), (head[-1], -1)): F += [(b, b + i, b + i + 1)[::s] for i in range(1, 7)]
+        lo = bpy.data.meshes.new('broom__low'); lo.from_pydata(V, [], F); lo.use_fake_user = True; return me
+
+    def oil_lamp(self, brass, iron):
+        """a brass table lamp, 1900s: foot, font, burner with its wick wheel; the glass chimney belongs to the building's glass (kit.cyl)"""
+        return self.lathe('oil_lamp', [(.001, 0), (.062, 0), (.064, .008), (.056, .018), (.030, .030), (.017, .045), (.014, .075), (.022, .088), (.052, .102), (.064, .122), (.064, .140), (.052, .160), (.026, .172), (.024, .180), (.036, .184), (.037, .200), (.028, .206), (.012, .216), (.001, .217)], [brass, iron], 26,
+                          [0] * 13 + [1, 1, 0, 0, 1], [([(.03, 0, .192), (.058, 0, .192)], .0025, 0), ([(.055, 0, .192), (.060, 0, .192)], .011, 0)])
+
+    def churn(self, enamel, rim, iron):
+        """an enamelled milk can with a lid and a side handle"""
+        return self.lathe('churn', [(.001, .004), (.088, 0), (.094, .006), (.095, .02), (.095, .235), (.088, .262), (.066, .288), (.060, .30), (.060, .325), (.067, .33), (.069, .336), (.066, .342), (.050, .352), (.020, .358), (.012, .362), (.016, .374), (.010, .382), (.001, .383)], [enamel, rim, iron], 26,
+                          [0, 1, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 1, 1, 1, 1], [([(.092, 0, .22), (.125, 0, .225), (.137, 0, .19), (.132, 0, .12), (.094, 0, .085)], .0062, 1)])
+
     def letters(self, text, at, size, mat, group):
         """sign writer's letters, laid flat on a board that faces the street"""
-        c = bpy.data.curves.new('sign', 'FONT'); c.body = text; c.size = size; c.align_x = 'CENTER'; c.align_y = 'CENTER'; c.resolution_u = 4; c.space_character = 1.25
+        c = bpy.data.curves.new('sign', 'FONT'); c.body = text; c.size = size; c.align_x = 'CENTER'; c.align_y = 'CENTER'; c.resolution_u = 5; c.space_character = 1.12; c.font = bpy.data.fonts.load('/usr/share/fonts/truetype/liberation/LiberationSerif-Bold.ttf')
         o = bpy.data.objects.new('sign_t', c); bpy.context.collection.objects.link(o); bpy.context.view_layer.update(); me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(o)
         me.name = 'sign'; me.materials.clear(); me.materials.append(mat); return self.put(me, at, 0, group, 99999, 1, (90, 0))   # every stroke stays: never thinned
 

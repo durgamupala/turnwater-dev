@@ -78,6 +78,15 @@ bpy.ops.object.select_all(action='DESELECT'); j.select_set(True); bpy.context.vi
 def fetch(): a = np.zeros(px * px * 4, 'f4'); im.pixels.foreach_get(a); return a.reshape(px, px, 4)[..., :3].copy()
 sun.hide_render = True; bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT'}, use_clear=True); tot = fetch(); say('sky and lamps done', tot.mean())
 sun.hide_render = False; bpy.ops.object.bake(type='DIFFUSE', pass_filter={'INDIRECT'}, use_clear=True); tot = tot + fetch(); say('bounced light done', tot.mean())
+def fill(a):
+    """tiny triangles hit no pixel centre and stayed black: give them the light of their neighbours"""
+    k = (a.max(2) > 0).astype('f4'); lv = [(a * k[..., None], k)]
+    while lv[-1][1].shape[0] > 8:
+        c_, w_ = lv[-1]; n_ = c_.shape[0] // 2; w2 = w_.reshape(n_, 2, n_, 2).sum((1, 3)); c2 = c_.reshape(n_, 2, n_, 2, 3).sum((1, 3)); q_ = np.minimum(1, 1 / np.maximum(w2, 1e-6)); lv.append((c2 * q_[..., None], np.minimum(w2, 1)))
+    up = lv[-1][0] / np.maximum(lv[-1][1], 1e-6)[..., None]
+    for c_, w_ in lv[-2::-1]: up = np.repeat(np.repeat(up, 2, 0), 2, 1); up = np.where(w_[..., None] > 0, c_ / np.maximum(w_, 1e-6)[..., None], up)
+    return up
+say('pixels without light', float((tot.max(2) <= 0).mean())); tot = fill(tot)
 np.save(f'{out}/light_{which}.npy', tot.astype('f2'))
 # denoise
 im.pixels.foreach_set(np.dstack([tot, np.ones((px, px))]).astype('f4').ravel()); im.update(); im.filepath_raw = f'{out}/l_{which}.exr'; im.file_format = 'OPEN_EXR'; im.save()

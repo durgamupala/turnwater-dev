@@ -24,8 +24,8 @@ TOP = F2 + 1.0                        # parapet round the flat part
 DX = 2.4                              # the shortcut's line: street door, arch and lane door
 
 TABLE = {
-    'render': dict(ph='grey_plaster_03', even=.4, tile=3., rgb=(.6, .52, .4), tint=(1.45, 1.55, 1.8)), 'stone': dict(ph='sandstone_blocks_08', rgb=(.5, .43, .33), tint=(.82, .8, .76)), 'base': dict(ph='sandstone_blocks_05', rgb=(.45, .4, .33), tint=(.62, .62, .62)),
-    'plaster': dict(ph='painted_plaster_wall', rgb=(.62, .56, .46), tint=(1.1, 1.1, 1.0)), 'limewash': dict(ph='white_plaster_02', rgb=(.66, .63, .57), even=.65, mute=.6, tint=(1.8, 1.75, 1.62)),
+    'render': dict(ph='grey_plaster_03', even=.4, tile=3., rgb=(.6, .52, .4), tint=(1.45, 1.55, 1.8)), 'stone': dict(ph='sandstone_blocks_08', rgb=(.5, .43, .33), mute=.45, tint=(.78, .78, .77)), 'base': dict(ph='sandstone_blocks_05', rgb=(.45, .4, .33), tint=(.62, .62, .62)),
+    'plaster': dict(ph='painted_plaster_wall', even=.6, rgb=(.62, .56, .46), tint=(1.1, 1.1, 1.0)), 'limewash': dict(ph='white_plaster_02', rgb=(.66, .63, .57), even=.95, mute=.6, tint=(1.8, 1.75, 1.62)),
     'ceiling': dict(ph='white_stucco_02', rgb=(.62, .6, .56), tint=(1., .96, .88)), 'boards': dict(ph='wood_planks', rgb=(.3, .2, .13), mute=.35, tint=(1.15, 1.1, 1.0)),
     'flags': dict(ph='red_sandstone_pavement', rgb=(.3, .3, .29), tint=(1.6, 1.62, 1.62)), 'paint': dict(ph='white_planks_clean', turn=1, rgb=(.2, .27, .24), tint=(.26, .36, .32)),
     'cream': dict(ph='white_planks_clean', turn=1, rgb=(.6, .56, .47), tint=(.8, .75, .62)), 'oak': dict(ph='dark_wood', rgb=(.2, .12, .07), mute=.6, tint=(1.5, 1.35, .95)),
@@ -34,6 +34,7 @@ TABLE = {
     'hessian': dict(ph='hessian_230', rgb=(.45, .36, .24), tint=(.95, .86, .72)), 'linen': dict(ph='rough_linen', rgb=(.6, .57, .5), tint=(1., .96, .88)), 'wool': dict(ph='poly_wool_herringbone', rgb=(.2, .25, .28), tint=(.42, .52, .56)),
     'dough': dict(rgb=(.74, .66, .5), rough=.62), 'bark': dict(ph='bark_brown_02', rgb=(.25, .18, .12)), 'gilt': dict(rgb=(.62, .47, .2), rough=.45, metal=.6), 'rope': dict(rgb=(.36, .27, .15), rough=.95), 'col': dict(rgb=(.8, .1, .6)),
     'iron': dict(rgb=(.035, .035, .038), rough=.5, metal=.7), 'brass': dict(rgb=(.36, .24, .09), rough=.32, metal=1.), 'glass': dict(rgb=(.8, .88, .88), rough=.05, alpha=.14),
+    'straw': dict(ph='hessian_230', rgb=(.42, .31, .15), tint=(.95, .72, .42)), 'enamel': dict(rgb=(.62, .60, .54), rough=.25), 'enamelrim': dict(rgb=(.05, .07, .12), rough=.3), 'clay': dict(rgb=(.36, .19, .11), rough=.9),
     'soot': dict(rgb=(.012, .011, .01), rough=.95),
 }
 
@@ -51,7 +52,7 @@ def leaf(k, name, hinge, w, h, tw, mat, side=1, swing=1, glazed=False, t=.045, f
     else:
         B(s, w - s, mid + .08, h - .12, -.012, .012)
         for a in (.33, .5, .67): B(w * a - .004, w * a + .004, mid + .08, h - .12, -.016, .016)
-    for z in (.25, h - .3): B(-.012, .3, z, z + .035, -t / 2 - .006, t / 2 + .006, 'iron')
+    for z in (.25, h - .085 if glazed else h - .3): B(-.012, .3, z, z + .035, -t / 2 - .006, t / 2 + .006, 'iron')
     B(w - .1, w - .04, .97, 1.13, -t / 2 - .004, t / 2 + .004, 'iron')
     for d in (-1, 1):
         q = lambda a, o: (hx + side * a, hy + d * o, hz + 1.04) if frame == 'x' else (hx + d * o, hy + side * a, hz + 1.04)
@@ -94,7 +95,7 @@ def shell(k):
     # ---- floors, ceilings with joists
     hole1 = (SX0, SX1, SY - 16 * GO + .0, SY - 3 * GO); hole2 = (SX0, SX1, SY - 15 * GO, SY - 3 * GO)
     k.slab(G, -XI, XI, E, CW0, F0, 'boards'); k.slab(G, -XI, XI, CW1, YB, F0, 'flags', grain='y'); k.slab(G, *arch[:2], CW0, CW1, F0, 'stone')
-    rec = (-XI, RX, RY, CW1); k.slab(U, -XI, XI, E, CW0, F1, 'boards', [(-XI, RX, RY, CW0)]); k.slab(U, *rec, F1, 'pine'); k.slab(U, -XI, XI, CW1, YB, F1, 'pine', [hole1]); k.slab(U, *room[:2], CW0, CW1, F1, 'oak')
+    rec = (-XI, RX, RY, CW1); k.slab(U, -XI, XI, E, CW0, F1, 'boards', [(-XI, RX, RY, CW0)]); k.slab(U, *rec, F1, 'pine'); k.slab(U, -XI, XI, CW1, YB, F1, 'boards', [hole1], grain='y'); k.slab(U, *room[:2], CW0, CW1, F1, 'oak')
     k.slab(G, -XI, XI, E, CW0, F1 - .22, 'ceiling', up=False); k.slab(G, -XI, XI, CW1, YB, F1 - .06, 'pine', [hole1], up=False)
     k.slab(U, -XI, XI, E, CW0, F2 - .22, 'ceiling', up=False); k.slab(U, -XI, RX, CW0, CW1, F2 - .22, 'ceiling', up=False); k.slab(U, -XI, XI, CW1, YB, F2 - .06, 'pine', [hole2], up=False)
     for n, z in ((G, F1), (U, F2)):
@@ -117,8 +118,12 @@ def shell(k):
     k.box(O, loft[0] - .12, loft[1] + .12, 9.98, 10.015, loft[3], loft[3] + .2, 'stone', skip='-y')
     # loft doors, shut, with the hoist beam over the lane
     for s, a, b in ((1, -.6, -.004), (-1, .004, .6)):
-        k.box(U, a, b, 9.78, 9.82, *loft[2:], 'pine', grain='z')
-        for z in (.3, 1.6): k.box(U, *((a, a + .42) if s > 0 else (b - .42, b)), 9.765, 9.78, F1 + z, F1 + z + .05, 'iron')
+        k.box(U, a, b, 9.79, 9.82, *loft[2:], 'pine', skip='+y', grain='z'); k.box(O, a, b, 9.82, 9.85, *loft[2:], 'paint', skip='-y', grain='z')
+        for z in (.12, .95, 1.78): k.box(O, *sorted((a + .03, b - .03)), 9.85, 9.874, F1 + z, F1 + z + .13, 'paint', skip='-y', grain='x')
+        for z in (.3, 1.6): k.box(U, *((a, a + .42) if s > 0 else (b - .42, b)), 9.765, 9.79, F1 + z, F1 + z + .05, 'iron')
+        for z in (.165, 1.825): k.box(O, *((a, a + .44) if s > 0 else (b - .44, b)), 9.874, 9.882, F1 + z, F1 + z + .045, 'iron', skip='-y')
+        k.box(O, *((-.6, -.555) if s > 0 else (.555, .6)), 9.85, 9.93, *loft[2:], 'cream', skip='-y', grain='z')
+    k.box(O, -.555, .555, 9.85, 9.93, loft[3] - .05, loft[3], 'cream', skip='-y', grain='x'); k.box(O, loft[0] - .1, loft[1] + .1, 9.86, 10.08, loft[2] - .1, loft[2] + .004, 'stone'); k.box(O, -.03, .1, 9.882, 9.90, F1 + 1.13, F1 + 1.16, 'iron', skip='-y')
     k.box(U, -.6, .6, 9.72, 9.765, F1 + .95, F1 + 1.05, 'oak', grain='x'); k.box(O, -.07, .07, 9.0, 11.0, F2 - .45, F2 - .27, 'oak', grain='y'); k.cyl(O, (-.05, 10.82, F2 - .56), (.05, 10.82, F2 - .56), .11, 'iron', 12); k.box(O, -.075, .075, 10.8, 10.84, F2 - .62, F2 - .42, 'iron')
     # skirtings, dado rail in the shop, door casings
     for a, b in ((-XI, DX - .62), (DX + .62, XI)): k.box(G, a, b, CW0 - .02, CW0, F0, F0 + .16, 'cream', skip='+y -x +x', grain='x')
@@ -140,18 +145,27 @@ def stairs(k):
         L = (n - 1) * GO; sl = (n - 1) * r
         for x0, x1 in ((SX1 - .05, SX1),):   # the open side's string, a leaning board
             a = [(SY + .03, z0), (SY + .03, z0 + r + .06), (SY - L, z1 + .06 - .0), (SY - L, z1 - .24)]
-            fr = [(x1, y, z) for y, z in a]; bk = [(x0, y, z) for y, z in a]; uv = [((y - SY) * .8 + z * .6, z * .8 + y * .6) for y, z in a]
+            fr = [(x1, y, z) for y, z in a]; bk = [(x0, y, z) for y, z in a]; ca, sa = L / math.hypot(L, sl), sl / math.hypot(L, sl); uv = [((SY - y) * ca + (z - z0) * sa, (z - z0) * ca - (SY - y) * sa) for y, z in a]
             k.face(node, fr, 'oak', uv); k.face(node, bk[::-1], 'oak', uv[::-1]); k.face(node, [fr[1], bk[1], bk[2], fr[2]], 'oak', [(0, 0), (0, .05), (L, .05), (L, 0)]); k.face(node, [fr[0], fr[3], bk[3], bk[0]], 'oak', [(0, 0), (L, 0), (L, .05), (0, .05)])
         # handrail on posts; the lower flight's space beneath is boarded in, with sacks in front
         hx = SX1 - .025
         k.box(node, hx - .045, hx + .045, SY - .05, SY + .04, z0, z0 + 1.12, 'oak', grain='z'); k.cyl(node, (hx, SY, z0 + 1.02), (hx, SY - L, z1 + .92), .026, 'oak', 8)
         for i in range(0, n - 1, 1 if n < 0 else 2): y = SY - (i + .5) * GO; z = z0 + (i + 1) * r; k.box(node, hx - .014, hx + .014, y - .014, y + .014, z, z + .95, 'oak', skip='-z +z', grain='z')
         if wall:
-            for i in range(0, 9): y = SY - 1.2 - i * .31; zt = z0 + (SY - y) / GO * r - .2; zt2 = z0 + (SY - y + .3) / GO * r - .2; k.box(node, SX1 - .06, SX1 - .05, y - .302, y - .008, z0, zt, 'pine', skip='-z', grain='z')
+            low = lambda y: z0 + (SY + .03 - y) / (L + .03) * (z1 - .24 - z0) + .03      # boards up to the string, cut to its slope
+            for i in range(0, 12):
+                yb = SY - .30 - i * .295; ya = yb - .289; bx = SX1 - .035
+                for x_, d in ((bx, 1), (bx - .02, -1)): q = [(x_, ya, z0), (x_, yb, z0), (x_, yb, low(yb)), (x_, ya, low(ya))]; k.face(node, q[::d], 'pine', [(p[2] + i * .37, p[1]) for p in q][::d])
+                k.face(node, [(bx - .02, yb, z0), (bx - .02, yb, low(yb)), (bx, yb, low(yb)), (bx, yb, z0)], 'pine', [(0, 0), (.5, 0), (.5, .02), (0, .02)])
     # rails round the first-floor hole and at the head of the first flight
     n = 'in_upper'; x = SX1 + .03; ya, yb = SY - 16 * GO, SY - 3 * GO
     for y in (ya + .02, (ya + yb) / 2, yb): k.box(n, x - .04, x + .04, y - .04, y + .04, F1, F1 + 1.05, 'oak', grain='z')
     for z in (.5, .98): k.box(n, x - .022, x + .022, ya, yb, F1 + z, F1 + z + .06, 'oak', skip='-y +y', grain='y')
+
+
+def _trim(k):
+    """where the stair comes out on the roof the whitewash ends: a board covers the line"""
+    z = F2; h = (SX0, SX1, SY - 15 * GO, SY - 3 * GO); k.box('outside', -XI, -XI + .025, h[2] - .1, YB, z - .02, z + .16, 'cream', skip='-x', grain='y')
 
 
 def oven(k):
@@ -170,10 +184,10 @@ def oven(k):
     for s, name, a in ((1, 'oven_door_l', m[0]), (-1, 'oven_door_r', m[1])):
         w = (m[1] - m[0]) / 2; k.node(name, (a, y1 + .012, m[2]), dict(use='open', joint='hinge', axis=[0, 1, 0], closed_deg=0, open_deg=115 * s, what='oven door'))
         k.box(name, *sorted((a, a + s * (w - .004))), y1 + .001, y1 + .024, m[2] + .004, m[3], 'iron'); k.box(name, *sorted((a - s * .02, a + s * .3)), y1 + .024, y1 + .032, m[2] + .1, m[2] + .135, 'iron'); k.box(name, *sorted((a - s * .02, a + s * .3)), y1 + .024, y1 + .032, m[3] - .13, m[3] - .095, 'iron')
-        k.cyl(name, (a + s * (w - .07), y1 + .05, m[2] + .17), (a + s * (w - .07), y1 + .05, m[2] + .33), .011, 'brass', 8)
+        k.cyl(name, (a + s * (w - .07), y1 + .05, m[2] + .17), (a + s * (w - .07), y1 + .05, m[2] + .33), .011, 'iron', 8); [k.cyl(name, (a + s * (w - .07), y1 + .02, m[2] + z), (a + s * (w - .07), y1 + .05, m[2] + z), .008, 'iron', 6) for z in (.185, .315)]
     # chimney breast upstairs and stack over the roof
     k.box('in_upper', -1.3, .3, CW0 - .3, CW0, F1, F2 - .22, 'plaster', skip='-z +z +y'); k.box('outside', -1.05, .05, 3.25, 3.95, F2, 8.3, 'ovenbrick', skip='-z', grain=None); k.box('outside', -1.12, .12, 3.18, 4.02, 8.3, 8.44, 'stone')
-    for x in (-.78, -.22): k.cyl('outside', (x, 3.6, 8.44), (x, 3.6, 8.9), .13, 'ovenbrick', 12, .11)
+    for x in (-.78, -.22): k.cyl('outside', (x, 3.6, 8.44), (x, 3.6, 8.82), .13, 'clay', 16, .11); k.cyl('outside', (x, 3.6, 8.82), (x, 3.6, 8.88), .135, 'clay', 16, .13)
 
 
 def rail(k, n, x0, x1, y0, y1, z, posts):
@@ -189,7 +203,7 @@ def roof(k, H):
     k.wall(n, 'x', .15, E, -XI, XI, F2, TOP, None, 'render'); k.wall(n, 'x', YB, 9.85, -XI, PX, F2, TOP, 'render', None)
     for s_ in (-1, 1): c0, c1 = sorted((s_ * XI, s_ * X)); k.wall(n, 'y', c0, c1, E, YB if s_ < 0 else PY, F2, TOP, *((None, 'render') if s_ < 0 else ('render', None)))
     for b in ((-X - .04, X + .04, -.04, E + .03), (-X - .04, -XI + .03, E + .03, 10.04), (XI - .03, X + .04, E + .03, PY), (-XI + .03, PX, YB - .03, 10.04)): k.box(n, *b, TOP, TOP + .07, 'stone')
-    k.box(n, -X, X, -.07, 0, F2 - .12, F2 + .02, 'stone', skip='+y', grain='x'); k.cyl(n, (-3.3, -.08, F2 - .12), (-3.3, -.08, -.1), .045, 'iron', 8); k.box(n, -3.4, -3.2, -.16, 0, F2 - .3, F2 - .12, 'iron', skip='+y')
+    k.box(n, -X, X, -.07, 0, F2 - .12, F2 + .02, 'stone', skip='+y', grain='x'); k.cyl(n, (-3.3, -.08, F2 - .12), (-3.3, -.08, -.1), .045, 'iron', 8); [k.box(n, -3.36, -3.24, -.135, 0, z, z + .035, 'iron', skip='+y') for z in (1.2, 2.6, 4.6)]; k.box(n, -3.4, -3.2, -.16, 0, F2 - .3, F2 - .12, 'iron', skip='+y')
     # tiled part, ridge along the street
     ym, o = (PY + 10) / 2, .16; hr = EV + (10 - PY) / 2; k.wall(n, 'x', PY, PY + .15, PX, XI, F2, EV, 'render', None); k.wall(n, 'y', PX, PX + .15, PY, 10, F2, EV, 'render', None); k.face(n, [(PX, YB, EV), (PX, 10, EV), (PX, 10, TOP), (PX, YB, TOP)], 'render')
     for x, s_ in ((PX, -1), (X, 1)):
@@ -231,6 +245,10 @@ def things(k):
     for z in (.5, .92, 1.34, 1.76, 2.18): k.box(n, -2.69, 1.19, CW0 - .36, CW0 - .02, F0 + z, F0 + z + .028, 'oak', grain='x')
     for x in (-2.7, -1.4, -.1, 1.17): k.box(n, x, x + .03, CW0 - .375, CW0 - .018, F0, F0 + 2.3, 'oak', grain='z')
     k.box(n, -2.75, 1.25, E, .78, .72, .75, 'oak', grain='x'); k.box(n, -2.75, 1.25, .74, .76, F0, .72, 'cream', grain='z')
+    # the till box and the chimneys of the two lamps
+    k.box(n, .38, .72, 2.0, 2.28, h, h + .10, 'oak', grain='x', skip='-z'); k.box(n, .37, .73, 1.99, 2.29, h + .10, h + .118, 'oak', grain='x'); k.cyl(n, (.55, 2.27, h + .055), (.55, 2.31, h + .055), .012, 'iron', 8)
+    for g, x, y, z in ((n, .86, 2.2, h), ('in_upper', -.36, .62, F1 + .8)):
+        for a, b, p, q in ((.200, .225, .024, .034), (.225, .255, .034, .036), (.255, .30, .036, .024), (.30, .43, .024, .021)): k.cyl(g, (x, y, z + a), (x, y, z + b), p, 'glass', 14, q, caps=False)
     # dough trough on legs, and the long table
     tx0, tx1, ty0, ty1 = -1.55, .15, 9.05, 9.62; z0, z1 = F0 + .5, F0 + .86
     V = lambda x, y, z: (x, y, z); a = .09
@@ -309,8 +327,8 @@ def dress(f, mat):
     P('wicker_basket_01', (-1.95, 2.02, h), 8, 'ground', 2200, 1.25)
     for i in range(7): P(L('roll', i % 3), (-2.1 + (i % 4) * .098 + J(.008), 1.96 + (i // 4) * .10 + J(.008), h + .03 + (.0 if i < 8 else .04)), r.uniform(0, 180), 'ground', 130)
     for i in range(4): P('croissant', (-2.04 + i * .062, 2.0 + J(.03), h + .075), 60 + J(30), 'ground', 160, .85, (J(12), J(12)))
-    P('wooden_cutting_board', (-1.2, 2.05, h), 4, 'ground', 260); P(L('batard', 1), (-1.22, 2.05, h + .04), 6, 'ground', 260); P('wooden_crate_02', (.55, 2.12, h), 90, 'ground', 700, (.3, .3, .34))
-    P('vintage_oil_lamp', (.86, 2.2, h), 30, 'ground', 1300, .62)
+    P('wooden_cutting_board', (-1.2, 2.05, h), 4, 'ground', 260); P(L('batard', 1), (-1.22, 2.05, h + .04), 6, 'ground', 260)
+    lamp = f.oil_lamp(mat('brass'), mat('iron')); P(lamp, (.86, 2.2, h), 30, 'ground', 900)
     # window: baskets and the best loaves toward the street
     z = .75
     P('wicker_basket_01', (-2.3, .53, z), 95, 'ground', 1700, 1.2); [P(L('baguette', i % 3), (-2.36 + i * .058, .52 + J(.02), z + .10 + (i % 2) * .02), 84 + J(6), 'ground', 240, 1, (0, -14)) for i in range(4)]
@@ -319,31 +337,31 @@ def dress(f, mat):
     P('wooden_stool_01', (-1.9, 2.88, F0), 20, 'ground', 1500, 1.1); P('standing_chalkboard_01', (-3.0, -.62, 0), 12, 'outside', 700, .72)
     # bakehouse: flour against the stairs, the table in use, wood for the oven
     f.stack((-1.93, 6.75, F0), 90, 4, 3, mat('hessian'), 'ground', 420, 3)
-    t = F0 + .84; P('wooden_cutting_board', (.62, 7.32, t), 96, 'ground', 260); P('wooden_bowl_02', (.35, 7.12, t), 0, 'ground', 500, 1.5); P('metal_jug', (-.86, 7.12, t), 30, 'ground', 900, .72)
+    t = F0 + .84; P('wooden_cutting_board', (.62, 7.32, t), 96, 'ground', 260); P('wooden_bowl_02', (.35, 7.12, t), 0, 'ground', 500, 1.5); can = f.churn(mat('enamel'), mat('enamelrim'), mat('iron')); P(can, (-.86, 7.12, t), 30, 'ground', 900, .7)
     for i in range(6): P(f.dough(i % 3, mat('dough')), (-.55 + (i % 3) * .24 + J(.012), 7.3 + (i // 3) * .22 + J(.012), t), r.uniform(0, 180), 'ground', 150)
     P(f.dust(mat('linen')), (-.25, 7.42, t + .0015), 0, 'ground', 2)
     P(L('batard', 0), (.62, 7.3, t + .04), 95, 'ground', 260); P('wooden_spoon', (.3, 7.6, t), 60, 'ground', 260)
-    P('wine_barrel_01', (1.22, 4.5, F0), 0, 'ground', 1700, .82); P('wooden_bucket_01', (1.32, 5.12, F0), 35, 'ground', 1300, .82); P('wooden_broom', (3.1, 5.0, F0), 90, 'ground', 700, 1, (-9, 0))
+    P('wine_barrel_01', (1.22, 4.5, F0), 0, 'ground', 1700, .82); P('wooden_bucket_01', (1.32, 5.12, F0), 35, 'ground', 1300, .82); broom = f.broom(mat('pine'), mat('straw'), mat('iron')); P(broom, (2.97, 5.0, F0), 90, 'ground', 700, 1, (-7, 0))
     P('Lantern_01', (.55, 5.5, F0 + 1.82), 20, 'ground', 1900); P('brass_pot_02', (-1.45, 5.4, F0 + 1.82), 10, 'ground', 800); P('brass_pan_01', (.02, 5.35, F0 + 1.82), 70, 'ground', 600)
     for i in range(9): P(f.log(i % 3, mat('bark'), mat('pine')), (-1.62 + (i % 5) * .115 + (i // 5) * .057, 5.92, F0 + .055 + (i // 5) * .098), 90 + J(4), 'ground', 70)
     f.peel((.86, 5.86, F0), mat('pine')); P('wooden_crate_01', (2.92, 9.35, F0), 92, 'ground', 700, .72)
     # Bram's room
     U = F1
     f.bedstead((-2.68, 1.55, U), mat('iron'), mat('brass')); f.bed((-2.68, 1.55, U), mat('linen'), mat('wool')); P('painted_wooden_nightstand', (-1.9, .62, U), 180, 'upper', 470); P('wooden_lantern_01', (-1.95, .62, U + .62), 25, 'upper', 1300, .6)
-    P('painted_wooden_cabinet', (2.86, 2.0, U), -90, 'upper', 1700); P('jug_01', (2.85, 1.75, U + 1.18), 120, 'upper', 800); P('metal_jug', (2.88, 2.35, U + 1.18), 0, 'upper', 700, .8)
-    P('wooden_table_02', (.0, .78, U), 0, 'upper', 196); P('painted_wooden_chair_02', (.05, 1.42, U), 184, 'upper', 1000, .8); P('vintage_oil_lamp', (-.36, .62, U + .8), 0, 'upper', 1300, .62); P('Rockingchair_01', (.95, 3.1, U), 205, 'upper', 3000)
+    P('painted_wooden_cabinet', (2.86, 2.0, U), -90, 'upper', 1700); P('jug_01', (2.85, 1.75, U + 1.18), 120, 'upper', 800); P(can, (2.88, 2.35, U + 1.18), 120, 'upper', 900, .8)
+    P('wooden_table_02', (.0, .78, U), 0, 'upper', 196); P('painted_wooden_chair_02', (.05, 1.42, U), 184, 'upper', 1000, .8); P(lamp, (-.36, .62, U + .8), 200, 'upper', 900); P('Rockingchair_01', (.95, 3.1, U), 205, 'upper', 3000)
     P('wooden_crate_02', (2.92, 3.38, U), 0, 'upper', 900, .8)
     # flour loft
     f.stack((2.86, 6.95, U), 90, 5, 4, mat('hessian'), 'upper', 380, 9); f.stack((.15, 4.42, U), 0, 3, 2, mat('hessian'), 'upper', 380, 4)
-    P('wooden_ladder', (-1.4, 9.05, U), 20, 'upper', 1000); P('wooden_bucket_02', (1.2, 9.1, U), 0, 'upper', 1200, .9); P('wooden_crate_01', (2.6, 9.2, U), 15, 'upper', 800); P('wooden_lantern_01', (2.55, 9.2, U + .35), 40, 'upper', 1300, .7); P('wooden_broom', (-1.62, 4.2, U), 0, 'upper', 600, 1, (8, 0))
+    P('wooden_ladder', (-1.4, 9.05, U), 20, 'upper', 1000); P('wooden_bucket_02', (1.2, 9.1, U), 0, 'upper', 1200, .9); P('wooden_crate_01', (2.6, 9.2, U), 15, 'upper', 800); P('wooden_lantern_01', (2.55, 9.2, U + .35), 40, 'upper', 1300, .7); P(broom, (-1.62, 4.26, U), 0, 'upper', 600, 1, (7, 0))
     # roof: washing, a stool, herbs in tubs
     for i, (x, w, hh) in enumerate(((.85, .5, .9), (1.6, .85, .8), (2.5, .6, 1.0))): f.cloth(f'wash_{i}', w, hh, mat('linen'), 'outside', (x, 6.06, F2 + 1.985), 0, 260, .07, i * 3.7)
     P('wooden_stool_02', (1.0, 2.7, F2), 30, 'outside', 700, 1.5); P('wooden_bucket_02', (2.85, 5.2, F2), 0, 'outside', 900, .9)
-    f.letters('BRAM   BAKER', (.1, -.101, 3.11), .30, mat('gilt'), 'outside')
+    f.letters('BRAM  BAKER', (.1, -.101, 3.11), .30, mat('gilt'), 'outside')
 
 
 def building():
-    k = Kit(); H = shell(k); stairs(k); oven(k); roof(k, H); things(k); colliders(k, H); uses(k, H); return k, H
+    k = Kit(); H = shell(k); stairs(k); _trim(k); oven(k); roof(k, H); things(k); colliders(k, H); uses(k, H); return k, H
 
 
 if __name__ == '__main__':

@@ -21,6 +21,19 @@ def tray(me):
     F += [(3, 2, 1, 0), (12, 13, 14, 15)]; o = bpy.data.meshes.new('tray'); o.from_pydata(V, [], [t for f in F for t in ((f[0], f[1], f[2]), (f[0], f[2], f[3]))]); return o
 
 
+def coarse(me, nu, cols, *rows):
+    """an even light copy of a lathe-like grid; every point is the mean of the ones it stands for, the last row closes to a point"""
+    P = np.array([v.co[:] for v in me.vertices]).reshape(-1, nu, 3); s = nu // cols; V = []; F = []
+    for a, r in enumerate(rows[:-1]):
+        w = P[max(0, r - 1):r + 2] if a else P[r:r + 1]
+        for c in range(cols): V.append(np.concatenate([w[:, (c * s + d) % nu] for d in range(-(s // 2), s // 2 + 1)]).mean(0))
+        if a: b = (a - 1) * cols; F += [t for c in range(cols) for d in [(c + 1) % cols] for t in ((b + c, b + d, b + cols + d), (b + c, b + cols + d, b + cols + c))]
+    b = (len(rows) - 2) * cols; V.append(P[rows[-1]].mean(0)); F += [(b + c, b + (c + 1) % cols, len(V) - 1) for c in range(cols)]
+    # the mean pulls a round shape inward: push it back out to its old size
+    V = np.array(V); lo, hi = V.min(0), V.max(0); L, H = P.reshape(-1, 3).min(0), P.reshape(-1, 3).max(0); V = (V - (lo + hi) / 2) * [(H[0] - L[0]) / (hi[0] - lo[0]), (H[1] - L[1]) / (hi[1] - lo[1]), 1] + (lo + hi) / 2
+    o = bpy.data.meshes.new('grid'); o.from_pydata(V.tolist(), [], F); return o
+
+
 SEE = ('glass', 'flame', 'flour_dust')          # see-through parts do not go into the shared picture
 if len(sys.argv) > 5: pass
 things = [o for o in sc.objects if o.type == 'MESH' and 'tw_group' in o]; src_m = {}
@@ -35,6 +48,10 @@ for i, n in enumerate(names):
     hi = bpy.data.meshes.new(n + '_hi'); bm.to_mesh(hi); [hi.materials.append(m) for m in q['me'].materials]; at = Vector((i % 10 * G, i // 10 * G, 100))
     h = bpy.data.objects.new(n + '_hi', hi); h.location = at; work.objects.link(h); hi_objs.append(h)
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=2e-5); bmesh.ops.triangulate(bm, faces=bm.faces); have = len(bm.faces); lo = bpy.data.meshes.new(n + '_lo'); bm.to_mesh(lo); bm.free(); lo = tray(lo) if n in PROXY else lo
+    made = 'grid' in q['me']                    # shapes we made as a grid of rows: take every n-th row and column, no thinning
+    if made: lo = coarse(q['me'], *q['me']['grid'])
+    if n + '__low' in bpy.data.meshes: lo = bpy.data.meshes[n + '__low'].copy(); made = True
+    if made: have = 0
     l = bpy.data.objects.new(n + '_lo', lo); l.location = at; work.objects.link(l); want = max(12, q['tris'] * factor)
     if have > want and n not in PROXY: d = l.modifiers.new('d', 'DECIMATE'); d.ratio = want / have; d.use_collapse_triangulate = True
     bpy.context.view_layer.update(); lo2 = bpy.data.meshes.new_from_object(l.evaluated_get(bpy.context.evaluated_depsgraph_get())); l.modifiers.clear(); l.data = lo2; lo2.name = n + '_lo'; lo2.materials.clear()

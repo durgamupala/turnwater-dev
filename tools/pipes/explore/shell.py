@@ -136,6 +136,20 @@ class Kit:
         return root, made
 
 
+# floor pictures whose boards all end on one line, with the rows (of 1024) where a board begins: each row is slid along by its own amount
+STAGGER = {'wood_planks': [0, 139, 256, 380, 484, 589, 713, 817, 922, 1024]}
+
+
+def stagger(path, rows):
+    import os
+    from PIL import Image
+    if os.path.exists(path + '.slid'): return
+    im = Image.open(path); im.load(); w, h = im.size; out = im.copy()
+    for i, (a, b) in enumerate(zip(rows, rows[1:])):
+        a, b = a * h // 1024, b * h // 1024; d = int(w * ((i * .382) % 1)); r = im.crop((0, a, w, b)); out.paste(r, (d, a)); out.paste(r, (d - w, a))
+    out.save(path, quality=95); open(path + '.slid', 'w').close()
+
+
 def scan_materials(tex, table, res='1k', grey=False):
     """name -> material maker. table: name -> dict(ph=Poly Haven id, tint, rough, metal, rgb)"""
     import os, sys, urllib.request
@@ -155,6 +169,7 @@ def scan_materials(tex, table, res='1k', grey=False):
             if key not in J['f']: continue
             p = os.path.join(d, f'{key}_{res}.jpg')
             if not os.path.exists(p): open(p, 'wb').write(urllib.request.urlopen(urllib.request.Request(J['f'][key][res]['jpg']['url'], headers=UA), timeout=300).read())
+            if a in STAGGER: stagger(p, STAGGER[a])
             t = nt.nodes.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(p, check_existing=True); out = t.outputs[0]
             if key != 'Diffuse': t.image.colorspace_settings.name = 'Non-Color'
             if key == 'nor_gl': n = nt.nodes.new('ShaderNodeNormalMap'); n.inputs[0].default_value = s.get('bump', 1); nt.links.new(out, n.inputs[1]); out = n.outputs[0]

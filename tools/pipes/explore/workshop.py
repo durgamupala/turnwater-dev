@@ -263,7 +263,7 @@ def dress(f, mat):
     P('wooden_crate_01', (2.98, 5.72, F), 95, tris=800, scale=.8); c = cup(f, mat('enamel')); P(c, (2.92, 5.62, F + .285), 30, tris=1000); P(c, (3.03, 5.84, F + .285), 160, tris=1000)
     # wheels: one leaning, two stacked, one waiting for its tyre
     P(w, (4.52, 2.55, F + .56), 90, tris=1900, tilt=(80, 0)); P(w, (4.42, 1.95, F + .555), 90, tris=1900, tilt=(74, 0)); P(w, (.35, 5.3, F), 0, tris=1900); P(w, (.38, 5.27, F + .2), 14, tris=1900)
-    P('wooden_ladder', (-4.25, 4.2, F), 90, tris=900, scale=1.15); P('wooden_broom', (.72, E + .12, F), 0, tris=600, tilt=(-7, 0)); P('wooden_bucket_02', (-1.3, 6.2, F), 0, tris=900, scale=.8)
+    P('wooden_ladder', (-4.25, 4.2, F), 90, tris=900, scale=1.15); P(f.broom(mat('beam2'), mat('straw'), mat('iron')), (.72, E + .16, F), 0, tris=600, tilt=(5, 0)); P('wooden_bucket_02', (-1.3, 6.2, F), 0, tris=900, scale=.8)
     P('wooden_crate_01', (-4.2, 2.3, F), 92, tris=800); P('wooden_crate_01', (-4.22, 2.32, F + .33), 85, tris=800, scale=.9); P('Lantern_01', (-.06, D / 2 + .13, EV - .535), 0, tris=1500, scale=1.1)
     # the coat, both ways
     coat(f, 'coat_one', mat('coat'), 1, (3.84, E + .03, 1.80), mat('iron')); coat(f, 'coat_both', mat('coat'), 2, (4.06, E + .03 + 1.1, 1.80), mat('iron'))   # lit a step out from the wall, see `shift`
