@@ -9,12 +9,12 @@ export const WALL_X = 1.67, IN = { x0: -5.7, x1: 5.7, z0: -4.2, z1: 4.2, h: 2.75
 const MAX = 7, LAMPS = 3;
 export const INDOOR = {
   uPp: { value: Array.from({ length: MAX }, () => new THREE.Vector4()) }, /** xyz normal */ uPn: { value: Array.from({ length: MAX }, () => new THREE.Vector4()) }, uPc: { value: Array.from({ length: MAX }, () => new THREE.Color()) },
-  uLp: { value: Array.from({ length: LAMPS }, () => new THREE.Vector4(0, -99, 0, 1)) }, uLc: { value: Array.from({ length: LAMPS }, () => new THREE.Color(0, 0, 0)) }, uHm: { value: new THREE.Vector3() }, uAmb: { value: new THREE.Color(0.1, 0.1, 0.1) }, uDay: { value: 1 },
+  uLp: { value: Array.from({ length: LAMPS }, () => new THREE.Vector4(0, -99, 0, 1)) }, uLc: { value: Array.from({ length: LAMPS }, () => new THREE.Color(0, 0, 0)) }, uHm: { value: new THREE.Vector3() }, uAmb: { value: new THREE.Color(0.1, 0.1, 0.1) }, uDay: { value: 1 }, /** the colour of the air in the rooms */ uHue: { value: new THREE.Color(1, 1, 1) },
 };
 export function setPanes(P: Pane[], floor: number, sky: (n: THREE.Vector3) => THREE.Color) {
   INDOOR.uHm.value.set(HOME.x, floor, HOME.z); P.forEach((q, i) => { INDOOR.uPp.value[i].set(HOME.x + q.p[0], floor + q.p[1], HOME.z + q.p[2], q.w / 2); INDOOR.uPn.value[i].set(q.n[0], q.n[1], q.n[2], q.h / 2); INDOOR.uPc.value[i].copy(sky(new THREE.Vector3(...q.n).negate())); });
 }
-const GL = /* glsl */ `uniform vec4 uPp[${MAX}], uPn[${MAX}], uLp[${LAMPS}]; uniform vec3 uPc[${MAX}], uLc[${LAMPS}], uHm, uAmb; uniform float uDay; varying vec3 vIn;
+const GL = /* glsl */ `uniform vec4 uPp[${MAX}], uPn[${MAX}], uLp[${LAMPS}]; uniform vec3 uPc[${MAX}], uLc[${LAMPS}], uHm, uAmb; uniform vec3 uHue; uniform float uDay; varying vec3 vIn;
   float inRoom(vec3 p, vec3 q){ return step(0.0, (p.x - uHm.x - ${WALL_X.toFixed(2)}) * (q.x - uHm.x - ${WALL_X.toFixed(2)})); }
   float corner(float d, float f){ return 1.0 - 0.42 * exp(-max(d, 0.0) * 3.6) * (1.0 - f); }
   float roomAO(vec3 p, vec3 n){ vec3 q = p - uHm; bool bed = q.x > ${WALL_X.toFixed(2)}; float xa = bed ? ${(WALL_X + 0.07).toFixed(2)} : ${IN.x0.toFixed(2)}, xb = bed ? ${IN.x1.toFixed(2)} : ${(WALL_X - 0.07).toFixed(2)};
@@ -31,7 +31,7 @@ export function indoor<T extends THREE.Material>(m: T, ao = 1): T {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vIn;').replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 iw = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\niw = instanceMatrix * iw;\n#endif\nvIn = (modelMatrix * iw).xyz; }');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + GL).replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
       { vec3 wn = normalize((vec4(geometryNormal, 0.0) * viewMatrix).xyz), wv = normalize(vIn - cameraPosition); float occ = ${ao ? 'roomAO(vIn, wn)' : '1.0'}; vec3 wr = reflect(wv, wn);
-        iblIrradiance = roomLight(vIn, wn) * occ; radiance = mix(roomMirror(vIn, wr, material.roughness), iblIrradiance / 3.1416, smoothstep(0.35, 0.95, material.roughness)) * occ;
+        iblIrradiance = roomLight(vIn, wn) * uHue * occ; radiance = mix(roomMirror(vIn, wr, material.roughness), iblIrradiance / 3.1416, smoothstep(0.35, 0.95, material.roughness)) * occ;
         #ifdef USE_CLEARCOAT
         clearcoatRadiance = roomMirror(vIn, wr, material.clearcoatRoughness) * occ;
         #endif

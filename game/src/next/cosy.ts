@@ -25,9 +25,9 @@ export function papered(m: THREE.MeshStandardMaterial) {
         { float px = fwidth(wu) + fwidth(wy); vec2 cell = vec2(0.21, 0.28); vec2 q = vec2(wu, wy); q.x += mod(floor(q.y / cell.y), 2.0) * cell.x * 0.5; vec2 f = (fract(q / cell) - 0.5) * cell;
           float st = smoothstep(0.0028, 0.0012, abs(f.x - 0.012 * sin(f.y * 26.0))) * step(abs(f.y), 0.085), l = 0.0; for (int i = 0; i < 5; i++) { float y = -0.065 + float(i) * 0.032, sd = mod(float(i), 2.0) * 2.0 - 1.0; l = max(l, leaf(f, vec2(0.012 * sin(y * 26.0), y), 1.57 - sd * 0.95, 0.052)); }
           float fl = smoothstep(0.012, 0.009, length(f - vec2(0.012 * sin(0.092 * 26.0), 0.092))); float far = smoothstep(0.012, 0.05, px);
-          vec3 base = vec3(0.62, 0.685, 0.60), ink = vec3(0.225, 0.36, 0.30), rose = vec3(0.70, 0.33, 0.25); vec3 paper = mix(base, ink, max(st, l) * 0.8); paper = mix(paper, rose, fl); paper = mix(paper, mix(base, ink, 0.17), far);
+          vec3 base = vec3(0.63, 0.655, 0.55), ink = vec3(0.225, 0.36, 0.30), rose = vec3(0.70, 0.33, 0.25); vec3 paper = mix(base, ink, max(st, l) * 0.46); paper = mix(paper, rose, fl * 0.6); paper = mix(paper, mix(base, ink, 0.10), far);
           vec3 board = vec3(0.80, 0.775, 0.70); float gr = abs(fract(wu / 0.095) - 0.5) * 0.095; board *= 1.0 - 0.42 * smoothstep(0.0036 + px, 0.0, 0.0475 - gr) ; float rail = smoothstep(0.036, 0.034, abs(wy - 0.935)); board = mix(board, vec3(0.86, 0.835, 0.765), rail); board *= 1.0 - 0.45 * smoothstep(0.022, 0.0, 0.899 - wy) * step(wy, 0.899);
-          diffuseColor.rgb = mix(paper, board, step(wy, 0.971)) * grain * (0.95 + 0.08 * n3(vec3(wu * 1.7, wy * 1.7, 2.0))); }`)
+          diffuseColor.rgb = mix(paper, board, step(wy, 0.971)) * grain * (0.86 + 0.2 * n3(vec3(wu * 1.1, wy * 0.8, 2.0))) * mix(1.0, 0.9, smoothstep(2.1, 2.75, wy)); }`)
       .replace('#include <normal_fragment_maps>', 'if (vW.y > 0.971) { normal = normalize(normal); }');
   };
   m.customProgramCacheKey = () => 'papered'; m.color.set(0xffffff); return m;

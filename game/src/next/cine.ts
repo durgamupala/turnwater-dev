@@ -78,10 +78,10 @@ export class Cine {
 // ---------- air ----------
 // One haze for everything: exponential in distance, thicker low down, and it glows toward the sun. Replaces three's fog
 // chunks, so every built-in material with fog picks it up. Custom shaders call airGLSL + air(col, worldPos).
-export const AIR = { uAirSun: { value: new THREE.Vector3(0, 0.2, -1) }, uAirCool: { value: new THREE.Color(0.2, 0.3, 0.4) }, uAirWarm: { value: new THREE.Color(1.5, 0.8, 0.4) }, uAirD: { value: new THREE.Vector4(0.002, 0.02, 0, 8) } };   // density, fall-off with height, base height, glow tightness
-export const airGLSL = realAirMix(/* glsl */ `uniform vec3 uAirSun, uAirCool, uAirWarm; uniform vec4 uAirD;
+export const AIR = { uAirSun: { value: new THREE.Vector3(0, 0.2, -1) }, uAirCool: { value: new THREE.Color(0.2, 0.3, 0.4) }, uAirWarm: { value: new THREE.Color(1.5, 0.8, 0.4) }, uAirD: { value: new THREE.Vector4(0.002, 0.02, 0, 8) }, /** mist begins this many metres away; 0 = at the eye */ uAirFrom: { value: 0 } };   // density, fall-off with height, base height, glow tightness
+export const airGLSL = realAirMix(/* glsl */ `uniform vec3 uAirSun, uAirCool, uAirWarm; uniform vec4 uAirD; uniform float uAirFrom;
   vec3 airCol(vec3 V){ float m = max(dot(V, uAirSun), 0.0); return uAirCool * (0.75 + 0.25 * V.y) + uAirWarm * (pow(m, uAirD.w) * 0.75 + 0.12 * m); }
-  float airAmt(vec3 p){ vec3 d = p - cameraPosition; float L = length(d), h0 = cameraPosition.y - uAirD.z, dy = d.y; float k = uAirD.y * dy; float I = exp(-uAirD.y * h0) * (abs(k) > 1e-3 ? (1.0 - exp(-k)) / k : 1.0); return 1.0 - exp(-uAirD.x * L * min(I, 40.0)); }
+  float airAmt(vec3 p){ vec3 d = p - cameraPosition; float L = length(d), h0 = cameraPosition.y - uAirD.z, dy = d.y; float k = uAirD.y * dy; float I = exp(-uAirD.y * h0) * (abs(k) > 1e-3 ? (1.0 - exp(-k)) / k : 1.0); return 1.0 - exp(-uAirD.x * max(L - uAirFrom, 0.0) * min(I, 40.0)); }
   vec3 air(vec3 c, vec3 p){ return mix(c, airCol(normalize(p - cameraPosition)), airAmt(p)); }`);
 export function installAir() {
   installReal(AIR);

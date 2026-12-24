@@ -219,3 +219,8 @@ street/sun.png
 street/sun_gone.png
 street/walls_lamp.ktx2
 street/yard_lamp.ktx2
+street/home.glb
+street/home.json
+street/home_light.ktx2
+street/home_tint.ktx2
+street/home_lamp.ktx2
