@@ -30,14 +30,14 @@ export function shadeOnly<T extends THREE.Mesh>(o: T): T { const g = o.geometry;
 export class Town {
   /** what stands on the back lane: not needed while you are in your own house */ back: THREE.Object3D[] = [];
   root = new THREE.Group(); lamps: THREE.Vector3[] = []; size: Record<string, THREE.Box3> = {};
-  constructor(public solids: Solids) { }
+  constructor(public solids: Solids, /** Bram's bakery stands by itself */ public bakery = false) { }
   private box(s: number, w: number, ds: number, dw: number, y0: number, y1: number, more: Partial<Solid> = {}) { return this.solids.add({ x: wx(s), z: wz(w), turn: 0, hx: ds / 2, hz: dw / 2, y0: Y + y0, y1: Y + y1, ...more }); }
   async load(tl: THREE.TextureLoader, step: (k: number) => void) {
     const kinds: Kind[] = ['a', 'b', 'c', 'd', 'e', 'f'], files = [...kinds.map((k) => 'town_house_' + k), 'town_clock_tower']; let n = 0; const G: Record<string, THREE.Group> = {};
     await Promise.all(files.map(async (f) => { const g = (await L.loadAsync('foot/' + f + '.glb')).scene; g.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.receiveShadow = true; const q = m.material as THREE.MeshStandardMaterial; if (q.name === 'window_glass' && /_[aceb]$/.test(f)) this.panes.push(q); } }); G[f] = g; this.size[f] = new THREE.Box3().setFromObject(g); step(++n / files.length); }));
     // the row on your side leaves room for your own house, then the lane; the far row runs unbroken to the church
     const wide = (k: Kind) => this.size['town_house_' + k].max.x - this.size['town_house_' + k].min.x, plots: Plot[] = [], row = (ks: Kind[], s: number, end: number, front: number, face: 1 | -1) => { const sum = ks.reduce((a, k) => a + wide(k), 0), f = (end - s) / sum; for (const k of ks) { const q = wide(k) * f; plots.push({ k, s: s + q / 2, front, face, kx: f }); s += q; } };
-    row(['c', 'b'], -7, PLACE.bakery[0], HALF, 1); row(['e'], ...PLACE.bakery, HALF, 1); row(['a'], PLACE.bakery[1], LANES.cut[0][0], HALF, 1); row(['b', 'd', 'c'], LANES.cut[0][1], LANES.cut[1][0], HALF, 1); row(['f'], LANES.cut[1][1], LEN - 2, HALF, 1);
+    row(['c', 'b'], -7, PLACE.bakery[0], HALF, 1); if (!this.bakery) row(['e'], ...PLACE.bakery, HALF, 1); row(['a'], PLACE.bakery[1], LANES.cut[0][0], HALF, 1); row(['b', 'd', 'c'], LANES.cut[0][1], LANES.cut[1][0], HALF, 1); row(['f'], LANES.cut[1][1], LEN - 2, HALF, 1);
     row(['b'], -7, 7.6, -HALF, -1); row(['d', 'f', 'a', 'c', 'e'], PLACE.path[1], LEN - 2, -HALF, -1);
     row(['f'], ...PLACE.shop, LANES.back[1] + 0.3, 1); row(['a'], 11, PLACE.plot[0], LANES.back[1] + 0.3, 1); row(['d', 'b', 'a'], PLACE.plot[1], 66, LANES.back[1] + 0.3, 1);
     for (const p of plots) this.house(G['town_house_' + p.k], p); void 0;
@@ -84,7 +84,7 @@ export class Town {
     const T = 0.34, [b0, b1] = LANES.back; w(-9.4, -9, -HALF - 6, HALF + 6, 2.7); w(LEN - 2.2, LEN + 1, -HALF - 5, -HALF + 0.4, 2.6); w(LEN - 2.2, LEN + 2.6, HALF - 0.4, HALF + 5, 2.6);
     // the lane's two ends, the garden walls behind the far houses, the back of the empty plot
     w(LANES.s0 - T, LANES.s0, HALF + 8, b1 + 8, 2.4); w(LANES.s1, LANES.s1 + T, HALF + 8, b1 + 8, 2.4); w(LANES.s0, PLACE.shop[0], b1, b1 + T, 2.1); w(PLACE.plot[0], PLACE.plot[1], b1 + 12, b1 + 12 + T, 2.1);
-    for (const [a, c] of [[LANES.s0, 12.2], [13.6, LANES.cut[0][0]], [LANES.cut[0][1], 40], [41.5, LANES.cut[1][0]]]) w(a, c, b0 - T, b0, 1.9);
+    for (const [a, c] of [[LANES.s0, 14.3], [16.1, LANES.cut[0][0]], [LANES.cut[0][1], 40], [41.5, LANES.cut[1][0]]]) w(a, c, b0 - T, b0, 1.9);
     // your own yard behind the house, in by the path beside it
     w(PLACE.path[1], PLACE.path[1] + T, -30, -HALF - 6, 2.0); w(2, PLACE.path[1] + T, -30 - T, -30, 2.0); w(2 - T, 2, -30, -HALF - 6, 2.0);
     const o = new THREE.Mesh(mergeGeometries(gs)!, m); o.castShadow = o.receiveShadow = true; this.root.add(o);

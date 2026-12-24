@@ -8,7 +8,7 @@ export const PACE = { walk: 1.6, jog: 3.6, run: 5.5 };
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a)), L = () => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 /** where each move is found: file and the name inside it. A later body brings its own */
 export interface Moves { [k: string]: { file: string; clip: string } }
-export const MOVES: Moves = { idle: { file: 'people/tribe/tribe_combat_v8_david.glb', clip: 'Idle' }, walk: { file: 'people/tribe/tribe_motion.glb', clip: 'Walk_Loop' }, jog: { file: 'people/tribe/tribe_combat_v8_david.glb', clip: 'Run' }, run: { file: 'people/tribe/tribe_combat_v8_david.glb', clip: 'Sprint' }, carry: { file: 'people/tribe/tribe_motion.glb', clip: 'Carry_Loop' } };
+export const MOVES: Moves = { idle: { file: 'people/tribe/tribe_combat_v8_david.glb', clip: 'Idle' }, walk: { file: 'people/tribe/tribe_motion.glb', clip: 'Walk_Loop' }, jog: { file: 'people/tribe/tribe_combat_v8_david.glb', clip: 'Run' }, run: { file: 'people/tribe/tribe_combat_v8_david.glb', clip: 'Sprint' }, carry: { file: 'people/tribe/tribe_motion.glb', clip: 'Carry_Loop' }, hurt: { file: 'people/tribe/tribe_combat_v8_david.glb', clip: 'HitReact' } };
 const GAITS = ['walk', 'jog', 'run'] as const;
 interface Move { a: THREE.AnimationAction; w: number; v: number; len: number }
 export class Hero {
@@ -44,7 +44,7 @@ export class Hero {
     const u = this.shove; if (u) { const m = Math.min(dt, u.d - u.t); u.t += dt; const p = this.pos, y = p.y; if (u.up) p.y = Math.max(y, u.y + u.up); this.solids.move(p, this.r, u.dx * u.v * m, u.dz * u.v * m); this.vx = u.dx * u.v; this.vz = u.dz * u.v; const h = this.solids.floor(p.x, p.z, u.up ? u.y + u.up : y); p.y = u.up ? Math.max(h, u.y + u.up * Math.sin(Math.PI * Math.min(1, u.t / u.d))) : h; if (u.t >= u.d) { this.shove = null; this.speed = Math.min(u.v, PACE.jog); } this.pose(dt); return; }
     const go = want > 0.05; if (go) { const a = wrap(Math.atan2(dx, dz) - this.yaw), k = Math.min(Math.abs(a), dt * (this.speed < 0.6 ? 11 : 7.5 - Math.min(3, this.speed * 0.5)) * Math.min(1, 0.35 + Math.abs(a))); this.yaw = wrap(this.yaw + Math.sign(a) * k); this.lean += (Math.max(-1, Math.min(1, a * 1.6)) * Math.min(0.13, this.speed * 0.028) - this.lean) * Math.min(1, dt * 6); if (Math.abs(a) > 1.9) want *= 0.25; } else this.lean *= Math.exp(-dt * 7);
     const acc = want > this.speed ? 7.5 : 11; this.speed += Math.max(-acc * dt, Math.min(acc * dt, want - this.speed)); if (this.speed < 0.02) this.speed = 0; const x = this.pos.x, z = this.pos.z, m = this.speed * dt; this.solids.move(this.pos, this.r, Math.sin(this.yaw) * m, Math.cos(this.yaw) * m);
-    if (dt > 0) { this.vx = (this.pos.x - x) / dt; this.vz = (this.pos.z - z) / dt; const real = Math.hypot(this.vx, this.vz); if (real < this.speed * 0.8) this.speed += (real - this.speed) * Math.min(1, dt * 12); } const h = this.solids.floor(this.pos.x, this.pos.z, this.pos.y), y = this.pos.y; this.pos.y = h > y ? Math.min(h, y + dt * 2.6) : Math.max(h, y - dt * 3.4); this.pose(dt);
+    if (dt > 0) { this.vx = (this.pos.x - x) / dt; this.vz = (this.pos.z - z) / dt; const real = Math.hypot(this.vx, this.vz); if (real < this.speed * 0.8) this.speed += (real - this.speed) * Math.min(1, dt * 12); } const h = this.solids.floor(this.pos.x, this.pos.z, this.pos.y), y = this.pos.y; this.pos.y = h > y ? Math.min(h, y + dt * 4.2) : Math.max(h, y - dt * 4.6); this.pose(dt);
   }
   /** someone else moves you (a fight): stand here, chest that way, `lift` off the floor. The legs follow the ground covered, backwards too */
   glide(dt: number, x: number, z: number, yaw: number, lift = 0) {
@@ -58,8 +58,15 @@ export class Hero {
     if (s < 0.12) W.idle = 1; else { const P = g.map((k) => PACE[k]); let i = 0; while (i < g.length - 1 && s > P[i + 1]) i++; const a = g[i], b = g[Math.min(i + 1, g.length - 1)]; let k = s <= P[0] || a === b ? 0 : Math.min(1, (s - P[i]) / (P[i + 1] - P[i])); k = Math.max(0, Math.min(1, (k - 0.25) / 0.5)); const f = Math.min(1, (s - 0.12) / 0.5); W[a] = (1 - k) * f; W[b] = (W[b] ?? 0) + k * f; W.idle = 1 - f; const A = this.m[a], B = this.m[b]; rate = (1 - k) * (s / A.v / A.len) + k * (s / B.v / B.len); }
     const one = this.once; let over = 0; if (one) { one.t += dt; over = Math.min(1, one.t / 0.14, (one.d - one.t) / 0.2); if (one.t >= one.d) { this.once = null; one.done(); over = 0; } }
     this.phase = (this.phase + (this.back ? 1 - (rate * dt) % 1 : rate * dt)) % 1; const pull = 1 - Math.exp(-dt * 11); for (const [k, m] of Object.entries(this.m)) { const base = (W[k] ?? 0) * (1 - over); m.w = dt ? m.w + (base - m.w) * pull : base; let w = m.w; if (one?.k === k) w = over; m.a.setEffectiveWeight(w); if ((g as string[]).includes(k)) { m.a.timeScale = 0; m.a.time = this.phase * m.len; } }
-    this.mix?.update(dt); this.body.rotation.z = -this.lean; this.o.rotation.y = this.yaw; if (this.speed > 0.4 && this.bones.foot_l) { this.st += rate * dt * 2 * Math.max(1, Math.round((this.m.walk?.w > 0.5 ? this.m.walk.len : this.m.jog?.len ?? 1) / 1.15)); if (this.st >= 1) { this.st -= Math.floor(this.st); this.left = !this.left; this.onStep?.(this.left, this.speed); } }
+    this.mix?.update(dt); this.arm(); this.body.rotation.z = -this.lean; this.o.rotation.y = this.yaw; if (this.speed > 0.4 && this.bones.foot_l) { this.st += rate * dt * 2 * Math.max(1, Math.round((this.m.walk?.w > 0.5 ? this.m.walk.len : this.m.jog?.len ?? 1) / 1.15)); if (this.st >= 1) { this.st -= Math.floor(this.st); this.left = !this.left; this.onStep?.(this.left, this.speed); } }
   }
   private left = false;
+  private want: [{ p: THREE.Vector3; k: number }, { p: THREE.Vector3; k: number }] = [{ p: new THREE.Vector3(), k: 0 }, { p: new THREE.Vector3(), k: 0 }];
+  /** hold this hand (0 left, 1 right) out towards a place in the world; k 0..1 */
+  reach(h: 0 | 1, to: THREE.Vector3, k: number) { this.want[h].p.copy(to); this.want[h].k = k; }
+  private arm() {
+    if (this.want[0].k < 0.01 && this.want[1].k < 0.01) return; this.o.rotation.y = this.yaw; this.o.updateMatrixWorld(true); const A = new THREE.Vector3(), B = new THREE.Vector3(), q = new THREE.Quaternion(), P = new THREE.Quaternion(), W = new THREE.Quaternion();
+    this.want.forEach((w, h) => { if (w.k < 0.01) return; const s = h ? 'r' : 'l'; for (const [a, b, bend] of [['upperarm_' + s, 'lowerarm_' + s, 0.28], ['lowerarm_' + s, 'hand_' + s, 0]] as const) { const u = this.bones[a], v = this.bones[b]; if (!u || !v) continue; A.setFromMatrixPosition(u.matrixWorld); B.setFromMatrixPosition(v.matrixWorld).sub(A).normalize(); const d = w.p.clone().sub(A).normalize(); d.y -= bend; d.normalize(); q.setFromUnitVectors(B, d); u.getWorldQuaternion(W); u.parent!.getWorldQuaternion(P); const to = P.invert().multiply(q.multiply(W)); u.quaternion.slerp(to, w.k); u.updateMatrixWorld(true); } });
+  }
   hide(h: boolean) { this.body.visible = !h; }
 }

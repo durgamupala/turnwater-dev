@@ -1,4 +1,5 @@
 /* Everything you can bump into: turned boxes standing on the ground. Walking, the camera, shots and enemies all read this one list. */
+import type { Shell } from './shell';
 export interface Solid { x: number; z: number; /** turn about y, as three.js rotation.y */ turn: number; hx: number; hz: number; y0: number; y1: number; /** what it is, for a door or a crate that goes away */ id?: string; /** the camera and shots pass (a chair, a fence rail) */ thin?: boolean; off?: boolean }
 export interface P3 { x: number; y: number; z: number }
 /** how high you step up without climbing */
@@ -8,13 +9,15 @@ const CELL = 4, key = (i: number, j: number) => i * 4096 + j;
 export class Solids {
   list: Solid[] = []; private grid = new Map<number, Solid[]>();
   /** round things that move: people, a cart */ bodies: { x: number; z: number; r: number }[] = [];
+  /** buildings you walk through, given as triangles */ shells: Shell[] = [];
+  /** a roof close over your head */ roofed(p: P3) { return this.shells.some((s) => s.above(p.x, p.z, p.y + 1.7, 3.2) < 3.2); }
   /** the ground with nothing on it */ ground: (x: number, z: number) => number = () => 0;
   add(s: Solid): Solid { this.list.push(s); this.cells(s, (k) => { const g = this.grid.get(k); if (g) g.push(s); else this.grid.set(k, [s]); }); return s; }
   remove(s: Solid) { const i = this.list.indexOf(s); if (i < 0) return; this.list.splice(i, 1); this.cells(s, (k) => { const g = this.grid.get(k); if (g) this.grid.set(k, g.filter((q) => q !== s)); }); }
   private cells(s: Solid, f: (k: number) => void) { const c = Math.abs(Math.cos(s.turn)), n = Math.abs(Math.sin(s.turn)), rx = s.hx * c + s.hz * n, rz = s.hx * n + s.hz * c; for (let i = Math.floor((s.x - rx) / CELL); i <= Math.floor((s.x + rx) / CELL); i++) for (let j = Math.floor((s.z - rz) / CELL); j <= Math.floor((s.z + rz) / CELL); j++) f(key(i, j)); }
   near(x: number, z: number, r: number): Set<Solid> { const o = new Set<Solid>(); for (let i = Math.floor((x - r) / CELL); i <= Math.floor((x + r) / CELL); i++) for (let j = Math.floor((z - r) / CELL); j <= Math.floor((z + r) / CELL); j++) for (const s of this.grid.get(key(i, j)) ?? []) if (!s.off) o.add(s); return o; }
   /** what your feet stand on here: the ground, or the top of anything low enough to step onto */
-  floor(x: number, z: number, y: number) { let h = this.ground(x, z); for (const s of this.near(x, z, 0.05)) if (s.y1 > h && s.y1 <= y + STEP_UP) { const [a, b] = local(s, x, z); if (Math.abs(a) <= s.hx && Math.abs(b) <= s.hz) h = s.y1; } return h; }
+  floor(x: number, z: number, y: number) { let h = this.ground(x, z); for (const s of this.near(x, z, 0.05)) if (s.y1 > h && s.y1 <= y + STEP_UP) { const [a, b] = local(s, x, z); if (Math.abs(a) <= s.hx && Math.abs(b) <= s.hz) h = s.y1; } for (const s of this.shells) h = Math.max(h, s.floor(x, z, y + STEP_UP)); return h; }
   /** walk a round body by (dx, dz): it slides along whatever it meets. True when something was in the way */
   move(p: P3, r: number, dx: number, dz: number, tall = TALL): boolean {
     const L = Math.hypot(dx, dz), n = Math.max(1, Math.ceil(L / (r * 0.5))); let hit = false;
@@ -28,6 +31,7 @@ export class Solids {
       const k = r - d + 1e-4, c = Math.cos(s.turn), n = Math.sin(s.turn); p.x += (ea * c + eb * n) * k; p.z += (-ea * n + eb * c) * k; any = true;
     }
     for (const b of this.bodies) { const ex = p.x - b.x, ez = p.z - b.z, d = Math.hypot(ex, ez), k = r + b.r - d; if (k > 0 && d > 1e-4) { const u = ex / d, v = ez / d; /* always a little to the same side, so nobody meets head on and stops */ p.x += (u * 0.86 + v * 0.62) * k; p.z += (v * 0.86 - u * 0.62) * k; any = true; } }
+    for (const s of this.shells) if (s.out(p, r, p.y + STEP_UP, p.y + tall - 0.1)) any = true;
     return any;
   }
   /** how far a ray gets before something solid, up to max. `fat` thickens every box, so the camera keeps off the walls */
@@ -37,7 +41,7 @@ export class Solids {
       if (seen.has(s) || (s.thin && !all)) continue; seen.add(s); const [a, b] = local(s, o.x, o.z), c = Math.cos(s.turn), m = Math.sin(s.turn), da = d.x * c - d.z * m, db = d.x * m + d.z * c; let lo = 0, hi = t;
       for (const [q, v, h0, h1] of [[a, da, -s.hx - fat, s.hx + fat], [b, db, -s.hz - fat, s.hz + fat], [o.y, d.y, s.y0 - fat, s.y1 + fat]] as const) { if (Math.abs(v) < 1e-7) { if (q < h0 || q > h1) { lo = 1; hi = 0; break; } continue; } let u = (h0 - q) / v, w = (h1 - q) / v; if (u > w) [u, w] = [w, u]; if (u > lo) lo = u; if (w < hi) hi = w; }
       if (lo <= hi && lo < t) { t = lo; hit = s; }
-    } return { t, hit };
+    } for (const s of this.shells) { const q = s.ray(o, d, t, fat); if (q < t) { t = q; hit = null; } } return { t, hit };
   }
   /** low enough to shoot over and high enough to hide behind */
   cover(s: Solid) { const h = s.y1 - this.ground(s.x, s.z); return h >= LOW[0] && h <= LOW[1]; }
