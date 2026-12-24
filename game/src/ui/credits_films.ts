@@ -1,0 +1,2 @@
+/** The credits' line about the speaking scenes. The licences of the models used ask that such work is named as machine-made: keep it wherever the films are shown. */
+export const FILM_CREDITS_HTML = '<li><b>Speaking scenes</b>: the pictures, movement and voices of the short scenes with Pia, Old Tove and Bram are made with AI. The people and their voices are invented. Made with P-Image and P-Video (Pruna AI) and Chatterbox (Resemble AI, MIT licence).</li>';

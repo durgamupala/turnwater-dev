@@ -193,3 +193,6 @@ foot/bridge/thing_col.ktx2
 foot/bridge/thing_nr.ktx2
 foot/bridge/tiles_col.ktx2
 foot/bridge/tiles_nr.ktx2
+foot/film/bram.mp4
+foot/film/pia.mp4
+foot/film/tove.mp4
