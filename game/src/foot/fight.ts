@@ -9,7 +9,6 @@ import { battlefield, sixmen, type Area } from './battlefield';
 import { bx, bz } from './bridge';
 import { calm } from './filmlook';
 import { trainfight } from './bridgefight';
-import { calm } from './filmlook';
 import type { Eye } from './eye';
 import { dist, turnTo, type P, type Solid as Flat } from './ground';
 import { Hand, type Skill } from './hand';
