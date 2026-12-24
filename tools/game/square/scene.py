@@ -80,6 +80,39 @@ def church(x, y, k):
     M = Matrix.Translation((x, y, 0)) @ Matrix.Rotation(math.pi, 4, 'Z') @ Matrix.Scale(k, 4) @ Matrix.Translation((-CX, -CY, 0))
     for o in b.objects: o.matrix_world = M @ o.matrix_world; sc.collection.objects.link(o)
 church(TX, TY, CK)
+def hurt():
+    '''day 7, his guns have reached the clock tower: a corner is bitten out above the dial, a hole beside the door, soot, and the stones lie on the steps'''
+    q = random.Random(5); dark = mat('broken', P + 'lichen_rock_d.webp', col=(.2, .17, .14), rough=1, size=1.6, tint=(.6, .52, .44))
+    body = max((o for o in sc.objects if o.type == 'MESH' and o.name.startswith('church')), key=lambda o: len(o.data.vertices)); F = TY - 2.9 * CK; L_, R_ = TX - 2.9 * CK, TX + 2.9 * CK
+    def bite(x, y, z, s, seed):
+        soot.append((x, y, z, max(s)))
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=5, radius=1, location=(x, y, z)); c = bpy.context.object; c.scale = s; n = random.Random(seed); cells = [Vector([n.uniform(-1, 1) for _ in range(3)]) for _ in range(90)]
+        for v in c.data.vertices: k = min(range(90), key=lambda i: (cells[i] - v.co).length); v.co *= .74 + .4 * random.Random(seed * 99 + k).random()
+        c.data.materials.append(dark); bpy.context.view_layer.update(); span = lambda o: [f([(o.matrix_world @ Vector(k))[i] for k in o.bound_box]) for f in (min, max) for i in range(3)]; a = span(c)
+        for o in parts:
+            b = span(o)
+            if any(b[i] > a[i + 3] or b[i + 3] < a[i] for i in range(3)): continue
+            m = o.modifiers.new('cut', 'BOOLEAN'); m.object = c; m.operation = 'DIFFERENCE'; m.solver = 'EXACT'; m.material_mode = 'TRANSFER'; bpy.context.view_layer.update()
+            with bpy.context.temp_override(object=o, active_object=o): bpy.ops.object.modifier_apply(modifier='cut')
+        bpy.data.objects.remove(c)
+    if body.data.users > 1: body.data = body.data.copy()
+    # it is many closed blocks that touch: each is cut by itself, or the cut eats the whole tower
+    with bpy.context.temp_override(object=body, active_object=body, selected_objects=[body], selected_editable_objects=[body]): bpy.ops.mesh.separate(type='LOOSE')
+    parts = [o for o in sc.objects if o.type == 'MESH' and o.name.startswith('church')]; stone = body.data.materials[0]; bpy.context.view_layer.update(); soot = []
+    import bmesh
+    for o in parts: bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4); bmesh.ops.holes_fill(bm, edges=[e for e in bm.edges if e.is_boundary], sides=0); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(o.data); bm.free()
+    bite(R_ + .1, F + .2, 19.2 * CK, (1.7, 1.7, 2.3), 3); bite(R_ - .5, F - .1, 10.9 * CK, (1.15, 1.2, 1.4), 8); bite(L_ + 1.1, F - .1, 8 * CK, (.7, .75, .8), 4)
+    for m in {s for o in parts for s in o.data.materials if s and s.use_nodes}:   # soot round each hole, thinner upwards
+        nt = m.node_tree; b = next((n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'), None)
+        if not b or not b.inputs['Base Color'].links: continue
+        src = b.inputs['Base Color'].links[0].from_socket; g = nt.nodes.new('ShaderNodeNewGeometry'); ns = nt.nodes.new('ShaderNodeTexNoise'); ns.inputs['Scale'].default_value = 1.3; nt.links.new(g.outputs['Position'], ns.inputs['Vector'])
+        for x, y, z, s in soot:
+            mp = nt.nodes.new('ShaderNodeMapping'); mp.vector_type = 'POINT'; mp.inputs['Location'].default_value = (-x, -y, -(z + s * .5) * .62); mp.inputs['Scale'].default_value = (1, 1, .62); ln = nt.nodes.new('ShaderNodeVectorMath'); ln.operation = 'LENGTH'; ad = nt.nodes.new('ShaderNodeMath'); ad.operation = 'MULTIPLY_ADD'; ad.inputs[1].default_value = 1.6; mr = nt.nodes.new('ShaderNodeMapRange'); mr.interpolation_type = 'SMOOTHSTEP'; mr.inputs['From Min'].default_value = s * .7 + .5; mr.inputs['From Max'].default_value = s * 1.7 + 1; mr.inputs['To Min'].default_value = .22; mr.inputs['To Max'].default_value = 1; mx = nt.nodes.new('ShaderNodeVectorMath'); mx.operation = 'SCALE'
+            nt.links.new(g.outputs['Position'], mp.inputs['Vector']); nt.links.new(mp.outputs[0], ln.inputs[0]); nt.links.new(ns.outputs[0], ad.inputs[0]); nt.links.new(ln.outputs['Value'], ad.inputs[2]); nt.links.new(ad.outputs[0], mr.inputs['Value']); nt.links.new(src, mx.inputs[0]); nt.links.new(mr.outputs[0], mx.inputs['Scale']); src = mx.outputs[0]
+        nt.links.new(src, b.inputs['Base Color'])
+    for i in range(110):   # what fell
+        u = abs(q.gauss(0, 1)); x = R_ - .9 + q.gauss(0, 1.5); y = F - .7 - u * 1.5; s = q.uniform(.12, .62) * (1.25 - min(.7, u * .3)); bpy.ops.mesh.primitive_cube_add(size=1, location=(x, y, s * .38), rotation=(q.uniform(-.5, .5), q.uniform(-.5, .5), q.uniform(0, 3))); o = bpy.context.object; o.scale = (s * 1.35, s, s * .8); o.data.materials.append(dark if i % 3 else stone)
+    return F, R_
 HY = float(A.get('hyaw', 0))
 def row(names, x, y0, face):
     for n, w in names: put('town_house_' + n, x, y0 + w / 2, face); y0 += w
@@ -224,6 +257,7 @@ el, az = float(A.get('el', 30)), float(A.get('az', 62)); S = bpy.data.lights.new
 D = Vector((math.sin(math.radians(az)) * math.cos(math.radians(el)), math.cos(math.radians(az)) * math.cos(math.radians(el)), math.sin(math.radians(el)))); so.rotation_euler = D.to_track_quat('Z', 'Y').to_euler()
 w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; nt = w.node_tree; bg = nt.nodes['Background']; e = nt.nodes.new('ShaderNodeTexEnvironment'); e.image = bpy.data.images.load(REPO + '/lab/public/sky/' + A.get('env', 'env_late_afternoon.hdr')); nt.links.new(e.outputs[0], bg.inputs[0]); bg.inputs[1].default_value = float(A.get('sky', 1.0))
 # warm haze that thickens with distance is added after, from the depth
+if 'hurt' in STATE: hurt()
 cam = bpy.data.cameras.new('c'); co = bpy.data.objects.new('c', cam); sc.collection.objects.link(co); sc.camera = co; W, HH = int(A.get('w', 390)), int(A.get('h', 624)); cam.sensor_fit = 'VERTICAL'; cam.angle_y = math.radians(float(A.get('fov', 54))); eye = Vector([float(v) for v in A.get('eye', '0,-24,16').split(',')]); at = Vector([float(v) for v in A.get('at', '0,8,1.5').split(',')]); co.location = eye; co.rotation_euler = (at - eye).to_track_quat('-Z', 'Y').to_euler()
 r = sc.render; r.engine = 'CYCLES'; r.resolution_x, r.resolution_y = W, HH; r.resolution_percentage = 100; c = sc.cycles; c.samples = int(A.get('spp', 24)); c.use_adaptive_sampling = True; c.adaptive_threshold = .03; c.use_denoising = True; c.max_bounces = 5; c.seed = 1; r.threads_mode = 'FIXED'; r.threads = 4
 if 'crop' in A: x0, x1, y0, y1 = [float(v) for v in A['crop'].split(',')]; r.use_border = True; r.use_crop_to_border = False; r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = x0, x1, y0, y1

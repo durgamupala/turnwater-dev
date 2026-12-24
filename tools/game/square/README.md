@@ -16,6 +16,10 @@ The church that closes the first street (`lab/gunfights/place/st.py`, `church()`
 - `town/clock.webp`: `st.py o=clk` with the street's light, `ey=15.5 ez=52 lx=-3.7 ly=15.5 lz=75 fov=24 asp=.75 h=1200 spp=48 nohands=1`, graded by `view.py`. Dial at 455,600, 294 across.
 - The square draws its own hands (`hands()` in `square.ts`); `hands.py` paints them on a still. `at.clock` in `pack.json` is where the dial is. `lab/preview/town_shell.html` flies through that clock between places.
 - Only `base_*.webp` had to be drawn again for the church; the buildings' layers still fit.
+- The hit clock tower (beat 'tower hurt', day 7): `CHURCH=.. python3 scene.py state=hurt crop=.27,.62,.62,1 w=1170 h=1776 spp=40 lights=eve,dawn out=<dir>/hurt`, the same crop with `state=none out=<dir>/base`, then `pack.py <dir> <other dir>`; copy only `hurt_*.webp` and its line in `pack.json`.
+
+# Clear the square (day 7 without shooting)
+`game/clear.html`, rules `src/town/clear_rules.ts`, bots `clear_bots.mjs`, photos `clear_photos.cjs`. Still plain figures and not reachable from the square: it waits for its first players.
 
 # The way up to the Wall
 - `way.py` (the town at dusk with their city behind the hill): `MODELS=.. CHURCH=.. python3 way.py out=/tmp/way state=folk,bare eye=4,-20,12 at=2.5,40,19 fov=56 w=1360 h=1540 spp=24`, then `way_grade.py`.

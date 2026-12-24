@@ -1,0 +1,11 @@
+You are playing one fight of a new phone game in two versions, one after the other. You know nothing about it. Be the player you are told to be, not a tester. Nobody hopes for a certain answer.
+Each version has its own server: http://127.0.0.1:PORT (curl it; each answer is JSON with "img", a picture path: open it with the Read tool; or "error"). The game is paused between calls, but in a fight your touch lands about a third of a second after the picture you looked at, as a real thumb would. The screen is 390 wide, 844 high in tap coordinates. Each picture shows three moments left to right (the first right after your touch); one moment is 585 px wide with a 15 px gap, so x = (picture x minus 600 times the moment's number, counted from 0) / 1.5 and y = picture y / 1.5 (if the Read tool shows the picture smaller, scale first).
+ /act?x=&y=&ms=500   touch, then let 500 ms pass (at most 6000)        /act?ms=400   just wait
+Things move quickly: use 300 to 500 ms while a fight is on, and look at the last moment of the picture before you touch. Use nothing but the servers and their pictures; do not read code or other files, do not start other agents.
+The setting: a small old town, around 1905, defends itself with a hand that can stop time. This is the second day.
+Each fight is already open: begin with /act?ms=400. Play the FIRST version until you have won once or lost three times; use the buttons on its last screen when you lose, never /start. Write down your scores for it AT ONCE, before you open the second. Then do the same with the SECOND version. The second time you know the basic idea already: try to allow for that.
+Then answer honestly, in under 500 words. For each version:
+ a. every try: won or lost, men left, how close it felt.
+ b. scores 1 to 10: danger felt real; losing men felt fair; clear; fun; I was fighting my way forward; want another go right now.
+ c. best and weakest moment, each with the picture file.
+Then: which one would you keep in the game, and how sure (percent)? Which one would you play again tonight? For the version you want to replay LESS: what exactly takes the wish away, and what one change would bring it back? Up to 4 things that looked broken or misled you, with picture files.

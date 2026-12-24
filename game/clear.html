@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Turnwater: clear the square</title>
+<style>@font-face{font-family:Deadstill;font-weight:800;src:url(next/font/bc800.woff2)}@font-face{font-family:Deadstill;font-weight:600;src:url(next/font/bc600.woff2)}
+html,body{margin:0;height:100%;overflow:hidden;background:#0b1116;color:#fff;font:600 17px/1.25 Deadstill,'Arial Narrow',sans-serif;touch-action:none;-webkit-user-select:none;user-select:none}
+#c{position:fixed;inset:0;width:100%;height:100%}#top{position:fixed;left:0;right:0;top:calc(14px + env(safe-area-inset-top));text-align:center;font-weight:800;font-size:21px;text-shadow:0 2px 6px #000;pointer-events:none}#top b{display:inline-block;margin-top:6px;padding:5px 12px;background:#0b1116d9;border-bottom:2px solid #c8372d}#top b:empty{display:none}
+.say{position:fixed;max-width:172px;padding:5px 9px 6px;background:#f3e7cf;color:#1d1712;border-radius:8px;transform:translate(-50%,-100%);font-size:15px;line-height:1.15;pointer-events:none;box-shadow:0 2px 8px #0009}.say i{display:block;font:800 12px/1.1 Deadstill;color:#9a3a22;text-transform:uppercase}
+#open,#end{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:0 22px calc(64px + env(safe-area-inset-bottom));text-align:center;background:linear-gradient(#0b111600 35%,#0b1116f2 72%)}h1{font:800 44px/1 Deadstill;margin:0 0 10px}p{margin:0 0 12px;max-width:310px}#open button,#end button{border:0;margin-top:10px;padding:16px 34px;font:800 21px Deadstill;letter-spacing:.5px;color:#1d1207;background:linear-gradient(#ffd45c,#e59a1d);clip-path:polygon(0 0,95% 0,100% 24%,100% 100%,5% 100%,0 76%)}.off{display:none!important}</style></head>
+<body><canvas id="c"></canvas><div id="top"><span id="n"></span><br><b id="hint"></b></div>
+<div id="open"><h1>GET THEM<br>INSIDE</h1><p>His land-ship is coming up the street behind you. Six people are still in the square.</p><p>Bring them to the church before its shadow does.</p><button>GO</button></div>
+<div id="end" class="off"></div><script type="module" src="/src/town/clear.ts"></script></body></html>

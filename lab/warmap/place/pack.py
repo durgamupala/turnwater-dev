@@ -21,6 +21,11 @@ if want('bridge'):
     z = depth('br_z'); savez(z, 'br_z')
     for n in ('br_full', 'br_broken'): save(grade(air(Image.open(R + n + '.png'), z, DAYAIR, 1150, .72), 1.10, 1.10, .02), n)
     d = lambda c: grade(c * (1 - .045) + np.array(DAYAIR) * .045, 1.10, 1.10, .02); cut('br_mid', 'br_mid', d); cut('tr2', 'train', lambda c: grade(c * 1.25 + .012, 1.05, 1.05, .02))
+if want('way'):   # the way along the gorge and the second gun (gorge_way.sh)
+    import json, shutil
+    for n in ('w0', 'w1', 'w2', 'w3'): z = depth(n + '_z'); savez(z, n + '_z'); save(grade(air(Image.open(R + n + '.png'), z, DAYAIR, 1150, .72), 1.10, 1.10, .02), n, 84)
+    z = depth('b2_z'); savez(z, 'b2_z'); d = lambda c: grade(c * (1 - .03) + np.array(DAYAIR) * .03, 1.10, 1.10, .02); cut('b2_mid', 'b2_mid', d); shutil.copy(R + 'way_ground.json', O + 'way.json')
+    for n in ('b2_full', 'b2_broken'): save(grade(air(Image.open(R + n + '.png'), z, DAYAIR, 1150, .72), 1.10, 1.10, .02), n)
 if want('tower'):
     z = depth('tw2_z'); savez(z, 'tw_z'); save(grade(air(Image.open(R + 'tw2.png'), z, (.10, .15, .26), 900, .35) * (1 + 2.4 * np.clip((np.linspace(0, 1, 1688)[:, None, None] - .66) / .24, 0, 1)), 1.05, 1.08, .012), 'tw')
     for a in ('ship70', 'ship110'): cut(a, a, lambda c: grade(c, 1.05, 1.05, 0))

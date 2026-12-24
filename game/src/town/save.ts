@@ -32,7 +32,7 @@ export const story = (): Story => load().story ?? { day: 1 }, tellStory = (v: Pa
 /** a story moment has been played, won or lost: written once */
 export const beat = (name: string) => void change((s) => { const t = (s.story ??= { day: 1 }); if (!t.beats?.includes(name)) t.beats = [...(t.beats ?? []), name]; });
 /** the moments of each day that can be played already; a day with none ends by the clock or by fights */
-const TODAY: Record<number, string[]> = { 1: ['street', 'wall'], 2: ['train'], 3: ['door'], 4: ['osk'], 5: ['names', 'planes'], 6: ['nest', 'camp'], 7: ['tower'] }, EVENING_FIGHTS = 3, EVENING_WAIT = 8 * 3.6e6;
+const TODAY: Record<number, string[]> = { 1: ['street', 'wall'], 2: ['train'], 3: ['door'], 4: ['osk'], 5: ['names', 'planes'], 6: ['nest', 'camp'], 7: ['tower', 'landship'] }, EVENING_FIGHTS = 3, EVENING_WAIT = 8 * 3.6e6;
 /** is the kitchen window lit: the day's moments are played, or three fights, or eight hours since the last evening */
 export const dusk = (s = load(), now = Date.now()) => { const t = s.story ?? { day: 1 }, due = TODAY[t.day]; return (!!due && due.every((m) => t.beats?.includes(m))) || total(s) - (t.evening ?? 0) >= EVENING_FIGHTS || now - (t.slept ?? s.born) >= EVENING_WAIT; };
 /** may you go home and sleep: at dusk, or when Old Tove's place of the day is found, or Bram was helped today, or her house came back, so a player who never fights gets on with the story too */
