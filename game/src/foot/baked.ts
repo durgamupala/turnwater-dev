@@ -39,7 +39,7 @@ diffuseColor.rgb = pow(texture2D(tTint, vB.zw).rgb, vec3(2.2)); pane = lay == 0 
         // the photo's own relief, from its height: how it rises to the right and upward on the screen, turned into a leaning of the wall
         .replace('#include <normal_fragment_maps>', `{ vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), n0 = normal; vec2 ax = dFdx(vB.xy), ay = dFdy(vB.xy); float px = max(length(ax), length(ay)), e = max(px, 1.0 / 1024.0) * 0.75; vec2 k = vec2(texture(tDetail, vec3(vB.xy + vec2(e, 0.0), vLay)).a - texture(tDetail, vec3(vB.xy - vec2(e, 0.0), vLay)).a, texture(tDetail, vec3(vB.xy + vec2(0.0, e), vLay)).a - texture(tDetail, vec3(vB.xy - vec2(0.0, e), vLay)).a) * (DEEP[lay] / (2.0 * e));
   vec2 dh = vec2(dot(k, ax), dot(k, ay)); vec3 r1 = cross(sy, n0), r2 = cross(n0, sx); float det = dot(sx, r1) * (gl_FrontFacing ? 1.0 : -1.0); vec3 gr = sign(det) * (dh.x * r1 + dh.y * r2); normal = normalize(abs(det) * n0 - gr); }`)
-        .replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace('RE_Direct( directLight', 'directLight.color *= bSun; RE_Direct( directLight'))
+        .replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replaceAll('RE_Direct( directLight', 'directLight.color *= bSun; RE_Direct( directLight'))
         // light from all round is the baked one; only its shine still comes from the sky, less of it in dark corners
         .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
 irradiance = bL.rgb * uGain * PI; { float open = clamp(dot(bL.rgb, vec3(0.33)) / (uScale * 0.35), 0.0, 1.0); radiance *= pane ? 0.35 + 0.65 * open : open; } iblIrradiance = vec3(0.0);`);
