@@ -29,6 +29,18 @@ if want('way'):   # the way along the gorge and the second gun (gorge_way.sh)
 if want('tower'):
     z = depth('tw2_z'); savez(z, 'tw_z'); save(grade(air(Image.open(R + 'tw2.png'), z, (.10, .15, .26), 900, .35) * (1 + 2.4 * np.clip((np.linspace(0, 1, 1688)[:, None, None] - .66) / .24, 0, 1)), 1.05, 1.08, .012), 'tw')
     for a in ('ship70', 'ship110'): cut(a, a, lambda c: grade(c, 1.05, 1.05, 0))
+if want('climb'):   # the way up the clock tower and the roof (tower_way.sh)
+    for n in ('t0', 't1', 't2', 't3', 's0', 's1', 's2', 's3', 'top'):
+        if not os.path.exists(R + n + '_z.exr'): continue
+        z = depth(n + '_z'); o = 'c_' + n; savez(z, o + '_z'); im = Image.open(R + n + '.png')
+        if n[0] == 's': a = np.asarray(im.convert('RGB')).astype('f4') / 255; l = a[..., 2:] ; a = grade(a * (1 - .42 * np.clip((l - .55) / .35, 0, 1)), 1.06, 1.08, .012)   # the milk glass is moonlight, not a lamp
+        else:
+            a = air(im, z, (.10, .15, .26), 900, .35)
+            if n == 'top': k = np.asarray(Image.fromarray((z > 3900).astype('f4')).resize(im.size, Image.BILINEAR))[..., None]; y = np.linspace(0, 1, im.size[1])[:, None, None]; a = a * (1 - k) + k * (a * np.array((.42, .56, .78), 'f4') * (1 - .25 * np.clip((y - .1) / .4, 0, 1)))
+            a = grade(a, 1.05, 1.08, .012)
+        save(a, o, 86)
+    for q in ('shf',):
+        if os.path.exists(R + q + '.png'): cut(q, q, lambda c: grade(c, 1.05, 1.05, 0))
 if want('map'):   # the valley from above: whole (m0), 4 x 6 sharp tiles (m1), close pictures of the places (m2)
     import json, random
     os.makedirs(O + 'map', exist_ok=True); g = lambda im: grade(np.asarray(im.convert('RGB')).astype('f4') / 255, 1.08, 1.06, .02); T = {}
