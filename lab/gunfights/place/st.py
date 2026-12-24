@@ -167,6 +167,8 @@ def house(s,X,z0,L,floors,wall,rf,shop,dorm,k):
         u=(door+.5)*L/bays+.9;g.box((u,.55,3.3),(.04,1.1,.04),'iron');g.box((u,.7,2.92),(.05,.7,.5),'paint1')
     SHADE.append([s*(X+4.25),z0+L/2,8.5,L,top,3.6]);return g.done(f'house{s}_{z0}',.012)
 FX=float(A.get('fx',6.7))
+# way=<way.json from lab/gunfights/way.ts>: the first street fought forward (game/src/next/advance.ts): three barricades, doors that stand open, an open square before the church, and the path of the eye
+WAY=json.load(open(A['way'])) if 'way' in A and P=='street' else None
 if P=='street':
     k=0
     for s in(-1,1):
@@ -176,13 +178,15 @@ if P=='street':
             L=R.uniform(6.2,9.4)
             if z<27 and z+L>25: L=27-z
             if L<3: z=36.5;continue
+            if WAY and z+L>69: L=min(L,69-z)
+            if L<3: break
             house(s,FX+R.uniform(0,.35),z,L,R.choice([2,3,3]),f'wall{(k*2+(s>0))%6}',f'roof{(k+(s>0)*2)%4}',R.random()<.55,R.choice([0,1,2,2]),k);k+=1;z+=L+.02
         # the side street: houses looking at us across it are only hinted at
         g=MB();g.X=Matrix(((0,0,0,0),)*4) if 0 else Matrix.Translation((0,0,0));
         for q in range(2):
             gg=MB();gg.X=Matrix(((-1,0,0,s*(FX+9.2)+4+q*0),(0,1,0,-36.6-0),(0,0,1,0),(0,0,0,1)))
 # ---------- balconies for their sharpshooters
-for wx,wz in((-5.2,26),(5.2,23)) if P!='town' else ():
+for wx,wz in(WAY['windows'] if WAY else ((-5.2,26),(5.2,23)) if P!='town' else ()):
     x=-wx;s=1 if x>0 else -1;g=MB()
     e=FX+.35;i=x-s*.9;c=(e+abs(i))/2*s;w=e-abs(i);g.box(W(c,3.4,wz),(w,2.5,.16),'pale')
     for p in(-1.05,0,1.05): g.box(W(c,3.25,wz+p),(w,.14,.2),'wood');a=Vector(W(s*(e),2.0,wz+p));b=Vector(W(i+s*.3,3.2,wz+p));g.cyl(a,b,.07,.07,'wood',8)
@@ -191,6 +195,13 @@ for wx,wz in((-5.2,26),(5.2,23)) if P!='town' else ():
     for f in(-1.22,1.22):
         g.box(W(c,4.27 if f>0 else 3.98,wz+f),(w,.07,.07),'iron');[g.box(W(q,3.85 if f>0 else 3.72,wz+f),(.04,.04,.8 if f>0 else .55),'iron') for q in np.linspace(i,s*e,8)]
     g.done('balcony',.01)
+if WAY: # the doors they burst out of: open, black inside, the leaf thrown back against the wall
+    for q,(s,z) in enumerate(WAY['doors']):
+        g=MB();x=s*(FX-.03);F=lambda u,y,w:W(x-s*w,y,z+u)
+        g.box(F(0,1.2,.0),(.06,1.5,2.4),'dark');g.box(F(0,2.52,.05),(.24,2.1,.26),'trim')
+        for e in(-1,1): g.box(F(e*.87,1.2,.05),(.22,.24,2.4),'trim')
+        g.box(F(0,.09,.3),(.6,1.9,.18),'stone');g.box(F(1.42,1.22,.1),(.06,.95,2.3),f'paint{q%4}');[g.box(F(1.42,y,.15),(.05,.66,.75),f'paint{q%4}') for y in(.65,1.75)]
+        g.done('door',.012)
 # ---------- the church that closes the street
 def church(cx,cz):
     g=MB();S='stone';T='trim'
@@ -318,6 +329,7 @@ def grey(mod,sat,val):
     return mod
 bar=load('wine_barrel_01');cr=load('wooden_crate_01');cr2=load('wooden_crate_02');mil=load('old_military_crate');lamp=load('street_lamp_01');buck=load('wooden_bucket_01');lad=load('wooden_ladder');grey(cr,.42,.95);grey(cr2,.42,1.0);grey(bar,.8,.9)
 COV=[] if P=='town' else [(-3.4,23),(2.6,24.5),(-.5,19),(4.5,20),(-4.6,16.5),(1.8,14.5),(-2.6,12)]
+if WAY: COV=[tuple(q) for q in WAY['cov']]
 for i,(cx,z) in enumerate(COV):
     x=-cx
     if i%3==0:
@@ -326,7 +338,8 @@ for i,(cx,z) in enumerate(COV):
     elif i%3==1: bags(x,z,4,5,1)
     else:
         for k in(-.72,0,.72): put(bar,x+k,0,z+R.uniform(-.1,.1),1.05,R.uniform(0,6))
-if P!='town': bags(0,.4,2,5,1);bags(2.95,1.75,3,4,1);bags(-3-1.45,1.5,1,4,1);bags(-3+1.45,1.5,1,4,1)
+for G_ in(WAY['stands'] if WAY else [0] if P!='town' else []): bags(0,G_+.4,2,5,1);bags(2.95,G_+1.75,3,4,1);bags(-3-1.45,G_+1.5,1,4,1);bags(-3+1.45,G_+1.5,1,4,1)
+if WAY: [put(bar,-x,0,z,.95,x) for x,z in((4.3,50.9),(3.35,50.7))]
 if P=='street':
     for x,z in((FX-1.0,14),(-FX+1.0,9.5),(FX-1.,41),(-FX+1.,39),(FX-1.,57),(-FX+1.,55)): put(lamp,x,.1,z,4.4,0 if x>0 else PI)
     for x,z,h in((5.3,10.5,.95),(5.0,11.6,.95),(-5.4,14.2,.95),(5.2,30.5,1.),(-5.3,31,1.),(-4.6,44,1.),(4.4,47,1.)): put(bar,x,0,z,h,R.random()*6)
@@ -342,7 +355,7 @@ if P=='street':
             for v in bm.verts: v.co*=1+.5*mn.noise(v.co*1.3+Vector((_*3.1,0,0)));v.co.z*=.7
             me=bpy.data.meshes.new(f'rk{_%14}');bm.to_mesh(me);bm.free();me.materials.append(MA[R.choice(['stone','wall5','trim','wall0'])])
         o=O.new('rk',me);sc.collection.objects.link(o);o.location=W(x,q*.35,z);o.scale=(q*R.uniform(.8,1.6),q,q);o.rotation_euler=(R.random(),R.random(),R.random()*6)
-    rope(41,7.4,7.9,1.0,'flags');rope(50,7.9,7.2,1.1,'flags');rope(60,8.,8.4,1.1,'flags');rope(45,5.9,5.6,.5,'wash')
+    rope(41,7.4,7.9,1.0,'flags');rope(50,7.9,7.2,1.1,'flags');rope(60,8.,8.4,1.1,'flags');None if WAY else rope(45,5.9,5.6,.5,'wash')
 if P not in('street',): exec(open(B+'places.py').read())
 if P=='town': exec(open(B+'town.py').read())
 # ---------- light
@@ -386,6 +399,7 @@ if 'smoke' in A: # what burns behind the roofs: standing sheets of smoke, lit by
         for j,q in enumerate(((0,0),(1,0),(1,1),(0,1))): uv.data[j].uv=q
         me.materials.append(m);o=O.new('sm',me);sc.collection.objects.link(o);o.visible_shadow=False;o.visible_diffuse=False
 if 'walk' in A: exec(open(B+'walk.py').read());A['noren']=1;A.pop('sky',0)
+if 'run' in A: exec(open(B+'way.py').read());A['noren']=1;A.pop('sky',0)
 if P=='town' and 'noren' not in A: exec(open(B+'town_r.py').read())
 elif 'noren' not in A:
     # colour, then depth, through the compositor-free way: two renders share nothing but the scene

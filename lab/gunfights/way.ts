@@ -1,0 +1,4 @@
+/* The first street's barricades, doors and the path of the eye, for the painter (place/st.py way=way.json). bash way.sh <out.json> */
+import { writeFileSync } from 'node:fs'; import { BALCONY, chase, OPEN, SPOTS, STANDS } from '../../game/src/next/advance';
+const N = 60, at = (stand: number, wide: boolean) => Array.from({ length: N + 1 }, (_, i) => { const u = i / N, { e, l, ground } = chase(stand, u, wide); return { u, e: [e[0], e[1], e[2] + ground], l: [l[0], l[1], l[2] + ground] }; });
+writeFileSync(process.argv[2], JSON.stringify({ stands: STANDS, windows: BALCONY, /* the rules' x runs left to right on the screen, the painter's the other way */ doors: OPEN.map(([s, z]) => [-s, z]), cov: STANDS.flatMap((g, k) => SPOTS[k].map(([x, z]) => [x, z + g])), runs: [1, 2].map((s) => ({ tall: at(s, false), wide: at(s, true) })) }));
