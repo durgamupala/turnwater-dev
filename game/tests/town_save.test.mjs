@@ -36,6 +36,6 @@ test('Bram loses his bakery on day 5 once the story runs, and at once without it
 
 test('Old Tove calls from day 2, once a day, and a found place helps the builders', () => {
   clear(); S.put({ ...S.fresh(), story: { day: 1, beats: ['kitchen'] } }); assert.equal(S.toveCalls(), false);
-  S.tellStory({ day: 2, slept: 1 }); assert.equal(S.toveCalls(), true); S.begin('forge'); assert.equal(S.helpTove(), true); assert.equal(S.load().job.fights, 0); assert.equal(S.toveCalls(), false); assert.equal(S.helpTove(), false);
-  S.tellStory({ day: 3 }); assert.equal(S.toveCalls(), false);
+  S.tellStory({ day: 2, slept: Date.now() }); assert.equal(S.toveCalls(), true); S.begin('forge'); assert.equal(S.helpTove(), true); assert.equal(S.load().job.fights, 0); assert.equal(S.toveCalls(), false); assert.equal(S.helpTove(), false);
+  assert.equal(S.dusk(), false); assert.equal(S.evening(), true); S.sleep('x'); assert.equal(S.load().story.day, 3); assert.equal(S.evening(), false); assert.equal(S.toveCalls(), true); S.helpTove(); S.sleep(); S.helpTove(); assert.equal(S.load().story.tove.n, 3); S.sleep(); assert.equal(S.toveCalls(), false);
 });

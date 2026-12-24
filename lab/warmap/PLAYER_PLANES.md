@@ -6,10 +6,11 @@ Server: http://127.0.0.1:PORT (curl it; each answer is JSON with "img", a pictur
 Things move quickly: use 300 to 500 ms while the fight is on, and always look at the last moment of the picture before you act. There is sound in the real game, not here. Use nothing but the server and its pictures; do not read code or other files. Do not start other agents.
 The setting: a small old town, around 1905, defends itself with a hand that can stop time. You already know other fights of this game: stopping shells at a wall, a train on a bridge, airships dropping bombs at a clock tower, a gun fight in a street. This is story day 5: a dear neighbour's bakery has vanished, and soldiers come for neighbours by name.
 Play until you have finished at least four fights (use the buttons on the last screen; /start is only for the first). Go on longer if you want to.
-Then answer honestly, in under 500 words. Nobody hopes for a certain answer.
+Then answer honestly, in under 650 words. Nobody hopes for a certain answer.
 1. Each fight: won or lost, stars, how many neighbours lost, and in one line what your hand did.
 2. When did you understand what to do, and what told you? What did you misunderstand?
 3. Scores 1 to 10: want another go; exciting; felt in danger; losing somebody felt fair; clear; looks; its own fight (not like the others described above); fits story day 5; want to see tomorrow.
 4. What spoiled it, up to 6 things, worst first, each with the picture file and what you expected instead.
 5. Did you use everything the fight offers (moving either end of a line, freeing someone who was taken, crossing two lines)? Which did you find yourself?
 6. The one picture or moment you would tell a friend about.
+7. Every neighbour you lost: the picture file, what hit or took them, whether you saw it coming, whether you could have stopped it, and whose fault it felt like (yours, the game's, or this slow way of playing through pictures).
