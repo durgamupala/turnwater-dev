@@ -75,7 +75,7 @@ UH.uBlast.value.set(0, 3, -40, 0); UH.uHit.value.w = 0; lampL.intensity = 0; fil
 const D = Math.PI / 180, view = { x0: 0, y0: 0, w: 1, h: 1 }, T = Math.tan(FOV * D / 2); let sharp = Number(Q.get('dpr') ?? Math.min(devicePixelRatio, 2));
 cam.position.fromArray(EYE); cam.rotation.set(PITCH * D, YAW * D, 0, 'YXZ'); cam.updateMatrixWorld();
 /** a screen of another shape shows a part of the painted picture, never more than it: view = that part, 0..1 */
-/** which part of the tall picture a wide screen shows: 0 = its top, 1 = its foot */ let tilt = .62; const frame = (k: number) => { if (k !== tilt) { tilt = k; size(); } };
+/** which part of the tall picture a wide screen shows: 0 = its top, 1 = its foot */ let tilt = .62; const frame = (k: number) => { if (k !== tilt) { tilt = k; size(); } }, /** the same for a moment, without setting anything up again: 0 = back to the frame, 1 = the top of the picture */ lift = (k: number) => { base.y0 = (1 - base.h) * tilt * (1 - k); };
 function size() { const w = innerWidth, h = innerHeight, a = w / h; if (a > SHAPE) { view.w = 1; view.h = SHAPE / a; } else { view.h = 1; view.w = a / SHAPE; } view.x0 = (1 - view.w) / 2; view.y0 = (1 - view.h) * tilt; Object.assign(base, view); r.setPixelRatio(sharp); r.setSize(w, h); const s = r.getDrawingBufferSize(new THREE.Vector2()); post.size(s.x, s.y); }
 /** shake: the whole view moves by a hair, in shares of the screen */
 const base = { x0: 0, y0: 0, w: 1, h: 1 };
@@ -85,6 +85,6 @@ function aim(sx = 0, sy = 0) { const n = cam.near, W = T * SHAPE * n, H = T * n,
 size(); aim(); addEventListener('resize', () => { size(); aim(); });
 const shipC = V().setFromMatrixPosition(shipM), shipR = new THREE.Matrix4(), shipT = new THREE.Matrix4(), shipE = new THREE.Euler(), shipAt = (x: number, y: number, z: number, pitch = 0, yaw = 0, roll = 0) => { shipR.makeRotationFromEuler(shipE.set(pitch, yaw, roll)); ship.matrix.copy(shipM).premultiply(shipT.makeTranslation(-shipC.x, -shipC.y, -shipC.z)).premultiply(shipR).premultiply(shipT.makeTranslation(shipC.x + x, shipC.y + y, shipC.z + z)); ship.matrixWorldNeedsUpdate = true; };
 post.out.uniforms.cool.value = .60;
-return { r, scene, cam, post, kt, UH, sun, cards, glows, sparks, ship, shipM, shipAt, spots, on, lit, baked, add, raw, view, base, look, aim, own, OWN, tFlags, UT, frame(k: number) { frame(k); aim(); }, sharp(k: number) { sharp = k; size(); aim(); }, draw(t: number) { UT.value = sparks.u.uT.value = t; cards.flush(cam); r.shadowMap.needsUpdate = shadowN++ % 4 === 0; r.info.reset(); post.render(scene, cam, t % 10); } };
+return { r, scene, cam, post, kt, UH, sun, cards, glows, sparks, ship, shipM, shipAt, spots, on, lit, baked, add, raw, view, base, look, aim, own, OWN, tFlags, UT, frame(k: number) { frame(k); aim(); }, lift, sharp(k: number) { sharp = k; size(); aim(); }, draw(t: number) { UT.value = sparks.u.uT.value = t; cards.flush(cam); r.shadowMap.needsUpdate = shadowN++ % 4 === 0; r.info.reset(); post.render(scene, cam, t % 10); } };
 }
 export type BattleStage = Awaited<ReturnType<typeof makeStage>>;

@@ -1,0 +1,26 @@
+// The way up: before the Wall you stand over your own town at dusk, with their city on the hill behind it. On the tap the eye
+// climbs over the roofs and the hill crest and goes in to the lit gate, which is the gate of the fight itself: the picture's gate
+// grows until it stands exactly on the real one, and the picture melts into the live battle. Pictures: tools/game/square/way.py.
+const W = 1360, H = 1540, GATE = { x: .5806, y: .4965, w: .0362 }, CREST = [[.665, .546, 1], [.74, .527, .7], [.5, .515, .6], [.86, .52, .8]];
+export type Spot = { x: number; y: number; w: number };
+export class Way {
+  k = 0; t = 0; on = true; private far: HTMLElement; private near: HTMLElement; private fire: HTMLElement[] = []; private next = .8;
+  constructor(private box: HTMLElement, private gate: () => Spot) {
+    this.far = box.querySelector('.far')!; this.near = box.querySelector('.near')!;
+    for (const [x, y, s] of CREST) { const d = document.createElement('i'); d.style.cssText = `left:${x * 100}%;top:${y * 100}%;width:${s * 13}%;opacity:0`; this.far.append(d); this.fire.push(d); }
+    this.draw();
+  }
+  /** the picture covers the screen; upright the gate stands a little right of the middle and high, clear of the words */
+  private draw() {
+    const w = innerWidth, h = innerHeight, wide = w > h, s = Math.max(w / W, h / H) * (wide ? 1 : 1.2), pw = W * s, ph = H * s;
+    let x = w * (wide ? .60 : .62) - GATE.x * pw, y = h * (wide ? .40 : .36) - GATE.y * ph; x = Math.min(0, Math.max(w - pw, x)); y = Math.min(0, Math.max(h - ph, y));
+    const g = { x: x + GATE.x * pw, y: y + GATE.y * ph }, to = this.gate(), k = this.k * this.k * (3 - 2 * this.k), idle = .035 * (1 - Math.exp(-this.t / 9)), z = Math.exp(Math.log(to.w / (GATE.w * pw)) * k) * (1 + idle * (1 - k)), n = z * (1 + 1.1 * k) * (1 + idle * .5 * (1 - k));
+    const cx = g.x + (to.x - g.x) * k, cy = g.y + (to.y - g.y) * k, set = (e: HTMLElement, q: number, dy: number) => { e.style.width = pw + 'px'; e.style.height = ph + 'px'; e.style.transform = `translate(${cx - GATE.x * pw * q}px,${cy + dy - GATE.y * ph * q}px) scale(${q})`; };
+    set(this.far, z, 0); set(this.near, n, h * .5 * k * k); const f = Math.max(0, (this.k - .62) / .38); this.box.style.opacity = String(1 - f * f * (3 - 2 * f));
+  }
+  /** their guns along the crest, and the slow push in; after the tap 1.5 s to the gate. True once it is over. */
+  step(real: number, go: boolean) {
+    if (!this.on) return true; this.t += real; this.next -= real; if (this.next <= 0) { this.next = .5 + Math.random() * 1.3; const e = this.fire[Math.floor(Math.random() * this.fire.length)]; e.style.transition = 'none'; e.style.opacity = '1'; void e.offsetWidth; e.style.transition = 'opacity .5s'; e.style.opacity = '0'; }
+    if (go) this.k = Math.min(1, this.k + real / 1.5); this.draw(); if (this.k >= 1) { this.on = false; this.box.remove(); } return !this.on;
+  }
+}

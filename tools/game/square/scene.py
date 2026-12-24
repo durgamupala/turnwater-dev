@@ -177,7 +177,7 @@ for k, (x, y) in SITE.items():
     w, d, h = {'tower': (3.6, 3.6, 4.6), 'kitchen': (4.6, 4.2, 3.1), 'forge': (5.0, 4.4, 3.8)}[k]; lv = next((i for i in (3, 2, 1) if STATE & {f'{k}{i}', f'{k}{i}up'}), 0)
     if STATE & {k + '1up', k + '2up'}: scaffold(*{'tower': (x, y - .2, 3.4, 4.2, 5.2), 'kitchen': (x + .1, y - .6, 5.0, 4.6, 3.4), 'forge': (x + .3, y - .9, 5.4, 4.4, 5.2)}[k])
     if k + 'job' in STATE: building(x, y, w, d, h); continue
-    if not lv: empty(x, y, w, d); continue
+    if not lv: 'bare' in STATE or empty(x, y, w, d); continue
     ground(x, y, w, d)
     if k == 'tower':
         T = 4.6 + lv * 1.1; r = 1.25
@@ -230,7 +230,7 @@ def anchors(f):
     from bpy_extras.object_utils import world_to_camera_view as wv; import json; bpy.context.view_layer.update(); pr = lambda x, y, z: (lambda c: [round(c.x, 4), round(1 - c.y, 4)])(wv(sc, co, Vector((x, y, z)))); K = SITE
     json.dump({'at': {'tower': pr(K['tower'][0], K['tower'][1], 8.9), 'kitchen': pr(K['kitchen'][0], K['kitchen'][1], 4.2), 'forge': pr(K['forge'][0], K['forge'][1], 7.2), 'gun': pr(GX, GY, 1.4), **{f'home{i + 1}': pr(q[1], q[2], 2.1) for i, q in enumerate(HOME)}, 'stall': pr(BX, BY, 3.9), 'fire': pr(K['kitchen'][0] - .9, K['kitchen'][1] - 2.3, .4), 'smoke': pr(K['forge'][0] - 1.9, K['forge'][1] + 1.5, 6.5), 'muzzle': pr(-1.3, -.6, 1.5)}, 'site': {k: pr(x, y - 1, 0) for k, (x, y) in K.items()}}, open(f, 'w'))
 if 'anchors' in A: anchors(A['anchors']); print('DONE'); sys.exit()
-LIGHT = {'eve': (float(A.get('eaz', 232)), float(A.get('eel', 24)), 8.5, 60, 'env_late_afternoon.hdr'), 'dawn': (200, 30, 4.5, 0, 'env_sunrise.hdr')}
+LIGHT = {'eve': (float(A.get('eaz', 232)), float(A.get('eel', 24)), 8.5, 60, 'env_late_afternoon.hdr'), 'dawn': (200, 30, 4.5, 0, 'env_sunrise.hdr'), 'dusk': (float(A.get('daz', 300)), float(A.get('del', 7)), float(A.get('dsun', 1.6)), 60, 'env_dusk.hdr')}
 if 'lights' in A:
     for l in A['lights'].split(','):
         az, el, e_, lm, hd = LIGHT[l]; S.energy = e_; LAMPP.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value = 18 if lm else 0; el = math.radians(el); az = math.radians(az); so.rotation_euler = Vector((math.sin(az) * math.cos(el), math.cos(az) * math.cos(el), math.sin(el))).to_track_quat('Z', 'Y').to_euler(); e.image = bpy.data.images.load(REPO + '/lab/public/sky/' + hd, check_existing=True)
