@@ -1,4 +1,5 @@
 import { Advance, RUN, STANDS, type Road } from './advance';
+import type { Foe } from './gunsim';
 
 /* The road up to their gun: day 4, Osk and his cannon, and day 6, the iron machine gun, both at the mill. It stands at the far end and has you in its sights
    from the first barricade. Every barricade asks one hit on it: send a shell back, or strike the iron while it is open. That throws them off long enough to run. */
@@ -18,7 +19,11 @@ export const QUAY: Road = { at: [0, 0, 1, 1, 2, 2], side: 5.9, /* they come out 
 
 /** how fast they come at each barricade */ const PACE = [0.75, 0.8, 0.85];
 
+/** men who climb over in the same breath count as one: you see the number fall, and have time to answer. At = when it last fell */
+function counted(S: Advance, was: number, at: number, breath: number): number { if (S.broke === was) return at; if (S.t - at < breath) { S.broke = was; return at; } return S.t; }
+
 export class Storm extends Advance {
+  private overAt = -9; protected breach(f: Foe) { const was = this.broke; super.breach(f); this.overAt = counted(this, was, this.overAt, 0.9); }
   protected get road() { return MILL; }
   /** these days bring many more men than the first street, so they need no haste */ protected get haste() { return PACE; }
   /** by now you know all three guns */ locked(_i: number) { return this.running; }
@@ -39,6 +44,7 @@ export class Storm extends Advance {
 
 /** Day 5: they drag four people away by name, and you go after them. Every run brings you 20 metres closer to whoever still holds one of yours */
 export class Hunt extends Advance {
+  private overAt = -9; protected breach(f: Foe) { const was = this.broke; super.breach(f); this.overAt = counted(this, was, this.overAt, 0.5); }
   protected get road() { return QUAY; } protected get haste() { return PACE; }
   locked(_i: number) { return this.running; }
   protected lure() { /* they are why you run already */ }
