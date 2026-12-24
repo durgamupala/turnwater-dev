@@ -11,9 +11,12 @@ export function along(a: THREE.Vector3, b: THREE.Vector3, seed: number, thick = 
   return out;
 }
 /** long grass over a whole plot, between two corners: lower at the rim where feet pass, in soft waves inside. `thick` = clumps a square metre */
-export function field(a: THREE.Vector3, b: THREE.Vector3, ground: (x: number, z: number) => number, thick = 26, high = 0.95, seed = 41, out: Tuft[] = []): Tuft[] {
+export function field(a: THREE.Vector3, b: THREE.Vector3, ground: (x: number, z: number) => number, thick = 30, high = 0.98, seed = 41, out: Tuft[] = []): Tuft[] {
   const r = dice(seed), x0 = Math.min(a.x, b.x), z0 = Math.min(a.z, b.z), w = Math.abs(a.x - b.x), d = Math.abs(a.z - b.z), n = Math.round(w * d * thick);
-  for (let i = 0; i < n; i++) { const x = x0 + r() * w, z = z0 + r() * d, rim = Math.min(1, 0.32 + Math.min(z - z0, z0 + d - z) * 0.75), wave = 0.74 + 0.3 * Math.sin(x * 1.7 + z * 0.6) * Math.sin(z * 1.1 - x * 0.4) + 0.2 * Math.sin(x * 4.1 + z * 3.3) * Math.sin(z * 5.2 - x * 1.9); if (rim < 0.95 && r() > rim * (0.35 + 0.75 * wave)) continue; out.push({ x, y: ground(x, z) - 0.02, z, size: 0.24 + r() * 0.16, tall: high * rim * wave * (0.55 + r() * 0.75) }); }
+  // it grows in tussocks: drawn towards the middle of its own, high or low together, with thin places between
+  const G = 0.62, own = (i: number, j: number, k: number) => { const v = Math.sin(i * 127.1 + j * 311.7 + k * 74.7 + seed) * 43758.5; return v - Math.floor(v); };
+  for (let i = 0; i < n; i++) { let x = x0 + r() * w, z = z0 + r() * d; const ci = Math.floor(x / G), cj = Math.floor(z / G), cx = (ci + 0.2 + 0.6 * own(ci, cj, 1)) * G, cz = (cj + 0.2 + 0.6 * own(ci, cj, 2)) * G, tus = own(ci, cj, 3), pull = 0.35 + 0.35 * own(ci, cj, 4); if (r() > 0.45 + tus * 0.8) continue; x += (cx - x) * pull; z += (cz - z) * pull;
+    const rim = Math.min(1, 0.32 + Math.min(z - z0, z0 + d - z) * 0.75), wave = 0.74 + 0.3 * Math.sin(x * 1.7 + z * 0.6) * Math.sin(z * 1.1 - x * 0.4) + 0.2 * Math.sin(x * 4.1 + z * 3.3) * Math.sin(z * 5.2 - x * 1.9); if (rim < 0.95 && r() > rim * (0.35 + 0.75 * wave)) continue; out.push({ x, y: ground(x, z) - 0.02, z, size: 0.24 + r() * 0.16, tall: high * rim * wave * (0.5 + r() * 0.5) * (0.45 + 0.85 * tus) }); }
   return out;
 }
 /** the earth under long grass, dark, with an edge that wanders: `front` = the side people see it from (+1 = the greater z) */
@@ -57,9 +60,9 @@ export class Grass {
 }
 /** hills beyond the roofs, each row paler: `near` = colour of the first row, `far` = colour of the air at the horizon */
 export function hills(near: THREE.Color, far: THREE.Color, at: THREE.Vector3): THREE.Group {
-  const g = new THREE.Group(), N = 180; g.name = 'hills';
-  [[260, 52, 0.42], [420, 104, 0.64], [640, 190, 0.82]].forEach(([R, H, k], row) => { const p: number[] = [], c: number[] = [], ix: number[] = [], top = near.clone().lerp(far, k), low = near.clone().lerp(far, Math.min(1, k + 0.3));
-    for (let i = 0; i <= N; i++) { const a = i / N * Math.PI * 2, h = H * (0.62 + 0.22 * Math.sin(a * 3 + row * 2.1) + 0.12 * Math.sin(a * 7 + row * 4.7) + 0.05 * Math.sin(a * 17 + row) + 0.02 * Math.sin(a * 41 + row * 3) + 0.012 * Math.sin(a * 90)); for (const [y, q] of [[-8, low], [h * 0.45, low], [h, top]] as const) { p.push(at.x + Math.cos(a) * R, at.y + y, at.z + Math.sin(a) * R); c.push(q.r, q.g, q.b); } if (i) { const b = i * 3; for (const j of [0, 1]) ix.push(b - 3 + j, b + j, b - 2 + j, b - 2 + j, b + j, b + 1 + j); } }
+  const g = new THREE.Group(), N = 720; g.name = 'hills';
+  [[260, 60, 0.42], [420, 128, 0.62], [640, 235, 0.8]].forEach(([R, H, k], row) => { const p: number[] = [], c: number[] = [], ix: number[] = [], top = near.clone().lerp(far, k), low = near.clone().lerp(far, Math.min(1, k + 0.3));
+    for (let i = 0; i <= N; i++) { const a = i / N * Math.PI * 2, h = H * (0.62 + 0.22 * Math.sin(a * 3 + row * 2.1) + 0.12 * Math.sin(a * 7 + row * 4.7) + 0.05 * Math.sin(a * 17 + row) + 0.02 * Math.sin(a * 41 + row * 3) + 0.012 * Math.sin(a * 90) + (row < 2 ? 0.02 * Math.abs(Math.sin(a * 173 + Math.sin(a * 61) * 2)) + 0.014 * Math.abs(Math.sin(a * 311 + row)) : 0) /* woods along the ridge */); for (const [y, q] of [[-8, low], [h * 0.45, low], [h, top]] as const) { p.push(at.x + Math.cos(a) * R, at.y + y, at.z + Math.sin(a) * R); c.push(q.r, q.g, q.b); } if (i) { const b = i * 3; for (const j of [0, 1]) ix.push(b - 3 + j, b + j, b - 2 + j, b - 2 + j, b + j, b + 1 + j); } }
     const e = new THREE.BufferGeometry(); e.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); e.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); e.setIndex(ix); const m = new THREE.Mesh(e, new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, side: THREE.DoubleSide })); m.userData.air = true; (m.material as THREE.Material).userData.air = true; m.renderOrder = -3 + row * -1; g.add(m); });
   return g;
 }

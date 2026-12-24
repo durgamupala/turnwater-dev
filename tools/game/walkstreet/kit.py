@@ -13,7 +13,7 @@ _a0 = _s.index("[g.face([(u-w/2+w*i/8,.1,3.0)"); _a1 = _s.index("\n", _a0); _s =
 def awning(g, u, w, c, n=8, m=4):
     r = random.Random(int(u * 100)); sag = [0 if i % 4 == 0 else .05 + .03 * r.random() for i in range(n * 2 + 1)]; lip = [r.uniform(-.025, .025) for _ in range(n * 2 + 1)]
     def at(i, k): f = k / m; x = u - w / 2 + w * i / (n * 2); return (x, .1 + 1.25 * f, 3.075 - .62 * f - math.sin(PI * f) * (.07 + sag[i]) - sag[i] * f * .6)
-    def edge(i): x, y, z = at(i, m); return (x, y + .012 + lip[i], z - .2 - (.045 if i % 2 else 0))
+    def edge(i): x, y, z = at(i, m); return (x, y + .012 + lip[i], z - .2 - (.014 if i % 2 else 0))
     def both(q, off, col):  # cloth is seen from above and from below: two sheets a finger apart, each looking its own way
         q = [Vector(p) for p in q]; o = Vector(off); out = newell([g.X @ p for p in q]).dot(g.X.to_3x3() @ -o) > 0; flip = g.X.determinant() < 0
         for ps, ok in ((q, out), ([p + o for p in q], not out)): g.__dict__.setdefault('sure', set()).add(len(g.f)); _face(g, ps if ok != flip else ps[:1] + ps[:0:-1], col)  # turned round about the same corner: both sheets fold along one diagonal and never cross
@@ -62,7 +62,18 @@ def _worn(s, c, d, mat, rot):
         for x in (0, 1):
             for y in (0, 1): i, j = x << u | y << v, 1 << a | x << u | y << v; add([(i, u), (j, u), (j, v), (i, v)])
     for i in range(8): add([(i, 0), (i, 1), (i, 2)])
+def _shutter(s, c, d, mat, rot):
+    """the joiner's frame round the slats of a shutter: two uprights, three rails, a finger proud. Only what can be seen from the street; the narrow sides borrow their light from the front"""
+    c = Vector(c); W_, H_ = d[0] / 2, d[2] / 2; y0, y1 = d[1] / 2 - .01, d[1] / 2 + .02; m = s.mi(mat); t = .062
+    def bar(x0, x1, z0, z1, upright):
+        b = len(s.v); s.v += [s.X @ (c + (rot @ Vector(q) if rot else Vector(q))) for y in (y1, y0) for q in ((x0, y, z0), (x1, y, z0), (x1, y, z1), (x0, y, z1))]
+        for f in ((3, 2, 1, 0),) + (((0, 4, 7, 3), (2, 6, 5, 1)) if upright else ((1, 5, 4, 0), (3, 7, 6, 2))):
+            s.f.append(tuple(b + k for k in f)); s.m.append(m)
+            if f != (3, 2, 1, 0): s.__dict__.setdefault('slope', set()).add(len(s.f) - 1)
+    bar(-W_ - .004, -W_ + t, -H_ - .004, H_ + .004, True); bar(W_ - t, W_ + .004, -H_ - .004, H_ + .004, True)
+    for z, h in ((-H_ + .055, .055), (H_ - .045, .045)) + (((.04 * H_, .04),) if H_ > .5 else ()): bar(-W_ + t, W_ - t, z - h, z + h, False)
 def _box2(s, c, d, mat, rot=None):
+    if mat.startswith('slat'): _shutter(s, c, d, mat.replace('slat', 'paint'), rot)
     _nb[0] += 1; e = (_nb[0] % 11) * .0022; d = [q + e for q in d]
     if mat in ('trim', 'step', 'kerb', 'stone') and min(d) > .05 and (s.X @ Vector(c)).z < 4.2: return _worn(s, c, d, mat, rot)  # where you can walk up to it
     _box(s, c, d, mat, rot)  # no two boxes share a plane: shared planes flicker, and the light finds nothing there

@@ -6,6 +6,15 @@ import home
 FONT = '/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf'
 PIC = dict(church=1024, far=2048, near=2048, back=1024, shut=512, ground=2048, walls=512, yard=512, fallen=512, gate=1024, home=1024); LOOSE = ('yard', 'fallen')  # these two take each other's place
 def back_frame(s, x, z0): return Matrix(((0, s, 0, x), (-1, 0, 0, -z0), (0, 0, 1, 0), (0, 0, 0, 1)))  # a wall that looks the other way: out is away from the street
+def sign(g, u, k):
+    """a painted board on two hangers, with the trade cut out of thin metal: key, boot, mug, clock"""
+    y, z = .7, 2.86; g.box((u, y, z), (.045, .66, .5), f'paint{k % 4}'); [g.box((u, y + e * .24, z + .345), (.016, .016, .2), 'iron') for e in (-1, 1)]
+    for e in (-1, 1): g.box((u, y, z + e * .25), (.066, .72, .045), 'pale'); g.box((u, y + e * .335, z), (.066, .045, .46), 'pale')
+    disc = lambda b, c, r, m, w=.032: g.cyl((u - w, y + b, z + c), (u + w, y + b, z + c), r, r, m, 14); bar = lambda b, c, wb, wc, m='brass', w=.064: g.box((u, y + b, z + c), (w, wb, wc), m)
+    if k % 4 == 0: disc(-.15, 0, .085, 'brass'); disc(-.15, 0, .045, f'paint{k % 4}', .034); bar(.06, 0, .27, .034); bar(.13, -.045, .03, .08); bar(.18, -.04, .03, .07)
+    elif k % 4 == 1: bar(-.06, .05, .13, .24); bar(.03, -.1, .3, .09); bar(-.09, -.16, .09, .04, 'iron'); bar(-.06, .165, .15, .03, 'iron')
+    elif k % 4 == 2: bar(-.03, -.02, .2, .26); disc(.1, -.01, .08, 'brass', .026); disc(.1, -.01, .05, f'paint{k % 4}', .028); bar(-.03, .125, .22, .04, 'pale')
+    else: disc(0, 0, .19, 'brass'); disc(0, 0, .165, 'pale', .036); bar(0, .06, .018, .12, 'iron', .08); bar(.045, 0, .09, .018, 'iron', .08)
 def dwelling(h, backside):
     s, X, z0, L_ = h['s'], abs(h['x']), h['z'], h['L']; R.seed(int(z0 * 100) + 7 * s); bays = max(2, round(L_ / 2.5)); door = R.randrange(bays); GW_[0] = h['wall']
     g = MB(); g.X = frame(s, X, z0); g.front = True; top = facade(g, L_, h['floors'], h['fh'], bays, h['wall'], door, h['shop'], h['k']); g.front = False; b = len(g.f); roof(g, L_, top, h['deep'], R.uniform(3.2, 4.2), h['roof'], h['dorm'])
@@ -15,12 +24,13 @@ def dwelling(h, backside):
         if abs(n.y) > .95:
             c = -sum(p.y for p in q) / len(q); out = 1 if c > z0 + L_ / 2 else -1; now = -n.y * (-1 if g.X.determinant() < 0 else 1); g.sure.add(i)
             if now * out < 0: g.f[i] = g.f[i][::-1]
+            g.m[i] = g.mi('stone' if int(z0) % 3 == 1 else 'wall5')  # side walls were never plastered
     if h['shop']:
         for b in (door - 1, door + 1):
             if 0 <= b < bays:
                 u = (b + .5) * L_ / bays; c = 'cloth1' if h['k'] % 2 else 'cloth2'; w = 2.4
                 awning(g, u, w, c)
-        u = (door + .5) * L_ / bays + .9; g.box((u, .55, 3.3), (.04, 1.1, .04), 'iron'); g.box((u, .7, 2.92), (.05, .7, .5), 'paint1')
+        u = (door + .5) * L_ / bays + .9; g.box((u, .55, 3.3), (.04, 1.1, .04), 'iron'); sign(g, u, h['k'] + int(z0))
     out = [g.done('h')]
     if backside: g = MB(); g.X = back_frame(s, s * (X + h['deep'] + .02), z0); g.front = True; facade(g, L_, h['floors'], h['fh'], max(2, bays - 1), h['wall'], R.randrange(2), False, h['k'] + 1); out.append(g.done('h'))
     return out
@@ -125,7 +135,7 @@ for e in eyes:
         h = _tree.ray_cast(e, Vector((rr.gauss(0, 1), rr.gauss(0, 1), rr.gauss(0, .5))))
         if h[2] is not None and _of[h[2]][0]: MUST[_of[h[2]][0]].add(_of[h[2]][1])
 for i, q in enumerate(F['ground']):
-    if q[1] == 'mud': MUST['ground'].add(i)
+    if q[1] == 'mud' or (q[1].startswith('slab') and newell(q[0]).normalized().z > .9 and all(8 < -p.y < 17.5 and 5 < p.x < 7.8 for p in q[0])): MUST['ground'].add(i)  # the pavement before the bakery is bare once the bakery is gone
 for k in LOOSE: MUST[k] = set(range(len(F[k])))
 only = sys.argv[1:] or list(PIC); tot = 0
 door = W(-3.7, 1.5, 74)
