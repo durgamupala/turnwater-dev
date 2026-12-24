@@ -1,4 +1,5 @@
 # the way out of the kitchen: the door opens, the eye walks out and rises to the place the fight is seen from. Run by st.py with walk=<frames to draw, or all>
+# The closed door in full sharpness: st.py ... h=1760 walk=0,1, pack that as the film, `node lab/gunfights/walk.cjs <street> <out> 528 960 door`, keep it as door_u.webp (sideways h=900, 1000 390, door_w.webp), then put the real film back.
 N=80
 def pch(xs,ys,x): # smooth through the points, flat at both ends, never overshoots
     n=len(xs);h=[xs[i+1]-xs[i] for i in range(n-1)];d=[(ys[i+1]-ys[i])/h[i] for i in range(n-1)];m=[0.]*n
