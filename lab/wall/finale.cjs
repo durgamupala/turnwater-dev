@@ -1,0 +1,6 @@
+const {chromium}=require('playwright');const [O,W,H]=process.argv.slice(2);(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});const p=await b.newPage({viewport:{width:+W,height:+H}});p.on('pageerror',e=>console.log('ERR',e.message));await p.goto('http://localhost:5202/battle.html?film&round=1');await p.waitForFunction('window.__ready',null,{timeout:90000});
+let n=0;const shot=async()=>{await p.evaluate(()=>__b.draw());await p.waitForTimeout(120);await p.screenshot({path:`${O}/${W}_${n++}.jpg`,type:'jpeg',quality:86})};
+await p.evaluate(()=>{for(let i=0;i<120;i++)__b.step(1/30);__b.b.men;});
+await p.evaluate(()=>{const b=__b.b;b.lesson=2;b.caught=2;b.acts=4;b.charge=1;b.F.secs=1e9;for(let i=0;i<400&&!b.gate;i++){__b.step(1/30);if(b.hanging)b.send(0)}});
+const st=(s)=>p.evaluate(s=>{for(let i=0;i<s*30;i++)__b.step(1/30)},s);
+await st(1.2);await shot();await st(1.6);await shot();await st(1.4);await shot();await st(1.4);await shot();await p.evaluate(()=>__b.b.catchThreat('shell'));await st(.9);await shot();await p.evaluate(()=>__b.tap(__b.spot.x,__b.spot.y));await st(.6);await shot();await st(.4);await shot();await st(.8);await shot();await st(1);await shot();await st(3);await p.waitForTimeout(700);await shot();console.log(await p.evaluate(()=>__b.b.over));await b.close()})()
