@@ -78,7 +78,7 @@ export class Cine {
 // ---------- air ----------
 // One haze for everything: exponential in distance, thicker low down, and it glows toward the sun. Replaces three's fog
 // chunks, so every built-in material with fog picks it up. Custom shaders call airGLSL + air(col, worldPos).
-export const AIR = { uAirSun: { value: new THREE.Vector3(0, 0.2, -1) }, uAirCool: { value: new THREE.Color(0.2, 0.3, 0.4) }, uAirWarm: { value: new THREE.Color(1.5, 0.8, 0.4) }, uAirD: { value: new THREE.Vector4(0.002, 0.02, 0, 8) }, /** mist begins this many metres away; 0 = at the eye */ uAirFrom: { value: 0 } };   // density, fall-off with height, base height, glow tightness
+export const AIR = { uAirSun: { value: new THREE.Vector3(0, 0.2, -1) }, uAirCool: { value: new THREE.Color(0.2, 0.3, 0.4) }, uAirWarm: { value: new THREE.Color(1.5, 0.8, 0.4) }, uAirD: { value: new THREE.Vector4(0.002, 0.02, 0, 8) }, /** mist begins this many metres away; 0 = at the eye */ uAirFrom: { value: 0 }, /** you, for seeThrough() below; w = 1 while you are in the picture */ uSeeTo: { value: new THREE.Vector4() } };   // density, fall-off with height, base height, glow tightness
 export const airGLSL = realAirMix(/* glsl */ `uniform vec3 uAirSun, uAirCool, uAirWarm; uniform vec4 uAirD; uniform float uAirFrom;
   vec3 airCol(vec3 V){ float m = max(dot(V, uAirSun), 0.0); return uAirCool * (0.75 + 0.25 * V.y) + uAirWarm * (pow(m, uAirD.w) * 0.75 + 0.12 * m); }
   float airAmt(vec3 p){ vec3 d = p - cameraPosition; float L = length(d), h0 = cameraPosition.y - uAirD.z, dy = d.y; float k = uAirD.y * dy; float I = exp(-uAirD.y * h0) * (abs(k) > 1e-3 ? (1.0 - exp(-k)) / k : 1.0); return 1.0 - exp(-uAirD.x * max(L - uAirFrom, 0.0) * min(I, 40.0)); }
@@ -88,11 +88,14 @@ export function installAir() {
   const C = THREE.ShaderChunk as Record<string, string>;
   C.fog_pars_vertex = '#ifdef USE_FOG\nvarying vec3 vAirP;\n#endif';
   C.fog_vertex = '#ifdef USE_FOG\n{ vec4 aw = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\naw = instanceMatrix * aw;\n#endif\nvAirP = (modelMatrix * aw).xyz; }\n#endif';
-  C.fog_pars_fragment = '#ifdef USE_FOG\nvarying vec3 vAirP;\n' + airGLSL + '\n#endif';
+  C.fog_pars_fragment = '#ifdef USE_FOG\nvarying vec3 vAirP;\n#ifdef SEE_THROUGH\nuniform vec4 uSeeTo;\n#endif\n' + airGLSL + '\n#endif';
+  C.clipping_planes_fragment += '\n#if defined(USE_FOG) && defined(SEE_THROUGH)\nif (uSeeTo.w > 0.5) { vec3 a = uSeeTo.xyz - cameraPosition, b = vAirP - cameraPosition; float L = length(a), t = dot(a, b) / L, r = length(b - a * (t / L)), h = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); if (t < L - 0.45 && r < 0.1 + (0.42 + 0.12 * h) * max(t, 0.0) / L) discard; }\n#endif';
   C.fog_fragment = '#ifdef USE_FOG\ngl_FragColor.rgb = air(gl_FragColor.rgb, vAirP);\n#endif';
   // built-in shaders get the shared uniforms by reference
   for (const s of Object.values(THREE.ShaderLib)) if ((s as { uniforms?: object }).uniforms) Object.assign((s as { uniforms: Record<string, THREE.IUniform> }).uniforms, AIR);
 }
+/** things that may stand between the camera and you: whatever covers you is left out. Before airOn(), and only for what needs it, because phones draw such materials more slowly */
+export function seeThrough(root: THREE.Object3D) { root.traverse((o) => { const m = (o as THREE.Mesh).material; for (const x of Array.isArray(m) ? m : m ? [m] : []) x.defines = { ...x.defines, SEE_THROUGH: '' }; }); }
 /** three clones ShaderLib uniforms per material, so each built-in material is pointed back at the shared ones */
 export function airOn(root: THREE.Object3D) {
   root.traverse((o) => { const m = (o as THREE.Mesh).material; for (const x of Array.isArray(m) ? m : m ? [m] : []) hookAir(x); });

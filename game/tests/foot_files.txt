@@ -10,6 +10,7 @@ audio/steps/stone.mp3
 basis/basis_transcoder.js
 basis/basis_transcoder.wasm
 foot/hero4.glb
+foot/bram1.glb
 foot/masonry.webp
 foot/p_barrel.glb
 foot/p_basket.glb

@@ -60,7 +60,7 @@ export class Home {
   root = new THREE.Group(); h!: House; I: Record<string, THREE.Object3D> = {}; N: Record<string, THREE.Object3D> = {}; uses: Use[] = []; tufts = 0;
   /** what has happened today */
   day = { eggs: 0 as 0 | 1 | 2 | 3 | 4 | 5 | 6, bites: 0, toast: 0 as 0 | 1 | 2 | 3 | 4, toastBites: 0, kettle: 0 as 0 | 1 | 2 | 3, tea: 0 as 0 | 1 | 2, water: 1, juice: 0 as 0 | 1 | 2, apple: 0 as 0 | 1 | 2, slept: 0 };   // eggs: in the box, in hand, in the pan, cooked, carried, on the plate, eaten
-  on = { tap: false, radio: false, lamp: false, fire: true, fridge: false }; seat: string | null = null; cookT = 0; boil = 0; private was: Was[] = []; private eggs = new Eggs(); private fork!: THREE.Mesh; /** something still looks through the front door: do not shut it */ wedge = false; private doorK = { front: 0, bed: 1 }; private doorV = { front: 0, bed: 1 }; private t = 0; private puffT = 0; private bits: THREE.Mesh[] = []; private shells: THREE.Mesh[] = []; dusk = 0;
+  on = { tap: false, radio: false, lamp: false, fire: true, fridge: false }; seat: string | null = null; cookT = 0; boil = 0; private was: Was[] = []; private eggs = new Eggs(); private fork!: THREE.Mesh; /** something still looks through the front door: do not shut it */ wedge = false; private doorK = { front: 0, bed: 1 }; doorV = { front: 0, bed: 1 }; private t = 0; private puffT = 0; private bits: THREE.Mesh[] = []; private shells: THREE.Mesh[] = []; dusk = 0;
   constructor(public me: Body, public snd: HouseSound, public puffs: Puffs) { }
   /** a world point of a thing in the house */
   pt(name: string, x = 0, y = 0, z = 0) { return (this.N[name] ?? this.I[name]).localToWorld(V(x, y, z)); }

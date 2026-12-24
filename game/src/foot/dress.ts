@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-import { airOn, seeded } from '../next/cine';
+import { airOn, seeded, seeThrough } from '../next/cine';
 import { scan } from '../next/place';
 import type { Solid, Solids } from './solids';
 import { HALF, LANES, PLACE, shadeOnly, wx, wz, Y } from './town';
@@ -45,11 +45,11 @@ export class Dress {
     await Promise.all(all.map(async (k) => {
       const g = (await L.loadAsync('foot/p_' + k.file + '.glb')).scene; g.updateMatrixWorld(true); const box = new THREE.Box3().setFromObject(g, true), mid = box.getCenter(new THREE.Vector3()), at = k.at.map(([s, w, turn = 0, size = 1, h = 0]) => { const x = wx(s), z = wz(w), y = this.ground(x, z) + h; return { m: new THREE.Matrix4().compose(P.set(x, y, z).clone(), Q.setFromAxisAngle(up, turn).clone(), S.setScalar(size).clone()), x, y, z, turn, size }; });
       g.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; const mat = m.material as THREE.MeshStandardMaterial, I = new THREE.InstancedMesh(m.geometry, mat, at.length), to = new THREE.Matrix4().makeTranslation(-mid.x, -box.min.y, -mid.z).multiply(m.matrixWorld); if (k.file === 'crate') mat.color.setRGB(0.62, 0.66, 0.68); if (mat.transparent) { mat.transparent = false; mat.alphaTest = 0.45; mat.depthWrite = true; } if (/weed|nettle|fern|shrub/.test(k.file)) { mat.alphaTest = 0.45; mat.side = THREE.DoubleSide; mat.color.setRGB(0.92, 0.95, 0.86); } at.forEach((a, i) => I.setMatrixAt(i, M.copy(a.m).multiply(to))); I.castShadow = /car/.test(k.file); I.receiveShadow = true; I.frustumCulled = false; this.root.add(I); this.sets.push({ I, at: at.map((a) => ({ x: a.x, y: a.y, z: a.z, m: a.m.clone().multiply(to) })), far: k.shade ? 80 : /bucket|basket|ladder|planter/.test(k.file) ? 45 : k.file === 'shrub3' ? 40 : 26, r: k.file === 'car' || k.file === 'cart' ? 3 : 1.2 }); });
-      if (k.box) for (const a of at) { const [hx, hz, h] = k.box, one = this.solids.add({ x: a.x, z: a.z, turn: a.turn, hx: hx * a.size, hz: hz * a.size, y0: a.y, y1: a.y + h * a.size, thin: k.file === 'lamp' }); if (onPlot(a.x, a.z)) this.wild.push(one); }
+      if (k.box) for (const a of at) { const [hx, hz, h] = k.box, one = this.solids.add({ x: a.x, z: a.z, turn: a.turn, hx: hx * a.size, hz: hz * a.size, y0: a.y, y1: a.y + h * a.size, thin: k.file === 'lamp', small: !/^(car|cart)$/.test(k.file) }); if (onPlot(a.x, a.z)) this.wild.push(one); }
       if (k.shade && k.box && !/car/.test(k.file)) for (const a of at) { const [hx, hz, h] = k.box, pole = k.file === 'lamp', q = k.file === 'barrel' ? new THREE.CylinderGeometry(hx * 0.92, hx * 0.92, h, 10) : pole ? new THREE.CylinderGeometry(0.05, 0.08, h, 6) : new THREE.BoxGeometry(hx * 2, h, hz * (k.file === 'bench' ? 1 : 2)); if (pole) this.plain.push(new THREE.BoxGeometry(0.3, 0.55, 0.3).translate(a.x, a.y + 3.45, a.z)); q.translate(0, h / 2, 0); q.applyMatrix4(a.m); this.plain.push(q); }
       if (k.file === 'lamp') this.lamps = at.map((a) => new THREE.Vector3(a.x, a.y + 3.45, a.z)); step(++n / all.length);
     }));
-    this.root.add(shadeOnly(new THREE.Mesh(mergeGeometries(this.plain)!, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })))); this.plain = []; this.washing(tl); airOn(this.root); this.contact(); 
+    this.root.add(shadeOnly(new THREE.Mesh(mergeGeometries(this.plain)!, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })))); this.plain = []; this.washing(tl); seeThrough(this.root); airOn(this.root); this.contact(); 
   }
   /** washing across the back lane and in your yard: it hangs from its line and moves in the wind */
   private washing(tl: THREE.TextureLoader) {
