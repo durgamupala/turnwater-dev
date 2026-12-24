@@ -44,6 +44,6 @@ export class Talk {
   /** who is close enough to talk to and has not said it all */
   update(dt: number) {
     this.wait -= dt; this.near = null; const p = this.w.hero.pos; if (!this.w.free()) return; let best = 2.5; const see = (who: Who, x: number, z: number, y: number, hail: () => void) => { const d = Math.hypot(p.x - x, p.z - z); if (d < best && this.next(who)) { best = d; this.near = { who, x, y: y + 1.35, z, hail }; } }, none = () => { /* already looks at you */ };
-    for (const [i, f] of this.w.folk.all.entries()) if (FIVE[i]) see(FIVE[i], f.x, f.z, Y, () => { f.hail = 5; f.seen = 25; }); if (this.w.bram.up) see('Bram', this.w.bram.at.x, this.w.bram.at.z, Y, none); if (!this.w.game.on) for (const b of this.w.game.bros) see(b.name as Who, b.x, b.z, Y, none);
+    for (const [i, f] of this.w.folk.all.entries()) if (FIVE[i] && !this.w.folk.empty) see(FIVE[i], f.x, f.z, Y, () => { f.hail = 5; f.seen = 25; }); if (this.w.bram.up) see('Bram', this.w.bram.at.x, this.w.bram.at.z, Y, none); if (!this.w.game.on && !this.w.folk.empty) for (const b of this.w.game.bros) see(b.name as Who, b.x, b.z, Y, none);
   }
 }
