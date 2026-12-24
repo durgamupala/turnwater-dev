@@ -4,7 +4,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { airOn, seeded } from '../next/cine';
 import { scan } from '../next/place';
-import type { Solids } from './solids';
+import type { Solid, Solids } from './solids';
 import { HALF, LANES, PLACE, shadeOnly, wx, wz, Y } from './town';
 
 /* What people leave standing about: barrels, crates, a parked car, washing, plants along the walls. Each kind is drawn once for all its
@@ -36,15 +36,16 @@ function green(): Kind[] {
   for (let i = 0; i < 26; i++) { const s = 2.8 + R() * 19, e = R() < 0.5; nettle.push([e ? s : 2.4 + R() * 0.5, e ? -29.5 + R() * 0.5 : -16 - R() * 13, R() * 6, 1.6 + R() * 1.5]); } bush.push([3.4, -28.6, 1, 1.4], [21.3, -28.4, 3, 1.5], [21.6, -24.5, 5, 1.1], [18.7, -29, 2, 1.0]); tall.push([5.4, -29.2, 0, 2.6], [7.0, -29.3, 1, 2.9], [9.2, -29.2, 2, 2.4], [11.4, -29.3, 3, 2.8]);
   return [{ file: 'weed', at: weed }, { file: 'nettle', at: nettle }, { file: 'fern', at: fern }, { file: 'shrub', at: bush, box: [0.35, 0.35, 1.2], shade: true }, { file: 'shrub3', at: tall }];
 }
+const onPlot = (x: number, z: number) => x > wx(PLACE.plot[0]) && x < wx(PLACE.plot[1]) && z < wz(b1 + 0.2) && z > wz(b1 + 12);
 export class Dress {
-  root = new THREE.Group(); private t = { value: 0 }; /** plain shapes that throw the shadows */ private plain: THREE.BufferGeometry[] = []; /** how much of it is wanted: less from indoors */ reach = 1; private sets: { I: THREE.InstancedMesh; at: { x: number; y: number; z: number; m: THREE.Matrix4 }[]; far: number; r: number }[] = []; private glow: THREE.Group | null = null; /** where the street lamps burn */ lamps: THREE.Vector3[] = [];
+  root = new THREE.Group(); private t = { value: 0 }; /** plain shapes that throw the shadows */ private plain: THREE.BufferGeometry[] = []; /** how much of it is wanted: less from indoors */ reach = 1; /** what grows on the empty plot is there only while it is empty */ private wild: Solid[] = []; private open = true; set plot(on: boolean) { this.open = on; for (const s of this.wild) s.off = !on; } private sets: { I: THREE.InstancedMesh; at: { x: number; y: number; z: number; m: THREE.Matrix4 }[]; far: number; r: number }[] = []; private glow: THREE.Group | null = null; /** where the street lamps burn */ lamps: THREE.Vector3[] = [];
   constructor(public solids: Solids, public ground: (x: number, z: number) => number) { }
   async load(tl: THREE.TextureLoader, step: (k: number) => void) {
     const L = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), all = [...KINDS, ...green()], M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0); let n = 0;
     await Promise.all(all.map(async (k) => {
       const g = (await L.loadAsync('foot/p_' + k.file + '.glb')).scene; g.updateMatrixWorld(true); const box = new THREE.Box3().setFromObject(g), mid = box.getCenter(new THREE.Vector3()), at = k.at.map(([s, w, turn = 0, size = 1, h = 0]) => { const x = wx(s), z = wz(w), y = this.ground(x, z) + h; return { m: new THREE.Matrix4().compose(P.set(x, y, z).clone(), Q.setFromAxisAngle(up, turn).clone(), S.setScalar(size).clone()), x, y, z, turn, size }; });
       g.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; const mat = m.material as THREE.MeshStandardMaterial, I = new THREE.InstancedMesh(m.geometry, mat, at.length), to = new THREE.Matrix4().makeTranslation(-mid.x, -box.min.y, -mid.z).multiply(m.matrixWorld); if (k.file === 'crate') mat.color.setRGB(0.62, 0.66, 0.68); if (mat.transparent) { mat.transparent = false; mat.alphaTest = 0.45; mat.depthWrite = true; } if (/weed|nettle|fern|shrub/.test(k.file)) { mat.alphaTest = 0.45; mat.side = THREE.DoubleSide; mat.color.setRGB(0.92, 0.95, 0.86); } at.forEach((a, i) => I.setMatrixAt(i, M.copy(a.m).multiply(to))); I.castShadow = /car/.test(k.file); I.receiveShadow = true; I.frustumCulled = false; this.root.add(I); this.sets.push({ I, at: at.map((a) => ({ x: a.x, y: a.y, z: a.z, m: a.m.clone().multiply(to) })), far: k.shade ? 80 : /bucket|basket|ladder|planter/.test(k.file) ? 45 : k.file === 'shrub3' ? 40 : 26, r: k.file === 'car' || k.file === 'cart' ? 3 : 1.2 }); });
-      if (k.box) for (const a of at) { const [hx, hz, h] = k.box; this.solids.add({ x: a.x, z: a.z, turn: a.turn, hx: hx * a.size, hz: hz * a.size, y0: a.y, y1: a.y + h * a.size, thin: k.file === 'lamp' }); }
+      if (k.box) for (const a of at) { const [hx, hz, h] = k.box, one = this.solids.add({ x: a.x, z: a.z, turn: a.turn, hx: hx * a.size, hz: hz * a.size, y0: a.y, y1: a.y + h * a.size, thin: k.file === 'lamp' }); if (onPlot(a.x, a.z)) this.wild.push(one); }
       if (k.shade && k.box && !/car/.test(k.file)) for (const a of at) { const [hx, hz, h] = k.box, pole = k.file === 'lamp', q = k.file === 'barrel' ? new THREE.CylinderGeometry(hx * 0.92, hx * 0.92, h, 10) : pole ? new THREE.CylinderGeometry(0.05, 0.08, h, 6) : new THREE.BoxGeometry(hx * 2, h, hz * (k.file === 'bench' ? 1 : 2)); if (pole) this.plain.push(new THREE.BoxGeometry(0.3, 0.55, 0.3).translate(a.x, a.y + 3.45, a.z)); q.translate(0, h / 2, 0); q.applyMatrix4(a.m); this.plain.push(q); }
       if (k.file === 'lamp') this.lamps = at.map((a) => new THREE.Vector3(a.x, a.y + 3.45, a.z)); step(++n / all.length);
     }));
@@ -69,7 +70,7 @@ export class Dress {
   /** the lamps burn when it is dusk */
   update(dt: number, dusk: number, cam: THREE.Camera) {
     // only what is near and in view is sent to be drawn; close behind you a thing may still throw its shadow into the picture
-    const c = cam.position, f = cam.getWorldDirection(new THREE.Vector3()).setY(0).normalize(); for (const s of this.sets) { let n = 0; for (const a of s.at) { const x = a.x - c.x, z = a.z - c.z, d = Math.hypot(x, z), on = x * f.x + z * f.z; if (d > s.far * this.reach || d > 7 && on < d * 0.55 - s.r) continue; s.I.setMatrixAt(n++, a.m); } s.I.visible = n > 0; if (n !== s.I.count || n) { s.I.count = n; s.I.instanceMatrix.needsUpdate = true; } }
+    const c = cam.position, f = cam.getWorldDirection(new THREE.Vector3()).setY(0).normalize(); for (const s of this.sets) { let n = 0; for (const a of s.at) { if (!this.open && onPlot(a.x, a.z)) continue; const x = a.x - c.x, z = a.z - c.z, d = Math.hypot(x, z), on = x * f.x + z * f.z; if (d > s.far * this.reach || d > 7 && on < d * 0.55 - s.r) continue; s.I.setMatrixAt(n++, a.m); } s.I.visible = n > 0; if (n !== s.I.count || n) { s.I.count = n; s.I.instanceMatrix.needsUpdate = true; } }
     this.t.value += dt; if (!this.glow && this.lamps.length && dusk > 0.02) this.glow = this.burn(); if (this.glow) { this.glow.visible = dusk > 0.02; for (const m of this.glow.children) ((m as THREE.Points).material as THREE.PointsMaterial).opacity = dusk * (m.name === 'pool' ? 0.5 : 1); }
   }
 }
