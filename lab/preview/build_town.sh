@@ -8,7 +8,7 @@ export default { base: './', publicDir: false, build: { target: 'es2022', outDir
 C
 (cd "$G" && npx vite build --config .town.config.mjs --logLevel error); rm "$G/.town.config.mjs"
 cp -r "$G/public/town" "$OUT/town"; cp -r "$G/public/war" "$OUT/war"; mkdir -p "$OUT"/{next/font,ui/kit,proof}; cp -r "$G/public/next/arms_sfx" "$OUT/next/"; rm -f "$OUT/next/arms_sfx/credits.json"; cp "$G"/public/ui/kit/{gun,rifle,mg,guns4}.webp "$OUT/ui/kit/"; cp "$G"/public/proof/fx_{steam,fire}_{a,b}.webp "$OUT/proof/"; cp "$G"/public/next/font/bc{600,800}.woff2 "$OUT/next/font/"
-cp "$R/lab/preview/town_shell.html" "$OUT/index.html"
+mkdir -p "$OUT/next/plate"; cp "$G"/public/next/plate/door_{u,w}.webp "$OUT/next/plate/"; cp "$R/lab/preview/town_shell.html" "$OUT/index.html"
 if [ -z "${KEEP:-}" ]; then bash "$R/lab/preview/build_battle.sh" "$OUT/wall"
 bash "$R/lab/gunfights/build_guns.sh" "$OUT/street"; else cp -r "$KEEP/wall" "$KEEP/street" "$OUT/"; fi  # KEEP=<earlier out> takes the fights from it
 python3 - "$OUT" <<'P'

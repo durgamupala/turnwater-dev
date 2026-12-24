@@ -1,6 +1,6 @@
 cd /home/user/bk; export V="D=.0035 ex=.9"; C="h=${H:-844} spp=${SPP:-20}"
 case $1 in
-street) a="az=13 el=28 hdr=kloppenheim_06_puresky env=1.0 wet=.6 D=.0015 ex=1.0 aw=1.1,.75,.45 ac=.36,.47,.62";;
+street) a="az=146 el=33 sun=9 sc=1,.87,.68 bagc=.60,.56,.48 hdr=kloofendal_48d_partly_cloudy_puresky env=1.3 wet=.5 D=.0024 aw=.7,.5,.3 ac=.42,.48,.55 ex=1.0 smoke=1 near=1";; # the walk out of the door: the same with walk=all in=70, then walk_pack.py
 town) a="ey=24 ez=-43 ly=0 lz=11 az=38 el=34 hdr=kloppenheim_06_puresky env=1.0 wet=.9 D=.0022 aw=1.1,.75,.42 ac=.40,.47,.55 sun=8 sc=1,.78,.54";;
 door) a="az=12 el=15 hdr=industrial_sunset_puresky env=.6 sun=9 sc=1,.52,.25 wet=.5 aw=1.5,.7,.3 ac=.28,.28,.38 D=.0019 ex=1.05";;
 village) a="az=20 el=30 hdr=kloppenheim_06_puresky env=1.0 wet=.74 D=.0021 aw=.75,.55,.36 ac=.38,.47,.58 ex=.93";;

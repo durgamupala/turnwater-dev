@@ -85,6 +85,7 @@ export const forStreet = (s = load()) => ({ add: { post: s.built.forge, look: s.
 
 /* ---------- moving between pages. With ?town in its address a page was opened from the square */
 export const fromTown = () => new URLSearchParams(location.search).has('town');
-export function goHome() { if (window.parent !== window) window.parent.postMessage({ town: 'home', save: raw() }, '*'); else location.href = 'square.html'; }
+/** `clock`: where the church clock stands on this screen, so the way home can go through it (lab/preview/town_shell.html) */ export interface Clock { x: number; y: number; /** the dial, across */ d: number }
+export function goHome(at?: unknown) { const c = at as Clock | undefined, clock = c && typeof c.d === 'number' ? { x: c.x, y: c.y, d: c.d } : undefined; /* a button hands over its event */ if (window.parent !== window) window.parent.postMessage({ town: 'home', save: raw(), clock }, '*'); else location.href = 'square.html'; }
 /** what the way home is called: ?town=valley was opened from the valley map */
 export const homeWord = () => (new URLSearchParams(location.search).get('town') === 'valley' ? 'BACK TO THE VALLEY' : 'BACK TO YOUR SQUARE');

@@ -17,7 +17,7 @@ if not ACT:
     def house(n, y0, w, d, side=1): put('town_house_' + n, side * (FX + d) if side > 0 else -d - 8.6, y0 + w / 2, -90 * side)
     H_ = json.loads(A.get('houses', '[["f",-1.6,1],["d",14.6,1],["b",25.5,1],["c",31.5,1],["a",41,1],["a",12,-1],["f",23,-1],["c",33,-1]]'))
     for n, y0, side in H_: b = bounds('town_house_' + n); w = b[0][1] - b[0][0]; print(n, b, y0, y0 + w); put('town_house_' + n, FX - b[1][0] if side > 0 else -8.4 + b[1][0], y0 - b[0][0], -90 * side)
-    put('town_clock_tower', -3.4, 74, 0); s.hills(); grass(90000, FX - .8, FX + 14, *GAP); [lamp(-7.4, y, False) for y in (6, 24)]
+    church(-3.4, 74, 1); s.hills(); grass(90000, FX - .8, FX + 14, *GAP); [lamp(-7.4, y, False) for y in (6, 24)]
     [beam((FX + 11, y, 0), (FX + 11, y, 1.1), .09, WOOD) for y in np.arange(GAP[0], GAP[1], 1.1)]; [beam((FX + 11, GAP[0], z), (FX + 11, GAP[1], z), .07, WOOD) for z in (.45, .9)]
     for i in range(11): box(FX - .35 + R.uniform(-.45, .5), 10.9 + R.uniform(-.55, .55), .10 + .012 * i, .26, .17, .012, PAPER, R.uniform(0, 180), None, .001)   # letters nobody ever took in
 # ---------- people: stops along a way, (seconds, x, y, yaw, what he does); yaw 0 looks at us, 90 at the houses. Between two stops at different places they walk
