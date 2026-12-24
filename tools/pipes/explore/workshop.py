@@ -6,6 +6,7 @@ door_cart_l, door_cart_r, coat_one (day 1 to 3, on the left hook), coat_both (fr
 """
 import json, math, os, random, sys
 import bpy
+import bmesh
 from mathutils import Matrix, Vector, noise
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from bakery import TABLE as BT, leaf, sash
@@ -19,8 +20,8 @@ EV, RZ = 3.3, 5.7                         # eaves and ridge; the ridge runs alon
 CD = (.9, 3.3, F, F + 2.62)               # cart doors
 W1, W2 = (-4.3, -2.7, 1.12, 2.5), (-2.0, -.4, 1.12, 2.5)
 SKY = (-2.4, -.6)                         # glass in the back slope, x from to
-TABLE = {**BT, 'stone': {**BT['stone'], 'mute': .5, 'tint': (.72, .72, .70)}, 'brick': dict(ph='brick_wall_08', rgb=(.36, .24, .18), tint=(1.35, 1.02, .82)), 'limewash': {**BT['limewash'], 'tint': (1.55, 1.5, 1.4)}, 'earth': dict(ph='wood_planks', rgb=(.3, .22, .15), mute=.4, tint=(1.0, .96, .88)),
-         'coat': dict(ph='poly_wool_herringbone', rgb=(.1, .11, .13), tint=(.46, .49, .56)), 'cast': dict(ph='rust_coarse_01', rgb=(.05, .045, .042), mute=.75, tint=(.42, .39, .37)), 'pencil': dict(rgb=(.05, .045, .04), rough=.8), 'raw': dict(ph='wood_planks', rgb=(.5, .36, .22), mute=.4, tint=(1.75, 1.65, 1.45)), 'leather': dict(rgb=(.20, .105, .05), rough=.6), 'enamel': dict(rgb=(.55, .57, .55), rough=.28)}
+TABLE = {**BT, 'beam': dict(ph='oak_veneer_01', turn=1, tile=1.3, rgb=(.42, .31, .2), tint=(.92, .84, .76)), 'beam2': dict(ph='oak_veneer_01', turn=1, tile=1.3, rgb=(.34, .24, .15), tint=(.66, .56, .47)), 'steel': dict(rgb=(.30, .30, .29), rough=.4), 'stone': {**BT['stone'], 'mute': .5, 'tint': (.72, .72, .70)}, 'brick': dict(ph='brick_wall_08', rgb=(.36, .24, .18), tint=(1.35, 1.02, .82)), 'limewash': {**BT['limewash'], 'tint': (1.55, 1.5, 1.4)}, 'earth': dict(ph='wood_planks', rgb=(.3, .22, .15), mute=.4, tint=(1.0, .96, .88)),
+         'coat': dict(ph='poly_wool_herringbone', rgb=(.1, .11, .13), tint=(.46, .49, .56)), 'cast': dict(ph='rust_coarse_01', rgb=(.05, .045, .042), mute=.75, tint=(.42, .39, .37)), 'pencil': dict(rgb=(.13, .115, .10), rough=.8), 'raw': dict(ph='wood_planks', rgb=(.5, .36, .22), mute=.4, tint=(1.75, 1.65, 1.45)), 'leather': dict(rgb=(.20, .105, .05), rough=.6), 'enamel': dict(rgb=(.55, .57, .55), rough=.28)}
 slope = lambda y: EV + (RZ - EV) * (y / (D / 2) if y < D / 2 else (D - y) / (D / 2))
 
 
@@ -71,48 +72,51 @@ def _bar(k, n, a, b, w, h, mat):
 def bench(k, x0, x1, y0, y1, side):
     """a joiner's bench: thick top, stout legs, a shelf, a wooden vice at one end; `side` -1: you stand on the +y side"""
     n = 'in_ground'; h = F + .86
-    for i in range(3): a = (y1 - y0) / 3; k.box(n, x0, x1, y0 + i * a + .002, y0 + (i + 1) * a - .002, h - .08, h, 'raw', grain='x')
+    for i in range(3): a = (y1 - y0) / 3; k.box(n, x0, x1, y0 + i * a + .002, y0 + (i + 1) * a - .002, h - .08, h, 'beam', grain='x')
     for x in (x0 + .12, x1 - .22):
-        for y in (y0 + .05, y1 - .15): k.box(n, x, x + .1, y, y + .1, F, h - .08, 'pine', skip='-z +z', grain='z')
-        k.box(n, x + .02, x + .08, y0 + .15, y1 - .15, F + .16, F + .26, 'pine', grain='y'); k.box(n, x + .02, x + .08, y0 + .15, y1 - .15, h - .2, h - .08, 'pine', grain='y')
-    k.box(n, x0 + .14, x1 - .14, y0 + .08, y1 - .08, F + .26, F + .285, 'pine', grain='x'); y = y1 if side < 0 else y0; s = 1 if side < 0 else -1
-    k.box(n, x0 + .25, x0 + .5, *sorted((y + s * .05, y + s * .11)), h - .36, h, 'raw', grain='z'); k.cyl(n, (x0 + .375, y, h - .15), (x0 + .375, y + s * .2, h - .15), .02, 'pine', 8); k.cyl(n, (x0 + .22, y + s * .19, h - .15), (x0 + .53, y + s * .19, h - .15), .011, 'pine', 6)
-    k.box(n, x0, x1, *sorted((y, y + s * .035)), h - .2, h, 'raw', grain='x'); return h
+        for y in (y0 + .05, y1 - .15): k.box(n, x, x + .1, y, y + .1, F, h - .08, 'beam2', skip='-z +z', grain='z')
+        k.box(n, x + .02, x + .08, y0 + .15, y1 - .15, F + .16, F + .26, 'beam2', grain='y'); k.box(n, x + .02, x + .08, y0 + .15, y1 - .15, h - .2, h - .08, 'beam2', grain='y')
+    k.box(n, x0 + .14, x1 - .14, y0 + .08, y1 - .08, F + .26, F + .285, 'beam2', grain='x'); y = y1 if side < 0 else y0; s = 1 if side < 0 else -1
+    k.box(n, x0 + .25, x0 + .5, *sorted((y + s * .05, y + s * .11)), h - .36, h, 'beam', grain='z'); k.cyl(n, (x0 + .375, y, h - .15), (x0 + .375, y + s * .2, h - .15), .02, 'beam2', 8); k.cyl(n, (x0 + .22, y + s * .19, h - .15), (x0 + .53, y + s * .19, h - .15), .011, 'beam2', 6)
+    k.box(n, x0, x1, *sorted((y, y + s * .035)), h - .2, h, 'beam', grain='x'); return h
 
 
 def fittings(k):
     n = 'in_ground'; bench(k, -4.35, -2.35, .42, 1.08, -1); bench(k, -3.9, -1.9, YB - .72, YB - .06, 1)
     # tool board over Tam's bench, a shelf over it, one by the door
-    k.box(n, -3.95, -1.85, YB - .025, YB, 1.35, 2.25, 'pine', skip='+y', grain='x'); k.box(n, -4.0, -1.8, YB - .26, YB, 2.36, 2.39, 'raw', grain='x'); k.box(n, .1, 2.2, YB - .3, YB, 1.55, 1.58, 'raw', grain='x')
+    k.box(n, -3.95, -1.85, YB - .025, YB, 1.35, 2.25, 'pine', skip='+y', grain='x'); k.box(n, -4.0, -1.8, YB - .26, YB, 2.36, 2.39, 'beam', grain='x'); k.box(n, .1, 2.2, YB - .3, YB, 1.55, 1.58, 'beam', grain='x')
     for x in (-3.9, -1.95, .25, 2.05): z = 2.36 if x < 0 else 1.55; k.box(n, x, x + .04, YB - .22, YB, z - .2, z, 'pine', grain='z')
     # two hooks beside the door, one board; the pencil marks on the door post: always the same height, two by two
-    k.box(n, 3.62, 4.5, E, E + .025, 1.72, 1.86, 'raw', skip='-y', grain='x')
+    k.box(n, 3.62, 4.5, E, E + .025, 1.72, 1.86, 'beam', skip='-y', grain='x')
     for x in (3.84, 4.28): k.cyl(n, (x, E + .02, 1.8), (x, E + .1, 1.78), .008, 'iron', 6); k.cyl(n, (x, E + .1, 1.775), (x, E + .115, 1.82), .008, 'iron', 6)
     px, py = CD[1] + .02, E + .0312
     for i, h in enumerate((.92, 1.02, 1.11, 1.19, 1.28, 1.36, 1.45, 1.55, 1.64, 1.70, 1.74, 1.75)):
-        for a in (px, px + .05): k.face(n, [(a + .038, py, F + h), (a, py, F + h), (a, py, F + h + .0035), (a + .038, py, F + h + .0035)], 'pencil')
+        w_ = .034 + .008 * ((i * 7) % 5) / 5; d_ = .0005 * ((i * 3) % 4 - 1.5)
+        for a in (px, px + .05): k.face(n, [(a + w_, py, F + h + d_), (a, py, F + h), (a, py, F + h + .0024), (a + w_, py, F + h + d_ + .0014)], 'pencil')
     # a stove pipe up through the roof, over the stove's collar
     PX = 4.08 - .13 * math.cos(math.radians(200)); PY = 6.0 - .13 * math.sin(math.radians(200))
-    k.cyl(n, (PX, PY, 1.12), (PX, PY, slope(PY) + .02), .06, 'iron', 10, caps=False); k.cyl('outside', (PX, PY, slope(PY)), (PX, PY, RZ + .35), .07, 'iron', 10); k.box(n, 3.4, 4.5, 5.5, 6.55, F, F + .05, 'stone', skip='-z')
+    k.cyl(n, (PX, PY, 1.12), (PX, PY, slope(PY) + .02), .06, 'cast', 20, caps=False); [k.cyl(n, (PX, PY, z), (PX, PY, z + .03), .0645, 'cast', 20) for z in (1.75, 2.55)]; k.cyl('outside', (PX, PY, slope(PY)), (PX, PY, RZ + .35), .07, 'cast', 16); k.box(n, 3.4, 4.5, 5.5, 6.55, F, F + .05, 'stone', skip='-z')
     # the cart they are building: a frame on two trestles
     for y in (3.35, 5.05):
         for x in (1.35, 2.75):
-            for s in (-1, 1): _bar(k, n, (x + s * .06, y - .22, F), (x + s * .06, y, F + .62), .05, .06, 'pine'); _bar(k, n, (x + s * .06, y + .22, F), (x + s * .06, y, F + .62), .05, .06, 'pine')
-        k.box(n, 1.2, 2.9, y - .05, y + .05, F + .6, F + .7, 'pine', grain='x')
+            for s in (-1, 1): _bar(k, n, (x + s * .06, y - .22, F), (x + s * .06, y, F + .62), .05, .06, 'beam2'); _bar(k, n, (x + s * .06, y + .22, F), (x + s * .06, y, F + .62), .05, .06, 'beam2')
+        k.box(n, 1.2, 2.9, y - .05, y + .05, F + .6, F + .7, 'beam2', grain='x')
     z = F + .7
-    for x in (1.5, 2.5): k.box(n, x, x + .09, 2.55, 6.0, z, z + .12, 'raw', grain='y')
-    for y in (2.75, 3.45, 4.15, 4.85, 5.55): k.box(n, 1.42, 2.67, y, y + .07, z + .02, z + .1, 'raw', grain='x')
-    for i in range(4): k.box(n, 1.44 + i * .2, 1.44 + i * .2 + .19, 3.4, 5.9 - (i % 3) * .02, z + .12, z + .145, 'raw', grain='y')
+    for x in (1.5, 2.5): k.box(n, x, x + .09, 2.55, 6.0, z, z + .12, 'beam', grain='y')
+    for y in (2.75, 3.45, 4.15, 4.85, 5.55): k.box(n, 1.42, 2.67, y, y + .07, z + .02, z + .1, 'beam', grain='x')
+    for i in range(4): k.box(n, 1.44 + i * .2, 1.44 + i * .2 + .19, 3.4, 5.9 - (i % 3) * .02, z + .12, z + .145, 'beam', grain='y')
+    k.cyl(n, (-.06, D / 2 + .13, EV - .23), (-.06, D / 2 + .13, EV - .115), .005, 'iron', 6)   # the lantern's hook
     # timber: laid over the tie beams, and leaning in the corner
     r = random.Random(8)
-    for i in range(9): x0 = -2.9 + r.uniform(-.5, .2); k.box(n, x0, x0 + r.uniform(3.2, 3.9), 4.4 + i * .19, 4.4 + i * .19 + .17, EV + .08, EV + .115 + .01 * (i % 2), 'pine' if i % 3 else 'raw', grain='x')
-    for i in range(5): y = 4.2 + i * .2; _bar(k, n, (4.32 - i % 2 * .05, y, F), (4.63, y + r.uniform(-.05, .05), 2.75 + r.uniform(-.3, .3)), .16, .03, 'raw' if i % 2 else 'pine')
+    for i in range(9): x0 = -2.9 + r.uniform(-.5, .2); k.box(n, x0, x0 + r.uniform(3.2, 3.9), 4.4 + i * .19, 4.4 + i * .19 + .17, EV + .08, EV + .115 + .01 * (i % 2), 'pine' if i % 3 else 'beam', grain='x')
+    for i in range(5): y = 4.2 + i * .2; _bar(k, n, (4.32 - i % 2 * .05, y, F), (4.63, y + r.uniform(-.05, .05), 2.75 + r.uniform(-.3, .3)), .16, .03, 'beam' if i % 2 else 'pine')
 
 
 def sign(k):
     """both names on it; it hangs from an iron arm over the lane"""
     n = 'sign'; x = .35; k.node(n, (x, -.42, 2.92), dict(use='look', joint='hinge', axis=[0, 0, 1], closed_deg=0, open_deg=6, day_from=4, what='the sign with both names'))
     k.box(n, x - .015, x + .015, -.98, 0, 2.94, 2.97, 'iron'); k.box(n, x - .02, x + .02, -.9, -.12, 2.28, 2.82, 'paint', grain='y')
+    k.box(n, x - .035, x + .035, -.012, 0, 2.62, 3.03, 'iron'); _bar(k, n, (x, -.005, 2.68), (x, -.34, 2.945), .014, .014, 'iron')
     for y in (-.8, -.22): k.cyl(n, (x, y, 2.82), (x, y, 2.94), .006, 'iron', 5)
 
 
@@ -145,6 +149,7 @@ def coat(f, name, mat, hooks, at, lining):
     for j in range(nv):
         for i in range(nu): b = (i + 1) % nu; Fc.append((j * nu + i, (j + 1) * nu + i, (j + 1) * nu + b, j * nu + b))
     mi = [0] * len(Fc)
+    caps = []
     def tube(P, r0, r1, m, n=20, seed=0):
         b = len(V); P = [Vector(p) for p in P]; s = None; q = len(P)
         for i, p in enumerate(P):
@@ -152,13 +157,33 @@ def coat(f, name, mat, hooks, at, lining):
             for g in range(n): c = math.tau * g / n; w = r * (1 + .16 * noise.noise(Vector((math.cos(c) * 1.4, math.sin(c) * 1.4, i * .55 + seed)))); V.append(tuple(p + s * math.cos(c) * w + u * math.sin(c) * w * .72))
         for i in range(q - 1):
             for g in range(n): h = (g + 1) % n; Fc.append((b + i * n + g, b + i * n + h, b + (i + 1) * n + h, b + (i + 1) * n + g)); mi.append(m)
+        caps.extend(([b + g for g in range(n)][::-1], [b + (q - 1) * n + g for g in range(n)]))
     sx = .15 if hooks == 1 else .25
     for s in (-1, 1): tube([(s * (.014 + sx * (.75 + .35 * min(1, u * 4)) + .015 * math.sin(u * 5 + s)), .10 + .035 * math.sin(u * 3), -.10 - u * .66) for u in [i / 16 for i in range(17)]], .078, .058, 0, seed=s * 3)
     cw = .085 if hooks == 1 else .2   # the turned-down collar
     tube([(cw * math.sin(a), .085 + .05 * math.cos(a) * (1 if hooks == 1 else .6), -.02 - .05 * (1 - math.cos(a)) - (0 if hooks == 1 else .06 * math.cos(a) ** 2)) for a in [math.radians(-150 + 300 * i / 18) for i in range(19)]], .026, .026, 0, 12, 9)
+    for r in caps: Fc.append(tuple(r)); mi.append(0)
+    Fc.append(tuple(range(nu))[::-1]); mi.append(0); Fc.append(tuple(nv * nu + i for i in range(nu))); mi.append(0)
+    raw_ = bpy.data.meshes.new(name + '_raw'); raw_.from_pydata(V, [], Fc); bm = bmesh.new(); bm.from_mesh(raw_); bmesh.ops.triangulate(bm, faces=bm.faces)
+    # body, sleeves and collar melt into one skin, so nothing gapes where they meet
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(raw_); bm.free(); o = bpy.data.objects.new('coat_tmp', raw_); bpy.context.collection.objects.link(o)
+    m = o.modifiers.new('r', 'REMESH'); m.mode = 'VOXEL'; m.voxel_size = .0065; m = o.modifiers.new('s', 'SMOOTH'); m.factor = .5; m.iterations = 9; bpy.context.view_layer.update()
+    w = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(o); V = []; no = [v.normal.copy() for v in w.vertices]
+    for v, n_ in zip(w.vertices, no):      # the front edge laps over, the lapels lie on top
+        x, y, z = v.co; d = 0
+        if n_.y > .35 and y > .10:
+            if .012 < x < .10 and abs(x) < cw + .1 and z < -.12: d += .005 * min(1, (x - .012) / .004)
+            q = (-.05 - z) / .27; lap = .02 + .10 * (1 - q) if 0 < q < 1 else 0       # lapels: wide at the collar, gone at the top button
+            if .008 < abs(x) < lap: d += .008
+        if n_.z < -.8: z += .014                                               # cuffs and hem are hollow
+        V.append((x + n_.x * d, y + n_.y * d, z + n_.z * d))
+    Fc = [tuple(p.vertices) for p in w.polygons]; mi = [1 if p.normal.z < -.8 else 0 for p in w.polygons]; front = lambda z: max((q[1] for q in V if abs(q[0] - .045) < .012 and abs(q[2] - z) < .012), default=.2)
     for i in range(4):   # buttons
-        z = -.34 - i * .16; b = len(V); V += [(.045 + .014 * math.cos(math.tau * g / 10), .085 + (.135 if hooks == 1 else .13) + .012 * 0, z + .014 * math.sin(math.tau * g / 10)) for g in range(10)]; Fc.append(tuple(range(b, b + 10))[::-1]); mi.append(1)
-    me = f._mesh(name, V, Fc, [mat, lining], mi, uvs=lambda c, n: ((c.x + (c.y if abs(n.x) > .6 else 0)) / t, c.z / t)); return f.put(me, at, 0, 'ground', 5600, name=name)
+        z = -.34 - i * .16; b = len(V); y = front(z) + .003
+        for q, dy in ((.0145, -.004), (.0145, .001), (.011, .003), (.009, .0012)): V += [(.045 + q * math.cos(math.tau * g / 12), y + dy, z + q * math.sin(math.tau * g / 12)) for g in range(12)]
+        for q in range(3): Fc += [(b + q * 12 + g, b + q * 12 + (g + 1) % 12, b + q * 12 + 12 + (g + 1) % 12, b + q * 12 + 12 + g)[::-1] for g in range(12)]; mi += [1] * 12
+        Fc.append(tuple(range(b + 36, b + 48))[::-1]); mi.append(1)
+    me = f._mesh(name, V, Fc, [mat, lining], mi, uvs=lambda c, n: ((c.x + (c.y if abs(n.x) > .6 else 0)) / t, c.z / t)); return f.put(me, at, 0, 'ground', 6400, name=name)
 
 
 def lathe(f, k, prof, mats, n=28):
@@ -226,25 +251,25 @@ def spokes(f, m):
 def dress(f, mat):
     P = f.put; h = F + .86; r = random.Random(2); w = wheel(f, mat('raw'), mat('iron'))
     # Corin's bench by the window: everything in its place
-    P('hand_plane_no4', (-3.55, .78, h), 8, tris=900); P('wooden_hammer_01', (-2.75, .8, h + .02), 78, tris=400, tilt=(90, 0)); P('handsaw_wood', (-4.05, .72, h + .01), 4, tris=1000, tilt=(0, 90)); P('wooden_lantern_01', (-2.5, .58, h), 20, tris=1200, scale=.6)
+    P('hand_plane_no4', (-3.55, .78, h), 8, tris=3600); P('wooden_hammer_01', (-2.75, .8, h + .02), 78, tris=400, tilt=(90, 0)); P('handsaw_wood', (-4.05, .72, h + .01), 4, tris=99999, tilt=(0, 90)); P('wooden_lantern_01', (-2.5, .58, h), 20, tris=1200, scale=.6)
     # Tam's bench at the back: everything at once
-    P('handsaw_wood', (-3.2, 6.25, h + .01), 70, tris=1000, tilt=(0, 90)); P('wooden_bowl_01', (-2.1, 6.5, h), 0, tris=500, scale=.8); P('wooden_hammer_01', (-3.65, 6.4, h + .02), 20, tris=400, tilt=(90, 0)); P('wooden_spoon', (-2.75, 6.5, h), 20, tris=200)
+    P('handsaw_wood', (-3.2, 6.25, h + .01), 70, tris=99999, tilt=(0, 90)); P('wooden_bowl_01', (-2.1, 6.5, h), 0, tris=500, scale=.8); P('wooden_hammer_01', (-3.65, 6.4, h + .02), 20, tris=400, tilt=(90, 0)); P('wooden_spoon', (-2.75, 6.5, h), 20, tris=200)
     for i in range(3): P(lathe(f, 'ball', [(.036 * math.sin(math.pi * j / 14) + 1e-4, .036 - .036 * math.cos(math.pi * j / 14)) for j in range(15)], [mat('leather')], 22), (-2.1 + .045 * math.cos(i * 2.1), 6.5 + .045 * math.sin(i * 2.1), h + .035), 40 * i, tris=170)
     # hung on the board, stood on the shelves
-    P('wooden_axe_02', (-3.62, YB - .085, 1.42), 0, tris=600, scale=.9); P('handsaw_wood', (-2.15, YB - .06, 1.5), 0, tris=1000, tilt=(90, 0)); P(chisels(f, mat('raw'), mat('iron')), (-3.0, YB - .05, 1.62), 0, tris=600); P(rope(f, mat('hessian')), (4.66, 3.6, 1.75), 90, tris=700); P(spokes(f, mat('raw')), (-1.45, 5.35, F), 20, tris=1000); P('hand_plane_no4', (-2.4, YB - .13, 2.39), 90, tris=700, scale=.9); P('wooden_bucket_01', (.55, YB - .16, 1.58), 0, tris=900, scale=.55); P('wooden_crate_02', (1.6, YB - .16, 1.58), 90, tris=700, scale=.4); P('ceramic_pot', (1.08, YB - .16, 1.58), 0, tris=600, scale=.42)
+    P('wooden_axe_02', (-3.62, YB - .085, 1.42), 0, tris=600, scale=.9); P('handsaw_wood', (-2.15, YB - .06, 1.5), 0, tris=99999, tilt=(90, 0)); P(chisels(f, mat('raw'), mat('steel')), (-3.0, YB - .05, 1.62), 0, tris=600); P(rope(f, mat('hessian')), (4.66, 3.6, 1.75), 90, tris=700); P(spokes(f, mat('raw')), (-1.45, 5.35, F), 20, tris=1000); P('hand_plane_no4', (-2.4, YB - .13, 2.39), 90, tris=3600, scale=.9); P('wooden_bucket_01', (.55, YB - .16, 1.58), 0, tris=900, scale=.55); P('wooden_crate_02', (1.6, YB - .16, 1.58), 90, tris=700, scale=.4); P('ceramic_pot', (1.08, YB - .16, 1.58), 0, tris=600, scale=.42)
     # two stools, two cups, one crate between them, by the stove
     P(stove(f, mat('cast'), mat('iron'), mat('brass')), (4.08, 6.0, F + .05), 200, tris=99999)
-    P('wooden_stool_01', (3.0, 6.32, F), 10, tris=1300); P('wooden_stool_01', (3.42, 5.12, F), 80, tris=1300)
+    P('wooden_stool_01', (3.0, 6.32, F), 10, tris=3200); P('wooden_stool_01', (3.42, 5.12, F), 80, tris=3200)
     P('wooden_crate_01', (2.98, 5.72, F), 95, tris=800, scale=.8); c = cup(f, mat('enamel')); P(c, (2.92, 5.62, F + .285), 30, tris=1000); P(c, (3.03, 5.84, F + .285), 160, tris=1000)
     # wheels: one leaning, two stacked, one waiting for its tyre
     P(w, (4.52, 2.55, F + .56), 90, tris=1900, tilt=(80, 0)); P(w, (4.42, 1.95, F + .555), 90, tris=1900, tilt=(74, 0)); P(w, (.35, 5.3, F), 0, tris=1900); P(w, (.38, 5.27, F + .2), 14, tris=1900)
     P('wooden_ladder', (-4.25, 4.2, F), 90, tris=900, scale=1.15); P('wooden_broom', (.72, E + .12, F), 0, tris=600, tilt=(-7, 0)); P('wooden_bucket_02', (-1.3, 6.2, F), 0, tris=900, scale=.8)
-    P('wooden_crate_01', (-4.2, 2.3, F), 92, tris=800); P('wooden_crate_01', (-4.22, 2.32, F + .33), 85, tris=800, scale=.9); P('Lantern_01', (.02, D / 2 + .13, EV - .52), 0, tris=1500, scale=1.1)
+    P('wooden_crate_01', (-4.2, 2.3, F), 92, tris=800); P('wooden_crate_01', (-4.22, 2.32, F + .33), 85, tris=800, scale=.9); P('Lantern_01', (-.06, D / 2 + .13, EV - .535), 0, tris=1500, scale=1.1)
     # the coat, both ways
     coat(f, 'coat_one', mat('coat'), 1, (3.84, E + .03, 1.80), mat('iron')); coat(f, 'coat_both', mat('coat'), 2, (4.06, E + .03 + 1.1, 1.80), mat('iron'))   # lit a step out from the wall, see `shift`
     # curls of shaved wood under the planes
-    for q in range(26):
-        a = r.uniform(0, 6.28); R = r.uniform(.012, .022); n = r.randrange(9, 16); wd = r.uniform(.018, .034); V = [((R + i * .0012) * math.cos(i * .55), j * wd + i * .002, R + (R + i * .0012) * math.sin(i * .55)) for i in range(n) for j in (0, 1)]; kk = f'curl_{q % 5}'
+    for q in range(18):
+        a = r.uniform(0, 6.28); R = r.uniform(.007, .014); n = r.randrange(9, 16); wd = r.uniform(.012, .022); V = [((R + i * .0012) * math.cos(i * .55), j * wd + i * .002, R + (R + i * .0012) * math.sin(i * .55)) for i in range(n) for j in (0, 1)]; kk = f'curl_{q % 5}'
         if kk not in f.src: f._mesh(kk, V, [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(n - 1)], [mat('raw')], uvs=lambda c, nn: (c.x * 3, c.y * 3))
         side = q % 2; P(f.src[kk], ((-3.5 if side else -2.9) + r.gauss(0, .42), (1.45 if side else 5.75) + r.gauss(0, .17), F), math.degrees(a), tris=30)
 
@@ -277,7 +302,7 @@ if __name__ == '__main__':
             if o.name.startswith('coat_'): o.name = o.name[:-4]; o['tw_part'] = 1; o['tw'] = json.dumps(dict(use='look', day_from=1 if 'one' in o.name else 4, day_to=3 if 'one' in o.name else 99, **({} if 'one' in o.name else dict(shift=[0, -1.1, 0]))))
         for s, a, x in ((1, 90, .372), (-1, -90, .328)): f.letters('CORIN\n& TAM', (x, -.51, 2.55), .19, mat('gilt'), 'ground').rotation_euler = (math.radians(90), 0, math.radians(a))
     tri = {n: sum(len(p.vertices) - 2 for p in o.data.polygons) for n, o in made.items()}; print('TRIS', sum(v for n, v in tri.items() if not n.startswith('col_')), tri); sc = bpy.context.scene
-    sc['tw_lamps'] = json.dumps([[.02, D / 2 + .13, EV - .34, 16, .07], [3.95, 5.55, F + .55, 8, .1]]); sc['tw_movers'] = json.dumps(dict(door_cart_l='ground', door_cart_r='ground', sign='outside'))
-    sc['tw_blocks'] = json.dumps([[-60, 60, -60, 0, -.4, -.02, .24, .21, .18], [-60, 60, 0, 60, -.5, -.06, .24, .21, .18], [-11, -5.05, 0, .34, 0, 2.1, .34, .27, .22], [5.05, 16, 0, 8, 0, 6.0, .36, .31, .26], [-30, -2, -13, -4.4, 0, 6, .32, .28, .23], [5, 30, -13, -4.4, 0, 6, .32, .28, .23], [-2, 5, -14, -5, 0, 6, .4, .37, .32]])
+    sc['tw_lamps'] = json.dumps([[-.06, D / 2 + .13, EV - .36, 16, .07], [3.72, 5.75, F + .5, 4, .22]]); sc['tw_movers'] = json.dumps(dict(door_cart_l='ground', door_cart_r='ground', sign='outside'))
+    sc['tw_blocks'] = json.dumps([[-60, 60, -60, 0, -.4, -.02, .24, .21, .18], [-60, 60, 0, 60, -.5, -.06, .24, .21, .18], [-11, -5.02, -.3, .04, 0, 2.1, .34, .27, .22], [5.05, 16, 0, 8, 0, 6.0, .36, .31, .26], [-30, -2, -13, -4.4, 0, 6, .32, .28, .23], [5, 30, -13, -4.4, 0, 6, .32, .28, .23], [-2, 5, -14, -5, 0, 6, .4, .37, .32]])
     if out.endswith('.glb'): bpy.ops.export_scene.gltf(filepath=out, export_format='GLB', export_extras=True, export_yup=True)
     else: bpy.ops.wm.save_as_mainfile(filepath=out)

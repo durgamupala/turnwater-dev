@@ -45,7 +45,9 @@ for i, k in enumerate(layers):
     else:
         s = TABLE[k] if k in TABLE else dict(ph=k); col = pic(s['ph'], 'Diffuse')
         if k in TABLE and s.get('even'):              # big cloudy patches repeat across a wall: keep the grain, calm the clouds
-            c = lin(col); b = np.dstack([np.asarray(Image.fromarray(np.pad(c[..., i], TP // 4, 'wrap').astype('f4')).resize((48, 48), Image.BOX).filter(ImageFilter.GaussianBlur(2)).resize((TP * 3 // 2,) * 2, Image.BICUBIC))[TP // 4:-(TP // 4), TP // 4:-(TP // 4)] for i in range(3)]); col = srgb(np.clip(c * (c.mean((0, 1)) / b) ** s['even'], 0, 1))
+            c = lin(col); b = c.reshape(32, TP // 32, 32, TP // 32, 3).mean((1, 3))
+            for ax in (0, 1, 0, 1): b = (np.roll(b, 1, ax) + 2 * b + np.roll(b, -1, ax)) / 4
+            b = np.dstack([np.asarray(Image.fromarray(np.pad(b[..., i], 8, 'wrap').astype('f4')).resize((TP * 3 // 2,) * 2, Image.BICUBIC))[TP // 4:-(TP // 4), TP // 4:-(TP // 4)] for i in range(3)]); col = srgb(np.clip(c * (c.mean((0, 1)) / b) ** s['even'], 0, 1))
         if k in TABLE and 'mute' in s: c = lin(col); g = c @ np.array([.2126, .7152, .0722], 'f4'); col = srgb(c + (g[..., None] - c) * s['mute'])
         if k in TABLE and 'tint' in s: col = srgb(np.clip(lin(col) * np.array(s['tint'], 'f4'), 0, 1))
         a, b = pic(s['ph'], 'nor_gl'), pic(s['ph'], 'Rough'); nr = np.dstack([a[..., 0], a[..., 1], b[..., 0] if b is not None else np.full((TP, TP), .8)])

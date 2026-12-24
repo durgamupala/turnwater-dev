@@ -33,7 +33,7 @@ TABLE = {
     'lead': dict(ph='concrete_floor_worn_001', rgb=(.25, .26, .27), tint=(.6, .62, .64)), 'ovenbrick': dict(ph='brick_wall_08', rgb=(.38, .22, .16), tint=(1.5, 1.08, .86)),
     'hessian': dict(ph='hessian_230', rgb=(.45, .36, .24), tint=(.95, .86, .72)), 'linen': dict(ph='rough_linen', rgb=(.6, .57, .5), tint=(1., .96, .88)), 'wool': dict(ph='poly_wool_herringbone', rgb=(.2, .25, .28), tint=(.42, .52, .56)),
     'dough': dict(rgb=(.74, .66, .5), rough=.62), 'bark': dict(ph='bark_brown_02', rgb=(.25, .18, .12)), 'gilt': dict(rgb=(.62, .47, .2), rough=.45, metal=.6), 'rope': dict(rgb=(.36, .27, .15), rough=.95), 'col': dict(rgb=(.8, .1, .6)),
-    'iron': dict(rgb=(.035, .035, .038), rough=.5, metal=.7), 'brass': dict(rgb=(.55, .38, .14), rough=.32, metal=1.), 'glass': dict(rgb=(.8, .88, .88), rough=.05, alpha=.14),
+    'iron': dict(rgb=(.035, .035, .038), rough=.5, metal=.7), 'brass': dict(rgb=(.36, .24, .09), rough=.32, metal=1.), 'glass': dict(rgb=(.8, .88, .88), rough=.05, alpha=.14),
     'soot': dict(rgb=(.012, .011, .01), rough=.95),
 }
 
