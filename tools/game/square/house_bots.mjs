@@ -1,4 +1,5 @@
-import { C, start, step, tap, saved, held, steps, HALL, HIS } from './rules.js';
+// node --experimental-strip-types house_bots.mjs: eight kinds of player hold Old Tove's house, 400 times each
+import { C, start, step, tap, saved, held, steps, HALL, HIS } from '../../../game/src/town/house_rules.ts';
 /* a player: looks again every `react` seconds and does the one thing that seems most urgent. careful = at which light he turns from the walk to a room in danger */
 export function play({ react, careful, card = false, wrong = 0 }, c = C) { const s = start(Math.random, c); let next = .8;
   while (!s.over && s.t < 120) { step(s, 1 / 30); if (s.t < next) continue; next = s.t + react * (.7 + .6 * Math.random()); if (Math.random() < wrong) { tap(s, Math.floor(Math.random() * 6)); continue; }
@@ -7,4 +8,4 @@ export function play({ react, careful, card = false, wrong = 0 }, c = C) { const
   return s; }
 const WHO = { quick: { react: .45, careful: .45 }, 'quick + card': { react: .45, careful: .45, card: true }, usual: { react: .9, careful: .45, wrong: .05 }, 'usual + card': { react: .9, careful: .45, wrong: .05, card: true }, slow: { react: 1.6, careful: .5, wrong: .1 }, 'slow + card': { react: 1.6, careful: .5, wrong: .1, card: true }, 'only walks': { react: .7, careful: 0 }, 'does nothing': { react: 999, careful: 0 } };
 const N = 400, line = (c) => { for (const [n, w] of Object.entries(WHO)) { const a = Array.from({ length: N }, () => play(w, c)), m = (f) => a.reduce((x, s) => x + f(s), 0) / N; console.log(n.padEnd(14), 'home', (m((s) => +(s.over === 'home')) * 100).toFixed(0).padStart(3) + '%', ' rooms', m(saved).toFixed(1), ' all six', (m((s) => +(saved(s) === 6)) * 100).toFixed(0) + '%', ' card', (m((s) => +(s.card === 'got')) * 100).toFixed(0) + '%', ' seconds', m((s) => s.t).toFixed(0)); } };
-if (process.argv[1].endsWith('bots.mjs')) for (const v of [{}]) { console.log('\n', JSON.stringify(v)); line({ ...C, ...v }); }
+if (process.argv[1].endsWith('house_bots.mjs')) for (const v of [{}]) { console.log('\n', JSON.stringify(v)); line({ ...C, ...v }); }

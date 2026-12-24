@@ -1,10 +1,10 @@
-# Bram's plot, four in the morning: python3 bakery.py out=/tmp/x state=0..5,full [w= h= spp=]. State n = the pieces that are back; 5 = the bakery stands again, with Bram at his door; full = the bakery as only you remember it; room = the same with its front open, so the oven, its door and the table are seen where they will stand
+# Bram's plot, four in the morning: python3 bakery.py out=/tmp/x state=0..5,full [w= h= spp=]. State n = the pieces that are back; 5 = the bakery stands again, with Bram at his door; full = the bakery as only you remember it; shelf = inside it, close to his shelves, nobody there (film=<folder> draws Bram alone, walking in and reaching for the flour); room = the same with its front open, so the oven, its door and the table are seen where they will stand
 import sys, math, os, numpy as np
 import scene as s; from scene import *
 for o in list(sc.objects): bpy.data.objects.remove(o)
-R = s.R; A = s.A; R.seed(3); rng = np.random.RandomState(5); ST = A.get('state', '0'); ROOM = ST == 'room'; MEM = ST in ('full', 'room'); N = 5 if MEM else int(ST); FULL = N == 5
+R = s.R; A = s.A; R.seed(3); rng = np.random.RandomState(5); ST = A.get('state', '0'); SH = ST == 'shelf'; ROOM = ST == 'room' or SH; MEM = ST in ('full', 'room', 'shelf'); N = 5 if MEM else int(ST); FULL = N == 5
 WARM = (1, .56, .22); CRUST = [mat(f'crust{i}', col=c, rough=.6) for i, c in enumerate(((.46, .20, .055), (.56, .28, .09), (.36, .14, .035)))]
-RED = mat('red', col=(.42, .045, .03), rough=.9); CREAM = mat('cream', col=(.72, .62, .44), rough=.9); GREEN = mat('green', col=(.022, .075, .055), rough=.5); GOLD = mat('gold', col=(.75, .48, .13), rough=.35, metal=.8); GLOWY = mat('glowy', col=(1, .7, .4), emit=((1, .55, .2), 2.2)); EMB = mat('emb', col=(1, .3, .05), emit=((1, .30, .05), 9)); FLOUR = mat('flour', col=(.8, .76, .68), rough=1)
+RED = mat('red', col=(.42, .045, .03), rough=.9); CREAM = mat('cream', col=(.72, .62, .44), rough=.9); GREEN = mat('green', col=(.022, .075, .055), rough=.5); GOLD = mat('gold', col=(.75, .48, .13), rough=.35, metal=.8); GLOWY = mat('glowy', col=(1, .7, .4), emit=((1, .55, .2), 2.2)); EMB = mat('emb', col=(1, .3, .05), emit=((1, .30, .05), 9)); CLAY = mat('clay', col=(.30, .13, .07), rough=.55); FLOUR = mat('flour', col=(.8, .76, .68), rough=1)
 # the ground: cobbles up to the plot, then wild grass
 def plane(x0, x1, y0, y1, z, m): return mesh([(x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)], [(0, 1, 2, 3)], m)
 plane(-60, 60, -40, 90, -.03, MUDM); plane(-40, 40, -30, .0, 0, COB); [box(x * .62 + .3, .05, .02, .58, .22, .2, STONE, R.uniform(-2, 2)) for x in range(-34, 34)]
@@ -58,11 +58,15 @@ def house():
     table(HX - .3 + 2.6, y - 1.0, 4); sack(HX - 3.0, y - .35); sack(HX - 2.75, y - .75, .85); [loaf(HX + 2.1 + .13 * i, y - 1.05, 1.08, .9, 1.2, True) for i in range(5)]
 P_ = s.P
 # ---------- the pieces, one more each time
+JX = -1.5
+def jar(x, y, z, k): return [cyl(x, y, z + .15, .135, .30, (CREAM, FLOUR, CLAY, CREAM)[k], n=28), cyl(x, y, z + .325, .145, .05, (WOODD, IRON, WOODD, SACK)[k], .12, n=28)]
 def room():   # the oven, its door and the table exactly where the plot will have them, inside a lit room with the house behind and above
     put('town_house_e', HX, HY0 + 6.9, 0); y = 2.7; yb = 6.0; x0, x1 = HX - 3.3, HX + 3.3; pl = lambda k: mat(f'pl{k}', P_ + 'rough_wood_d.webp', 1, rough=.8, size=1.5, tint=k)
     mesh([(x0, yb, 0), (x1, yb, 0), (x1, yb, 3.1), (x0, yb, 3.1)], [(0, 1, 2, 3)], pl((1.0, .74, .50))); [mesh([(x, y, 0), (x, yb, 0), (x, yb, 3.1), (x, y, 3.1)], [(0, 1, 2, 3)], pl((.9, .66, .45))) for x in (x0, x1)]; plane(x0, x1, y, yb, 3.1, pl((.8, .6, .42))); plane(x0, x1, y - .1, yb, .03, pl((.75, .58, .44)))
     [box(x, y, 1.55, .2, .2, 3.1, GREEN) for x in (x0, x1)]; box(HX, y - .05, 3.36, 7.0, .14, .60, GREEN, bev=.02); words("BRAM'S BREAD", HX + .4, y - .15, 3.36, .48, GOLD)
-    for z in (1.55, 2.15): box(HX - 1.2, yb - .2, z, 2.6, .34, .05, WOOD); [cyl(HX - 2.3 + i * .32, yb - .2, z + .15, .085 + .02 * (i % 2), .24, (FLOUR, CREAM, IRON)[i % 3], n=16) for i in range(8)]
+    if SH:   # ten jars and not one name on them; the one he reaches for is drawn with him
+        for r_, z in enumerate((1.30, 1.95)): box(HX - 1.2, yb - .22, z, 2.7, .38, .05, WOOD); [jar(JX + (i - 1) * .5, yb - .25, z + .025, (r_ * 5 + i) % 4) for i in range(5) if (r_, i) != (0, 1)]
+    for z in (() if SH else (1.55, 2.15)): box(HX - 1.2, yb - .2, z, 2.6, .34, .05, WOOD); [cyl(HX - 2.3 + i * .32, yb - .2, z + .15, .085 + .02 * (i % 2), .24, (FLOUR, CREAM, IRON)[i % 3], n=16) for i in range(8)]
     oven(1.25, 3.9, True, True); table(-1.55, 3.3, -8, True); sack(-2.7, 3.6); sack(-2.55, 3.15, .85); [glow(x, 4.4, 2.75, 70, WARM, .12) for x in (-2, .1, 2.2)]; glow(0, 3.0, 2.7, 40, WARM, .12)
     for a in (-1.5, 1.5): glow(HX + a, HY0 + 4.4, 5.6, 260, WARM, .3)
 if ROOM: room()
@@ -72,7 +76,7 @@ else:
     if N >= 3: table(-1.55, 3.3, -8, True); sack(-2.7, 3.6); sack(-2.55, 3.15, .85)
     if N >= 4: post(-.1, 5.1); beam((-1.35, 5.1, 2.3), (1.15, 5.1, 2.3), .02, ROPE)
     for a, b in ((-2.9, 1.7), (3.1, 1.75), (3.0, 7.2), (-2.9, 7.0)): beam((a, b, 0), (a + .03, b, .5), .06, WOOD)   # four pegs: he measured it once and cannot say why
-def nocase(o):   # the townsman's suitcase is a loose part of his body: take it from his hand
+def nocase(o, keep=None):   # the townsman's suitcase is a loose part of his body: take it from his hand
     import bmesh; b = bmesh.new(); b.from_mesh(o.data); bmesh.ops.remove_doubles(b, verts=b.verts, dist=1e-4); seen = set(); bad = []
     for v in b.verts:
         if v in seen: continue
@@ -83,9 +87,11 @@ def nocase(o):   # the townsman's suitcase is a loose part of his body: take it 
                 w_ = e.other_vert(q)
                 if w_ not in seen: seen.add(w_); st.append(w_)
         if max(q.co.z for q in part) < .86 and max(q.co.x for q in part) < -.2: bad += part
+    if keep is not None: keep += [tuple(round(c, 4) for c in q.co) for q in bad]
     bmesh.ops.delete(b, geom=bad, context='VERTS'); b.to_mesh(o.data); b.free()
 # Bram: a gravedigger with a lantern, or a baker at his door
-if FULL and not MEM: nocase(man('m_heavy', HX - 1.75, HY0 - 1.25, 12, 'Stand', 1.4, (.78, .74, .66)))
+if SH: pass
+elif FULL and not MEM: nocase(man('m_heavy', HX - 1.75, HY0 - 1.25, 12, 'Stand', 1.4, (.78, .74, .66)))
 else:   # in the memory the same man, on the same spot, is a baker
     bx, by = -1.15, -1.5; nocase(man('m_heavy', bx, by, float(A.get('byaw', 28)), 'Stand', 1.4, (.10, .10, .11) if not MEM else (.78, .74, .66)))
 if not FULL:
@@ -94,8 +100,31 @@ if 1: cyl(-.35, -.75, .05, .1, .06, IRON); cyl(-.35, -.75, .17, .07, .2, LAMP, .
 # ---------- light: before the sun, blue, with the first pink behind the hills
 sun = bpy.data.lights.new('sun', 'SUN'); sun.energy = float(A.get('sun', 1.1)); sun.angle = .15; sun.color = (1, .62, .50); so = bpy.data.objects.new('sun', sun); sc.collection.objects.link(so); so.rotation_euler = Vector((-.75, .5, .33)).to_track_quat('Z', 'Y').to_euler()
 nt = sc.world.node_tree; [setattr(n, 'image', bpy.data.images.load(s.REPO + '/lab/public/sky/' + A.get('env', 'env_misty.hdr'))) for n in nt.nodes if n.type == 'TEX_ENVIRONMENT']; bg = nt.nodes['Background']; src = bg.inputs['Color'].links[0].from_socket; mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; mx.inputs[0].default_value = 1; mx.inputs[7].default_value = (.36, .55, 1.0, 1); nt.links.new(src, mx.inputs[6]); nt.links.new(mx.outputs[2], bg.inputs['Color']); bg.inputs['Strength'].default_value = float(A.get('sky', .5))
-cam = bpy.data.cameras.new('c'); co = bpy.data.objects.new('c', cam); sc.collection.objects.link(co); sc.camera = co; cam.sensor_fit = 'VERTICAL'; cam.angle_y = math.radians(float(A.get('fov', 58))); eye = Vector((float(A.get('ex', .0)), float(A.get('ey', -9.6)), 2.3)); at = Vector((.1, 6, float(A.get('az', 2.6)))); co.location = eye; co.rotation_euler = (at - eye).to_track_quat('-Z', 'Y').to_euler()
+cam = bpy.data.cameras.new('c'); co = bpy.data.objects.new('c', cam); sc.collection.objects.link(co); sc.camera = co; cam.sensor_fit = 'VERTICAL'; cam.angle_y = math.radians(float(A.get('fov', 58))); eye = Vector((float(A.get('ex', .0)), float(A.get('ey', -9.6)), 2.3)); at = Vector((float(A.get('ax', .1)), 6, float(A.get('az', 2.6)))); co.location = eye; co.rotation_euler = (at - eye).to_track_quat('-Z', 'Y').to_euler()
 sc.view_settings.exposure = float(A.get('ev', 1.0)); sc.cycles.max_bounces = 5
 if 'info' in A:
     bpy.context.view_layer.update(); print({n: [[round(min((o.matrix_world @ Vector(c))[i] for o in put(n, 0, 0) for c in o.bound_box), 2), round(max((o.matrix_world @ Vector(c))[i] for o in put(n, 0, 0) for c in o.bound_box), 2)] for i in range(3)] for n in ('town_house_e', 'town_house_c', 'town_house_a')})
+elif 'spots' in A:   # where the ten jars stand on the picture, lower shelf first
+    import json; from bpy_extras.object_utils import world_to_camera_view as wv; bpy.context.view_layer.update(); json.dump([[round(c.x, 4), round(1 - c.y, 4)] for z in (1.30, 1.95) for i in range(5) for c in [wv(sc, co, Vector((JX + (i - 1) * .5, 5.75, z + .18)))]], open(A['spots'], 'w'))
+elif 'film' in A:   # Bram alone: everything else only hides what is behind it. (seconds, x, y): in through the shop, then his hand goes up by itself
+    import json, folk; from bpy_extras.object_utils import world_to_camera_view as wv
+    r = sc.render; r.film_transparent = True; r.use_persistent_data = True; r.image_settings.file_format = 'PNG'; r.image_settings.color_mode = 'RGBA'; os.makedirs(A['film'], exist_ok=True)
+    for o in sc.objects: o.is_holdout = o.type != 'LIGHT'
+    FPS, N = 8, 100; WAY = [(0, -.45, -.4), (2.2, -.22, 2.4), (4.2, -.3, 4.5), (5, -.99, 5.36), (99, -.99, 5.36)]; v0 = folk.body('m_heavy', 'Wave', .62)[0]; ix = int(np.argmin(v0[:, 1])); case = []; o = man('m_heavy', 0, 0, 0, 'Stand', 1.4, (.10, .10, .11)); nocase(o, case); case = set(case); gone = [k for k, q in enumerate(folk.body('m_heavy', 'Stand', 1.4)[0]) if tuple(round(float(c), 4) for c in q) in case]; print('case', len(gone)); ss = lambda k: (lambda k: k * k * (3 - 2 * k))(min(1, max(0, k))); foot = 0; last = None; meta = []; REACH, TAKE, TURN = 7.2, 8.6, 9.2; J = jar(0, 0, 0, 1); pick = [int(k) for k in A['only'].split(',')] if 'only' in A else range(N)
+    for i in range(N):
+        t = i / FPS; j = max(k for k in range(len(WAY)) if WAY[k][0] <= t); a, b = WAY[j], WAY[min(j + 1, len(WAY) - 1)]; k = (t - a[0]) / max(1e-6, b[0] - a[0]); x, y = a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k
+        if last: foot += math.hypot(x - last[0], y - last[1])
+        last = (x, y); yw = [math.degrees(math.atan2(WAY[q + 1][1] - WAY[q][1], -(WAY[q + 1][2] - WAY[q][2]))) % 360 for q in range(3)] + [215]; yaw = yw[min(j, 3)]
+        if 0 < j < 4: yaw = yw[j - 1] + (yw[j] - yw[j - 1]) * ss((t - a[0]) / .45)
+        if j < 3: clip, ct = 'Walk', (foot / 1.16) % 1 * 2.83
+        elif t < REACH: clip, ct = 'Stand', t
+        elif t < TAKE: clip, ct = 'Wave', .62 * ss((t - REACH) / .8)
+        else: clip, ct = 'Wave', .62 * (1 - ss((t - TAKE) / .9)); yaw = 215 + 48 * ss((t - TURN) / 1.0)
+        if i not in pick: continue
+        o = man('m_heavy', x, y, yaw, clip, ct, (.10, .10, .11), o=o); import bmesh; bm = bmesh.new(); bm.from_mesh(o.data); bm.verts.ensure_lookup_table(); bmesh.ops.delete(bm, geom=[bm.verts[q] for q in gone], context='VERTS'); bm.to_mesh(o.data); bm.free(); F_ = Matrix.Translation((x, y, 0)) @ Matrix.Rotation(math.radians(yaw), 4, 'Z'); h = F_ @ Vector(folk.body('m_heavy', 'Wave', ct)[0][ix].tolist()); p = Vector((JX, 5.75, 1.325)); q = h + (F_.to_3x3() @ Vector((-.06, -.10, 0))) + Vector((0, 0, -.17)); w = ss((t - TAKE) / .25) if t > TAKE else 0; p = p.lerp(q, w)
+        J[0].location = p + Vector((0, 0, .15)); J[1].location = p + Vector((0, 0, .325)); bpy.context.view_layer.update(); print(i, 'hand', [round(c, 2) for c in h])
+        pts = [wv(sc, co, z.matrix_world @ Vector(c)) for z in [o, *J] for c in z.bound_box]; x0, x1, y0, y1 = [min(max(v, 0), 1) for v in (min(p.x for p in pts) - .006, max(p.x for p in pts) + .006, min(p.y for p in pts) - .004, max(p.y for p in pts) + .004)]
+        r.use_border = r.use_crop_to_border = True; r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = x0, x1, y0, y1; r.filepath = f"{A['film']}/{i:03d}.png"; bpy.ops.render.render(write_still=True); meta.append([i, round(x0, 4), round(1 - y1, 4), round(x1 - x0, 4), round(y1 - y0, 4)])
+    if 'only' not in A: json.dump({'fps': FPS, 'n': N, 'f': meta}, open(A['film'] + '/meta.json', 'w'))
+    print('DONE')
 else: s.shoot(A['out']); print('DONE')
