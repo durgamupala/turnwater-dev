@@ -5,7 +5,7 @@ import { Battle, HEARTS, type Climber, type Setup } from './rules';
 export type OEv = { k: 'go' } | { k: 'out' } | { k: 'passed'; c: Climber } | { k: 'arrived'; heal: boolean };
 /** metres to the next trench, and from there to their gate */ export const WAY = [24, 40] as const, /** seconds of a run */ RUN = 4.4;
 /** who comes at you on the way: when he jumps up, and on which side */ const MEET: [number, number][][] = [[[.55, -1], [1.35, 1], [2.1, -1], [2.75, 1]], [[.45, 1], [1.05, -1], [1.6, 1], [2.1, -1], [2.55, 1], [2.95, -1]]];
-/** so long he needs to reach you */ export const REACH = 1.35;
+/** so long he needs to reach you */ export const REACH = 1.7;
 /** seconds you may stay where you are before they shoot at you again */ const IDLE = 5;
 export class Onward extends Battle {
   /** 0 your own trench, 1 theirs, 2 under their gate */ stand = 0; /** the way is free: a tap takes you over the top */ ready = false; /** seconds into the run, 0 = not running */ runT = 0; private met = 0; private came = 0; /** what play.ts shows of all this */ way: OEv[] = []; private from = new Set<number>();
@@ -15,6 +15,7 @@ export class Onward extends Battle {
   /** metres you have come: you start hard, and drop into the next trench */ get ground() { const k = this.u; const past = WAY.slice(0, this.stand).reduce((a, d) => a + d, 0); return past + (this.running ? ((1 - (1 - k) ** 1.25) * .35 + (k * k * (3 - 2 * k)) * .65) * WAY[this.stand] : 0); }
   /** nothing of theirs is in the air, on your wall or on its way */
   private get still() { return !this.rushes.length && !this.climbers.length && !this.queue.length && !this.hanging && !this.shell.on && !this.F.volleys.some((v) => !v.done); }
+  protected tidy = true;
   /** their cannon is not yours before you stand in their trench */
   fire(w: number, x?: number) { const n = this.ev.length, ok = super.fire(w, x); if (this.solo && !this.stand && this.open > 2) { this.open = 2; this.ev = this.ev.filter((e, i) => i < n || e.k !== 'new'); } return ok; }
   /** over the top */
@@ -30,5 +31,5 @@ export class Onward extends Battle {
     const list = MEET[this.stand]; while (this.met < list.length && this.runT > list[this.met][0]) { const side = list[this.met][1], up = F.foes.map((m, i) => [m, i] as const).filter(([m, i]) => m.up && !this.from.has(i)), e = up[Math.floor(this.R() * Math.min(up.length, 60))]; this.met++; if (!e) continue; e[0].up = false; this.from.add(e[1]); const c: Climber = { id: ++this.cid, i: e[1], side, t: 0, hits: 0, from: 0, meet: REACH }; this.climbers.push(c); this.ev.push({ k: 'climb', c }); }
     for (const c of [...this.climbers]) { c.t += dt; if (c.t > c.meet!) { c.hits++; this.climbers = this.climbers.filter((o) => o !== c); this.wound(1, 'man'); this.way.push({ k: 'passed', c }); if (this.over) return; } }
     if (this.runT < RUN) return; this.runT = 0; this.stand++; this.came = this.rest = F.t; this.climbers = []; const heal = this.hearts < HEARTS; if (heal) this.hearts++; this.way.push({ k: 'arrived', heal }); F.secs = 1e9;
-    if (this.stand === 1) { this.open = 3; this.cd = [0, 0, 0]; this.acts = 1; this.nextClimb = 1e9; F.nextV = F.t + 1.4; this.shell.next = F.t + 14; } else { this.acts = 4; F.nextV = 1e9; this.nextClimb = 1e9; } }
+    if (this.stand === 1) { this.open = 3; this.cd = [0, 0, 0]; this.acts = 1; this.toll = -1; this.nextClimb = 1e9; F.nextV = F.t + 1.4; this.shell.next = F.t + 14; } else { this.acts = 4; F.nextV = 1e9; this.nextClimb = 1e9; } }
   /** the first who ever jumps up in front of you waits for your finger a little */ private get slowMeet() { return !this.struck && !this.stand && this.climbers.some((c) => c.t > .55); } }
