@@ -12,7 +12,7 @@ export const held = (s, r) => s.hands.includes(r);
 export function way(s, a, b) { const seen = new Set([a]), q = [[a, []]]; while (q.length) { const [r, p] = q.shift(); if (r === b) return p; for (const n of NEXT[r]) if (!seen.has(n) && !s.gone[n]) { seen.add(n); q.push([n, [...p, n]]); } } return null; }
 /** where he wants to go, and the rooms next to him that bring him nearer */
 export const goal = (s) => (s.card === 'left' && held(s, HIS) ? HIS : HALL);
-export function steps(s, g = goal(s)) { const me = way(s, s.at, g); if (!me) return []; return NEXT[s.at].filter((n) => !s.gone[n]).filter((n) => { const p = way(s, n, g); return p && p.length < me.length; }); }
+export function steps(s, g = goal(s)) { const me = way(s, s.at, g); if (!me) return []; const on = NEXT[s.at].filter((n) => !s.gone[n]).filter((n) => { const p = way(s, n, g); return p && p.length < me.length; }), down = on.filter((n) => n > s.at + 1); /* from the top floor he takes the stairs, never the room beside it */ return s.at < 2 && down.length ? down : on; }
 export function step(s, dt) {
   if (s.over) return; s.t += dt; const { c } = s;
   if (s.t >= s.next) { const f = Math.min(1, s.t / c.ramp); s.next = s.t + c.every[0] + (c.every[1] - c.every[0]) * f; const can = [0, 1, 2, 3, 4].filter((r) => !s.gone[r] && !s.hit[r] && !held(s, r) && r !== s.at && r !== s.to), want = steps(s).filter((r) => can.includes(r)); let r = -1; if (want.length && s.rnd() < c.aim) r = want[Math.floor(s.rnd() * want.length)]; else if (can.length) { const w = can.map((q) => c.row[q >> 1]); let x = s.rnd() * w.reduce((a, b) => a + b, 0), i = 0; while ((x -= w[i]) > 0 && i < can.length - 1) i++; r = can[i]; } if (r >= 0) { s.hit[r] = 1; s.log.push(['hit', r]); } }
@@ -20,6 +20,7 @@ export function step(s, dt) {
     else if (s.hit[r]) { /* let go too early and it creeps back, not all at once */ s.hit[r] = Math.min(1, s.hit[r] + dt / 1.5); s.light[r] = Math.max(r === s.at ? .15 : 0, s.light[r] - dt / c.last); if (s.light[r] <= 0) { s.gone[r] = true; s.hit[r] = 0; s.log.push(['gone', r]); } } }
   if (s.card === 'left' && s.gone[HIS]) { s.card = 'lost'; s.log.push(['cardgone', HIS]); }
   if (s.to < 0) { const n = steps(s).filter((r) => held(s, r)).sort((a, b) => s.hands.indexOf(b) - s.hands.indexOf(a))[0]; if (n !== undefined) { s.to = n; s.k = 0; s.log.push(['walk', n]); } }
+  if (s.to >= 0 && s.card === 'left' && held(s, HIS) && !s.gone[s.at]) { /* you called him back for the card: he turns round on the spot */ const a = way(s, s.at, HIS), b = way(s, s.to, HIS); if (a && b && a.length < b.length) { [s.at, s.to] = [s.to, s.at]; s.k = 1 - s.k; } }
   if (s.to >= 0 && (s.k += dt / c.walk) >= 1) { s.at = s.to; s.to = -1; s.k = 0; s.log.push(['in', s.at]); if (s.at === HIS && s.card === 'left') { s.card = 'got'; s.log.push(['card', HIS]); } if (s.card === 'none' && s.at > 1) { s.card = s.gone[HIS] ? 'lost' : 'left'; if (s.card === 'left') s.log.push(['forgot', HIS]); } }
   if (s.at === HALL && s.to < 0) { if ((s.door += dt / c.door) >= 1) s.over = 'home'; } else s.door = 0;
   if (!s.over && s.to < 0 && !way(s, s.at, HALL)) s.over = 'cut';
