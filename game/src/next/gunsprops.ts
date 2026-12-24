@@ -29,7 +29,7 @@ export function shutterGeo(): G { const g: G[] = [part(box(1.55, 0.95, 0.1), 0x5
 /** the iron shield on wheels they push up the street */
 export function cartGeo(): G {
   const g: G[] = [part(box(2.7, 1.75, 0.1), 0x4c4f54, { p: [0, 1.12, -0.35], r: [0.1, 0, 0] }), part(box(2.0, 0.14, 1.3), 0x4a3626, { p: [0, 0.6, 0.35] })]; for (const s of [-1, 1]) { g.push(part(new THREE.TorusGeometry(0.5, 0.07, 6, 20), 0x2b231c, { p: [s * 1.12, 0.55, 0.3], r: [0, Math.PI / 2, 0] }), part(box(0.07, 1.7, 0.12), 0x33363a, { p: [s * 0.8, 1.12, -0.42], r: [0.1, 0, 0] }), part(box(0.07, 0.08, 1.5), wood, { p: [s * 0.7, 0.95, 1.3] })); for (let i = 0; i < 4; i++) g.push(part(box(0.05, 0.95, 0.06), wood, { p: [s * 1.12, 0.55, 0.3], r: [i * Math.PI / 4, 0, 0] })); }
-  for (let i = 0; i < 9; i++) for (const y of [0.4, 1.85]) g.push(part(new THREE.SphereGeometry(0.035, 6, 5), 0x8a8d90, { p: [-1.2 + i * 0.3, y, -0.46 - (y - 1.1) * 0.1] })); g.push(part(box(0.9, 0.12, 0.04), 0x9a2018, { p: [0, 1.42, -0.46], r: [0.1, 0, 0] })); return join(g);
+  for (let i = 0; i < 9; i++) for (const y of [0.4, 1.85]) g.push(part(new THREE.SphereGeometry(0.035, 6, 5), 0x8a8d90, { p: [-1.2 + i * 0.3, y, -0.405 + (y - 1.12) * 0.1] })); g.push(part(box(0.9, 0.12, 0.04), 0x9a2018, { p: [0, 1.42, -0.38], r: [0.1, 0, 0] })); return join(g);
 }
 const tex = (tl: THREE.TextureLoader, f: string, srgb = true) => { const t = tl.load(f); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
 /** both rows of houses, the cobbles, what they hide behind and your own wall. Screen right is -x in this world, so x is flipped here once */

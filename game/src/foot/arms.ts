@@ -12,7 +12,7 @@ function pistolGeo() { return join([part(box(0.026, 0.034, 0.19), 0x2a2d31, { p:
 export class Arms {
   gun = { rifle: new THREE.Group(), pistol: new THREE.Group() }; /** where the flash comes from, in the world */ muzzle = V();
   private was = new Map<THREE.Object3D, THREE.Quaternion>(); private low = 0; private q = new THREE.Quaternion(); private at = V(); private dir = new THREE.Quaternion(); private set = false;
-  constructor(private hero: Hero, scene: THREE.Object3D) { const m = solid({ rough: 0.55, metal: 0.35, wear: 0.5 }); for (const [k, g] of [['rifle', rifleGeo()], ['pistol', pistolGeo()]] as const) { const o = new THREE.Mesh(g, m); o.castShadow = true; o.frustumCulled = false; this.gun[k].add(o); this.gun[k].visible = false; scene.add(this.gun[k]); } }
+  constructor(private hero: Hero, scene: THREE.Object3D) { const m = solid({ rough: 0.55, metal: 0.35, wear: 0.5 }); for (const [k, g] of [['rifle', rifleGeo()], ['pistol', pistolGeo()]] as const) { { /* oiled iron and dark walnut: bright parts burn white in this sun */ const c = g.getAttribute('color'); for (let i = 0; i < c.count; i++) { const t = c.getX(i) > 0.25 && c.getZ(i) > 0.25 ? 0.28 : 0.6; c.setXYZ(i, c.getX(i) * t, c.getY(i) * t, c.getZ(i) * t); } } const o = new THREE.Mesh(g, m); o.castShadow = true; o.frustumCulled = false; this.gun[k].add(o); this.gun[k].visible = false; scene.add(this.gun[k]); } }
   private bone(n: string) { return this.hero.bones[n]; }
   private pos(n: string, o = V()) { return o.setFromMatrixPosition(this.bone(n).matrixWorld); }
   /** turns a joint by a turn given in the world */
