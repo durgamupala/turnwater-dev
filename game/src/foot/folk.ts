@@ -8,12 +8,12 @@ import type { Solids, P3 } from './solids';
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a)), P = HALF - 0.75, B = (LANES.back[0] + LANES.back[1]) / 2, [A0, A1] = LANES.cut[0], [C0, C1] = LANES.cut[1], a = (A0 + A1) / 2, c = (C0 + C1) / 2;
 /** places (s, w, seconds to stand there) in the order they are visited, then back again or round */
 type Stop = [number, number, number?];
-const ROUNDS: { way: Stop[]; loop?: boolean; v: number; dress: { coat: number; gear: number } }[] = [
-  { way: [[24, P, 5], [44, P], [58, P, 7]], v: 1.15, dress: { coat: 0x7a5a48, gear: 0x9a8a6c } },
-  { way: [[3, -P, 4], [26, -P], [49, -P, 6], [70, -P, 3]], v: 1.3, dress: { coat: 0x4a5560, gear: 0x6a6f5c } },
-  { way: [[a, P], [a, B], [c, B], [c, 0], [a, 0]], loop: true, v: 1.2, dress: { coat: 0x8a6a4a, gear: 0x8b7355 } },
-  { way: [[PLACE.plot[0] - 6, B, 8], [PLACE.plot[1] + 14, B, 5]], v: 1.0, dress: { coat: 0x5b4a5a, gear: 0xa39478 } },
-  { way: [[66, 1.5, 9], [52, -2.5, 5], [38, 2.5, 6]], v: 1.1, dress: { coat: 0x6b5a48, gear: 0x5a5146 } },
+const ROUNDS: { way: Stop[]; loop?: boolean; v: number; dress: { coat: number; gear: number; kin?: number; scale?: number } }[] = [
+  { way: [[24, P, 5], [44, P], [58, P, 7]], v: 1.15, dress: { coat: 0x7a5a48, gear: 0x9a8a6c, kin: 0 } },
+  { way: [[3, -P, 4], [26, -P], [49, -P, 6], [70, -P, 3]], v: 1.3, dress: { coat: 0x4a5560, gear: 0x6a6f5c, kin: 2 } },
+  { way: [[a, P], [a, B], [c, B], [c, 0], [a, 0]], loop: true, v: 1.2, dress: { coat: 0x8a6a4a, gear: 0x8b7355, kin: 1 } },
+  { way: [[PLACE.plot[0] - 6, B, 8], [PLACE.plot[1] + 14, B, 5]], v: 1.0, dress: { coat: 0x5b4a5a, gear: 0xa39478, kin: 2, scale: 0.7 } },
+  { way: [[66, 1.5, 9], [52, -2.5, 5], [38, 2.5, 6]], v: 1.1, dress: { coat: 0x6b5a48, gear: 0x5a5146, kin: 2 } },
   { way: [[LEN - 6, -1, 6], [40, -3.2], [8, -2.6, 8]], v: 1.35, dress: { coat: 0x3f4a5c, gear: 0x9a8a6c } },
   { way: [[20.5, P, 60], [18.5, P, 30]], v: 0.8, dress: { coat: 0x77604a, gear: 0x8b7355 } },
 ];

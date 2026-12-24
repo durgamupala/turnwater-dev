@@ -141,6 +141,7 @@ export class Crowd {
     m.customProgramCacheKey = () => 'army-depth'; return m;
   }
 
+  /** nobody this close to the camera is drawn: a face must not fill the picture */ clear = 0;
   add(kind: Folk, dress: Dress = {}): number {
     const i = this.free.pop() ?? this.top++; if (i >= this.max) { this.top = this.max; throw new Error(`crowd: more than ${this.max}`); }
     const r = (n: number) => { const s = Math.sin(i * 12.9898 + n * 78.233) * 43758.5453; return s - Math.floor(s); }, pack = (c: THREE.ColorRepresentation) => { this.c.set(c); const b = (x: number) => Math.round(Math.sqrt(Math.min(1, Math.max(0, x))) * 255); return b(this.c.r) * 65536 + b(this.c.g) * 256 + b(this.c.b); };
@@ -186,7 +187,7 @@ export class Crowd {
     for (let i = 0; i < this.top; i++) {
       const k = this.kind[i]; if (k === 255 || this.fxv[i] >= 254 * 65536) continue; if (this.fade[i] < 1) this.fade[i] = Math.min(1, this.fade[i] + step);
       const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], z0 = this.size[i], dist = Math.hypot(x - cx, y + 0.9 - cy, z - cz) / z0; this.ball.center.set(x, y + 0.9 * z0, z); this.ball.radius = 1.5 * z0;
-      const seen = this.frustum.intersectsSphere(this.ball);
+      const seen = dist > this.clear && this.frustum.intersectsSphere(this.ball);
       if (seen) { const L = dist < d0 ? 0 : dist < d1 ? 1 : 2, w = this.who[i], v = w < 0 ? -1 : this.first[w]; let d = this.draws[k * 3 + L]; if (v >= 0) { if (L === 0 || (k === 1 && dist < d0 * 1.7)) { const best = dist < dh && (k ? this.hero[v].n < this.heroes >> 2 : men < this.heroes); if (best && !k) men++; d = this.hero[best ? v : v + 1]; } else if (this.levels[w] > 2) d = this.hero[v + 2]; } this.put(d, i); S.lods[L]++; S.drawn++; S.tris += d.tris; }
       if (dist < sf) { this.put(this.casts[k], i); S.shadows++; }
     }

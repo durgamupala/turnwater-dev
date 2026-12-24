@@ -13,7 +13,7 @@ export class Eye {
   /** `idle`: seconds since the player turned the view. `head`: the way you walk; `pace` in m/s */
   update(dt: number, feet: THREE.Vector3, idle: number, head: number, pace: number, room: boolean) {
     this.t += dt; const d = wrap(head - this.yaw); if (room !== this.indoors) { this.indoors = room; this.tilt = 1.4; } if (this.tilt > 0) { this.tilt -= dt; if (idle > 0.15) this.pitch = go(this.pitch, room ? (this.cam.aspect < 0.8 ? -0.34 : -0.24) : -0.07, 3, dt); }
-    if (pace > 0.4 && idle > 0.9) { const k = Math.min(1, (idle - 0.9) / 1.2) * Math.min(1, pace / 3); this.yaw = wrap(this.yaw + Math.sin(d) * (Math.abs(d) > 2.6 ? 0.2 : 1) * 1.35 * k * dt); this.pitch = go(this.pitch, room ? (this.cam.aspect < 0.8 ? -0.34 : -0.24) : -0.07, 0.8 * k, dt); }
+    if (pace > 0.4 && idle > 0.9) { const k = Math.min(1, (idle - 0.9) / 1.2) * Math.min(1, pace / 3); this.yaw = wrap(this.yaw + Math.sin(d) * (Math.abs(d) > 2.6 ? 0.2 : /* a step to the side is not a wish to turn round */ Math.abs(d) > 0.8 ? 0.22 : 1) * 1.35 * k * dt); this.pitch = go(this.pitch, room ? (this.cam.aspect < 0.8 ? -0.34 : -0.24) : -0.07, 0.8 * k, dt); }
     const P = this.pivot, up = room ? 1.56 : this.up; if (!this.set) { P.set(feet.x, feet.y + up, feet.z); this.far = this.wantDist ?? (room ? 1.75 : this.dist); this.set = true; } P.x = go(P.x, feet.x, 16, dt); P.z = go(P.z, feet.z, 16, dt); P.y = go(P.y, feet.y + up, 7, dt);
     const yaw = this.yaw + this.addYaw, pit = this.pitch + this.addPitch, c = Math.cos(pit), f = new THREE.Vector3(Math.sin(yaw) * c, Math.sin(pit), Math.cos(yaw) * c), r = new THREE.Vector3(-Math.cos(yaw), 0, Math.sin(yaw));
     // first out to the shoulder, then back from it: neither may pass through a wall

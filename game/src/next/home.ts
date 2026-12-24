@@ -17,7 +17,7 @@ type V3 = THREE.Vector3; const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x,
 export const FLOOR = padY + 0.3, at = (x: number, y: number, z: number) => V(HOME.x + x, FLOOR + y, HOME.z + z);
 /** where the opening ("Dawn") stands you, what hangs in the window, and the way out: all in world metres */
 export const DAWN = { eye: at(-2.2, 1.6, 2.75), window: at(-2.2, 1.72, 4.3), hang: at(-2.2, 1.6, 3.35), door: at(DOOR.x, 0, -OUT.z), street: at(DOOR.x, 0, -OUT.z - 5) };
-export interface Use { id: string; say: () => string; p: () => V3; /** where you stand for it, world x z */ from?: [number, number]; on: () => boolean; run: () => Promise<unknown>; /** how near the small dot shows */ near?: number; /** outdoors, seen from this far with its distance */ far?: number }
+export interface Use { id: string; say: () => string; p: () => V3; /** where you stand for it, world x z */ from?: [number, number]; on: () => boolean; run: () => Promise<unknown>; /** how near the small dot shows */ near?: number; /** outdoors, seen from this far with its distance */ far?: number; /** done where you stand, without going into your own eyes */ quick?: boolean }
 
 const TW = (o: THREE.Object3D) => { const t = o.userData.tw; try { return typeof t === 'string' ? JSON.parse(t) : t; } catch { return null; } };
 export const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);

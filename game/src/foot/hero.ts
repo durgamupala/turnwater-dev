@@ -44,7 +44,7 @@ export class Hero {
   /** (dx, dz) unit way in the world, want m/s. Turns, speeds up, slides along walls, keeps to the floor */
   walk(dt: number, dx: number, dz: number, want: number) {
     const u = this.shove; if (u) { const m = Math.min(dt, u.d - u.t); u.t += dt; const p = this.pos, y = p.y; if (u.up) p.y = Math.max(y, u.y + u.up); this.solids.move(p, this.r, u.dx * u.v * m, u.dz * u.v * m); this.vx = u.dx * u.v; this.vz = u.dz * u.v; const h = this.solids.floor(p.x, p.z, u.up ? u.y + u.up : y); p.y = u.up ? Math.max(h, u.y + u.up * Math.sin(Math.PI * Math.min(1, u.t / u.d))) : h; if (u.t >= u.d) { this.shove = null; this.speed = Math.min(u.v, PACE.jog); } this.pose(dt); return; }
-    const go = want > 0.05; if (go) { const a = wrap(Math.atan2(dx, dz) - this.yaw), k = Math.min(Math.abs(a), dt * (this.speed < 0.6 ? 11 : 7.5 - Math.min(3, this.speed * 0.5)) * Math.min(1, 0.35 + Math.abs(a))); this.yaw = wrap(this.yaw + Math.sign(a) * k); this.lean += (Math.max(-1, Math.min(1, a * 1.6)) * Math.min(0.13, this.speed * 0.028) - this.lean) * Math.min(1, dt * 6); if (Math.abs(a) > 1.9) want *= 0.25; } else this.lean *= Math.exp(-dt * 7);
+    const go = want > 0.05; if (go) { [dx, dz] = this.round(dx, dz); const a = wrap(Math.atan2(dx, dz) - this.yaw), k = Math.min(Math.abs(a), dt * (this.speed < 0.6 ? 11 : 7.5 - Math.min(3, this.speed * 0.5)) * Math.min(1, 0.35 + Math.abs(a))); this.yaw = wrap(this.yaw + Math.sign(a) * k); this.lean += (Math.max(-1, Math.min(1, a * 1.6)) * Math.min(0.13, this.speed * 0.028) - this.lean) * Math.min(1, dt * 6); if (Math.abs(a) > 1.9) want *= 0.25; } else this.lean *= Math.exp(-dt * 7);
     const acc = want > this.speed ? 7.5 : 11; this.speed += Math.max(-acc * dt, Math.min(acc * dt, want - this.speed)); if (this.speed < 0.02) this.speed = 0; const x = this.pos.x, z = this.pos.z, m = this.speed * dt; this.solids.move(this.pos, this.r, Math.sin(this.yaw) * m, Math.cos(this.yaw) * m);
     if (dt > 0) { this.vx = (this.pos.x - x) / dt; this.vz = (this.pos.z - z) / dt; const real = Math.hypot(this.vx, this.vz); if (real < this.speed * 0.8) this.speed += (real - this.speed) * Math.min(1, dt * 12); } const h = this.solids.floor(this.pos.x, this.pos.z, this.pos.y), y = this.pos.y; this.pos.y = h > y ? Math.min(h, y + dt * 4.2) : Math.max(h, y - dt * 4.6); this.pose(dt);
   }
@@ -61,6 +61,12 @@ export class Hero {
     const one = this.once; let over = 0; if (one) { one.t += dt; over = Math.min(1, one.t / 0.14, (one.d - one.t) / 0.2); if (one.t >= one.d) { this.once = null; one.done(); over = 0; } }
     this.phase = (this.phase + (this.back ? 1 - (rate * dt) % 1 : rate * dt)) % 1; const pull = 1 - Math.exp(-dt * 11); for (const [k, m] of Object.entries(this.m)) { const base = (W[k] ?? 0) * (1 - over); m.w = dt ? m.w + (base - m.w) * pull : base; let w = m.w; if (one?.k === k) w = over; m.a.setEffectiveWeight(w); if ((g as string[]).includes(k)) { m.a.timeScale = 0; m.a.time = this.phase * m.len; } }
     this.mix?.update(dt); this.arm(); this.body.rotation.z = -this.lean; this.o.rotation.y = this.yaw; if (this.speed > 0.4 && this.bones.foot_l) { this.st += rate * dt * 2 * Math.max(1, Math.round((this.m.walk?.w > 0.5 ? this.m.walk.len : this.m.jog?.len ?? 1) / 1.15)); if (this.st >= 1) { this.st -= Math.floor(this.st); this.left = !this.left; this.onStep?.(this.left, this.speed); } }
+  }
+  private side = 1;
+  /** small things in your way: go round them on the side that is open, as anyone would. A wall still stops you */
+  private round(dx: number, dz: number): [number, number] {
+    const p = this.pos, r = this.r * 0.92, ok = (c: number, n: number) => { const x = dx * c + dz * n, z = dz * c - dx * n; for (const d of [0.28, 0.6, 0.95]) if (this.solids.touches(p.x + x * d, p.z + z * d, p.y, r)) return false; return true; };
+    if (ok(1, 0)) return [dx, dz]; for (const a of [0.3, 0.6, 0.9, 1.2]) for (const s of [this.side, -this.side]) { const c = Math.cos(a), n = Math.sin(a) * s; if (ok(c, n)) { this.side = s; return [dx * c + dz * n, dz * c - dx * n]; } } return [dx, dz];
   }
   private left = false;
   private want: [{ p: THREE.Vector3; k: number }, { p: THREE.Vector3; k: number }] = [{ p: new THREE.Vector3(), k: 0 }, { p: new THREE.Vector3(), k: 0 }];
