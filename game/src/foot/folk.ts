@@ -19,7 +19,7 @@ const ROUNDS: { way: Stop[]; loop?: boolean; v: number; dress: { coat: number; g
 ];
 interface One { id: number; r: (typeof ROUNDS)[number]; i: number; d: 1 | -1; x: number; z: number; yaw: number; v: number; wait: number; t: number; hail: number; /** seconds left of keeping well away from you */ fear: number; seen: number; body: { x: number; z: number; r: number } }
 export class Folk {
-  crowd!: Crowd; all: One[] = [];
+  crowd!: Crowd; /** nobody is about */ empty = false; all: One[] = [];
   async load(solids: Solids) {
     const c = this.crowd = await Crowd.load('next/army.bin', { folk: NEIGHBOURS, max: 48, shadowFar: 40, budget: 7e4 }), R = seeded(9); c.close = 7;
     for (const r of ROUNDS) { const id = c.add('civilian', r.dress), i = Math.floor(R() * r.way.length), [s, w] = r.way[i], body = { x: wx(s), z: wz(w), r: 0.26 }; solids.bodies.push(body); this.all.push({ id, r, i, d: 1, x: wx(s), z: wz(w), yaw: R() * 6, v: 0, wait: R() * 4, t: R() * 5, hail: 0, fear: 0, seen: 0, body }); }
@@ -32,8 +32,8 @@ export class Folk {
       else if (o.hail > 0) { o.hail -= dt; face = Math.atan2(you.x - o.x, you.z - o.z); }
       else if (L < 0.35) { if (stay && o.wait < -1e3) o.wait = stay; if (o.wait <= 0) { o.wait = -1e4; if (o.r.loop) o.i = (o.i + 1) % way.length; else { if (o.i + o.d < 0 || o.i + o.d >= way.length) o.d = -o.d as 1; o.i += o.d; } } face = o.yaw; }
       else if (near < 0.95 && Math.abs(wrap(Math.atan2(you.x - o.x, you.z - o.z) - face)) < 1) /* you are in the way */ want = 0; else { want = o.r.v; o.wait = Math.max(-1e4, o.wait - 1e4); }
-      const e = wrap(face - o.yaw); o.yaw = wrap(o.yaw + Math.sign(e) * Math.min(Math.abs(e), dt * 3.4)); o.v += (want * (Math.abs(e) > 1 ? 0.2 : 1) - o.v) * Math.min(1, dt * 5); o.x += Math.sin(o.yaw) * o.v * dt; o.z += Math.cos(o.yaw) * o.v * dt; if (near < 0.85 && near > 1e-3) { /* a step aside for you */ const k = (0.85 - near) * 3 * dt, u = (o.x - you.x) / near, m = (o.z - you.z) / near; o.x += (u * 0.7 + m * 0.7) * k; o.z += (m * 0.7 - u * 0.7) * k; } o.body.x = o.x; o.body.z = o.z;
-      const clip: Clip = o.v > 0.18 ? 'Walk' : 'Stand'; o.t += clip === 'Walk' ? dt * o.v / 1.16 : dt; this.crowd.set(o.id, o.x, /* nobody's back fills the picture */ Math.hypot(cam.position.x - o.x, cam.position.z - o.z) < 1.6 ? -60 : solids.floor(o.x, o.z, solids.ground(o.x, o.z)), o.z, o.yaw, clip, o.t);
+      const e = wrap(face - o.yaw); o.yaw = wrap(o.yaw + Math.sign(e) * Math.min(Math.abs(e), dt * 3.4)); o.v += (want * (Math.abs(e) > 1 ? 0.2 : 1) - o.v) * Math.min(1, dt * 5); o.x += Math.sin(o.yaw) * o.v * dt; o.z += Math.cos(o.yaw) * o.v * dt; if (near < 0.85 && near > 1e-3) { /* a step aside for you */ const k = (0.85 - near) * 3 * dt, u = (o.x - you.x) / near, m = (o.z - you.z) / near; o.x += (u * 0.7 + m * 0.7) * k; o.z += (m * 0.7 - u * 0.7) * k; } o.body.x = o.x; o.body.z = o.z; if (this.empty) o.body.r = -9;
+      const clip: Clip = o.v > 0.18 ? 'Walk' : 'Stand'; o.t += clip === 'Walk' ? dt * o.v / 1.16 : dt; this.crowd.set(o.id, o.x, /* nobody's back fills the picture */ Math.hypot(cam.position.x - o.x, cam.position.z - o.z) < 1.6 || this.empty ? -60 : solids.floor(o.x, o.z, solids.ground(o.x, o.z)), o.z, o.yaw, clip, o.t);
     } this.crowd.update(cam, dt, h);
   }
 }
