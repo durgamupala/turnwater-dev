@@ -228,8 +228,8 @@ def cargo(k):
         def wisp(x, y, t, l, w, z, up):          # a flat handful of straw, the stalks run along it; two pieces so that it bends
             c_, s_ = math.cos(t), math.sin(t); P = lambda u, v, h: (min(a + 10.85, max(a + .15, x + u * c_ - v * s_)), min(Y + W - .11, max(Y - W + .11, y + u * s_ + v * c_)), FL + h); o = r.random()
             k.face(n, [P(-l / 2, -w * .28, z), P(0, -w / 2, z + up), P(0, w / 2, z + up), P(-l / 2, w * .28, z)], 'straw', [(o, 0), (o, l / 2), (o + w, l / 2), (o + w, 0)]); k.face(n, [P(0, -w / 2, z + up), P(l / 2, -w * .22, z), P(l / 2, w * .22, z), P(0, w / 2, z + up)], 'straw', [(o, l / 2), (o, l), (o + w, l), (o + w, l / 2)])
-        for i in range(230): wisp(a + r.uniform(.3, 10.7), Y + r.uniform(-.95, .95), r.uniform(0, 3.14), r.uniform(.25, .6), r.uniform(.05, .16), .004 + i * .00007, r.uniform(.002, .02))
-        for i in range(90): q, e = r.uniform(0, 6.28), r.random() ** .6; h = .24 * (1 - e * e); wisp(a + 8.7 + .75 * e * math.cos(q), Y + .35 + .5 * e * math.sin(q), r.uniform(0, 3.14), r.uniform(.4, .75), r.uniform(.10, .22), max(.01, h - .05), r.uniform(.02, .07))      # the heap they slept on
+        for i in range(300): wisp(a + r.uniform(.3, 10.7), Y + r.uniform(-.95, .95), r.uniform(0, 3.14), r.uniform(.25, .6), r.uniform(.012, .055), .004 + i * .00007, r.uniform(.002, .02))
+        for i in range(90): q, e = r.uniform(0, 6.28), r.random() ** .6; h = .24 * (1 - e * e); wisp(a + 8.7 + .75 * e * math.cos(q), Y + .35 + .5 * e * math.sin(q), r.uniform(0, 3.14), r.uniform(.4, .75), r.uniform(.05, .13), max(.01, h - .05), r.uniform(.02, .07))      # the heap they slept on
 
 
 def turn(k, n, o, axis, prof, mat, seg=24):
@@ -383,8 +383,7 @@ if __name__ == '__main__':
     for a, at, turn_, tris, sc_, own in (('Lantern_01', (AT['wagon_a'] + 6.6, Y - .3, FL + 1.55), 20, 1400, 1.1, 'wagon_a'), ('wooden_crate_01', (AT['wagon_a'] + 10.2, Y + .55, FL), 12, 800, 1, 'wagon_a'), ('wooden_bucket_01', (AT['wagon_a'] + 2.9, Y - .7, FL), 0, 900, .85, 'wagon_a'),
                                          ('Lantern_01', (AT['wagon_c'] + 6.6, Y - .3, FL + 1.55), 80, 1400, 1.1, 'wagon_c'), ('wooden_bucket_01', (AT['wagon_c'] + 10.2, Y + .6, FL), 40, 900, .85, 'wagon_c'), ('wooden_bucket_02', (80.15, Y - .72, 1.485), 0, 900, .8, 'tender')):
         o = f.put(a, at, turn_, 'outside', tris, sc_, name=f'thing_{own}'); o['tw_part'] = 1; o['tw'] = json.dumps(dict(parent=own))
-    bpy.context.scene['tw_lamps'] = json.dumps([[AT[n] + 6.6, Y - .1, FL + 1.62, 34, .05] for n in ('wagon_a', 'wagon_c')])          # the lanterns burn
     tri = {n: sum(len(p.vertices) - 2 for p in o.data.polygons) for n, o in made.items()}; print('TRIS', sum(tri.values()), tri); sc = bpy.context.scene
-    sc['tw_lamps'] = '[]'; sc['tw_movers'] = json.dumps({n: 'outside' for n in tri}); sc['tw_blocks'] = json.dumps([[-20, 110, -3.7, 3.7, -1, 0, .34, .31, .27], [-20, 110, -3.9, -3.7, -1, .95, .4, .36, .3], [-20, 110, 3.7, 3.9, -1, .95, .4, .36, .3]])
+    sc['tw_lamps'] = json.dumps([[AT[n] + 6.6, Y - .1, FL + 1.62, 12, .05] for n in ('wagon_a', 'wagon_c')]); sc['tw_movers'] = json.dumps({n: 'outside' for n in tri}); sc['tw_blocks'] = json.dumps([[-20, 110, -3.7, 3.7, -1, 0, .34, .31, .27], [-20, 110, -3.9, -3.7, -1, .95, .4, .36, .3], [-20, 110, 3.7, 3.9, -1, .95, .4, .36, .3]])
     if out.endswith('.glb'): bpy.ops.export_scene.gltf(filepath=out, export_format='GLB', export_extras=True, export_yup=True)
     else: bpy.ops.wm.save_as_mainfile(filepath=out)
