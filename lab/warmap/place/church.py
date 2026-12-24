@@ -7,20 +7,7 @@ bpy.ops.wm.open_mainfile(filepath=B + 'r/valley_frozen.blend'); D = bpy.data; T 
 old = max((o for o in T.objects if math.hypot(o.location.x - X, o.location.y - Y) < 3), key=lambda o: o.dimensions.z); print('gone', old.name, old.dimensions[:]); D.objects.remove(old)
 with D.libraries.load('/tmp/church.blend') as (a, b): b.objects = ['church']
 c = b.objects[0]; T.objects.link(c); c.name = 'church'; ang = math.pi; c.matrix_world = Matrix.Translation((X, Y, Z)) @ Matrix.Rotation(ang, 4, 'Z') @ Matrix.Translation((3.7, 77.6, 0)); bpy.context.view_layer.update()
-# the stones round the doors and windows overlap in one plane, which paints black: every second one stands 15 mm proud
-import bmesh
-bm = bmesh.new(); bm.from_mesh(c.data); seen, k = set(), 0; tr = c.data.materials.find('trim')
-for f in bm.faces:
-    if f.material_index != tr or f.verts[0] in seen: continue
-    part, todo = {f.verts[0]}, [f.verts[0]]
-    while todo:
-        for e in todo.pop().link_edges:
-            for v in e.verts:
-                if v not in part: part.add(v); todo.append(v)
-    seen |= part; k += 1
-    if k % 2 and max(v.co.x for v in part) - min(v.co.x for v in part) < 1.5:
-        for v in part: v.co.y += .015
-bm.to_mesh(c.data); bm.free(); print('stones', k)
+sys.path.insert(0, '/home/user/turnwater-dev/lab/warmap/place'); from arches import proud; proud(c.data)
 bb = [c.matrix_world @ Vector(v) for v in c.bound_box]; x0, x1, y0, y1 = min(v.x for v in bb), max(v.x for v in bb), min(v.y for v in bb), max(v.y for v in bb); print('church', x0, x1, y0, y1)
 for n in ('TOWN', 'TREES'):
     if n not in D.collections: continue
