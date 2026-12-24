@@ -10,7 +10,7 @@ export interface Shell { id: number; from: 'him' | 'you' | 'gun' | 'back'; x0: n
 export type Ev = 'fire' | 'charge' | 'biggun' | 'grab' | 'early' | 'tear' | 'ownshot' | 'stage' | 'back' | 'catch' | 'full' | 'throw' | 'stopped' | 'through' | 'hit' | 'slip' | 'step' | 'end';
 export type Why = '' | 'shell' | 'gun' | 'hot' | 'here';
 /** the screen is 390 x 844, the eye 3 m above the street. One metre on a thing z metres away is F / z points */
-export const W = 390, H = 844, F = 905, HORIZON = 545, EYE = 3, FAR = 78, NEAR = 31;
+export const W = 390, H = 844, F = 905, HORIZON = 545, EYE = 3, FAR = 66, NEAR = 30;
 /** metres from the middle and above the street */
 export const MUZZLE = [0, 6.2], HANDS: [number, number][] = [[-2.6, 12.3], [2.6, 12.3]], HEART = [0, 5.2], PORTS: [number, number][] = [[-4.3, 9], [4.3, 9], [-1.9, 9], [1.9, 9]];
 /** your two hands and your cannon, on the screen */
@@ -22,7 +22,7 @@ export class Ship {
   /** what each finger holds */ held = new Map<number, Part>(); private seen = new Set<number>();
   /** the great gun: counts down, charges for the last 1.3 s */ gun = 3.4; armour = 3; his: ({ t: number } | null)[] = [null, null]; mine: ({ t: number } | null)[] = [null, null]; cannon = 0; torn = 0;
   private next = 3; private id = 0; private volley = 0; private seed: number;
-  constructor(seed = 1, readonly ease = 0, stage: Stage = 'legs') { this.seed = seed * 7919 + 11; this.hearts = 5 + Math.min(2, ease); this.stage = stage; this.z = FAR - STAGES.indexOf(stage) * 11; this.set(); }
+  constructor(seed = 1, readonly ease = 0, stage: Stage = 'legs') { this.seed = seed * 7919 + 11; this.hearts = 5 + Math.min(2, ease); this.stage = stage; this.z = FAR - STAGES.indexOf(stage) * 8; this.set(); }
   private r() { return (this.seed = (this.seed * 16807) % 2147483647) / 2147483647; }
   /** points for a metre */ get k() { return F / this.z; }
   screen(x: number, y: number, z = this.z): [number, number] { return [W / 2 + x * F / z, HORIZON + (EYE - y) * F / z]; }
