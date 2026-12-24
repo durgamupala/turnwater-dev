@@ -1,0 +1,13 @@
+/* A bare page to look at the baked pieces: walk_look.html?p=church,ground&cam=s,y,w,toS,toY,toW. Same frame as town.ts, with S0 = WC = Y = 0. */
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { Baked } from './baked';
+const q = new URLSearchParams(location.search), r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }), scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(+(q.get('fov') ?? 55), innerWidth / innerHeight, 0.05, 600);
+r.setPixelRatio(+(q.get('dpr') ?? devicePixelRatio)); r.setSize(innerWidth, innerHeight); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = +(q.get('ex') ?? 0.62); document.body.append(r.domElement);
+const rad = Math.PI / 180, sun = new THREE.DirectionalLight(new THREE.Color(1, 0.87, 0.68), 9), dir = new THREE.Vector3(Math.cos(158 * rad) * Math.cos(33 * rad), Math.sin(33 * rad), -Math.sin(158 * rad) * Math.cos(33 * rad)); sun.position.copy(dir).multiplyScalar(80); scene.add(sun);
+scene.background = new THREE.Color(0.62, 0.7, 0.85); { const e = new THREE.Scene(); e.background = new THREE.Color(0.7, 0.85, 1.1); scene.environment = new THREE.PMREMGenerator(r).fromScene(e).texture; }
+const look = (a: number[]) => { cam.position.set(a[0], a[1], -a[2]); cam.lookAt(a[3], a[4], -a[5]); r.render(scene, cam); return { tris: r.info.render.triangles, calls: r.info.render.calls }; };
+const kt = new KTX2Loader().setTranscoderPath('basis/').detectSupport(r), b = new Baked(new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), kt, 'street/');
+void Promise.all((q.get('p') ?? 'church').split(',').map((n) => b.load(n).then((m) => scene.add(m)))).then(() => { look((q.get('cam') ?? '58,2,0,76,5,0').split(',').map(Number)); Object.assign(window, { __look: look, __ready: true, THREE, scene }); });
