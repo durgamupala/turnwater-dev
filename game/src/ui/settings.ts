@@ -4,11 +4,12 @@ export interface Settings {
   graphics: 'auto' | 'low' | 'medium' | 'high' | 'ultra';   // ultra = desktop 4K tier (src/tier.ts), never offered on phones
   master: number; music: number; effects: number;   // 0..1
   lookSpeed: number;                                 // 0.4..2, 1 = default
+  textSize: number;                                  // 1, 1.12, 1.24: how much bigger words and buttons are
   invertY: boolean; leftHanded: boolean; hints: boolean; reduceMotion: boolean;
   lang: string;
 }
 const KEY = 'tw.settings';
-export const DEFAULTS: Settings = { graphics: 'auto', master: 0.9, music: 0.7, effects: 0.9, lookSpeed: 1, invertY: false, leftHanded: false, hints: true, reduceMotion: false, lang: 'en' };
+export const DEFAULTS: Settings = { graphics: 'auto', master: 0.9, music: 0.7, effects: 0.9, lookSpeed: 1, textSize: 1, invertY: false, leftHanded: false, hints: true, reduceMotion: false, lang: 'en' };
 let cur: Settings | null = null;
 export function settings(): Settings {
   if (!cur) { try { cur = { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }; } catch { cur = { ...DEFAULTS }; } }
@@ -18,6 +19,8 @@ export function saveSettings(p: Partial<Settings>) {
   cur = { ...settings(), ...p }; try { localStorage.setItem(KEY, JSON.stringify(cur)); } catch { /* private mode: this session only */ }
   dispatchEvent(new CustomEvent('tw:settings', { detail: cur }));
 }
+// changed in another page of the game (the joined page's menu, src/basics/menu.ts): read it again, and tell this page
+if (typeof addEventListener === 'function') addEventListener('storage', (e) => { if (e.key !== KEY) return; cur = null; dispatchEvent(new CustomEvent('tw:settings', { detail: settings() })); });
 const phone = () => matchMedia('(pointer: coarse)').matches;
 // graphics level -> renderer pixel ratio cap and scatter density (?q). 'auto' leaves the game's own defaults.
 export function graphicsParams(): { dpr: number | null; q: number | null } {

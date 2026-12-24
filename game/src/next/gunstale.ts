@@ -1,4 +1,4 @@
-import * as K from '../ui/battlecanvas';
+import * as K from '../ui/battlecanvas'; import { settings } from '../ui/settings';
 import type { Hud } from './gunshud';
 import type { GunSim } from './gunsim';
 
@@ -24,7 +24,7 @@ export class Talk {
   put(who: string, s: string) { this.who = who; this.s = s; this.u = 0; }
   say(id: string, lost: string) { const l = LINES[id]; if (!l) return; const i = (this.n[id] = (this.n[id] ?? -1) + 1); if (id.startsWith('snatch') && this.u < 1.4) return; const other = lost === 'Corin' ? 'Tam' : 'Corin'; let who = l[0] === 'B' ? (lost ? other : BROTHERS[i % 2]) : l[0]; if (who === lost) who = other; this.put(who, l[1 + (i % (l.length - 1))].replaceAll('{A}', lost)); }
   /** somebody's words are on the screen */ get open() { return this.u <= 2.2 + this.s.length * 0.05; }
-  step(dt: number) { this.u += dt; } draw(h: Hud) { const life = 2.2 + this.s.length * 0.05; if (this.u > life) return; const g = h.g, side = h.W > h.H * 1.05, y = side ? 78 : h.H - 190, w = side ? Math.min(330, h.W * 0.4) : h.W - 116; g.globalAlpha = Math.min(1, this.u * 6, (life - this.u) * 4); let z = 19; do { g.font = `600 ${z}px BC, sans-serif`; z--; } while (g.measureText(this.s).width > w - 28 && z > 12); K.speech(g, { x: 12, y, w, h: 56 }, this.who, [this.s], z + 1, this.who === 'The radio'); g.globalAlpha = 1; }
+  step(dt: number) { this.u += dt; } draw(h: Hud) { const life = 2.2 + this.s.length * 0.05; if (this.u > life) return; const g = h.g, side = h.W > h.H * 1.05, y = side ? 78 : h.H - 190, w = side ? Math.min(330, h.W * 0.4) : h.W - 116; g.globalAlpha = Math.min(1, this.u * 6, (life - this.u) * 4); let z = 19; do { g.font = `600 ${z}px BC, sans-serif`; z--; } while (g.measureText(this.s).width > w - 28 && z > 12); K.speech(g, { /* the watch stands beside it */ x: !side && settings().leftHanded ? h.W - w - 12 : 12, y, w, h: 56 }, this.who, [this.s], z + 1, this.who === 'The radio'); g.globalAlpha = 1; }
 }
 
 /** how far she has come: her five stops, your door at the end */

@@ -93,4 +93,14 @@ for s in glob.glob(f'{o}/street/next/plate/*_z.webp') + glob.glob(f'{o}/war/*_z.
     i = json.load(open(j)); i['depthPic'] = 'data:image/webp;base64,' + base64.b64encode(open(s, 'rb').read()).decode(); json.dump(i, open(j, 'w'), separators=(',', ':')); os.remove(s); n += 1
 print('pictures packed into .json:', n)
 P
+# pause, settings, the save's spare copies (src/basics): hold.js runs before anything else in every page of the game, menu.js in the outer one
+(cd "$G" && npx rolldown src/basics/hold.ts --format iife --name TownHold --minify -o "$OUT/hold.js" >/dev/null && npx rolldown src/basics/menu.ts --format iife --name TownMenu --minify -o "$OUT/menu.js" >/dev/null); cp "$R/lab/preview/icon.png" "$OUT/icon.png"
+python3 - "$OUT" <<'P'
+import glob, os, re, sys
+o = sys.argv[1]
+for f in glob.glob(o + '/*.html') + glob.glob(o + '/*/index.html'):
+    if f == o + '/index.html': continue
+    h = open(f).read(); m = re.search(r'<meta charset="?utf-8"?\s*/?>', h, re.I) or re.search(r'<head>', h, re.I); assert m, f; up = '../' if os.path.dirname(f) != o else ''
+    h = h[:m.end()] + f'<script src="{up}hold.js"></script>' + h[m.end():]; assert h.count('<script', 0, h.index('hold.js')) == 1, f; open(f, 'w').write(h)
+P
 du -sh "$OUT"/*; find "$OUT" -type f | wc -l

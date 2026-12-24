@@ -207,9 +207,12 @@ export class Score {
   }
   /** the player's sound setting, kept in localStorage 'tw.sound' ('0' off) */
   sound(on: boolean) {
-    this.on = on; try { localStorage.setItem(KEY, on ? '1' : '0'); } catch { /* private */ } this.ramp(this.out.gain, on ? 1 : 0, this.now, 0.08);
+    this.on = on; try { localStorage.setItem(KEY, on ? '1' : '0'); } catch { /* private */ } this.ramp(this.out.gain, on ? this.vol * this.back : 0, this.now, 0.08);
     const c = this.ctx as AudioContext; if (on) { this.unlock(); } else if ('close' in c) setTimeout(() => { if (!this.on) void c.suspend(); }, 400);
   }
+  private vol = 1; private back = 1;
+  /** how loud the player wants the music, 0..1 */ level(v: number) { this.vol = Math.max(0, Math.min(1, v)); if (this.on) this.ramp(this.out.gain, this.vol * this.back, this.now, 0.05); }
+  /** the game is paused: the music steps back and waits with you */ far(on: boolean) { this.back = on ? 0.4 : 1; if (this.on) this.ramp(this.out.gain, this.vol * this.back, this.now, 0.25); }
   /** inside a tap (iPhone): the context may only start there */
   unlock() {
     const c = this.ctx as AudioContext; if (!('close' in c) || !this.on) return; this.allow();  // never an offline context (resume would run it)
@@ -243,6 +246,6 @@ export function mountShell(o: { base?: string } = {}) {
   return {
     score: s,
     page(k: string, f?: HTMLIFrameElement) { key = k; frame = f ?? null; lastState = ''; seenReport = lastReport(); s.page(k); },
-    message: (d: unknown) => s.message(d), sound: (on: boolean) => s.sound(on), get on() { return s.on; },
+    message: (d: unknown) => s.message(d), sound: (on: boolean) => s.sound(on), level: (v: number) => s.level(v), far: (on: boolean) => s.far(on), get on() { return s.on; },
   };
 }
