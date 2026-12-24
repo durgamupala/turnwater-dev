@@ -22,8 +22,10 @@ def dwelling(h, backside):
     out = [g.done('h')]
     if backside: g = MB(); g.X = back_frame(s, s * (X + h['deep'] + .02), z0); g.front = True; facade(g, L_, h['floors'], h['fh'], max(2, bays - 1), h['wall'], R.randrange(2), False, h['k'] + 1); out.append(g.done('h'))
     return out
+INSIDE = {'': MB(), '_shut': MB()}  # what nobody sees is left out, back walls and all: without something solid in every house the sun would shine through it from behind and out of its windows
 P_ = {k: [] for k in PIC}; P_['church'] = [church(.2, END)]
-for h in rows(): P_[h['row']  if h['row'] != 'shop' else 'back'] += dwelling(h, h['row'] == 'far')
+for h in rows(): P_[h['row']  if h['row'] != 'shop' else 'back'] += dwelling(h, h['row'] == 'far'); INSIDE['_shut' if h['row'] == 'shut' else ''].box(W(h['x'] + h['s'] * (.34 + h['deep'] - .34) / 2 + h['s'] * .17, (h['floors'] * h['fh'] + .3) / 2, h['z'] + h['L'] / 2), (h['deep'] - .68, h['L'] - .1, h['floors'] * h['fh'] + .3), 'dark')
+INSIDE[''].box(W(3.4, 5.5, END + 9.5), (10.2, 16.5, 11), 'dark'); [v.done('inside' + k) for k, v in INSIDE.items()]
 # the ground: stones on road and lanes, laid flat; slabs and kerbs along the houses, broken where a lane or the player's path goes out
 def flat(x0, x1, z0, z1, y, m, n=6.):
     g = MB(); nx, nz = max(1, round((x1 - x0) / n)), max(1, round((z1 - z0) / n))
@@ -60,6 +62,7 @@ for q in [q for q in O if q not in _b]:
 for q in [q for q in O if q not in _b]: bpy.data.objects.remove(q)
 print('bakery', len(bak.f), [round(min(v[i] for v in bak.v), 1) for i in range(3)], [round(max(v[i] for v in bak.v), 1) for i in range(3)]); bak = bak.done('bakery'); hm = MB(); hm.box(W(-12.2, 2.2, 14), (9.6, 12, 4.4), 'wall4'); hm = hm.done('home'); far = MB(); far.box(W(0, -.6, 40), (300, 300, .9), 'mud'); far = far.done('beyond')
 F = {k: gather(v) for k, v in P_.items()}; F['church'] = [([Vector((p.x, p.y, max(p.z, 0))) for p in P], *r) for P, *r in F['church'] if max(p.z for p in P) > .001]; rest = gather([bak, hm, far]); [bpy.data.objects.remove(o) for v in P_.values() for o in v]
+F['ground'] = [(P[::-1] if m == 'mud' and newell(P).z < 0 else P, m, uv, 1 if m == 'mud' else sure) for P, m, uv, sure in F['ground']]  # earth looks up, also where a slab lies on it
 # looking round from every such place: whatever a look meets first must stay, however little of it shows
 _v, _t, _of = [], [], []
 for k, v in list(F.items()) + [('', rest)]:

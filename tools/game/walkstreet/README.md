@@ -12,3 +12,5 @@ Needs `/home/user/bk` (unpack `turnwater/gun_fights/street_scene/scene.tar` from
 Look at it: `game/walk_look.html?p=church,far,near,back,shut,ground,walls&cam=s,y,w,toS,toY,toW`. In the game: `game/src/foot/baked.ts`.
 
 Learned: every box gets its own tiny extra size, because shared planes flicker and bake black; the house fronts of st.py wind their faces inward; a face that shows only as a sliver must be found by looking round from every place (town.py, MUST), or holes appear.
+
+Also learned: strips narrower than four dots (window bars, edges) carry light and tint in their corners (`_TINT`, `_LIT`, `_LITGONE`, pack.py), because picture packing mixes them with their neighbours; every house needs a solid inside while baking, or the sun shines through it from behind; loose earth faces under slabs must be told to look up. Bake `gone` before packing a piece, so that both lights land in its corners. `b.hands()` in baked.ts are the church clock's hands.

@@ -3,7 +3,7 @@ import sys, os, json, struct, subprocess, numpy as np
 from PIL import Image, ImageDraw
 N, OUT = sys.argv[1:3]; WORK = os.environ.get('WORK', '/home/user/walk/'); TK = '/tmp/lab/out/proof/dl_ktx/x/bin/toktx'; d = np.load(WORK + N + '.npz'); S = d['light'].shape[0]
 # how much sun: what arrived, over what would arrive on a wall that faces so
-nl = np.zeros((S, S), 'f4'); im = Image.fromarray(nl); dr = ImageDraw.Draw(im); T = d['tri']; U = d['uv1'] * S; ndl = np.clip(d['nor'] @ d['to'], 0, 1)
+nl = np.zeros((S, S), 'f4'); im = Image.fromarray(nl); dr = ImageDraw.Draw(im); T = d['tri']; U = d['uv1'] * S - .5; ndl = np.clip(d['nor'] @ d['to'], 0, 1)
 for t in T: dr.polygon([tuple(p) for p in U[t]], fill=float(ndl[t[0]]), outline=float(ndl[t[0]]))
 nl = np.asarray(im); mask = np.zeros((S, S), 'u1'); im = Image.fromarray(mask); dr = ImageDraw.Draw(im); [dr.polygon([tuple(p) for p in U[t]], fill=1, outline=1) for t in T]; mask = np.asarray(im) > 0
 raw = d['sun'][..., 0]; ok = nl > .06; full = np.percentile(raw[ok] / nl[ok], 97); sun = np.where(ok, np.clip(raw / np.maximum(nl, .06) / full, 0, 1), 0)
@@ -20,13 +20,27 @@ def clean(a, on):  # the edges run on, so that no black comes in
     for _ in range(5):
         q = np.stack([np.roll(r, s, (0, 1)) for s in ((0, 1), (1, 0), (0, -1), (-1, 0))]); r = np.where(np.isnan(r), np.nanmean(q, 0), r)
     r = np.where(np.isnan(r), np.nanmean(r, (0, 1)), r); return r if three else r[..., 0]
-light = clean(smooth(d['light'], 3, 1.6), mask); sun = clean(smooth(sun[..., None], 1, .5)[..., 0], mask); tint = clean(d['tint'][..., :3], mask); K = float(np.percentile(light[mask], 99.8)); flip = lambda a: a[::1]
+light = clean(smooth(d['light'], 3, 1.6), mask); sun = clean(smooth(sun[..., None], 1, .5)[..., 0], mask); tint = clean(d['tint'][..., :3], mask); K = float(np.percentile(light[mask], 99.8))
+# strips (window bars, edges of boards, sides of stones) are one or two dots wide in the pictures, where packing mixes them with their neighbours: they carry light and colour in their corners instead
+lo = np.full((lab.max() + 1, 2), 1e9); hi = -lo; [(np.minimum.at(lo, lab[c], U), np.maximum.at(hi, lab[c], U))]; wide = hi - lo; thin = (wide.min(1) < 4.2) & (wide.max(1) < 110)
+def corners(a, on):  # what the dots of its own patch say, the near ones most
+    a = a.reshape(S * S, -1); order = np.argsort(ID.reshape(-1), kind='stable'); ids = ID.reshape(-1)[order]; b0, b1 = np.searchsorted(ids, np.arange(len(thin)) + 1), np.searchsorted(ids, np.arange(len(thin)) + 1, 'right'); mine = np.argsort(lab[c], kind='stable'); who = lab[c][mine]; m0, m1 = np.searchsorted(who, np.arange(len(thin))), np.searchsorted(who, np.arange(len(thin)), 'right'); r = np.zeros((len(U), a.shape[1]), 'f4')
+    for k in np.flatnonzero(thin):
+        v = mine[m0[k]:m1[k]]; px = order[b0[k]:b1[k]]
+        if not len(v): continue
+        if not len(px): q = np.clip(U[v].mean(0).round().astype(int), 0, S - 1); px = np.array([q[1] * S + q[0]])
+        xy = np.stack([px % S, px // S], 1); g = max(2., wide[k].max() * .3); w = np.exp(-((U[v][:, None] - xy[None]) ** 2).sum(2) / (2 * g * g)) + 1e-9; good = on.reshape(-1)[px]; w = w * good if good.any() else w; r[v] = w @ a[px] / w.sum(1, keepdims=True)
+    return r
+def lit(d): r = np.where(ok, np.clip(d['sun'][..., 0] / np.maximum(nl, .06) / full, 0, 1), 0); return np.concatenate([np.sqrt(np.clip(corners(d['light'], mask) / K, 0, 1)), corners(r, mask)], 1)
+flag = thin[lab[c]].astype('f4')[:, None]; VT = np.concatenate([np.clip(corners(d['tint'][..., :3], mask), 0, 1) ** (1 / 2.2), flag], 1); VL = [lit(d)]
+if not N.endswith('_gone') and os.path.exists(WORK + N + '_gone.npz'): VL.append(lit(np.load(WORK + N + '_gone.npz')))
+print(N, 'strips', int(thin.sum()), 'of', len(thin))
 def tex(a, f, *how): p = WORK + f + '.png'; Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype('u1')).save(p, compress_level=1); subprocess.run([TK, '--t2', '--genmipmap', *how, '--assign_primaries', 'none', f'{OUT}/{f}.ktx2', p], check=True); return os.path.getsize(f'{OUT}/{f}.ktx2')
 a = tex(np.dstack([np.sqrt(np.clip(light / K, 0, 1)), sun]), N + '_light', '--encode', 'etc1s', '--clevel', '2', '--qlevel', '220', '--assign_oetf', 'linear')
 b = tex(np.clip(tint, 0, 1) ** (1 / 2.2), N + '_tint', '--encode', 'etc1s', '--clevel', '2', '--qlevel', '200', '--assign_oetf', 'linear')
 json.dump(dict(light=K, note='light = K * rgb * rgb; what leaves the wall = tint * photo * light. sun = a. tint is stored as c^(1/2.2). piece stands at (S0, Y, WC)', sun=[float(d['to'][1]) * -1, float(d['to'][2]), -float(d['to'][0])], fine=float(d['fine'])), open(f'{OUT}/{N}.json', 'w'))
 # the mesh: (x, -z, y) of Blender -> (z, y, -x) of the page
-P = d['pos']; P = np.stack([-P[:, 1], P[:, 2], -P[:, 0]], 1); Q = d['nor']; Q = np.stack([-Q[:, 1], Q[:, 2], -Q[:, 0]], 1); L = d['layer'].astype('f4'); P = (P * 1024).round() / 1024; V = np.concatenate([P, Q.round(3), (d['uv0'] * 2048).round() / 2048, d['uv1'], L[:, None]], 1).astype('f4'); V, inv = np.unique(V, axis=0, return_inverse=True); I = inv.reshape(-1)[T].reshape(-1); big = len(V) > 65535; bufs = []; views = []; acc = []
+P = d['pos']; P = np.stack([-P[:, 1], P[:, 2], -P[:, 0]], 1); Q = d['nor']; Q = np.stack([-Q[:, 1], Q[:, 2], -Q[:, 0]], 1); L = d['layer'].astype('f4'); P = (P * 1024).round() / 1024; V = np.concatenate([P, Q.round(3), (d['uv0'] * 2048).round() / 2048, d['uv1'], L[:, None], (VT * 255).round(), *[(v * 255).round() for v in VL]], 1).astype('f4'); V, inv = np.unique(V, axis=0, return_inverse=True); I = inv.reshape(-1)[T].reshape(-1); big = len(V) > 65535; bufs = []; views = []; acc = []
 def add(a, ct, ty, target, norm=False, mm=False):
     raw = a.tobytes(); off = sum(len(x) for x in bufs); bufs.append(raw + b'\0' * (-len(raw) % 4)); v = dict(buffer=0, byteOffset=off, byteLength=len(raw), target=target)
     if target == 34962: v['byteStride'] = a.dtype.itemsize * (a.shape[1] if a.ndim > 1 else 1)
@@ -34,7 +48,7 @@ def add(a, ct, ty, target, norm=False, mm=False):
     if norm: q['normalized'] = True
     if mm: q['min'] = a.min(0).tolist(); q['max'] = a.max(0).tolist()
     acc.append(q); return len(acc) - 1
-n8 = np.zeros((len(V), 4), 'i1'); n8[:, :3] = (V[:, 3:6] * 127).round(); at = dict(POSITION=add(V[:, :3].astype('f4'), 5126, 'VEC3', 34962, mm=True), NORMAL=add(n8, 5120, 'VEC3', 34962, True), TEXCOORD_0=add(V[:, 6:8].astype('f4'), 5126, 'VEC2', 34962), TEXCOORD_1=add((V[:, 8:10] * 65535).round().astype('u2'), 5123, 'VEC2', 34962, True), _LAYER=add(V[:, 10].astype('f4'), 5126, 'SCALAR', 34962)); idx = add(I.astype('u4' if big else 'u2'), 5125 if big else 5123, 'SCALAR', 34963)
+n8 = np.zeros((len(V), 4), 'i1'); n8[:, :3] = (V[:, 3:6] * 127).round(); at = dict(POSITION=add(V[:, :3].astype('f4'), 5126, 'VEC3', 34962, mm=True), NORMAL=add(n8, 5120, 'VEC3', 34962, True), TEXCOORD_0=add(V[:, 6:8].astype('f4'), 5126, 'VEC2', 34962), TEXCOORD_1=add((V[:, 8:10] * 65535).round().astype('u2'), 5123, 'VEC2', 34962, True), _LAYER=add(V[:, 10].astype('f4'), 5126, 'SCALAR', 34962), _TINT=add(V[:, 11:15].astype('u1'), 5121, 'VEC4', 34962, True), **{k: add(V[:, 15 + 4 * i:19 + 4 * i].astype('u1'), 5121, 'VEC4', 34962, True) for i, k in enumerate(('_LIT', '_LITGONE')[:len(VL)])}); idx = add(I.astype('u4' if big else 'u2'), 5125 if big else 5123, 'SCALAR', 34963)
 J = dict(asset=dict(version='2.0'), extensionsUsed=['KHR_mesh_quantization'], extensionsRequired=['KHR_mesh_quantization'], scene=0, scenes=[dict(nodes=[0])], nodes=[dict(name=N, mesh=0)], meshes=[dict(name=N, primitives=[dict(attributes=at, indices=idx, material=0)])], materials=[dict(name='baked')], bufferViews=views, accessors=acc, buffers=[dict(byteLength=sum(map(len, bufs)))]); j = json.dumps(J, separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4); B = b''.join(bufs)
 open(f'{OUT}/{N}.glb', 'wb').write(struct.pack('<4sII', b'glTF', 2, 28 + len(j) + len(B)) + struct.pack('<II', len(j), 0x4E4F534A) + j + struct.pack('<II', len(B), 0x004E4942) + B)
 print(N, 'triangles', len(T), 'corners', len(V), 'glb', os.path.getsize(f'{OUT}/{N}.glb') // 1024, 'KB light', a // 1024, 'KB tint', b // 1024, 'KB scale', round(K, 3), 'full sun', round(float(full), 3))
