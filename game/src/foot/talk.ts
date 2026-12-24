@@ -19,7 +19,7 @@ const LINES: Record<When, Partial<Record<Who, string[]>>> = {
 };
 const NAME: Record<Who, string> = { Bram: 'Bram', Tam: 'Tam', Corin: 'Corin', old: 'An old man', window: 'A woman', bucket: 'A man', girl: 'A girl', basket: 'A woman with a basket' };
 /** which of the people on their errands says what (their place in folk.ts) */ const FIVE: Who[] = ['old', 'window', 'bucket', 'girl', 'basket'];
-interface W { folk: Folk; bram: Bram; game: ThreeBall; bridge: Bridge; pair: Pair; hero: Hero; say: (s: string, d: number) => void; dusk: () => boolean; /** the street is free to walk in */ free: () => boolean }
+interface W { /** you turn to who speaks */ face?: (p: { x: number; z: number }) => void; folk: Folk; bram: Bram; game: ThreeBall; bridge: Bridge; pair: Pair; hero: Hero; say: (s: string, d: number) => void; dusk: () => boolean; /** the street is free to walk in */ free: () => boolean }
 export class Talk {
   root = new THREE.Group(); uses: Use[]; day = 1; /** what you have found: card, marble, book */ found = new Set<string>(); private said = new Set<string>(); private near: { who: Who; x: number; y: number; z: number; hail: () => void } | null = null; private card!: THREE.Mesh; private book!: THREE.Group; private wait = 0;
   constructor(private w: W) {
@@ -44,6 +44,6 @@ export class Talk {
   /** who is close enough to talk to and has not said it all */
   update(dt: number) {
     this.wait -= dt; this.near = null; const p = this.w.hero.pos; if (!this.w.free()) return; let best = 2.5; const see = (who: Who, x: number, z: number, y: number, hail: () => void) => { const d = Math.hypot(p.x - x, p.z - z); if (d < best && this.next(who)) { best = d; this.near = { who, x, y: y + 1.35, z, hail }; } }, none = () => { /* already looks at you */ };
-    for (const [i, f] of this.w.folk.all.entries()) if (FIVE[i] && !this.w.folk.empty) see(FIVE[i], f.x, f.z, Y, () => { f.hail = 5; f.seen = 25; }); if (this.w.bram.up) see('Bram', this.w.bram.at.x, this.w.bram.at.z, Y, none); if (!this.w.game.on && !this.w.folk.empty) for (const b of this.w.game.bros) see(b.name as Who, b.x, b.z, Y, none);
+    for (const [i, f] of this.w.folk.all.entries()) if (FIVE[i] && !this.w.folk.empty) see(FIVE[i], f.x, f.z, Y, () => { f.hail = 5; f.seen = 25; }); if (this.w.bram.up) see('Bram', this.w.bram.at.x, this.w.bram.at.z, Y, () => this.w.face?.(this.w.bram.at)); if (!this.w.game.on && !this.w.folk.empty) for (const b of this.w.game.bros) see(b.name as Who, b.x, b.z, Y, none);
   }
 }
