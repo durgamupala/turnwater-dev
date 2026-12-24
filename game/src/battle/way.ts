@@ -24,7 +24,8 @@ export class Way {
   }
   /** in to the dark hill where the path goes over it; it melts into the film of that path */
   private climb() { const w = innerWidth, h = innerHeight, k = this.k * this.k * (3 - 2 * this.k), z = 1.035 + 1.9 * k * k + .5 * k, { pw, ph, x, y } = first(); const a = { x: x + .60 * pw, y: y + .60 * ph }, to = { x: a.x + (w * .5 - a.x) * k, y: a.y + (h * .5 - a.y) * k };
-    for (const [e, q] of [[this.far, 1 + (z - 1) * .8], [this.near, z]] as const) { e.style.width = pw + 'px'; e.style.height = ph + 'px'; e.style.transform = `translate(${to.x - .60 * pw * q}px,${to.y - .60 * ph * q}px) scale(${q})`; } const f = Math.max(0, (this.k - .5) / .5); this.box.style.opacity = String(1 - f * f * (3 - 2 * f)); }
+    /* the roofs are below the picture before it begins to melt, or a house stands on the battlefield */ const sink = h * .62 * Math.min(1, k / .5) ** 1.6;
+    for (const [e, q] of [[this.far, 1 + (z - 1) * .8], [this.near, z]] as const) { e.style.width = pw + 'px'; e.style.height = ph + 'px'; e.style.transform = `translate(${to.x - .60 * pw * q}px,${to.y + (e === this.near ? sink : 0) - .60 * ph * q}px) scale(${q})`; } const f = Math.max(0, (this.k - .5) / .5); this.box.style.opacity = String(1 - f * f * (3 - 2 * f)); }
   /** their guns along the crest, and the slow push in; after the tap 1.5 s to the gate. True once it is over. */
   step(real: number, go: boolean) {
     if (!this.on) return true; this.t += real; this.next -= real; if (this.next <= 0) { this.next = .5 + Math.random() * 1.3; const e = this.fire[Math.floor(Math.random() * this.fire.length)]; e.style.transition = 'none'; e.style.opacity = '1'; void e.offsetWidth; e.style.transition = 'opacity .5s'; e.style.opacity = '0'; }
