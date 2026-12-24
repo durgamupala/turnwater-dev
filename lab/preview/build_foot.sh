@@ -6,14 +6,14 @@ R=$(cd "$(dirname "$0")/../.." && pwd); G=$R/game; mkdir "$1"; OUT=$(cd "$1" && 
 cat > "$G/.foot.config.mjs" <<C
 export default { base: './', publicDir: false, build: { target: 'es2022', assetsInlineLimit: 0, outDir: '$OUT', emptyOutDir: false, modulePreload: { polyfill: false }, rollupOptions: { input: 'foot.html', output: { entryFileNames: 'assets/foot.js', chunkFileNames: 'assets/[name].js' } } } }
 C
-(cd "$G" && npx vite build --config .foot.config.mjs --logLevel error); rm "$G/.foot.config.mjs"; mv "$OUT/foot.html" "$OUT/index.html"
+(cd "$G" && npx vite build --config .foot.config.mjs --logLevel error); rm "$G/.foot.config.mjs"; mv "$OUT/foot.html" "$OUT/index.html"; rm -f "${OUT:?}"/assets/basis_transcoder-*
 while read -r f; do mkdir -p "$OUT/$(dirname "$f")"; cp "$G/public/$f" "$OUT/$f"; done < "$LIST"
 # the page host refuses .glb and .bin: they travel as text, sounds as one file; the lines below turn them back
 python3 - "$OUT" <<'P'
 import base64, glob, json, os, sys
 o = sys.argv[1]; b = lambda f: base64.b64encode(open(f, 'rb').read()).decode()
 packs = {'home': [], 'props': [], 'town': [], 'people': [], 'men': [], 'street': [], 'stones': []}; where = {}
-for f in glob.glob(o + '/**/*.glb', recursive=True) + glob.glob(o + '/**/*.bin', recursive=True) + glob.glob(o + '/audio/steps/*.json') + glob.glob(o + '/street/*') + glob.glob(o + '/basis/*'):
+for f in sorted(set(glob.glob(o + '/**/*.glb', recursive=True) + glob.glob(o + '/**/*.bin', recursive=True) + glob.glob(o + '/audio/steps/*.json') + glob.glob(o + '/street/*') + glob.glob(o + '/basis/*'))):
     r = os.path.relpath(f, o); k = 'stones' if r.endswith('detail.ktx2') else 'street' if r.startswith('street/') or r.startswith('basis/') else 'men' if r.startswith('next/man_') or r.startswith('next/sol_') else 'home' if r.startswith('next/home') else 'props' if r.startswith('foot/p_') else 'town' if r.startswith('foot/town') or r.endswith('shade.bin') else 'people'; packs[k].append(f); where[r] = k
 for k, fs in packs.items(): json.dump([{'name': os.path.relpath(f, o), 'b64': b(f)} for f in fs], open(f'{o}/{k}.json', 'w')); [os.remove(f) for f in fs]
 for d, _, x in os.walk(o, topdown=False):
