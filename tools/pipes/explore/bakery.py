@@ -336,7 +336,7 @@ def dress(f, mat):
     P(L('boule', 2), (-1.55, .54, z + .118), 40, 'ground', 260); P('wooden_bowl_01', (-.15, .53, z), 0, 'ground', 700); [P(L('roll', i), (-.2 + .08 * (i % 2), .49 + .08 * (i // 2), z + .035), 40 * i, 'ground', 130) for i in range(3)]
     P('wooden_stool_01', (-1.9, 2.88, F0), 20, 'ground', 1500, 1.1); P('standing_chalkboard_01', (-3.0, -.62, 0), 12, 'outside', 700, .72)
     # bakehouse: flour against the stairs, the table in use, wood for the oven
-    f.stack((-1.93, 6.75, F0), 90, 4, 3, mat('hessian'), 'ground', 420, 3)
+    f.stack((-1.93, 6.75, F0), 90, 4, 3, mat('hessian'), 'ground', 360, 3)
     t = F0 + .84; P('wooden_cutting_board', (.62, 7.32, t), 96, 'ground', 260); P('wooden_bowl_02', (.35, 7.12, t), 0, 'ground', 500, 1.5); can = f.churn(mat('enamel'), mat('enamelrim'), mat('iron')); P(can, (-.86, 7.12, t), 30, 'ground', 900, .7)
     for i in range(6): P(f.dough(i % 3, mat('dough')), (-.55 + (i % 3) * .24 + J(.012), 7.3 + (i // 3) * .22 + J(.012), t), r.uniform(0, 180), 'ground', 150)
     P(f.dust(mat('linen')), (-.25, 7.42, t + .0015), 0, 'ground', 2)
@@ -349,10 +349,10 @@ def dress(f, mat):
     U = F1
     f.bedstead((-2.68, 1.55, U), mat('iron'), mat('brass')); f.bed((-2.68, 1.55, U), mat('linen'), mat('wool')); P('painted_wooden_nightstand', (-1.9, .62, U), 180, 'upper', 470); P('wooden_lantern_01', (-1.95, .62, U + .62), 25, 'upper', 1300, .6)
     P('painted_wooden_cabinet', (2.86, 2.0, U), -90, 'upper', 1700); P('jug_01', (2.85, 1.75, U + 1.18), 120, 'upper', 800); P(can, (2.88, 2.35, U + 1.18), 120, 'upper', 900, .8)
-    P('wooden_table_02', (.0, .78, U), 0, 'upper', 196); P('painted_wooden_chair_02', (.05, 1.42, U), 184, 'upper', 1000, .8); P(lamp, (-.36, .62, U + .8), 200, 'upper', 900); P('Rockingchair_01', (.95, 3.1, U), 205, 'upper', 3000)
+    P('wooden_table_02', (.0, .78, U), 0, 'upper', 196); P('painted_wooden_chair_02', (.05, 1.42, U), 184, 'upper', 1000, .8); P(lamp, (-.36, .62, U + .8), 200, 'upper', 900); P('Rockingchair_01', (.95, 3.1, U), 205, 'upper', 2700)
     P('wooden_crate_02', (2.92, 3.38, U), 0, 'upper', 900, .8)
     # flour loft
-    f.stack((2.86, 6.95, U), 90, 5, 4, mat('hessian'), 'upper', 380, 9); f.stack((.15, 4.42, U), 0, 3, 2, mat('hessian'), 'upper', 380, 4)
+    f.stack((2.86, 6.95, U), 90, 5, 4, mat('hessian'), 'upper', 330, 9); f.stack((.15, 4.42, U), 0, 3, 2, mat('hessian'), 'upper', 330, 4)
     P('wooden_ladder', (-1.4, 9.05, U), 20, 'upper', 1000); P('wooden_bucket_02', (1.2, 9.1, U), 0, 'upper', 1200, .9); P('wooden_crate_01', (2.6, 9.2, U), 15, 'upper', 800); P('wooden_lantern_01', (2.55, 9.2, U + .35), 40, 'upper', 1300, .7); P(broom, (-1.62, 4.26, U), 0, 'upper', 600, 1, (7, 0))
     # roof: washing, a stool, herbs in tubs
     for i, (x, w, hh) in enumerate(((.85, .5, .9), (1.6, .85, .8), (2.5, .6, 1.0))): f.cloth(f'wash_{i}', w, hh, mat('linen'), 'outside', (x, 6.06, F2 + 1.985), 0, 260, .07, i * 3.7)

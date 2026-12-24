@@ -35,8 +35,9 @@ def join(g):
         if p > 1: parts.append(dict(name=o.name, pivot=list(o.matrix_world.translation), tw=o.get('tw'), thing='tw_group' in o))
         q = bpy.data.objects.new('j', o.data.copy()); q.data.transform(o.matrix_world); q.matrix_world = Matrix(); sc.collection.objects.link(q); os_.append(q); n = len(q.data.polygons)
         a = q.data.attributes.new('part', 'INT', 'FACE'); a.data.foreach_set('value', [p] * n)
-        for want in ('UVMap', 'atlas'):
+        for want in ('UVMap', 'atlas', 'dome'):
             if want not in q.data.uv_layers: q.data.uv_layers.new(name=want)
+        if 'tw_group' not in o and 'sharp_edge' not in q.data.attributes: q.data.polygons.foreach_set('use_smooth', [True] * n); q.data.set_sharp_from_angle(angle=.62)
         if o.matrix_world.determinant() < 0: q.data.flip_normals()
     for o in sets[g]: o.hide_render = True
     bpy.ops.object.select_all(action='DESELECT'); [q.select_set(True) for q in os_]; bpy.context.view_layer.objects.active = os_[0]; bpy.ops.object.join(); j = os_[0]; j.name = 'all_' + g; j['parts'] = json.dumps(parts); return j
@@ -44,9 +45,13 @@ if not sets[which]: say('nothing here'); sys.exit(0)
 J = {g: join(g) for g in GROUPS if sets[g]}; j = J[which]; me = j.data
 bpy.ops.object.select_all(action='DESELECT'); j.select_set(True); bpy.context.view_layer.objects.active = j
 me.uv_layers.new(name='light'); me.uv_layers.active = me.uv_layers['light']; bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.quads_convert_to_tris(); bpy.ops.uv.select_all(action='SELECT')
-bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0, area_weight=0); bpy.ops.uv.average_islands_scale(); bpy.ops.object.mode_set(mode='OBJECT')
+bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0, area_weight=0); bpy.ops.object.mode_set(mode='OBJECT')
+n = len(me.loops); uv = np.zeros(n * 2); dm = np.zeros(n * 2); me.uv_layers['light'].data.foreach_get('uv', uv); me.uv_layers['dome'].data.foreach_get('uv', dm); dm = dm.reshape(-1, 3, 2); uv = uv.reshape(-1, 3, 2); k = np.abs(dm).sum((1, 2)) > 0; uv[k] = dm[k]; me.uv_layers['light'].data.foreach_set('uv', uv.ravel()); me.uv_layers.remove(me.uv_layers['dome'])   # round things lie in one piece
+bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.average_islands_scale(); bpy.ops.object.mode_set(mode='OBJECT')
 # small things get finer light than bare walls: scale by what they are
-n = len(me.loops); uv = np.zeros(n * 2); me.uv_layers['light'].data.foreach_get('uv', uv); uv = uv.reshape(-1, 2); pt = np.zeros(len(me.polygons), int); me.attributes['part'].data.foreach_get('value', pt); uv[np.repeat(pt, 3) == 1] *= 1.0; me.uv_layers['light'].data.foreach_set('uv', uv.ravel())
+n = len(me.loops); uv = np.zeros(n * 2); me.uv_layers['light'].data.foreach_get('uv', uv); uv = uv.reshape(-1, 2); pt = np.zeros(len(me.polygons), int); me.attributes['part'].data.foreach_get('value', pt); uv[np.repeat(pt, 3) == 1] *= 1.35
+for i, p in enumerate(json.loads(j['parts'])): uv[np.repeat(pt, 3) == i + 2] *= json.loads(p['tw'] or '{}').get('light', 1)      # far-off walls need little
+me.uv_layers['light'].data.foreach_set('uv', uv.ravel())
 bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.pack_islands(rotate=True, scale=True, margin_method='FRACTION', margin=1.6 / px, shape_method='AABB'); bpy.ops.object.mode_set(mode='OBJECT')
 me.uv_layers['light'].data.foreach_get('uv', uv.reshape(-1)); co = np.zeros(len(me.vertices) * 3); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3); vi = np.zeros(n, int); me.loops.foreach_get('vertex_index', vi); tri = co[vi].reshape(-1, 3, 3); A3 = np.linalg.norm(np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]), axis=1).sum() / 2; T = uv.reshape(-1, 3, 2); A2 = np.abs(np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0])).sum() / 2
 say('triangles', len(me.polygons), 'area m2', round(float(A3)), 'filled', round(float(A2), 2), 'pixels a metre', round(float(px * math.sqrt(A2 / A3)), 1))

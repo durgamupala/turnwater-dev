@@ -22,7 +22,7 @@ if not sc.world: sc.world = bpy.data.worlds.new('w')
 if 'Sun' not in bpy.data.objects:
     w = sc.world; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.62, .74, .95, 1); w.node_tree.nodes['Background'].inputs[1].default_value = 1.2
     s = bpy.data.objects.new('Sun', bpy.data.lights.new('Sun', 'SUN')); sc.collection.objects.link(s); s.data.energy = 5; s.data.angle = .012; s.data.color = (1, .87, .68); s.rotation_euler = (math.radians(-52), 0, math.radians(-20))
-    g = bpy.data.meshes.new('gr'); g.from_pydata([(-60, -60, -.13), (60, -60, -.13), (60, 60, -.13), (-60, 60, -.13)], [], [(0, 1, 2, 3)]); go = bpy.data.objects.new('gr', g); sc.collection.objects.link(go)
+    GZ = float(os.environ.get('GZ', -.13)); g = bpy.data.meshes.new('gr'); g.from_pydata([(-600, -600, GZ), (600, -600, GZ), (600, 600, GZ), (-600, 600, GZ)], [], [(0, 1, 2, 3)]); go = bpy.data.objects.new('gr', g); sc.collection.objects.link(go)
 sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'; sc.render.image_settings.file_format = 'JPEG'; sc.render.image_settings.quality = 90
 cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.clip_start = .03; os.makedirs(out, exist_ok=True)
 for n, v in json.load(open(cams)).items():

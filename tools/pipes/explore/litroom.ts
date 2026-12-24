@@ -16,12 +16,13 @@ function lit(kind: 'shell' | 'thing', col: THREE.Texture, nr: THREE.Texture, lig
   const m = new THREE.MeshStandardMaterial({ vertexColors: kind === 'shell', roughness: 1, side: kind === 'thing' ? THREE.DoubleSide : THREE.FrontSide, shadowSide: THREE.DoubleSide }), a = kind === 'shell';
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, { uCol: { value: col }, uNr: { value: nr }, uLight: { value: light } }, u);
-    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec2 uv1; varying vec2 vPic, vLight; ${a ? 'flat varying float vLay;' : ''}`).replace('#include <uv_vertex>', `#include <uv_vertex>\nvPic = uv; vLight = uv1; ${a ? 'vLay = floor(color.a * 255.0 + 0.5);' : ''}`);
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec2 uv1; varying vec2 vPic, vLight; ${a ? 'flat varying float vLay, vMet;' : ''}`).replace('#include <uv_vertex>', `#include <uv_vertex>\nvPic = uv; vLight = uv1; ${a ? 'vLay = floor(color.a * 255.0 + 0.5); vMet = step(63.5, vLay); vLay -= 64.0 * vMet;' : ''}`);
     const S = (n: string) => a ? `texture(${n}, vec3(vPic, vLay))` : `texture2D(${n}, vPic)`;
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vPic; ${a ? 'flat varying float vLay; precision highp sampler2DArray; uniform sampler2DArray uCol, uNr;' : 'uniform sampler2D uCol, uNr;'}\n${GL}`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vPic; ${a ? 'flat varying float vLay, vMet; precision highp sampler2DArray; uniform sampler2DArray uCol, uNr;' : 'uniform sampler2D uCol, uNr;'}\n${GL}`)
       .replace('#include <map_fragment>', `diffuseColor.rgb *= ${S('uCol')}.rgb; vec3 nr = ${S('uNr')}.rgb; vec3 bk = baked();`)
       .replace('#include <color_fragment>', a ? 'vec3 vc = vColor.rgb; diffuseColor.rgb *= pow(vc, vec3(2.2));' : '')
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(nr.b, 0.2, 1.0);')
+      .replace('#include <roughnessmap_fragment>', a ? 'float roughnessFactor = clamp(nr.b * (1.0 - 0.4 * vMet), 0.2, 1.0);' : 'float roughnessFactor = clamp(nr.b, 0.2, 1.0);')
+      .replace('#include <metalnessmap_fragment>', a ? 'float metalnessFactor = vMet;' : 'float metalnessFactor = 0.0;')
       .replace('#include <normal_fragment_maps>', BUMP.replace('FLIP', '-1.0'))
       .replace('#include <lights_fragment_maps>', `irradiance += bk * PI;
         #if defined(USE_ENVMAP) && defined(RE_IndirectSpecular)
@@ -55,5 +56,9 @@ export async function loadRoom(dir: string, name: string, gl: GLTFLoader, kt: KT
   mats.glass = pane(tint);
   dust.colorSpace = THREE.SRGBColorSpace; mats.dust = new THREE.MeshLambertMaterial({ map: dust, transparent: true, depthWrite: false, opacity: 0.8, polygonOffset: true, polygonOffsetFactor: -2 });
   g.scene.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; const n = (m.material as THREE.Material).name; if (mats[n]) m.material = mats[n]; const see = n === 'glass' || n === 'dust'; m.castShadow = !see; m.receiveShadow = !see; if (n === 'col') m.visible = false; });
+  // a door that belongs to a wagon moves with it; what the story shows later starts hidden
+  g.scene.updateMatrixWorld(true); const own: [THREE.Object3D, THREE.Object3D][] = [];
+  g.scene.traverse((o) => { const t = o.userData.tw, w = (typeof t === 'string' ? JSON.parse(t) : t) as { parent?: string; hidden?: number } | undefined; if (!w) return; const p = w.parent && g.scene.getObjectByName(w.parent); if (p) own.push([p, o]); if (w.hidden) o.visible = false; });
+  for (const [p, o] of own) p.attach(o);
   return { root: g.scene, inside, outside, tint };
 }

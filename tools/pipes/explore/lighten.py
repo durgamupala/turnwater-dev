@@ -28,10 +28,15 @@ def coarse(me, nu, cols, *rows):
         w = P[max(0, r - 1):r + 2] if a else P[r:r + 1]
         for c in range(cols): V.append(np.concatenate([w[:, (c * s + d) % nu] for d in range(-(s // 2), s // 2 + 1)]).mean(0))
         if a: b = (a - 1) * cols; F += [t for c in range(cols) for d in [(c + 1) % cols] for t in ((b + c, b + d, b + cols + d), (b + c, b + cols + d, b + cols + c))]
+    for a, r in enumerate(rows[:-1]):          # cuts in a crust are the picture's business: a calm crown has no spikes
+        if a and r > rows[-1] * .66: z = np.mean([V[a * cols + c][2] for c in range(cols)]); [V[a * cols + c].__setitem__(2, V[a * cols + c][2] * .4 + z * .6) for c in range(cols)]
     b = (len(rows) - 2) * cols; V.append(P[rows[-1]].mean(0)); F += [(b + c, b + (c + 1) % cols, len(V) - 1) for c in range(cols)]
     # the mean pulls a round shape inward: push it back out to its old size
     V = np.array(V); lo, hi = V.min(0), V.max(0); L, H = P.reshape(-1, 3).min(0), P.reshape(-1, 3).max(0); V = (V - (lo + hi) / 2) * [(H[0] - L[0]) / (hi[0] - lo[0]), (H[1] - L[1]) / (hi[1] - lo[1]), 1] + (lo + hi) / 2
-    o = bpy.data.meshes.new('grid'); o.from_pydata(V.tolist(), [], F); return o
+    o = bpy.data.meshes.new('grid'); o.from_pydata(V.tolist(), [], F)
+    # flattened like a peeled cap, in one piece: no seams in the picture or in the baked light
+    W = V[:-1].reshape(-1, cols, 3); d = np.linalg.norm(np.diff(np.concatenate([W, np.repeat(V[-1:][None], cols, 1)]), axis=0), axis=2)[::-1].cumsum(0)[::-1]; q = W[..., :2] - V[-1, :2]; q = q / np.maximum(1e-6, np.linalg.norm(q, axis=2, keepdims=True)) * d[..., None]; U = np.concatenate([q.reshape(-1, 2), [[0, 0]]])
+    u = o.uv_layers.new(name='dome'); u.data.foreach_set('uv', U[np.array(F).ravel()].ravel()); return o
 
 
 SEE = ('glass', 'flame', 'flour_dust')          # see-through parts do not go into the shared picture
@@ -41,7 +46,7 @@ for o in things:
     if o.data.materials and o.data.materials[0].name == 'flour_dust': continue
     q = src_m.setdefault(o.data.name, dict(me=o.data, tris=0, scale=0)); q['tris'] = max(q['tris'], o.get('tw_tris', 500)); q['scale'] = max(q['scale'], max(o.matrix_world.to_scale()))
 names = sorted(src_m); lows = []; sc.collection.children  # noqa
-work = bpy.data.collections.new('work'); sc.collection.children.link(work); G = 6.0; hi_objs = []
+work = bpy.data.collections.new('work'); sc.collection.children.link(work); G = 6.0; hi_objs = []; domes = {}
 for i, n in enumerate(names):
     q = src_m[n]; bm = bmesh.new(); bm.from_mesh(q['me']); bad = [j for j, m in enumerate(q['me'].materials) if m and any(s in m.name for s in SEE)]
     if bad: bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.material_index in bad], context='FACES')
@@ -55,9 +60,11 @@ for i, n in enumerate(names):
     l = bpy.data.objects.new(n + '_lo', lo); l.location = at; work.objects.link(l); want = max(12, q['tris'] * factor)
     if have > want and n not in PROXY: d = l.modifiers.new('d', 'DECIMATE'); d.ratio = want / have; d.use_collapse_triangulate = True
     bpy.context.view_layer.update(); lo2 = bpy.data.meshes.new_from_object(l.evaluated_get(bpy.context.evaluated_depsgraph_get())); l.modifiers.clear(); l.data = lo2; lo2.name = n + '_lo'; lo2.materials.clear()
+    dome = np.zeros(len(lo2.loops) * 2)
+    if 'dome' in lo2.uv_layers: lo2.uv_layers['dome'].data.foreach_get('uv', dome); domes[i] = dome.reshape(-1, 2)
     for u in list(lo2.uv_layers): lo2.uv_layers.remove(u)
     for a in [a.name for a in lo2.color_attributes]: lo2.color_attributes.remove(lo2.color_attributes[a])
-    lo2.polygons.foreach_set('use_smooth', [True] * len(lo2.polygons)); lo2.set_sharp_from_angle(angle=math.radians(48)); lows.append(l)
+    lo2.polygons.foreach_set('use_smooth', [True] * len(lo2.polygons)); None if i in domes else lo2.set_sharp_from_angle(angle=math.radians(48)); lows.append(l)
 say(len(names), 'kinds', sum(len(l.data.polygons) for l in lows), 'triangles', 'as placed', sum(len(bpy.data.objects[o.data.name + '_lo'].data.polygons) for o in things if o.data.name in src_m))
 # one joined copy: unwrap, give small close things more room, pack, bake everything at once
 V = []; F = []; S = []; k = 0
@@ -72,6 +79,8 @@ se = me.attributes.new('sharp_edge', 'BOOLEAN', 'EDGE'); se.data.foreach_set('va
 bpy.ops.object.select_all(action='DESELECT'); J.select_set(True); bpy.context.view_layer.objects.active = J; bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
 bpy.ops.uv.smart_project(angle_limit=math.radians(62), island_margin=0, area_weight=0, correct_aspect=True, scale_to_bounds=False); bpy.ops.object.mode_set(mode='OBJECT'); say('unwrapped')
 uv = np.zeros(len(me.loops) * 2); me.uv_layers[0].name = 'atlas'; me.uv_layers[0].data.foreach_get('uv', uv); uv = uv.reshape(-1, 2); ls = np.repeat(np.array(S), 3)
+for i, d in domes.items(): uv[ls == i] = d
+me.uv_layers[0].data.foreach_set('uv', uv.ravel()); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.average_islands_scale(); bpy.ops.object.mode_set(mode='OBJECT'); me.uv_layers[0].data.foreach_get('uv', uv.reshape(-1)); uv = uv.reshape(-1, 2)
 for i, l in enumerate(lows): d = max(l.dimensions) * src_m[names[i]]['scale']; uv[ls == i] *= max(.62, min(2.4, (.62 / d) ** .55)) * src_m[names[i]]['scale']
 me.uv_layers[0].data.foreach_set('uv', uv.ravel()); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.pack_islands(rotate=True, scale=True, margin_method='FRACTION', margin=2.2 / px, shape_method='CONCAVE' if len(F) < 9000 else 'AABB'); bpy.ops.object.mode_set(mode='OBJECT')
 me.uv_layers[0].data.foreach_get('uv', uv.reshape(-1)); uv = uv.reshape(-1, 2); P = uv.reshape(-1, 3, 2); ar = np.abs(np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0])).sum() / 2; say('packed, filled', round(float(ar), 3))
@@ -106,7 +115,9 @@ if len(sys.argv) > 5: sys.stdout.flush(); os._exit(0)
 # hand the light copies back to the building
 k = 0; low_of = {}
 for i, l in enumerate(lows):
-    m = l.data; n = len(m.polygons); lay = m.uv_layers.new(name='atlas'); lay.data.foreach_set('uv', uv[k:k + n * 3].ravel()); k += n * 3; m.materials.append(mt); low_of[names[i]] = m
+    m = l.data; n = len(m.polygons); lay = m.uv_layers.new(name='atlas'); lay.data.foreach_set('uv', uv[k:k + n * 3].ravel()); k += n * 3; m.materials.append(mt)
+    if i in domes: m.uv_layers.new(name='dome').data.foreach_set('uv', domes[i].ravel())
+    low_of[names[i]] = m
 for o in things:
     if o.data.name in low_of: o.data = low_of[o.data.name]
 for o in [*hi_objs, *lows, J]: bpy.data.objects.remove(o)

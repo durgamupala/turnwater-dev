@@ -120,6 +120,7 @@ class Kit:
                 m = material(ms[mi]); s = m.get('tile', 1.0)
                 for li, t in zip(p.loop_indices, uv): L[li].uv = (t[1] / s, t[0] / s) if m.get('turn') else (t[0] / s, t[1] / s)
             for m in ms: me.materials.append(material(m))
+            me.polygons.foreach_set('use_smooth', [True] * len(me.polygons)); me.set_sharp_from_angle(angle=.62)   # round things round, corners sharp
             o = bpy.data.objects.new(node, me); bpy.context.collection.objects.link(o); o.parent = root; o.location = o0; made[node] = o
             if node in self.tw: o['tw'] = json.dumps(self.tw[node])
         for n, at, tw in self.empties:

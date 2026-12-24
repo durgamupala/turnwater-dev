@@ -7,7 +7,7 @@ import bpy
 from mathutils import Matrix, Vector, noise
 
 
-CALM = {'wooden_bowl_02', 'wooden_table_02'}
+CALM = {'wooden_bowl_02', 'wooden_table_02', 'round_wooden_table_01'}
 
 
 class Furnish:
@@ -159,7 +159,7 @@ class Furnish:
                 t = 2 * math.pi * a / nu; z = math.sin(ph); p = Vector((.098 * math.cos(ph) ** .8 * math.cos(t) if abs(ph) < 1.57 else 0, .092 * math.cos(ph) ** .8 * math.sin(t) if abs(ph) < 1.57 else 0, .062 * (.3 + .7 * z if z > 0 else .3 - .3 * (-z) ** .5))); V.append(p * (1 + .07 * noise.noise(p * 13 + off)))
         for j in range(nv):
             for a in range(nu): b = (a + 1) % nu; F.append((j * nu + a, j * nu + b, (j + 1) * nu + b, (j + 1) * nu + a))
-        me = self._mesh(k, V, F, [mat], uvs=lambda c, n: (c.x, c.y)); me['grid'] = [nu, 20, 3, 6, 9, 12, 14, 16, 18]; return me
+        me = self._mesh(k, V, F, [mat], uvs=lambda c, n: (c.x, c.y)); me['grid'] = [nu, 20, 4, 6, 9, 12, 15, 18]; return me
 
     def dust(self, like):
         """a thin drift of flour on the table: noise-edged, see-through"""

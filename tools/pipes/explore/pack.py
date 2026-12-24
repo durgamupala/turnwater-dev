@@ -89,7 +89,7 @@ def put(q, sel, n, g, parent=0, pivot=(0, 0, 0), kind='shell'):
     if kind == 'glass': m = G.mesh(n, 'glass', co, no)
     elif kind == 'thing': m = G.mesh(n, 'thing_' + g, co, no, q['uv']['atlas'][sel], li)
     else:
-        a = np.array([[*info[x][1], info[x][0] / 255] if x in info else [1, 1, 1, 0] for x in q['mats']], 'f4')[q['mat'][sel]]; a[:, :3] = srgb(a[:, :3]); m = G.mesh(n, 'shell_' + g, co, no, q['uv']['UVMap'][sel], li, a)
+        a = np.array([[*info[x][1], (info[x][0] + 64 * (info[x][3] > .9)) / 255] if x in info else [1, 1, 1, 0] for x in q['mats']], 'f4')[q['mat'][sel]]; a[:, :3] = srgb(a[:, :3]); m = G.mesh(n, 'shell_' + g, co, no, q['uv']['UVMap'][sel], li, a)
     G.node(n, parent, mesh=m)
 for g in GROUPS:
     q = J[g]; gl = np.array([m == 'glass' for m in q['mats']])[q['mat']]; sh = q['part'] == 0

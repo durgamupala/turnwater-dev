@@ -1,0 +1,213 @@
+"""The railway bridge of day 2 in two halves, its broken edge, the toll hut with its bar gate, and the walls of the gorge.
+
+  python bridge.py OUT.blend|OUT.glb
+Frame: x = metres along the bridge from your side (a), y = -b, z = 0 top of the deck. Five arches of 22 m on stone piers; the
+middle arch breaks at its crown, x = 55. Everything is made of slices, so a half is exactly its slices.
+"""
+import json, math, os, random, sys
+import bpy
+from mathutils import Matrix, Vector, noise
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from furnish import Furnish
+from shell import Kit, scan_materials
+from bakery import TABLE as BT, leaf, sash
+from workshop import _bar
+
+L, HALF, PAR = 110., 3.7, .95     # length, half the way between the parapets, their height
+WO = HALF + .45                   # outside of the parapet
+SPAN, PIER, R = 22., 3.2, 9.4     # an arch each 22 m, thickness of a pier, radius of an arch
+CROWN = -1.55                     # underside of the arch at its top
+SPR = CROWN - R                   # where the arch springs from the pier
+DEEP = -45.                       # the river
+TRACK = -1.35
+TABLE = {**BT,
+    'block': dict(ph='large_sandstone_blocks_01', rgb=(.42, .38, .31), mute=.45, even=.85, tint=(.86, .84, .82)), 'ring': dict(ph='sandstone_blocks_08', rgb=(.5, .43, .33), mute=.45, tint=(.72, .70, .67)), 'cope': dict(ph='sandstone_blocks_08', rgb=(.5, .43, .33), mute=.5, tint=(.86, .85, .82)),
+    'setts': dict(ph='red_sandstone_pavement', rgb=(.3, .3, .29), mute=.4, tint=(1.35, 1.35, 1.32)), 'ballast': dict(ph='ganges_river_pebbles', tile=1.6, rgb=(.25, .24, .22), mute=.5, tint=(.55, .54, .52)), 'sleeper': dict(ph='old_planks_02', turn=1, rgb=(.12, .09, .07), mute=.3, tint=(.55, .5, .45)),
+    'rock': dict(ph='cliff_side', tile=11., rgb=(.3, .26, .22), mute=.78, even=.35, tint=(.92, .93, .95)), 'rubble': dict(ph='dry_riverbed_rock', tile=2., rgb=(.45, .4, .33), mute=.6, tint=(2.0, 1.92, 1.75)), 'steel': dict(rgb=(.20, .195, .19), rough=.35), 'rusty': dict(ph='metal_plate_02', rgb=(.14, .1, .08), mute=.2, tint=(.75, .62, .52)),
+    'hutwood': dict(ph='weathered_brown_planks', rgb=(.3, .22, .16), mute=.5, tint=(.95, .92, .84)), 'frame': dict(ph='old_planks_02', turn=1, rgb=(.2, .16, .12), mute=.3, tint=(.8, .76, .68)), 'barwhite': dict(ph='white_planks_clean', turn=1, rgb=(.6, .58, .5), tint=(.85, .82, .74)), 'barblack': dict(ph='white_planks_clean', turn=1, rgb=(.05, .05, .05), tint=(.09, .09, .10)),
+    'card': dict(rgb=(.66, .63, .54), rough=.6), 'ink': dict(rgb=(.03, .03, .035), rough=.7),
+}
+
+
+def under(x):
+    """height of the arch above x, or None inside a pier"""
+    d = abs((x + SPAN / 2) % SPAN - SPAN / 2); d = SPAN / 2 - d      # distance from the middle of the span
+    return None if d >= R else SPR + math.sqrt(R * R - d * d)
+
+
+def cuts(a, b):
+    xs = {a, b}; i0, i1 = int(a // SPAN), int(math.ceil(b / SPAN))
+    for i in range(i0, i1):
+        m = (i + .5) * SPAN
+        for j in range(25): xs.add(round(m - R * math.cos(math.pi * j / 24), 5))
+        xs |= {round(m - R, 5), round(m + R, 5)}
+    return sorted(x for x in xs if a <= x <= b)
+
+
+def half(k, n, a, b):
+    F = k.face; xs = cuts(a, b)
+    for s in (-1, 1):
+        y = -s * 0 + s * WO; fl = lambda q: q if s < 0 else q[::-1]
+        for u, v in zip(xs, xs[1:]):              # spandrel walls over the arches, straight down over the piers
+            m = under((u + v) / 2); zu, zv = (under(u) or SPR, under(v) or SPR) if m is not None else (SPR, SPR); q = [(u, y, zu), (v, y, zv), (v, y, -.18), (u, y, -.18)]; F(n, fl(q), 'block', fl([(p[0], p[2]) for p in q]))
+            if m is None: continue
+            c = (math.floor(u / SPAN) + .5) * SPAN; P = lambda x, r_, o: (c + (x - c) * r_ / R, s * (WO + o), SPR + (math.sqrt(max(0, R * R - (x - c) ** 2))) * r_ / R); arc = lambda x: R * math.acos(max(-1, min(1, (c - x) / R)))
+            au, av = arc(u), arc(v); r1 = R + .72       # the ring of cut stones stands a little proud
+            q = [P(u, R, .06), P(v, R, .06), P(v, r1, .06), P(u, r1, .06)]; F(n, fl(q), 'ring', fl([(au, 0), (av, 0), (av, .72), (au, .72)])); q = [P(u, r1, .06), P(v, r1, .06), P(v, r1, 0), P(u, r1, 0)]; F(n, fl(q), 'ring', fl([(au, 0), (av, 0), (av, .06), (au, .06)]))
+    for u, v in zip(xs, xs[1:]):
+        if under((u + v) / 2) is None: continue
+        c = (math.floor(u / SPAN) + .5) * SPAN; arc = lambda x: R * math.acos(max(-1, min(1, (c - x) / R))); zu, zv = under(u) or SPR, under(v) or SPR
+        q = [(u, WO + .06, zu), (v, WO + .06, zv), (v, -WO - .06, zv), (u, -WO - .06, zu)]; F(n, q, 'block', [(0, arc(u)), (0, arc(v)), (2 * WO, arc(v)), (2 * WO, arc(u))])
+    # piers: a step at the springing, slightly tapered, pointed against the stream
+    i = 0
+    while i * SPAN <= L:
+        c = i * SPAN; i += 1; x0, x1 = max(a, c - PIER / 2 + .4), min(b, c + PIER / 2 - .4); h = SPAN / 2 - R
+        if not (a <= c <= b) or c in (0, L): continue
+        w = h + .18; k.box(n, c - w, c + w, -WO - .18, WO + .18, SPR - .55, SPR, 'cope', grain='x')
+        for (z0, g0), (z1, g1) in (((DEEP - 1, 1.15), (SPR - .55, 0.0)),):
+            o = [(-h, -WO), (h, -WO), (h, WO), (-h, WO)]; B = [(c + x + math.copysign(g0, x), y + math.copysign(g0 * .7, y), z0) for x, y in o]; T = [(c + x, y, z1) for x, y in o]
+            for j in range(4): q = [B[j], B[(j + 1) % 4], T[(j + 1) % 4], T[j]]; F(n, q, 'block', [(p[0] if j % 2 == 0 else p[1], p[2]) for p in q])
+            for s in (-1, 1):                      # cutwaters up to a third of the height
+                zc = DEEP + 13; tip0, tip1 = (c, s * (WO + 3.4), z0), (c, s * (WO + 2.4), zc); g = g0 * (1 - (zc - z0) / (z1 - z0)); A0, A1, C0, C1 = (c - h - g0, s * (WO + g0 * .7), z0), (c - h - g, s * (WO + g * .7), zc), (c + h + g0, s * (WO + g0 * .7), z0), (c + h + g, s * (WO + g * .7), zc); top = (c, s * (WO + .2), zc + 2.6)
+                for q in ([A0, tip0, tip1, A1], [tip0, C0, C1, tip1], [A1, tip1, top], [tip1, C1, top]): F(n, q if s < 0 else q[::-1], 'block', [(p[0] + p[1], p[2]) for p in (q if s < 0 else q[::-1])])
+        # a pilaster runs up the pier to the parapet
+        for s in (-1, 1): k.box(n, c - 1.0, c + 1.0, *sorted((s * WO, s * (WO + .22))), SPR, -.18, 'block', skip='-z +z')
+    # cornice on corbels, parapet with a coping in slabs
+    for s in (-1, 1):
+        y = s * WO; k.box(n, a, b, *sorted((y - s * .02, y + s * .26)), -.18, .02, 'cope', grain='x'); x = math.ceil(a / 1.1) * 1.1 + .25
+        while x < b - .2: k.box(n, x - .14, x + .14, *sorted((y, y + s * .20)), -.46, -.18, 'ring', skip='+z', grain='z'); x += 1.1
+        i0, i1 = sorted((s * HALF, s * (WO - .03))); k.wall(n, 'x', i0, i1, a, b, 0, PAR - .12, 'block', 'block'); n_ = round((b - a) / 1.375); w = (b - a) / n_
+        for j in range(n_): k.box(n, a + j * w + .006, a + (j + 1) * w - .006, i0 - .05, i1 + .05, PAR - .12, PAR, 'cope', grain='x')
+        for c in range(0, 111, 22):               # a stout post over each pier
+            if a <= c <= b and c not in (0, 110): k.box(n, c - .45, c + .45, i0 - .09, i1 + .12, 0, PAR + .18, 'block', skip='-z'); k.box(n, c - .55, c + .55, i0 - .19, i1 + .22, PAR + .18, PAR + .34, 'cope', grain='x')
+    # the way: stone flags to walk on, a bed of broken stone for the rails with a kerb
+    ky = TRACK + 1.18; m = 'setts'
+    for u in range(int(a), int(b), 11): v = min(b, u + 11); k.slab(n, u, v, ky + .16, HALF, 0, m); k.slab(n, u, v, -HALF, ky, -.0, 'ballast')
+    k.box(n, a, b, ky, ky + .16, -.05, .05, 'cope', grain='x', skip='-z -x +x'); rails(k, n, a, b)
+
+
+def rails(k, n, a, b):
+    r = random.Random(int(a)); x = a + .33
+    while x < b - .15:
+        k.box(n, x - .12, x + .12, TRACK - 1.08 + r.uniform(-.03, .03), TRACK + 1.08 + r.uniform(-.03, .03), -.02, .035, 'sleeper', skip='-z', grain='y')
+        for s in (-1, 1): y = TRACK + s * .755; k.box(n, x - .07, x + .07, y - .11, y + .11, .035, .05, 'rusty', skip='-z')
+        x += .6875
+    for s in (-1, 1):
+        y = TRACK + s * .755; k.box(n, a, b, y - .065, y + .065, .05, .066, 'rusty', skip='-z', grain='x'); k.box(n, a, b, y - .010, y + .010, .066, .112, 'rusty', skip='-z +z', grain='x'); k.box(n, a, b, y - .035, y + .035, .112, .138, 'rusty', skip='+z', grain='x'); k.face(n, [(a, y - .035, .14), (b, y - .035, .14), (b, y + .035, .14), (a, y + .035, .14)], 'steel')
+        x = a + 5.5
+        while x < b - 1: [k.box(n, x - .3, x + .3, *sorted((y + d * .012, y + d * .03)), .066, .108, 'rusty', grain='x') for d in (-1, 1)]; x += 11
+
+
+def stone(k, n, c, s, r, mat='rubble'):
+    """one torn block: a box with its corners knocked about"""
+    M = Matrix.Rotation(r.uniform(-.25, .25), 3, 'X') @ Matrix.Rotation(r.uniform(-.25, .25), 3, 'Y') @ Matrix.Rotation(r.uniform(-.3, .3), 3, 'Z'); P = [Vector(c) + M @ Vector([d * q / 2 * r.uniform(.74, 1.04) for d, q in zip(e, s)]) for e in ((-1, -1, -1), (1, -1, -1), (1, 1, -1), (-1, 1, -1), (-1, -1, 1), (1, -1, 1), (1, 1, 1), (-1, 1, 1))]
+    for f in ((3, 2, 1, 0), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)):
+        k.face(n, [P[f[0]], P[f[1]], P[f[2]]], mat); k.face(n, [P[f[0]], P[f[2]], P[f[3]]], mat)
+
+
+def broken(k, n, x, d):
+    """the torn end of a half: blocks of the arch, the filling and the way sticking out toward the gap (d = +1 or -1), bent rails"""
+    r = random.Random(7 + int(d)); zb = CROWN; ys = [-WO + .25 + i * .62 for i in range(14)]
+    for y in ys:
+        for z in (zb + .33, zb + .92, -.28):
+            u = abs(noise.noise(Vector((y * .5, z * 1.3, 4 + d)))) * 2.2 + (.55 if z < -1 else .15) + r.uniform(0, .35); q = 0
+            while q < u: w = r.uniform(.5, .85); stone(k, n, (x + d * (q + w * .35), y + r.uniform(-.05, .05), z + r.uniform(-.04, .04)), (w, r.uniform(.62, .80), r.uniform(.56, .72)), r, 'rubble' if z < -.3 or q else 'setts'); q += w * .85
+    for s in (-1, 1):
+        for j in range(5): stone(k, n, (x + d * r.uniform(.05, .9) * (1 - j * .16), s * (HALF + .22), .12 + j * .17), (r.uniform(.5, .8), .42, .24), r, 'rubble')
+    for s in (-1, 1):                      # the rails hang down over the edge, twisted, one sleeper still on them
+        y = TRACK + s * .755; P = [Vector((x, y, .095))]
+        for i in range(1, 9): t = i / 8; P.append(Vector((x + d * (2.6 + s * .5) * math.sin(t * 1.35), y + s * .22 * t * t, .095 - 2.4 * (1 - math.cos(t * 1.35)) * (1.2 + s * .25))))
+        for p, q in zip(P, P[1:]): _bar(k, n, p, q, .07, .09, 'rusty')
+    _bar(k, n, (x + d * 1.5, TRACK - 1.1, -.45), (x + d * 1.75, TRACK + 1.05, -.62), .24, .13, 'sleeper'); _bar(k, n, (x + d * .5, TRACK - 1.0, .0), (x + d * .55, TRACK + 1.1, -.02), .24, .13, 'sleeper')
+
+
+def gorge(k, n, x, d):
+    """a wall of the gorge from the edge at x down to the river; d = +1: it looks toward +x"""
+    nu, nz = 54, 22; Y0 = 85
+    def P(i, j):
+        y = -Y0 + 2 * Y0 * i / nu; y = math.copysign(abs(y / Y0) ** 1.35 * Y0, y); t = j / nz; z = -.35 + (DEEP - 2) * t
+        near = max(0, 1 - abs(y) / (WO + 7)); ledge = 2.6 * (math.floor(t * 6 + .8 * noise.noise(Vector((y * .05, 3, d)))) / 6) + 5.5 * t * t
+        o = ledge + 5.2 * noise.noise(Vector((y * .045, z * .05, 9 * d))) + 2.0 * noise.noise(Vector((y * .16, z * .13, 5 * d))) + .7 * noise.noise(Vector((y * .5, z * .45, 2 * d)))
+        o = o * (1 - near) + (.25 + 2.2 * t) * near; o -= (0 if j else .0) + max(0, abs(y) - 30) * .10; top = 0 if j else min(0, noise.noise(Vector((y * .11, 1, d)))) * 1.0 * (1 - near); return (x + d * o, y, z + (0 if j else .3 + top))
+    G = [[P(i, j) for j in range(nz + 1)] for i in range(nu + 1)]
+    for i in range(nu):
+        for j in range(nz):
+            q = [G[i][j + 1], G[i + 1][j + 1], G[i + 1][j], G[i][j]]; q = q if d > 0 else q[::-1]; uv = lambda p: (p[1] + p[2] * .1, p[2] + p[0] * .3)
+            for t in ((q[0], q[1], q[2]), (q[0], q[2], q[3])): k.face(n, list(t), 'rock', [uv(p) for p in t])
+    # the abutment under the bridge's end
+    for s in (-1, 1): q = [(x, s * WO, DEEP), (x + d * 1.8, s * WO, DEEP), (x + d * 1.6, s * WO, SPR), (x, s * WO, SPR)]; q = q if (s < 0) == (d > 0) else q[::-1]; k.face(n, q, 'block', [(p[0], p[2]) for p in q])
+    q = [(x + d * 1.8, -WO, DEEP), (x + d * 1.8, WO, DEEP), (x + d * 1.6, WO, SPR), (x + d * 1.6, -WO, SPR)]; k.face(n, q if d > 0 else q[::-1], 'block', [(p[1], p[2]) for p in (q if d > 0 else q[::-1])])
+
+
+HX, HY = -7., 5.5                 # the hut's middle (b = -5.5 is y = +5.5)
+
+
+def hut(k):
+    """the toll-keeper's hut, 3 by 3 m: plank walls on a stone foot, tiled roof, stove pipe, a window and a door to the way"""
+    n = 'hut'; k.node(n, (HX, HY, 0), dict(use='look', what='toll hut')); h, H, t = 1.5, 2.25, .09; z0 = .16
+    k.box(n, HX - h - .08, HX + h + .08, HY - h - .08, HY + h + .08, -.2, z0 - .01, 'cope', skip='-z', grain='x'); k.slab(n, HX - h, HX + h, HY - h, HY + h, z0, 'boards')
+    door = (HX - 1.05, HX - .15, z0, z0 + 1.95); win = (HX + .25, HX + 1.15, z0 + .95, z0 + 1.75); wy = (HY - .45, HY + .45, z0 + .95, z0 + 1.75); ze = z0 + H
+    k.wall(n, 'x', HY - h, HY - h + t, HX - h, HX + h, z0, ze, 'hutwood', 'hutwood', [door, win], 'frame'); k.wall(n, 'x', HY + h - t, HY + h, HX - h, HX + h, z0, ze, 'hutwood', 'hutwood')
+    k.wall(n, 'y', HX - h, HX - h + t, HY - h, HY + h, z0, ze, 'hutwood', 'hutwood'); k.wall(n, 'y', HX + h - t, HX + h, HY - h, HY + h, z0, ze, 'hutwood', 'hutwood', [wy], 'frame')
+    for sx in (-1, 1):
+        for sy in (-1, 1): k.box(n, *sorted((HX + sx * (h + .03), HX + sx * (h - .09))), *sorted((HY + sy * (h + .03), HY + sy * (h - .09))), z0 - .01, ze, 'frame', grain='z')
+    sash(k, n, 'x', HY - h + .02, *win, 'cream', (2, 2), .05); sash(k, n, 'y', HX + h - .07, *wy, 'cream', (2, 2), .05)
+    k.box(n, win[0] - .08, win[1] + .08, HY - h - .10, HY - h, win[2] - .05, win[2], 'frame', grain='x'); [k.box(n, a, a + .07, HY - h - .02, HY - h, door[2], door[3] + .07, 'frame', grain='z') for a in (door[0] - .07, door[1])]; k.box(n, door[0], door[1], HY - h - .02, HY - h, door[3], door[3] + .07, 'frame', grain='x')
+    # roof, ridge along the way
+    o, hr = .28, ze + 1.05; ym = HY
+    for x, s in ((HX - h, -1), (HX + h, 1)): q = [(x, HY - h, ze), (x, HY + h, ze), (x, ym, hr)]; k.face(n, q if s > 0 else q[::-1], 'hutwood', [(p[2], p[1]) for p in (q if s > 0 else q[::-1])]); q = [(p[0] - s * t, p[1], p[2]) for p in q]; k.face(n, q[::-1] if s > 0 else q, 'hutwood')
+    sl = 1.05 / h; LL = math.hypot(h + o, (h + o) * sl)
+    for s in (-1, 1):
+        e = (HY + s * (h + o), ze - o * sl); q = [(HX - h - o, *e), (HX + h + o, *e), (HX + h + o, ym, hr), (HX - h - o, ym, hr)]; up = [(a, b, c + .09) for a, b, c in q]; uv = [(q[0][0], 0), (q[1][0], 0), (q[1][0], LL), (q[0][0], LL)]
+        k.face(n, up if s < 0 else up[::-1], 'tiles', uv if s < 0 else uv[::-1]); k.face(n, q[::-1] if s < 0 else q, 'hutwood', [(p[0], p[1]) for p in (q[::-1] if s < 0 else q)])
+        w = [q[0], q[1], up[1], up[0]]; k.face(n, w if s < 0 else w[::-1], 'frame'); 
+        for a, b, f in ((1, 2, 1), (3, 0, 1)): w = [q[a], q[b], up[b], up[a]]; k.face(n, w if s < 0 else w[::-1], 'frame', [(0, 0), (LL, 0), (LL, .09), (0, .09)])
+    k.box(n, HX - h - o, HX + h + o, ym - .08, ym + .08, hr + .04, hr + .13, 'tiles', grain='x'); k.cyl(n, (HX + .8, HY + .8, z0), (HX + .8, HY + .8, hr + .55), .055, 'iron', 12); k.cyl(n, (HX + .8, HY + .8, hr + .55), (HX + .8, HY + .8, hr + .66), .11, 'iron', 12, .02)
+    leaf(k, 'door_hut', (door[0], HY - h + t / 2, z0), door[1] - door[0], 1.94, dict(parent='hut', what='door of the toll hut'), 'paint', 1, 1)
+    # a counter under the window, a shelf, hooks
+    k.box(n, HX + .1, HX + h - t, HY - h + t, HY - h + .55, z0 + .82, z0 + .86, 'pine', grain='x'); k.box(n, HX + .12, HX + .17, HY - h + t, HY - h + .5, z0, z0 + .82, 'frame', grain='z'); k.box(n, HX - 1.2, HX + .4, HY + h - t - .22, HY + h - t, z0 + 1.45, z0 + 1.48, 'pine', grain='x')
+    # board with the toll, beside the door
+    k.box(n, HX - 1.44, HX - 1.16, HY - h - .035, HY - h, z0 + 1.1, z0 + 1.62, 'barwhite', skip='+y', grain='z')
+
+
+def gate(k):
+    """the bar across the way at a = -3: a tapered pole on an iron post with a stone for a counterweight"""
+    n = 'gate'; x = -3.; y0 = HALF + .35; z = 1.05; k.box('bridge_0_55', x - .16, x + .16, y0 - .16, y0 + .16, -.2, 1.0, 'cope', skip='-z', grain='z'); k.node(n, (x, y0, z), dict(use='open', joint='hinge', axis=[1, 0, 0], closed_deg=0, open_deg=78, what='bar gate'))
+    m = 12; a, b = y0 + 1.1, -HALF + .1
+    for i in range(m): u, v = a + (b - a) * i / m, a + (b - a) * (i + 1) / m; r = lambda q: .068 - .028 * (a - q) / (a - b); k.cyl(n, (x, u, z), (x, v, z), r(u), 'barwhite' if i % 2 else 'barblack', 12, r(v), caps=i in (0, m - 1))
+    k.box(n, x - .17, x + .17, y0 + .72, y0 + 1.12, z - .42, z - .08, 'rubble', grain='x'); [k.box(n, x - .025, x + .025, u - .02, u + .02, z - .1, z + .08, 'iron') for u in (y0 + .8, y0 + 1.04)]; k.cyl(n, (x - .2, y0, z), (x + .2, y0, z), .03, 'iron', 10)
+    p = 'bridge_0_55'; k.box(p, x - .09, x + .09, -HALF - .08, -HALF + .12, -.1, .98, 'frame', skip='-z', grain='z'); [k.box(p, x + d * .09 - .02, x + d * .09 + .02, -HALF - .06, -HALF + .10, .98, 1.16, 'iron') for d in (-1, 1)]
+
+
+def cards(k):
+    """the game they left: two hands of cards and a heap on the table before the hut"""
+    r = random.Random(11); tx, ty, z = HX + 1.5, HY - 2.0, .805
+    for c, (dx, dy, a, m) in enumerate(((-.27, .04, 1.5, 5), (.27, -.03, -1.6, 5), (.02, .02, .3, 9))):
+        for i in range(m):
+            t = a + (i - m / 2) * (.16 if c < 2 else .9) + r.uniform(-.1, .1); x, y = tx + dx + math.cos(t + 1.57) * .05 * (c < 2) + r.uniform(-.03, .03) * (c == 2), ty + dy + math.sin(t + 1.57) * .05 * (c < 2) + r.uniform(-.03, .03) * (c == 2); zz = z + .0012 * (i + 1)
+            R = lambda u, v, e=0: (x + u * math.cos(t) - v * math.sin(t), y + u * math.sin(t) + v * math.cos(t), zz + e); w, h = .031, .044; k.face('hut', [R(-w, -h), R(w, -h), R(w, h), R(-w, h)], 'card')
+            for u, v in ((-.4, .5), (.4, -.5), (0, 0)): k.face('hut', [R(w * u - .005, h * v - .006, .0005), R(w * u + .005, h * v - .006, .0005), R(w * u + .005, h * v + .006, .0005), R(w * u - .005, h * v + .006, .0005)], 'ink')
+
+
+def dress(f, mat):
+    P = f.put; r = random.Random(2)
+    # the card table in front of the hut: two chairs, cards, a lantern, a jug
+    tx, ty = HX + 1.5, HY - 2.35 + .35; P('round_wooden_table_01', (tx, ty, 0), 20, 'outside', 1500, .8); P('painted_wooden_chair_01', (tx - .75, ty + .1, 0), 95, 'outside', 1100, .85); P('painted_wooden_chair_01', (tx + .78, ty - .1, 0), -80, 'outside', 1100, .85)
+    P('Lantern_01', (HX + 1.1, HY - 1.5 + .35, .16 + .86), 30, 'outside', 1500); P('ceramic_pot', (HX - .8, HY + 1.28, .16 + 1.48), 0, 'outside', 600, .5); P('jug_01', (HX - .2, HY + 1.28, .16 + 1.48), 60, 'outside', 600, .8); P('wooden_stool_01', (HX + .75, HY - .55, .16), 10, 'outside', 1500); P('wooden_bucket_01', (HX - 1.75, HY - 1.2, 0), 10, 'outside', 900, .85)
+
+
+def build():
+    k = Kit(); k.node('bridge_0_55', (0, 0, 0), dict(what='near half', light=.6)); k.node('bridge_55_110', (55, 0, 0), dict(what='far half', light=.45)); half(k, 'bridge_0_55', 0, 55); half(k, 'bridge_55_110', 55, L)
+    # the way in front of the bridge
+    n = 'bridge_0_55'; k.slab(n, -12, 0, TRACK + 1.34, HY + 2.4, 0, 'setts'); k.slab(n, -12, 0, -HALF - .6, TRACK + 1.18, 0, 'ballast'); k.box(n, -12, 0, TRACK + 1.18, TRACK + 1.34, -.05, .05, 'cope', grain='x', skip='-z +x'); rails(k, n, -12, 0)
+    for m, x, d in (('broken_near', 55, 1), ('broken_far', 55, -1)): k.node(m, (55, 0, 0), dict(what='torn end, hidden until the bridge has fallen', hidden=1)) if d > 0 else k.node(m, (55, 0, 0), dict(what='torn end that falls with the far half', hidden=1, parent='bridge_55_110')); broken(k, m, x, d)
+    k.node('gorge_near', (0, 0, 0), dict(what='wall of the gorge', light=.10)); k.node('gorge_far', (L, 0, 0), dict(what='wall of the gorge', light=.10)); gorge(k, 'gorge_near', 0, 1); gorge(k, 'gorge_far', L, -1); hut(k); cards(k); gate(k); return k
+
+
+if __name__ == '__main__':
+    out = sys.argv[1]; bpy.ops.wm.read_factory_settings(use_empty=True); k = build(); mat = scan_materials(os.environ.get('TEX', '/tmp/w5/phtex'), TABLE); root, made = k.build(mat); root.name = 'bridge'
+    f = Furnish(os.environ.get('PH', '/tmp/w5/ph'), os.environ.get('SACKS', ''), root, k); dress(f, mat)
+    tri = {n: sum(len(p.vertices) - 2 for p in o.data.polygons) for n, o in made.items()}; print('TRIS', sum(tri.values()), tri); sc = bpy.context.scene
+    sc['tw_lamps'] = '[]'; sc['tw_movers'] = json.dumps({n: 'outside' for n in tri}); sc['tw_blocks'] = json.dumps([[-300, 400, -300, 300, -48, DEEP, .16, .17, .16], [-60, -12, -40, 40, -1, -.05, .25, .23, .19]])
+    if out.endswith('.glb'): bpy.ops.export_scene.gltf(filepath=out, export_format='GLB', export_extras=True, export_yup=True)
+    else: bpy.ops.wm.save_as_mainfile(filepath=out)
