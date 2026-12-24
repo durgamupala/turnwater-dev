@@ -23,11 +23,11 @@ TRACK = -1.35
 OUT_TINT = (1.06, .945, 1.01)
 FOOT = 0                          # no damp green foot: the walls stand in the open, not in a street
 TABLE = {**BT,
-    'block': dict(film='stone', relief=.03, ph='large_sandstone_blocks_01', rgb=(.42, .38, .31), mute=.45, even=.85, tint=(.86, .84, .82)), 'ring': dict(film='stone', ph='sandstone_blocks_08', rgb=(.5, .43, .33), mute=.45, tint=(.72, .70, .67)), 'cope': dict(film='stone', ph='sandstone_blocks_08', rgb=(.5, .43, .33), mute=.5, tint=(.86, .85, .82)),
+    'block': dict(film='stone', relief=.03, ph='large_sandstone_blocks_01', rgb=(.42, .38, .31), mute=.45, even=.85, tint=(.86, .84, .82)), 'ring': dict(film='stone', ph='sandstone_blocks_08', rgb=(.5, .43, .33), mute=.45, tint=(.72, .70, .67)), 'cope': dict(film='stone', ph='sandstone_blocks_08', rgb=(.5, .43, .33), mute=.7, tint=(.66, .665, .66)),
     'setts': dict(film='slab', ph='red_sandstone_pavement', rgb=(.3, .3, .29), mute=.7, tint=(1.30, 1.33, 1.22)), 'ballast': dict(film='cobble', ph='ganges_river_pebbles', tile=1.6, rgb=(.25, .24, .22), mute=.5, tint=(.55, .54, .52)), 'sleeper': dict(film='wood', ph='old_planks_02', turn=1, rgb=(.12, .09, .07), mute=.3, tint=(.55, .5, .45)),
     'rock': dict(film='stone', ph='cliff_side', tile=11., rgb=(.3, .26, .22), mute=.78, even=.35, tint=(.92, .93, .95)), 'rubble': dict(film='stone', ph='dry_riverbed_rock', tile=2., rgb=(.45, .4, .33), mute=.6, tint=(2.0, 1.92, 1.75)), 'steel': dict(rgb=(.20, .195, .19), rough=.35), 'rusty': dict(film='metal', ph='metal_plate_02', rgb=(.14, .1, .08), mute=.2, tint=(.75, .62, .52)),
     'hutwood': dict(film='wood', ph='weathered_brown_planks', rgb=(.3, .22, .16), mute=.5, tint=(.95, .92, .84)), 'frame': dict(film='wood', ph='old_planks_02', turn=1, rgb=(.2, .16, .12), mute=.3, tint=(.8, .76, .68)), 'barwhite': dict(ph='white_planks_clean', turn=1, rgb=(.6, .58, .5), tint=(.85, .82, .74)), 'barblack': dict(ph='white_planks_clean', turn=1, rgb=(.05, .05, .05), tint=(.09, .09, .10)),
-    'grass': dict(film='earth', ph='grass_ground', tile=5., rgb=(.2, .19, .09), mute=.25, tint=(.95, 1.02, .74)), 'path': dict(film='earth', ph='stony_dirt_path', tile=3., rgb=(.3, .26, .2), mute=.4, tint=(.95, .92, .86)), 'water': dict(rgb=(.05, .07, .065), rough=.2),
+    'blade': dict(film='earth', ph='grass_ground', tile=1.2, rgb=(.2, .19, .09), mute=.25, tint=(.92, 1.02, .60)), 'fence': dict(film='wood', ph='weathered_brown_planks', rgb=(.3, .22, .16), mute=.6, tint=(1.15, 1.12, 1.04)), 'grass': dict(film='earth', ph='grass_ground', tile=5., rgb=(.2, .19, .09), mute=.25, tint=(.64, .84, .54)), 'path': dict(film='earth', ph='stony_dirt_path', tile=3., rgb=(.3, .26, .2), mute=.4, tint=(.95, .92, .86)), 'water': dict(rgb=(.05, .07, .065), rough=.2),
     'card': dict(rgb=(.66, .63, .54), rough=.6), 'ink': dict(rgb=(.03, .03, .035), rough=.7),
 }
 
@@ -124,14 +124,18 @@ def broken(k, n, x, d):
     _bar(k, n, (x + d * 1.5, TRACK - 1.1, -.45), (x + d * 1.75, TRACK + 1.05, -.62), .24, .13, 'sleeper'); _bar(k, n, (x + d * .5, TRACK - 1.0, .0), (x + d * .55, TRACK + 1.1, -.02), .24, .13, 'sleeper')
 
 
+def swell(y, t, d):
+    """how far the wall of the gorge stands out at y, a share t of the way down"""
+    z = -.35 + (DEEP - 2) * t; near = max(0, 1 - abs(y) / (WO + 7)); ledge = 2.6 * (math.floor(t * 6 + .8 * noise.noise(Vector((y * .05, 3, d)))) / 6) + 5.5 * t * t
+    o = ledge + 5.2 * noise.noise(Vector((y * .045, z * .05, 9 * d))) + 2.0 * noise.noise(Vector((y * .16, z * .13, 5 * d))) + .7 * noise.noise(Vector((y * .5, z * .45, 2 * d)))
+    return o * (1 - near) + (.25 + 2.2 * t) * near
+
+
 def gorge(k, n, x, d):
     """a wall of the gorge from the edge at x down to the river; d = +1: it looks toward +x"""
     nu, nz = 54, 22; Y0 = 85
     def P(i, j):
-        y = -Y0 + 2 * Y0 * i / nu; y = math.copysign(abs(y / Y0) ** 1.35 * Y0, y); t = j / nz; z = -.35 + (DEEP - 2) * t
-        near = max(0, 1 - abs(y) / (WO + 7)); ledge = 2.6 * (math.floor(t * 6 + .8 * noise.noise(Vector((y * .05, 3, d)))) / 6) + 5.5 * t * t
-        o = ledge + 5.2 * noise.noise(Vector((y * .045, z * .05, 9 * d))) + 2.0 * noise.noise(Vector((y * .16, z * .13, 5 * d))) + .7 * noise.noise(Vector((y * .5, z * .45, 2 * d)))
-        o = o * (1 - near) + (.25 + 2.2 * t) * near; o -= (0 if j else .0) + max(0, abs(y) - 30) * .10; top = 0 if j else min(0, noise.noise(Vector((y * .11, 1, d)))) * 1.0 * (1 - near); return (x + d * o, y, z + (0 if j else .3 + top))
+        y = -Y0 + 2 * Y0 * i / nu; y = math.copysign(abs(y / Y0) ** 1.35 * Y0, y); t = j / nz; z = -.35 + (DEEP - 2) * t; near = max(0, 1 - abs(y) / (WO + 7)); o = swell(y, t, d); o -= (0 if j else .0) + max(0, abs(y) - 30) * .10; top = 0 if j else min(0, noise.noise(Vector((y * .11, 1, d)))) * 1.0 * (1 - near); return (x + d * o, y, z + (0 if j else .3 + top))
     G = [[P(i, j) for j in range(nz + 1)] for i in range(nu + 1)]
     for i in range(nu):
         for j in range(nz):
@@ -145,6 +149,11 @@ def gorge(k, n, x, d):
 FAR = 62.                          # how much land lies behind each edge
 
 
+def lift_(X, y, x, d):
+    """height of the land behind the edge at x"""
+    u = abs(X - x); fl = min(1, max(0, abs(y - 1.6) - 7.5) / 9); return -.07 + fl * min(1, u / 9) * (.55 + .9 * noise.noise(Vector((X * .045, y * .045, 8))) + .35 * noise.noise(Vector((X * .16, y * .16, 3))) + .022 * max(0, abs(y) - 22) + .020 * max(0, u - 18))
+
+
 def plain(k, n, x, d):
     """the land behind the edge at x: rough grass that swells away from the line, bare earth beside the rails and along the edge; d = +1: the gorge lies toward +x"""
     nu, nz, Y0 = 54, 22, 85; k2 = Kit(); gorge(k2, 'g', x, d); q = k2.q['g']; top = {}
@@ -152,8 +161,7 @@ def plain(k, n, x, d):
         a, b = q[i * nz * 2][0], q[i * nz * 2 + 1][0]; P = sorted({tuple(p) for p in a + b}, key=lambda p: -p[2]); P = [p for p in {tuple(p) for p in a + b}]; ys = sorted({round(p[1], 5) for p in P})
         for y in ys: c = max((p for p in P if abs(p[1] - y) < 1e-4), key=lambda p: p[2]); top[y] = c
     T = [top[y] for y in sorted(top)]; m = 12; rows = []
-    def lift(X, y):          # height of the land at a place
-        u = abs(X - x); fl = min(1, max(0, abs(y - 1.6) - 7.5) / 9); return -.07 + fl * min(1, u / 9) * (.55 + .9 * noise.noise(Vector((X * .045, y * .045, 7 + d))) + .35 * noise.noise(Vector((X * .16, y * .16, 3))) + .022 * max(0, abs(y) - 22) + .020 * max(0, u - 18))
+    lift = lambda X, y: lift_(X, y, x, d)
     for j in range(m + 1):
         t = (j / m) ** 1.35; rows.append([(p[0] + (x - d * FAR - p[0]) * t, p[1], p[2] if j == 0 else lift(p[0] + (x - d * FAR - p[0]) * t, p[1])) for p in T])
     for j in range(m):
@@ -162,9 +170,64 @@ def plain(k, n, x, d):
             for t_ in ((f[0], f[1], f[2]), (f[0], f[2], f[3])): k.face(n, list(t_), mt, [(p[0], p[1]) for p in t_])
 
 
+def land(X, y):
+    """height of the country round the gorge: swells that rise to hills far off, low where the line runs out through a dip"""
+    near = max(0, max(-X, X - L)); fl = min(1, max(0, abs(y - 1.6) - 7.5) / 9); far = max(0, math.hypot(max(0, near - 45), max(0, abs(y) - 70)) - 10) / 230; dip = min(1, max(0, abs(y - 1.6) - 14) / 90)
+    return -.07 + fl * min(1, near / 9 + max(0, abs(y) - 80) / 9) * (.55 + .9 * noise.noise(Vector((X * .045, y * .045, 8))) + .022 * max(0, abs(y) - 22) + .020 * max(0, near - 18)) + dip * 46 * min(1.3, far) ** 1.4 * (.80 + .75 * noise.noise(Vector((X * .0065, y * .0065, 2))))
+
+
+def bend(y):
+    """how far the gorge has swung aside at y: beyond the bridge's own stretch it curves away, so its end is never seen"""
+    return .0066 * max(0, abs(y) - 85) ** 2
+
+
+def beyond(k, n):
+    """everything past the two plains and the gorge's own walls, coarse: the gorge winding on, the country with its hills"""
+    ys = [84, 91, 99, 108, 118, 130, 144, 160, 178, 198, 220, 245, 270]; land_ = [5, 14, 30, 61, 85, 110, 140, 175, 215, 265, 325, 390]; m = 14
+    def tri(q, mt, flip):
+        q = q[::-1] if flip else q
+        for t in ((q[0], q[1], q[2]), (q[0], q[2], q[3])): k.face(n, list(t), mt, [(p[0], p[1]) if mt != 'rock' else (p[1] + p[2] * .1, p[2] + p[0] * .3) for p in t])
+    for e in (-1, 1):                                   # up and down the stream
+        for d, x in ((1, 0), (-1, L)):                # the bank at x looks toward d
+            rows = []
+            for y in ys:
+                b = bend(y); back = min(5.5, (y - 30) * .10); top = land(x - d * 2, e * y) * min(1, (y - 84) / 15) - .05; at = lambda j: (x + b + d * (swell(e * y, j / m, d) - back), e * y, (-.35 + (DEEP - 2) * j / m) * (1 - max(0, 1 - 3 * j / m)) + top * max(0, 1 - 3 * j / m) if j else top)
+                rows.append([(x - d * o + b * max(0, 1 - o / 300), e * y, land(x - d * o, e * y) - .06) for o in land_[::-1]] + [at(j) for j in range(m + 1)])
+            for a, b in zip(rows, rows[1:]):
+                for i in range(len(a) - 1): tri([a[i], a[i + 1], b[i + 1], b[i]], 'grass' if i < len(land_) else 'rock', (d < 0) != (e < 0))
+        for a, b in zip(ys, ys[1:]): q = [(bend(a) - 4, e * a, DEEP + .6), (L + 4 + bend(a), e * a, DEEP + .6), (L + 4 + bend(b), e * b, DEEP + .6), (bend(b) - 4, e * b, DEEP + .6)]; u = [(-4, e * a), (L + 4, e * a), (L + 4, e * b), (-4, e * b)]; k.face('water_gorge', q if e > 0 else q[::-1], 'water', u if e > 0 else u[::-1])
+    xs = [61, 85, 110, 140, 175, 215, 265, 325, 390]; yy = [-84, -60, -40, -24, -16, -6, 8.6, 18, 26, 42, 62, 84]          # behind the plains
+    for x, d in ((0, 1), (L, -1)):
+        for a, b in zip(xs, xs[1:]):
+            for u, v in zip(yy, yy[1:]): P = lambda s, y: (x - d * s, y, land(x - d * s, y) - .06); tri([P(b, u), P(a, u), P(a, v), P(b, v)], 'path' if u == -6 else 'grass', d < 0)
+        a, b = sorted((x - d * FAR, x - d * 390)); k.slab(n, a, b, -HALF - .6, TRACK + 1.18, -.03, 'ballast')
+        for s in (-1, 1): y = TRACK + s * .755; k.box(n, a, b, y - .035, y + .035, -.03, .14, 'rusty', skip='-z -x +x', grain='x')
+
+
+def rough(k, n, x, d):
+    """what grows and lies on the plain: tufts of long grass, stones by the edge, a post and rail fence beside the line"""
+    r = random.Random(5 + d); H = lambda X, y: lift_(X, y, x, d)
+    for i in range(250):
+        u, y = 1.5 + 45 * r.random() ** 1.5, (-1) ** i * (5.6 + 34 * r.random() ** 1.8) + (3.4 if i % 2 == 0 else 0); X = x - d * u; z = H(X, y) - .03; s = r.uniform(.6, 1.25); a0 = r.random() * 6.3
+        if x == 0 and X > -13 and 0 < y < 9.5: continue
+        for j in range(8):
+            a = a0 + j * .785 + r.uniform(-.3, .3); c, q = math.cos(a), math.sin(a); w, h, o = .013 * s, r.uniform(.16, .36) * s, r.uniform(.03, .15) * s; b = (X + c * .03, y + q * .03, z); t = (X + c * (o + .03), y + q * (o + .03), z + h); l, m = (b[0] - q * w, b[1] + c * w, z), (b[0] + q * w, b[1] - c * w, z)
+            k.face(n, [l, m, t], 'blade', [(0, 0), (w * 2, 0), (w, h)]); k.face(n, [m, l, t], 'blade', [(0, 0), (w * 2, 0), (w, h)])
+    for i in range(26):
+        y = (-1) ** i * r.uniform(7, 44); X = x - d * r.uniform(1.0, 13); q = r.uniform(.25, .85)
+        if x == 0 and 0 < y < 9.5: continue
+        stone(k, n, (X, y, H(X, y) + q * .02), (q * 1.4, q, q * .75), r, 'rubble')
+    for y in (-8.2, 11.4):
+        u = 3.
+        while u < FAR - 1:
+            X = x - d * u; z = H(X, y); k.box(n, X - .055, X + .055, y - .055, y + .055, z - .15, z + 1.12, 'fence', skip='-z', grain='z')
+            if u + 2.9 < FAR: X2 = x - d * (u + 2.9); z2 = H(X2, y); [_bar(k, n, (X, y + .06, z + h + r.uniform(-.02, .02)), (X2, y + .06, z2 + h + r.uniform(-.02, .02)), .03, .10, 'fence') for h in (.52, .95)]
+            u += 2.9
+
+
 def river(k):
     """dark quick water down in the gorge; its movement is the page's shader"""
-    k.face('water_gorge', [(-4, -120, DEEP + .6), (L + 4, -120, DEEP + .6), (L + 4, 120, DEEP + .6), (-4, 120, DEEP + .6)], 'water', [(-4, -120), (L + 4, -120), (L + 4, 120), (-4, 120)])
+    k.face('water_gorge', [(-4, -84, DEEP + .6), (L + 4, -84, DEEP + .6), (L + 4, 84, DEEP + .6), (-4, 84, DEEP + .6)], 'water', [(-4, -84), (L + 4, -84), (L + 4, 84), (-4, 84)])
 
 
 HX, HY = -7., 5.5                 # the hut's middle (b = -5.5 is y = +5.5)
@@ -230,10 +293,10 @@ def build():
     # the way in front of the bridge
     n = 'bridge_0_55'; k.slab(n, -12, 0, TRACK + 1.34, HY + 2.4, 0, 'setts'); k.slab(n, -12, 0, -HALF - .6, TRACK + 1.18, 0, 'ballast'); k.box(n, -12, 0, TRACK + 1.18, TRACK + 1.34, -.05, .05, 'cope', grain='x', skip='-z +x'); rails(k, n, -12, 0)
     # the land on both sides, the line running on through it, the river below
-    k.node('plain_near', (0, 0, 0), dict(what='land behind your edge', light=.07)); k.node('plain_far', (L, 0, 0), dict(what='land behind the far edge', light=.07)); plain(k, 'plain_near', 0, 1); plain(k, 'plain_far', L, -1); river(k)
+    k.node('plain_near', (0, 0, 0), dict(what='land behind your edge', light=.07)); k.node('plain_far', (L, 0, 0), dict(what='land behind the far edge', light=.07)); plain(k, 'plain_near', 0, 1); plain(k, 'plain_far', L, -1); rough(k, 'plain_near', 0, 1); rough(k, 'plain_far', L, -1); river(k); k.node('far_land', (0, 0, 0), dict(what='the country beyond', light=.045)); beyond(k, 'far_land')
     for m, a, b in (('plain_near', -FAR, -12), ('plain_far', L, L + FAR)): k.slab(m, a, b, -HALF - .6, TRACK + 1.18, -.004, 'ballast'); rails(k, m, a, b, True); k.box(m, a, b, -HALF - .9, -HALF - .6, -.3, -.004, 'path', skip='-z -x +x', grain='x'); k.slab(m, a, b, TRACK + 1.18, TRACK + 1.5, -.012, 'path')
     k.box(n, -12, 0, HY + 2.4, HY + 2.56, -.3, .02, 'cope', skip='-z', grain='x'); k.box(n, -12.16, -12, TRACK + 1.34, HY + 2.56, -.3, .02, 'cope', skip='-z', grain='y')
-    for m, x, d in (('broken_near', 55, 1), ('broken_far', 55, -1)): k.node(m, (55, 0, 0), dict(what='torn end, hidden until the bridge has fallen', hidden=1)) if d > 0 else k.node(m, (55, 0, 0), dict(what='torn end that falls with the far half', hidden=1, parent='bridge_55_110')); broken(k, m, x, d)
+    for m, x, d in (('broken_near', 55, 1), ('broken_far', 55, -1)): k.node(m, (55, 0, 30), dict(shift=[0, 0, -30], what='torn end, hidden until the bridge has fallen', hidden=1)) if d > 0 else k.node(m, (55, 0, 30), dict(shift=[0, 0, -30], what='torn end that falls with the far half', hidden=1, parent='bridge_55_110')); broken(k, m, x, d); k.q[m] = [([Vector((p[0], p[1], p[2] + 30)) for p in f[0]], *f[1:]) for f in k.q[m]]          # built and lit up in the open air, `shift` brings it down: it would lay black shadows on the whole bridge
     k.node('gorge_near', (0, 0, 0), dict(what='wall of the gorge', light=.10)); k.node('gorge_far', (L, 0, 0), dict(what='wall of the gorge', light=.10)); gorge(k, 'gorge_near', 0, 1); gorge(k, 'gorge_far', L, -1); hut(k); cards(k); gate(k)
     # plain boxes that stop feet and camera
     for r_, a, b in (('bridge_0_55', 0, 55), ('bridge_55_110', 55, L)):
@@ -248,7 +311,7 @@ def build():
 
 if __name__ == '__main__':
     out = sys.argv[1]; bpy.ops.wm.read_factory_settings(use_empty=True); k = build(); mat = scan_materials(os.environ.get('TEX', '/tmp/w5/phtex'), TABLE); root, made = k.build(mat); root.name = 'bridge'
-    f = Furnish(os.environ.get('PH', '/tmp/w5/ph'), os.environ.get('SACKS', ''), root, k); dress(f, mat)
+    f = Furnish(os.environ.get('PH', '/tmp/w5/ph'), os.environ.get('SACKS', ''), root, k); f.white = .33; dress(f, mat)
     tri = {n: sum(len(p.vertices) - 2 for p in o.data.polygons) for n, o in made.items()}; print('TRIS', sum(tri.values()), tri); sc = bpy.context.scene
     sc['tw_lamps'] = '[]'; sc['tw_movers'] = json.dumps({n: 'outside' for n in tri}); sc['tw_blocks'] = json.dumps([[-300, 400, -300, 300, -48, DEEP, .16, .17, .16], [-60, -12, -40, 40, -1, -.05, .25, .23, .19]])
     if out.endswith('.glb'): bpy.ops.export_scene.gltf(filepath=out, export_format='GLB', export_extras=True, export_yup=True)

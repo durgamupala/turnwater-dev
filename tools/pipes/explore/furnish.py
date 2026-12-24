@@ -36,7 +36,7 @@ class Furnish:
                     if o.type == 'MESH' and parts not in o.name: new.remove(o); bpy.data.objects.remove(o)
             self.src[k] = self._join(new, k)
             for m in self.src[k].materials if a in CALM else ():   # red belongs to the kite: this one was orange
-                nt = m.node_tree; i = nt.nodes['Principled BSDF'].inputs['Base Color']; h = nt.nodes.new('ShaderNodeHueSaturation'); h.inputs['Hue'].default_value = .52; h.inputs['Saturation'].default_value = .5; h.inputs['Value'].default_value = 2.2 if a.startswith('round') else .6; nt.links.new(i.links[0].from_socket, h.inputs['Color']); nt.links.new(h.outputs[0], i)
+                nt = m.node_tree; i = nt.nodes['Principled BSDF'].inputs['Base Color']; h = nt.nodes.new('ShaderNodeHueSaturation'); h.inputs['Hue'].default_value = .52; h.inputs['Saturation'].default_value = .5; h.inputs['Value'].default_value = 2.2 if a.startswith('round') else getattr(self, 'white', .6); nt.links.new(i.links[0].from_socket, h.inputs['Color']); nt.links.new(h.outputs[0], i)
         return self.src[k]
 
     def put(self, me, at, turn=0, group='ground', tris=1000, scale=1, tilt=(0, 0), name=None):
