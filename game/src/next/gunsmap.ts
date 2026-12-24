@@ -1,3 +1,4 @@
+import { Advance } from './advance';
 import { CHAIR } from './gunstown';
 import * as K from '../ui/battlecanvas';
 import type { Hud } from './gunshud';
@@ -37,7 +38,7 @@ function tick(h: Hud, x: number, y: number) { const g = h.g; g.strokeStyle = '#f
 export function work(h: Hud, S: GunSim, to: To, first: boolean) {
   const g = h.g, { W, t } = h; if (S.over) return; tale(h, S, to, first); if (S.choice) return;
   if (S.act === 'osk') { const o = oskAt(S); if (!o.far && S.stopped <= 0) h.boss('Colonel Osk', to(o.x, 2.7, o.z)); if (S.ran) return; }
-  if (S.act === 'names') S.folk.forEach((p, i) => { if (p.state === 'held' || p.state === 'free') { const q = to(p.x, 2.1, p.z); h.text(FOUR[i], q.x, q.y - 26, 19, p.state === 'free' ? GREEN : '#fff'); } });
+  if (S.act === 'names') S.folk.forEach((p, i) => { if ((p.state === 'held' && !(S instanceof Advance)) || p.state === 'free') { const q = to(p.x, 2.1, p.z); h.text(FOUR[i], q.x, q.y - 26, 19, p.state === 'free' ? GREEN : '#fff'); } });
   if (S.nest && S.nest.hp > 0 && S.stopped <= 0) iron(h, S, to);
   for (const p of S.folk) if (p.state === 'held' || p.state === 'free') { const q = to(p.x, 2.1, p.z), y = q.y - 6 + Math.sin(t * 6) * 2; g.fillStyle = p.state === 'free' ? GREEN : BLUE; g.strokeStyle = 'rgba(0,0,0,.6)'; g.lineWidth = 2; g.beginPath(); g.moveTo(q.x - 7, y - 9); g.lineTo(q.x + 7, y - 9); g.lineTo(q.x, y); g.closePath(); g.stroke(); g.fill(); }
   const gun = S.station.kind === 'gun'; for (const f of S.foes) if (f.kind === 'iron' && f.state !== 'dead' && gun && S.level === 1) { const x = f.x + S.wagonSpeed(f) * S.lead(f.z); if (Math.abs(x) < 9) { const q = to(x, 0.6, f.z), r = Math.abs(to(x + 2.2, 0.6, f.z).x - q.x); g.strokeStyle = GOLD; g.lineWidth = 3; g.setLineDash([7, 5]); g.beginPath(); g.ellipse(q.x, q.y, r, r * 0.45, 0, 0, 7); g.stroke(); g.setLineDash([]); if (first && !S.firing && S.station.load <= 0) h.finger(q); } }

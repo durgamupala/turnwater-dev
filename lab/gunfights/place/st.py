@@ -168,7 +168,7 @@ def house(s,X,z0,L,floors,wall,rf,shop,dorm,k):
     SHADE.append([s*(X+4.25),z0+L/2,8.5,L,top,3.6]);return g.done(f'house{s}_{z0}',.012)
 FX=float(A.get('fx',6.7))
 # way=<way.json from lab/gunfights/way.ts>: the first street fought forward (game/src/next/advance.ts): three barricades, doors that stand open, an open square before the church, and the path of the eye
-WAY=json.load(open(A['way'])) if 'way' in A and P in('street','mill') else None
+WAY=json.load(open(A['way'])) if 'way' in A and P in('street','mill','quay') else None
 if P=='street':
     k=0
     for s in(-1,1):
@@ -271,6 +271,8 @@ elif P!='quay':
     ground(-GW,GW,-17,20.2,.03,'g0',.075);ground(-12,12,20,Gn+1,.05,'g1',.075);ground(-40,40,Gn-.1,Gf,.1,'g2',.03);sa=.075 if Gn>44 else 0;ground(-60,-12,20,Gn,.25,'g3',sa);ground(12,60,20,Gn,.25,'g4',sa)
     if GW>9:
         for k,q in enumerate((-1,1)): [ground(min(q*a,q*b),max(q*a,q*b),z0,z1,st,f'gw{k}{j}',am) for j,(a,b,z0,z1,st,am) in enumerate(((GW-.1,60,-17,20.3,.1,.05),(59.8,160,-17,Gn+.2,.6,0),(39.8,160,Gn-.1,Gf,.6,0)))]
+elif WAY: # fought forward: the quay keeps its width all the way under the bridge
+    ground(-7.4,9,-17,20.2,.03,'g0',.075);ground(-7.4,12,20,67,.05,'g1',.075);ground(-7.4,40,66.9,130,.1,'g2',.03)
 else:
     ground(-7.4,9,-17,20.2,.03,'g0',.075);ground(-7.4,12,20,43.7,.05,'g1',.075);ground(-4.6,40,43.6,100,.1,'g2',.03)
 # pavement kerbs along the houses

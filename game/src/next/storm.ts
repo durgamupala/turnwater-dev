@@ -12,6 +12,10 @@ export const MILL: Road = { at: [0, 1, 2, 2], side: 6.2, end: GUN_AT + 4,
   /* no doors here: they come over the field walls on both sides */
   doors: [[[0.7, 1, 18.5, false], [1.2, -1, 23, false], [1.7, 1, 29, true], [2.4, -1, 30, false]], [[0.6, -1, 38.5, false], [1.0, 1, 40, true], [1.5, -1, 47, false], [2.0, 1, 48, false], [2.5, -1, 50, false]]] };
 
+/** the river quay on day 5: houses on one side, boats on the other */
+export const QUAY: Road = { at: [0, 0, 1, 1, 2, 2], side: 5.9, /* they come out from under the bridge */ end: 90, spots: MILL.spots,
+  doors: [[[0.7, -1, 18.5, false], [1.2, -1, 18.5, false], [1.8, 1, 29, true], [2.5, -1, 31, false]], [[0.6, -1, 38.5, false], [1.1, 1, 41, true], [1.6, -1, 48, false], [2.2, -1, 48, false]]] };
+
 /** how fast they come at each barricade */ const PACE = [0.75, 0.8, 0.85];
 
 export class Storm extends Advance {
@@ -31,4 +35,15 @@ export class Storm extends Advance {
     if (this.running && this.cannon) while (this.falls.length && this.runT >= this.falls[0][0]) { const s = this.falls.shift()![1]; this.ev.push({ k: 'cannonfire', x: this.cannon.x, z: this.cannon.z - 2 }); this.blast(s * 4.4, 9.5, 0, false); }
     /* the way is open while they load: no warning to stay down and to go in one breath */ if (this.ready && this.nest) { this.nest.state = 'open'; this.nest.t = 2; this.nest.got = 9; }
     /* it cannot be broken from afar: only from the last barricade */ if (b && this.stand < STANDS.length - 1 && !this.over) b.hp = Math.max(b.hp, b.max - this.asked); }
+}
+
+/** Day 5: they drag four people away by name, and you go after them. Every run brings you 20 metres closer to whoever still holds one of yours */
+export class Hunt extends Advance {
+  protected get road() { return QUAY; } protected get haste() { return PACE; }
+  locked(_i: number) { return this.running; }
+  protected lure() { /* they are why you run already */ }
+  protected settled() { return this.saved + this.taken >= 4; }
+  /** whoever you run down lets go */ private overtake(z: number) { for (const f of this.foes) if (f.kind === 'taker' && f.state !== 'dead' && f.z < z) this.kill(f, 'shot'); }
+  step(dt: number) { super.step(dt); if (this.running) this.overtake(2.5); }
+  protected arrive() { this.overtake(6.5); super.arrive(); }
 }

@@ -128,7 +128,7 @@ if P=='mill':
             if (i+k)%7!=3: g.face([hub+d*(1.6+k*.55)+p*.08+Vector((0,.05,0)),hub+d*(1.6+k*.55)+p*1.65+Vector((0,.05,0)),hub+d*(2.15+k*.55)+p*1.65+Vector((0,.05,0)),hub+d*(2.15+k*.55)+p*.08+Vector((0,.05,0))],'cloth1')
     g.done('mill',.01);SHADE.append([cx,cz,6.5,6.5,12.5,4]);cottage(-10,MZ+4,8,5.5,2.8,.35,'white','roof2',2.8,k=1);cart(*((-9.4,50) if WAY else (-4.9,45)),.7);grass(9000 if WAY else 5200,-18 if WAY else -16,18 if WAY else 16,-30 if WAY else -12,122 if WAY else 70,(.25,.6),even=bool(WAY));dress()
 if P=='quay':
-    QX=-4.6
+    QX=-7.15 if WAY else -4.6 # fought forward the quay is as wide at its end as at its start
     k=2;s=1;z=-6.
     while z<74:
         if 26<z<36.5: z=36.5
@@ -138,14 +138,14 @@ if P=='quay':
         house(s,FX+R.uniform(0,.35),z,L_,R.choice([2,3,3]),f'wall{(k*2+1)%6}',f'roof{k%4}',True,R.choice([0,1,2]),k);k+=1;z+=L_+.02
     g=M('water');p=g.pos((1.,1.,1.));h=g.math('ADD',g.noise(g.pos((.9,2.2,1)),1.4,5),g.math('MULTIPLY',g.noise(p,.35,3),.8));MA['water']=g.set(Base_Color=(.012,.03,.034),Roughness=.05,Specular_IOR_Level=.6,Normal=g.bump(h,.12,.55));g=MB();g.face([W(QX,-1.35,-30),W(QX,-1.35,260),W(-220,-1.35,260),W(-220,-1.35,-30)][::-1],'water');g.done('water')
     g=MB();z=-17.
-    while z<43: L_=R.uniform(1.1,1.7);g.box(W(-7.15,-.02,z+L_/2),(.7,L_-.03,.34),'trim');[g.box(W(-7.3+.0,-.45-j*.42,z+L_/2+(j%2)*.4),(.45,L_-.04,.4),'stone') for j in range(3)];z+=L_
+    while z<(110 if WAY else 43): L_=R.uniform(1.1,1.7);g.box(W(-7.15,-.02,z+L_/2),(.7,L_-.03,.34),'trim');[g.box(W(-7.3+.0,-.45-j*.42,z+L_/2+(j%2)*.4),(.45,L_-.04,.4),'stone') for j in range(3)];z+=L_
     x=-7.15
-    while x<QX: L_=R.uniform(1.1,1.6);g.box(W(x+L_/2,-.02,43.6),(L_-.03,.7,.34),'trim');[g.box(W(x+L_/2+(j%2)*.4,-.45-j*.42,43.75),(L_-.04,.45,.4),'stone') for j in range(3)];x+=L_
+    while x<QX-.1: L_=R.uniform(1.1,1.6);g.box(W(x+L_/2,-.02,43.6),(L_-.03,.7,.34),'trim');[g.box(W(x+L_/2+(j%2)*.4,-.45-j*.42,43.75),(L_-.04,.45,.4),'stone') for j in range(3)];x+=L_
     z=43.6
-    while z<74: L_=R.uniform(1.1,1.7);g.box(W(QX,-.02,z+L_/2),(.7,L_-.03,.34),'trim');[g.box(W(QX-.15,-.45-j*.42,z+L_/2+(j%2)*.4),(.45,L_-.04,.4),'stone') for j in range(3)];z+=L_
-    for z in(46,53,60,67): g.cyl(W(QX+.6,0,z),W(QX+.6,.62,z),.17,.13,'iron',14);g.cyl(W(QX+.6,.62,z),W(QX+.6,.76,z),.22,.2,'iron',14)
-    for i in range(6): z=-1+i*8.2;g.cyl(W(-6.6,.0,z),W(-6.6,.62,z),.17,.13,'iron',14);g.cyl(W(-6.6,.62,z),W(-6.6,.76,z),.22,.2,'iron',14)
-    g.done('quay',.03);[put(lamp,-5.9,.1,z,4.4,0) for z in(8,38)]
+    while z<74 and not WAY: L_=R.uniform(1.1,1.7);g.box(W(QX,-.02,z+L_/2),(.7,L_-.03,.34),'trim');[g.box(W(QX-.15,-.45-j*.42,z+L_/2+(j%2)*.4),(.45,L_-.04,.4),'stone') for j in range(3)];z+=L_
+    for z in(() if WAY else (46,53,60,67)): g.cyl(W(QX+.6,0,z),W(QX+.6,.62,z),.17,.13,'iron',14);g.cyl(W(QX+.6,.62,z),W(QX+.6,.76,z),.22,.2,'iron',14)
+    for i in range(11 if WAY else 6): z=-1+i*8.2;g.cyl(W(-6.6,.0,z),W(-6.6,.62,z),.17,.13,'iron',14);g.cyl(W(-6.6,.62,z),W(-6.6,.76,z),.22,.2,'iron',14)
+    g.done('quay',.03);[put(lamp,-5.9,.1,z,4.4,0) for z in((8,38,64) if WAY else (8,38))]
     # the bridge that closes the view
     g=MB();bz=78
     for i in range(6):
@@ -161,8 +161,12 @@ if P=='quay':
     for i in range(16): x=20-i*11;h=R.uniform(8,13);z=100+R.uniform(-3,6);g.box(W(x,h/2,z),(10.6,9,h),f'wall{i%5}');[g.face([W(x-5.6,h+4,z),W(x+5.6,h+4,z),W(x+5.6,h-.2,z+q*5),W(x-5.6,h-.2,z+q*5)][::-q],f'roof{i%4}',[(0,6),(11,6),(11,0),(0,0)][::-q]) for q in(-1,1)];[g.box(W(x-3.6+c*2.4,2+r*2.7,z-4.52),(1,.08,1.5),'lit' if R.random()<.12 else 'glass') for c in range(4) for r in range(int(h/2.9))]
     g.done('far')
     S_=[pick('dutch_ship_medium',f'dutch_ship_medium_{q}') for q in('hull','rigging')]
-    for x,z,ya in((-13.0,22,.04),(-9.2,60,-.06),(-16,68,.12)):
+    for x,z,ya in((-13.0,22,.04),(-13.4 if WAY else -9.2,60,-.06),(-16,68,.12)):
         for o,lo,hi in S_: n_=O.new('ship',o.data);sc.collection.objects.link(n_);n_.location=W(x,-1.9,z);n_.rotation_euler=(0,0,ya+PI);n_.scale=(.82,.82,.82)
+    if WAY:
+        for G_ in WAY['stands'][1:]:
+            for x,z,h in((5.3,9.3,.7),(-6.1,11.6,.75),(-6.3,24,.8)): put(R.choice([cr,cr2,mil]),x,0,G_+z,h,R.random())
+            for x,z in((5.3,12.2),(-6.2,7.7),(-5.9,8.7)): put(bar,x,0,G_+z,.95,R.random()*6)
     dress();[put(R.choice([cr,cr2,mil]),x,0,z,h,R.random()) for x,z,h in((-5.6,40,.9),(-5.0,41.2,.8),(-5.7,42.4,.9),(-5.5,41.3,.7),(4.8,43,.8))]
     for x,z in((FX-1.0,14),(FX-1.,41),(FX-1.,57)): put(lamp,x,.1,z,4.4,0)
 if P=='yard':
