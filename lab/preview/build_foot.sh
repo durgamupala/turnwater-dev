@@ -12,9 +12,9 @@ while read -r f; do mkdir -p "$OUT/$(dirname "$f")"; cp "$G/public/$f" "$OUT/$f"
 python3 - "$OUT" <<'P'
 import base64, glob, json, os, sys
 o = sys.argv[1]; b = lambda f: base64.b64encode(open(f, 'rb').read()).decode()
-packs = {'home': [], 'props': [], 'town': [], 'people': [], 'men': []}; where = {}
-for f in glob.glob(o + '/**/*.glb', recursive=True) + glob.glob(o + '/**/*.bin', recursive=True) + glob.glob(o + '/audio/steps/*.json'):
-    r = os.path.relpath(f, o); k = 'men' if r.startswith('next/man_') or r.startswith('next/sol_') else 'home' if r.startswith('next/home') else 'props' if r.startswith('foot/p_') else 'town' if r.startswith('foot/town') or r.endswith('shade.bin') else 'people'; packs[k].append(f); where[r] = k
+packs = {'home': [], 'props': [], 'town': [], 'people': [], 'men': [], 'street': [], 'stones': []}; where = {}
+for f in glob.glob(o + '/**/*.glb', recursive=True) + glob.glob(o + '/**/*.bin', recursive=True) + glob.glob(o + '/audio/steps/*.json') + glob.glob(o + '/street/*') + glob.glob(o + '/basis/*'):
+    r = os.path.relpath(f, o); k = 'stones' if r.endswith('detail.ktx2') else 'street' if r.startswith('street/') or r.startswith('basis/') else 'men' if r.startswith('next/man_') or r.startswith('next/sol_') else 'home' if r.startswith('next/home') else 'props' if r.startswith('foot/p_') else 'town' if r.startswith('foot/town') or r.endswith('shade.bin') else 'people'; packs[k].append(f); where[r] = k
 for k, fs in packs.items(): json.dump([{'name': os.path.relpath(f, o), 'b64': b(f)} for f in fs], open(f'{o}/{k}.json', 'w')); [os.remove(f) for f in fs]
 for d, _, x in os.walk(o, topdown=False):
     if not os.listdir(d): os.rmdir(d)

@@ -26,7 +26,8 @@ export class Pair {
   constructor(private solids: Solids, private town: Town, private dress: Dress) { this.root.add(this.there, this.gone); }
   load(tl: THREE.TextureLoader) {
     const [p0, p1] = PLACE.plot, front = LANES.back[1] + 0.3, f = (p1 - p0) / (HOUSE.b.wide + HOUSE.e.wide), paint = (c: number) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.72 }), leaf: Record<Kind, THREE.Material> = { b: paint(0x3d4b40), e: paint(0x4b4f4c) }; let s = p0;
-    for (const [k, n] of [['b', 7], ['e', 8]] as [Kind, number][]) {
+    if (this.town.baked) { /* the painted pair: its doors stand at these places along the lane */ const r = this.town.shut(); this.there.add(r.o); this.solids2.push(r.solid); for (const [at, n] of [[27.53, 7], [34.5, 8]]) { const p = plate(n); p.position.set(wx(at + 0.86), Y + 2.05, wz(22.565)); this.there.add(p); } this.step.set(wx(27.53), 0, wz(22.7) + 0.55); }
+    else for (const [k, n] of [['b', 7], ['e', 8]] as [Kind, number][]) {
       const H = HOUSE[k], w = H.wide * f, r = this.town.raise(k, s + w / 2, front, f); s += w; this.there.add(r.o); r.o.add(r.shade); this.solids2.push(r.solid); const m = new THREE.Mesh(mergeGeometries(H.win.flatMap((q) => shutters(q, H.wall + 0.03)))!, leaf[k]); m.receiveShadow = true; r.o.add(m); const p = plate(n); p.position.set(H.door + 0.82, 1.95, H.wall + 0.012); r.o.add(p); r.o.updateMatrixWorld(true); if (k === 'b') this.step.set(H.door, 0, H.wall + 0.55).applyMatrix4(r.o.matrixWorld);
     }
     const X = this.step.x, wallZ = this.step.z, y0 = Y; // the lane runs along x, the houses stand at smaller z and look towards +z
