@@ -9,6 +9,15 @@ _s = _s.replace("[g.box((cu+e*w*.23,-.15,v+k),(w*.34,.05,.7),f'paint{(s+1)%4}') 
 _s = _s.replace("g.box((L/2,.05,.28),(L,.16,.56),'stone')", "dc=(door+.5)*L/bays;[g.box(((x0+x1)/2,.05,.28),(x1-x0,.16,.56),'stone') for x0,x1 in((0,dc-.86),(dc+.86,L)) if x1-x0>.05]")  # the foot of the wall stops at the door
 _s = _s.replace("g.box((cu,-.2,v+2.3),(w,.05,.36),'glass')", "g.box((cu,-.2,v+2.28),(w,.05,.42),'glass')")  # no slit between the door and the pane above it
 _s = _s.replace("(w+.5,.6,.16),'trim')", "(w+.5,.6,.16),'step')")
+_a0 = _s.index("[g.face([(u-w/2+w*i/8,.1,3.0)"); _a1 = _s.index("\n", _a0); _s = _s[:_a0] + "awning(g,u,w,c)" + _s[_a1:]  # awnings that hang like cloth
+def awning(g, u, w, c, n=8, m=4):
+    r = random.Random(int(u * 100)); sag = [0 if i % 4 == 0 else .05 + .03 * r.random() for i in range(n * 2 + 1)]; lip = [r.uniform(-.025, .025) for _ in range(n * 2 + 1)]
+    def at(i, k): f = k / m; x = u - w / 2 + w * i / (n * 2); return (x, .1 + 1.25 * f, 3.0 - .58 * f - math.sin(PI * f) * (.07 + sag[i]) - sag[i] * f * .6)
+    def edge(i): x, y, z = at(i, m); return (x, y + .012 + lip[i], z - .2 - (.045 if i % 2 else 0))
+    for i in range(n * 2):
+        col = c if i // 2 % 2 else 'cloth1'
+        for k in range(m): g.face([at(i, k), at(i + 1, k), at(i + 1, k + 1), at(i, k + 1)], col)
+        g.face([at(i, m), at(i + 1, m), edge(i + 1), edge(i)], col)
 exec(_s[:_s.index("# ---------- a house: u along")] + _s[_s.index("# ---------- a house: u along"):_s.index("FX=float(")] + _s[_s.index("def church("):_s.index("if P=='street':\n    church(")] + _s[_s.index("# ---------- ground: real stones"):_s.index("GW=15 if")]); sys.argv = _a
 for _i in range(4): _m = MA[f'paint{_i}'].copy(); _m.name = f'slat{_i}'; MA[f'slat{_i}'] = _m; SIZE_SLAT = .88
 bpy.data.materials.remove(MA['trim']); MA['trim'] = surf('trim', 'worn_rock_natural_01', 1.7, (.62, .62, .64), .6); MA['kerb'] = surf('kerb', 'worn_rock_natural_01', 1.3, (.50, .52, .56), .5); MA['step'] = surf('step', 'worn_rock_natural_01', 1.2, (.62, .61, .60), .35)
@@ -31,9 +40,29 @@ def _known(f):
     return g
 def _finish(s, name, bev=0):
     if s.X.determinant() < 0: s.f = [q[::-1] for q in s.f]; s.uv = {i: u[::-1] for i, u in s.uv.items()}
-    o = _done(s, name, 0); at = o.data.attributes.new('sure', 'INT', 'FACE'); at.data.foreach_set('value', [int(i in s.__dict__.get('sure', ())) for i in range(len(s.f))]); return o
+    o = _done(s, name, 0); at = o.data.attributes.new('sure', 'INT', 'FACE'); at.data.foreach_set('value', [2 if i in s.__dict__.get('slope', ()) else int(i in s.__dict__.get('sure', ())) for i in range(len(s.f))]); return o
 _nb = [0]
-def _box2(s, c, d, mat, rot=None): _nb[0] += 1; e = (_nb[0] % 11) * .0022; _box(s, c, [q + e for q in d], mat, rot)  # no two boxes share a plane: shared planes flicker, and the light finds nothing there
+def _worn(s, c, d, mat, rot):
+    """a stone with worn edges: every edge is a narrow slope, no two corners alike"""
+    r = random.Random(_nb[0]); c, h = Vector(c), Vector(d) / 2; low = min(d); cut = min(.034, low * .22); P = {}
+    for i in range(8):
+        e = Vector([1 if i >> k & 1 else -1 for k in range(3)]); k = [cut * r.uniform(.45, 1.25) for _ in range(3)]
+        for a in range(3):  # the corner's three points, one on each side of the stone it touches
+            q = Vector([e[j] * (h[j] - (0 if j == a else k[j])) for j in range(3)]); P[i, a] = rot @ q if rot else q
+    b = len(s.v); at = {k: b + n for n, k in enumerate(P)}; s.v += [s.X @ (c + q) for q in P.values()]; m = s.mi(mat); mid = lambda f: sum((P[k] for k in f), Vector()) / len(f)
+    def add(f, edge=True):
+        n = (P[f[1]] - P[f[0]]).cross(P[f[2]] - P[f[1]]); f = f if n.dot(mid(f)) > 0 else f[::-1]; s.f.append(tuple(at[k] for k in f)); s.m.append(m)
+        if edge: s.__dict__.setdefault('slope', set()).add(len(s.f) - 1)
+    for a in range(3):
+        u, v = (a + 1) % 3, (a + 2) % 3
+        for e in (0, 1): i = lambda x, y: e << a | x << u | y << v; add([(i(0, 0), a), (i(1, 0), a), (i(1, 1), a), (i(0, 1), a)], False)
+        for x in (0, 1):
+            for y in (0, 1): i, j = x << u | y << v, 1 << a | x << u | y << v; add([(i, u), (j, u), (j, v), (i, v)])
+    for i in range(8): add([(i, 0), (i, 1), (i, 2)])
+def _box2(s, c, d, mat, rot=None):
+    _nb[0] += 1; e = (_nb[0] % 11) * .0022; d = [q + e for q in d]
+    if mat in ('trim', 'step', 'kerb', 'stone') and min(d) > .05 and (s.X @ Vector(c)).z < 4.2: return _worn(s, c, d, mat, rot)  # where you can walk up to it
+    _box(s, c, d, mat, rot)  # no two boxes share a plane: shared planes flicker, and the light finds nothing there
 _face = MB.face
 def _face2(s, ps, mat, uv=None):  # the painted street's house fronts wind every loose face inward: here they look out, and are known to
     if s.__dict__.get('front'): s.__dict__.setdefault('sure', set()).add(len(s.f)); ps = ps[::-1]; uv = uv[::-1] if uv else None
@@ -55,7 +84,7 @@ def gather(objs):
     F = []
     for o in objs:
         me = o.data; uv = me.uv_layers[0].data if me.uv_layers else None; X = o.matrix_world; sure = me.attributes['sure'].data
-        for p in me.polygons: F.append(([X @ me.vertices[i].co for i in p.vertices], me.materials[p.material_index].name, [tuple(uv[l].uv) for l in p.loop_indices] if uv and any(uv[l].uv.length > 0 for l in p.loop_indices) else None, sure[p.index].value))
+        for p in me.polygons: F.append(([X @ me.vertices[i].co for i in p.vertices], me.materials[p.material_index].name + ('|w' if sure[p.index].value == 2 else ''), [tuple(uv[l].uv) for l in p.loop_indices] if uv and any(uv[l].uv.length > 0 for l in p.loop_indices) else None, sure[p.index].value))
     return F
 
 def newell(P):
@@ -111,19 +140,20 @@ def uv0(P, m, uv, n):
 
 def mesh(name, F, smooth=False):
     """one mesh of these faces, welded inside each flat patch, with both uv sets; the light picture's places are packed by Blender"""
-    v, f, U, Ls, ms = [], [], [], [], []; names = []
+    v, f, U, Ls, ms, ws = [], [], [], [], [], []; names = []
     for P, m, uv, n in F:
-        u, l = uv0(P, m, uv, n); b = len(v); v += P; f.append(tuple(range(b, b + len(P)))); U += u; Ls.append(l)
+        worn = m.endswith('|w'); m = m[:-2] if worn else m; ws.append(worn); u, l = uv0(P, m, uv, n); b = len(v); v += P; f.append(tuple(range(b, b + len(P)))); U += u; Ls.append(l)
         if m not in names: names.append(m)
         ms.append(names.index(m))
     me = bpy.data.meshes.new(name); me.from_pydata(v, [], f); [me.materials.append(bpy.data.materials[m]) for m in names]; me.polygons.foreach_set('material_index', ms); a = me.uv_layers.new(name='UVMap'); b = me.uv_layers.new(name='light'); a.data.foreach_set('uv', [q for p in U for q in p])
-    at = me.attributes.new('layer', 'INT', 'FACE'); at.data.foreach_set('value', Ls); o = O.new(name, me); sc.collection.objects.link(o); return o
+    at = me.attributes.new('layer', 'INT', 'FACE'); at.data.foreach_set('value', Ls); at = me.attributes.new('worn', 'INT', 'FACE'); at.data.foreach_set('value', [int(q) for q in ws]); o = O.new(name, me); sc.collection.objects.link(o); return o
 
 def pack(o, size, dens, weld=1e-4):
     """places in the light picture: dens(face centre, normal) = how much finer than usual this face is drawn"""
     import bmesh as bm_
     me = o.data; bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o; me.uv_layers.active_index = 1
-    b = bm_.new(); b.from_mesh(me); bm_.ops.remove_doubles(b, verts=b.verts, dist=weld); b.to_mesh(me); b.free(); me = o.data
+    b = bm_.new(); b.from_mesh(me); bm_.ops.remove_doubles(b, verts=b.verts, dist=weld); b.to_mesh(me); b.free(); me = o.data; WR = [q.value for q in me.attributes['worn'].data]  # the narrow slopes of worn edges get no place of their own: they borrow the light at the edge of the side they belong to
+    for p in me.polygons: p.hide = bool(WR[p.index])
     bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=math.radians(50), island_margin=0, area_weight=0, correct_aspect=False, scale_to_bounds=False); bpy.ops.uv.average_islands_scale(); bpy.ops.object.mode_set(mode='OBJECT')
     # patches keep one scale each: the finest any of its faces asks for
     lay = me.uv_layers[1].data; par = list(range(len(me.polygons)))
@@ -142,8 +172,20 @@ def pack(o, size, dens, weld=1e-4):
     for p in me.polygons:
         for l in p.loop_indices: lay[l].uv = lay[l].uv * k[root(p.index)]
     bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.pack_islands(rotate=True, rotate_method='AXIS_ALIGNED', margin_method='FRACTION', margin=1.1 / size, shape_method='CONVEX'); bpy.ops.object.mode_set(mode='OBJECT')
-    me = o.data; lay = me.uv_layers[1].data; A3 = A2 = 0
+    me = o.data; lay = me.uv_layers[1].data; A3 = A2 = 0; own = {}
     for p in me.polygons:
+        if WR[p.index]: p.hide = False
+        else:
+            for l in p.loop_indices: own.setdefault(me.loops[l].vertex_index, {})[p.index] = tuple(lay[l].uv)
+    for p in me.polygons:
+        if not WR[p.index]: continue
+        vs = [me.loops[l].vertex_index for l in p.loop_indices]; sides = {}
+        for i, v_ in enumerate(vs):
+            for f_, q in own.get(v_, {}).items(): sides.setdefault(f_, {})[i] = q
+        best = max(sides.values(), key=len) if sides else {0: (0, 0)}; any_ = next(iter(best.values()))
+        for i, l in enumerate(p.loop_indices): lay[l].uv = best.get(i) or (best.get(3 - i) if len(vs) == 4 else None) or any_
+    for p in me.polygons:
+        if WR[p.index]: continue
         q = [lay[l].uv for l in p.loop_indices]; A2 += abs(sum(a.x * c.y - c.x * a.y for a, c in zip(q, q[1:] + q[:1]))) / 2; A3 += p.area * k[root(p.index)] ** 2
     print('patches', len(k), 'filled %.0f%%' % (A2 * 100), 'usual fineness %.0f dots a metre' % (math.sqrt(A2 / A3) * size)); return math.sqrt(A2 / A3) * size
 

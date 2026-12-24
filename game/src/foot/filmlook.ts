@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { along, type Tuft } from './grass';
+import { along, field, flowers, Grass, soil, type Tuft } from './grass';
 
 /* The animated-film look, all that is not in the walls themselves (those are in baked.ts): the light of both hours, the last colour step, how to calm a thing that comes from a photo or a scan, and where grass grows.
    Target: the speaking scenes, project files turnwater/speaking_scenes/tove_full.jpg. Recipe: turnwater/film_look/RECIPE.md. */
@@ -8,11 +8,14 @@ const C = (r: number, g: number, b: number) => new THREE.Color(r, g, b);
 export const FILM = {
   morning: { sunC: C(1, 0.76, 0.52), sunK: 4.4, cool: C(0.66, 0.62, 0.57), warm: C(1.1, 0.78, 0.5), haze: 0.0065, out: 1.05, sky: { zenith: C(0.34, 0.40, 0.48), mid: C(0.72, 0.69, 0.64), low: C(1.05, 0.90, 0.74), glow: C(1.2, 0.85, 0.5), cloudLit: C(1.25, 1.08, 0.88), cloudDark: C(0.55, 0.54, 0.55), cover: 0.36 } },
   evening: { sunC: C(1, 0.6, 0.34), sunK: 2, cool: C(0.25, 0.235, 0.225), warm: C(0.6, 0.36, 0.2), haze: 0.0045, out: 2, sky: { zenith: C(0.10, 0.12, 0.17), mid: C(0.33, 0.31, 0.30), low: C(0.74, 0.56, 0.42), glow: C(1.1, 0.6, 0.28), cloudLit: C(0.8, 0.52, 0.36), cloudDark: C(0.17, 0.16, 0.18), cover: 0.36 } },
+  /** the grass morning: no sun, white air, the far houses are only shapes (speaking_scenes/pia_misty_street.mp4) */
+  mist: { sunC: C(1, 0.95, 0.88), sunK: 0.35, cool: C(0.47, 0.48, 0.47), warm: C(0.55, 0.53, 0.49), haze: 0.043, from: 8, film: [0.2, 0.5, -0.25, 0.9], out: 1.0, sky: { zenith: C(0.56, 0.57, 0.56), mid: C(0.66, 0.655, 0.63), low: C(0.68, 0.665, 0.635), glow: C(0.70, 0.675, 0.64), cloudLit: C(0.70, 0.69, 0.665), cloudDark: C(0.60, 0.60, 0.59), cover: 0.3 } },
 };
 /** baked walls: hour.sky, hour.lamps; grass: Grass.sky; hills(near, far, at) */
 export const HOUR = {
   morning: { walls: C(1.12, 1.09, 1.0), lamps: 0, grass: C(0.8, 0.78, 0.72), hills: [C(0.24, 0.26, 0.26), C(1.0, 0.88, 0.74)] },
-  evening: { walls: C(0.33, 0.315, 0.295), lamps: 0.85, grass: C(0.30, 0.28, 0.26), hills: [C(0.10, 0.105, 0.115), C(0.62, 0.49, 0.39)] },
+  evening: { walls: C(0.33, 0.315, 0.295), lamps: 0.85, grass: C(0.30, 0.28, 0.26), hills: [C(0.085, 0.088, 0.095), C(0.36, 0.285, 0.23)] },
+  mist: { walls: C(0.80, 0.81, 0.79), lamps: 0.12, grass: C(0.50, 0.52, 0.50), hills: null },
 };
 /** for GRADE() of cine.ts, outdoors */
 export const FINISH = { exposure: 1, bloom: 0.55, threshold: 1.25, shafts: 0.28, shadow: C(0.98, 1.0, 1.02), light: C(1.03, 1.0, 0.95), sat: 1, contrast: 1.3, vignette: 0.22, grain: 0.008 };
@@ -22,7 +25,20 @@ export function calm(root: THREE.Object3D, colour = 0.68, bright = 0.86) {
     s.onBeforeCompile = (p, r) => { was(p, r); p.fragmentShader = p.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>\n{ float l = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)); diffuseColor.rgb = mix(vec3(l), diffuseColor.rgb, ${colour.toFixed(3)}) * ${bright.toFixed(3)}; }`); }; s.customProgramCacheKey = () => `${key()}|calm${colour},${bright}`; s.needsUpdate = true; } });
 }
 /** where grass grows in the first street: from (s, w) to (s, w), tufts a metre, how wide */
-const EDGES: [number, number, number, number, number, number][] = [[-8, 5.42, 27, 5.42, 22, 0.05], [31, 5.42, 60, 5.42, 22, 0.05], [-8, -5.42, 60, -5.42, 16, 0.06], [-8, 7.6, 8.6, 7.6, 60, 0.07], [16, 7.6, 27, 7.6, 60, 0.07], [31, 7.6, 60, 7.6, 60, 0.07], [-8, -7.6, 60, -7.6, 60, 0.07], [-4, 18.55, 66, 18.55, 14, 0.12], [-4, 22.2, 66, 22.2, 14, 0.12]];
+const EDGES: [number, number, number, number, number, number][] = [[-8, 5.42, 27, 5.42, 22, 0.05], [31, 5.42, 60, 5.42, 22, 0.05], [-8, -5.42, 60, -5.42, 16, 0.06], [-8, 7.6, 8.6, 7.6, 60, 0.07], [16, 7.6, 27, 7.6, 60, 0.07], [31, 7.6, 60, 7.6, 60, 0.07], [-8, -7.6, 8, -7.6, 60, 0.07], [8, -7.18, 11.6, -7.18, 45, 0.05], [14, -7.18, 20, -7.18, 45, 0.05], [22.6, -7.6, 60, -7.6, 60, 0.07], [-4, 18.55, 66, 18.55, 14, 0.12], [-4, 22.2, 66, 22.2, 14, 0.12]];
 export function streetGrass(wx: (s: number) => number, wz: (w: number) => number, ground: (x: number, z: number) => number): Tuft[] {
   const out: Tuft[] = []; let seed = 11; for (const [s0, w0, s1, w1, thick, wide] of EDGES) { const n = Math.max(1, Math.round(Math.hypot(s1 - s0, w1 - w0) / 6)); for (let i = 0; i < n; i++) { const P = (k: number, y: number) => new THREE.Vector3(wx(s0 + (s1 - s0) * k), y, wz(w0 + (w1 - w0) * k)), m = P((i + 0.5) / n, 0), y = ground(m.x, m.z); along(P(i / n, y), P((i + 1) / n, y), ++seed * 131, thick, wide, out); } } return out;
+}
+type Map1 = (k: number) => number; type Ground = (x: number, z: number) => number;
+/** the empty plot with its long grass: earth, grass, and small tufts that creep out over the pavement. s0..s1 along the street, w0 = the edge you see it from, w1 = its back. Give `grass.sky` the hour's light, call grass.update each frame */
+export function plot(wx: Map1, wz: Map1, ground: Ground, [s0, s1]: readonly [number, number], w0: number, w1: number): { root: THREE.Group; grass: Grass } {
+  const at = (s: number, w: number) => new THREE.Vector3(wx(s), ground(wx(s), wz(w)), wz(w)), a = at(s0 + 0.05, w0), b = at(s1 - 0.05, w1), front = Math.sign(a.z - b.z) as 1 | -1, tufts = field(a.clone().setZ(a.z - front * 0.3), b, ground);
+  for (const [w, thick, wide] of [[w0 + 0.1, 70, 0.32], [w0 - 0.35, 26, 0.3]] as const) for (let i = 0; i < 4; i++) along(at(s0 + (s1 - s0) * i / 4, w), at(s0 + (s1 - s0) * (i + 1) / 4, w), 500 + i * 77 + Math.round(w * 10), thick, wide, tufts);
+  const grass = new Grass(tufts), root = new THREE.Group(); root.name = 'plot'; root.add(soil(a, b, ground, front), grass.mesh); return { root, grass };
+}
+/** what grows in the two window boxes of your own house (piece `home`) */
+export function boxes(wx: Map1, wz: Map1, y: number): { tufts: Tuft[]; blooms: THREE.InstancedMesh } {
+  const tufts: Tuft[] = [], at: { x: number; y: number; z: number }[] = []; let seed = 17; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (const s of [10.25, 17.7]) { for (let i = 0; i < 26; i++) tufts.push({ x: wx(s + (r() - 0.5) * 1.24), y: y + 1.08, z: wz(-7.07 + (r() - 0.5) * 0.14), size: 0.07 + r() * 0.05 }); for (let i = 0; i < 34; i++) at.push({ x: wx(s + (r() - 0.5) * 1.3), y: y + 1.13 + r() * 0.12, z: wz(-7.05 + (r() - 0.35) * 0.2) }); }
+  return { tufts, blooms: flowers(at, [C(0.62, 0.05, 0.035), C(0.70, 0.10, 0.07), C(0.78, 0.70, 0.60)]) };
 }

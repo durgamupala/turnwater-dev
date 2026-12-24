@@ -6,7 +6,7 @@ WORK = os.environ.get('WORK', '/home/user/walk/'); TK = '/tmp/lab/out/proof/dl_k
 LAMPS = json.load(open(os.path.dirname(os.path.abspath(__file__)) + '/lamps.json'))  # street lamps: s, height, w
 def patches(d): T = d['tri']; _, c = np.unique((d['uv1'] * 65535).round().astype('i8') @ np.array([1, 70000]), return_inverse=True); c = c.reshape(-1); e = np.concatenate([T[:, [0, 1]], T[:, [1, 2]]]); return connected_components(coo_matrix((np.ones(len(e)), (c[e[:, 0]], c[e[:, 1]])), shape=(c.max() + 1,) * 2))[1][c]
 src = []  # place, way it looks, how strong
-for k in ('near', 'far', 'back', 'shut', 'gate'):
+for k in ('near', 'far', 'back', 'shut', 'gate', 'home'):
     d = np.load(f'{WORK}{k}.npz'); g = np.char.startswith(d['mats'][d['mat']], 'glass'); lab = patches(d)
     for q in np.unique(lab[g]):
         v = np.flatnonzero((lab == q) & g); m = d['pos'][v].mean(0); id_ = (np.sin(m @ [12.9, 78.2, 37.7]) * 43758.5) % 1; size = np.ptp(d['uv0'][v], 0)
@@ -14,12 +14,13 @@ for k in ('near', 'far', 'back', 'shut', 'gate'):
 win = np.array(src, 'f4'); print(len(win), 'lit windows', len(LAMPS), 'lamps')
 for k in PIECES:
     d = np.load(f'{WORK}{k}.npz'); S = min(d['light'].shape[0], 1024); T = d['tri']; U = d['uv1'] * S - .5; im = Image.fromarray(np.zeros((S, S), 'i4')); dr = ImageDraw.Draw(im)
+    e1, e2 = U[T[:, 1]] - U[T[:, 0]], U[T[:, 2]] - U[T[:, 0]]; T = T[np.abs(e1[:, 0] * e2[:, 1] - e1[:, 1] * e2[:, 0]) > 1e-5]
     for i, t in enumerate(T): dr.polygon([tuple(p) for p in U[t]], fill=i + 1, outline=i + 1)
     I = np.asarray(im); y, x = np.nonzero(I); t = T[I[y, x] - 1]; a, b, c = (U[t[:, j]] for j in range(3)); p = np.stack([x, y], 1); cr = lambda u, v: u[:, 0] * v[:, 1] - u[:, 1] * v[:, 0]; det = cr(b - a, c - a); det = np.where(np.abs(det) < 1e-6, 1e-6, det); wb = np.clip(cr(p - a, c - a) / det, 0, 1); wc = np.clip(cr(b - a, p - a) / det, 0, 1)
     P = (d['pos'][t[:, 0]] + (d['pos'][t[:, 1]] - d['pos'][t[:, 0]]) * wb[:, None] + (d['pos'][t[:, 2]] - d['pos'][t[:, 0]]) * wc[:, None]).astype('f4'); N = d['nor'][t[:, 0]].astype('f4'); E = np.zeros(len(P), 'f4')
     def add(at, way, power, area, reach):
         near = np.flatnonzero(np.abs(P - at).max(1) < reach); v = at - P[near]; r2 = (v * v).sum(1); r = np.sqrt(r2) + 1e-4; f = np.clip((v * N[near]).sum(1) / r, 0, 1) * .9 + .1 * ((v * N[near]).sum(1) > 0); out = np.clip(-(v @ way) / r, 0, 1) if way is not None else 1; E[near] += power * f * out / (r2 + area) * np.clip(1 - (r / reach) ** 2, 0, 1) ** 2
-    for s, h, w in LAMPS: add(np.array([w, -s, h], 'f4'), None, 1.5, .25, 13.)
+    for s, h, w, *p in LAMPS: add(np.array([w, -s, h], 'f4'), None, p[0] if p else 1.5, .02 if p else .25, 4. if p else 13.)
     for q in win: add(q[:3] + q[3:6] * .12, q[3:6], q[6], q[7] / 3, 11.)
     pic = np.zeros((S, S), 'f4'); pic[y, x] = E; on = I > 0; r = np.where(on, pic, np.nan)
     import warnings; warnings.simplefilter('ignore')

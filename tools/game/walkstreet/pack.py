@@ -3,13 +3,13 @@ import sys, os, json, struct, subprocess, numpy as np
 from PIL import Image, ImageDraw
 N, OUT = sys.argv[1:3]; WORK = os.environ.get('WORK', '/home/user/walk/'); TK = '/tmp/lab/out/proof/dl_ktx/x/bin/toktx'; d = np.load(WORK + N + '.npz'); S = d['light'].shape[0]
 # how much sun: what arrived, over what would arrive on a wall that faces so
-nl = np.zeros((S, S), 'f4'); im = Image.fromarray(nl); dr = ImageDraw.Draw(im); T = d['tri']; U = d['uv1'] * S - .5; ndl = np.clip(d['nor'] @ d['to'], 0, 1)
-for t in T: dr.polygon([tuple(p) for p in U[t]], fill=float(ndl[t[0]]), outline=float(ndl[t[0]]))
-nl = np.asarray(im); mask = np.zeros((S, S), 'u1'); im = Image.fromarray(mask); dr = ImageDraw.Draw(im); [dr.polygon([tuple(p) for p in U[t]], fill=1, outline=1) for t in T]; mask = np.asarray(im) > 0
+nl = np.zeros((S, S), 'f4'); im = Image.fromarray(nl); dr = ImageDraw.Draw(im); T = d['tri']; U = d['uv1'] * S - .5; flat_ = lambda q: abs((q[1, 0] - q[0, 0]) * (q[2, 1] - q[0, 1]) - (q[2, 0] - q[0, 0]) * (q[1, 1] - q[0, 1])) < 1e-5; TD = [t for t in T if not flat_(U[t])]; FD = [i for i, t in enumerate(T) if not flat_(U[t])]; ndl = np.clip(d['nor'] @ d['to'], 0, 1)
+for t in TD: dr.polygon([tuple(p) for p in U[t]], fill=float(ndl[t[0]]), outline=float(ndl[t[0]]))
+nl = np.asarray(im); mask = np.zeros((S, S), 'u1'); im = Image.fromarray(mask); dr = ImageDraw.Draw(im); [dr.polygon([tuple(p) for p in U[t]], fill=1, outline=1) for t in TD]; mask = np.asarray(im) > 0
 raw = d['sun'][..., 0]; ok = nl > .06; full = np.percentile(raw[ok] / nl[ok], 97); sun = np.where(ok, np.clip(raw / np.maximum(nl, .06) / full, 0, 1), 0)
 # patches: triangles that share a corner in the light picture. Light is smoothed inside its own patch only, so nothing leaks from a sunny wall into the shade beside it
 from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
-_, c = np.unique((d['uv1'] * 65535).round().astype('i8') @ np.array([1, 70000]), return_inverse=True); c = c.reshape(-1); e = np.concatenate([T[:, [0, 1]], T[:, [1, 2]]]); _, lab = connected_components(coo_matrix((np.ones(len(e)), (c[e[:, 0]], c[e[:, 1]])), shape=(c.max() + 1,) * 2)); im = Image.fromarray(np.zeros((S, S), 'i4')); dr = ImageDraw.Draw(im); [dr.polygon([tuple(p) for p in U[t]], fill=int(lab[c[t[0]]]) + 1, outline=int(lab[c[t[0]]]) + 1) for t in T]; ID = np.asarray(im)
+_, c = np.unique((d['uv1'] * 65535).round().astype('i8') @ np.array([1, 70000]), return_inverse=True); c = c.reshape(-1); e = np.concatenate([T[:, [0, 1]], T[:, [1, 2]]]); _, lab = connected_components(coo_matrix((np.ones(len(e)), (c[e[:, 0]], c[e[:, 1]])), shape=(c.max() + 1,) * 2)); im = Image.fromarray(np.zeros((S, S), 'i4')); dr = ImageDraw.Draw(im); [dr.polygon([tuple(p) for p in U[t]], fill=int(lab[c[t[0]]]) + 1, outline=int(lab[c[t[0]]]) + 1) for t in TD]; ID = np.asarray(im)
 def smooth(a, r, sig):
     s = np.zeros_like(a); w = np.zeros((S, S, 1), 'f4')
     for i in range(-r, r + 1):
@@ -24,7 +24,7 @@ def clean(a, on):  # the edges run on, so that no black comes in
 W3 = d['pos'][T].mean(1); area = np.linalg.norm(np.cross(d['pos'][T[:, 1]] - d['pos'][T[:, 0]], d['pos'][T[:, 2]] - d['pos'][T[:, 0]]), axis=1); pt = lab[c[T[:, 0]]]; mid = np.stack([np.bincount(pt, W3[:, i] * area) / np.maximum(np.bincount(pt, area), 1e-9) for i in range(3)], 1); dice = lambda s: (np.sin(mid.round(2) @ np.array([12.9, 78.2, 37.7]) + s) * 43758.5) % 1; of = d['mats'][d['mat'][T[:, 0]]]; FT = np.ones((len(T), 3), 'f4')
 for m, col, lo_, hi_ in (('slab', (.74, .80, .92), .62, 1.1), ('kerb', (.78, .83, .93), .75, 1.1), ('step', (.86, .88, .93), .85, 1.), ('trim', (.84, .87, .94), .82, 1.1)):
     s = np.char.startswith(of, m); FT[s] = np.array(col) * (lo_ + (hi_ - lo_) * dice(1.)[pt[s]])[:, None] * (1 + .10 * (dice(2.)[pt[s]][:, None] - .5) * np.array([1, 0, -1.4]))
-def lay(ch): im = Image.fromarray(np.ones((S, S), 'f4')); dr = ImageDraw.Draw(im); [dr.polygon([tuple(p) for p in U[t]], fill=float(FT[i, ch]), outline=float(FT[i, ch])) for i, t in enumerate(T) if FT[i, 0] != 1]; return np.asarray(im)
+def lay(ch): im = Image.fromarray(np.ones((S, S), 'f4')); dr = ImageDraw.Draw(im); [dr.polygon([tuple(p) for p in U[t]], fill=float(FT[i, ch]), outline=float(FT[i, ch])) for i, t in ((i, T[i]) for i in FD) if FT[i, 0] != 1]; return np.asarray(im)
 d = dict(d); g_ = WORK + N + '_gone.npz'; d['light'] = np.maximum(d['light'][..., :3], .1 * np.load(g_)['light'][..., :3] if os.path.exists(g_) else 0); d['light'] = np.maximum(d['light'], np.array([.036, .036, .042]))  # walls that lean on a house made elsewhere are never quite black, where that house leaves an edge of them free
 d['tint'] = d['tint'][..., :3] * np.dstack([lay(0), lay(1), lay(2)])
 light = clean(smooth(d['light'], 3, 1.6), mask); sun = clean(smooth(sun[..., None], 1, .5)[..., 0], mask); tint = clean(d['tint'][..., :3], mask); K = float(np.percentile(light[mask], 99.8))

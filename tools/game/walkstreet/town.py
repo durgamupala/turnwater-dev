@@ -2,8 +2,9 @@
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import *
 from plan import *
+import home
 FONT = '/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf'
-PIC = dict(church=1024, far=2048, near=2048, back=1024, shut=512, ground=2048, walls=512, yard=512, fallen=512, gate=1024); LOOSE = ('yard', 'fallen')  # these two take each other's place
+PIC = dict(church=1024, far=2048, near=2048, back=1024, shut=512, ground=2048, walls=512, yard=512, fallen=512, gate=1024, home=1024); LOOSE = ('yard', 'fallen')  # these two take each other's place
 def back_frame(s, x, z0): return Matrix(((0, s, 0, x), (-1, 0, 0, -z0), (0, 0, 1, 0), (0, 0, 0, 1)))  # a wall that looks the other way: out is away from the street
 def dwelling(h, backside):
     s, X, z0, L_ = h['s'], abs(h['x']), h['z'], h['L']; R.seed(int(z0 * 100) + 7 * s); bays = max(2, round(L_ / 2.5)); door = R.randrange(bays); GW_[0] = h['wall']
@@ -18,7 +19,7 @@ def dwelling(h, backside):
         for b in (door - 1, door + 1):
             if 0 <= b < bays:
                 u = (b + .5) * L_ / bays; c = 'cloth1' if h['k'] % 2 else 'cloth2'; w = 2.4
-                for i in range(8): a, e = u - w / 2 + w * i / 8, u - w / 2 + w * (i + 1) / 8; m = c if i % 2 else 'cloth1'; g.face([(a, .1, 3.), (e, .1, 3.), (e, 1.35, 2.42), (a, 1.35, 2.42)], m); g.face([(a, .1, 2.98), (a, 1.35, 2.40), (e, 1.35, 2.40), (e, .1, 2.98)], m); g.face([(a, 1.35, 2.42), (e, 1.35, 2.42), (e, 1.36, 2.2), (a, 1.36, 2.2)], m)
+                awning(g, u, w, c)
         u = (door + .5) * L_ / bays + .9; g.box((u, .55, 3.3), (.04, 1.1, .04), 'iron'); g.box((u, .7, 2.92), (.05, .7, .5), 'paint1')
     out = [g.done('h')]
     if backside: g = MB(); g.X = back_frame(s, s * (X + h['deep'] + .02), z0); g.front = True; facade(g, L_, h['floors'], h['fh'], max(2, bays - 1), h['wall'], R.randrange(2), False, h['k'] + 1); out.append(g.done('h'))
@@ -106,12 +107,13 @@ eyes = [W(x, y, z) for z in range(-8, 74, 4) for x in (-6.2, -2.5, 2.5, 6.2) for
 eyes += [W(x, y, (a + b) / 2 + q) for a, b in CUT for x in (8, 11, 14, 17) for y in (.9, 2.6) for q in (-1.5, 1.5)] + [W(x, y, z) for z in range(-4, 66, 3) for x in (18.9, 20.4, 22.) for y in (.8, 2.6)] + [W(x, 7.9, z) for x in (12, 14, 16.2) for z in (9.8, 12.8, 15.8)] + [W(x, y, z) for x in (-9, -14, -22, -28) for z in (9, 14, 21) for y in (1.6, 2.8)] + [W(x, 1.6, z) for x in (25, 30, 34) for z in (25, 29, 33.5)]
 eyes += [W(x, y, z) for x in (19, 21.8) for z in (58, 62, 65.5, 69, 72.5) for y in (.9, 1.7, 2.7)]
 eyes += [W(x, y, z) for x in range(7, 26, 3) for z in (-8.3, -7.6) for y in (.9, 1.7, 2.8)] + [W(x, y, z) for x in (16.4, 19, 21.8, 24.5) for z in (-6.2,) for y in (.9, 1.7, 2.8)] + [W(x, 1.7, -8) for x in (-9, -12, -15)]
+eyes += home.eyes()
 _b = set(O); bpy.ops.import_scene.gltf(filepath=WORK + 'bakery_grey.glb'); bak = MB()  # the bakery's box model from its makers: only its outside
 for q in [q for q in O if q not in _b]:
     if q.type == 'MESH' and not q.name.startswith('col') and (q.name.startswith(('outside', 'glass_outside')) or 'door' in q.name): X_ = Matrix.Translation(W(HALF, PAVE, 12.8)) @ Matrix.Rotation(-PI / 2, 4, 'Z') @ q.matrix_world; [bak.face([X_ @ q.data.vertices[v].co for v in p.vertices], 'wall0') for p in q.data.polygons]
 for q in [q for q in O if q not in _b]: bpy.data.objects.remove(q)
-print('bakery', len(bak.f), [round(min(v[i] for v in bak.v), 1) for i in range(3)], [round(max(v[i] for v in bak.v), 1) for i in range(3)]); bak = bak.done('bakery'); hm = MB(); hm.box(W(-12.2, 2.2, 14), (9.6, 12, 4.4), 'wall4'); hm = hm.done('home'); far = MB(); far.box(W(0, -.6, 40), (300, 300, .9), 'mud'); far = far.done('beyond')
-F = {k: gather(v) for k, v in P_.items()}; F['church'] = [([Vector((p.x, p.y, max(p.z, 0))) for p in P], *r) for P, *r in F['church'] if max(p.z for p in P) > .001]; rest = gather([bak, hm, far]); [bpy.data.objects.remove(o) for v in P_.values() for o in v]
+print('bakery', len(bak.f), [round(min(v[i] for v in bak.v), 1) for i in range(3)], [round(max(v[i] for v in bak.v), 1) for i in range(3)]); bak = bak.done('bakery'); P_['home'] = home.build(); home.solid(); far = MB(); far.box(W(0, -.6, 40), (300, 300, .9), 'mud'); far = far.done('beyond')
+F = {k: gather(v) for k, v in P_.items()}; F['church'] = [([Vector((p.x, p.y, max(p.z, 0))) for p in P], *r) for P, *r in F['church'] if max(p.z for p in P) > .001]; rest = gather([bak, far]); [bpy.data.objects.remove(o) for v in P_.values() for o in v]
 for k in ('ground', 'yard', 'fallen'): F[k] = [(P[::-1] if m in ('mud', 'ground') and newell(P).z < 0 else P, m, uv, 1 if m in ('mud', 'ground') else sure) for P, m, uv, sure in F[k]]  # earth looks up, also where a slab lies on it
 # looking round from every such place: whatever a look meets first must stay, however little of it shows
 _v, _t, _of = [], [], []
@@ -128,6 +130,7 @@ for k in LOOSE: MUST[k] = set(range(len(F[k])))
 only = sys.argv[1:] or list(PIC); tot = 0
 door = W(-3.7, 1.5, 74)
 def dens(k):
+    if k == 'home': return home.dens
     if k == 'church': return lambda c, n: max(.32, min(1.6, 1.5 - (c - door).length * .062)) * (1 if n.z > -.2 else .5)
     if k in ('ground', 'walls', 'yard', 'fallen'): return lambda c, n: 1.
     return lambda c, n: (1.35 if c.z < 3.3 else .8 if c.z < 6.8 else .5) * (.5 if n.z < -.5 else 1)
