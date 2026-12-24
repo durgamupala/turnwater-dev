@@ -4,7 +4,7 @@ import { LANES, wx, wz, Y } from './town';
    and stretches of road are joined wherever a body can walk straight from one to the other. */
 const mid = ([a, b]: readonly [number, number]) => (a + b) / 2, lane = mid(LANES.back);
 export class Ways {
-  private at: [number, number][] = []; private to: [number, number][][] = []; private known: { x: number; z: number; far: number } | null = null; private lost = 0;
+  private at: [number, number][] = []; private to: [number, number][][] = []; private known = new Map<string, { c: { x: number; z: number; far: number } | null; lost: number }>();
   /** a wall fell: look again */ again() { this.at = []; }
   constructor(private solids: Solids) { }
   /** straight there, with room for your shoulders? */
@@ -14,7 +14,7 @@ export class Ways {
     this.to = this.at.map((a, i) => this.at.flatMap((b, j) => { const L = Math.hypot(a[0] - b[0], a[1] - b[1]); return j !== i && L < 26 && this.free(a[0], a[1], b[0], b[1]) ? [[j, L] as [number, number]] : []; }));
   }
   /** the first corner on the way and how far it is in all; null when you can walk straight there, or no way is known */
-  next(from: P3, x: number, z: number): { x: number; z: number; far: number } | null { const c = this.find(from, x, z); /* for a step or two between the corners no way may be seen: keep the last one */ if (c === undefined) return this.lost++ < 6 ? this.known : null; this.lost = 0; return this.known = c; }
+  next(from: P3, x: number, z: number): { x: number; z: number; far: number } | null { const c = this.find(from, x, z), id = `${x.toFixed(0)},${z.toFixed(0)}`, was = this.known.get(id); /* for a step or two between the corners no way may be seen: keep the last one */ if (c === undefined) return was && was.lost++ < 6 ? was.c : null; this.known.set(id, { c, lost: 0 }); return c; }
   private find(from: P3, x: number, z: number): { x: number; z: number; far: number } | null | undefined {
     if (!this.at.length) this.build(); if (this.free(from.x, from.z, x, z)) return null; const n = this.at.length, D = new Array<number>(n).fill(1e9), P = new Array<number>(n).fill(-1), done = new Array<boolean>(n).fill(false);
     /* backwards from the goal, so that every corner knows what is left */ let any = false; for (const slack of [0, 2.4]) { for (let i = 0; i < n; i++) { const [a, b] = this.at[i], L = Math.hypot(a - x, b - z); if (L < 30 && (slack ? L < slack : this.free(a, b, x, z))) { D[i] = L; any = true; } } if (any) break; } if (!any) return undefined;
