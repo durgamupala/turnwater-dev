@@ -37,7 +37,7 @@ export class Pair {
     // the mat before the door, worn where feet go; next day it lies in the grass
     const mat = canvas(192, 112, (x) => { x.fillStyle = '#6f5636'; x.fillRect(0, 0, 192, 112); const R = seeded(4); for (let i = 0; i < 9000; i++) { const a = R() * 192, b = R() * 112, d = Math.exp(-(((a - 96) / 52) ** 2) - ((b - 56) / 34) ** 2), l = 60 + R() * 62 - d * 26; x.fillStyle = `rgb(${l + 26 | 0},${l * 0.86 + 8 | 0},${l * 0.55 | 0})`; x.fillRect(a, b, 1.4, 2 + R() * 2); } x.strokeStyle = '#3b2c1b'; x.lineWidth = 6; x.strokeRect(9, 9, 174, 94); }), mm = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.024, 0.43), new THREE.MeshStandardMaterial({ map: mat, roughness: 1 })); mm.receiveShadow = true;
     mm.position.set(X + 0.02, y0 + 0.012, wallZ + 0.78); mm.rotation.y = 0.05; this.root.add(mm);
-    this.boots = this.bootPair(); this.boots.position.set(X + 0.62, y0 + 0.262, wallZ + 0.17); this.there.add(this.boots); this.meadow(tl); this.meadow(tl, PLACE.bakery, 5.75, LANES.back[0] + 0.1, 1500, this.plain); this.plain.visible = false; this.root.add(this.plain); airOn(this.root); this.set(true);
+    this.boots = this.bootPair(); this.boots.position.set(X + 0.62, y0 + 0.262, wallZ + 0.17); this.there.add(this.boots); this.meadow(tl); if (this.lawn) this.plain.add(this.lawn); else this.meadow(tl, PLACE.bakery, 5.75, LANES.back[0] + 0.1, 1500, this.plain); this.plain.visible = false; this.root.add(this.plain); airOn(this.root); this.set(true);
   }
   private stones!: Solid;
   /** a working man's boots, put down after the day, an N cut into the left one */
@@ -60,7 +60,7 @@ export class Pair {
     // a marble somebody has lost
     const ball = new THREE.Mesh(new THREE.SphereGeometry(0.021, 20, 14), new THREE.MeshPhysicalMaterial({ color: 0x3c86a8, roughness: 0.05, clearcoat: 1, emissive: 0x0a2a38 })); ball.position.set(step.x + 0.72, Y + 0.022, step.z + 0.78); this.gone.add(ball); this.marble.copy(ball.position);
   }
-  /** grass where the bakery was */ plain = new THREE.Group(); private blades!: THREE.Mesh; marble = new THREE.Vector3();
+  /** long grass from filmlook.ts plot(), set before load() */ lawn: THREE.Object3D | null = null; /** grass where the bakery was */ plain = new THREE.Group(); private blades!: THREE.Mesh; marble = new THREE.Vector3();
   /** the houses stand, or never did */
   set(up: boolean) { this.up = up; this.there.visible = up; this.gone.visible = !up; for (const s of this.solids2) s.off = !up; this.stones.off = up; this.dress.plot = !up; }
   update(dt: number, cam: THREE.Vector3, inside: boolean) { this.wind.value += dt; this.root.visible = !inside; if (!this.up) this.blades.visible = Math.hypot(cam.x - this.step.x - 3, cam.z - this.step.z) < 48; }
