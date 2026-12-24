@@ -43,7 +43,7 @@ export class Film {
   async play(n: FilmName): Promise<boolean> {
     if (this.on) return false; const url = this.got.get(n); if (!url) { void this.want(n); return false; }
     const { o, v, p, soft } = this, b = (window as W).__basics, raf = b ? b.raf : requestAnimationFrame.bind(window), now = b ? b.now : () => performance.now(), hold = !!b && !b.held, back = document.activeElement as HTMLElement | null;
-    this.on = true; const lay = () => o.classList.toggle('wide', innerWidth / innerHeight > 0.8); lay(); addEventListener('resize', lay); p.textContent = ''; o.classList.remove('mute'); o.style.opacity = '0'; o.classList.add('on'); if (hold) b!.hold(true); this.bye.focus({ preventScroll: true });
+    this.on = true; document.documentElement.classList.add('filming'); const lay = () => o.classList.toggle('wide', innerWidth / innerHeight > 0.8); lay(); addEventListener('resize', lay); p.textContent = ''; o.classList.remove('mute'); o.style.opacity = '0'; o.classList.add('on'); if (hold) b!.hold(true); this.bye.focus({ preventScroll: true });
     const s = settings(), loud = Math.min(1, s.master / 0.9 * s.effects / 0.9); v.src = url; v.muted = loud <= 0; v.volume = loud; let over = false, bad = false; this.end = () => { over = true; };
     const start = async () => { try { await v.play(); } catch { if (over) return; v.muted = true; try { await v.play(); if (loud > 0) o.classList.add('mute'); } catch { bad = over = true; } } }; void start(); v.onended = () => { over = true; }; v.onerror = () => { bad = over = true; };
     const x = soft.getContext('2d'), cues = CUES[n]; let k = 0, last = now(), at = 0, still = 0, frame = 0, seen = false;
@@ -56,6 +56,6 @@ export class Film {
         if (over && k <= 0) done(); else raf(step);
       }; raf(step);
     });
-    v.onended = v.onerror = null; v.pause(); v.removeAttribute('src'); v.load(); o.classList.remove('on', 'mute'); removeEventListener('resize', lay); this.end = null; this.on = false; if (hold) b!.hold(false); back?.focus?.({ preventScroll: true }); return !bad;
+    v.onended = v.onerror = null; v.pause(); v.removeAttribute('src'); v.load(); o.classList.remove('on', 'mute'); removeEventListener('resize', lay); this.end = null; this.on = false; document.documentElement.classList.remove('filming'); if (hold) b!.hold(false); back?.focus?.({ preventScroll: true }); return !bad;
   }
 }
