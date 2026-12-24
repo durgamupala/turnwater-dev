@@ -3,12 +3,14 @@ Writes OUTDIR/<name>.glb (raw), tiles_col/ and tiles_nr/ (one picture a layer), 
 import importlib, json, math, os, struct, sys
 import bpy
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFilter
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 lit, low, name, out = sys.argv[1:5]; TP = int(sys.argv[5]) if len(sys.argv) > 5 else 1024
 R = importlib.import_module(name); TABLE = R.TABLE; TEX = os.environ.get('TEX', '/tmp/w5/phtex'); os.makedirs(out + '/tiles_col', exist_ok=True); os.makedirs(out + '/tiles_nr', exist_ok=True)
 lin = lambda a: np.where(a <= .04045, a / 12.92, ((a + .055) / 1.055) ** 2.4); srgb = lambda a: np.where(a <= .0031308, a * 12.92, 1.055 * np.clip(a, 0, None) ** (1 / 2.4) - .055)
-im8 = lambda a: Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype('u1'))
+TN = int(os.environ.get('TN', 768)); im8 = lambda a: Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype('u1'))
+# marks that would repeat across a wall are healed: x, y, radius, and where the patch comes from
+HEAL = {'grey_plaster_03': [(155, 238, 42, 200, 60), (845, 240, 40, -210, 80), (342, 978 - 20, 40, 200, -90), (75, 165, 40, 230, 40), (897, 82, 20, -120, 60)]}
 GROUPS = [g for g in ('ground', 'upper', 'outside') if os.path.exists(f'{lit}/lit_{g}.blend')]; J = {}; used = []
 def grab(g):
     bpy.ops.wm.open_mainfile(filepath=f'{lit}/lit_{g}.blend'); o = bpy.data.objects['all_' + g]; me = o.data; n = len(me.polygons); L = n * 3
@@ -23,8 +25,8 @@ for g in GROUPS:
 # ---- layers: one per photographed material; paint colours and metals ride on vertex colours
 layers = []; info = {}; white = lambda s: s.get('turn')
 for m in used:
+    if m in ('glass', 'thing'): continue
     s = TABLE[m]; key = s.get('ph', '-flat')
-    if m == 'glass': continue
     if key == '-flat' or white(s): k = key; tint = s['rgb'] if key == '-flat' else s.get('tint', (1, 1, 1)); extra = (tint, s.get('rough', -1), s.get('metal', 0))
     else: k = m; extra = ((1, 1, 1), -1, 0)
     if k not in layers: layers.append(k)
@@ -32,20 +34,26 @@ for m in used:
 flat = {}
 def pic(ph, key):
     p = f'{TEX}/{ph}/{key}_1k.jpg'
-    return np.asarray(Image.open(p).convert('RGB').resize((TP, TP), Image.LANCZOS), 'f4') / 255 if os.path.exists(p) else None
+    if not os.path.exists(p): return None
+    im = Image.open(p).convert('RGB')
+    for x, y, r, dx, dy in HEAL.get(ph, ()):
+        m = Image.new('L', (4 * r, 4 * r), 0); ImageDraw.Draw(m).ellipse((r, r, 3 * r, 3 * r), fill=255); m = m.filter(ImageFilter.GaussianBlur(r / 3)); im.paste(im.crop((x + dx - 2 * r, y + dy - 2 * r, x + dx + 2 * r, y + dy + 2 * r)), (x - 2 * r, y - 2 * r), m)
+    return np.asarray(im.resize((TP, TP), Image.LANCZOS), 'f4') / 255
+
 for i, k in enumerate(layers):
     if k == '-flat': col = np.ones((TP, TP, 3), 'f4'); nr = np.zeros((TP, TP, 3), 'f4') + (.5, .5, .6)
     else:
         s = TABLE[k] if k in TABLE else dict(ph=k); col = pic(s['ph'], 'Diffuse')
+        if k in TABLE and 'mute' in s: c = lin(col); g = c @ np.array([.2126, .7152, .0722], 'f4'); col = srgb(c + (g[..., None] - c) * s['mute'])
         if k in TABLE and 'tint' in s: col = srgb(np.clip(lin(col) * np.array(s['tint'], 'f4'), 0, 1))
         a, b = pic(s['ph'], 'nor_gl'), pic(s['ph'], 'Rough'); nr = np.dstack([a[..., 0], a[..., 1], b[..., 0] if b is not None else np.full((TP, TP), .8)])
-    im8(col).save(f'{out}/tiles_col/{i:02}.png'); im8(nr).save(f'{out}/tiles_nr/{i:02}.png')
+    im8(col).save(f'{out}/tiles_col/{i:02}.png'); im8(nr).resize((TN, TN), Image.LANCZOS).save(f'{out}/tiles_nr/{i:02}.png')
 # ---- furniture pictures
 a = np.asarray(Image.open(low + '/thing_nor.png').convert('RGB'), 'f4') / 255; b = np.asarray(Image.open(low + '/thing_rough.png').convert('L'), 'f4') / 255; n_ = im8(np.dstack([a[..., 0], a[..., 1], b])); TC2 = int(os.environ.get('TC', 3072)) // 2; (n_ if n_.width <= TC2 else n_.resize((TC2, TC2), Image.LANCZOS)).save(out + '/thing_nr.png'); TC = int(os.environ.get('TC', 3072)); c_ = Image.open(low + '/thing_col.png').convert('RGB'); (c_ if c_.width <= TC else c_.resize((TC, TC), Image.LANCZOS)).save(out + '/thing_col.png', compress_level=1)
 # ---- light maps: square root, scaled; the scale goes to room.json
 room = dict(layers=layers, metal=[], light={}, groups=list(GROUPS))
 for g in GROUPS:
-    im = bpy.data.images.load(f'{os.path.abspath(lit)}/ld_{g}.exr'); w, h = im.size; a = np.zeros(w * h * 4, 'f4'); im.pixels.foreach_get(a); a = np.nan_to_num(a.reshape(h, w, 4)[::-1, :, :3]); top = float(np.percentile(a.max(2)[a.max(2) > 1e-5], 99.7)); room['light'][g] = round(top, 4)
+    im = bpy.data.images.load(f'{os.path.abspath(lit)}/ld_{g}.exr'); w, h = im.size; a = np.zeros(w * h * 4, 'f4'); im.pixels.foreach_get(a); a = np.nan_to_num(a.reshape(h, w, 4)[::-1, :, :3]); m = a[a.max(2) > 1e-4].mean(0); w = (float(m @ (.2126, .7152, .0722)) / m) ** (0 if g == 'outside' else .35); a = a * w.astype('f4'); top = float(np.percentile(a.max(2)[a.max(2) > 1e-5], 99.7)); room['light'][g] = round(top, 4)
     im8(np.sqrt(np.clip(a / top, 0, 1))).save(f'{out}/light_{g}.png', compress_level=1)
 # ---- geometry
 class Glb:
@@ -97,4 +105,4 @@ G.save(f'{out}/{name}.glb'); room['metal'] = [[*map(float, (0,))]]; json.dump(ro
 # flour on the table: noise, thinning to the edge
 n = 512; rng = np.random.default_rng(4); a = np.zeros((n, n))
 for k in range(2, 9): z = np.asarray(Image.fromarray(rng.random((2 ** k + 1, 2 ** k + 1)).astype('f4')).resize((n, n), Image.BICUBIC)); a += (z - .5) * .72 ** k * 3
-y, x = np.mgrid[-1:1:n * 1j, -1:1:n * 1j]; a = np.clip((a * .8 + .62 - np.hypot(x, y) * .95) * 1.7, 0, .85); Image.fromarray(np.dstack([np.full((n, n, 3), 226, 'u1'), (a * 255).astype('u1')])).save(out + '/dust.png'); print('LAYERS', layers, room)
+y, x = np.mgrid[-1:1:n * 1j, -1:1:n * 1j]; a = np.clip((a * .8 + .62 - np.hypot(x, y) * .95) * 1.7, 0, .85) * np.clip((1 - np.maximum(abs(x), abs(y))) * 5, 0, 1); Image.fromarray(np.dstack([np.full((n, n, 3), 226, 'u1'), (a * 255).astype('u1')])).save(out + '/dust.png'); print('LAYERS', layers, room)

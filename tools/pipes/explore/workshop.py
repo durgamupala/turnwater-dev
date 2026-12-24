@@ -19,8 +19,8 @@ EV, RZ = 3.3, 5.7                         # eaves and ridge; the ridge runs alon
 CD = (.9, 3.3, F, F + 2.62)               # cart doors
 W1, W2 = (-4.3, -2.7, 1.12, 2.5), (-2.0, -.4, 1.12, 2.5)
 SKY = (-2.4, -.6)                         # glass in the back slope, x from to
-TABLE = {**BT, 'brick': dict(ph='brick_wall_08', rgb=(.36, .24, .18), tint=(1.35, 1.02, .82)), 'limewash': {**BT['limewash'], 'tint': (1.5, 1.42, 1.28)}, 'earth': dict(ph='wood_planks', rgb=(.3, .22, .15), tint=(.95, .92, .86)),
-         'coat': dict(ph='poly_wool_herringbone', rgb=(.1, .11, .13), tint=(.46, .49, .56)), 'pencil': dict(rgb=(.05, .045, .04), rough=.8), 'raw': dict(ph='wood_planks', rgb=(.5, .36, .22), tint=(1.75, 1.6, 1.4)), 'leather': dict(rgb=(.20, .105, .05), rough=.6), 'enamel': dict(rgb=(.55, .57, .55), rough=.28)}
+TABLE = {**BT, 'brick': dict(ph='brick_wall_08', rgb=(.36, .24, .18), tint=(1.35, 1.02, .82)), 'limewash': {**BT['limewash'], 'tint': (1.55, 1.5, 1.4)}, 'earth': dict(ph='wood_planks', rgb=(.3, .22, .15), mute=.4, tint=(1.0, .96, .88)),
+         'coat': dict(ph='poly_wool_herringbone', rgb=(.1, .11, .13), tint=(.46, .49, .56)), 'cast': dict(ph='rust_coarse_01', rgb=(.05, .045, .042), mute=.75, tint=(.42, .39, .37)), 'pencil': dict(rgb=(.05, .045, .04), rough=.8), 'raw': dict(ph='wood_planks', rgb=(.5, .36, .22), mute=.4, tint=(1.75, 1.65, 1.45)), 'leather': dict(rgb=(.20, .105, .05), rough=.6), 'enamel': dict(rgb=(.55, .57, .55), rough=.28)}
 slope = lambda y: EV + (RZ - EV) * (y / (D / 2) if y < D / 2 else (D - y) / (D / 2))
 
 
@@ -91,8 +91,9 @@ def fittings(k):
     px, py = CD[1] + .02, E + .0312
     for i, h in enumerate((.92, 1.02, 1.11, 1.19, 1.28, 1.36, 1.45, 1.55, 1.64, 1.70, 1.74, 1.75)):
         for a in (px, px + .05): k.face(n, [(a + .038, py, F + h), (a, py, F + h), (a, py, F + h + .0035), (a + .038, py, F + h + .0035)], 'pencil')
-    # a stove pipe up through the roof
-    k.cyl(n, (3.95, 6.0, 1.12), (3.95, 6.0, slope(6.0) + .02), .06, 'iron', 10, caps=False); k.cyl('outside', (3.95, 6.0, slope(6.0)), (3.95, 6.0, RZ + .35), .07, 'iron', 10); k.box(n, 3.4, 4.5, 5.5, 6.55, F, F + .05, 'stone', skip='-z')
+    # a stove pipe up through the roof, over the stove's collar
+    PX = 4.08 - .13 * math.cos(math.radians(200)); PY = 6.0 - .13 * math.sin(math.radians(200))
+    k.cyl(n, (PX, PY, 1.12), (PX, PY, slope(PY) + .02), .06, 'iron', 10, caps=False); k.cyl('outside', (PX, PY, slope(PY)), (PX, PY, RZ + .35), .07, 'iron', 10); k.box(n, 3.4, 4.5, 5.5, 6.55, F, F + .05, 'stone', skip='-z')
     # the cart they are building: a frame on two trestles
     for y in (3.35, 5.05):
         for x in (1.35, 2.75):
@@ -157,13 +158,47 @@ def coat(f, name, mat, hooks, at, lining):
     tube([(cw * math.sin(a), .085 + .05 * math.cos(a) * (1 if hooks == 1 else .6), -.02 - .05 * (1 - math.cos(a)) - (0 if hooks == 1 else .06 * math.cos(a) ** 2)) for a in [math.radians(-150 + 300 * i / 18) for i in range(19)]], .026, .026, 0, 12, 9)
     for i in range(4):   # buttons
         z = -.34 - i * .16; b = len(V); V += [(.045 + .014 * math.cos(math.tau * g / 10), .085 + (.135 if hooks == 1 else .13) + .012 * 0, z + .014 * math.sin(math.tau * g / 10)) for g in range(10)]; Fc.append(tuple(range(b, b + 10))[::-1]); mi.append(1)
-    me = f._mesh(name, V, Fc, [mat, lining], mi, uvs=lambda c, n: ((c.x + (c.y if abs(n.x) > .6 else 0)) / t, c.z / t)); return f.put(me, at, 0, 'ground', 1500, name=name)
+    me = f._mesh(name, V, Fc, [mat, lining], mi, uvs=lambda c, n: ((c.x + (c.y if abs(n.x) > .6 else 0)) / t, c.z / t)); return f.put(me, at, 0, 'ground', 4200, name=name)
 
 
 def lathe(f, k, prof, mats, n=28):
     if k in f.src: return f.src[k]
     V = [(r * math.cos(math.tau * i / n), r * math.sin(math.tau * i / n), z) for r, z in prof for i in range(n)]; Fc = [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for j in range(len(prof) - 1) for i in range(n)]
     return f._mesh(k, V, Fc, mats, uvs=lambda c, nn: (c.x, c.y + c.z))
+
+
+def stove(f, m, iron, brass):
+    """a cast-iron potbelly stove: four feet, ash pit, belly, hot plate with two lids and a collar for the pipe; its door looks along +x"""
+    V = []; Fc = []; mi = []; n = 48
+    def turn(prof, c=(0, 0), k=n, q=0):
+        b = len(V); V.extend((c[0] + r * math.cos(math.tau * i / k), c[1] + r * math.sin(math.tau * i / k), z) for r, z in prof for i in range(k))
+        for j in range(len(prof) - 1):
+            for i in range(k): Fc.append((b + j * k + i, b + j * k + (i + 1) % k, b + (j + 1) * k + (i + 1) % k, b + (j + 1) * k + i)); mi.append(q)
+    belly = lambda z: .150 + .062 * math.sin(math.pi * min(1, max(0, (z - .30) / .42))) ** .8
+    turn([(.02, .115), (.19, .115), (.205, .122), (.205, .138), (.19, .146), (.165, .150), (.158, .165), (.158, .262), (.170, .270), (.176, .280), (.170, .292), (.156, .300)])
+    body = [(belly(z), z) for z in [.300 + .42 * i / 22 for i in range(23)]]; k = 11; body[k:k + 1] = [(belly(.50) + .001, .497), (belly(.50) + .009, .502), (belly(.50) + .009, .516), (belly(.52) + .001, .521)]
+    turn(body + [(.166, .728), (.170, .738), (.166, .748), (.150, .754)]); turn([(.150, .752), (.226, .756), (.236, .762), (.236, .776), (.228, .783), (.05, .784), (.001, .784)])
+    for x, y in ((.075, -.105), (.075, .105)): turn([(.082, .784), (.082, .789), (.074, .7905), (.030, .7905), (.026, .786), (.001, .786)], (x, y), 32)
+    turn([(.092, .784), (.092, .796), (.074, .804), (.0665, .81), (.0665, 1.06), (.001, 1.06)], (-.13, 0), 32)
+    def patch(a0, a1, z0, z1, out, q=0, rad=belly, nz=10):      # a plate that follows the belly, with an edge
+        g = 14; b = len(V)
+        for lift in (0, out):
+            for j in range(nz + 1):
+                z = z0 + (z1 - z0) * j / nz
+                for i in range(g + 1): a = math.radians(a0 + (a1 - a0) * i / g); r = rad(z) + lift; V.append((r * math.cos(a), r * math.sin(a), z))
+        w = g + 1; o = b + (nz + 1) * w
+        for j in range(nz):
+            for i in range(g): Fc.append((o + j * w + i, o + j * w + i + 1, o + (j + 1) * w + i + 1, o + (j + 1) * w + i)); mi.append(q)
+        ring = [i for i in range(w)] + [j * w + g for j in range(1, nz + 1)] + [nz * w + i for i in range(g - 1, -1, -1)] + [j * w for j in range(nz - 1, 0, -1)]
+        for i, c in enumerate(ring): d = ring[(i + 1) % len(ring)]; Fc.append((b + c, b + d, o + d, o + c)); mi.append(q)
+    patch(-36, 36, .355, .655, .010); patch(-31, 31, .372, .638, .018); patch(-24, 24, .395, .615, .013 + .010); drum = lambda z: .158; patch(-34, 34, .176, .252, .010, rad=drum, nz=3); patch(-12, 12, .200, .226, .016, 1, drum, 2)
+    T = lambda r, a, z: (r * math.cos(math.radians(a)), r * math.sin(math.radians(a)), z)
+    runs = [([T(belly(z) + .016, 40, z - .022), T(belly(z) + .016, 40, z + .022)], .010, 0) for z in (.43, .58)] + [([T(belly(z) + .018, 41, z), T(belly(z) + .022, 30, z)], .007, 0) for z in (.43, .58)]
+    runs += [([T(belly(.51) + .018, -28, .51), T(belly(.51) + .052, -30, .512)], .006, 0), ([T(belly(.51) + .050, -30, .512), T(belly(.51) + .055, -30, .490), T(belly(.51) + .060, -30, .455)], .009, 2), ([T(.165, 0, .214), T(.196, 0, .214)], .007, 0), ([T(.194, 0, .214), T(.214, 0, .214)], .012, 2)]
+    runs += [([T(.15, a, .135), T(.185, a, .115), T(.205, a, .07), T(.20, a, .03), T(.225, a, .008), T(.245, a, .004)], .017, 0) for a in (45, 135, 225, 315)]
+    t = f.tubes('stove_t', runs, [m, iron, brass], 9); b = len(V); V.extend(tuple(v.co) for v in t.vertices)
+    for p in t.polygons: Fc.append(tuple(b + i for i in p.vertices)); mi.append(p.material_index)
+    return f._mesh('potbelly_stove', V, Fc, [m, iron, brass], mi, uvs=lambda c, nn: (math.atan2(c.y, c.x) * .2 / .6, (c.z + (0 if abs(nn.z) < .7 else c.x)) / .6))
 
 
 def cup(f, m):
@@ -191,16 +226,16 @@ def spokes(f, m):
 def dress(f, mat):
     P = f.put; h = F + .86; r = random.Random(2); w = wheel(f, mat('raw'), mat('iron'))
     # Corin's bench by the window: everything in its place
-    P('hand_plane_no4', (-3.55, .78, h), 8, tris=900); P('wooden_hammer_01', (-2.75, .8, h + .02), 78, tris=400, tilt=(90, 0)); P('handsaw_wood', (-4.05, .72, h + .01), 4, tris=420, tilt=(0, 90)); P('wooden_lantern_01', (-2.5, .58, h), 20, tris=1200, scale=.6)
+    P('hand_plane_no4', (-3.55, .78, h), 8, tris=900); P('wooden_hammer_01', (-2.75, .8, h + .02), 78, tris=400, tilt=(90, 0)); P('handsaw_wood', (-4.05, .72, h + .01), 4, tris=1000, tilt=(0, 90)); P('wooden_lantern_01', (-2.5, .58, h), 20, tris=1200, scale=.6)
     # Tam's bench at the back: everything at once
-    P('handsaw_wood', (-3.2, 6.25, h + .01), 70, tris=420, tilt=(0, 90)); P('hatchet', (-2.35, 6.30, h + .02), 130, tris=500, tilt=(90, 0)); P('wooden_bowl_01', (-2.1, 6.5, h), 0, tris=500, scale=.8); P('wooden_hammer_01', (-3.65, 6.4, h + .02), 20, tris=400, tilt=(90, 0)); P('wooden_spoon', (-2.75, 6.5, h), 20, tris=200)
+    P('handsaw_wood', (-3.2, 6.25, h + .01), 70, tris=1000, tilt=(0, 90)); P('hatchet', (-2.35, 6.30, h + .02), 130, tris=500, tilt=(90, 0)); P('wooden_bowl_01', (-2.1, 6.5, h), 0, tris=500, scale=.8); P('wooden_hammer_01', (-3.65, 6.4, h + .02), 20, tris=400, tilt=(90, 0)); P('wooden_spoon', (-2.75, 6.5, h), 20, tris=200)
     for i in range(3): P(lathe(f, 'ball', [(.036 * math.sin(math.pi * j / 14) + 1e-4, .036 - .036 * math.cos(math.pi * j / 14)) for j in range(15)], [mat('leather')], 22), (-2.1 + .045 * math.cos(i * 2.1), 6.5 + .045 * math.sin(i * 2.1), h + .035), 40 * i, tris=170)
     # hung on the board, stood on the shelves
-    P('wooden_axe_02', (-3.62, YB - .085, 1.42), 0, tris=600, scale=.9); P('handsaw_wood', (-2.15, YB - .06, 1.5), 0, tris=420, tilt=(90, 0)); P(chisels(f, mat('raw'), mat('iron')), (-3.0, YB - .05, 1.62), 0, tris=600); P(rope(f, mat('hessian')), (4.66, 3.6, 1.75), 90, tris=700); P(spokes(f, mat('raw')), (-1.45, 5.35, F), 20, tris=420); P('hand_plane_no4', (-2.4, YB - .13, 2.39), 90, tris=700, scale=.9); P('wooden_bucket_01', (.55, YB - .16, 1.58), 0, tris=900, scale=.55); P('wooden_crate_02', (1.6, YB - .16, 1.58), 90, tris=700, scale=.4); P('ceramic_pot', (1.08, YB - .16, 1.58), 0, tris=600, scale=.42)
+    P('wooden_axe_02', (-3.62, YB - .085, 1.42), 0, tris=600, scale=.9); P('handsaw_wood', (-2.15, YB - .06, 1.5), 0, tris=1000, tilt=(90, 0)); P(chisels(f, mat('raw'), mat('iron')), (-3.0, YB - .05, 1.62), 0, tris=600); P(rope(f, mat('hessian')), (4.66, 3.6, 1.75), 90, tris=700); P(spokes(f, mat('raw')), (-1.45, 5.35, F), 20, tris=1000); P('hand_plane_no4', (-2.4, YB - .13, 2.39), 90, tris=700, scale=.9); P('wooden_bucket_01', (.55, YB - .16, 1.58), 0, tris=900, scale=.55); P('wooden_crate_02', (1.6, YB - .16, 1.58), 90, tris=700, scale=.4); P('ceramic_pot', (1.08, YB - .16, 1.58), 0, tris=600, scale=.42)
     # two stools, two cups, one crate between them, by the stove
-    P('scan_stove', (3.95, 6.02, F + .05), 200, tris=3400)
+    P(stove(f, mat('cast'), mat('iron'), mat('brass')), (4.08, 6.0, F + .05), 200, tris=99999)
     P('wooden_stool_01', (3.0, 6.32, F), 10, tris=1300); P('wooden_stool_01', (3.42, 5.12, F), 80, tris=1300)
-    P('wooden_crate_01', (2.98, 5.72, F), 95, tris=800, scale=.8); c = cup(f, mat('enamel')); P(c, (2.92, 5.62, F + .285), 30, tris=420); P(c, (3.03, 5.84, F + .285), 160, tris=420)
+    P('wooden_crate_01', (2.98, 5.72, F), 95, tris=800, scale=.8); c = cup(f, mat('enamel')); P(c, (2.92, 5.62, F + .285), 30, tris=1000); P(c, (3.03, 5.84, F + .285), 160, tris=1000)
     # wheels: one leaning, two stacked, one waiting for its tyre
     P(w, (4.52, 2.55, F + .56), 90, tris=1900, tilt=(80, 0)); P(w, (4.42, 1.95, F + .555), 90, tris=1900, tilt=(74, 0)); P(w, (.35, 5.3, F), 0, tris=1900); P(w, (.38, 5.27, F + .2), 14, tris=1900)
     P('wooden_ladder', (-4.25, 4.2, F), 90, tris=900, scale=1.15); P('wooden_broom', (.72, E + .12, F), 0, tris=600, tilt=(-7, 0)); P('wooden_bucket_02', (-1.3, 6.2, F), 0, tris=900, scale=.8)

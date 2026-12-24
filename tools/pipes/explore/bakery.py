@@ -24,12 +24,12 @@ TOP = F2 + 1.0                        # parapet round the flat part
 DX = 2.4                              # the shortcut's line: street door, arch and lane door
 
 TABLE = {
-    'render': dict(ph='grey_plaster_03', tile=3., rgb=(.6, .52, .4), tint=(1.5, 1.42, 1.3)), 'stone': dict(ph='sandstone_blocks_08', rgb=(.5, .43, .33), tint=(.82, .8, .76)), 'base': dict(ph='sandstone_blocks_05', rgb=(.45, .4, .33), tint=(.62, .62, .62)),
-    'plaster': dict(ph='painted_plaster_wall', rgb=(.62, .56, .46), tint=(1.12, .98, .76)), 'limewash': dict(ph='white_plaster_02', rgb=(.66, .63, .57), tint=(1.75, 1.64, 1.46)),
-    'ceiling': dict(ph='white_stucco_02', rgb=(.62, .6, .56), tint=(1., .96, .88)), 'boards': dict(ph='wood_planks', rgb=(.3, .2, .13), tint=(1.15, 1.05, .95)),
+    'render': dict(ph='grey_plaster_03', tile=3., rgb=(.6, .52, .4), tint=(1.45, 1.55, 1.8)), 'stone': dict(ph='sandstone_blocks_08', rgb=(.5, .43, .33), tint=(.82, .8, .76)), 'base': dict(ph='sandstone_blocks_05', rgb=(.45, .4, .33), tint=(.62, .62, .62)),
+    'plaster': dict(ph='painted_plaster_wall', rgb=(.62, .56, .46), tint=(1.1, 1.1, 1.0)), 'limewash': dict(ph='white_plaster_02', rgb=(.66, .63, .57), mute=.6, tint=(1.8, 1.75, 1.62)),
+    'ceiling': dict(ph='white_stucco_02', rgb=(.62, .6, .56), tint=(1., .96, .88)), 'boards': dict(ph='wood_planks', rgb=(.3, .2, .13), mute=.35, tint=(1.15, 1.1, 1.0)),
     'flags': dict(ph='red_sandstone_pavement', rgb=(.3, .3, .29), tint=(1.6, 1.62, 1.62)), 'paint': dict(ph='white_planks_clean', turn=1, rgb=(.2, .27, .24), tint=(.26, .36, .32)),
-    'cream': dict(ph='white_planks_clean', turn=1, rgb=(.6, .56, .47), tint=(.8, .75, .62)), 'oak': dict(ph='dark_wood', rgb=(.2, .12, .07), tint=(1.0, 1.28, 1.3)),
-    'pine': dict(ph='brown_planks_08', rgb=(.36, .25, .15), tint=(1.05, .96, .84)), 'tiles': dict(ph='clay_roof_tiles_02', tile=2.4, rgb=(.34, .17, .1), tint=(.8, .85, .85)),
+    'cream': dict(ph='white_planks_clean', turn=1, rgb=(.6, .56, .47), tint=(.8, .75, .62)), 'oak': dict(ph='dark_wood', rgb=(.2, .12, .07), mute=.6, tint=(1.5, 1.35, .95)),
+    'pine': dict(ph='brown_planks_08', rgb=(.36, .25, .15), mute=.15, tint=(1.0, .96, .88)), 'tiles': dict(ph='clay_roof_tiles_02', tile=2.4, rgb=(.34, .17, .1), mute=.25, tint=(.8, .85, .85)),
     'lead': dict(ph='concrete_floor_worn_001', rgb=(.25, .26, .27), tint=(.6, .62, .64)), 'ovenbrick': dict(ph='brick_wall_08', rgb=(.38, .22, .16), tint=(1.5, 1.08, .86)),
     'hessian': dict(ph='hessian_230', rgb=(.45, .36, .24), tint=(.95, .86, .72)), 'linen': dict(ph='rough_linen', rgb=(.6, .57, .5), tint=(1., .96, .88)), 'wool': dict(ph='poly_wool_herringbone', rgb=(.2, .25, .28), tint=(.42, .52, .56)),
     'dough': dict(rgb=(.74, .66, .5), rough=.62), 'bark': dict(ph='bark_brown_02', rgb=(.25, .18, .12)), 'gilt': dict(rgb=(.62, .47, .2), rough=.45, metal=.6), 'rope': dict(rgb=(.36, .27, .15), rough=.95), 'col': dict(rgb=(.8, .1, .6)),
@@ -335,7 +335,7 @@ def dress(f, mat):
     P('wooden_crate_02', (2.92, 3.38, U), 0, 'upper', 900, .8)
     # flour loft
     f.stack((2.86, 6.95, U), 90, 5, 4, mat('hessian'), 'upper', 380, 9); f.stack((.15, 4.42, U), 0, 3, 2, mat('hessian'), 'upper', 380, 4)
-    P('wooden_ladder', (-1.4, 9.05, U), 20, 'upper', 1000); P('wooden_bucket_02', (1.2, 9.1, U), 0, 'upper', 1200, .9); P('wooden_crate_01', (2.6, 9.2, U), 15, 'upper', 800); P('wooden_broom', (-1.62, 4.2, U), 0, 'upper', 600, 1, (8, 0))
+    P('wooden_ladder', (-1.4, 9.05, U), 20, 'upper', 1000); P('wooden_bucket_02', (1.2, 9.1, U), 0, 'upper', 1200, .9); P('wooden_crate_01', (2.6, 9.2, U), 15, 'upper', 800); P('wooden_lantern_01', (2.55, 9.2, U + .35), 40, 'upper', 1300, .7); P('wooden_broom', (-1.62, 4.2, U), 0, 'upper', 600, 1, (8, 0))
     # roof: washing, a stool, herbs in tubs
     for i, (x, w, hh) in enumerate(((.85, .5, .9), (1.6, .85, .8), (2.5, .6, 1.0))): f.cloth(f'wash_{i}', w, hh, mat('linen'), 'outside', (x, 6.06, F2 + 1.985), 0, 260, .07, i * 3.7)
     P('wooden_stool_02', (1.0, 2.7, F2), 30, 'outside', 700, 1.5); P('wooden_bucket_02', (2.85, 5.2, F2), 0, 'outside', 900, .9)
@@ -354,6 +354,6 @@ if __name__ == '__main__':
         f = Furnish(os.environ.get('PH', '/tmp/w5/ph'), os.environ.get('SACKS', '/mnt/project-files/turnwater/gun_fights/street_scene/24dec/sacks.npz'), root, k); dress(f, mat); print('THINGS', f.n, 'phone triangles', sum(o.get('tw_tris', 0) for o in bpy.data.objects))
     tri = {n: sum(len(p.vertices) - 2 for p in o.data.polygons) for n, o in made.items()}; print('TRIS', sum(v for n, v in tri.items() if not n.startswith('col_')), tri)
     # what lights the rooms besides the day: a lamp on the counter, one on the oven, one by the bed, embers; x, y, z, watts, size
-    bpy.context.scene['tw_lamps'] = json.dumps([[.86, 2.2, F0 + 1.36, 7, .05], [.55, 5.75, F0 + 2.0, 12, .06], [-1.95, .7, F1 + .95, 5, .05], [-.5, 4.9, F0 + 1.1, 10, .12]]); bpy.context.scene['tw_movers'] = json.dumps(dict(door_street='ground', door_lane='ground', cellar_hatch='ground', oven_door_l='ground', oven_door_r='ground', door_room='upper'))
+    bpy.context.scene['tw_lamps'] = json.dumps([[.86, 2.2, F0 + 1.36, 7, .05], [.55, 5.75, F0 + 2.0, 12, .06], [-1.95, .7, F1 + .95, 5, .05], [-.5, 4.9, F0 + 1.1, 10, .12], [2.55, 9.0, F1 + .75, 14, .06], [-1.2, 7.2, F1 + 2.1, 5, .2]]); bpy.context.scene['tw_movers'] = json.dumps(dict(door_street='ground', door_lane='ground', cellar_hatch='ground', oven_door_l='ground', oven_door_r='ground', door_room='upper'))
     if out.endswith('.glb'): bpy.ops.export_scene.gltf(filepath=out, export_format='GLB', export_extras=True, export_yup=True)
     else: bpy.ops.wm.save_as_mainfile(filepath=out)

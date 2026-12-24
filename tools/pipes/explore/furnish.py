@@ -7,6 +7,9 @@ import bpy
 from mathutils import Matrix, Vector, noise
 
 
+CALM = {'wooden_bowl_02'}
+
+
 class Furnish:
     def __init__(self, models, sacks, root, kit):
         self.models, self.sacks, self.root, self.kit, self.src, self.n = models, sacks, root, kit, {}, 0
@@ -32,6 +35,8 @@ class Furnish:
                 for o in list(new):
                     if o.type == 'MESH' and parts not in o.name: new.remove(o); bpy.data.objects.remove(o)
             self.src[k] = self._join(new, k)
+            for m in self.src[k].materials if a in CALM else ():   # red belongs to the kite: this one was orange
+                nt = m.node_tree; i = nt.nodes['Principled BSDF'].inputs['Base Color']; h = nt.nodes.new('ShaderNodeHueSaturation'); h.inputs['Hue'].default_value = .52; h.inputs['Saturation'].default_value = .5; h.inputs['Value'].default_value = .6; nt.links.new(i.links[0].from_socket, h.inputs['Color']); nt.links.new(h.outputs[0], i)
         return self.src[k]
 
     def put(self, me, at, turn=0, group='ground', tris=1000, scale=1, tilt=(0, 0), name=None):
@@ -213,7 +218,7 @@ class Furnish:
         """sign writer's letters, laid flat on a board that faces the street"""
         c = bpy.data.curves.new('sign', 'FONT'); c.body = text; c.size = size; c.align_x = 'CENTER'; c.align_y = 'CENTER'; c.resolution_u = 2; c.space_character = 1.25
         o = bpy.data.objects.new('sign_t', c); bpy.context.collection.objects.link(o); bpy.context.view_layer.update(); me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(o)
-        me.name = 'sign'; me.materials.clear(); me.materials.append(mat); return self.put(me, at, 0, group, sum(len(p.vertices) - 2 for p in me.polygons), 1, (90, 0))
+        me.name = 'sign'; me.materials.clear(); me.materials.append(mat); return self.put(me, at, 0, group, 99999, 1, (90, 0))   # every stroke stays: never thinned
 
     def tubes(self, k, runs, mats, sides=7):
         """round bars: runs = [(points, radius, material index)], joined ends mitred"""
@@ -236,6 +241,6 @@ class Furnish:
             R.append((arch, .017, 0)); R.append(([(-w / 2, y, .42), (w / 2, y, .42)], .012, 0)); R.append(([(-w / 2, y, h - .22), (w / 2, y, h - .22)], .010, 0))
             for x in (-.27, -.09, .09, .27): R.append(([(x, y, .42), (x, y, h - .01)], .007, 0)); R.append(([(x, y, h - .245), (x, y, h - .23), (x, y, h - .21), (x, y, h - .195)], .014, 1))
             for x in (-w / 2, w / 2): R.append(([(x, y, h - .175), (x, y, h - .13)], .022, 1)); R.append(([(x, y, 0), (x, y, .05)], .021, 0))
-        for x in (-w / 2, w / 2): R.append(([(x, -l / 2, .43), (x, l / 2, .43)], .016, 0))
-        for i in range(5): y = -l / 2 + .25 + i * .37; R.append(([(-w / 2, y, .44), (w / 2, y, .44)], .008, 0))
+        for x in (-w / 2 + .09, w / 2 - .09): R.append(([(x, -l / 2, .42), (x, l / 2, .42)], .014, 0))
+        for i in range(5): y = -l / 2 + .25 + i * .37; R.append(([(-w / 2 + .09, y, .43), (w / 2 - .09, y, .43)], .008, 0))
         me = self.tubes('bedstead', R, [iron, brass]); return self.put(me, at, 0, 'upper', 99999)

@@ -158,6 +158,8 @@ def scan_materials(tex, table, res='1k', grey=False):
             t = nt.nodes.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(p, check_existing=True); out = t.outputs[0]
             if key != 'Diffuse': t.image.colorspace_settings.name = 'Non-Color'
             if key == 'nor_gl': n = nt.nodes.new('ShaderNodeNormalMap'); n.inputs[0].default_value = s.get('bump', 1); nt.links.new(out, n.inputs[1]); out = n.outputs[0]
+            if key == 'Diffuse' and 'mute' in s:      # less colour, same light and dark
+                g = nt.nodes.new('ShaderNodeRGBToBW'); x = nt.nodes.new('ShaderNodeMix'); x.data_type = 'RGBA'; x.inputs[0].default_value = s['mute']; nt.links.new(out, g.inputs[0]); nt.links.new(out, x.inputs[6]); nt.links.new(g.outputs[0], x.inputs[7]); out = x.outputs[2]
             if key == 'Diffuse' and 'tint' in s:
                 x = nt.nodes.new('ShaderNodeMix'); x.data_type = 'RGBA'; x.blend_type = 'MULTIPLY'; x.inputs[0].default_value = 1; nt.links.new(out, x.inputs[6]); x.inputs[7].default_value = (*s['tint'], 1); out = x.outputs[2]
             nt.links.new(out, b.inputs[sock])

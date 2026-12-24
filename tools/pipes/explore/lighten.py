@@ -58,6 +58,12 @@ uv = np.zeros(len(me.loops) * 2); me.uv_layers[0].name = 'atlas'; me.uv_layers[0
 for i, l in enumerate(lows): d = max(l.dimensions) * src_m[names[i]]['scale']; uv[ls == i] *= max(.62, min(2.4, (.62 / d) ** .55)) * src_m[names[i]]['scale']
 me.uv_layers[0].data.foreach_set('uv', uv.ravel()); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.pack_islands(rotate=True, scale=True, margin_method='FRACTION', margin=2.2 / px, shape_method='CONCAVE' if len(F) < 9000 else 'AABB'); bpy.ops.object.mode_set(mode='OBJECT')
 me.uv_layers[0].data.foreach_get('uv', uv.reshape(-1)); uv = uv.reshape(-1, 2); P = uv.reshape(-1, 3, 2); ar = np.abs(np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0])).sum() / 2; say('packed, filled', round(float(ar), 3))
+METAL = bool(os.environ.get('METAL'))            # METAL=1 bakes a fourth picture that says where bare metal is
+if sys.argv[5:] == ['metal']:
+    for m in {m for h in hi_objs for m in h.data.materials if m}:
+        b = m.node_tree.nodes.get('Principled BSDF'); e = m.node_tree.nodes.new('ShaderNodeEmission'); s = b.inputs['Metallic']; v = s.default_value; e.inputs[0].default_value = (v, v, v, 1)
+        if s.is_linked: m.node_tree.links.new(s.links[0].from_socket, e.inputs[0])
+        m.node_tree.links.new(e.outputs[0], next(n for n in m.node_tree.nodes if n.type == 'OUTPUT_MATERIAL').inputs[0])
 for m in {m for h in hi_objs for m in h.data.materials if m}:   # metal shows black in a colour bake: bake it as plain, and remember it
     b = m.node_tree.nodes.get('Principled BSDF')
     if b and not b.inputs['Metallic'].is_linked: b.inputs['Metallic'].default_value = 0
@@ -73,11 +79,11 @@ bpy.ops.object.select_all(action='DESELECT'); [h.select_set(True) for h in hi_ob
 if len(sys.argv) <= 5:
     import subprocess
     bpy.ops.wm.save_as_mainfile(filepath=f'{out}/prep.blend', copy=True); say('baking three pictures side by side')
-    ps = [subprocess.Popen([sys.executable, os.path.abspath(__file__), src, out, str(factor), str(px), k]) for k in ('col', 'nor', 'rough')]; assert not any(p.wait() for p in ps), 'a bake failed'
-for key, typ, size in (('col', 'DIFFUSE', px), ('nor', 'NORMAL', px // 2), ('rough', 'ROUGHNESS', px // 2)):
+    ps = [subprocess.Popen([sys.executable, os.path.abspath(__file__), src, out, str(factor), str(px), k]) for k in ('col', 'nor', 'rough') + ('metal',) * METAL]; assert not any(p.wait() for p in ps), 'a bake failed'
+for key, typ, size in (('col', 'DIFFUSE', px), ('nor', 'NORMAL', px // 2), ('rough', 'ROUGHNESS', px // 2)) + (('metal', 'EMIT', px // 2),) * METAL:
     if len(sys.argv) <= 5: im = bpy.data.images.load(f'{out}/thing_{key}.png'); im.name = 'thing_' + key; im.colorspace_settings.name = 'sRGB' if key == 'col' else 'Non-Color'; continue
     if key != sys.argv[5]: continue
-    im = bpy.data.images.new('thing_' + key, size, size, alpha=False); im.colorspace_settings.name = 'sRGB' if key == 'col' else 'Non-Color'; im.generated_color = (.5, .5, 1, 1) if key == 'nor' else (.4, .3, .2, 1); node.image = im
+    im = bpy.data.images.new('thing_' + key, size, size, alpha=False); im.colorspace_settings.name = 'sRGB' if key == 'col' else 'Non-Color'; im.generated_color = (.5, .5, 1, 1) if key == 'nor' else (0, 0, 0, 1) if key == 'metal' else (.4, .3, .2, 1); node.image = im
     bpy.ops.object.bake(type=typ, pass_filter={'COLOR'} if key == 'col' else set(), use_clear=False); im.filepath_raw = f'{out}/thing_{key}.png'; im.file_format = 'PNG'; im.save(); say('baked', key)
 if len(sys.argv) > 5: sys.stdout.flush(); os._exit(0)
 # hand the light copies back to the building
