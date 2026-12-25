@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { NOISE } from '../next/cine';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { AIR, NOISE } from '../next/cine';
 
 /* Grass where nobody treads: along the feet of the walls and the kerbs, thick in some places and missing in others. One draw.
    `at` = places in metres (page frame), `size` = how high a tuft stands. */
@@ -59,20 +60,35 @@ export class Grass {
   /** cells of ten metres: the far ones are not drawn */
   update(dt: number, cam?: THREE.Vector3) { this.t.value += dt; if (cam) for (const o of this.mesh.children) { const s = (o as THREE.InstancedMesh).boundingSphere!; const d = s.center.distanceTo(cam), m = o as THREE.InstancedMesh & { userData: { all?: number } }, all = m.userData.all ??= m.count; o.visible = d < 32; /* fewer tufts where they are only a few dots high */ m.count = Math.ceil(all * this.thin * (d < 10 ? 1 : d < 18 ? 0.48 : 0.2) ** (m.userData.long ? 0.45 : 1)); } }
 }
-/** hills beyond the roofs, each row paler: `near` = colour of the first row, `far` = colour of the air at the horizon */
-/** a far slope: woods, fields and gullies from noise, brighter where it turns to the light, paler toward its foot where the haze lies */
-function slopes(at: THREE.Vector3, R: number, H: number) {
-  const m = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, side: THREE.DoubleSide });
-  m.onBeforeCompile = (s) => { s.uniforms.uHl = { value: new THREE.Vector4(at.x, at.y, at.z, R) }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vHl;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvHl = position;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vHl; uniform vec4 uHl; ${NOISE}
-    float land(vec2 q) { return 0.55 * n3(vec3(q * 0.022, 1.0)) + 0.28 * n3(vec3(q * vec2(0.06, 0.045), 5.0)) + 0.17 * n3(vec3(q * 0.15, 9.0)); }`).replace('#include <color_fragment>', `#include <color_fragment>
-    { vec3 d = vHl - uHl.xyz; vec2 q = vec2(atan(d.z, d.x) * uHl.w + d.y * 0.6, d.y * 1.6); float a = land(q), b = land(q + vec2(5.0, 2.0)), k = clamp(d.y / ${H.toFixed(1)}, 0.0, 1.0), slope = clamp((a - b) * 5.0, -1.0, 1.0), wood = smoothstep(0.47, 0.56, a + 0.12 * (n3(vec3(q * 0.5, 2.0)) - 0.5)), crowns = n3(vec3(q * vec2(0.55, 0.8), 3.0));
-      float see = smoothstep(0.02, 0.5, k); diffuseColor.rgb *= 1.0 + see * (0.24 * slope + mix(0.10, -0.26 + 0.22 * crowns, wood)); }`); };
-  m.customProgramCacheKey = () => 'hill' + R; return m;
-}
+/** the country round the town: real slopes, not painted boards. Meadows, stubble and ploughed strips in plan, hedges between them, woods with
+    round crowns on the steep parts and along the crests, heath on the tops, and more air in front of everything the further off it stands.
+    `near` = how light the land is at this hour, `far` = colour of the air at the horizon */
 export function hills(near: THREE.Color, far: THREE.Color, at: THREE.Vector3): THREE.Group {
-  const g = new THREE.Group(), N = 720; g.name = 'hills';
-  [[260, 60, 0.20], [420, 128, 0.42], [640, 235, 0.66]].forEach(([R, H, k], row) => { const p: number[] = [], c: number[] = [], ix: number[] = [], top = near.clone().lerp(far, k), low = near.clone().lerp(far, Math.min(1, k + 0.3));
-    for (let i = 0; i <= N; i++) { const a = i / N * Math.PI * 2, h = H * (0.62 + 0.22 * Math.sin(a * 3 + row * 2.1) + 0.12 * Math.sin(a * 7 + row * 4.7) + 0.05 * Math.sin(a * 17 + row) + 0.02 * Math.sin(a * 41 + row * 3) + 0.012 * Math.sin(a * 90) + (row < 2 ? 0.02 * Math.abs(Math.sin(a * 173 + Math.sin(a * 61) * 2)) + 0.014 * Math.abs(Math.sin(a * 311 + row)) : 0) /* woods along the ridge */); for (const [y, q] of [[-8, low], [h * 0.45, low], [h, top]] as const) { p.push(at.x + Math.cos(a) * R, at.y + y, at.z + Math.sin(a) * R); c.push(q.r, q.g, q.b); } if (i) { const b = i * 3; for (const j of [0, 1]) ix.push(b - 3 + j, b + j, b - 2 + j, b - 2 + j, b + j, b + 1 + j); } }
-    const e = new THREE.BufferGeometry(); e.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); e.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); e.setIndex(ix); const m = new THREE.Mesh(e, slopes(at, R, H)); m.userData.air = true; (m.material as THREE.Material).userData.air = true; m.renderOrder = -3 + row * -1; g.add(m); });
-  return g;
+  const g = new THREE.Group(), N = 384, ring = Array.from({ length: 27 }, (_, i) => 150 * Math.pow(6.2, i / 26)); g.name = 'hills';
+  const hash = (i: number, j: number) => { const v = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return v - Math.floor(v); }, soft = (x: number, y: number) => { const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v); return (hash(i, j) * (1 - a) + hash(i + 1, j) * a) * (1 - b) + (hash(i, j + 1) * (1 - a) + hash(i + 1, j + 1) * a) * b; }, step = (a: number, b: number, v: number) => { const k = Math.max(0, Math.min(1, (v - a) / (b - a))); return k * k * (3 - 2 * k); };
+  /** how high the land is: low hills close by, a long ridge behind them, mountains last, with valleys running down toward the town */
+  const high = (x: number, z: number) => { const R = Math.hypot(x, z), a = soft(x / 150 + 7, z / 150 + 3), b = soft(x / 62 + 19, z / 62 + 5), c = soft(x / 300 + 2, z / 300 + 31), d = soft(x / 26, z / 26 + 9); return -9 + step(150, 330, R) * (16 + 52 * a + 13 * (b - 0.5) + 2.5 * (d - 0.5)) + step(330, 620, R) * (18 + 125 * c + 30 * (a - 0.5) + 12 * (b - 0.5)) + step(600, 930, R) * (40 + 120 * soft(x / 210 + 11, z / 210 + 23) + 26 * (b - 0.5) + 14 * (d - 0.5)); };
+  const mat = country(near, far, at), crowns: THREE.BufferGeometry[][] = [], woods = (x: number, z: number) => soft(x / 70 + 41, z / 70 + 17) * 0.62 + soft(x / 27 + 3, z / 27 + 29) * 0.38;
+  for (let part = 0; part < 6; part++) { const M = N / 6, p: number[] = [], ix: number[] = [], nn: number[] = []; for (let i = 0; i <= M; i++) for (const R of ring) { const a = (part * M + i) / N * Math.PI * 2, x = Math.cos(a) * R, z = Math.sin(a) * R, e = 5, h = high(x, z); p.push(at.x + x, at.y + h, at.z + z); const n = new THREE.Vector3(high(x - e, z) - high(x + e, z), 2 * e, high(x, z - e) - high(x, z + e)).normalize(); nn.push(n.x, n.y, n.z); }
+    const L = ring.length; for (let i = 0; i < M; i++) for (let j = 0; j < L - 1; j++) { const b = i * L + j; ix.push(b, b + L, b + 1, b + 1, b + L, b + L + 1); } const e = new THREE.BufferGeometry(); e.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); e.setAttribute('normal', new THREE.Float32BufferAttribute(nn, 3)); e.setAttribute('leafy', new THREE.BufferAttribute(new Float32Array(p.length / 3), 1)); e.setIndex(ix); crowns.push([e]); }
+  // the woods stand up from the land: round crowns, thick inside a wood and single along the hedges
+  const r = dice(907), ball = new THREE.IcosahedronGeometry(1, 1).getAttribute('position') as THREE.BufferAttribute; let made = 0; for (let t = 0; t < 26000 && made < 1500; t++) { const a = r() * Math.PI * 2, R = 185 + 520 * Math.pow(r(), 0.9), x = Math.cos(a) * R, z = Math.sin(a) * R, w = woods(x, z), h = high(x, z); if (w < (r() < 0.05 ? 0.40 : 0.565)) continue; /* only those whose head shows against the sky or stands at the edge of a wood */ const inn = woods(x * (1 - 9 / R), z * (1 - 9 / R)) , crest = (high(x * 1.06, z * 1.06) + 4) / (R * 1.06) < (h + 6) / R; if (inn > 0.60 && !crest) continue; made++;
+    const k = (2.6 + 3.2 * r()) * (R > 380 ? 1.3 : 0.85), tall = 0.85 + 0.5 * r(), P = new Float32Array(ball.count * 3), Q = new Float32Array(ball.count * 3), f = r() * 9; for (let i = 0; i < ball.count; i++) { const bx = ball.getX(i), by = ball.getY(i), bz = ball.getZ(i), o = 1 + 0.16 * Math.sin(bx * 5 + f) * Math.sin(bz * 4 - f) + 0.12 * Math.sin(by * 7 + f); P[i * 3] = at.x + x + bx * k * o; P[i * 3 + 1] = at.y + h + k * tall * 0.42 + by * k * o * tall; P[i * 3 + 2] = at.z + z + bz * k * o; Q[i * 3] = bx; Q[i * 3 + 1] = by; Q[i * 3 + 2] = bz; }
+    const e = new THREE.BufferGeometry(); e.setAttribute('position', new THREE.BufferAttribute(P, 3)); e.setAttribute('normal', new THREE.BufferAttribute(Q, 3)); e.setAttribute('leafy', new THREE.BufferAttribute(new Float32Array(ball.count).fill(0.7 + 0.6 * r()), 1)); crowns[Math.floor(((a / (Math.PI * 2)) % 1) * 6)].push(e); }
+  for (const c of crowns) { const m = new THREE.Mesh(mergeGeometries(c.map((e) => (e.index ? e.toNonIndexed() : e)))!, mat); m.userData.air = true; m.renderOrder = -3; g.add(m); } return g;
+}
+function country(near: THREE.Color, far: THREE.Color, at: THREE.Vector3) {
+  const m = new THREE.MeshBasicMaterial({ fog: false, side: THREE.DoubleSide }); m.userData.air = true;
+  m.onBeforeCompile = (s) => { Object.assign(s.uniforms, { uHn: { value: near }, uHf: { value: far }, uHc: { value: at }, uHs: AIR.uAirSun });
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float leafy; varying vec3 vHl, vHn; varying float vHt;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvHl = position; vHn = normal; vHt = leafy;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vHl, vHn; varying float vHt; uniform vec3 uHn, uHf, uHc, uHs; ${NOISE}
+    float hs(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+    float sf(vec2 p) { vec2 i = floor(p), f = fract(p); f *= f * (3.0 - 2.0 * f); return mix(mix(hs(i), hs(i + vec2(1, 0)), f.x), mix(hs(i + vec2(0, 1)), hs(i + 1.0), f.x), f.y); }`).replace('#include <color_fragment>', `#include <color_fragment>
+    { vec3 d = vHl - uHc, n = normalize(vHn), sun = normalize(uHs); vec2 q = d.xz; float R = length(q), wd = sf(q / 70.0 + vec2(41.0, 17.0)) * 0.62 + sf(q / 27.0 + vec2(3.0, 29.0)) * 0.38, lit = max(dot(n, sun), 0.0), sky = 0.5 + 0.5 * n.y; vec3 c;
+      if (vHt > 0.5) { float a = n3(vHl * 0.9), b = n3(vHl * 2.4); c = mix(vec3(0.38, 0.41, 0.23), vec3(0.62, 0.49, 0.26), smoothstep(1.12, 1.28, vHt)) * (0.55 + 0.6 * a + 0.35 * b) * vHt; }
+      else { vec2 w = q + 16.0 * vec2(sf(q / 60.0), sf(q / 60.0 + 9.0)), g = mat2(0.86, 0.51, -0.51, 0.86) * w / vec2(38.0, 64.0); g.x += 0.5 * hs(vec2(floor(g.y), 3.0)); vec2 id = floor(g), e = min(fract(g), 1.0 - fract(g)) * vec2(38.0, 64.0); float k = hs(id), px = max(length(fwidth(q)), 0.2), hedge = 1.0 - smoothstep(1.1, 1.9 + px * 0.5, min(e.x, e.y)); hedge *= smoothstep(0.32, 0.45, sf(q / 9.0));
+        c = k < 0.42 ? vec3(0.76, 0.78, 0.42) : k < 0.62 ? vec3(1.15, 0.97, 0.60) : k < 0.76 ? vec3(0.70, 0.56, 0.42) : vec3(0.92, 0.87, 0.52); float rows = 0.5 + 0.5 * sin((k < 0.76 && k > 0.42 ? g.x * 38.0 : 0.0) * 2.4); c *= 0.80 + 0.32 * sf(q / 6.5) + 0.10 * rows * smoothstep(1.2, 0.4, px); c = mix(c, vec3(0.30, 0.33, 0.20) * (0.7 + 0.6 * sf(q / 2.3)), hedge * 0.9);
+        float steep = smoothstep(0.86, 0.74, n.y), wood = max(smoothstep(0.535, 0.575, wd), steep * smoothstep(0.42, 0.5, wd)), cr = n3(vec3(q / 4.2, d.y / 3.0)); c = mix(c, mix(vec3(0.30, 0.33, 0.20), vec3(0.52, 0.43, 0.24), smoothstep(0.62, 0.8, sf(q / 14.0))) * (0.45 + 1.1 * cr), wood); float moor = smoothstep(120.0, 190.0, d.y + 40.0 * (wd - 0.5)); c = mix(c, mix(vec3(0.62, 0.54, 0.44), vec3(0.98, 0.90, 0.76), smoothstep(0.35, 0.7, sf(q / 17.0) * 0.6 + 0.4 * n3(vHl * 0.16))) * (0.7 + 0.5 * n3(vHl * 0.5)), moor * (1.0 - 0.6 * wood)); }
+      float day = smoothstep(0.02, 0.2, uHn.g); c *= uHn * (0.62 * sky + mix(0.25, 1.9, day) * lit * vec3(1.10, 1.0, 0.82)) * 1.15; diffuseColor.rgb = mix(c, uHf, (1.0 - exp(-max(R - 120.0, 0.0) / 720.0)) * mix(0.72, 0.5, smoothstep(0.0, 160.0, d.y))); }`); };
+  m.customProgramCacheKey = () => 'country'; return m;
 }
