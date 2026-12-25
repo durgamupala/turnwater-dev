@@ -9,7 +9,7 @@ import type { Area, Kind, Party, Post } from './battlefield';
 
 export type Gun = 'rifle' | 'pistol';
 export const T = {
-  walk: 1.6, jog: 3.6, run: 5.5, crouch: 1.9, r: 0.32, roll: 0.55, rollGo: 3.4, rollSafe: 0.4, rollCool: 0.9, up: 0.16, stand: 1.55, down: 0.72, hp: 100, healWait: 3.2, heal: 30,
+  walk: 1.6, jog: 3.6, run: 5.5, crouch: 1.9, r: 0.32, roll: 0.55, rollGo: 2.7, rollSafe: 0.4, rollCool: 0.9, up: 0.16, stand: 1.55, down: 0.72, hp: 100, healWait: 3.2, heal: 30,
   guns: { rifle: { clip: 6, hurt: 100, gap: 0.95, load: 1.7, far: 70 }, pistol: { clip: 9, hurt: 50, gap: 0.24, load: 1.15, far: 24 } } as Record<Gun, { clip: number; hurt: number; gap: number; load: number; far: number }>,
   near: 0.05, /** the ring finds a man this far from the middle, and the view is drawn to him from this far (rad) */ cone: 0.5, pull: 0.22, turn: 8, letGo: 0.35, blow: 2.0, blowT: 0.5, around: 9, bombs: 2, bombFuse: 1.5, bombR: 3.6, hand: { reach: 3.1, late: 1.45, open: 0.42, wait: 0.5, thick: 0.6, from: 4.2, quick: 38, sent: 28 },
   foe: { hp: 100, jog: 2.9, run: 5.0, aim: 1.05, shot: 38, hurt: 24, stab: 28, stabAt: 1.5, stabWarn: 0.5, throwAt: 5, fuse: 2.1 },
@@ -80,7 +80,7 @@ export class FootFight {
     const firing = i.fire || this.aimT > 0.45, v = len < 0.05 ? 0 : y.cover ? T.crouch : firing ? 2.4 * Math.max(0.5, len) : run ? T.run : T.walk + (T.jog - T.walk) * Math.min(1, len / 0.8); y.up += clamp((firing ? 1 : y.cover ? 0 : 1) - y.up, -dt / 0.22, dt / T.up);
     y.go = a; y.v += (v - y.v) * Math.min(1, dt * 12); if (len > 0.05) { y.x += Math.sin(a) * y.v * dt; y.z += Math.cos(a) * y.v * dt; }
     const wall = g.push(y, T.r); this.stat.metres += Math.hypot(y.x - x0, y.z - z0);
-    /* run at something low and you go over it */ if (wall && len > 0.7 && !firing && g.low(wall)) { y.push += dt; if (y.push > (run ? 0.1 : 0.45)) { const to = g.over(y, a, wall); if (to) { y.climb = 1; y.cover = null; y.face = a; y.climbFrom = { x: y.x, z: y.z }; y.climbTo = to; y.push = 0; this.stat.climbs++; this.ev.push({ k: 'climb' }); } } } else y.push = 0;
+    /* nobody glides over a cart or a wall of bags: there is no real climbing movement, so you go round */ y.push = 0; void wall;
     /* in a fight your chest stays where you look, unless you run */ const face = firing ? this.yaw : y.cover && len < 0.1 && Math.abs(turnTo(this.yaw, y.cover.a)) < 1.2 ? y.cover.a : hot && !run ? this.yaw : len > 0.05 ? a : y.face; y.face += clamp(turnTo(y.face, face), -12 * dt, 12 * dt);
   }
   // ---------- what you stop ----------
