@@ -15,3 +15,14 @@ After a change of the bodies: `moves/torso.py` (how thick they are), then `moves
 After `sbake.py` run `touch.py out_x` (dull metal; second word `b` = grey-green stockings) once, then make the webp. `fitfilm.py` adds `crown()`, hair for a man who lost his hat: always look under the hat before you take it off.
 Clips: Raise A to D (gun up from standing), Rise A to D (up from the knee), LowA/B (one-knee kneel), IdleA to C (9 s), Hat (one row, for a hat that lies about). In the game `crowd.bare(id, true)` hides the hat on his head and `Dress.only: 'hat'` with `lay()` draws it alone; `hatOf` in fight.ts throws it.
 Falls: `moves/search.py seconds [best.json]` looks for better ones, `moves/see.py best.json out.png n` draws them, the picks go into BEST in `falls.py`. A push on the head (`fh`) above about half throws the head back past what a neck can do. LYING in `moves.py` raises each fall until `sink.py` is content. After any change of the falls the FALLS table in fight.ts must be made again from the last row of each clip.
+
+## v6 (25 Dec): what came after v5
+
+Order of the steps: `touch.py`, then `look.py out_x a|b|c` (larger eyes with a catchlight, matt skin, beard strands and stubble), then `fitfilm.py`, then webp.
+
+- `moves/moves.py`: `held()` locks each boot to the ground while it bears the man, in every run. `runs()` carries the rifle across the chest. `supple()` limits the wrists in the falls. `LYING` is the height at which each fall ends.
+- `moves/feet.py`: measures how fast a boot slides while it stands. Run it after every change of a run: it must say about 0 m/s in mid stance.
+- `moves/limp.py`: `kick` is the blow that opens a fall, `coat()` gives thick shapes that only the rifle feels, so that it does not go through a leg.
+- After any change of the falls, write the FALLS table in `src/foot/fight.ts` again (ends of the joints, hat and rifle), and the same joints into `T` in `lab/footwalk/down.cjs`, or that check measures the old falls.
+- The head has four shapes of jaw and nose, by the man's tone: `crowdPose` in `src/next/crowd.ts`, under FOLD.
+- Film the men with `canvas.toDataURL` in the same call as the step. Screenshots of a running page catch old frames, and then sound boots seem to skate.
