@@ -1,3 +1,5 @@
+import { slices } from './slices';
+import { far, fewer, pair } from './weigh';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { earthy, Leaves } from './yard';
@@ -60,7 +62,7 @@ export function litter(wx: Map1, wz: Map1, Y: number): THREE.Group {
   // ivy climbing from one foot, thick on its stem and thin at the ends
   { const n = new THREE.Vector3(), q = new THREE.Vector3(); for (const [S, e, W, H, wide, count] of [[27, 1, 10.9, 5.6, 1.9, 7000], [31.2, -1, 16.4, 4.6, 1.6, 4200], [64.4, -1, 12.2, 6.2, 2.0, 5200]] as const) for (let i = 0; i < count; i++) { const h = Math.pow(r(), 0.8), u = r() * 2 - 1, edge = (0.30 + 0.9 * Math.sin(Math.min(1, h * 1.25) * Math.PI * 0.62)) * (1 + 0.28 * Math.sin(h * 9 + S) + 0.16 * Math.sin(h * 23 + u)), w = W + u * wide * edge, y = h * H * (1 - 0.25 * u * u + 0.10 * Math.sin(w * 4.3)); if (0.5 + 0.5 * Math.sin(w * 3.1 + y * 1.7) * Math.sin(y * 2.3 - w) < 0.20 + 0.5 * Math.pow(Math.abs(u), 5)) continue; n.set(e, 0.35 + 0.4 * r(), (r() - 0.5) * 0.9).normalize(); q.set(wx(S + e * (0.03 + 0.16 * r() * (1 - Math.abs(u)) * (y < 2 ? 0.3 : 1)) /* flat where a shoulder passes */), Y + 0.04 + y, wz(w)); ivy.leaf(q, n, rr(0.055, 0.095), r() < 0.07 ? [0.085, 0.055, 0.022] : [0.034, 0.052, 0.019], rr(0.4, 1.15) * (0.6 + 0.4 * h), 0.7); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); const b = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide })); b.name = 'bits'; b.receiveShadow = true; void bits;
-  const s = new THREE.Mesh(mergeGeometries(solid)!, earthy()); s.name = 'leftovers'; s.castShadow = s.receiveShadow = true; const l = ivy.mesh('ivy'); o.add(b, s, l);
+  const s = new THREE.Mesh(mergeGeometries(solid)!, earthy()); s.name = 'leftovers'; s.castShadow = s.receiveShadow = true; const l = ivy.mesh('ivy'); for (const q of slices(b, 8, 9).values()) far(q, { to: 34 }); for (const q of slices(s, 5, 6).values()) far(q, { cast: 26 }); const l2 = fewer(l, 2), l4 = fewer(l, 4); pair([l, l2, l4].map((q) => slices(q, 8, 9)), [16, 36]); o.add(b, s, l, l2, l4);
   { const m = new THREE.Mesh(new THREE.PlaneGeometry(3.3, 2.06).rotateY(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: advert(), transparent: true, depthWrite: false, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); m.position.set(wx(31.2 - 0.012), Y + 1.95, wz(10.6)); m.name = 'advert'; m.receiveShadow = true; o.add(m); }
   return o;
 }

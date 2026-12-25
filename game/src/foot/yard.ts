@@ -1,3 +1,5 @@
+import { slices } from './slices';
+import { far } from './weigh';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { NOISE } from '../next/cine';
@@ -88,5 +90,5 @@ export function yard(wx: (s: number) => number, wz: (w: number) => number, Y: nu
   for (const [s, w, a, b] of [[21.4, -29.0, 1.1, 0.9], [20.3, -29.4, 0.8, 0.7], [16.9, -29.3, 0.9, 0.75], [2.9, -20.5, 0.7, 0.8], [2.8, -22.0, 0.8, 0.6]]) leaves.crown(at(s, w, b * 0.8), [a, b, a * 0.75], 900, 0.06, [0.07, 0.11, 0.034]);
   // grass: long at the walls and round the beds, short elsewhere, none on the path
   for (let i = 0; i < 5000; i++) { const s = S0 + 0.1 + r() * (S1 - S0 - 0.2), w = W1 + 0.1 + r() * (W0 - W1 - 0.2), d = toPath(s, w); if (d < 0.42 || d < 0.9 && r() > (d - 0.42) * 1.4 || inBed(s, w, -0.03)) continue; const edge = Math.min(s - S0, S1 - s, w - W1, inBed(s, w, 0.35) ? 0.2 : 9), k = Math.max(0, 1 - edge / 1.3), n = nz(s * 0.7, w * 0.7); if (r() > 0.4 + 0.5 * n + k) continue; tufts.push({ x: wx(s), y: Y + 0.012, z: wz(w), size: 0.062 + 0.04 * n * r() + 0.13 * k * r() }); }
-  const m = new THREE.Mesh(mergeGeometries(solid)!, earthy()); m.receiveShadow = true; m.castShadow = true; m.name = 'yard'; const l = leaves.mesh('yardleaves'), c = crowns.mesh('yardcrowns'); /* only the trees in the yard throw a shade of leaves */ c.castShadow = true; root.add(m, l, c); return { root, tufts, boxes: [[4.1, -28.0, 1.6, 1.3, 2.2], [6.15, -27, 0.32, 0.32, 0.9], [8.0, -26.6, 0.2, 0.2, 2], [19.2, -26.8, 0.17, 0.17, 2], ...BEDS.map(([a, b, c, d]) => [(a + b) / 2, (c + d) / 2, (b - a) / 2, (d - c) / 2, 0.4] as [number, number, number, number, number])] };
+  const m = new THREE.Mesh(mergeGeometries(solid)!, earthy()); m.receiveShadow = true; m.castShadow = true; m.name = 'yard'; const l = leaves.mesh('yardleaves'), c = crowns.mesh('yardcrowns'); /* only the trees in the yard throw a shade of leaves */ c.castShadow = true; slices(l, 6, 5); for (const q of [...slices(m, 6, 5).values(), ...slices(c, 6, 30).values()]) far(q, { cast: 3 }); root.add(m, l, c); return { root, tufts, boxes: [[4.1, -28.0, 1.6, 1.3, 2.2], [6.15, -27, 0.32, 0.32, 0.9], [8.0, -26.6, 0.2, 0.2, 2], [19.2, -26.8, 0.17, 0.17, 2], ...BEDS.map(([a, b, c, d]) => [(a + b) / 2, (c + d) / 2, (b - a) / 2, (d - c) / 2, 0.4] as [number, number, number, number, number])] };
 }

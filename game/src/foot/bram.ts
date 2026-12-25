@@ -1,3 +1,4 @@
+import { far } from './weigh';
 import { paper } from './bread';
 import { calmClip, stillShade } from './calmclip';
 import * as THREE from 'three';
@@ -29,7 +30,7 @@ export class Bram {
     for (let i = 0; i < 4; i++) B(1.7, 0.035, 0.168, 0, 0.83, -0.27 + i * 0.18); for (const x of [-0.62, 0.62]) { for (const z of [-0.26, 0.26]) { B(0.05, 0.86, 0.05, x - 0.14, 0.41, z, 0.24); B(0.05, 0.86, 0.05, x + 0.14, 0.41, z, -0.24); } B(0.06, 0.05, 0.6, x, 0.79, 0); }
     const table = new THREE.Mesh(mergeGeometries(boards)!, wood); table.position.set(wx(S), y, wz(W)); table.castShadow = table.receiveShadow = true; if (!this.inShop) this.root.add(table); this.box = this.solids.add({ x: wx(S), z: wz(W), turn: 0, hx: 0.85, hz: 0.36, y0: Y, y1: y + 0.85, thin: true });
     this.crust = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }); const R = seeded(5), gs = ([[-0.6, 0.13], [-0.32, 0.17], [0.16, 0.16], [0.45, 0.12], [0.62, -0.12], [0.33, -0.14], [-0.55, -0.15], [0.47, 0, 0.1]] as number[][]).map(([x, z, h = 0], i) => { const g = loafGeo(i + 2); g.rotateY(R() * 6); g.translate(x, 0.85 + h, z); return g; }), rest = new THREE.Mesh(mergeGeometries(gs)!, this.crust); rest.position.copy(table.position); rest.castShadow = rest.receiveShadow = true; if (!this.inShop) this.root.add(rest);
-    this.mine = new THREE.Mesh(loafGeo(1, true), this.crust); this.mine.castShadow = true; this.mine.position.copy(this.loaf); this.mine.add(paper()); this.root.add(this.mine);
+    this.mine = new THREE.Mesh(loafGeo(1, true), this.crust); this.mine.castShadow = true; this.mine.position.copy(this.loaf); this.mine.add(paper()); this.root.add(this.mine); this.mine.traverse((o) => { if ((o as THREE.Mesh).isMesh) far(o as THREE.Mesh, { to: 24, cast: 5, moves: true }); });
     const c = document.createElement('canvas'); c.width = 512; c.height = 128; const x = c.getContext('2d')!; x.fillStyle = '#5a2f22'; x.fillRect(0, 0, 512, 128); x.strokeStyle = '#d9b978'; x.lineWidth = 5; x.strokeRect(10, 10, 492, 108); x.fillStyle = '#ecd29a'; x.font = '700 70px Georgia, "Times New Roman", serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('BAKER', 256, 68); const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4; const sign = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.56, 0.05), [0, 1, 2, 3, 4, 5].map((i) => (i === 4 || i === 5 ? new THREE.MeshStandardMaterial({ map, roughness: 0.7 }) : new THREE.MeshStandardMaterial({ color: 0x4a2a1e, roughness: 0.8 })))); sign.position.set(wx(12.8), y + 3.05, wz(HALF - 0.84)); sign.castShadow = true; if (!this.inShop) this.root.add(sign);
     this.body.x = this.at.x; this.body.z = this.at.z; this.solids.bodies.push(this.body); airOn(this.root);
   }
