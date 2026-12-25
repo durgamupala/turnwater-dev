@@ -120,7 +120,7 @@ def broken(k, n, x, d):
     for y in ys:
         low = -3.3 < y < 3.5          # here two wagons come to lie over the edge: nothing may stand up through their floors
         for z in (zb + .33, zb + .92, -.72 if low else -.28):
-            u = abs(noise.noise(Vector((y * .5, z * 1.3, 4 + d)))) * 2.2 + (.55 if z < -1 else .15) + r.uniform(0, .35); u = min(u, .4) if low and z > -.8 else u; q = 0
+            u = abs(noise.noise(Vector((y * .5, z * 1.3, 4 + d)))) * 2.2 + (.55 if z < -1 else .15) + r.uniform(0, .35); u = min(u, .4 if z > -.8 else 1.1) if low else u; q = 0
             while q < u: w = r.uniform(.5, .85); stone(k, n, (x + d * (q + w * .35), y + r.uniform(-.05, .05), z + r.uniform(-.04, .04)), (w, r.uniform(.62, .80), r.uniform(.56, .72)), r, 'rubble' if z < -.3 or q or abs(y) > HALF - .4 else 'setts'); q += w * .85
     for i in range(9): y = -3.4 + i * .78; k.box(n, *sorted((x, x + d * r.uniform(.05, .16))), y, y + .78, -.5, -.015, 'rubble', skip='-x' if d > 0 else '+x', grain='y')          # the broken face of the way itself
     for s in (-1, 1):
@@ -366,7 +366,7 @@ def rough(k, n, x, d):
     for i in range(20):
         y = (-1) ** i * r.uniform(7, 44); X = x - d * r.uniform(1.0, 13); q = r.uniform(.18, .55)
         if x == 0 and 0 < y < 9.5: continue
-        blob(k, n, (X, y, H(X, y) - q * .16), (q * 1.4, q, q * .75), 'rubble', 40 + i + 50 * d, .24)
+        blob(k, n, (X, y, H(X, y) - q * .3), (q * 1.4, q, q * .75), 'rubble', 40 + i + 50 * d, .24)
     for i in range(13 if x else 12):          # low bushes toward the sides, thicker away from the line
         y = (-1) ** i * r.uniform(17, 60); X = x - d * r.uniform(3, 58); q = r.uniform(.6, 1.5); blob(k, n, (X, y, H(X, y) + q * .35), (q * r.uniform(1., 1.7), q * r.uniform(1., 1.5), q * .8), 'tree', 90 + i + 50 * d, .26, -.42)
     for y in (-8.2, 11.4):

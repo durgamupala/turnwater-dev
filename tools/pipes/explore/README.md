@@ -57,3 +57,5 @@
 - Leaves must not shine: `litroom.ts` takes the slant glare off the layer named `tree`.
 - Where two pieces of land meet with other points, let each reach down under the other, or the sky shows through as a white line.
 - Testing the story: step at most about 45 frames per call. Everything that waits on a promise stands still during one long call.
+- `torn.py` makes the picture for broken stone out of one plain patch of a scan. A wall's picture on broken blocks looks like planks.
+- After a break, film the whole scene that follows, each choice to its end. The still pictures of the bridge never showed that two men stood in the air.
