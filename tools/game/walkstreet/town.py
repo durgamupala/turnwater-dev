@@ -134,6 +134,8 @@ print('bakery', len(bak.f), [round(min(v[i] for v in bak.v), 1) for i in range(3
 F = {k: gather(v) for k, v in P_.items()}; F['church'] = [([Vector((p.x, p.y, max(p.z, 0))) for p in P], *r) for P, *r in F['church'] if max(p.z for p in P) > .001]; rest = gather([bak, far]); [bpy.data.objects.remove(o) for v in P_.values() for o in v]
 for k in ('ground', 'yard', 'fallen'): F[k] = [(P[::-1] if m in ('mud', 'ground') and newell(P).z < 0 else P, m, uv, 1 if m in ('mud', 'ground') else sure) for P, m, uv, sure in F[k]]  # earth looks up, also where a slab lies on it
 if DEEP:  # the road before it: a crown, gutters, hollows
+    up_ = lambda x, z: deep.road(x, z) * deep.smooth(-9, -5, z) * deep.smooth(74, 70, z)
+    open(WORK + 'road.bin', 'wb').write(bytes(int(round(max(-.127, min(.127, up_(-5.5 + i * .25, -9 + j * .5) if abs(i - 22) < 22 else -.04)) * 1000)) & 255 for j in range(169) for i in range(45)))  # the same for feet and things: millimetres, every quarter metre across, every half along
     out = []
     for q in F['ground']:
         P, m = q[0], q[1]; x0, x1, z0, z1 = min(p.x for p in P), max(p.x for p in P), min(-p.y for p in P), max(-p.y for p in P)
@@ -156,7 +158,10 @@ for i, q in enumerate(F['ground']):
 for k in LOOSE: MUST[k] = set(range(len(F[k])))
 if DEEP:
     json.dump(deep.MARKS, open(WORK + 'deep_marks.json', 'w')); json.dump(deep.BOARDS, open(WORK + 'boards.json', 'w'))
-    for k in ('near', 'deep'): MUST[k] |= {i for i, q in enumerate(F[k]) if q[1] == 'wall5' and newell(q[0]).length > .6 and abs(newell(q[0]).normalized().y) > .7 and -q[0][0].y < 26}
+    for k in ('near', 'deep'):
+        MUST[k] |= {i for i, q in enumerate(F[k]) if q[1] == 'wall5' and newell(q[0]).length > .6 and abs(newell(q[0]).normalized().y) > .7 and -q[0][0].y < 26}
+        tops = [(m['z'], m['top']) for m in deep.MARKS if m['piece'] == k]; high = lambda P: any(z[0] - .3 < -P[0].y < z[1] + .3 and min(p.z for p in P) > t - .5 for z, t in tops)
+        MUST[k] |= {i for i, q in enumerate(F[k]) if q[1].startswith(('roof', 'ashlar', 'wall5', 'wood')) and newell(q[0]).length > .012 and newell(q[0]).normalized().x > -.25 and high(q[0])}  # roofs, their dormers and gables: seen from far away between other things, wherever one stands
 only = sys.argv[1:] or list(PIC); tot = 0
 door = W(-3.7, 1.5, 74)
 def dens(k):

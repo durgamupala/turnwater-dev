@@ -14,7 +14,7 @@ SHOPS = {'provisions': 1, 'boots': 2, 'candles': 3, 'saddler': 4, 'tavern': 5, '
 def house(K, h, sign):
     """K = the kit module. h = the entry of plan.py's rows(), with what makes this house itself in h['look'] (see plan.LOOKS):
     wear 0 = whole plaster, .6 = half of it gone; coat = its plaster (None: bare brick); bays, w, tall; jamb stone|brick|plain; top hood|lintel|arch; shut; corner stone|brick|None; eaves cornice|rafters; rise; dorm [(where along, how far up)]; gable; chim = where along;
-    shop = kind of goods, door = where along (metres), paint, trim (colours of the shop front or door, and of the shutters), name, left, right; hang = [(where, what)]"""
+    shop = kind of goods, door = where along (metres), paint, trim (colours of the shop front or door, and of the shutters), words = [(what is written, where on the board from the reader's left 0..1, how large)]; tone = the plaster's own colour; hang = [(where, what)]"""
     look = h.get('look', {}); at_ = look.get
     s, X, z0, L = h['s'], abs(h['x']), h['z'], h['L']; g = K.MB(); g.X = K.frame(s, X, z0); g.sure = set(); r = random.Random(int(z0 * 10) + 5); fh = h['fh']; G = 3.55; N = h['floors']; top = G + (N - 1) * fh + .35; depth = h['deep']; paint, paint2 = 'paint2', 'paint0'; wear = at_('wear', .35); coat_ = at_('coat', 'wall2'); shop = at_('shop') if h['shop'] else None; G = 3.55; top = G + (N - 1) * fh + .35  # 0 = whole plaster, .6 = half of it gone
     def q(ps, mat, n, uv=None):  # a loose face that looks toward n
@@ -181,18 +181,20 @@ def house(K, h, sign):
 
 def roofed(K, h, g, o):
     q, rect, moulding, r, look, L, N, top, depth, s, X, z0, fh = (o[k] for k in 'q rect moulding r look L N top depth s X z0 fh'.split()); at_ = look.get
-    rise = at_('rise', 3.7); k, m_ = 17, round((L + .5) / .27); slope = math.hypot(depth / 2 + .62, rise + .3); sag = lambda u, t: .24 * math.sin(PI * max(0, min(1, u / L))) * t + .06 * noise.noise((u * .7, t * 5, z0)) * t
+    rise = at_('rise', 3.7); k, m_ = 14, round((L + .5) / .33); slope = math.hypot(depth / 2 + .62, rise + .3); sag = lambda u, t: .24 * math.sin(PI * max(0, min(1, u / L))) * t + .06 * noise.noise((u * .7, t * 5, z0)) * t
     def on(u, t, up=0): y = .62 - (depth / 2 + .62) * t; return (u, y + up * .55, top + .10 + (rise + .1) * t - sag(u, t) + up * .8)
     DO = [(L * a, b) for a, b in at_('dorm', [(.30, .27), (.72, .27)])]; mat = h['roof']; n = (0, .6, .8)
     for j in range(k):
         t0, t1 = j / k, (j + 1) / k + .012
         for i in range(-1, m_):
-            a = -.25 + (i + (.5 if j % 2 else 0)) * .27; b = min(a + .264, L + .25); a = max(a, -.25)
+            a = -.25 + (i + (.5 if j % 2 else 0)) * .33; b = min(a + .324, L + .25); a = max(a, -.25)
             if b - a < .03 or any(abs((a + b) / 2 - du) < .56 and t0 > dt - .03 and t1 < dt + .33 for du, dt in DO): continue
             d = r.uniform(-.004, .010); slip = (.02 if r.random() < .06 else 0) + r.uniform(-.003, .003)
             if r.random() < .012: continue
             A, B, C_, E_ = on(a, t0 - slip, .035 + d), on(b, t0 - slip, .035 + d + r.uniform(-.004, .004)), on(b, t1, .004), on(a, t1, .004); uv = [(a, t0 * slope), (b, t0 * slope), (b, t1 * slope), (a, t1 * slope)]; q([A, B, C_, E_], mat, n, uv); q([on(a, t0 - slip, -.004), on(b, t0 - slip, -.004), B, A], mat, (0, .8, -.6), [(a, 0), (b, 0), (b, .04), (a, .04)])
     for j in range(8): q([on(-.25, j / 8, -.012), on(L + .25, j / 8, -.012), on(L + .25, (j + 1) / 8, -.012), on(-.25, (j + 1) / 8, -.012)], 'dark', n)
+    q([on(-.25, 0, -.03), on(L + .25, 0, -.03), on(L + .25, .15, -.03), on(-.25, .15, -.03)], 'wood', (0, -.3, -1)); nw = max(3, round(L / .8))  # boards under the eaves, and the wall runs up to them
+    for i in range(nw): a, b = L * i / nw, L * (i + 1) / nw; q([(a, .0, top - .12), (b, .0, top - .12), (b, .0, on(b, .125)[2]), (a, .0, on(a, .125)[2])], 'ashlar', (0, 1, 0))
     ry = -depth / 2
     for i in range(int((L + .4) / .36)):
         u = -.2 + i * .36; z1, z2 = [on(x, 1.)[2] + .02 for x in (u, u + .38)]; g.cyl((u, ry, z1), (u + .38, ry, z2 + .02), .125, .145, mat, 8)
@@ -226,8 +228,8 @@ def finish(K, h, g, sign, o):
         y += front * (.10 * math.sin(PI * min(1, t)) * (.55 + .45 * math.sin(u * .8 + 1 + z0 * .37)) + .05 * noise.noise((u * .35, v * .45, z0)) * min(1, t * 4)) - .05 * t; u += .045 * t * low + .012 * noise.noise((v * .6, u * .3, 5.)); v += .028 * noise.noise((u * .5, 2., z0)) * min(1, t * 3)
         return g.X @ Vector((u, y, v))
     out = [bend(*(I @ p)) for p in g.v]
-    if shop: ends = lambda v: (bend(.25, .176, v), bend(L - .25, .176, v)); board = lambda i, v: ends(v)[0].lerp(ends(v)[1], (.3 + (L - 1.1) * i / 24) / (L - .5)); page = lambda p: [round(-p.y, 4), round(p.z, 4), round(-p.x, 4)]; n = 24; BOARDS.append({'top': [page(board(i, 3.165)) for i in range(n + 1)], 'low': [page(board(i, 2.875)) for i in range(n + 1)], 'door': round(at_('door', 4.16) / L, 3), 'words': [at_('left', ''), at_('name', ''), at_('right', '')]})
-    MARKS.append({'to': [list(x) for x in I], 'L': L, 'G': G, 'top': top, 'fh': fh, 'z': [z0, z0 + L], 'shop': bool(shop), 'sills': [[a, b, v0] for a, b, v0, *_ in H], 'pipe': L - .16, 'paint': at_('paint', (.62, 1.12, .74)), 'trim': at_('trim', (1, 1, 1)), 'coat': at_('tone', (1, 1, 1))})
+    if shop: ends = lambda v: (bend(.25, .176, v), bend(L - .25, .176, v)); board = lambda i, v: ends(v)[0].lerp(ends(v)[1], (.3 + (L - 1.1) * i / 24) / (L - .5)); page = lambda p: [round(-p.y, 4), round(p.z, 4), round(-p.x, 4)]; n = 24; BOARDS.append({'top': [page(board(i, 3.165)) for i in range(n + 1)], 'low': [page(board(i, 2.875)) for i in range(n + 1)], 'words': at_('words', [])})
+    MARKS.append({'to': [list(x) for x in I], 'L': L, 'G': G, 'top': top, 'fh': fh, 'z': [z0, z0 + L], 'shop': bool(shop), 'sills': [[a, b, v0] for a, b, v0, *_ in H], 'pipe': L - .16, 'paint': at_('paint', (.62, 1.12, .74)), 'trim': at_('trim', (1, 1, 1)), 'coat': [at_('coat', 'wall2') or 'wall5', at_('tone', (1, 1, 1))]})
     g.v = out; print('deep house at', round(z0, 1), 'faces', len(g.f), 'triangles', sum(len(f) - 2 for f in g.f)); 
     out = [g.done('deep')]
     if sign and shop:  # the board hangs where the game paints its picture: not bent with the house

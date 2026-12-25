@@ -14,8 +14,8 @@ export function slices(m: THREE.Mesh, step: number, /** and across, where the pi
 }
 
 /** a piece that squeeze.mjs has cut into houses, each with plainer versions for further off: one mesh a house, which takes the list that fits its distance when it is drawn. Shadows are thrown by a plainer one.
-    `at` = from how many metres on the next plainer version does (the versions differ by 12, 35 and 90 mm in their outline) */
-export const LOOKS = { at: [13, 28, 55], shade: [2, 3, 3, 3], /** beyond this many metres no shadow */ cast: 70 };
+    `at` = from how many metres on the next plainer version does (the versions differ by 25, 55 and 120 mm in their outline) */
+export const LOOKS = { at: [12, 24, 45], shade: [2, 3, 3, 3], /** beyond this many metres no shadow */ cast: 70 };
 export function houses(m: THREE.Mesh): THREE.Mesh[] {
   const parts = (m.userData.parts ?? []) as { lo: number[]; hi: number[]; lods: [number, number][] }[], g = m.geometry, I = g.index!, out: THREE.Mesh[] = [], c = new THREE.Vector3(), b = new THREE.Box3();
   for (const p of parts) {

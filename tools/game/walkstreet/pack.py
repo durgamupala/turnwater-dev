@@ -27,10 +27,11 @@ for m, col, lo_, hi_ in (('slab', (.74, .80, .92), .62, 1.1), ('kerb', (.78, .83
 HOUSES = [m for m in json.load(open(WORK + 'deep_marks.json')) if m['piece'] == N] if os.path.exists(WORK + 'deep_marks.json') else []
 PARTS = [m['z'] for m in HOUSES] or ([[z, z + 12] for z in range(-9, 87, 12)] if N == 'ground' and os.environ.get('DEEP') else [])  # what squeeze.mjs makes plainer versions of, one by one
 for mk in HOUSES:  # its own colours on shop front, door and shutters
-    here = (-W3[:, 1] > mk['z'][0] - .02) & (-W3[:, 1] < mk['z'][1] + .02)
-    for m, base, to in (('paint2', (.075, .115, .18), mk['paint']), ('paint0', (.075, .14, .115), mk['trim'])): FT[here & (of == m)] = np.array(to) / np.array(base)
+    here = (-W3[:, 1] > mk['z'][0] - .02) & (-W3[:, 1] < mk['z'][1] + .02); FT[here & (of == mk['coat'][0])] = mk['coat'][1]
+    for m, base, to in (('paint2', (.075, .115, .18), mk['paint']), ('paint0', (.075, .14, .115), mk['trim']), ('slat0', (.075, .14, .115), mk['trim'])): FT[here & (of == m)] = np.array(to) / np.array(base)
 def lay(ch): im = Image.fromarray(np.ones((S, S), 'f4')); dr = ImageDraw.Draw(im); [dr.polygon([tuple(p) for p in U[t]], fill=float(FT[i, ch]), outline=float(FT[i, ch])) for i, t in ((i, T[i]) for i in FD) if FT[i, 0] != 1]; return np.asarray(im)
 d = dict(d); g_ = WORK + N + '_gone.npz'; d['light'] = np.maximum(d['light'][..., :3], .1 * np.load(g_)['light'][..., :3] if os.path.exists(g_) else 0); d['light'] = np.maximum(d['light'], np.array([.036, .036, .042]))  # walls that lean on a house made elsewhere are never quite black, where that house leaves an edge of them free
+if HOUSES: g3 = d['tint'][..., :3] @ np.array([.3, .6, .1]); g3 = g3[..., None]; d['tint'] = g3 + (d['tint'][..., :3] - g3) * .72  # pink and green spots of the photo's shadows go
 d['tint'] = d['tint'][..., :3] * np.dstack([lay(0), lay(1), lay(2)])
 for mk in HOUSES:  # rain has carried soot and dust down from every sill, off the cornice and the brackets; the street splashes the foot of the wall
     im = Image.fromarray(np.zeros((S, S), 'i4')); dr = ImageDraw.Draw(im); [dr.polygon([tuple(p) for p in U[T[i]]], fill=i + 1, outline=i + 1) for i in FD]; I_ = np.asarray(im); mine = np.concatenate([[False], (-W3[:, 1] > mk['z'][0] - .3) & (-W3[:, 1] < mk['z'][1] + .3)]); y, x = np.nonzero(mine[I_]); t = T[I_[y, x] - 1]; a, b, c_ = (U[t[:, j]] for j in range(3)); p_ = np.stack([x, y], 1); cr = lambda u, v: u[:, 0] * v[:, 1] - u[:, 1] * v[:, 0]; det = cr(b - a, c_ - a); wb = np.clip(cr(p_ - a, c_ - a) / det, 0, 1)[:, None]; wc = np.clip(cr(b - a, p_ - a) / det, 0, 1)[:, None]
@@ -42,7 +43,7 @@ for mk in HOUSES:  # rain has carried soot and dust down from every sill, off th
         below = h_ - .15 - v; inside = np.clip((u - s0 + .28) / .12, 0, 1) * np.clip((s1 + .28 - u) / .12, 0, 1); ends = np.exp(-((u - s0 + .2) / .07) ** 2) + np.exp(-((u - s1 - .2) / .07) ** 2); dark += (below > 0) * np.exp(-np.maximum(below, 0) / (.35 + .9 * streak)) * inside * (.30 + .5 * streak + .5 * ends)
     for h_, reach in ((mk['top'] - .52, 1.1), (mk['G'] + mk['fh'], .5), (mk['G'], .35), *([(3.24, .25)] if mk['shop'] else [])): below = h_ - v; dark += (below > 0) * np.exp(-np.maximum(below, 0) / (reach * (.25 + streak))) * (.25 + .55 * streak)
     dark += np.exp(-((u - mk['pipe']) / .16) ** 2) * .35 * (v > .3); foot = np.clip(1 - v / (.35 + .35 * wave(u, (2., 1.), (7., 1.))), 0, 1); worn = np.exp(-((v - 1.05) / .25) ** 2) * (out_ < -.5) * .15
-    k = np.ones((S, S, 3), 'f4'); f_ = np.exp(-1.15 * np.clip(dark, 0, 1.4) * side)[:, None] * (1 - np.clip(foot, 0, 1)[:, None] * np.array([.42, .48, .58])) * np.array([1., 1., 1.]) ** 1; k[y, x] = f_ * (1 + worn[:, None]); d['tint'] = d['tint'] * k
+    k = np.ones((S, S, 3), 'f4'); f_ = np.exp(-.72 * np.clip(dark, 0, 1.4) * side)[:, None] * (1 - np.clip(foot, 0, 1)[:, None] * np.array([.42, .48, .58])) * np.array([1., 1., 1.]) ** 1; k[y, x] = f_ * (1 + worn[:, None]); d['tint'] = d['tint'] * k
 light = clean(smooth(d['light'], 3, 1.6), mask); sun = clean(smooth(sun[..., None], 1, .5)[..., 0], mask); tint = clean(d['tint'][..., :3], mask); K = float(np.percentile(light[mask], 99.8))
 def even(a):  # colour is spread over a hand's breadth, brightness stays sharp: the small files would show it as pink and green spots
     s = smooth(a.astype('f4'), 6, 3.5); w = np.array([.3, .6, .1]); on = ID > 0; q = s * ((a @ w) / np.maximum(s @ w, 1e-4))[..., None]; return np.where(on[..., None], q, a)
