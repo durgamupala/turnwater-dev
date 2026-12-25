@@ -6,6 +6,9 @@ MARK = {}   # name: (picture, [(his x, his y, portrait x, portrait y)]), left ha
 MARK['b'] = ('young.png', [(231, 367, 253, 268), (281, 377, 313, 273), (256, 361, 283, 253), (256, 381, 283, 279), (296, 352, 327, 240), (202, 356, 227, 243), (250, 346, 280, 225), (284, 458, 320, 355), (271, 517, 303, 421), (192, 517, 237, 440), (170, 371, 205, 268)],
     [(409, 367, 452, 268), (359, 377, 395, 273), (384, 361, 421, 253), (384, 381, 421, 279), (344, 352, 380, 240), (438, 356, 478, 243), (390, 346, 430, 224), (356, 458, 388, 355), (369, 517, 407, 421), (448, 517, 468, 440), (470, 371, 500, 268)],
     [(320, 455, 354, 345), (320, 472, 352, 372), (320, 515, 354, 421), (320, 500, 354, 407), (320, 537, 354, 440), (320, 617, 352, 517), (320, 215, 354, 140)])
+MARK['c'] = ('round.png', [(227, 241, 245, 268), (279, 244, 303, 277), (253, 233, 277, 254), (253, 252, 277, 283), (298, 216, 317, 238), (194, 219, 217, 243), (251, 207, 262, 220), (282, 326, 305, 365), (266, 387, 288, 428), (167, 387, 205, 428), (156, 241, 203, 268)],
+    [(413, 241, 455, 268), (361, 244, 398, 277), (387, 233, 423, 254), (387, 252, 423, 283), (342, 216, 376, 238), (446, 219, 480, 250), (389, 207, 435, 218), (358, 326, 392, 365), (374, 387, 412, 428), (473, 387, 492, 428), (484, 241, 500, 268)],
+    [(320, 310, 348, 335), (320, 338, 348, 376), (320, 383, 348, 427), (320, 369, 348, 412), (320, 409, 348, 446), (320, 452, 350, 535), (320, 94, 350, 125)])
 lin = lambda s: np.where(s <= .04045, s / 12.92, ((s + .055) / 1.055) ** 2.4)
 sm = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
 def spread(o, SZ):
@@ -39,12 +42,12 @@ def portrait(C, o, man, where):
     yy, xx = np.mgrid[0:S, 0:S]   # the eyes themselves are his own: skin where the picture shows them
     for q in (L, R):
         c = np.array(q[:4], float)[:, 2:]; cx, cy = c[:2].mean(0)[0], c[2:].mean(0)[1]; rx = abs(c[0, 0] - c[1, 0]) / 2; ry = abs(c[2, 1] - c[3, 1]) / 2; d = np.hypot((xx - cx) / rx, (yy - cy) / ry); w = sm(1.05, .8, d)[..., None]; I = I * (1 - w) + np.array([.30, .13, .09]) * w
-    low = blur(I, 38); l = low.mean(2, keepdims=True); face = ((xx - 352) / 130) ** 2 + ((yy - 340) / 180) ** 2 < 1; t = low[face].mean(0); I = I / l ** .75 * t.mean() ** .75; ch = low / l; I *= ((t / t.mean()) / ch) ** .85   # its lamp taken out, half its blush too
+    low = blur(I, 38); l = low.mean(2, keepdims=True); face = ((xx - 352) / 130) ** 2 + ((yy - 340) / 180) ** 2 < 1; t = low[face].mean(0); I = I * np.minimum((t.mean() / l) ** .75, 1.2); ch = low / l; I *= ((t / t.mean()) / ch) ** .85   # its lamp taken out, half its blush too
     X, N, K = spread(o, SZ); k = K & (X[..., 2] > 1.4); p = np.c_[320 + X[k][:, 0] / .32 * 640, 320 - (X[k][:, 2] - 1.64) / .32 * 640]; n = N[k]; n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-9
     g = rbf(m[:, :2], m[:, 2:]); q = p * [-1, 1] + [640, 0]; a, b = take(I, g(p)), take(I, g(q)); near = sm(320 - 26, 320 + 26, p[:, 0])[:, None]; P = .5 * a + .5 * b
     top, chin = M[-1][1], M[-2][1]; jaw = abs(L[9][0] - 320); r = np.abs(p[:, 0] - 320) / jaw
     w = sm(.22, .55, -n[:, 1]) * sm(top - 25, top + 12, p[:, 1]) * sm(chin + 4, chin - 22, p[:, 1]) * sm(1.12, .9, r)
-    c = C[k]; f = w > .9; gain = P[f].mean(0) / c[f].mean(0); P *= 1.06 / gain; gain = np.array([1.06]); print('portrait', man, 'gain', gain.round(2), 'spots', f.sum()); C = C.copy(); C[k] = c * gain * (1 - w[:, None]) + P * w[:, None]; return C
+    c = C[k]; f = (w > .9) & (p[:, 1] < L[7][1]); gain = P[f].mean(0) / c[f].mean(0); P *= 1.06 / gain; gain = np.array([1.06]); print('portrait', man, 'gain', gain.round(2), 'spots', f.sum()); C = C.copy(); C[k] = c * gain * (1 - w[:, None]) + P * w[:, None]; return C
 def eyes(C, o, man):
     """a lighter iris with a dark rim and a small light in it"""
     SZ = C.shape[0]; X, N, K = spread(o, SZ); C = C.copy(); q = C[K]; x = X[K]; dark = (q.mean(1) < .22); out = q.copy()
