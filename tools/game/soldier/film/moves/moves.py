@@ -122,6 +122,8 @@ def lift(A, grip, E, dur, bow):
         F.append(hold(p, L=dict(m=K[:, 0], t=K[:, 1], at=(.010, .000, gl['at'][2] * (1 - r) + .27 * r)), R=dict(m=G[:, 0], t=G[:, 1], at=tuple(np.array((0, -.015, 0)) * (1 - r) + np.array(q['at']) * r)), pr=tuple(np.array(w) * (1 - r) + np.array(AIMING['pr']) * r), pl=tuple(np.array(wl) * (1 - r) + np.array(AIMING['pl']) * r)))
     return F
 # the bolt: up, back, forward, down. Where the right hand is on the rifle, and when
+# metres: how far each fall is raised so coat and pack lie on the stones, and a little more while the pack lands (moves/sink.py)
+LYING = dict(DownFront=(.03, 0), DownTurn=(.045, 0), DownSit=(.04, 0), DownBack=(.045, .035))
 BOLT = [(0, (0, -.015, 0)), (.22, (-.045, .02, .04)), (.34, (-.035, .05, .04)), (.5, (-.035, .052, -.06)), (.62, (-.035, .052, -.06)), (.78, (-.035, .05, .04)), (.9, (-.045, .02, .04)), (1.15, (0, -.015, 0))]
 def load(name, P, d, off, dur=1.4, own=None):
     """he brings it down before him and works the bolt"""
@@ -135,7 +137,7 @@ def loads(): load('LowLoad', LowA, (.5, .42, .8), (-.10, -.10, .27), own=-.25); 
 def hits():
     A, C, B_ = AIMS['A']['still'], AIMS['C']['still'], AIMS['B']['still']
     from falls import FALLS
-    for n, f in FALLS(AIMS).items(): P = f(); [(p.p.__iadd__([0, .02 * sm(.35, .8, i / 30), 0]), p.fk()) for i, p in enumerate(P)]; keep(n, P, (len(P) - 1) / 30)
+    for n, f in FALLS(AIMS).items(): P = f(); up, hit = LYING[n]; [(p.p.__iadd__([0, up * sm(.35, .8, i / 30) + hit * np.exp(-((i - 26) / 5) ** 2), 0]), p.fk()) for i, p in enumerate(P)]; keep(n, P, (len(P) - 1) / 30)
     a = .4; P = take('127_05', T(.42, 1.55, 24), False, -.3); floor(P); S = C.copy(); S.fk(); n = len(P); o = S.p - P[0].p; F = []
     for i, p in enumerate(P):   # hit: thrown back on his heels, the rifle still in one hand, then he has it again
         t = i / 24; p.p += o * [1, 0, 1]; q = blend(S, p, sm(0, .1, t) * (1 - sm(.62, 1.1, t))); q.p[[0, 2]] = S.p[[0, 2]] + np.array([-.03, -.2]) * np.sin(np.pi * min(1, t / 1.1)) ** 2; q.fk(); H = q.R['spine_03'] @ S.R['spine_03'].T; z = np.exp(-((t - .35) / .22) ** 2); D = H @ S.rifle[:, 2]; D = nrm(D * (1 - .6 * z) + np.array([.45, .35, .5]) * z); q.rifle = gun(D, Y, q.at('spine_03') + H @ (S.rifle[:, 3] - S.at('spine_03')) + np.array([-.03, -.2, -.12]) * z); F.append(q)
