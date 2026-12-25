@@ -1,3 +1,4 @@
+import { calmClip, stillShade } from './calmclip';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { airOn, Puffs, seeded } from '../next/cine';
@@ -34,8 +35,8 @@ export class Bram {
   /** himself, with his own two moves: he stands, and he hands you a loaf */
   async come(gl: THREE.WebGLRenderer) {
     const kt = new KTX2Loader().setTranscoderPath('basis/').detectSupport(gl), g = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).setKTX2Loader(kt).loadAsync('foot/bram1.glb'); kt.dispose(); this.man.add(g.scene); this.root.add(this.man);
-    g.scene.traverse((o) => { if (o.name === 'hand_l_attach') this.hand = o; const m = o as THREE.SkinnedMesh; if (!m.isMesh) return; m.frustumCulled = false; if (/lod1/.test(m.name + (m.parent?.name ?? ''))) { this.light.push(m); return; } this.fine.push(m); m.receiveShadow = true; m.castShadow = false; for (const b of ['blink_L', 'blink_R']) { const i = m.morphTargetDictionary?.[b]; if (i !== undefined) this.shut.push([m, i]); } });
-    this.mix = new THREE.AnimationMixer(g.scene); const clip = (n: string) => g.animations.find((a) => a.name === n)!; this.idle = this.mix.clipAction(clip('Idle')); this.idle.play(); this.gives = this.mix.clipAction(clip('Give_Loaf')); this.gives.setLoop(THREE.LoopOnce, 1); airOn(this.man);
+    g.scene.traverse((o) => { if (o.name === 'hand_l_attach') this.hand = o; const m = o as THREE.SkinnedMesh; if (!m.isMesh) return; stillShade(m.material as THREE.Material); m.frustumCulled = false; if (/lod1/.test(m.name + (m.parent?.name ?? ''))) { this.light.push(m); return; } this.fine.push(m); m.receiveShadow = true; m.castShadow = false; for (const b of ['blink_L', 'blink_R']) { const i = m.morphTargetDictionary?.[b]; if (i !== undefined) this.shut.push([m, i]); } });
+    this.mix = new THREE.AnimationMixer(g.scene); const clip = (n: string) => g.animations.find((a) => a.name === n)!; this.idle = this.mix.clipAction(calmClip(clip('Idle'), 0.12)); this.idle.play(); this.gives = this.mix.clipAction(calmClip(clip('Give_Loaf'), 0.03, false)); this.gives.setLoop(THREE.LoopOnce, 1); airOn(this.man);
   }
   private man = new THREE.Group(); private hand: THREE.Object3D | null = null; private mix: THREE.AnimationMixer | null = null; private gives: THREE.AnimationAction | null = null; private idle: THREE.AnimationAction | null = null; private shut: [THREE.Mesh, number][] = []; /** close up, and from across the street */ private fine: THREE.Mesh[] = []; private light: THREE.Mesh[] = []; private lid = 2; /** seconds since he began to hand it over */ private giving = -1;
   /** he takes the loaf from the counter and holds it out; take it from his hand after about 1.1 s */
