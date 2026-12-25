@@ -17,6 +17,7 @@ def sign(g, u, k):
     else: disc(0, 0, .19, 'brass'); disc(0, 0, .165, 'pale', .036); bar(0, .06, .018, .12, 'iron', .08); bar(.045, 0, .09, .018, 'iron', .08)
 def dwelling(h, backside):
     s, X, z0, L_ = h['s'], abs(h['x']), h['z'], h['L']; R.seed(int(z0 * 100) + 7 * s); bays = max(2, round(L_ / 2.5)); door = R.randrange(bays); GW_[0] = h['wall']
+    n = int(z0 * 10) + 7 * s; VAR.update(style=(0, 2, 3, 1, 0, 1, 3, 2)[(h['k'] * 3 + int(z0 / 7) + (s > 0)) % 8], w=(1., .9, 1.1, .96)[n % 4], h=(1., 1.08, .94, 1.04, 1.1)[n % 5], seed=n)  # no two neighbours have the same windows
     g = MB(); g.X = frame(s, X, z0); g.front = True; top = facade(g, L_, h['floors'], h['fh'], bays, h['wall'], door, h['shop'], h['k']); g.front = False; b = len(g.f); roof(g, L_, top, h['deep'], R.uniform(3.2, 4.2), h['roof'], h['dorm'])
     for i in range(b, len(g.f)):  # the two end walls look away from the middle of the house
         if i in g.sure: continue
@@ -84,6 +85,7 @@ for cx, cz, rad, top, n in ((18.75, -4.5, 1.0, .62, 46), (22.0, -4.35, 1.0, .7, 
 for i in range(34): lump(R.uniform(19.2, 21.6), R.uniform(-7.2, -2.6), .03, R.uniform(.05, .12), 'wall5')
 for x, z in ((19.5, -3.4), (21.4, -3.1), (19.3, -6.9)): g.box(W(x, .06, z), (.9, .44, .1), 'trim', Matrix.Rotation(R.uniform(0, 3), 3, 'Z') @ Matrix.Rotation(.1, 3, 'X'))  # its coping
 P_['fallen'] = [g.done('f'), floor()]
+VAR.update(style=0, w=1., h=1., calm=1)  # the gate and your own house stay as they were drawn
 # the way to the bridge: a narrow house across the end of the back lane, an arch under it, a dark passage behind
 g = MB(); X0, LG = 15., 7.9; R.seed(66); UP = 3.75; g.X = Matrix(((1, 0, 0, X0), (0, 1, 0, -B1), (0, 0, 1, 0), (0, 0, 0, 1))); g.front = True; a0, a1 = BACK[0] - X0, BACK[1] - X0; ac = (a0 + a1) / 2; RA = (4 + 1.1 ** 2) / 2.2; low = 3.1 - RA; N_ = 14
 arc = [(ac + (a1 - a0) / 2 * math.sin(k) / math.sin(math.asin(2 / RA)), low + RA * math.cos(k)) for k in (math.asin(2 / RA) * (2 * i / N_ - 1) for i in range(N_ + 1))]
@@ -149,4 +151,4 @@ for k in PIC:
     print('---', k); f = tidy(F[k], eyes, [q for j, v in F.items() if j != k and j not in LOOSE for q in v] + rest, must=MUST[k]) if k in only else [(P, m, uv, newell(P).normalized()) for P, m, uv, _ in F[k] if newell(P).length > 1e-6]
     o = mesh(k, f); tot += sum(len(q[0]) - 2 for q in f)
     if k in only: o['fine'] = pack(o, PIC[k], dens(k)); o['pic'] = PIC[k]
-print('all triangles', tot); plain_photos(); so, to = sun(); sky(); so['to'] = list(to); bpy.ops.wm.save_as_mainfile(filepath=WORK + 'town.blend', compress=False)
+json.dump([[round(-p[1], 2), round(p[0], 2), round(p[2], 2), round(p[3], 2)] for p in BOXES], open(WORK + 'boxes.json', 'w')); print('all triangles', tot); plain_photos(); so, to = sun(); sky(); so['to'] = list(to); bpy.ops.wm.save_as_mainfile(filepath=WORK + 'town.blend', compress=False)
