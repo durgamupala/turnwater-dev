@@ -7,7 +7,7 @@ import type { Solids } from './solids';
 import { Over } from './over';
 import type { Skin } from './skin';
 import { shadeOnly } from './town';
-import { facing, lining } from './lining';
+import { facing, lining, whole } from './lining';
 /* You, seen from behind: a body on recorded moves. The feet decide the speed of the clip, so they do not slide: how far each
    recorded step carries is measured from the clip itself, on this body, when it loads. */
 export const PACE = { walk: 1.5, jog: 3.1, run: 4.7 };
@@ -175,7 +175,7 @@ export class Hero {
         /* like a hinge: only the knuckle also goes sideways, the rest of the finger keeps the shape it was made with */ for (let r = 0; r < 2; r++) { let d = way(); if (!j) { const f = d.clone().addScaledVector(N, -d.dot(N)); turn(N, Math.atan2(f.clone().cross(D).dot(N), f.dot(D))); d = way(); } const f = d.clone().addScaledVector(N, -d.dot(N)).normalize(); turn(f.clone().cross(N), Math.asin(drop) - Math.asin(Math.max(-1, Math.min(1, d.dot(N) / L)))); }
         o.quaternion.copy(was.slerp(o.quaternion, k)); o.updateMatrixWorld(true); } });
   }
-  /** the band between collar and coat */ line() { let c: THREE.SkinnedMesh | null = null; this.body.traverse((o) => { const m = o as THREE.SkinnedMesh; if (m.isSkinnedMesh && m.visible && !m.name.startsWith('shade') && !/lod1/.test(m.name + (m.parent?.name ?? '')) && (m.material as THREE.Material).name === 'hero_body') c = m; }); if (c) facing(c); return c && this.bones.neck_01 ? lining(c, this.bones.neck_01, this.o) : null; }
+  /** the band between collar and coat */ line() { let c: THREE.SkinnedMesh | null = null; this.body.traverse((o) => { const m = o as THREE.SkinnedMesh; if (m.isSkinnedMesh && m.visible && !m.name.startsWith('shade') && !/lod1/.test(m.name + (m.parent?.name ?? '')) && (m.material as THREE.Material).name === 'hero_body') c = m; }); if (c) { whole(c); facing(c); } return c && this.bones.neck_01 ? lining(c, this.bones.neck_01, this.o) : null; }
   /** a hand never goes into a wall: where something stands between chest and hand, the arm bends in front of it */
   guard(h: 0 | 1, keep: Map<THREE.Object3D, THREE.Quaternion>) {
     const s = h ? 'r' : 'l', c = this.bones.spine_03, e = this.bones['hand_' + s], at = (o: THREE.Object3D) => new THREE.Vector3().setFromMatrixPosition(o.matrixWorld); if (!c || !e) return;
@@ -239,7 +239,7 @@ export class Hero {
   private climb(dt: number) {
     if (!this.bones.ball_l || !this.skel) return; const at = (n: string) => new THREE.Vector3().setFromMatrixPosition(this.bones[n].matrixWorld), O = this.over.now, k = O.k, X = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw)), up: number[] = []; this.raise += (0.02 - this.raise) * Math.min(1, dt * 7); this.skel.position.y = this.raise; this.o.rotation.y = this.yaw; this.o.updateMatrixWorld(true);
     ['l', 'r'].forEach((s, i) => { for (const n of ['thigh_', 'calf_', 'foot_', 'ball_']) { const b = this.bones[n + s]; if (!this.rest.has(b)) this.rest.set(b, b.quaternion.clone()); } const f = this.feet[i]; this.bones['ball_' + s].quaternion.slerp(f.flat, k); this.leg(s, at('foot_' + s).lerp(O.feet[i], k), k * 0.85); this.spin(this.bones['foot_' + s], new THREE.Quaternion().setFromAxisAngle(X, O.tip[i] * k)); const d = at('calf_' + s).sub(at('thigh_' + s)); up.push(Math.atan2(d.x * Math.sin(this.yaw) + d.z * Math.cos(this.yaw), -d.y)); f.seen = false; f.y = 0; f.back.set(0, 0, 0); });
-    for (const [n, a] of [['hem_fl', Math.max(0, up[0])], ['hem_fr', Math.max(0, up[1])], ['hem_b', Math.min(0, up[0], up[1])]] as const) { const b = this.bones[n]; if (b) this.spin(b, new THREE.Quaternion().setFromAxisAngle(X, -a * 0.9 * k)); }
+    /* it is one piece of cloth: the knee that is up lifts the other half with it */ const [ul, ur] = [Math.max(0, up[0]), Math.max(0, up[1])], most = Math.max(ul, ur); for (const [n, a] of [['hem_fl', ul + (most - ul) * 0.6], ['hem_fr', ur + (most - ur) * 0.6], ['hem_b', Math.min(0, up[0], up[1])]] as const) { const b = this.bones[n]; if (b) this.spin(b, new THREE.Quaternion().setFromAxisAngle(X, -a * 1.0 * k)); }
     /* the dark under each shoe while it stands on something */ this.spots.visible = this.body.visible; this.spots.children[2].visible = false; for (const i of [0, 1]) { const p = O.feet[i], y = p.y - 0.09, w = O.on[i] * k; this.shade(i, p.x + Math.sin(this.yaw) * 0.07, y + 0.012, p.z + Math.cos(this.yaw) * 0.07, 0.36, 0.56, this.yaw, w); }
   }
   hide(h: boolean) { this.body.visible = !h; }

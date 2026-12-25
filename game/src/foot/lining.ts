@@ -45,3 +45,18 @@ export function facing(coat: THREE.SkinnedMesh): THREE.SkinnedMesh | null {
   const m = new THREE.SkinnedMesh(out, coat.material); m.name = 'lining'; m.frustumCulled = false; m.receiveShadow = true; m.position.copy(coat.position); m.quaternion.copy(coat.quaternion); m.scale.copy(coat.scale); coat.parent!.add(m); m.bind(coat.skeleton, coat.bindMatrix); return m;
 }
 const DEEP = -0.011;
+
+/* The two halves of his coat front hang on two bones. Where they meet, single points followed one or the other, and with one knee up
+   the front tore into rags with holes between. Now the pull goes over from one side to the other little by little: one piece of cloth. */
+export function whole(coat: THREE.SkinnedMesh) {
+  const g = coat.geometry, P = g.getAttribute('position'), I = g.getAttribute('skinIndex') as THREE.BufferAttribute, W = g.getAttribute('skinWeight') as THREE.BufferAttribute, names = coat.skeleton.bones.map((b) => b.name), L = names.indexOf('hem_fl'), R = names.indexOf('hem_fr'), H = names.indexOf('pelvis'); if (L < 0 || R < 0 || H < 0) return;
+  const v = new THREE.Vector3(), at: [number, number, number, number][] = [], sum: number[] = [], many: number[] = [], bin = (y: number) => (0.06 - y) / 0.03;
+  for (let i = 0; i < P.count; i++) { let h = 0; for (let k = 0; k < 4; k++) { const b = I.getComponent(i, k); if (b === L || b === R) h += W.getComponent(i, k); } if (h < 0.01) continue; v.fromBufferAttribute(P, i).applyMatrix4(coat.bindMatrix); if (v.z < 0.08 || Math.abs(v.x) > 0.13) continue; at.push([i, v.x, v.y, h]); if (Math.abs(v.x) > 0.045) { const b = Math.max(0, Math.round(bin(v.y))); sum[b] = (sum[b] ?? 0) + h; many[b] = (many[b] ?? 0) + 1; } }
+  const mean = (y: number) => { let s = 0, n = 0; const b = Math.max(0, bin(y)); for (let j = 0; j < sum.length; j++) { const w = Math.exp(-((j - b) ** 2)); if (many[j]) { s += w * sum[j]; n += w * many[j]; } } return n ? s / n : 0; }, ss = (x: number) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+  for (const [i, x, y, h] of at) {
+    const mid = 1 - ss((Math.abs(x) - 0.03) / 0.05), T = h + (Math.max(h, mean(y)) - h) * mid, l = ss((x + 0.09) / 0.18), old = new Map<number, number>(); for (let k = 0; k < 4; k++) { const b = I.getComponent(i, k), w = W.getComponent(i, k); if (w > 0 && b !== L && b !== R) old.set(b, (old.get(b) ?? 0) + w); }
+    /* two places for the hem, the two strongest of the rest beside them */ const rest = [...old].sort((a, b) => b[1] - a[1]).slice(0, 2), r = rest.reduce((a, b) => a + b[1], 0), k = r > 0 ? (1 - T) / r : 0, set: [number, number][] = [[L, T * l], [R, T * (1 - l)], ...rest.map(([b, w]) => [b, w * k] as [number, number])]; if (!rest.length) set.push([H, 1 - T]); while (set.length < 4) set.push([H, 0]);
+    set.forEach(([b, w], c) => { I.setComponent(i, c, b); W.setComponent(i, c, w); });
+  }
+  I.needsUpdate = W.needsUpdate = true;
+}
