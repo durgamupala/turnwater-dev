@@ -227,7 +227,7 @@ async function start() {
 }
 let START: [number, number, number] = [0, 0, 0];
 /** stand here, facing this way */
-function place(x: number, z: number, yaw: number) { hero.pos.set(x, solids.floor(x, z, FLOOR + 0.3), z); hero.yaw = eye.yaw = yaw; hero.speed = 0; eye.pitch = -0.1; eye.snap(); }
+function place(x: number, z: number, yaw: number) { hero.over.stop(); hero.pos.set(x, solids.floor(x, z, FLOOR + 0.3), z); hero.yaw = eye.yaw = yaw; hero.speed = 0; eye.pitch = -0.1; eye.snap(); }
 /** no fight for a test that only wants to walk: ?manual, ?peace */ let fought = q.has('manual') || q.has('peace'); const wc = (z: number) => wz(0) - z;
 /** the men have come up the street: the neighbours are indoors and the shooting starts where you stand */
 /** `won`: what follows; without it the street is cleared and the neighbours come out */ async function shoot(o: Parameters<Fight['start']>[0] = {}, won?: () => void) { fought = true; await fight.load(); /* the hint for walking must not lie over the words of the fight */ hud.say(''); hands.clear(); hero.reach(0, hero.pos, 0); hero.reach(1, hero.pos, 0); game.on = false; for (const f of folk.all) f.body.r = -9; fight.onWon = () => { stick.onTap = tapped; if (won) { won(); return; } quiet = 0.6; game.away = 9; }; fight.onDim = won ? null : (k) => hud.fade(k); fight.start(o); }
