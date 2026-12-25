@@ -54,6 +54,7 @@ export class Arms {
     g.position.copy(H.o.position).add(this.at); g.quaternion.copy(this.dir); g.visible = !!H.o.children[0].visible; this.gun[s.gun].visible = s.gun === 'rifle' && g.visible; if (s.gun === 'rifle') { const o = this.gun.rifle; this.rest('rifle', F, R, p, q); o.position.copy(H.o.position).add(p); o.quaternion.copy(q); this.strapped(1, F, R); } else this.strapped(0, F, R); g.updateMatrixWorld(true);
     const on = (x: number, y: number, z: number) => V(x, y, z).applyMatrix4(g.matrixWorld), O = on(0, 0, 0), X = on(1, 0, 0).sub(O), Y = on(0, 1, 0).sub(O), Z = on(0, 0, 1).sub(O), hang = UP.clone().multiplyScalar(-1).addScaledVector(F, 0.2).normalize(), k = clamp((u - 0.35) / 0.5, 0, 1);
     this.grip('r', rifle ? on(-0.012, -0.05, -0.14) : on(0, -0.045, -0.055), Z.clone().multiplyScalar(0.62).addScaledVector(Y, rifle ? -0.5 : -0.15).addScaledVector(X, 0.25).normalize().lerp(hang, k).normalize(), X.lerp(R.clone().negate(), k).normalize(), R.clone().multiplyScalar(0.6).addScaledVector(UP, -0.3).addScaledVector(F, -0.7), 0.95);
+    { /* his left hand lets go forward and falls before the coat, not through it */ const w = 1 - ease(clamp(this.put / 0.8, 0, 1)); if (w > 0.01) this.reach('upperarm_l', 'lowerarm_l', 'hand_l', this.pos('hand_l').addScaledVector(F, 0.3 * w).addScaledVector(R, -0.06 * w).addScaledVector(UP, 0.16 * w), UP.clone().negate().addScaledVector(R, -0.5)); }
     if (this.put < 1) return true; const W = this.away; W.gun = n; W.k = 1; W.p.copy(this.at); W.q.copy(this.dir); this.put = -1; return false;
   }
   /** the rifle's leather strap, over the left shoulder and across the chest: only while it hangs there */
@@ -92,7 +93,7 @@ export class Arms {
     for (const h of [0, 1] as const) this.lift[h] += clamp((s.palm?.h === h ? Math.min(1, s.palm.k) : 0) - this.lift[h], -dt * 3.6, dt * 4);
     this.palmD.applyAxisAngle(UP, yaw - this.yaw2); this.yaw2 = yaw;
     if (s.palm) for (const h of [0, 1] as const) { if (this.lift[h] < 0.01) continue; const e = h ? 'r' : 'l', S = this.pos('upperarm_' + e), d = s.palm.to.clone().sub(S).normalize(); if (this.lift[h] > 0.06 && this.palmD.lengthSq() > 0) { /* the hand goes from one to the next, and falls from where it was */ if (s.palm.k <= 0 || s.palm.h !== h) d.copy(this.palmD); else { const a = this.palmD.angleTo(d), m = 7 * dt; if (a > m) d.copy(this.palmD.clone().lerp(d, m / a).normalize()); } } this.palmD.copy(d); const at = this.pos('hand_' + e).lerp(S.addScaledVector(d, Math.min(0.62, Math.max(0.3, this.hero.solids.ray(S, d, 0.7, 0, true).t - 0.1))), ease(this.lift[h])); this.grip(e, at, UP.clone().addScaledVector(d, 0.35).normalize(), d, V(0, -1, 0).addScaledVector(R, e === 'r' ? 0.6 : -0.6), 0.12); }
-    this.settle(dt, s.blow >= 0 || s.shot < 0.2 ? 20 : 16); this.hero.plant(dt, this.was); for (const h of [0, 1] as const) if (s.bare || this.lift[h] > 0.05) this.hero.guard(h, this.was); this.limit(dt); this.tumble(s, R);
+    this.settle(dt, s.blow >= 0 || s.shot < 0.2 ? 20 : 16); this.hero.plant(dt, this.was); for (const h of [0, 1] as const) if (s.bare || this.lift[h] > 0.05) this.hero.guard(h, this.was); this.limit(dt); if (!s.bare) this.carry(s); this.tumble(s, R);
   }
   /** how far the way is clear for his gun, by what is drawn as well */
   private clear(o: THREE.Vector3, d: THREE.Vector3, max: number, thick = 0, all: true = true) { const t = this.hero.solids.ray(o, d, max, thick, all).t, q = this.hero.skin?.cut(o, o.clone().addScaledVector(d, max)); return { t: q == null ? t : Math.min(t, q) }; }
@@ -116,6 +117,12 @@ export class Arms {
     { const k = ease(this.held); if (k < 1 || this.draw < 1) { gr.lerpVectors(this.pos('hand_r'), gr, k); /* round his side to his back, never through him */ if (rifle && this.draw < 1) gr.addScaledVector(R, 0.3 * (1 - k)).addScaledVector(F, 0.1 * (1 - k)); gl.lerpVectors(this.pos('hand_l'), gl, k * ease(clamp(this.draw * 1.6 - 0.6, 0, 1))); } }
     const X = on(1, 0, 0).sub(on(0, 0, 0)), Y = on(0, 1, 0).sub(on(0, 0, 0)), Z = on(0, 0, 1).sub(on(0, 0, 0)); /* the gun's own left (+x), up and forward */
     this.grip('r', gr, Z.clone().multiplyScalar(0.62).addScaledVector(Y, rifle ? -0.5 : -0.15).addScaledVector(X, 0.25).normalize(), X, R.clone().multiplyScalar(0.55).addScaledVector(UP, -0.8).addScaledVector(F, -0.25), 0.95); this.grip('l', gl, rifle ? Z.clone().multiplyScalar(0.55).addScaledVector(X, -0.75).normalize() : Z.clone().multiplyScalar(0.7).addScaledVector(X, -0.4).normalize(), rifle ? Y : X.clone().negate(), R.clone().multiplyScalar(-0.45).addScaledVector(UP, -0.95), L > 0.3 ? 0.6 : rifle ? 0.92 : 0.85);
+  }
+  /** On its way to his back or from it the gun goes where his right hand really is: the hand may be slower than the way it was given. */
+  private carry(s: Pose) {
+    const away = this.put >= 0, n = away ? this.now! : s.gun, u = away ? this.put : this.draw; if (u >= 1 || (!away && this.held < 0.62)) return;
+    const g = this.gun[n], w = away ? ease(clamp(u * 6, 0, 1)) * ease(clamp((1 - u) * 5, 0, 1)) : ease(clamp(u * 5, 0, 1)) * ease(clamp((1 - u) * 4, 0, 1)), h = this.pos('hand_r'), D = this.pos('middle_01_r').sub(h).normalize(), M = this.pos('index_01_r').sub(h).cross(this.pos('pinky_01_r').sub(h)); M.addScaledVector(D, -M.dot(D)).normalize();
+    const palm = h.addScaledVector(D, 0.085).addScaledVector(M, 0.028), at = (n === 'rifle' ? V(-0.012, -0.05, -0.14) : V(0, -0.045, -0.055)).applyQuaternion(g.quaternion).add(g.position); g.position.addScaledVector(palm.sub(at), w);
   }
   /** over the shoulder, or down for good: the whole body turns about its middle */
   private tumble(s: Pose, R: THREE.Vector3) {
