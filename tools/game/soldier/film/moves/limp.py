@@ -48,8 +48,8 @@ def model(q0):
 <equality><weld name="gr" body1="hand_r" body2="rifle" solref=".01 1"/><weld name="gl" body1="hand_l" body2="rifle" solref=".01 1"/></equality></mujoco>'''
 def rel(p, q, up): return Q.from_matrix(p.R[up].T @ p.R[q])
 PAR = {c: p for p, l in KIDS.items() for c in l}
-def drop_man(S, dur, tone, bend, push=(0, 0, 0), spin=0., blow=(0, 0, 0), at='spine_03', rl=.12, rr=.25, fps=30, flinch=None, hot=.15, kick=(0, 0, 0)):
-    """S = how he stands; tone(group, t) = what is left of his strength; bend = {joint: (X, Y, Z degrees)} where his muscles draw him while they still can; push = m/s his body already has; rl, rr = when each hand lets go"""
+def drop_man(S, dur, tone, bend, push=(0, 0, 0), spin=0., blow=(0, 0, 0), at='spine_03', rl=.12, rr=.25, fps=30, flinch=None, hot=.15, kick=(0, 0, 0), toss=(0, 0, 0)):
+    """S = how he stands; tone(group, t) = what is left of his strength; bend = {joint: (X, Y, Z degrees)} where his muscles draw him while they still can; push = m/s his body already has; rl, rr = when each hand lets go; kick = how the rifle is turned (rad/s), toss = how it is thrown (m/s) as it leaves them"""
     S = S.copy(); S.fk(); g = P0['clavicle_l']; CL = {s: S.R['spine_03'].T @ S.R['clavicle' + s] for s in ('_l', '_r')}
     P0k = {s: P0['upperarm' + s].copy() for s in ('_l', '_r')}
     for s in '_l', '_r': P0['upperarm' + s] = P0['spine_03'] + S.R['spine_03'].T @ (S.at('upperarm' + s) - S.at('spine_03'))   # the shoulder where it is now
@@ -90,6 +90,7 @@ def drop_man(S, dur, tone, bend, push=(0, 0, 0), spin=0., blow=(0, 0, 0), at='sp
         if T_ < .03: D.xfrc_applied[hit, :3] = np.array(blow) / .03
         if T_ < .15: D.xfrc_applied[root, 4] = spin
         if rl <= T_ < rl + .001: D.qvel[M.joint('gun').dofadr[0] + 3:][:3] += kick   # the struck arm throws the muzzle off its aim
+        if max(rl, rr) <= T_ < max(rl, rr) + .001: D.qvel[M.joint('gun').dofadr[0]:][:3] += toss   # and the arms, flung out, throw it clear of him
         D.eq_active[M.equality('gl').id] = T_ < rl; D.eq_active[M.equality('gr').id] = T_ < rr
         if off and T_ > max(rl, rr) + .03:
             for i, g in list(enumerate(off)):
