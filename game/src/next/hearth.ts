@@ -11,9 +11,9 @@ import { scan } from './place';
 type G = THREE.BufferGeometry; type N = Record<string, THREE.Object3D>; type RGB = [number, number, number];
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 /** a shape in one colour, set down: position, normal, colour */
-function lay(g: G, col: RGB, M: THREE.Matrix4): G { const q = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(q.attributes)) if (k !== 'position' && k !== 'normal') q.deleteAttribute(k); q.applyMatrix4(M); const n = q.getAttribute('position').count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set(col, i * 3); q.setAttribute('color', new THREE.BufferAttribute(a, 3)); return q; }
-const put = (x: number, y: number, z: number, rx = 0, ry = 0, rz = 0) => new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz)).setPosition(x, y, z);
-const box = (w: number, h: number, d: number, r = 0.004, n = 1) => new RoundedBoxGeometry(w, h, d, n, Math.min(r, w / 2.1, h / 2.1, d / 2.1));
+export function lay(g: G, col: RGB, M: THREE.Matrix4): G { const q = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(q.attributes)) if (k !== 'position' && k !== 'normal') q.deleteAttribute(k); q.applyMatrix4(M); const n = q.getAttribute('position').count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set(col, i * 3); q.setAttribute('color', new THREE.BufferAttribute(a, 3)); return q; }
+export const put = (x: number, y: number, z: number, rx = 0, ry = 0, rz = 0) => new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz)).setPosition(x, y, z);
+export const box = (w: number, h: number, d: number, r = 0.004, n = 1) => new RoundedBoxGeometry(w, h, d, n, Math.min(r, w / 2.1, h / 2.1, d / 2.1));
 /** the face of one brick that shows, with worn edges, looking along +z; nothing behind it */
 function face(w: number, h: number, r: () => number): G {
   const b = 0.007, P: number[] = [], c = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => { const k = 0.6 + r() * 1.5; return [[x * w / 2, y * h / 2, -0.008], [x * (w / 2 - b * k), y * (h / 2 - b * k), r() * 0.0025]]; });
@@ -22,7 +22,7 @@ function face(w: number, h: number, r: () => number): G {
 }
 /** height from a formula of the place `p` (metres): bends the light on a flat face */
 const bump = (h: string, k: number) => `{ vec3 p = vL, e = vec3(0.0015, 0.0, 0.0); float near = smoothstep(4.5, 1.2, length(vViewPosition)); if (near > 0.0) { float h0 = ${h}; p = vL + e.xyy; float hx = ${h}; p = vL + e.yxy; float hy = ${h}; p = vL + e.yyx; float hz = ${h}; normal = normalize(normal - near * ${k.toFixed(3)} * normalMatrix * (vec3(hx, hy, hz) - h0) / 0.0015); } }`;
-function made(o: THREE.MeshStandardMaterialParameters, key: string, colour: string, height = '', k = 1, uniforms: Record<string, THREE.IUniform> = {}, head = '') {
+export function made(o: THREE.MeshStandardMaterialParameters, key: string, colour: string, height = '', k = 1, uniforms: Record<string, THREE.IUniform> = {}, head = '') {
   const m = new THREE.MeshStandardMaterial(o); m.onBeforeCompile = (s) => { Object.assign(s.uniforms, uniforms); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vL;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvL = position;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vL; uniform mat3 normalMatrix; ${NOISE}\n${head}`).replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n{ vec3 p = vL; ${colour} }`); if (height) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + bump(height, k)); };
   m.customProgramCacheKey = () => 'hearth' + key; return m;
