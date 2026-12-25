@@ -26,3 +26,10 @@ Order of the steps: `touch.py`, then `look.py out_x a|b|c` (larger eyes with a c
 - After any change of the falls, write the FALLS table in `src/foot/fight.ts` again (ends of the joints, hat and rifle), and the same joints into `T` in `lab/footwalk/down.cjs`, or that check measures the old falls.
 - The head has four shapes of jaw and nose, by the man's tone: `crowdPose` in `src/next/crowd.ts`, under FOLD.
 - Film the men with `canvas.toDataURL` in the same call as the step. Screenshots of a running page catch old frames, and then sound boots seem to skate.
+
+## v7 (25 Dec)
+
+- `open.py s1a.blend out_a/open.npz`: the same hands closed and slack. `fitfilm.py` stores the way from one to the other in spare bytes, `crowd.ts` opens them in every clip whose name begins with Down.
+- `held()` now begins at the first touch of the heel. `feet.py` prints heel or ball for each frame.
+- Six falls (`falls.py`), two of a kind. `search.py` keeps hands and elbows off the head. Look at candidates with `view.py` before you choose: a good score can still look wrong. After a change: FALLS in `fight.ts`, T in `lab/footwalk/down.cjs`.
+- A test film must move a clip by metres / `crowd.stride` / `crowd.tall(id)` seconds, never times its length: v6 failed for that.
