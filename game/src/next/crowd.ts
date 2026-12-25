@@ -188,7 +188,7 @@ export class Crowd {
     return new THREE.Vector3(v[0], v[1], v[2]).multiplyScalar(this.size[id]).applyQuaternion(new THREE.Quaternion(this.Q[q], this.Q[q + 1], this.Q[q + 2], this.Q[q + 3])).add(new THREE.Vector3(this.P[id * 3], this.P[id * 3 + 1], this.P[id * 3 + 2]));
   }
   /** his hat is on, or gone */
-  bare(id: number, off: boolean) { const k = this.kit[id] & ~(6 << 12), hat = (k & 6) | ((this.kit[id] >> 12) & 6); this.kit[id] = off ? (k & ~6) | (hat << 12) : (k & ~6) | hat; }
+  bare(id: number, off: boolean) { const k = this.kit[id] & ~((6 << 12) | 32), hat = (k & 6) | ((this.kit[id] >> 12) & 6); this.kit[id] = off ? (k & ~6) | (hat << 12) | 32 /* the hair that was under it */ : (k & ~6) | hat; }
   /** years have slowed this one */
   old(id: number) { return !!this.kin[this.who[id] - this.army]?.old; }
   /** the same body for somebody new: his first pose does not melt out of the last man's */
