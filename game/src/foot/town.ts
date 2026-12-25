@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-import { airOn, hookAir, seeded } from '../next/cine';
+import { NOISE, airOn, hookAir, seeded } from '../next/cine';
 import { DOOR, OUT } from '../next/house';
 import { FLOOR } from '../next/home';
 import { HOME } from '../next/town';
@@ -34,7 +34,8 @@ export function shadeOnly<T extends THREE.Mesh>(o: T): T { const g = o.geometry;
 /** how big the old houses are: under the painted street they still say what stops you */
 const SIZES: Record<string, number[]> = { town_house_a: [-4.4, -0.22, -4.02, 4.4, 10.695, 4.123], town_house_b: [-2.98, -0.48, -4.74, 2.98, 14.34, 5.323], town_house_c: [-3.94, -0.14, -4.26, 3.94, 11.909, 5.36], town_house_d: [-5.82, -0.32, -4.74, 5.82, 10.702, 4.883], town_house_f: [-4.516, -0.32, -4.72, 4.516, 12.99, 4.783], town_clock_tower: [-3.575, -0.34, -3.575, 3.575, 33.63, 3.575] };
 /** far houses are only light shapes: their windows are drawn on, two or three rows, dark by day */
-function panes(m: THREE.Material) { m.customProgramCacheKey = () => 'far panes'; m.onBeforeCompile = (s) => { s.vertexShader = 'varying vec3 vFar, vFarN;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvFar = position; vFarN = normal;'); s.fragmentShader = 'varying vec3 vFar, vFarN;\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+function panes(m: THREE.Material) { m.customProgramCacheKey = () => 'far panes'; m.onBeforeCompile = (s) => { s.vertexShader = 'varying vec3 vFar, vFarN;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvFar = position; vFarN = normal;'); s.fragmentShader = `varying vec3 vFar, vFarN; ${NOISE}\n` + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+    { /* no wall of a real town has one even colour */ vec2 q = vec2(vFar.x + vFar.z, vFar.y); float a = n3(vec3(q * vec2(0.55, 0.35), 1.0)), b = n3(vec3(q * vec2(3.1, 0.7), 4.0)), c = n3(vec3(q * vec2(5.0, 13.0), 7.0)); diffuseColor.rgb *= (0.45 + 0.55 * a + 0.25 * b + 0.2 * c) * mix(vec3(1.0), vec3(0.86, 0.80, 0.78), smoothstep(0.45, 0.7, b)); }
 { vec3 n = normalize(vFarN); float u = dot(vFar.xz, vec2(-n.z, n.x)), v = vFar.y - ${Y.toFixed(3)}; if (abs(n.y) < 0.2 && v < 6.6) { float a = abs(mod(u, 2.5) - 1.25), b = abs(mod(v, 3.0) - 1.75), soft = max(fwidth(u), fwidth(v)); float hole = smoothstep(soft, -soft, a - 0.42) * smoothstep(soft, -soft, b - 0.72), rim = smoothstep(soft, -soft, a - 0.56) * smoothstep(soft, -soft, b - 0.86), bar = smoothstep(soft, -soft, min(a, abs(b - 0.12)) - 0.03); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42, 0.38, 0.32), rim * 0.8); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.035, 0.045, 0.055), hole * (1.0 - bar)); } if (v < 0.7 && abs(n.y) < 0.2) diffuseColor.rgb *= 0.7; }`); }; }
 export class Town {
   /** what stands on the back lane: not needed while you are in your own house */ back: THREE.Object3D[] = [];

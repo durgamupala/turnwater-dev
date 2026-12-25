@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { NOISE } from '../next/cine';
 
 /* Grass where nobody treads: along the feet of the walls and the kerbs, thick in some places and missing in others. One draw.
    `at` = places in metres (page frame), `size` = how high a tuft stands. */
@@ -59,10 +60,19 @@ export class Grass {
   update(dt: number, cam?: THREE.Vector3) { this.t.value += dt; if (cam) for (const o of this.mesh.children) { const s = (o as THREE.InstancedMesh).boundingSphere!; const d = s.center.distanceTo(cam), m = o as THREE.InstancedMesh & { userData: { all?: number } }, all = m.userData.all ??= m.count; o.visible = d < 32; /* fewer tufts where they are only a few dots high */ m.count = Math.ceil(all * this.thin * (d < 10 ? 1 : d < 18 ? 0.48 : 0.2) ** (m.userData.long ? 0.45 : 1)); } }
 }
 /** hills beyond the roofs, each row paler: `near` = colour of the first row, `far` = colour of the air at the horizon */
+/** a far slope: woods, fields and gullies from noise, brighter where it turns to the light, paler toward its foot where the haze lies */
+function slopes(at: THREE.Vector3, R: number, H: number) {
+  const m = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, side: THREE.DoubleSide });
+  m.onBeforeCompile = (s) => { s.uniforms.uHl = { value: new THREE.Vector4(at.x, at.y, at.z, R) }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vHl;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvHl = position;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vHl; uniform vec4 uHl; ${NOISE}
+    float land(vec2 q) { return 0.55 * n3(vec3(q * 0.022, 1.0)) + 0.28 * n3(vec3(q * vec2(0.06, 0.045), 5.0)) + 0.17 * n3(vec3(q * 0.15, 9.0)); }`).replace('#include <color_fragment>', `#include <color_fragment>
+    { vec3 d = vHl - uHl.xyz; vec2 q = vec2(atan(d.z, d.x) * uHl.w + d.y * 0.6, d.y * 1.6); float a = land(q), b = land(q + vec2(5.0, 2.0)), k = clamp(d.y / ${H.toFixed(1)}, 0.0, 1.0), slope = clamp((a - b) * 5.0, -1.0, 1.0), wood = smoothstep(0.47, 0.56, a + 0.12 * (n3(vec3(q * 0.5, 2.0)) - 0.5)), crowns = n3(vec3(q * vec2(0.55, 0.8), 3.0));
+      float see = smoothstep(0.02, 0.5, k); diffuseColor.rgb *= 1.0 + see * (0.24 * slope + mix(0.10, -0.26 + 0.22 * crowns, wood)); }`); };
+  m.customProgramCacheKey = () => 'hill' + R; return m;
+}
 export function hills(near: THREE.Color, far: THREE.Color, at: THREE.Vector3): THREE.Group {
   const g = new THREE.Group(), N = 720; g.name = 'hills';
-  [[260, 60, 0.42], [420, 128, 0.62], [640, 235, 0.8]].forEach(([R, H, k], row) => { const p: number[] = [], c: number[] = [], ix: number[] = [], top = near.clone().lerp(far, k), low = near.clone().lerp(far, Math.min(1, k + 0.3));
+  [[260, 60, 0.20], [420, 128, 0.42], [640, 235, 0.66]].forEach(([R, H, k], row) => { const p: number[] = [], c: number[] = [], ix: number[] = [], top = near.clone().lerp(far, k), low = near.clone().lerp(far, Math.min(1, k + 0.3));
     for (let i = 0; i <= N; i++) { const a = i / N * Math.PI * 2, h = H * (0.62 + 0.22 * Math.sin(a * 3 + row * 2.1) + 0.12 * Math.sin(a * 7 + row * 4.7) + 0.05 * Math.sin(a * 17 + row) + 0.02 * Math.sin(a * 41 + row * 3) + 0.012 * Math.sin(a * 90) + (row < 2 ? 0.02 * Math.abs(Math.sin(a * 173 + Math.sin(a * 61) * 2)) + 0.014 * Math.abs(Math.sin(a * 311 + row)) : 0) /* woods along the ridge */); for (const [y, q] of [[-8, low], [h * 0.45, low], [h, top]] as const) { p.push(at.x + Math.cos(a) * R, at.y + y, at.z + Math.sin(a) * R); c.push(q.r, q.g, q.b); } if (i) { const b = i * 3; for (const j of [0, 1]) ix.push(b - 3 + j, b + j, b - 2 + j, b - 2 + j, b + j, b + 1 + j); } }
-    const e = new THREE.BufferGeometry(); e.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); e.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); e.setIndex(ix); const m = new THREE.Mesh(e, new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, side: THREE.DoubleSide })); m.userData.air = true; (m.material as THREE.Material).userData.air = true; m.renderOrder = -3 + row * -1; g.add(m); });
+    const e = new THREE.BufferGeometry(); e.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); e.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); e.setIndex(ix); const m = new THREE.Mesh(e, slopes(at, R, H)); m.userData.air = true; (m.material as THREE.Material).userData.air = true; m.renderOrder = -3 + row * -1; g.add(m); });
   return g;
 }
