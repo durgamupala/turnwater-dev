@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { made } from '../next/hearth';
 import type { Hero } from './hero';
-import type { Bram } from './bram';
+import { Bram } from './bram';
 /* The loaf after it is yours, handled as people handle bread: taken from the baker with both hands, then under the right arm against
    the ribs, flat faces to the sides, wrapped in paper; laid on the bed beside you at night. It is always held by something or lies on
    something, never in the air. */
@@ -27,8 +27,8 @@ export class Bread {
   update(dt: number, mine: boolean, bed: THREE.Vector3 | null, seen: boolean) {
     const h = this.hero, m = this.bram.mine;
     if (this.t >= 0) {
-      if (this.way()) { this.near += dt; return; } if (this.t === 0) this.bram.give(); this.t += dt; const t0 = 1.35, u = this.t - t0;
-      if (!this.got) { /* both hands go out to it, one on each side, while the baker still holds it */ const k = soft((this.t - 0.75) / 0.6), p = m.getWorldPosition(V()).add(V(0, 0.03, 0)), rx = -Math.cos(h.yaw), rz = Math.sin(h.yaw), fx = Math.sin(h.yaw), fz = Math.cos(h.yaw); h.reach(1, p.clone().add(V(rx * 0.12 - fx * 0.09, 0, rz * 0.12 - fz * 0.09)), k); h.reach(0, p.clone().add(V(-rx * 0.12 - fx * 0.09, 0, -rz * 0.12 - fz * 0.09)), k); if (u >= 0.12) { this.got = true; this.t = t0; m.getWorldPosition(this.from); this.scene.attach(m); this.onGot?.(); } }
+      if (this.way()) { this.near += dt; return; } if (this.t === 0) this.bram.give(); this.t += dt; const t0 = Bram.RELEASE - 0.12, u = this.t - t0;
+      if (!this.got) { /* both hands go out to it, one on each side, while the baker still holds it */ const k = soft((this.t - t0 + 0.65) / 0.65), p = m.getWorldPosition(V()).add(V(0, 0.03, 0)), rx = -Math.cos(h.yaw), rz = Math.sin(h.yaw), fx = Math.sin(h.yaw), fz = Math.cos(h.yaw); h.reach(1, p.clone().add(V(rx * 0.12 - fx * 0.09, 0, rz * 0.12 - fz * 0.09)), k); h.reach(0, p.clone().add(V(-rx * 0.12 - fx * 0.09, 0, -rz * 0.12 - fz * 0.09)), k); if (u >= 0.12) { this.got = true; this.t = t0; m.getWorldPosition(this.from); this.scene.attach(m); this.onGot?.(); } }
       else { const c = V(0.02, 1.1, 0.33).applyAxisAngle(V(0, 1, 0), h.yaw).add(h.pos), a = soft(u / 0.55), b = soft((u - 0.6) / 0.6), rx = -Math.cos(h.yaw), rz = Math.sin(h.yaw), fx = Math.sin(h.yaw), fz = Math.cos(h.yaw); h.tuck = b; this.mid.lerpVectors(this.from, c, a); const p = this.mid.clone().add(V(0, 0.03, 0)), k = 1 - b; h.reach(1, p.clone().add(V(rx * 0.12 - fx * 0.09, 0, rz * 0.12 - fz * 0.09)), k); h.reach(0, p.clone().add(V(-rx * 0.12 - fx * 0.09, 0, -rz * 0.12 - fz * 0.09)), 1 - soft((u - 0.95) / 0.45)); this.tucked(m, this.mid.lerp(this.at(V()), b), b); m.visible = seen; if (u > 1.45) { this.t = -1; h.reach(0, h.pos, 0); h.reach(1, h.pos, 0); this.done?.(); } }
       return;
     }

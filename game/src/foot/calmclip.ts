@@ -21,7 +21,7 @@ export function calmClip(src: THREE.AnimationClip, /** seconds of smoothing: 0.1
 /** The body does not throw its own shadow on itself: outdoors one dot of the shadow picture is 4 cm wide, and at each move those dots crawled
     over coat and face. The light is asked a little nearer to the sun instead, so a wall's shadow still falls on him. */
 export const SUNWARD = { value: new THREE.Vector3() }, /** 1 = there, 0 = gone: he melts away when the camera has no room behind him */ SEEN = { value: 1 };
-export function stillShade(m: THREE.Material, melts = false) { if (m.userData.still) return; m.userData.still = true;
+export function stillShade(m: THREE.Material, melts = false, seen = SEEN) { if (m.userData.still) return; m.userData.still = true;
   const was = m.onBeforeCompile.bind(m), key = m.customProgramCacheKey(); m.onBeforeCompile = (s, r) => { was(s, r); s.uniforms.uSunward = SUNWARD; s.vertexShader = 'uniform vec3 uSunward;\n' + s.vertexShader.replace('#include <shadowmap_vertex>', 'worldPosition.xyz += uSunward;\n#include <shadowmap_vertex>\nworldPosition.xyz -= uSunward;');
-    if (melts) { s.uniforms.uSeen = SEEN; s.fragmentShader = 'uniform float uSeen;\n' + s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\nif (uSeen < 0.995 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) > uSeen) discard;'); } };
+    if (melts) { s.uniforms.uSeen = seen; s.fragmentShader = 'uniform float uSeen;\n' + s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\nif (uSeen < 0.995 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) > uSeen) discard;'); } };
   m.customProgramCacheKey = () => key + 'still' + melts; }
