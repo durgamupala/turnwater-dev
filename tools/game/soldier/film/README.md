@@ -33,3 +33,9 @@ Order of the steps: `touch.py`, then `look.py out_x a|b|c` (larger eyes with a c
 - `held()` now begins at the first touch of the heel. `feet.py` prints heel or ball for each frame.
 - Six falls (`falls.py`), two of a kind. `search.py` keeps hands and elbows off the head. Look at candidates with `view.py` before you choose: a good score can still look wrong. After a change: FALLS in `fight.ts`, T in `lab/footwalk/down.cjs`.
 - A test film must move a clip by metres / `crowd.stride` / `crowd.tall(id)` seconds, never times its length: v6 failed for that.
+
+## v8 (25 Dec)
+
+- No man wears a moustache by itself (`dressOf` in `fight.ts`): the short dark one under a peaked cap looked like a well-known dictator. `look.py` also makes it wide and drooping, which shows only as the upper part of a full beard. Do not give anybody `beard: 1`.
+- `look.py` paints lids over the eyeball (UP, LO), gives the hands the colour of the face with redder joints and folds, and turns a beard that came out of the bake inside out (it shone like skin).
+- `rules.ts` `walk()`: a man brakes into a corner and gathers speed out of it (`go` = what he does now, `pace` = what he means to do). `lab/footfight/slide.cjs` + `slide.py` measure the boots in a real fight, `turn.cjs` films a corner with a camera that stands still.

@@ -2,6 +2,7 @@
 Goes from film_bake.png and bake0..2.json (kept the first time), so it can be run again."""
 import json, os, shutil, sys, numpy as np
 from PIL import Image
+from scipy.interpolate import LinearNDInterpolator, NearestNDInterpolator
 D, MAN = sys.argv[1], sys.argv[2]; GROW = .19
 IRIS = dict(a=(.045, .075, .10), b=(.062, .058, .026), c=(.05, .024, .010)); COLOUR = dict(a=(.115, .105, .095), b=(.075, .042, .022), c=(.05, .027, .014)); STUB = dict(a=.30, b=.16, c=.55)
 for k in (0, 1, 2):
@@ -45,10 +46,26 @@ def feather(part, S, deep, cut=True):
 hair = feather(B, rim, .019)
 feather(f0['tash'], rim[:1], .01, False)
 p = x[h].astype(float); d = np.min([np.linalg.norm(p[:, None] - bP[bF].mean(1)[None, i::8], axis=2).min(1) for i in range(8)], axis=0); u = sm(.020, .004, d) * (.75 + .5 * HAIR[(np.floor(p[:, 0] * 2600) * 31 + np.floor(p[:, 1] * 2600) * 17).astype(int) % 4096]); c = q[h]; q[h] = c * (1 - np.clip(u * STUB[MAN], 0, 1)[:, None]) + (hair * .75 + c * .12) * np.clip(u * STUB[MAN], 0, 1)[:, None]; C[box] = np.where(h[..., None], q, C[box])
+LID = np.median(C[box][h & (r > .012) & (r < .020)], axis=0); UP, LO = .60, -.93
+# ---- his hands: the colour of his face, darker and redder over the joints and between the fingers
+import re
+rest = json.load(open(D + '/bake0.json'))['rest']; fc = np.median(C[box][h & (x[..., 2] > .10) & (x[..., 1] < EYE[1][1] - .01) & (x[..., 1] > EYE[1][1] - .06) & (np.abs(x[..., 0]) > .02)], axis=0)
+for s, g in ((1, 'l'), (-1, 'r')):
+    k = K & (X[..., 0] * s > rest['hand_l'][0] - .03); p = X[k].astype(float); n = N[k]; c = C[k]; m = np.median(c, axis=0); print('hand', g, m.round(3), 'face', fc.round(3)); c = c * (fc * .90 / m); J_ = {a: np.array(b) for a, b in rest.items() if re.search('_0[123]_' + g, a)}
+    for a, q in J_.items():
+        i = a.split('_')[1]; d = np.linalg.norm(p - q, axis=1); out = (n * (p - q)).sum(1) / np.maximum(d, 1e-5); w = np.exp(-(d / (.013 if i == '01' else .010)) ** 2) * (out > .3); c = c * (1 - (.42 * w)[:, None] * [.45, 1., 1.05])   # blood under thin skin
+        nx = J_.get(a.replace(i, '0%d' % (int(i) + 1)))
+        if nx is not None: u = (nx - q) / np.linalg.norm(nx - q); al = (p - q) @ u; ln = np.linalg.norm(p - q - al[:, None] * u, axis=1) < .016; c = c * (1 - .34 * (ln * np.exp(-((al - .0) / .0013) ** 2)))[:, None]   # the fold in the skin at the joint
+    for f1, f2 in (('index', 'middle'), ('middle', 'ring'), ('ring', 'pinky')):   # the shade between two fingers
+        for i in '01', '02':
+            j = '0%d' % (int(i) + 1); a0, a1 = ((J_[f'{f1}_{e}_{g}'] + J_[f'{f2}_{e}_{g}']) / 2 for e in (i, j)); wd = (J_[f'{f2}_{i}_{g}'] - J_[f'{f1}_{i}_{g}']); wd = wd / np.linalg.norm(wd); u = (a1 - a0); l_ = np.linalg.norm(u); u = u / l_; al = (p - a0) @ u; c = c * (1 - .55 * np.exp(-(((p - a0) @ wd) / .0024) ** 2) * ((al > -.004) & (al < l_ + .004) & (np.linalg.norm(p - a0 - al[:, None] * u, axis=1) < .02)))[:, None]
+    C[k] = c
 # ---- his eyes: light whites, a clear iris with a dark rim, and the sky in them
 X, N, T, K = spread(f0['Human.high-poly'], 2)
 for s in (1, -1):
-    c = EYE[s]; k = K & (X[..., 0] * s > 0); p = X[k]; r = np.hypot(p[:, 0] - c[0], p[:, 1] - c[1]); R = .0074; t = r / R; front = p[:, 2] > c[2] - .012; white = np.array([.36, .325, .29]) * (1 - .62 * sm(-.001, .008, p[:, 1] - c[1]))[:, None]; iris = np.array(IRIS[MAN]) * (.55 + .9 * sm(.35, .8, t) * (1 - .45 * sm(-.002, .005, p[:, 1] - c[1])))[:, None] * (1 - .8 * sm(.84, 1., t))[:, None]; iris = np.where((t < .47)[:, None], .006, iris); w = sm(1.06, .97, t)[:, None]; o = white * (1 - w) + iris * w; g = sm(.42, .30, np.hypot(p[:, 0] - c[0] + .34 * R, p[:, 1] - c[1] - .30 * R) / R)[:, None]; o = o * (1 - g) + g * .98; C[k] = np.where(front[:, None], o, C[k]); print('eye', s, int((front & (t < 1)).sum()), 'spots')
+    c = EYE[s]; k = K & (X[..., 0] * s > 0); p = X[k]; r = np.hypot(p[:, 0] - c[0], p[:, 1] - c[1]); R = .0080; t = r / R; front = p[:, 2] > c[2] - .012; white = np.array([.36, .325, .29]) * (1 - .62 * sm(-.001, .008, p[:, 1] - c[1]))[:, None]; iris = np.array(IRIS[MAN]) * (.55 + .9 * sm(.35, .8, t) * (1 - .45 * sm(-.002, .005, p[:, 1] - c[1])))[:, None] * (1 - .8 * sm(.84, 1., t))[:, None]; iris = np.where((t < .47)[:, None], .006, iris); w = sm(1.06, .97, t)[:, None]; o = white * (1 - w) + iris * w; g = sm(.42, .30, np.hypot(p[:, 0] - c[0] + .34 * R, p[:, 1] - c[1] - .30 * R) / R)[:, None]; o = o * (1 - g) + g * .98; dx = (p[:, 0] - c[0]) / R; dy = (p[:, 1] - c[1]) / R; up = UP - .22 * dx ** 2; lo = LO + .20 * dx ** 2; edge = np.minimum(up - dy, dy - lo)   # his lids rest on the iris: a white ring all round it is a stare
+    lid = LID * np.where(dy > 0, .80, .95)[:, None]; o = np.where((edge < 0)[:, None], lid, o * (1 - .55 * sm(.30, .0, up - dy))[:, None]); o = o * (1 - .82 * np.exp(-((dy - up - .04) / .075) ** 2) - .35 * np.exp(-((dy - lo) / .07) ** 2)).clip(0, 1)[:, None]
+    C[k] = np.where(front[:, None], o, C[k]); print('eye', s, int((front & (t < 1)).sum()), 'spots')
 Image.fromarray((np.dstack([srgb(np.clip(C, 0, 1)), A]).clip(0, 1) * 255 + .5).astype('u1')).save(D + '/film.png')
 # ---- and larger: everything round an eye moves away from its middle, lids, lashes and brows with it
 for k in (0, 1, 2):
@@ -59,4 +76,12 @@ for k in (0, 1, 2):
         P = np.array(v['P'], float); o = P.copy()
         for s, c in EYE.items(): d = P[:, :2] - c[:2]; r = np.hypot(d[:, 0], d[:, 1]); w = GROW * np.exp(-(r / .021) ** 2) * (P[:, 2] > .07); o[:, :2] += d * w[:, None]
         v['P'] = o.tolist()
+    # the moustache: a full walrus past the corners of his mouth, thick, drooping, thin at its ends (never the short one under the nose)
+    v = f['parts']['tash']; P = np.array(v['P'], float); H = np.array(f['parts']['Human']['P']); hz = LinearNDInterpolator(*(lambda q: (q[:, :2], q[:, 2]))(H[(H[:, 2] > .07) & (np.abs(H[:, 0]) < .09) & (np.abs(H[:, 1] - P[:, 1].mean()) < .06)])); hn = NearestNDInterpolator(hz.points, hz.values.ravel()); face = lambda a, b: np.where(np.isnan(z_ := hz(a, b)), hn(a, b), z_)
+    u = P[:, 0] / np.abs(P[:, 0]).max(); bins = np.linspace(-1, 1, 9); hi = np.array([P[np.abs(u - b_) <= max(.2, np.abs(u - b_).min() + .01)][:, 1].max() for b_ in bins]); low = np.array([P[np.abs(u - b_) <= max(.2, np.abs(u - b_).min() + .01)][:, 1].min() for b_ in bins]); w = np.clip((P[:, 1] - np.interp(u, bins, low)) / np.maximum(np.interp(u, bins, hi - low), 1e-4), 0, 1); a = np.abs(u)
+    x = np.sign(u) * a * .052; top = P[:, 1].max() - .002 - .026 * a ** 1.9; deep = .023 * (1 - .15 * a) * (1 - a ** 5 * .75); y = top - deep * (1 - w); rise = np.clip(P[:, 2] - face(P[:, 0], P[:, 1]), 0, .008); z = face(x, y) + .0015 + rise * .8 + .006 * np.sin(np.pi * np.clip(w, .12, .88)) * (1 - .5 * a ** 2)
+    v['P'] = np.c_[x, y, z].tolist()
+    for n in ('beard', 'tash'):   # one man's beard came out of the bake inside out, and shone like skin
+        v = f['parts'][n]; P, F, N_ = (np.array(v[a]) for a in 'PFN'); q = (np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]) * N_[F].mean(1)).sum(1)
+        if (q > 0).mean() < .5: v['F'] = F[:, ::-1].tolist(); print(k, n, 'turned right side out')
     json.dump(f, open(f'{D}/film{k}.json', 'w'))
