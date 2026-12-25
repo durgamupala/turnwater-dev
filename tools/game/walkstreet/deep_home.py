@@ -151,12 +151,13 @@ def door(t, a, b, o, paint, paint2):
     else:
         leaves = [(a + fr, b - fr)] if o['leaf'] == 'panels' else [(a + fr, cu - .004), (cu + .004, b - fr)]
         for c, d in leaves:
-            W_ = d - c; m = (c + d) / 2; g.box((m, y - .02, z0 + H / 2), (W_, .03, H), paint); s_ = .105 if len(leaves) == 1 else .08; [J((x, y + .01, z0 + H / 2), (s_, .06, H)) for x in (c + s_ / 2, d - s_ / 2)]
+            W_ = d - c; m = (c + d) / 2; [g.box((m, y - .03, z0 + H * (i + .5) / 6), (W_, .03, H / 6), paint) for i in range(6)]; s_ = .105 if len(leaves) == 1 else .08; [J((x, y + .01, z0 + H / 2), (s_, .06, H)) for x in (c + s_ / 2, d - s_ / 2)]
             for v, k in ((.10, .20), (.47, .17), (.965, .15)): J((m, y + .01, z0 + H * v), (W_ - 2 * s_, .058, k))
             cols = [m] if len(leaves) == 2 else [m - (W_ - 2 * s_) / 4 - .012, m + (W_ - 2 * s_) / 4 + .012]; pw = (W_ - 2 * s_ - (.09 if len(cols) == 2 else 0)) / len(cols)
             if len(cols) == 2: J((m, y + .009, z0 + H * .53), (.09, .056, H * .82))
             for x in cols:
-                for v0, v1 in ((.155, .43), (.51, .925)): J((x, y - .002, z0 + H * (v0 + v1) / 2), (pw - .07, .03, H * (v1 - v0) - .07))  # raised panels
+                for v0, v1 in ((.155, .43), (.51, .925)): J((x, y - .002, z0 + H * (v0 + v1) / 2), (pw - .07, .05, H * (v1 - v0) - .07))  # raised panels; the board behind them is in short pieces and a finger further back, because the house's lean bends every corner by itself and one long board would come up through them
+        if len(leaves) == 2: [t.K._box(g, (cu, y + .04, z0 + H * (i + .5) / 6), (.04, .075, H / 6), paint, None) for i in range(6)]  # a strip over the joint of the two leaves
         knob = ((cu if len(leaves) == 1 else cu - .06), .98) if len(leaves) == 2 else (b - fr - .055, 1.0)
         g.box((cu if len(leaves) == 1 else leaves[0][0] + (leaves[0][1] - leaves[0][0]) / 2, y + .042, z0 + H * .47), (.24, .008, .055), 'brass')
     g.cyl((knob[0], y + .03, top + knob[1]), (knob[0], y + .075, top + knob[1]), .012, .012, 'brass', 6); g.cyl((knob[0], y + .07, top + knob[1]), (knob[0], y + .115, top + knob[1]), .036, .028, 'brass', 10)

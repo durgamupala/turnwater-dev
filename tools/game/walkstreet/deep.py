@@ -144,10 +144,10 @@ def house(K, h, sign):
     g.box((L / 2, -.27, 3.13), (L - .6, .5, .80), 'dark'); g.box((L / 2, -.02, 2.75), (L - .5, .20, .13), paint)  # the beam over windows and door: nothing shows between them and the board
     for u in (.0, L): e = 1 if u == 0 else -1; g.box((u + e * .13, .0, 1.78), (.26, .22, 3.5), 'ashlar')  # stone piers at the ends
     for u in PL_:  # posts with a foot, a sunk panel and a bracket under the board
-        joiner((u, .03, .26), (.36, .26, .52), paint, bare=.7); joiner((u, .015, 1.62), (.30, .17, 2.2), paint, bare=.5)
+        joiner((u, -.045, .26), (.36, .41, .52), paint, bare=.7); joiner((u, .015, 1.62), (.30, .17, 2.2), paint, bare=.5)
         for e in (-1, 1): g.box((u + e * .115, .115, 1.62), (.05, .035, 1.95), paint)
         for y in (.67, 2.57): g.box((u, .115, y), (.28, .035, .06), paint)
-        joiner((u, .09, 2.76), (.24, .26, .16), paint); joiner((u, .06, 2.655), (.34, .28, .05), paint)  # they end under the board, so that its letters run free
+        g.box((u, .07, 2.755), (.25, .24, .15), paint); g.box((u, .08, 2.70), (.29, .28, .03), paint); g.box((u, .06, 2.655), (.34, .28, .05), paint)  # they end under the board, so that its letters run free
     joiner((L / 2, .08, 3.02), (L - .5, .13, .46), paint); [g.box((L / 2, .16, y), (L - .6, .035, .035), paint) for y in (2.83, 3.21)]
     moulding([(.12, 3.24), (.18, 3.26), (.21, 3.31), (.34, 3.33), (.35, 3.38), (.30, 3.42), (.0, 3.50)], .1, L - .1, paint, 2.8)
     for a, b in W:
@@ -156,16 +156,16 @@ def house(K, h, sign):
             c = a + w * (i + .5) / m; joiner((c, -.02, .38), (w / m - .20, .05, .34), paint, bare=.3)
             for e in (-1, 1): g.box((c, -.03, .38 + e * .22), (w / m - .10, .05, .04), paint); g.box((c + e * (w / m / 2 - .06), -.03, .38), (.04, .05, .44), paint)
         joiner(((a + b) / 2, .0, HB + .035), (w, .34, .07), paint, bare=.8); pn = math.ceil(w / 2.9); [g.box((a + w * (i + .5) / pn, -.17, (HB + HT) / 2 + .03), (w / pn, .02, HT - HB), ware) for i in range(pn)]
-        for i in range(nb + 1): u = a + w * i / nb; g.box((u, -.13, (HB + HT) / 2 + .03), (.055 if i in (0, nb) else .035, .07, HT - HB), 'frame')
-        for y in (HB + .10, HB + 1.35, HT - .02): g.box(((a + b) / 2, -.13, y), (w, .07, .045), 'frame')
-        for i in range(nt): g.box((a + w * (i + .5) / nt, -.13, HB + 1.63), (.02, .04, .56), 'frame')
+        for i in range(nb + 1): u = a + w * i / nb; g.box((u, -.13, (HB + HT) / 2 + .03), (.055 if i in (0, nb) else .035, .07, HT - HB), paint)
+        for y in (HB + .10, HB + 1.35, HT - .02): g.box(((a + b) / 2, -.13, y), (w, .07, .045), paint)
+        for i in range(nt): g.box((a + w * (i + .5) / nt, -.13, HB + 1.63), (.02, .04, .56), paint)
     for a, b in ([(.26, p1 - .17)] if p1 <= 1.4 else []) + ([(p2 + .17, L - .26)] if L - p2 <= 1.4 else []):  # where no window fits beside the door: a boarded wall with two sunk panels
         if b - a < .03: continue
         g.box(((a + b) / 2, -.06, 1.40), (b - a, .10, 2.8), paint); joiner(((a + b) / 2, .0, .40), (b - a - .10, .05, .50), paint, bare=.3) if b - a > .25 else None; joiner(((a + b) / 2, .0, 1.66), (b - a - .10, .05, 1.78), paint, bare=.3) if b - a > .25 else None
     a, b = p1 + .15, p2 - .15; D = 1.05; cu = (a + b) / 2; w = b - a; ia, ib = a + .18, b - .18
     for u0, u1, n in ((a, ia, 1), (b, ib, -1)):  # the way in narrows
         q([(u0, -.05, .08), (u1, -D, .08), (u1, -D, .76), (u0, -.05, .76)], paint, (n, .2, 0)); q([(u0, -.05, .76), (u1, -D, .76), (u1, -D, 2.72), (u0, -.05, 2.72)], ware, (n, .2, 0))
-        for t in (.0, .5, 1.): u, y = u0 + (u1 - u0) * t, -.05 - (D - .05) * t; g.box((u + n * .015, y, 1.74), (.05, .05, 1.96), 'frame')
+        for t in (.0, .5, 1.): u, y = u0 + (u1 - u0) * t, -.05 - (D - .05) * t; g.box((u + n * .015, y, 1.74), (.05, .05, 1.96), paint)
         g.box(((u0 + u1) / 2, -D / 2 - .02, .79), (.07, D - .02, .06), paint, Matrix.Rotation(n * .177, 3, 'Z'))
     q([(a, -.05, 2.72), (b, -.05, 2.72), (ib, -D, 2.72), (ia, -D, 2.72)], 'pale', (0, 0, -1)); q([(a, .05, .125), (b, .05, .125), (ib, -D, .13), (ia, -D, .13)], 'slab1', (0, 0, 1))
     g.box((cu, -D - .02, 1.42), (ib - ia, .06, 2.62), paint); g.box((cu, -D + .02, 1.72), (.66, .03, 1.15), ware)
@@ -226,6 +226,7 @@ def roofed(K, h, g, o):
     for u, e in ((-.25, -1), (L + .25, 1)): E_ = arc(u, .150 if e < 0 else .125); q(E_, mat, (e, 0, 0))
     for u, w, e in ((-.25, .0, -1), (L + .25, L, 1)):  # a board under the ends of the tiles, down both slopes: no light between them and the wall
         ln = [on(u, t / 6, -.01) for t in range(7)]; bk = [(u, ry + (-depth - .5 - ry) * t / 3, zr(u) + (top - .2 - zr(u)) * t / 3) for t in range(4)]
+        p = on(u, 0, -.01); q([p, (w, p[1], p[2]), (w, p[1], p[2] - .20), (p[0], p[1], p[2] - .20)], 'wood', (0, 1, 0))  # closed in front, or its underside sticks out like a blade
         for P in (ln, bk):
             for a, b in zip(P, P[1:]): lo = lambda p: (p[0], p[1], p[2] - .20); in_ = lambda p: (w, p[1], p[2] - .20); q([a, b, lo(b), lo(a)], 'wood', (e, 0, 0)); q([lo(a), lo(b), in_(b), in_(a)], 'wood', (0, 0, -1))
     for u, e in ((0, -1), (L, 1)):  # side walls with a coping of stones up the slope
@@ -243,6 +244,7 @@ def roofed(K, h, g, o):
     if at_('parapet'): more.parapet(tl, L, top + .13, o['bays'], at_('parapet'))
     extras(K, h, g, o, ry + .35, top + rise + .75, not at_('parapet'))
 
+def pipe_at(o): return o['L'] - (.05 if o['h']['shop'] and o['look'].get('shop') else .16)  # beside the shop's cornice, not through it
 def extras(K, h, g, o, cy, cz, gutter):
     # ---- gutter on brackets, a rain pipe with a box, a chimney built of courses
     q, r, look, L, top, but = (o[k] for k in 'q r look L top but'.split()); at_ = look.get
@@ -250,7 +252,8 @@ def extras(K, h, g, o, cy, cz, gutter):
         if but[0] < -.2 + (L + .4) * (i + .5) / 10 < but[1]: continue
         u0, u1 = -.2 + (L + .4) * i / 10, -.2 + (L + .4) * (i + 1) / 10; z = top + .06 - .012 * abs(i - 5)
         for a0 in range(5): f0, f1 = PI + PI * a0 / 5, PI + PI * (a0 + 1) / 5; q([(u0, .66 + .085 * math.cos(f0), z + .085 * math.sin(f0)), (u1, .66 + .085 * math.cos(f0), z + .085 * math.sin(f0)), (u1, .66 + .085 * math.cos(f1), z + .085 * math.sin(f1)), (u0, .66 + .085 * math.cos(f1), z + .085 * math.sin(f1))], 'iron', (0, math.cos((f0 + f1) / 2), math.sin((f0 + f1) / 2)))
-    px = L - .16; g.cyl((px, .66, top + .0), (px, .16, top - .62), .045, .045, 'iron', 8) if gutter else None; g.box((px, .16, top - .68), (.24, .20, .22), 'iron'); g.cyl((px, .15, top - .78), (px, .15, .35), .047, .047, 'iron', 8); g.cyl((px, .15, .36), (px, .34, .16), .047, .05, 'iron', 8); [g.cyl((px, .15, v), (px, .15, v + .07), .062, .062, 'iron', 8) for v in (1.2, 3.0, 4.9, 6.8) if v < top - 1]
+    px = pipe_at(o); py = .25; g.cyl((px, .66, top + .0), (px, py, top - .62), .045, .045, 'iron', 8) if gutter else None; g.box((px, py - .04, top - .68), (.24, .26, .22), 'iron'); m = round((top - 1.13) / .7); vs = [.35 + (top - 1.13) * i / m for i in range(m + 1)]; [g.cyl((px, py, b), (px, py, a), .047, .047, 'iron', 8) for a, b in zip(vs, vs[1:])]  # in short lengths, so that it follows the bulge of the wall and stays before the corner stones
+    g.cyl((px, py, .36), (px, py + .17, .16), .047, .05, 'iron', 8); [(g.cyl((px, py, v), (px, py, v + .07), .062, .062, 'iron', 8), g.box((px, py / 2, v + .035), (.03, py, .03), 'iron')) for v in (1.2, 3.0, 4.9, 6.8) if v < top - 1]
     cu = L * at_('chim', .10) + .5; g.box((cu, cy, cz - 1.0), (1.05, .66, 2.5), 'wall5'); [g.box((cu, cy, cz + .25 + i * .075), (1.05 + .07 * (i + 1), .66 + .07 * (i + 1), .072), 'wall5') for i in range(3)]; g.box((cu, cy, cz + .52), (1.18, .80, .10), 'ashlar')
     for x in (-.32, .0, .32): hh = r.uniform(.40, .62); g.cyl((cu + x, cy, cz + .55), (cu + x + r.uniform(-.02, .02), cy, cz + .55 + hh), .125, .095, 'roof0', 10); g.cyl((cu + x, cy, cz + .52 + hh), (cu + x, cy, cz + .59 + hh), .125, .125, 'roof0', 10)
 
@@ -265,7 +268,7 @@ def finish(K, h, g, sign, o):
     if h.get('ground'): straight = bend; bend = lambda u, y, v: straight(u, y, v).lerp(g.X @ Vector((u, y, v)), 1 - .6 * smooth(2.9, top, v))  # it stands straight, or door and windows would leave the rooms behind them
     out = [bend(*(I @ p)) for p in g.v]
     if shop: ends = lambda v: (bend(.25, .176, v), bend(L - .25, .176, v)); board = lambda i, v: ends(v)[0].lerp(ends(v)[1], (.3 + (L - 1.1) * i / 24) / (L - .5)); page = lambda p: [round(-p.y, 4), round(p.z, 4), round(-p.x, 4)]; n = 24; w_ = range(n + 1)[::-s]; BOARDS.append({'top': [page(board(i, 3.165)) for i in w_], 'low': [page(board(i, 2.875)) for i in w_], 'words': at_('words') or [w for w in ((at_('left', ''), .15, 46), (at_('name', ''), .5, 72), (at_('right', ''), .85, 46)) if w[0]]})
-    MARKS.append({'to': [list(x) for x in I], 'L': L, 'G': G, 'top': top, 'fh': fh, 'z': [z0, z0 + L], 'shop': bool(shop), 'sills': [[a, b, v0] for a, b, v0, *_ in H], 'pipe': L - .16, 'paint': at_('paint', (.62, 1.12, .74)), 'trim': at_('trim', (1, 1, 1)), 'coat': [at_('coat', 'wall2') or 'wall5', at_('tone', (1, 1, 1))]})
+    MARKS.append({'to': [list(x) for x in I], 'L': L, 'G': G, 'top': top, 'fh': fh, 'z': [z0, z0 + L], 'shop': bool(shop), 'sills': [[a, b, v0] for a, b, v0, *_ in H], 'pipe': pipe_at(o), 'paint': at_('paint', (.62, 1.12, .74)), 'trim': at_('trim', (1, 1, 1)), 'coat': [at_('coat', 'wall2') or 'wall5', at_('tone', (1, 1, 1))]})
     g.v = out; print('deep house at', round(z0, 1), 'faces', len(g.f), 'triangles', sum(len(f) - 2 for f in g.f)); 
     out = [g.done('deep')]
     if sign and shop and at_('sign', 0) is not None:  # the board hangs where the game paints its picture: not bent with the house

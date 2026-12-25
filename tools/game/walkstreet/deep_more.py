@@ -42,18 +42,21 @@ def gable(t, L, top, depth, rise, roof, wall, paint, keep=.78, loft=(1.0, 1.5), 
             if v1 < top + (n + 1) * sh - .01: g.box(((x0 + x1) / 2, -T / 2 + .02, v1 + .045), (x1 - x0, T + .16, .09), 'trim', Matrix.Rotation(r.uniform(-.01, .01), 3, 'Y'))
     a, b, _, v1 = steps[-1]; g.box((mid, -T / 2 + .02, v1 + .06), (b - a + .16, T + .2, .12), 'trim'); peak = v1 + .12
     if skin:  # the coat, step by step, always short of the edge
-        for i, (a, b, v0, v1) in enumerate(steps): t.plaster(a + .05, b - .05, v0 - (0 if i else .0), v1 + (.0 if i < n else -.02), [(*hole, .13)], wall, keep + .42, seed, C=.24)
+        for i, (a, b, v0, v1) in enumerate(steps): t.plaster(a + .05, b - .05, v0 - (0 if i else .12), v1 + (.0 if i < n else -.02), [(*hole, .13)], wall, keep + .42, seed, C=.24)
+    t.rect(.02, L - .02, top - .3, top + .3, -.06, 'dark', step=1.)  # behind the joint of wall and gable
     # the loft door: planks between stone jambs, its beam above
     u0, u1, v0, v1 = hole; D = .22
     for u, e in ((u0, 1), (u1, -1)): t.q([(u, .03, v0), (u, -D, v0), (u, -D, v1), (u, .03, v1)], 'trim', (e, 0, 0)); g.box((u - e * .085, .012, (v0 + v1) / 2), (.18, .11, H), 'trim')
     t.q([(u0, .03, v1), (u1, .03, v1), (u1, -D, v1), (u0, -D, v1)], 'trim', (0, 0, -1)); g.box((mid, .02, v1 + .11), (W + .42, .13, .22), 'wood'); t.moulding([(.02, v0 - .14), (.12, v0 - .13), (.14, v0 - .02), (-.24, v0 + .01)], u0 - .18, u1 + .18, 'trim', 3)
+    t.rect(u0 - .02, u1 + .02, v0 - .02, v1 + .02, -D - .012, 'dark', step=3)  # behind the planks: no sky between them
     for i in range(6): g.box((u0 + W * (i + .5) / 6, -D + .02 + r.uniform(-.004, .004), (v0 + v1) / 2), (W / 6 - .006, .05, H), paint)
     for y in (.18, .82): g.box((mid - W * .08, -D + .052, v0 + H * y), (W * .8, .014, .05), 'iron')
-    hv = v1 + .62; g.box((mid, .30, hv), (.15, 1.0, .17), 'wood'); g.box((mid, .035, hv - .15), (.26, .10, .10), 'trim'); g.cyl((mid, .66, hv - .08), (mid, .66, hv - .20), .012, .012, 'iron', 5); g.cyl((mid - .022, .66, hv - .27), (mid + .022, .66, hv - .27), .075, .075, 'iron', 12)
+    hv = v1 + .62; g.box((mid, .30, hv), (.15, 1.0, .17), 'wood'); g.box((mid, .035, hv - .15), (.26, .10, .10), 'trim'); [g.box((mid + e * .037, .66, hv - .19), (.018, .06, .24), 'iron') for e in (-1, 1)]; g.cyl((mid - .026, .66, hv - .25), (mid + .026, .66, hv - .25), .085, .085, 'iron', 12); g.box((mid, .66, hv - .095), (.17, .08, .02), 'iron')  # the wheel hangs in a fork right under the beam
     # the roof behind: two slopes that fall to the sides, a little lower than the steps
     ry = top + rise * .90
     for e in (-1, 1):
         at = lambda u, s, up, e=e: (mid + e * (mid + .22) * (1 - s) + e * up * .7, u, top - .16 + (ry - top + .16) * s + up * .7); tiles(t, at, -depth, -T + .02, 11, roof, (e * .75, 0, .66), w=1.08)
+        for i in range(6): y0, y1 = [-depth + (depth - T + .02) * x / 6 for x in (i, i + 1)]; p, q_ = at(0, 0, -.035), at(0, .075, -.035); w_ = (0 if e < 0 else L) - e * .05; t.q([(p[0], y0, p[2]), (p[0], y1, p[2]), (w_, y1, q_[2]), (w_, y0, q_[2])], 'wood', (0, 0, -1)); t.q([(p[0], y0, p[2]), (p[0], y1, p[2]), (p[0], y1, p[2] + .07), (p[0], y0, p[2] + .07)], 'wood', (e, 0, 0))  # boards under the overhang, or only the edge of the tiles would show, a loose rod in the sky
     roll(t, (mid, -T, ry + .06), (mid, -depth, ry + .06), roof)
     for u, e in ((0, -1), (L, 1)): t.rect_side(u, e, -depth, 0, 0, top, side)
     t.q([(0, -depth, top), (L, -depth, top), (mid, -depth, ry)], side, (0, -1, 0)); return peak
@@ -88,6 +91,7 @@ def great(t, cu, w, top, h, roof, wall, paint, keep=.9, back=3.2, seed=0.):
         g.box((c, -.16, (s0 + s1) / 2), (.03, .05, hh), 'frame')
     t.around(a, b, v0, v1, [(*x, s0, s1) for x in W], y, wall if not skin else wall, step=1.); t.moulding([(y, s0 - .13), (y + .08, s0 - .12), (y + .10, s0 - .02), (y - .1, s0 + .01)], a + .08, b - .08, 'trim', 3)
     for u, e in ((a, -1), (b, 1)): t.q([(u, y, v0), (u, -back, v0), (u, -back, v1), (u, y, v1)], roof, (e, 0, 0), [(0, 0), (back, 0), (back, v1 - v0), (0, v1 - v0)])
+    t.moulding([(y - .02, v1 - .05), (y + .04, v1 - .04), (y + .06, v1 + .03), (y - .02, v1 + .05)], a, b, 'trim', .8)  # a band over the joint of wall and gable
     t.q([(a, y, v1), (b, y, v1), (cu, y, v1 + rise)], wall, (0, 1, 0)); g.cyl((cu, y - .02, v1 + rise * .42), (cu, y + .03, v1 + rise * .42), .17, .17, 'trim', 12); g.cyl((cu, y - .01, v1 + rise * .42), (cu, y + .036, v1 + rise * .42), .12, .12, 'dark', 12)
     for e in (-1, 1):
         at = lambda u, s, up, e=e: (cu + e * (w / 2 + .28) * (1 - s) + e * up * .4, u, v1 - rise * .56 / w + (rise + rise * .56 / w) * s + up); tiles(t, at, -back, y + .24, 6, roof, (e * .4, 0, .9), w=.36)
