@@ -120,7 +120,7 @@ export function installAir() {
   C.fog_pars_vertex = '#ifdef USE_FOG\nvarying vec3 vAirP;\n#endif';
   C.fog_vertex = '#ifdef USE_FOG\n{ vec4 aw = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\naw = instanceMatrix * aw;\n#endif\nvAirP = (modelMatrix * aw).xyz; }\n#endif';
   C.fog_pars_fragment = '#ifdef USE_FOG\nvarying vec3 vAirP;\n#ifdef SEE_THROUGH\nuniform vec4 uSeeTo;\n#endif\n' + airGLSL + '\n#endif';
-  C.clipping_planes_fragment += '\n#if defined(USE_FOG) && defined(SEE_THROUGH)\nif (uSeeTo.w > 0.5) { vec3 a = uSeeTo.xyz - cameraPosition, b = vAirP - cameraPosition; float L = length(a), t = dot(a, b) / L, r = length(b - a * (t / L)), h = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); if (t < L - 0.45 && r < 0.1 + (0.42 + 0.12 * h) * max(t, 0.0) / L) discard; }\n#endif';
+  C.clipping_planes_fragment += '\n#if defined(USE_FOG) && defined(SEE_THROUGH)\nif (uSeeTo.w > 0.5 && /* what does not reach his head stays whole */ vAirP.y > uSeeTo.y + 0.2) { vec3 a = uSeeTo.xyz - cameraPosition, b = vAirP - cameraPosition; float L = length(a), t = dot(a, b) / L, r = length(b - a * (t / L)), h = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); if (t < L - 0.45 && r < 0.1 + (0.42 + 0.12 * h) * max(t, 0.0) / L) discard; }\n#endif';
   C.fog_fragment = '#ifdef USE_FOG\ngl_FragColor.rgb = air(gl_FragColor.rgb, vAirP);\n#endif';
   // built-in shaders get the shared uniforms by reference
   for (const s of Object.values(THREE.ShaderLib)) if ((s as { uniforms?: object }).uniforms) Object.assign((s as { uniforms: Record<string, THREE.IUniform> }).uniforms, AIR);
