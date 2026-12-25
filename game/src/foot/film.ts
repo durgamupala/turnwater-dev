@@ -34,6 +34,7 @@ export class Film {
     /* the keys: the town must not hear them meanwhile */ addEventListener('keydown', (e) => { if (!this.on) return; if (e.key === 'Tab' || (e.key === 'Enter' || e.key === ' ') && document.activeElement === snd) return; e.stopImmediatePropagation(); e.preventDefault(); if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') this.skip(); }, true);
     /* another app in front: wait, and go on when the player is back */ document.addEventListener('visibilitychange', () => { if (!this.on) return; if (document.hidden) v.pause(); else void v.play().catch(() => undefined); });
   }
+  /** what became of each film (for the tests) */ log: string[] = [];
   /** fetch it now, for later */
   want(n: FilmName): Promise<string | null> {
     let a = this.asked.get(n); if (!a) { a = fetch(`${this.base}${n}.mp4`).then(async (r) => { if (!r.ok) throw Error(String(r.status)); const u = URL.createObjectURL(new Blob([await r.arrayBuffer()], { type: 'video/mp4' })); this.got.set(n, u); return u; }).catch(() => { this.asked.delete(n); return null; }); this.asked.set(n, a); } return a;
@@ -41,7 +42,7 @@ export class Film {
   /** end it now, from the button or from code */ skip() { this.end?.(); }
   /** show it. The town stands still until it is over */
   async play(n: FilmName): Promise<boolean> {
-    if (this.on) return false; const url = this.got.get(n); if (!url) { void this.want(n); return false; }
+    if (this.on) return false; let url = this.got.get(n) ?? null; if (!url) { /* still on its way over a slow line: you play on for a few seconds, then it comes */ url = await Promise.race([this.want(n), new Promise<null>((r) => { setTimeout(() => r(null), 5000); })]); if (!url || this.on) { this.log.push(n + ' late'); return false; } }
     const { o, v, p, soft } = this, b = (window as W).__basics, raf = b ? b.raf : requestAnimationFrame.bind(window), now = b ? b.now : () => performance.now(), hold = !!b && !b.held, back = document.activeElement as HTMLElement | null;
     this.on = true; document.documentElement.classList.add('filming'); const lay = () => o.classList.toggle('wide', innerWidth / innerHeight > 0.8); lay(); addEventListener('resize', lay); p.textContent = ''; o.classList.remove('mute'); o.style.opacity = '0'; o.classList.add('on'); if (hold) b!.hold(true); this.bye.focus({ preventScroll: true });
     const s = settings(), loud = Math.min(1, s.master / 0.9 * s.effects / 0.9); v.src = url; v.muted = loud <= 0; v.volume = loud; let over = false, bad = false; this.end = () => { over = true; };
@@ -50,12 +51,12 @@ export class Film {
     await new Promise<void>((done) => {
       const step = () => {
         const t = now(), dt = Math.min(0.1, (t - last) / 1000); last = t; const c = v.currentTime; if (c > 0.02) seen = true;
-        /* never a stuck picture: three seconds without a new one is the end of it */ if (c !== at || document.hidden) { at = c; still = 0; } else if (!over) { still += dt; if (still > 3) { over = true; if (!seen) bad = true; } }
+        /* never a stuck picture: three seconds without a new one is the end of it */ if (c !== at || document.hidden) { at = c; still = 0; } else if (!over) { still += dt; if (still > (seen ? 3 : 6)) { over = true; if (!seen) bad = true; } }
         k = Math.max(0, Math.min(1, k + (over ? -dt / 0.3 : seen ? dt / 0.3 : 0))); o.style.opacity = k.toFixed(3); const w = over || !(settings().captions || v.muted) ? '' : cues.find(([a, z]) => c >= a && c < z)?.[2] ?? ''; if (p.textContent !== w) p.textContent = w;
         if (over) v.volume = Math.min(v.volume, loud * k); if (x && seen && frame++ % 5 === 0 && o.classList.contains('wide')) try { x.drawImage(v, 0, 0, 18, 32); } catch { /* without it */ }
         if (over && k <= 0) done(); else raf(step);
       }; raf(step);
     });
-    v.onended = v.onerror = null; v.pause(); v.removeAttribute('src'); v.load(); o.classList.remove('on', 'mute'); removeEventListener('resize', lay); this.end = null; this.on = false; document.documentElement.classList.remove('filming'); if (hold) b!.hold(false); back?.focus?.({ preventScroll: true }); return !bad;
+    v.onended = v.onerror = null; v.pause(); v.removeAttribute('src'); v.load(); o.classList.remove('on', 'mute'); removeEventListener('resize', lay); this.end = null; this.on = false; document.documentElement.classList.remove('filming'); if (hold) b!.hold(false); back?.focus?.({ preventScroll: true }); this.log.push(n + (bad ? ' bad' : ' shown')); return !bad;
   }
 }

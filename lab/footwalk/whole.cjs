@@ -11,4 +11,4 @@ if(r.word==='Send'){await S('send');await tap();continue}
 if(r.fight&&!bot){bot=true;await S('fight');await p.evaluate(()=>__foot.shoot({site:__foot.SIX,bot:'new'}));continue}
 if((r.off==='loaf'||r.off==='bed')&&!r.act){await S(r.off);say('tap',r.off,await tap());await tick(1,false);continue}
 if(i%12===11)await S('walk')}
-say('films',films,'errors',errs);await b.close()})()
+say('films',films,'errors',errs,JSON.stringify(await p.evaluate(()=>__foot.film.log)));await b.close()})()
