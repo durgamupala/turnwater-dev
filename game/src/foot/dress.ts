@@ -33,6 +33,17 @@ const KINDS: Kind[] = [
   { file: 'car', box: [1.95, 0.78, 1.5], shade: true, at: [[47.5, 3.9, 0, 1]] },
   { file: 'cart', box: [1.4, 0.85, 1.1], shade: true, at: [[56, -3.7, 0.06, 1], [-4.3, -3.5, 0.35, 1], [12, b1 - 1.1, Math.PI, 0.95]] },
 ];
+/* The houses in real depth (?deep = your row, ?deepfar = the far one) have their doors and shop windows elsewhere, and a foot of stones that stands out a hand: what stood before a door or a shop window moves along the same wall.
+   A shop's window starts 0.72 m up, a home's 1.2 m: what is lower may stay. [kind, s it had, s, w, turn in degrees] */
+const Q = new URLSearchParams(location.search), DEEP = { near: Q.has('deep'), far: Q.has('deepfar') };
+const MOVED: [row: 'near' | 'far', file: string, from: number, s: number, w: number, turn?: number][] = [
+  ['near', 'barrel', 4.2, -3.8, near + 0.12], ['near', 'barrel', 5.0, -3.05, near + 0.17], /* between the first house's window and its door */
+  ['near', 'barrel', 52.2, 52.2, near + 0.12], ['near', 'barrel', 53.0, 53.0, near + 0.12], ['near', 'basket', 52.4, 52.4, near + 0.14],
+  ['near', 'crate', 39.6, 39.0, near + 0.34, 90], ['near', 'crate', 40.9, 40.9, near + 0.16], ['near', 'crate', 70.5, 70.5, near + 0.14], ['near', 'bench', 58, 58, near + 0.13], ['near', 'bench', 36.5, 35.85, near + 0.07], ['near', 'planter', 46.2, 47.0, near + 0.05], ['near', 'ladder', 43.4, 60.95, 8.4, -90] /* against the side wall in the upper passage */, ['near', 'bucket', 44.6, 43.9, near + 0.1],
+  ['far', 'crate', 8.1, -4.45, far - 0.05], ['far', 'crate', 17.2, 16.57, far - 0.27, 90], ['far', 'barrel', 26.2, 27.5, 8.2], ['far', 'barrel', 31.9, 31.95, far - 0.12], ['far', 'barrel', 31.7, 31.7, far - 0.92],
+  ['far', 'bench', 20.6, 20.6, far - 0.09], ['far', 'planter', 69, 69, far + 0.02], ['far', 'basket', 9.0, 8.6, far - 0.12], ['far', 'bench', 48.5, 47.0, far - 0.02], ['far', 'planter', 35.2, 34.8, far], ['far', 'planter', 36.2, 35.75, far], ['far', 'planter', 56.5, 54.8, far], ['far', 'barrel', 66, 65.6, far - 0.12], ['far', 'bucket', -1.1, -1.4, 4.5],
+];
+for (const [row, file, from, s, w, turn] of MOVED) if (DEEP[row]) for (const a of KINDS.find((k) => k.file === file)!.at) if (Math.abs(a[0] - from) < 0.07 && (a[1] > 0) === (row === 'far') && Math.abs(a[1]) < 7) { const ds = a[0] - from; a[0] = s + ds; a[1] = w; if (turn !== undefined) a[2] = turn * D + (file === 'crate' ? ds * 1.5 : 0); }
 /** plants at the foot of the walls: tufts where nobody treads, bushes in the yard and on the empty plot */
 function green(): Kind[] {
   const R = seeded(71), weed: At[] = [], nettle: At[] = [], fern: At[] = [], bush: At[] = [], tall: At[] = [], ends: [number, number, number][] = [[LANES.s0, 12, b0 + 0.12], [14, A[0], b0 + 0.12], [A[1], 40, b0 + 0.12], [42, B[0], b0 + 0.12], [LANES.s0, 1, b1 - 0.12]];

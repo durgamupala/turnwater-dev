@@ -22,6 +22,14 @@ def tiles(t, at, u0, u1, k, mat, n, skip=lambda u, a, b: False, w=.27, cut=None)
             for i in range(m):
                 c, d = a + (b - a) * i / m, a + (b - a) * (i + 1) / m
                 if not skip((c + d) / 2, j / N, (j + 1) / N): t.q([at(c, j / N, -.03), at(d, j / N, -.03), at(d, (j + 1) / N, -.03), at(c, (j + 1) / N, -.03)], 'dark', n)
+def roll(t, a, b, mat, R0=.125, R1=.150, step=.4):
+    """ridge tiles between two points, as one closed roll that swells at every joint"""
+    a, b = Vector(a), Vector(b); n = max(1, round((b - a).length / step)); d = (b - a).normalized(); side = Vector((-d.y, d.x, 0)).normalized(); up = Vector((0, 0, 1)); arc = lambda c, R: [c + side * (R * 1.15 * math.cos(PI * i / 4)) + up * (R * 1.1 * math.sin(PI * i / 4) - .05) for i in range(5)]
+    for k in range(n):
+        p, q = a.lerp(b, k / n), a.lerp(b, (k + 1) / n); A, B = arc(p, R1), arc(q, R0); l = (q - p).length
+        for i in range(4): f = PI * (i + .5) / 4; t.q([A[i], B[i], B[i + 1], A[i + 1]], mat, side * math.cos(f) + up * math.sin(f), [(k * l, i * .1), (k * l + l, i * .1), (k * l + l, i * .1 + .1), (k * l, i * .1 + .1)])
+        if k: C = arc(p, R0); [t.q([C[i], A[i], A[i + 1], C[i + 1]], mat, -d) for i in range(4)]
+        else: t.q(A, mat, -d)
 def gable(t, L, top, depth, rise, roof, wall, paint, keep=.78, loft=(1.0, 1.5), seed=0., side='wall5'):
     """a stepped gable over the whole front; behind it the ridge runs away from the street. Returns the height of its top"""
     g, r = t.g, t.r; n = 6; mid = L / 2; sh = rise / n; sw = mid / (n + 1.3); W, H = loft; lv = top + .45; T = .34; steps = [(i * sw, L - i * sw, top + i * sh, top + (i + 1) * sh) for i in range(n + 1)]
@@ -46,7 +54,7 @@ def gable(t, L, top, depth, rise, roof, wall, paint, keep=.78, loft=(1.0, 1.5), 
     ry = top + rise * .90
     for e in (-1, 1):
         at = lambda u, s, up, e=e: (mid + e * (mid + .22) * (1 - s) + e * up * .7, u, top - .16 + (ry - top + .16) * s + up * .7); tiles(t, at, -depth, -T + .02, 11, roof, (e * .75, 0, .66), w=1.08)
-    for i in range(int((depth - T) / .4)): g.cyl((mid, -T - i * .4, ry + .02), (mid, -T - i * .4 - .43, ry + .0), .13, .15, roof, 8)
+    roll(t, (mid, -T, ry + .06), (mid, -depth, ry + .06), roof)
     for u, e in ((0, -1), (L, 1)): t.rect_side(u, e, -depth, 0, 0, top, side)
     t.q([(0, -depth, top), (L, -depth, top), (mid, -depth, ry)], side, (0, -1, 0)); return peak
 def walled(t, a, b, v0, v1):
@@ -84,7 +92,7 @@ def great(t, cu, w, top, h, roof, wall, paint, keep=.9, back=3.2, seed=0.):
     for e in (-1, 1):
         at = lambda u, s, up, e=e: (cu + e * (w / 2 + .28) * (1 - s) + e * up * .4, u, v1 - rise * .56 / w + (rise + rise * .56 / w) * s + up); tiles(t, at, -back, y + .24, 6, roof, (e * .4, 0, .9), w=.36)
         p, q_ = at(y + .22, 0, 0), at(y + .22, 1, 0); d = Vector(q_) - Vector(p); g.box((Vector(p) + d / 2 - Vector((0, 0, .09))), (d.length + .05, .045, .17), paint, Matrix.Rotation(-math.atan2(d.z, d.x), 3, 'Y'))
-    for i in range(int((back + .2) / .4)): g.cyl((cu, y + .24 - i * .4, v1 + rise + .03), (cu, y - .19 - i * .4, v1 + rise + .02), .10, .12, roof, 8)
+    roll(t, (cu, y + .24, v1 + rise + .06), (cu, -back, v1 + rise + .06), roof, .10, .12)
 def parapet(t, L, top, posts=4, h=.80):
     """a low wall with posts and a flat coping, standing on the cornice before the roof"""
     g, r = t.g, t.r; t.rect(0, L, top, top + h, .06, 'trim', step=1.3); t.rect(0, L, top, top + h, -.22, 'trim', (0, -1, 0), step=3); t.moulding([(.05, top + h - .02), (.13, top + h), (.14, top + h + .08), (-.08, top + h + .12), (-.30, top + h + .07)], -.04, L + .04, 'trim', 1.15)

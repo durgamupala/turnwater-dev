@@ -162,7 +162,7 @@ def tidy(F, eyes, other=(), far=60, must=()):
         if ar < 1e-6: continue
         n.normalize(); c = sum(P, Vector()) / len(P); tr = [(P[0], a, b) for a, b in zip(P[1:], P[2:])]; w = [(b - a).cross(d - a).length for a, b, d in tr]; pts = [c] + [c.lerp(p, .93) for p in P]
         for _ in range(min(60, 14 + int(ar * 4))): a, b, d = rr.choices(tr, w)[0]; u, v = rr.random(), rr.random(); u, v = (1 - u, 1 - v) if u + v > 1 else (u, v); pts.append(a + (b - a) * u + (d - a) * v)
-        if m.startswith('roof'):
+        if m.startswith('roof') and not sure and abs(n.z) > .2:  # a loose roof face looks up; the lips of tiles and the cheeks of dormers know their own side
             if n.z < 0: P = P[::-1]; uv = uv[::-1] if uv else None; n = -n
         elif not sure:
             air = [0, 0]

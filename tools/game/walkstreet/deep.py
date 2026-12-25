@@ -201,7 +201,7 @@ def roofed(K, h, g, o):
             a = -.25 + (i + (.5 if j % 2 else 0)) * .33; b = min(a + .324, L + .25); a = max(a, -.25)
             if b - a < .03 or any(abs((a + b) / 2 - du) < .56 and t0 > dt - .03 and t1 < dt + .33 for du, dt in DO): continue
             d = r.uniform(-.004, .010); slip = (.02 if r.random() < .06 else 0) + r.uniform(-.003, .003)
-            if r.random() < at_('gaps', .012): continue
+            if r.random() < at_('gaps', .003): continue
             A, B, C_, E_ = on(a, t0 - slip, .035 + d), on(b, t0 - slip, .035 + d + r.uniform(-.004, .004)), on(b, t1, .004), on(a, t1, .004); uv = [(a, t0 * slope), (b, t0 * slope), (b, t1 * slope), (a, t1 * slope)]; q([A, B, C_, E_], mat, n, uv); q([on(a, t0 - slip, -.004), on(b, t0 - slip, -.004), B, A], mat, (0, .8, -.6), [(a, 0), (b, 0), (b, .04), (a, .04)])
     for j in range(8 if not gt else 0):  # the boards beneath follow the sag, or they would come up through the tiles
         for i in range(6): a, b = [-.25 + (L + .5) * x / 6 for x in (i, i + 1)]; q([on(a, j / 8, -.03), on(b, j / 8, -.03), on(b, (j + 1) / 8, -.03), on(a, (j + 1) / 8, -.03)], 'dark', n)
@@ -209,11 +209,17 @@ def roofed(K, h, g, o):
         q([on(-.25, 0, -.045), on(L + .25, 0, -.045), on(L + .25, .15, -.045), on(-.25, .15, -.045)], 'wood', (0, -.3, -1)); nw = max(3, round(L / .8))
         for i in range(nw): a, b = L * i / nw, L * (i + 1) / nw; q([(a, .0, top - .12), (b, .0, top - .12), (b, .0, on(b, .125)[2]), (a, .0, on(a, .125)[2])], 'ashlar', (0, 1, 0))
     ry = -depth / 2
-    for i in range(int((L + .4) / .36)):
-        u = -.2 + i * .36; z1, z2 = [on(x, 1.)[2] + .02 for x in (u, u + .38)]; g.cyl((u, ry, z1), (u + .38, ry, z2 + .02), .125, .145, mat, 8)
-    q([(-.25, ry, top + rise), (L + .25, ry, top + rise), (L + .25, -depth - .5, top - .2), (-.25, -depth - .5, top - .2)], mat, (0, -.6, .8), [(0, 0), (L, 0), (L, 6), (0, 6)])
+    nr = max(4, round((L + .5) / .36)); us = [-.25 + (L + .5) * i / nr for i in range(nr + 1)]; zr = lambda u: on(u, 1.)[2]
+    arc = lambda u, R1: [(u, ry + R1 * 1.15 * math.cos(PI * a / 4), zr(u) - .05 + R1 * 1.1 * math.sin(PI * a / 4)) for a in range(5)]
+    for i, (u, w) in enumerate(zip(us, us[1:])):  # ridge tiles as one closed roll that swells at every joint, so that a plainer version keeps its line
+        A, B = arc(u, .150), arc(w, .125)
+        for a in range(4): f0 = PI * (a + .5) / 4; q([A[a], B[a], B[a + 1], A[a + 1]], mat, (0, math.cos(f0), math.sin(f0)), [(u, a * .1), (w, a * .1), (w, a * .1 + .1), (u, a * .1 + .1)])
+        if i: C_ = arc(u, .125); [q([C_[a], A[a], A[a + 1], C_[a + 1]], mat, (-1, 0, 0)) for a in range(4)]
+        c, d = max(u, .02), min(w, L - .02); q([(c, ry - .02, zr(c) - 1.1), (d, ry - .02, zr(d) - 1.1), (d, ry - .02, zr(d)), (c, ry - .02, zr(c))], 'dark', (0, 1, 0))  # no sky between the last rows, however low one stands
+        q([(u, ry, zr(u)), (w, ry, zr(w)), (w, -depth - .5, top - .2), (u, -depth - .5, top - .2)], mat, (0, -.6, .8), [(u, 0), (w, 0), (w, 6), (u, 6)])
+    for u, e in ((-.25, -1), (L + .25, 1)): E_ = arc(u, .150 if e < 0 else .125); q([(u, ry, zr(u) - .06)] + E_, mat, (e, 0, 0))
     for u, e in ((0, -1), (L, 1)):  # side walls with a coping of stones up the slope
-        for i in range(6): y0, y1 = -depth * i / 6, -depth * (i + 1) / 6; tp = lambda y: on(u, min(1, (ov - y) / (depth / 2 + ov)))[2] - .02 if y > ry - .01 else top + rise - (rise + .2) * (ry - y) / (depth / 2 + .5) - .02; [q([(u, y0, v), (u, y1, v), (u, y1, v + top / 5), (u, y0, v + top / 5)], 'wall5', (e, 0, 0)) for v in [top * x / 5 for x in range(5)]]; q([(u, y0, top), (u, y1, top), (u, y1, tp(y1)), (u, y0, tp(y0))], 'wall5', (e, 0, 0))
+        for i in range(6): y0, y1 = -depth * i / 6, -depth * (i + 1) / 6; tp = lambda y: on(u, min(1, (ov - y) / (depth / 2 + ov)))[2] - .02 if y > ry - .01 else zr(u) - (zr(u) - top + .2) * (ry - y) / (depth / 2 + .5) - .02; [q([(u, y0, v), (u, y1, v), (u, y1, v + top / 5), (u, y0, v + top / 5)], 'wall5', (e, 0, 0)) for v in [top * x / 5 for x in range(5)]]; q([(u, y0, top), (u, y1, top), (u, y1, tp(y1)), (u, y0, tp(y0))], 'wall5', (e, 0, 0))
     for du, dt in DO:
         c = on(du, dt); y, b = c[1], c[2] - .12; w = 1.02
         for e in (-1, 1): q([(du + e * w / 2, y, b), (du + e * w / 2, y - 1.9, b + .3), (du + e * w / 2, y - 1.9, b + 1.45), (du + e * w / 2, y, b + 1.45)], mat, (e, 0, 0), [(0, 0), (1.9, 0), (1.9, 1.4), (0, 1.4)]); g.box((du + e * .42, y + .02, b + .72), (.20, .16, 1.46), 'ashlar'); g.box((du + e * .52, y + .04, b + .22), (.16, .20, .34), 'ashlar')
@@ -252,5 +258,5 @@ def finish(K, h, g, sign, o):
     g.v = out; print('deep house at', round(z0, 1), 'faces', len(g.f), 'triangles', sum(len(f) - 2 for f in g.f)); 
     out = [g.done('deep')]
     if sign and shop and at_('sign', 0) is not None:  # the board hangs where the game paints its picture: not bent with the house
-        random.seed(0); rr = K.R.__class__(int(z0 * 100) + 7 * s) if hasattr(K.R, '__class__') and K.R.__class__ is random.Random else random.Random(int(z0 * 100) + 7 * s); u = (rr.randrange(max(2, round(L / 2.5))) + .5) * L / max(2, round(L / 2.5)) + .9; b = K.MB(); b.X = K.frame(s, X, z0); b.box((u, .55, 3.3), (.04, 1.1, .04), 'iron'); sign(b, u, at_('sign', h['k'] + int(z0))); print('sign at', u); out.append(b.done('sign'))
+        random.seed(0); rr = K.R.__class__(int(z0 * 100) + 7 * s) if hasattr(K.R, '__class__') and K.R.__class__ is random.Random else random.Random(int(z0 * 100) + 7 * s); u = (rr.randrange(max(2, round(L / 2.5))) + .5) * L / max(2, round(L / 2.5)) + .9; u = at_('sign_at', u); b = K.MB(); b.X = K.frame(s, X, z0); b.box((u, .55, 3.3), (.04, 1.1, .04), 'iron'); sign(b, u, at_('sign', h['k'] + int(z0))); print('sign at', u); out.append(b.done('sign'))
     return out
