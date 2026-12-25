@@ -100,7 +100,7 @@ export class Hero {
   private gather() {
     if (!this.hem) { let c: THREE.SkinnedMesh | null = null; this.body.traverse((o) => { const m = o as THREE.SkinnedMesh; if (m.isSkinnedMesh && m.name !== 'lining' && m.geometry.getAttribute('aSkirt')) c = m; }); if (!c) return; const m = c as THREE.SkinnedMesh, P = m.geometry.getAttribute('position'), S = m.geometry.getAttribute('aSkirt'), v = new THREE.Vector3(), best = new Map<number, [number, number]>(); for (let i = 0; i < P.count; i++) { if (S.getX(i) < 1.5) continue; v.fromBufferAttribute(P, i).applyMatrix4(m.bindMatrix); const k = Math.round(Math.atan2(v.x, v.z) * 2.5), b = best.get(k); if (!b || v.y < b[1]) best.set(k, [i, v.y]); } this.hem = { m, i: [...best.values()].map((b) => b[0]) }; }
     const { m, i } = this.hem, v = new THREE.Vector3(), top = new THREE.Vector3().setFromMatrixPosition(this.bones.pelvis.matrixWorld); let low = 9e9; for (const k of i) { v.fromBufferAttribute(m.geometry.getAttribute('position'), k); m.applyBoneTransform(k, v); low = Math.min(low, v.applyMatrix4(m.matrixWorld).y); }
-    const y0 = top.y + 0.02, room = y0 - this.pos.y - 0.19, long = y0 - low; this.fold.value.set(y0, long > 0.05 ? Math.max(0.15, Math.min(1, room / long)) : 1, 0.5, 0); this.foldAt.value.set(top.x, top.z, this.yaw, 0);
+    const y0 = top.y + 0.02, room = y0 - this.pos.y - 0.27, long = y0 - low; this.fold.value.set(y0, long > 0.05 ? Math.max(0.25, Math.min(1, room / long)) : 1, 0.42, 0); this.foldAt.value.set(top.x, top.z, this.yaw, 0);
   }
   private pose(dt: number) {
     const s = this.speed, W: Record<string, number> = {}, g = GAITS.filter((k) => this.m[k]); let rate = 0;
