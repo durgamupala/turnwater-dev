@@ -50,3 +50,9 @@ Second step (25 Dec, v10):
 - `kneel()` in `moves.py`: the knee 4 cm lower. `moves/kn.py film_moves.bin` prints how high knee, toes and front sole are.
 - `room()` in `fight.ts`: the body of a man behind cover is drawn up to 0.3 m further back than the rules have him, so that knee and hand are not inside the crates (`lab/footfight/inside.cjs` measures it). Moving the hiding places themselves made the long street much harder.
 - `walk()`: a man who is held up for 0.13 s stops, he does not run on the spot.
+
+Third step (25 Dec, v11):
+- A man who falls stands on his boots until his hips are below 62% of their height (`plant()`), and when a boot has to move it is lifted. `lab/footfight/slide.cjs` now measures falling men too.
+- `lows()`, `loads()` and `throws()` in `moves.py`: a man behind cover, and one who throws, holds his rifle upright. `moves/mz.py film_moves.bin LowB Throw` prints how far before him the muzzle comes.
+- `lift()`: the back toe clears the stones by 7 cm when he rises from his knee.
+- `lab/footfight/turn.cjs` takes a seventh value, 1 for the slow player, and `OUT` for the folder of its pictures.
