@@ -14,5 +14,5 @@ BEST = dict(
 def best(S, c, dur=2.2):
     return drop_man(S[c['a']], dur, tones(**{k: (*c[k], .02) for k in ('leg_r', 'leg_l', 'back', 'head', 'arm')}), dict(calf=(c['calf'], 0, 0), thigh=(c['thigh'], 0, 0), spine_01=(c['sp'], 0, c['sz']), spine_02=(c['sp'] * .8, 0, c['sz'])), push=c['push'], spin=c['spin'], blow=(0, 0, c['blow']), rl=c['rl'], rr=c['rr'])
 def FALLS(A):
-    s = lambda n: A[n]['still']; S = {n: s(n) for n in 'ABC'}
+    s = lambda n: A[n]['was']; S = {n: s(n) for n in 'ABC'}
     return dict({n: (lambda c=c: best(S, c)) for n, c in BEST.items()})
