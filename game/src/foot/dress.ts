@@ -127,5 +127,7 @@ const HOUSES = [[-7, 6.7, 8, 8.6, 9.3], [1, 6.86, 8.3, 8.6, 6.4], [16.3, 6.7, 10
 function mortar(wx: (s: number) => number, wz: (w: number) => number) {
   const parts: THREE.BufferGeometry[] = [], post = (s: number, w: number, h: number) => { const g = new THREE.BoxGeometry(0.2, h - 0.1, 0.2); g.translate(wx(s), Y + (h - 0.1) / 2, wz(w)); parts.push(g); };
   for (const [s, w, long, deep, h] of HOUSES) { if (w < 10 && (w > 0 ? DEEP.far : DEEP.near)) continue; /* the new houses are closed there */ const e = Math.sign(w), front = w - e * 0.014, back = w + e * (deep + 0.014); for (const u of [s + 0.106, s + long - 0.106]) { post(u, front + e * 0.1, h); if (e > 0 && w < 10) post(u, back - e * 0.1, h); } }
+  /* the new shops: a dark board behind the joint of name board and moulding, where the sky showed as a white line */
+  for (const [s, w, long] of HOUSES) if (Math.abs(w) < 10 && (w > 0 ? (DEEP.far ? [1, 16.3, 38.6, 53.2] : []) : DEEP.near ? [22.6, 38.8, 56.2, 65] : []).includes(s)) { const g = new THREE.BoxGeometry(long - 0.5, 0.30, 0.02); g.translate(wx(s + long / 2), Y + 3.32, wz(w - Math.sign(w) * 0.05)); parts.push(g); }
   const m = new THREE.MeshLambertMaterial({ color: 0x2a231c }); const o = new THREE.Mesh(mergeGeometries(parts)!, m); airOn(o); return o;
 }

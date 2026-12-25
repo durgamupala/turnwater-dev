@@ -56,7 +56,7 @@ def gable(t, L, top, depth, rise, roof, wall, paint, keep=.78, loft=(1.0, 1.5), 
     ry = top + rise * .90
     for e in (-1, 1):
         at = lambda u, s, up, e=e: (mid + e * (mid + .22) * (1 - s) + e * up * .7, u, top - .16 + (ry - top + .16) * s + up * .7); tiles(t, at, -depth, -T + .02, 11, roof, (e * .75, 0, .66), w=1.08)
-        for i in range(6): y0, y1 = [-depth + (depth - T + .02) * x / 6 for x in (i, i + 1)]; p, q_ = at(0, 0, -.035), at(0, .075, -.035); w_ = (0 if e < 0 else L) - e * .05; t.q([(p[0], y0, p[2]), (p[0], y1, p[2]), (w_, y1, q_[2]), (w_, y0, q_[2])], 'wood', (0, 0, -1)); t.q([(p[0], y0, p[2]), (p[0], y1, p[2]), (p[0], y1, p[2] + .07), (p[0], y0, p[2] + .07)], 'wood', (e, 0, 0))  # boards under the overhang, or only the edge of the tiles would show, a loose rod in the sky
+        for i in range(6): y0, y1 = [-depth + (depth - T + .02) * x / 6 for x in (i, i + 1)]; p = at(0, 0, .055); w_ = (0 if e < 0 else L) - e * .05; t.q([(p[0], y0, p[2]), (p[0], y1, p[2]), (w_, y1, top - .03), (w_, y0, top - .03)], 'wood', (0, 0, -1)); t.q([(p[0], y0, p[2]), (p[0], y1, p[2]), (p[0], y1, p[2] + .05), (p[0], y0, p[2] + .05)], 'wood', (e, 0, 0))  # boards under the overhang, or only the edge of the tiles would show, a loose rod in the sky
     roll(t, (mid, -T, ry + .06), (mid, -depth, ry + .06), roof)
     for u, e in ((0, -1), (L, 1)): t.rect_side(u, e, -depth, 0, 0, top, side)
     t.q([(0, -depth, top), (L, -depth, top), (mid, -depth, ry)], side, (0, -1, 0)); return peak
@@ -95,6 +95,8 @@ def great(t, cu, w, top, h, roof, wall, paint, keep=.9, back=3.2, seed=0.):
     t.q([(a, y, v1), (b, y, v1), (cu, y, v1 + rise)], wall, (0, 1, 0)); g.cyl((cu, y - .02, v1 + rise * .42), (cu, y + .03, v1 + rise * .42), .17, .17, 'trim', 12); g.cyl((cu, y - .01, v1 + rise * .42), (cu, y + .036, v1 + rise * .42), .12, .12, 'dark', 12)
     for e in (-1, 1):
         at = lambda u, s, up, e=e: (cu + e * (w / 2 + .28) * (1 - s) + e * up * .4, u, v1 - rise * .56 / w + (rise + rise * .56 / w) * s + up); tiles(t, at, -back, y + .24, 6, roof, (e * .4, 0, .9), w=.36)
+        for i in range(5):  # boards under the overhang in front and at the side: from below no daylight between the front board and the wall
+            y0, y1 = [-back + (back + y + .23) * x / 5 for x in (i, i + 1)]; A, B, C, D = at(y0, 0, .0), at(y1, 0, .0), at(y1, 1, -.035), at(y0, 1, -.035); lo = lambda p, k=.07: (p[0], p[1], p[2] - k); t.q([lo(A), lo(B), lo(C), lo(D)], 'wood', (-e * .4, 0, -.9)); t.q([A, B, lo(B), lo(A)], 'wood', (e, 0, 0))
         p, q_ = at(y + .22, 0, 0), at(y + .22, 1, 0); d = Vector(q_) - Vector(p); g.box((Vector(p) + d / 2 - Vector((0, 0, .09))), (d.length + .05, .045, .17), paint, Matrix.Rotation(-math.atan2(d.z, d.x), 3, 'Y'))
     roll(t, (cu, y + .24, v1 + rise + .06), (cu, -back, v1 + rise + .06), roof, .10, .12)
 def parapet(t, L, top, posts=4, h=.80):

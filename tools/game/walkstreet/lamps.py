@@ -11,8 +11,8 @@ for k in ('near', 'far', 'back', 'shut', 'gate', 'home') + (('deep', 'far2', 're
     d = np.load(f'{WORK}{k}.npz'); g = np.char.startswith(d['mats'][d['mat']], 'glass') | np.char.startswith(d['mats'][d['mat']], 'ware'); lab = patches(d)
     for q in np.unique(lab[g]):
         v = np.flatnonzero((lab == q) & g); m = d['pos'][v].mean(0); id_ = (np.sin(m @ [12.9, 78.2, 37.7]) * 43758.5) % 1; size = np.ptp(d['uv0'][v], 0)
-        shop = str(d['mats'][d['mat'][v[0]]]).startswith('ware') and size[1] > 1.5  # a shop is always lit, and brighter than a parlour
-        if id_ > .36 or shop: src.append((*m, *d['nor'][v[0]], size[0] * size[1] * (.6 + .4 * (id_ * 7 % 1)) * .55 * (2.2 if shop else 1), size[0] * size[1]))
+        shop = str(d['mats'][d['mat'][v[0]]]).startswith('ware') and size[1] > 1.5  # a shop is always lit, and brighter than a parlour; panes that face each other in a doorway count half, or the door glows
+        if id_ > .36 or shop: src.append((*m, *d['nor'][v[0]], size[0] * size[1] * (.6 + .4 * (id_ * 7 % 1)) * .55 * (2.2 if shop else 1) * (.45 if shop and abs(d['nor'][v[0]][1]) > .6 else 1), size[0] * size[1]))
 win = np.array(src, 'f4'); print(len(win), 'lit windows', len(LAMPS), 'lamps')
 for k in PIECES:
     d = np.load(f'{WORK}{k}.npz'); S = min(d['light'].shape[0], 1024); T = d['tri']; U = d['uv1'] * S - .5; im = Image.fromarray(np.zeros((S, S), 'i4')); dr = ImageDraw.Draw(im)

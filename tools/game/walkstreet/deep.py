@@ -141,10 +141,10 @@ def house(K, h, sign):
     if h.get('ground'): h['ground'](tl, q, H); roofed(K, h, g, dict(locals())); return finish(K, h, g, sign, dict(locals()))  # the player's own house: its openings are where the rooms have them
     if not shop: import deep_home; deep_home.ground(K, g, {**h, 'home': {'G': G, 'fine': 1, 'lit': .3, 'grate': 1, 'grain': at_('grain', .12), 'wall': coat_ or 'wall5', 'keep': 1 - wear * .8, **look['home']}, 'corners': 'stones' if at_('corner', 'stone') else 'plain'}, paint, paint2); roofed(K, h, g, dict(locals())); return finish(K, h, g, sign, dict(locals()))
     dc = at_('door', 4.16); p1, p2 = dc - .86, dc + .86; PL_ = ([.42] if p1 > 1.4 else []) + [p1, p2] + ([L - .42] if L - p2 > 1.4 else []); W = ([(.55, p1 - .13)] if p1 > 1.4 else []) + ([(p2 + .13, L - .55)] if L - p2 > 1.4 else []); HB = .72; HT = 2.66; ware = f'ware{SHOPS[shop]}'
-    g.box((L / 2, -.27, 3.13), (L - .6, .5, .80), 'dark'); g.box((L / 2, -.02, 2.75), (L - .5, .20, .13), paint)  # the beam over windows and door: nothing shows between them and the board
+    g.box((L / 2, -.27, 3.20), (L - .6, .5, .66), 'dark'); g.box((L / 2, -.02, 2.75), (L - .5, .20, .13), paint)  # the beam over windows and door: nothing shows between them and the board
     for u in (.0, L): e = 1 if u == 0 else -1; g.box((u + e * .13, .0, 1.78), (.26, .22, 3.5), 'ashlar')  # stone piers at the ends
     for u in PL_:  # posts with a foot, a sunk panel and a bracket under the board
-        joiner((u, -.045, .26), (.36, .41, .52), paint, bare=.7); joiner((u, .015, 1.62), (.30, .17, 2.2), paint, bare=.5)
+        g.box((u, -.045, .245), (.36, .41, .49), paint); g.box((u, -.055, .505), (.33, .37, .03), paint); joiner((u, .015, 1.62), (.30, .17, 2.2), paint, bare=.5)
         for e in (-1, 1): g.box((u + e * .115, .115, 1.62), (.05, .035, 1.95), paint)
         for y in (.67, 2.57): g.box((u, .115, y), (.28, .035, .06), paint)
         g.box((u, .07, 2.755), (.25, .24, .15), paint); g.box((u, .08, 2.70), (.29, .28, .03), paint); g.box((u, .06, 2.655), (.34, .28, .05), paint)  # they end under the board, so that its letters run free
@@ -164,10 +164,10 @@ def house(K, h, sign):
         g.box(((a + b) / 2, -.06, 1.40), (b - a, .10, 2.8), paint); joiner(((a + b) / 2, .0, .40), (b - a - .10, .05, .50), paint, bare=.3) if b - a > .25 else None; joiner(((a + b) / 2, .0, 1.66), (b - a - .10, .05, 1.78), paint, bare=.3) if b - a > .25 else None
     a, b = p1 + .15, p2 - .15; D = 1.05; cu = (a + b) / 2; w = b - a; ia, ib = a + .18, b - .18
     for u0, u1, n in ((a, ia, 1), (b, ib, -1)):  # the way in narrows
-        q([(u0, -.05, .08), (u1, -D, .08), (u1, -D, .76), (u0, -.05, .76)], paint, (n, .2, 0)); q([(u0, -.05, .76), (u1, -D, .76), (u1, -D, 2.72), (u0, -.05, 2.72)], ware, (n, .2, 0))
+        o0 = u0 - n * .03; q([(o0, .0, .08), (u1, -D, .08), (u1, -D, .76), (o0, .0, .76)], paint, (n, .2, 0)); q([(o0, .0, .76), (u1, -D, .76), (u1, -D, 2.75), (o0, .0, 2.75)], ware, (n, .2, 0))  # they begin behind the posts, so no slit stays beside them
         for t in (.0, .5, 1.): u, y = u0 + (u1 - u0) * t, -.05 - (D - .05) * t; g.box((u + n * .015, y, 1.74), (.05, .05, 1.96), paint)
         g.box(((u0 + u1) / 2, -D / 2 - .02, .79), (.07, D - .02, .06), paint, Matrix.Rotation(n * .177, 3, 'Z'))
-    q([(a, -.05, 2.72), (b, -.05, 2.72), (ib, -D, 2.72), (ia, -D, 2.72)], 'pale', (0, 0, -1)); q([(a, .05, .125), (b, .05, .125), (ib, -D, .13), (ia, -D, .13)], 'slab1', (0, 0, 1))
+    q([(a - .03, .0, 2.72), (b + .03, .0, 2.72), (ib + .03, -D, 2.72), (ia - .03, -D, 2.72)], 'pale', (0, 0, -1)); q([(a, .05, .125), (b, .05, .125), (ib, -D, .13), (ia, -D, .13)], 'slab1', (0, 0, 1))
     g.box((cu, -D - .02, 1.42), (ib - ia, .06, 2.62), paint); g.box((cu, -D + .02, 1.72), (.66, .03, 1.15), ware)
     for e in (-1, 1): joiner((cu + e * .40, -D + .04, 1.25), (.13, .06, 2.22), paint2); joiner((cu + e * .16, -D + .045, .62), (.22, .05, .50), paint2)
     for y, t in ((.24, .24), (.98, .18), (2.32, .14)): g.box((cu, -D + .04, y), (.93, .06, t), paint2)
@@ -250,8 +250,8 @@ def extras(K, h, g, o, cy, cz, gutter):
     q, r, look, L, top, but = (o[k] for k in 'q r look L top but'.split()); at_ = look.get
     for i in range(10 if gutter else 0):
         if but[0] < -.2 + (L + .4) * (i + .5) / 10 < but[1]: continue
-        u0, u1 = -.2 + (L + .4) * i / 10, -.2 + (L + .4) * (i + 1) / 10; z = top + .06 - .012 * abs(i - 5)
-        for a0 in range(5): f0, f1 = PI + PI * a0 / 5, PI + PI * (a0 + 1) / 5; q([(u0, .66 + .085 * math.cos(f0), z + .085 * math.sin(f0)), (u1, .66 + .085 * math.cos(f0), z + .085 * math.sin(f0)), (u1, .66 + .085 * math.cos(f1), z + .085 * math.sin(f1)), (u0, .66 + .085 * math.cos(f1), z + .085 * math.sin(f1))], 'iron', (0, math.cos((f0 + f1) / 2), math.sin((f0 + f1) / 2)))
+        u0, u1 = -.2 + (L + .4) * i / 10, -.2 + (L + .4) * (i + 1) / 10; za, zb = (top + .06 - .012 * abs(k - 5) for k in (i, i + 1))  # one unbroken line, no step at the joints
+        for a0 in range(5): f0, f1 = PI + PI * a0 / 5, PI + PI * (a0 + 1) / 5; q([(u, .66 + .085 * math.cos(f), z + .085 * math.sin(f)) for u, z, f in ((u0, za, f0), (u1, zb, f0), (u1, zb, f1), (u0, za, f1))], 'iron', (0, math.cos((f0 + f1) / 2), math.sin((f0 + f1) / 2)))
     px = pipe_at(o); py = .25; g.cyl((px, .66, top + .0), (px, py, top - .62), .045, .045, 'iron', 8) if gutter else None; g.box((px, py - .04, top - .68), (.24, .26, .22), 'iron'); m = round((top - 1.13) / .7); vs = [.35 + (top - 1.13) * i / m for i in range(m + 1)]; [g.cyl((px, py, b), (px, py, a), .047, .047, 'iron', 8) for a, b in zip(vs, vs[1:])]  # in short lengths, so that it follows the bulge of the wall and stays before the corner stones
     g.cyl((px, py, .36), (px, py + .17, .16), .047, .05, 'iron', 8); [(g.cyl((px, py, v), (px, py, v + .07), .062, .062, 'iron', 8), g.box((px, py / 2, v + .035), (.03, py, .03), 'iron')) for v in (1.2, 3.0, 4.9, 6.8) if v < top - 1]
     cu = L * at_('chim', .10) + .5; g.box((cu, cy, cz - 1.0), (1.05, .66, 2.5), 'wall5'); [g.box((cu, cy, cz + .25 + i * .075), (1.05 + .07 * (i + 1), .66 + .07 * (i + 1), .072), 'wall5') for i in range(3)]; g.box((cu, cy, cz + .52), (1.18, .80, .10), 'ashlar')
