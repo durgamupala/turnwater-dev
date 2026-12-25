@@ -1,6 +1,7 @@
 """A house of the street modelled in real depth (trial, 25 Dec): plaster that has a thickness and has fallen off the bricks, stones that stand out one by one, deep openings, a shop front of wood, a moulded cornice, tiles laid in courses, and the whole house leaning and sagging a little.
 house(h) takes the same list entry as town.py's dwelling(); road(x, z) is how high the worn road lies at that place. Local frame: u along the street, y out over it, v up."""
-import math, random, os, json
+import math, random, os, json, deep_more as more
+from deep_home import Tools
 from mathutils import Vector, Matrix, noise
 PI = math.pi
 def smooth(a, b, x): t = max(0., min(1., (x - a) / (b - a))); return t * t * (3 - 2 * t)
@@ -14,7 +15,8 @@ SHOPS = {'provisions': 1, 'boots': 2, 'candles': 3, 'saddler': 4, 'tavern': 5, '
 def house(K, h, sign):
     """K = the kit module. h = the entry of plan.py's rows(), with what makes this house itself in h['look'] (see plan.LOOKS):
     wear 0 = whole plaster, .6 = half of it gone; coat = its plaster (None: bare brick); bays, w, tall; jamb stone|brick|plain; top hood|lintel|arch; shut; corner stone|brick|None; eaves cornice|rafters; rise; dorm [(where along, how far up)]; gable; chim = where along;
-    shop = kind of goods, door = where along (metres), paint, trim (colours of the shop front or door, and of the shutters), words = [(what is written, where on the board from the reader's left 0..1, how large)]; tone = the plaster's own colour; hang = [(where, what)]"""
+    shop = kind of goods, door = where along (metres), paint, trim (colours of the shop front or door, and of the shutters), words = [(what is written, where on the board from the reader's left 0..1, how large)] or name, left, right; tone = the plaster's own colour; hang = [(where, what)];
+    and what only some have (deep_more.py): top timber; shut boards; blind = [(floor, bay)] walled up; eaves gable|brick; parapet = height; great = (where along, width, height) of one wide roof window; ties = [where along]; sign = its trade (0 key, 1 boot, 2 mug, 3 clock, None)"""
     look = h.get('look', {}); at_ = look.get
     s, X, z0, L = h['s'], abs(h['x']), h['z'], h['L']; g = K.MB(); g.X = K.frame(s, X, z0); g.sure = set(); r = random.Random(int(z0 * 10) + 5); fh = h['fh']; G = 3.55; N = h['floors']; top = G + (N - 1) * fh + .35; depth = h['deep']; paint, paint2 = 'paint2', 'paint0'; wear = at_('wear', .35); coat_ = at_('coat', 'wall2'); shop = at_('shop') if h['shop'] else None; G = 3.55; top = G + (N - 1) * fh + .35  # 0 = whole plaster, .6 = half of it gone
     def q(ps, mat, n, uv=None):  # a loose face that looks toward n
@@ -39,6 +41,7 @@ def house(K, h, sign):
         for i in range(b, len(g.f)):
             g.sure.add(i)
             if i in g.__dict__.get('slope', ()) and len(g.f[i]) == 4 and r.random() < bare: g.m[i] = m
+    tl = Tools(K, g, r)
     # ---- openings of the upper floors
     bays = at_('bays', 3); H = []  # u0, u1, v0, v1
     for f in range(1, N):
@@ -48,7 +51,7 @@ def house(K, h, sign):
     for a, b in zip(us, us[1:]):
         for c, d in zip(vs, vs[1:]):
             if not any(o[0] < (a + b) / 2 < o[1] and o[2] < (c + d) / 2 < o[3] for o in H): rect(a, b, c, d, 0, 'wall5')
-    C = .115; nu, nv = round((L - .7) / C), round((top - G - .35) / C); U0, V0 = .35, G + .12; T = .038
+    C = at_('grain', .115); U0, V0 = .35 if at_('corner', 'stone') else .03, G + .12; nu, nv = round((L - 2 * U0) / C), round((top - G - (.10 if at_('eaves') == 'gable' else .35)) / C); T = .038
     def field(u, v):
         f = noise.noise((u * .55 + 7, v * .55, z0)) * .9 + noise.noise((u * 1.7, v * 1.7, z0 + 4)) * .45 + noise.noise((u * 5.2, v * 5.2, 1.)) * .20 + 1.02 - .95 * wear  # > 0: plaster still there
         f -= (.35 + .5 * wear) * math.exp(-((v - V0) / .45) ** 2) + .4 * math.exp(-min(u, L - u) / .30)  # it goes first at the foot and at the corners
@@ -93,13 +96,15 @@ def house(K, h, sign):
             g.box((u + e * .085, -.02, v0 + hh / 2), (.17, .10, hh), 'ashlar' if jamb == 'stone' else 'wall5')
             if jamb == 'brick': [g.box((u + e * (.28 if i % 2 else .19) / 2, .010, v0 + hh * (i + .5) / 7), (.28 if i % 2 else .19, .10, hh / 7 - .003), 'wall5') for i in range(7)]
             for i in range(n if jamb == 'stone' else 0): L_ = .30 if (i + 1) % 2 else .19; g.box((u + e * L_ / 2, .012, v0 + hh * (i + .5) / n), (L_, .10 + r.uniform(-.004, .006), hh / n - .007), 'ashlar')
-        if crown == 'arch':
+        if crown == 'timber': more.timber(tl, a, b, v1)
+        elif crown == 'arch':
             g.box((cu, -.03, v1 + .16), (w_ - .1, .10, .30), 'wall5')
             for i in range(9): t = (i - 4) / 4; g.box((cu + t * (w / 2 + .13), .014 + (.016 if i == 4 else 0), v1 + .175 - .03 * t * t), ((w + .40) / 9 - .006, .11, .34 + (.05 if i == 4 else 0)), 'ashlar' if i == 4 else 'wall5', Matrix.Rotation(t * .20, 3, 'Y'))
         else: g.box((cu, .012, v1 + .15), (w_ if jamb != 'plain' else w + .36, .11, .30), 'ashlar'); g.box((cu, .03, v1 + .165), (.22, .13, .345), 'ashlar') if jamb != 'plain' else None
         moulding([(.02, v0 - .17), (.10, v0 - .15), (.17, v0 - .09), (.19, v0 - .085), (.19, v0 - .02), (-.05, v0 + .015)], a - .22, b + .22, 'ashlar', 3)
         if f == 1 and crown == 'hood':
             moulding([(.06, v1 + .36), (.12, v1 + .38), (.16, v1 + .44), (.26, v1 + .47), (.27, v1 + .52), (.0, v1 + .60)], a - .32, b + .32, 'ashlar', 3); [(g.box((u, .10, v1 + .26), (.11, .15, .20), 'ashlar'), g.box((u, .075, v1 + .12), (.09, .09, .12), 'ashlar')) for u in (a - .20, b + .20)]
+        if (f, bay) in at_('blind', ()): more.walled(tl, a, b, v0, v1); continue
         g.box((cu, -D - .01, v0 + hh / 2), (w, .03, hh), 'glass')
         sash = at_('sash', 'many')
         for e in (-1, 1):
@@ -108,6 +113,7 @@ def house(K, h, sign):
         g.box((cu, -D + .055, v0 + hh / 2), (.085, .10, hh), 'frame')
         for y in {'many': (.30, .53, .76), 'two': (.36, .68), 'sash': (.25, .52, .76)}[sash]: g.box((cu, -D + .035, v0 + hh * y), (w, .04, .028), 'frame')
         if at_('box') and (f, bay) in at_('box'): g.box((cu, .24, v0 + .04), (w * .92, .2, .17), 'wood'); K.BOXES.append([*(g.X @ Vector((cu, .24, v0 + .12))), w * .8])
+        if at_('shut') == 'boards': more.boards(tl, a, b, v0, v1, paint2, [e for e in (-1, 1) if (f, bay, e) == at_('lost', (1, 2, 1))]); continue
         if at_('shut', True) and not (f == 2 and bay == 1):
             for e, u in ((-1, a), (1, b)):  # shutters hung on pins, none open quite as far as the next
                 if (f, bay, e) == at_('lost', (1, 2, 1)): continue
@@ -124,11 +130,14 @@ def house(K, h, sign):
     moulding([(.03, G - .02), (.07, G), (.11, G + .07), (.18, G + .09), (.19, G + .15), (.0, G + .22)], 0, L, 'ashlar')
     b2 = G + fh; moulding([(.03, b2 + .0), (.09, b2 + .03), (.10, b2 + .15), (.14, b2 + .17), (.0, b2 + .22)], 0, L, 'ashlar', .95, miss=(6,)) if N > 2 else None
     moulding([(.03, top - .52), (.07, top - .50), (.07, top - .40), (.11, top - .38), (.13, top - .30)], 0, L, 'ashlar', 1.2)
-    if at_('eaves', 'cornice') == 'rafters': m = round(L / .62); [g.box((L * (i + .5) / m, .30, top + .02 + r.uniform(-.006, .006)), (.085, .66, .13), 'wood', Matrix.Rotation(-.10, 3, 'X')) for i in range(m)]; rect(0, L, top - .32, top + .10, .03, 'ashlar', step=1.2); g.box((L / 2, .60, top + .05), (L + .3, .03, .17), 'wood')
+    gt = at_('great'); but = (gt[0] * L - gt[1] / 2, gt[0] * L + gt[1] / 2) if gt else (0, 0)  # where a great window breaks the eaves
+    if at_('eaves', 'cornice') == 'rafters': m = round(L / .62); [g.box((L * (i + .5) / m, .30, top + .02 + r.uniform(-.006, .006)), (.085, .66, .13), 'wood', Matrix.Rotation(-.10, 3, 'X')) for i in range(m) if not but[0] - .06 < L * (i + .5) / m < but[1] + .06]; rect(0, L, top - .32, top + .10, .03, 'ashlar', step=1.2); [g.box(((a + b) / 2, .60, top + .05), (b - a, .03, .17), 'wood') for a, b in ((-.15, but[0]), (but[1], L + .15)) if b - a > .3]
+    if at_('eaves') == 'brick': more.brick_eaves(tl, L, top + .10); rect(0, L, top - .32, top + .10, .004, 'wall5', step=1.2)
+    if at_('ties'): more.ties(tl, at_('ties'), G + .52)
     n = round(L / .46) if at_('eaves', 'cornice') == 'cornice' else 0; [g.box((L * (i + .5) / n, .20, top - .20 + r.uniform(-.005, .005)), (.15, .30, .19), 'ashlar') for i in range(n) if i != 5]
     if n: rect(0, L, top - .32, top - .08, .06, 'ashlar', step=1.2); moulding([(.06, top - .11), (.40, top - .10), (.42, top - .04), (.50, top + .03), (.52, top + .08), (.52, top + .11), (.05, top + .14)], -.06, L + .06, 'ashlar', 1.1)
     # ---- the shop: a wooden front, the door set back between two windows
-    if not shop: import deep_home; deep_home.ground(K, g, {**h, 'home': {'G': G, 'fine': 1, 'lit': .3, 'grate': 1, 'wall': coat_ or 'wall5', 'keep': 1 - wear * .8, **look['home']}, 'corners': 'stones' if at_('corner', 'stone') else 'plain'}, paint, paint2); roofed(K, h, g, dict(locals())); return finish(K, h, g, sign, dict(locals()))
+    if not shop: import deep_home; deep_home.ground(K, g, {**h, 'home': {'G': G, 'fine': 1, 'lit': .3, 'grate': 1, 'grain': at_('grain', .12), 'wall': coat_ or 'wall5', 'keep': 1 - wear * .8, **look['home']}, 'corners': 'stones' if at_('corner', 'stone') else 'plain'}, paint, paint2); roofed(K, h, g, dict(locals())); return finish(K, h, g, sign, dict(locals()))
     dc = at_('door', 4.16); p1, p2 = dc - .86, dc + .86; PL_ = ([.42] if p1 > 1.4 else []) + [p1, p2] + ([L - .42] if L - p2 > 1.4 else []); W = ([(.55, p1 - .13)] if p1 > 1.4 else []) + ([(p2 + .13, L - .55)] if L - p2 > 1.4 else []); HB = .72; HT = 2.66; ware = f'ware{SHOPS[shop]}'
     g.box((L / 2, -.27, 3.13), (L - .6, .5, .80), 'dark'); g.box((L / 2, -.02, 2.75), (L - .5, .20, .13), paint)  # the beam over windows and door: nothing shows between them and the board
     for u in (.0, L): e = 1 if u == 0 else -1; g.box((u + e * .13, .0, 1.78), (.26, .22, 3.5), 'ashlar')  # stone piers at the ends
@@ -180,43 +189,53 @@ def house(K, h, sign):
     roofed(K, h, g, dict(locals())); return finish(K, h, g, sign, dict(locals()))
 
 def roofed(K, h, g, o):
-    q, rect, moulding, r, look, L, N, top, depth, s, X, z0, fh = (o[k] for k in 'q rect moulding r look L N top depth s X z0 fh'.split()); at_ = look.get
-    rise = at_('rise', 3.7); k, m_ = 14, round((L + .5) / .33); slope = math.hypot(depth / 2 + .62, rise + .3); sag = lambda u, t: .24 * math.sin(PI * max(0, min(1, u / L))) * t + .06 * noise.noise((u * .7, t * 5, z0)) * t
-    def on(u, t, up=0): y = .62 - (depth / 2 + .62) * t; return (u, y + up * .55, top + .10 + (rise + .1) * t - sag(u, t) + up * .8)
+    q, rect, moulding, r, look, L, N, top, depth, s, X, z0, fh = (o[k] for k in 'q rect moulding r look L N top depth s X z0 fh'.split()); at_ = look.get; tl = o['tl']; ov = -.25 if at_('parapet') else .62; gt = at_('great'); but = o['but']
+    if at_('eaves') == 'gable': more.gable(tl, L, top, depth, at_('rise', 4.3), h['roof'], o['coat_'] or 'wall5', 'paint0', 1 - o['wear'] * .8, seed=z0); return extras(K, h, g, o, -3.4, top + at_('rise', 4.3) - .6, False)
+    rise = at_('rise', 3.7); k, m_ = 14, round((L + .5) / .33); slope = math.hypot(depth / 2 + ov, rise + .3); sag = lambda u, t: .24 * math.sin(PI * max(0, min(1, u / L))) * t + .06 * noise.noise((u * .7, t * 5, z0)) * t
+    def on(u, t, up=0): y = ov - (depth / 2 + ov) * t; return (u, y + up * .55, top + .10 + (rise + .1) * t - sag(u, t) + up * .8)
     DO = [(L * a, b) for a, b in at_('dorm', [(.30, .27), (.72, .27)])]; mat = h['roof']; n = (0, .6, .8)
-    for j in range(k):
+    if gt: more.tiles(tl, on, -.25, L + .25, k, mat, n, more.great_hole(gt[0] * L, gt[1], top, gt[2], on), cut=but); more.great(tl, gt[0] * L, gt[1], top, gt[2], mat, o['coat_'] or 'wall5', 'paint0', seed=z0)
+    for j in range(k if not gt else 0):
         t0, t1 = j / k, (j + 1) / k + .012
         for i in range(-1, m_):
             a = -.25 + (i + (.5 if j % 2 else 0)) * .33; b = min(a + .324, L + .25); a = max(a, -.25)
             if b - a < .03 or any(abs((a + b) / 2 - du) < .56 and t0 > dt - .03 and t1 < dt + .33 for du, dt in DO): continue
             d = r.uniform(-.004, .010); slip = (.02 if r.random() < .06 else 0) + r.uniform(-.003, .003)
-            if r.random() < .012: continue
+            if r.random() < at_('gaps', .012): continue
             A, B, C_, E_ = on(a, t0 - slip, .035 + d), on(b, t0 - slip, .035 + d + r.uniform(-.004, .004)), on(b, t1, .004), on(a, t1, .004); uv = [(a, t0 * slope), (b, t0 * slope), (b, t1 * slope), (a, t1 * slope)]; q([A, B, C_, E_], mat, n, uv); q([on(a, t0 - slip, -.004), on(b, t0 - slip, -.004), B, A], mat, (0, .8, -.6), [(a, 0), (b, 0), (b, .04), (a, .04)])
-    for j in range(8): q([on(-.25, j / 8, -.012), on(L + .25, j / 8, -.012), on(L + .25, (j + 1) / 8, -.012), on(-.25, (j + 1) / 8, -.012)], 'dark', n)
-    q([on(-.25, 0, -.03), on(L + .25, 0, -.03), on(L + .25, .15, -.03), on(-.25, .15, -.03)], 'wood', (0, -.3, -1)); nw = max(3, round(L / .8))  # boards under the eaves, and the wall runs up to them
-    for i in range(nw): a, b = L * i / nw, L * (i + 1) / nw; q([(a, .0, top - .12), (b, .0, top - .12), (b, .0, on(b, .125)[2]), (a, .0, on(a, .125)[2])], 'ashlar', (0, 1, 0))
+    for j in range(8 if not gt else 0):  # the boards beneath follow the sag, or they would come up through the tiles
+        for i in range(6): a, b = [-.25 + (L + .5) * x / 6 for x in (i, i + 1)]; q([on(a, j / 8, -.03), on(b, j / 8, -.03), on(b, (j + 1) / 8, -.03), on(a, (j + 1) / 8, -.03)], 'dark', n)
+    if not at_('parapet'):  # boards under the eaves, and the wall runs up to them
+        q([on(-.25, 0, -.045), on(L + .25, 0, -.045), on(L + .25, .15, -.045), on(-.25, .15, -.045)], 'wood', (0, -.3, -1)); nw = max(3, round(L / .8))
+        for i in range(nw): a, b = L * i / nw, L * (i + 1) / nw; q([(a, .0, top - .12), (b, .0, top - .12), (b, .0, on(b, .125)[2]), (a, .0, on(a, .125)[2])], 'ashlar', (0, 1, 0))
     ry = -depth / 2
     for i in range(int((L + .4) / .36)):
         u = -.2 + i * .36; z1, z2 = [on(x, 1.)[2] + .02 for x in (u, u + .38)]; g.cyl((u, ry, z1), (u + .38, ry, z2 + .02), .125, .145, mat, 8)
     q([(-.25, ry, top + rise), (L + .25, ry, top + rise), (L + .25, -depth - .5, top - .2), (-.25, -depth - .5, top - .2)], mat, (0, -.6, .8), [(0, 0), (L, 0), (L, 6), (0, 6)])
     for u, e in ((0, -1), (L, 1)):  # side walls with a coping of stones up the slope
-        for i in range(6): y0, y1 = -depth * i / 6, -depth * (i + 1) / 6; tp = lambda y: top + rise * (1 - abs(y + depth / 2) / (depth / 2)); [q([(u, y0, v), (u, y1, v), (u, y1, v + top / 5), (u, y0, v + top / 5)], 'wall5', (e, 0, 0)) for v in [top * x / 5 for x in range(5)]]; q([(u, y0, top), (u, y1, top), (u, y1, tp(y1)), (u, y0, tp(y0))], 'wall5', (e, 0, 0))
+        for i in range(6): y0, y1 = -depth * i / 6, -depth * (i + 1) / 6; tp = lambda y: on(u, min(1, (ov - y) / (depth / 2 + ov)))[2] - .02 if y > ry - .01 else top + rise - (rise + .2) * (ry - y) / (depth / 2 + .5) - .02; [q([(u, y0, v), (u, y1, v), (u, y1, v + top / 5), (u, y0, v + top / 5)], 'wall5', (e, 0, 0)) for v in [top * x / 5 for x in range(5)]]; q([(u, y0, top), (u, y1, top), (u, y1, tp(y1)), (u, y0, tp(y0))], 'wall5', (e, 0, 0))
     for du, dt in DO:
         c = on(du, dt); y, b = c[1], c[2] - .12; w = 1.02
         for e in (-1, 1): q([(du + e * w / 2, y, b), (du + e * w / 2, y - 1.9, b + .3), (du + e * w / 2, y - 1.9, b + 1.45), (du + e * w / 2, y, b + 1.45)], mat, (e, 0, 0), [(0, 0), (1.9, 0), (1.9, 1.4), (0, 1.4)]); g.box((du + e * .42, y + .02, b + .72), (.20, .16, 1.46), 'ashlar'); g.box((du + e * .52, y + .04, b + .22), (.16, .20, .34), 'ashlar')
         g.box((du, y - .09, b + .78), (.66, .03, 1.25), 'glass'); g.box((du, y + .06, b + .10), (1.24, .28, .10), 'ashlar'); g.box((du, y - .05, b + .78), (.05, .05, 1.2), 'frame'); [g.box((du, y - .05, b + x), (.66, .05, .035), 'frame') for x in (.18, .62, 1.0, 1.38)]
         for e in (-1, 1): q([(du + e * .50, y + .16, b + 1.42), (du + e * .74, y + .16, b + 1.42), (du + e * .74, y - 2.2, b + 1.42), (du + e * .50, y - 2.2, b + 1.42)], 'ashlar', (0, 0, -1)); q([(du + e * .74, y + .16, b + 1.36), (du + e * .74, y - 2.2, b + 1.36), (du + e * .74, y - 2.2, b + 1.43), (du + e * .74, y + .16, b + 1.43)], 'ashlar', (e, 0, 0))
-        round_ = at_('hood', 'round') == 'round'; HD = [(math.cos(PI * i / 8), math.sin(PI * i / 8) * .62) for i in range(9)] if round_ else [(1., .0), (.0, .82), (-1., .0)]
+        round_ = at_('hood', 'round') == 'round'; HD = [(math.cos(PI * i / 8), math.sin(PI * i / 8) * .62) for i in range(9)] if round_ else [(1., .0), (1., .16), (-1., .16), (-1., .0)] if at_('hood') == 'flat' else [(1., .0), (.0, .82), (-1., .0)]
         for i, (p0, p1) in enumerate(zip(HD, HD[1:])):  # a round hood, or a little gable
             a0, a1 = i * .4, (i + 1) * .4; R1, R0 = .74, .50; z = b + 1.42
             q([(du + p0[0] * R1, y + .16, z + p0[1] * R1), (du + p1[0] * R1, y + .16, z + p1[1] * R1), (du + p1[0] * R0, y + .16, z + p1[1] * R0), (du + p0[0] * R0, y + .16, z + p0[1] * R0)], 'ashlar', (0, 1, 0)); q([(du + p0[0] * R1, y + .16, z + p0[1] * R1), (du + p1[0] * R1, y + .16, z + p1[1] * R1), (du + p1[0] * R1, y - 2.4, z + p1[1] * R1), (du + p0[0] * R1, y - 2.4, z + p0[1] * R1)], 'roof3' if round_ else mat, (p0[0] + p1[0], 0, p0[1] + p1[1]), [(a0, 0), (a1, 0), (a1, 2.4), (a0, 2.4)]); q([(du + p0[0] * R0, y + .16, z + p0[1] * R0), (du + p1[0] * R0, y + .16, z + p1[1] * R0), (du + p1[0] * R0, y - .08, z + p1[1] * R0), (du + p0[0] * R0, y - .08, z + p0[1] * R0)], 'ashlar', (-p0[0] - p1[0], 0, -p0[1] - p1[1]))
             q([(du, y - .05, z), (du + p0[0] * R0, y - .05, z + p0[1] * R0), (du + p1[0] * R0, y - .05, z + p1[1] * R0)], 'ashlar', (0, 1, 0))
+    if at_('parapet'): more.parapet(tl, L, top + .13, o['bays'], at_('parapet'))
+    extras(K, h, g, o, ry + .35, top + rise + .75, not at_('parapet'))
+
+def extras(K, h, g, o, cy, cz, gutter):
     # ---- gutter on brackets, a rain pipe with a box, a chimney built of courses
-    for i in range(10):
+    q, r, look, L, top, but = (o[k] for k in 'q r look L top but'.split()); at_ = look.get
+    for i in range(10 if gutter else 0):
+        if but[0] < -.2 + (L + .4) * (i + .5) / 10 < but[1]: continue
         u0, u1 = -.2 + (L + .4) * i / 10, -.2 + (L + .4) * (i + 1) / 10; z = top + .06 - .012 * abs(i - 5)
         for a0 in range(5): f0, f1 = PI + PI * a0 / 5, PI + PI * (a0 + 1) / 5; q([(u0, .66 + .085 * math.cos(f0), z + .085 * math.sin(f0)), (u1, .66 + .085 * math.cos(f0), z + .085 * math.sin(f0)), (u1, .66 + .085 * math.cos(f1), z + .085 * math.sin(f1)), (u0, .66 + .085 * math.cos(f1), z + .085 * math.sin(f1))], 'iron', (0, math.cos((f0 + f1) / 2), math.sin((f0 + f1) / 2)))
-    px = L - .16; g.cyl((px, .66, top + .0), (px, .16, top - .62), .045, .045, 'iron', 8); g.box((px, .16, top - .68), (.24, .20, .22), 'iron'); g.cyl((px, .15, top - .78), (px, .15, .35), .047, .047, 'iron', 8); g.cyl((px, .15, .36), (px, .34, .16), .047, .05, 'iron', 8); [g.cyl((px, .15, v), (px, .15, v + .07), .062, .062, 'iron', 8) for v in (1.2, 3.0, 4.9, 6.8) if v < top - 1]
-    cu, cy, cz = L * at_('chim', .10) + .5, ry + .35, top + rise + .75; g.box((cu, cy, cz - 1.0), (1.05, .66, 2.5), 'wall5'); [g.box((cu, cy, cz + .25 + i * .075), (1.05 + .07 * (i + 1), .66 + .07 * (i + 1), .072), 'wall5') for i in range(3)]; g.box((cu, cy, cz + .52), (1.18, .80, .10), 'ashlar')
+    px = L - .16; g.cyl((px, .66, top + .0), (px, .16, top - .62), .045, .045, 'iron', 8) if gutter else None; g.box((px, .16, top - .68), (.24, .20, .22), 'iron'); g.cyl((px, .15, top - .78), (px, .15, .35), .047, .047, 'iron', 8); g.cyl((px, .15, .36), (px, .34, .16), .047, .05, 'iron', 8); [g.cyl((px, .15, v), (px, .15, v + .07), .062, .062, 'iron', 8) for v in (1.2, 3.0, 4.9, 6.8) if v < top - 1]
+    cu = L * at_('chim', .10) + .5; g.box((cu, cy, cz - 1.0), (1.05, .66, 2.5), 'wall5'); [g.box((cu, cy, cz + .25 + i * .075), (1.05 + .07 * (i + 1), .66 + .07 * (i + 1), .072), 'wall5') for i in range(3)]; g.box((cu, cy, cz + .52), (1.18, .80, .10), 'ashlar')
     for x in (-.32, .0, .32): hh = r.uniform(.40, .62); g.cyl((cu + x, cy, cz + .55), (cu + x + r.uniform(-.02, .02), cy, cz + .55 + hh), .125, .095, 'roof0', 10); g.cyl((cu + x, cy, cz + .52 + hh), (cu + x, cy, cz + .59 + hh), .125, .125, 'roof0', 10)
 
 def finish(K, h, g, sign, o):
@@ -228,10 +247,10 @@ def finish(K, h, g, sign, o):
         y += front * (.10 * math.sin(PI * min(1, t)) * (.55 + .45 * math.sin(u * .8 + 1 + z0 * .37)) + .05 * noise.noise((u * .35, v * .45, z0)) * min(1, t * 4)) - .05 * t; u += .045 * t * low + .012 * noise.noise((v * .6, u * .3, 5.)); v += .028 * noise.noise((u * .5, 2., z0)) * min(1, t * 3)
         return g.X @ Vector((u, y, v))
     out = [bend(*(I @ p)) for p in g.v]
-    if shop: ends = lambda v: (bend(.25, .176, v), bend(L - .25, .176, v)); board = lambda i, v: ends(v)[0].lerp(ends(v)[1], (.3 + (L - 1.1) * i / 24) / (L - .5)); page = lambda p: [round(-p.y, 4), round(p.z, 4), round(-p.x, 4)]; n = 24; BOARDS.append({'top': [page(board(i, 3.165)) for i in range(n + 1)], 'low': [page(board(i, 2.875)) for i in range(n + 1)], 'words': at_('words', [])})
+    if shop: ends = lambda v: (bend(.25, .176, v), bend(L - .25, .176, v)); board = lambda i, v: ends(v)[0].lerp(ends(v)[1], (.3 + (L - 1.1) * i / 24) / (L - .5)); page = lambda p: [round(-p.y, 4), round(p.z, 4), round(-p.x, 4)]; n = 24; w_ = range(n + 1)[::-s]; BOARDS.append({'top': [page(board(i, 3.165)) for i in w_], 'low': [page(board(i, 2.875)) for i in w_], 'words': at_('words') or [w for w in ((at_('left', ''), .15, 46), (at_('name', ''), .5, 72), (at_('right', ''), .85, 46)) if w[0]]})
     MARKS.append({'to': [list(x) for x in I], 'L': L, 'G': G, 'top': top, 'fh': fh, 'z': [z0, z0 + L], 'shop': bool(shop), 'sills': [[a, b, v0] for a, b, v0, *_ in H], 'pipe': L - .16, 'paint': at_('paint', (.62, 1.12, .74)), 'trim': at_('trim', (1, 1, 1)), 'coat': [at_('coat', 'wall2') or 'wall5', at_('tone', (1, 1, 1))]})
     g.v = out; print('deep house at', round(z0, 1), 'faces', len(g.f), 'triangles', sum(len(f) - 2 for f in g.f)); 
     out = [g.done('deep')]
-    if sign and shop:  # the board hangs where the game paints its picture: not bent with the house
-        random.seed(0); rr = K.R.__class__(int(z0 * 100) + 7 * s) if hasattr(K.R, '__class__') and K.R.__class__ is random.Random else random.Random(int(z0 * 100) + 7 * s); u = (rr.randrange(max(2, round(L / 2.5))) + .5) * L / max(2, round(L / 2.5)) + .9; b = K.MB(); b.X = K.frame(s, X, z0); b.box((u, .55, 3.3), (.04, 1.1, .04), 'iron'); sign(b, u, h['k'] + int(z0)); print('sign at', u); out.append(b.done('sign'))
+    if sign and shop and at_('sign', 0) is not None:  # the board hangs where the game paints its picture: not bent with the house
+        random.seed(0); rr = K.R.__class__(int(z0 * 100) + 7 * s) if hasattr(K.R, '__class__') and K.R.__class__ is random.Random else random.Random(int(z0 * 100) + 7 * s); u = (rr.randrange(max(2, round(L / 2.5))) + .5) * L / max(2, round(L / 2.5)) + .9; b = K.MB(); b.X = K.frame(s, X, z0); b.box((u, .55, 3.3), (.04, 1.1, .04), 'iron'); sign(b, u, at_('sign', h['k'] + int(z0))); print('sign at', u); out.append(b.done('sign'))
     return out

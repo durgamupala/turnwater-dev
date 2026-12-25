@@ -6,7 +6,7 @@ import home
 DEEP = os.environ.get('DEEP')  # the trial: one house and its piece of road in real depth (deep.py), a piece of its own
 FONT = '/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf'
 PIC = dict(church=1024, far=2048, near=2048, back=1024, shut=512, ground=2048, walls=512, yard=512, fallen=512, gate=1024, home=1024); LOOSE = ('yard', 'fallen')  # these two take each other's place
-if DEEP: import kit, deep; PIC['deep'] = 2048
+if DEEP: import kit, deep; PIC['deep'] = PIC['far2'] = 2048
 def back_frame(s, x, z0): return Matrix(((0, s, 0, x), (-1, 0, 0, -z0), (0, 0, 1, 0), (0, 0, 0, 1)))  # a wall that looks the other way: out is away from the street
 def sign(g, u, k):
     """a painted board on two hangers, with the trade cut out of thin metal: key, boot, mug, clock"""
@@ -37,12 +37,16 @@ def dwelling(h, backside):
     out = [g.done('h')]
     if backside: g = MB(); g.X = back_frame(s, s * (X + h['deep'] + .02), z0); g.front = True; facade(g, L_, h['floors'], h['fh'], max(2, bays - 1), h['wall'], R.randrange(2), False, h['k'] + 1); out.append(g.done('h'))
     return out
+def back_of(h):
+    """the plain side of a far house that looks at the back lane, for a house whose front is made by deep.py"""
+    s, X, z0, L_ = h['s'], abs(h['x']), h['z'], h['L']; R.seed(int(z0 * 100) + 7 * s); GW_[0] = h['wall']; n = int(z0 * 10) + 7 * s; VAR.update(style=(0, 2, 3, 1, 0, 1, 3, 2)[(h['k'] * 3 + int(z0 / 7) + (s > 0)) % 8], w=(1., .9, 1.1, .96)[n % 4], h=(1., 1.08, .94, 1.04, 1.1)[n % 5], seed=n)
+    g = MB(); g.X = back_frame(s, s * (X + h['deep'] + .02), z0); g.front = True; facade(g, L_, h['floors'], h['fh'], max(2, round(L_ / 2.5) - 1), h['wall'], R.randrange(2), False, h['k'] + 1); return [g.done('h')]
 INSIDE = {'': MB(), '_shut': MB()}  # what nobody sees is left out, back walls and all: without something solid in every house the sun would shine through it from behind and out of its windows
 P_ = {k: [] for k in PIC}; P_['church'] = [church(.2, END)]
 for h in rows():
-    if DEEP and h['look']: k = 'near' if h['z'] < 38 else 'deep'; P_[k] += deep.house(kit, h, sign); deep.MARKS[-1]['piece'] = k
+    if DEEP and h['look']: k = ('near' if h['z'] < 38 else 'deep') if h['row'] == 'near' else ('far' if h['z'] < 29 else 'far2'); P_[k] += deep.house(kit, h, sign) + (back_of(h) if h['row'] == 'far' else []); deep.MARKS[-1]['piece'] = k
     else: P_[h['row']  if h['row'] != 'shop' else 'back'] += dwelling(h, h['row'] == 'far')
-    if DEEP and h['look']: INSIDE[''].box(W(-(abs(h['x']) + 1.3 + (h['deep'] - 1.7) / 2), 5., h['z'] + h['L'] / 2), (h['deep'] - 1.7, h['L'] - .5, 9.4), 'dark'); continue
+    if DEEP and h['look']: t_ = 3.55 + (h['floors'] - 1) * h['fh'] + (.35 if h['look'].get('eaves') == 'gable' else 1.1); INSIDE[''].box(W(h['s'] * (abs(h['x']) + 1.3 + (h['deep'] - 1.7) / 2), t_ / 2, h['z'] + h['L'] / 2), (h['deep'] - 1.7, h['L'] - .5, t_), 'dark'); continue
     INSIDE['_shut' if h['row'] == 'shut' else ''].box(W(h['x'] + h['s'] * (.34 + h['deep'] - .34) / 2 + h['s'] * .17, (h['floors'] * h['fh'] + .3) / 2, h['z'] + h['L'] / 2), (h['deep'] - .68, h['L'] - .1, h['floors'] * h['fh'] + .3), 'dark')
 INSIDE[''].box(W(3.4, 5.5, END + 9.5), (10.2, 16.5, 11), 'dark'); [v.done('inside' + k) for k, v in INSIDE.items()]
 # the ground: stones on road and lanes, laid flat; slabs and kerbs along the houses, broken where a lane or the player's path goes out
@@ -158,10 +162,10 @@ for i, q in enumerate(F['ground']):
 for k in LOOSE: MUST[k] = set(range(len(F[k])))
 if DEEP:
     json.dump(deep.MARKS, open(WORK + 'deep_marks.json', 'w')); json.dump(deep.BOARDS, open(WORK + 'boards.json', 'w'))
-    for k in ('near', 'deep'):
-        MUST[k] |= {i for i, q in enumerate(F[k]) if q[1] == 'wall5' and newell(q[0]).length > .6 and abs(newell(q[0]).normalized().y) > .7 and -q[0][0].y < 26}
+    for k in ('near', 'deep', 'far', 'far2'):
+        MUST[k] |= {i for i, q in enumerate(F[k]) if q[1] == 'wall5' and newell(q[0]).length > .6 and abs(newell(q[0]).normalized().y) > .7 and -q[0][0].y < 26 and q[0][0].x < 0}
         tops = [(m['z'], m['top']) for m in deep.MARKS if m['piece'] == k]; high = lambda P: any(z[0] - .3 < -P[0].y < z[1] + .3 and min(p.z for p in P) > t - .5 for z, t in tops)
-        MUST[k] |= {i for i, q in enumerate(F[k]) if q[1].startswith(('roof', 'ashlar', 'wall5', 'wood')) and newell(q[0]).length > .012 and newell(q[0]).normalized().x > -.25 and high(q[0])}  # roofs, their dormers and gables: seen from far away between other things, wherever one stands
+        MUST[k] |= {i for i, q in enumerate(F[k]) if q[1].startswith(('roof', 'ashlar', 'wall5', 'wood')) and newell(q[0]).length > .012 and newell(q[0]).normalized().x * (1 if k in ('near', 'deep') else -1) > -.25 and high(q[0])}  # roofs, their dormers and gables: seen from far away between other things, wherever one stands
 only = sys.argv[1:] or list(PIC); tot = 0
 door = W(-3.7, 1.5, 74)
 def dens(k):

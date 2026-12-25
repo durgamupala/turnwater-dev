@@ -6,7 +6,8 @@ WORK = os.environ.get('WORK', '/home/user/walk/'); TK = '/tmp/lab/out/proof/dl_k
 LAMPS = json.load(open(os.path.dirname(os.path.abspath(__file__)) + '/lamps.json'))  # street lamps: s, height, w
 def patches(d): T = d['tri']; _, c = np.unique((d['uv1'] * 65535).round().astype('i8') @ np.array([1, 70000]), return_inverse=True); c = c.reshape(-1); e = np.concatenate([T[:, [0, 1]], T[:, [1, 2]]]); return connected_components(coo_matrix((np.ones(len(e)), (c[e[:, 0]], c[e[:, 1]])), shape=(c.max() + 1,) * 2))[1][c]
 src = []  # place, way it looks, how strong
-for k in ('near', 'far', 'back', 'shut', 'gate', 'home') + (('deep',) if os.environ.get('DEEP') else ()):
+for k in ('near', 'far', 'back', 'shut', 'gate', 'home') + (('deep', 'far2') if os.environ.get('DEEP') else ()):
+    if not os.path.exists(f'{WORK}{k}.npz'): print('without the windows of', k); continue
     d = np.load(f'{WORK}{k}.npz'); g = np.char.startswith(d['mats'][d['mat']], 'glass') | np.char.startswith(d['mats'][d['mat']], 'ware'); lab = patches(d)
     for q in np.unique(lab[g]):
         v = np.flatnonzero((lab == q) & g); m = d['pos'][v].mean(0); id_ = (np.sin(m @ [12.9, 78.2, 37.7]) * 43758.5) % 1; size = np.ptp(d['uv0'][v], 0)
