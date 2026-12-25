@@ -49,6 +49,19 @@ function pane(tint: { value: THREE.Color }): THREE.Material {
   };
   m.customProgramCacheKey = () => 'litroom_pane'; return m;
 }
+/** the glass chimney of an oil lamp: hardly there in the middle, a pale line down each side, one long window light. `mid` = its middle line in the world */
+export function chimney(mid: THREE.Vector3, tall: number): THREE.Material {
+  const m = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, side: THREE.FrontSide });
+  m.onBeforeCompile = (s) => {
+    s.uniforms.uMid = { value: new THREE.Vector4(mid.x, mid.y, mid.z, tall) };
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAt = (modelMatrix * vec4(position, 1.0)).xyz;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt; uniform vec4 uMid;')
+      .replace('#include <color_fragment>', `vec2 gn = normalize(vAt.xz - uMid.xz), gv = normalize(cameraPosition.xz - vAt.xz); float face = abs(dot(gn, gv)), turn = gn.x * gv.y - gn.y * gv.x, h = (vAt.y - uMid.y) / uMid.w + 0.5;
+      float rim = pow(1.0 - face, 2.6) * 0.5, light = smoothstep(0.07, 0.0, abs(turn - 0.5)) * smoothstep(0.08, 0.2, h) * smoothstep(0.92, 0.8, h) * 0.34, lip = smoothstep(0.975, 1.0, h) * 0.3, soot = smoothstep(0.55, 1.0, h) * 0.05;
+      diffuseColor = vec4(mix(vec3(0.10, 0.08, 0.06), vec3(0.95, 0.92, 0.84), (rim * 0.8 + light + lip) / (rim + light + lip + soot + 0.02)), clamp(rim + light + lip + soot + 0.02, 0.0, 0.7));`);
+  };
+  m.customProgramCacheKey = () => 'litroom_chimney'; return m;
+}
 /** a fire that moves: sheets of flame one behind the other, and between dark coals (uv.x over 2) the glowing bed */
 function fire(): THREE.Material {
   const u = { uTime: { value: 0 } }, m = new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,

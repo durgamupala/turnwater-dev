@@ -41,7 +41,7 @@ export class Bram {
   constructor(private solids: Solids) { }
   private inShop = false;
   /** his furnished house stands: he is behind the counter, and the loaf for you lies on it */
-  shop(top: number) { this.inShop = true; this.top = top; this.at = { x: wx(13.1), z: wz(9.34) }; this.loaf.set(wx(13.1), top, wz(8.91)); this.stand = [wx(13.1), wz(8.08)]; }
+  shop(top: number) { this.inShop = true; this.top = top; this.at = { x: wx(13.1), z: wz(9.34) }; this.loaf.set(wx(13.035), top, wz(8.91)); /* clear of the till's corner */ this.stand = [wx(13.1), wz(8.08)]; }
   load(tl: THREE.TextureLoader) {
     const wood = new THREE.MeshStandardMaterial({ map: scan(tl, 'next/home/wood_d', true, 1), color: 0x9c8468, roughness: 0.85 }), y = Y + PAVE, boards: THREE.BufferGeometry[] = [], B = (w: number, h: number, d: number, x: number, u: number, z: number, r = 0) => { const g = new THREE.BoxGeometry(w, h, d); g.rotateZ(r); g.translate(x, u, z); boards.push(g); };
     for (let i = 0; i < 4; i++) B(1.7, 0.035, 0.168, 0, 0.83, -0.27 + i * 0.18); for (const x of [-0.62, 0.62]) { for (const z of [-0.26, 0.26]) { B(0.05, 0.86, 0.05, x - 0.14, 0.41, z, 0.24); B(0.05, 0.86, 0.05, x + 0.14, 0.41, z, -0.24); } B(0.06, 0.05, 0.6, x, 0.79, 0); }

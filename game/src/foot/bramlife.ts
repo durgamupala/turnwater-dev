@@ -14,7 +14,7 @@ type Side = 'l' | 'r';
 export interface Rig { at: { x: number; z: number }; body: { x: number; z: number }; stand: [number, number]; loaf: THREE.Vector3; yaw: number; giving: number; man: THREE.Group; root: THREE.Group; fine: THREE.Mesh[]; joint(k: string): THREE.Object3D; turn(k: string, axis: THREE.Vector3, a: number): void }
 interface Foot { x: number; z: number; yaw: number; /** 0..1 on its way, 1 = it stands */ k: number; from: [number, number, number]; to: [number, number, number]; still: number }
 type Work = 'rest' | 'wipe' | 'shelf' | 'look';
-const HOME: [number, number] = [13.1, 9.34], SHELF: [number, number] = [12.05, 9.92], /** clear wood between the scales and the loaf */ CLOTH: [number, number] = [12.79, 8.925], /** where it lies when he is done; he leans on it too */ REST: [number, number] = [12.81, 8.995];
+const HOME: [number, number] = [13.1, 9.34], SHELF: [number, number] = [12.05, 9.92], /** clear wood between the scales and the loaf */ CLOTH: [number, number] = [12.77, 8.925], /** where it lies when he is done; he leans on it too */ REST: [number, number] = [12.785, 8.995];
 /** the hand that goes with a line: out over the counter, to the loaf, or back to the bakehouse */ const HAND: Partial<Record<Line, 'open' | 'loaf' | 'back'>> = { take: 'loaf', tray: 'open', four: 'open', boys: 'open', through: 'back', sister: 'loaf', flour: 'open' };
 /** how long a step takes */ const STEP = 0.42;
 
