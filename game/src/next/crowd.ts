@@ -64,7 +64,11 @@ const HEAD = /* glsl */ `
     vec4 a = vec4(0.0), b = a, c = a; float w = aBone.z / 255.0, k = i2.z;
     row(aBone.x, i2.x, w * k, a, b, c); if (w < 0.996) row(aBone.y, i2.x, (1.0 - w) * k, a, b, c);
     if (k < 0.999) { row(aBone.x, i2.y, w * (1.0 - k), a, b, c); if (w < 0.996) row(aBone.y, i2.y, (1.0 - w) * (1.0 - k), a, b, c); }
-    vec4 q = vec4(position, 1.0); if (aSlot.x < 0.5 && q.y < 0.95) q.xz *= mix(0.72, 1.0, smoothstep(0.42, 0.95, q.y));   /* a coat hangs, it does not balloon */ crowdP = qrot(i1, vec3(dot(a, q), dot(b, q), dot(c, q)) * i0.w) + i0.xyz; crowdN = qrot(i1, vec3(dot(a.xyz, normal), dot(b.xyz, normal), dot(c.xyz, normal)));
+    vec4 q = vec4(position, 1.0); if (aSlot.x < 0.5 && q.y < 0.95) q.xz *= mix(0.72, 1.0, smoothstep(0.42, 0.95, q.y));   /* a coat hangs, it does not balloon */ 
+#ifdef FOLD
+    /* the same three heads, but no two jaws, noses and brows alike */ if (aBone.x > 13.5 && aBone.x < 14.5 && q.y < 1.72) { float t = floor(mod(i2.w / 512.0, 4.0)), u = t < 0.5 ? 0.0 : t < 1.5 ? 1.0 : t < 2.5 ? -1.0 : 0.6, jaw = smoothstep(1.665, 1.60, q.y), nose = exp(-q.x * q.x / 0.0003) * smoothstep(0.125, 0.16, q.z); q.x *= 1.0 + 0.085 * u * jaw; q.y -= (t > 2.5 ? 0.007 : -0.003 * u) * jaw; q.z += nose * 0.006 * (t > 2.5 ? -1.0 : u); }
+#endif
+    crowdP = qrot(i1, vec3(dot(a, q), dot(b, q), dot(c, q)) * i0.w) + i0.xyz; crowdN = qrot(i1, vec3(dot(a.xyz, normal), dot(b.xyz, normal), dot(c.xyz, normal)));
   }`;
 const DRESS = /* glsl */ `
   { int s = int(aSlot.x + 0.5); vec3 coat = un(i3.x), gear = un(i3.y), fx = un(i3.w); coat *= coat; gear *= gear; float r = i3.z;

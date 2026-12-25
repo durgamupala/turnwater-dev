@@ -21,6 +21,12 @@ def shapes(q):
     if k == 'hand': return cap((0, 0, 0), (s * .09, 0, .01), .032, 2, 15)
     if k == 'foot': return f'<geom type="box" pos="0 -.045 .055" size=".045 .026 .13" contype="2" conaffinity="15" mass="{KG[k]}"/>'
     e = P0[KIDS[q][0]] - P0[q]; return cap(e * .12, e * .92, dict(upperarm=.052, lowerarm=.044, thigh=.078, calf=.056)[k], 2, 15)
+def coat(q):
+    """as thick as he is with his clothes on: only the rifle feels it"""
+    k = kind(q); cap = lambda a, b, r: f'<geom type="capsule" fromto="{f3(a)} {f3(b)}" size="{r}" contype="0" conaffinity="4" mass="0"/>'
+    if k in ('hand', 'foot', 'neck_01', 'Head'): return ''
+    if k in ('pelvis', 'spine_01', 'spine_02', 'spine_03'): return cap((-.05, .06, .0), (.05, .06, .0), .165)
+    e = P0[KIDS[q][0]] - P0[q]; return cap(e * .1, e * .95, dict(upperarm=.068, lowerarm=.056, thigh=.105, calf=.074)[k])
 def lims(q):
     k = kind(q); o, L, kp, kd = HINGE[k]
     if q.endswith('_r'): L = [(a, b) if x == 'X' else (-b, -a) for x, (a, b) in zip(o, L)]
@@ -34,7 +40,7 @@ def model(q0):
         else:
             o, L, kp, kd = lims(q)
             for i, x in enumerate(o): a, b = L[i]; s += f'<joint name="{q}{x}" type="hinge" axis="{f3(np.eye(3)["XYZ".index(x)])}" range="{min(a, q0[q][i] - 2):.1f} {max(b, q0[q][i] + 2):.1f}" limited="true" damping="{kd}" armature=".01"/>'
-        return s + shapes(q) + ''.join(body(c, q) for c in KIDS.get(q, [])) + '</body>'
+        return s + shapes(q) + coat(q) + ''.join(body(c, q) for c in KIDS.get(q, [])) + '</body>'
     return f'''<mujoco><compiler angle="degree"/><option timestep=".001" gravity="0 -9.81 0" integrator="implicitfast" cone="elliptic" impratio="5"/>
 <default><geom friction=".85 .02 .002" solref=".012 1.1"/><joint solreflimit=".02 1"/></default>
 <worldbody><geom type="plane" size="9 9 .1" zaxis="0 1 0" contype="8" conaffinity="15"/>{body('pelvis', None)}
@@ -42,7 +48,7 @@ def model(q0):
 <equality><weld name="gr" body1="hand_r" body2="rifle" solref=".01 1"/><weld name="gl" body1="hand_l" body2="rifle" solref=".01 1"/></equality></mujoco>'''
 def rel(p, q, up): return Q.from_matrix(p.R[up].T @ p.R[q])
 PAR = {c: p for p, l in KIDS.items() for c in l}
-def drop_man(S, dur, tone, bend, push=(0, 0, 0), spin=0., blow=(0, 0, 0), at='spine_03', rl=.12, rr=.25, fps=30, flinch=None, hot=.15):
+def drop_man(S, dur, tone, bend, push=(0, 0, 0), spin=0., blow=(0, 0, 0), at='spine_03', rl=.12, rr=.25, fps=30, flinch=None, hot=.15, kick=(0, 0, 0)):
     """S = how he stands; tone(group, t) = what is left of his strength; bend = {joint: (X, Y, Z degrees)} where his muscles draw him while they still can; push = m/s his body already has; rl, rr = when each hand lets go"""
     S = S.copy(); S.fk(); g = P0['clavicle_l']; CL = {s: S.R['spine_03'].T @ S.R['clavicle' + s] for s in ('_l', '_r')}
     P0k = {s: P0['upperarm' + s].copy() for s in ('_l', '_r')}
@@ -83,6 +89,7 @@ def drop_man(S, dur, tone, bend, push=(0, 0, 0), spin=0., blow=(0, 0, 0), at='sp
         D.xfrc_applied[:] = 0
         if T_ < .03: D.xfrc_applied[hit, :3] = np.array(blow) / .03
         if T_ < .15: D.xfrc_applied[root, 4] = spin
+        if rl <= T_ < rl + .001: D.qvel[M.joint('gun').dofadr[0] + 3:][:3] += kick   # the struck arm throws the muzzle off its aim
         D.eq_active[M.equality('gl').id] = T_ < rl; D.eq_active[M.equality('gr').id] = T_ < rr
         if off and T_ > max(rl, rr) + .03:
             for i, g in list(enumerate(off)):

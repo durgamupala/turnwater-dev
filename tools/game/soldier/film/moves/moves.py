@@ -87,14 +87,27 @@ def port(P, d=(.62, .66, .42), at=(-.13, 1.09, .19), drag=.5, late=1.5, left=.31
 def close(k, a, lo, hi, mirror=False):
     """the length of one full round of steps"""
     t = np.arange(lo, hi, 1 / 60); P = take(k, [a, *(a + t)], mirror); L = [q for q in ORDER if q.startswith(('thigh', 'calf', 'foot', 'pelvis'))]; return float(t[int(np.argmin([sum(np.sum((P[0].R[q] - p.R[q]) ** 2) for q in L) for p in P[1:]]))])
+def held(P, v, dt):
+    """a boot that carries him stays on its stone: while it is down it goes back exactly as fast as the ground does (feet.py measures it). P is a round, the last pose is the first again"""
+    n = len(P) - 1; o = [p.copy() for p in P]
+    for s in '_l', '_r':
+        q = np.array([p.fk().at('ball' + s) for p in o[:n]]); y = q[:, 1]; k = int(y.argmin()); down = y < y.min() + .035; a = b = k
+        while down[(a - 1) % n] and k - a < n // 2: a -= 1
+        while down[(b + 1) % n] and b - k < n // 2: b += 1
+        w = np.arange(a, b + 1); z = q[w % n, 2]; z0 = np.mean(z + v * dt * w); x0 = q[w % n, 0].mean()
+        for i in range(a - 3, b + 4):
+            u = 1. if a <= i <= b else sm(0, 1, 1 - (a - i if i < a else i - b) / 4); e = min(max(i, a), b); d = np.array([x0, CLEAR['ball' + s], z0 - v * dt * e]) - q[e % n]; p = P[i % n]; p.fk(); leg(p, s, p.at('foot' + s) + d * u)
+    P[-1] = P[0].copy(); return P
 def runs():
-    up = dict(d=(.7, .7, .08), at=(-.15, 1.1, .2), left=.29)
-    for n, k, a, lo, hi, lean, kw in (('RunA', '09_01', .1, .5, .95, .2, {}), ('RunB', '09_04', .08, .5, .95, .24, dict(d=(.8, .52, .12), at=(-.16, 1.1, .2))), ('RunC', '16_35', .12, .6, 1.1, .16, dict(d=(.6, .8, .08), at=(-.14, 1.08, .2))), ('RunD', '139_10', 1.9, .5, 1.0, .0, dict(d=(.84, .42, .2), at=(-.16, 1.1, .2)))):
-        L = close(k, a, lo, hi); m = int(round(L * 26)); e = 4; tm = a + np.arange(m + e) * L / m; P = take(k, [t if t < 99 else t for t in tm]); v = np.linalg.norm((P[m - 1].p - P[0].p)[[0, 2]]) / (L * (m - 1) / m); f = P[m - 1].p - P[0].p; w = np.arctan2(f[0], f[2])
+    """port arms: the butt at the right hip, the muzzle over the left shoulder"""
+    up = dict(d=(.66, .74, .02), at=(-.16, 1.14, .2), left=.28, drag=.35)
+    for n, k, a, lo, hi, lean, kw in (('RunA', '09_01', .1, .5, .95, .2, {}), ('RunB', '09_04', .08, .5, .95, .24, dict(d=(.7, .68, .05))), ('RunC', '16_35', .12, .6, 1.1, .16, dict(d=(.6, .78, .04))), ('RunD', RUND[0], RUND[1], .55, 1.05, .14, dict(d=(.66, .73, .0), at=(-.17, 1.13, .2)))):
+        L = close(k, a, lo, hi); m = int(round(L * 30)); e = 4; tm = a + np.arange(m + e) * L / m; P = take(k, tm); v = np.linalg.norm((P[m - 1].p - P[0].p)[[0, 2]]) / (L * (m - 1) / m); f = P[m - 1].p - P[0].p; w = np.arctan2(f[0], f[2])
         for p in P: p.turn(rot(Y, -w), BODY); p.p = rot(Y, -w) @ p.p
         onspot(P); P = loop(P, e); floor(P, True)
         for p in P: hinge(p, lean); straight(p, .25); face(p, (0, -.06, 1), 0, .6)
-        P[0].round = True; port(P, **{'drag': .9, 'turn': .35, 'bob': .5, 'swing_': .3, **up, **kw}); P[-1] = P[0].copy(); put(n, P, L, True, v, 1 if n == 'RunD' else 0)
+        held(P, v, L / m); P[0].round = True; port(P, **{'turn': .35, 'bob': .5, 'swing_': .3, **up, **kw}); P[-1] = P[0].copy(); put(n, P, L, True, v)
+RUND = '02_03', .3
 # ---------------------------------------------------------------- down behind cover, and up
 def breathe(P, dur, every=3.6, k=1.):
     """his chest fills and sinks, whatever else he does"""
@@ -123,7 +136,7 @@ def lift(A, grip, E, dur, bow):
     return F
 # the bolt: up, back, forward, down. Where the right hand is on the rifle, and when
 # metres: how far each fall is raised so coat and pack lie on the stones, and a little more while the pack lands (moves/sink.py)
-LYING = dict(DownFront=(.03, 0), DownTurn=(.045, 0), DownSit=(.04, 0), DownBack=(.045, .035))
+LYING = dict(DownFront=(.065, .01), DownTurn=(.045, 0), DownSit=(.04, 0), DownBack=(.045, .035))
 BOLT = [(0, (0, -.015, 0)), (.22, (-.045, .02, .04)), (.34, (-.035, .05, .04)), (.5, (-.035, .052, -.06)), (.62, (-.035, .052, -.06)), (.78, (-.035, .05, .04)), (.9, (-.045, .02, .04)), (1.15, (0, -.015, 0))]
 def load(name, P, d, off, dur=1.4, own=None):
     """he brings it down before him and works the bolt"""
@@ -134,10 +147,15 @@ def load(name, P, d, off, dur=1.4, own=None):
     put(name, F, dur)
 def loads(): load('LowLoad', LowA, (.5, .42, .8), (-.10, -.10, .27), own=-.25); load('StandLoad', [q for q in base(AIMS['C'], T(4.6, 6.4, 20))], (.5, .22, .85), (-.10, -.16, .22))
 # ---------------------------------------------------------------- hit, and falling
+from scipy.spatial.transform import Rotation as Q
+def supple(p, most=62):
+    """no wrist goes further than a wrist can"""
+    for s in '_l', '_r': r = Q.from_matrix(p.R['lowerarm' + s].T @ p.R['hand' + s]).as_rotvec(); a = np.degrees(np.linalg.norm(r)); p.R['hand' + s] = p.R['lowerarm' + s] @ Q.from_rotvec(r * min(1, (most + 12 * np.tanh(max(0, a - most) / 40)) / max(a, 1e-6))).as_matrix()
+    p.fk()
 def hits():
     A, C, B_ = AIMS['A']['still'], AIMS['C']['still'], AIMS['B']['still']
     from falls import FALLS
-    for n, f in FALLS(AIMS).items(): P = f(); up, hit = LYING[n]; [(p.p.__iadd__([0, up * sm(.35, .8, i / 30) + hit * np.exp(-((i - 26) / 5) ** 2), 0]), p.fk()) for i, p in enumerate(P)]; keep(n, P, (len(P) - 1) / 30)
+    for n, f in FALLS(AIMS).items(): P = f(); [supple(p) for p in P]; up, hit = LYING[n]; [(p.p.__iadd__([0, up * sm(.35, .8, i / 30) + hit * np.exp(-((i - 26) / 5) ** 2), 0]), p.fk()) for i, p in enumerate(P)]; keep(n, P, (len(P) - 1) / 30)
     a = .4; P = take('127_05', T(.42, 1.55, 24), False, -.3); floor(P); S = C.copy(); S.fk(); n = len(P); o = S.p - P[0].p; F = []
     for i, p in enumerate(P):   # hit: thrown back on his heels, the rifle still in one hand, then he has it again
         t = i / 24; p.p += o * [1, 0, 1]; q = blend(S, p, sm(0, .1, t) * (1 - sm(.62, 1.1, t))); q.p[[0, 2]] = S.p[[0, 2]] + np.array([-.03, -.2]) * np.sin(np.pi * min(1, t / 1.1)) ** 2; q.fk(); H = q.R['spine_03'] @ S.R['spine_03'].T; z = np.exp(-((t - .35) / .22) ** 2); D = H @ S.rifle[:, 2]; D = nrm(D * (1 - .6 * z) + np.array([.45, .35, .5]) * z); q.rifle = gun(D, Y, q.at('spine_03') + H @ (S.rifle[:, 3] - S.at('spine_03')) + np.array([-.03, -.2, -.12]) * z); F.append(q)
@@ -164,13 +182,14 @@ def stab():
 def idles():
     """three men who wait: one with the rifle across his chest, one with it on his shoulder, one who leans on it. The weight goes from one leg to the other as it did in the recordings"""
     def look(u, *k): return sum(a * (sm(t, t + .07, u) - sm(e, e + .09, u)) for t, e, a in k)
-    for n, k, a, b, mir, back, looks in ('IdleA', '139_02', 2.8, 6., False, 2, ((.1, .34, .7), (.6, .82, -.5))), ('IdleB', '40_10', 39.2, 42.4, False, 1, ((.2, .42, -.8), (.7, .84, .4))), ('IdleC', '111_28', 4.8, 8., False, 2, ((.15, .3, .5), (.5, .8, -.75))):
+    for n, k, a, b, mir, back, looks in ('IdleA', '40_10', 39.2, 42.4, True, 1, ((.1, .34, .7), (.6, .82, -.5))), ('IdleB', '40_10', 39.2, 42.4, False, 1, ((.2, .42, -.8), (.7, .84, .4))), ('IdleC', '111_28', 4.8, 8., False, 2, ((.15, .3, .5), (.5, .8, -.75))):
         N = 72; P = take(k, swayed(a, b, N), mir); floor(P); F = [P[0].at('foot' + s).copy() for s in ('_l', '_r')]; W = {q: P[0].R[q].copy() for q in ('foot_l', 'foot_r', 'ball_l', 'ball_r')}
-        for p in P:   # his boots stay where they are
+        for p in P:   # his boots stay where they are, his knees a little soft
+            p.p[1] -= .022 if n != 'IdleC' else .008; p.fk()
             for s, f in zip(('_l', '_r'), F): p.R['foot' + s] = W['foot' + s].copy(); p.R['ball' + s] = W['ball' + s].copy(); p.fk(); leg(p, s, [f[0], max(f[1], .071), f[2]], pole=p.R['foot' + s] @ Z)
         for i, p in enumerate(P): u = i / N; w = look(u, *looks); p.turn(rot(Y, .16 * look(u - .02, *looks)), below('spine_02')); p.fk(); face(p, (np.sin(w), .03 - .1 * look(u, (.42, .55, 1)), np.cos(w)), .05 * w, .9)
         breathe(P, 9, 3.4); P[0].round = True; globals()[n] = P
-        if n == 'IdleA': port(P, (.74, .6, .3), (-.15, 1.04, .2), late=0, bob=0)
+        if n == 'IdleA': port(P, (.64, .76, .04), (-.16, 1.17, .2), late=0, bob=0, left=.29)
         else:
             for p in P:
                 f = np.cross(p.R['spine_03'] @ X, Y); y = rot(Y, np.arctan2(f[0], f[2]))
