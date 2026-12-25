@@ -2,9 +2,9 @@
 import bpy,sys,math,json,numpy as np
 from mathutils import Vector
 bpy.ops.wm.open_mainfile(filepath=sys.argv[1]);OUT=sys.argv[2];SZ=int(sys.argv[3]);O=bpy.data.objects;sc=bpy.context.scene;vl=bpy.context.view_layer
-G={'Human':1.7,'tash':.8,'beard':.7,'Human.eyebrow009':1.2,'Human.high-poly':1.0,'Human.short02':.8,'Human.male_casualsuit02':1,'Human.shoes03':.6,'kit':.8,'slouch':1.1,'cap':.9,'rifle':.8};TR={'tash':70,'beard':240,'Human':2100,'Human.eyebrow009':90,'Human.high-poly':240,'Human.short02':420,'Human.male_casualsuit02':2300,'Human.shoes03':420,'kit':900,'slouch':480,'cap':420,'rifle':396}
-if 'Human.eyebrow009' in O:
-    V=[v.co for v in O['Human.eyebrow009'].data.vertices];M=[(abs(c.x),c.z) for c in V] # finer brows: at this size the painted hairs would close into a bar
+G={'Human':1.9,'tash':.8,'beard':.7,'Human.eyebrow':1.2,'Human.high-poly':1.0,'Human.short02':.8,'Human.male_casualsuit02':1,'Human.shoes03':.6,'kit':.8,'slouch':1.1,'cap':.9,'rifle':.8};TR={'tash':70,'beard':240,'Human':2100,'Human.eyebrow':90,'Human.high-poly':240,'Human.short02':420,'Human.male_casualsuit02':2900,'Human.shoes03':420,'kit':1150,'slouch':480,'cap':420,'rifle':396}
+if 'Human.eyebrow' in O:
+    V=[v.co for v in O['Human.eyebrow'].data.vertices];M=[(abs(c.x),c.z) for c in V] # finer brows: at this size the painted hairs would close into a bar
     for c in V: q=[z for x,z in M if abs(x-abs(c.x))<.006];m=(min(q)+max(q))/2;c.z=m+(c.z-m)*.5;c.y-=.0009
 def sel(l): bpy.ops.object.select_all(action='DESELECT');[o.select_set(True) for o in l];vl.objects.active=l[0]
 def dec(o,n):
@@ -13,6 +13,9 @@ def dec(o,n):
     else: m=o.modifiers.new('t','TRIANGULATE');sel([o]);bpy.ops.object.modifier_apply(modifier='t')
     print(o.name,t,'->',len(o.data.polygons))
 P=[O[n] for n in G]
+HI={}
+for o in P: # the fine shapes, kept: their folds go into the picture and into the normal map
+    h=o.copy();h.data=o.data.copy();h.name='hi_'+o.name;sc.collection.objects.link(h);h.hide_render=True;HI[o.name]=h
 for o in P: # drop the inside of eyes: the clear shell in front of the iris
     if o.name=='Human.high-poly':
         import bmesh;b=bmesh.new();b.from_mesh(o.data);seen=set();I=[]
@@ -51,18 +54,15 @@ for o in P:
         for x in list(n.nodes): # the old layer is what the old pictures use
             if x.type=='TEX_IMAGE' and x is not t and not x.inputs[0].links: uvn=n.nodes.new('ShaderNodeUVMap');uvn.uv_map='UVMap';n.links.new(uvn.outputs[0],x.inputs[0])
             if x.type=='BSDF_PRINCIPLED': x.inputs['Metallic'].default_value=0
-for nm,lo in(('Human.short02',(.05,.028,.016)),('Human.eyebrow009',(.075,.043,.026))): # where a hair card is see-through its picture is black: at least brown
+for nm,lo in(('Human.short02',(.05,.028,.016)),('Human.eyebrow',(.075,.043,.026))): # where a hair card is see-through its picture is black: at least brown
     for m in O[nm].data.materials:
         n=m.node_tree;b_=next(x for x in n.nodes if x.type=='BSDF_PRINCIPLED')
-        for x in('Alpha',):
-            for l in list(b_.inputs[x].links): n.links.remove(l)
-            b_.inputs[x].default_value=1
         i=b_.inputs['Base Color'];q=n.nodes.new('ShaderNodeVectorMath');q.operation='MAXIMUM';q.inputs[1].default_value=lo
         if i.links: n.links.new(i.links[0].from_socket,q.inputs[0])
         n.links.new(q.outputs[0],i)
 for m in O['Human'].data.materials: # a matt, quieter skin
     n=m.node_tree;b_=next((x for x in n.nodes if x.type=='BSDF_PRINCIPLED'),None);i=b_.inputs['Base Color']
-    if i.links: q=n.nodes.new('ShaderNodeHueSaturation');q.inputs['Saturation'].default_value=.86;q.inputs['Value'].default_value=.74;n.links.new(i.links[0].from_socket,q.inputs['Color']);n.links.new(q.outputs[0],i)
+    if i.links: q=n.nodes.new('ShaderNodeHueSaturation');q.inputs['Saturation'].default_value=.9;q.inputs['Value'].default_value=.80;n.links.new(i.links[0].from_socket,q.inputs['Color']);n.links.new(q.outputs[0],i)
 sc.render.engine='CYCLES';b=sc.render.bake;b.margin=5;w=sc.world or bpy.data.worlds.new('w');sc.world=w;w.light_settings.distance=.25
 def bake(kind,spp,grp,**k):
     sc.cycles.samples=spp;R=None
@@ -70,17 +70,45 @@ def bake(kind,spp,grp,**k):
         for o in P: o.hide_render=o not in g[1]
         sel(g[0]);bpy.ops.object.bake(type=kind,use_clear=i==0,**k)
     a=np.empty(SZ*SZ*4,'f4');I.pixels.foreach_get(a);return a.reshape(SZ,SZ,4)[...,:3].copy()
-man=[o for o in P if o.name not in('slouch','cap','rifle','tash','beard')];M_=[O['tash'],O['beard']];S,C_,R=O['slouch'],O['cap'],O['rifle'];base=[o for o in man]
+man=[o for o in P if o.name not in('slouch','cap','rifle','tash','beard')];M_=[O['tash'],O['beard']];S,C_,R=O['slouch'],O['cap'],O['rifle'];b.cage_extrusion=.02;b.max_ray_distance=.05
+def two(kind,spp,**k): # each part from its own fine shape; what stands round it throws its shade
+    sc.cycles.samples=spp
+    for i,o in enumerate(P):
+        n=o.name;near=man+[S] if o in man or o is S else man+[C_] if o is C_ else [R] if o is R else man+M_
+        for q in P: q.hide_render=True
+        for m,h in HI.items(): h.hide_render=not(O[m] in near)
+        o.hide_render=False;h=HI[n];h.hide_render=False;soft=n in('Human.short02','Human.eyebrow')
+        if soft: h.hide_render=True;sel([o]);bpy.ops.object.bake(type=kind,use_clear=i==0,**k) # cards: from themselves
+        else:
+            bpy.ops.object.select_all(action='DESELECT');h.select_set(True);o.select_set(True);vl.objects.active=o;b.cage_extrusion=.018 if n=='Human.male_casualsuit02' else .006;b.max_ray_distance=.04 if n=='Human.male_casualsuit02' else .014
+            bpy.ops.object.bake(type=kind,use_clear=i==0,use_selected_to_active=True,cage_extrusion=b.cage_extrusion,max_ray_distance=b.max_ray_distance,**k)
+    a=np.empty(SZ*SZ*4,'f4');I.pixels.foreach_get(a);return a.reshape(SZ,SZ,4)[...,:3].copy()
 C=bake('DIFFUSE',8,[([*P],P)],pass_filter={'COLOR'});print('colour',C.mean((0,1)))
-A=bake('AO',64,[(man+[S],man+[S]),([C_],man+[C_]),([R],[R]),(M_,man+M_)])
-AL=None
-c=C*(.42+.58*np.clip(A,0,1));c=np.clip(c,0,1);s=np.where(c<=.0031308,c*12.92,1.055*np.maximum(c,1e-6)**(1/2.4)-.055)
+AL=np.ones((SZ,SZ),'f4')
+for n in('Human.short02','Human.eyebrow','tash','beard'): # where hair is see-through
+    for m in O[n].data.materials:
+        t=m.node_tree;p_=next(x for x in t.nodes if x.type=='BSDF_PRINCIPLED');o_=next(x for x in t.nodes if x.type=='OUTPUT_MATERIAL' and x.is_active_output);e=t.nodes.new('ShaderNodeEmission');q=p_.inputs['Alpha']
+        if q.links: t.links.new(q.links[0].from_socket,e.inputs[0])
+        t.links.new(e.outputs[0],o_.inputs[0]);m['back']=1
+Q=bake('EMIT',4,[([O[n] for n in('Human.short02','Human.eyebrow','tash','beard')],[O[n] for n in('Human.short02','Human.eyebrow','tash','beard')])]).mean(2)
+for n in('Human.short02','Human.eyebrow','tash','beard'):
+    for m in O[n].data.materials: t=m.node_tree;p_=next(x for x in t.nodes if x.type=='BSDF_PRINCIPLED');o_=next(x for x in t.nodes if x.type=='OUTPUT_MATERIAL' and x.is_active_output);t.links.new(p_.outputs[0],o_.inputs[0])
+from PIL import ImageDraw,Image as Im
+hm=Im.new('L',(SZ,SZ));dr=ImageDraw.Draw(hm)
+for n in('Human.short02','Human.eyebrow','tash','beard'):
+    me=O[n].data;U=me.uv_layers['B'].data
+    for p in me.polygons: q=[(U[i].uv.x*SZ,U[i].uv.y*SZ) for i in p.loop_indices];dr.polygon(q,fill=255);dr.line(q+q[:1],fill=255,width=4)
+hm=np.asarray(hm)>0;AL[hm]=Q[hm];print('hair seen',AL[hm].mean())
+w.light_settings.distance=.25;A=two('AO',48);w.light_settings.distance=.035;A2=two('AO',24)
+N=two('NORMAL',4,normal_space='TANGENT')
+c=C*(.40+.60*np.clip(A,0,1))*(.55+.45*np.clip(A2,0,1));c=np.clip(c,0,1);s=np.where(c<=.0031308,c*12.92,1.055*np.maximum(c,1e-6)**(1/2.4)-.055)
 from PIL import Image
 def fill(a,k): # what no face covers takes the colour of its neighbours, so that no seam draws a dark line far off
     if a.shape[0]<4: return np.where(k[...,None]>0,a,(a*k[...,None]).sum((0,1))/max(k.sum(),1e-6))
     h=a.shape[0]//2;w=k.reshape(h,2,h,2).sum((1,3));d=(a*k[...,None]).reshape(h,2,h,2,3).sum((1,3))/np.maximum(w,1e-6)[...,None];d=fill(d,np.minimum(w,1));u=np.repeat(np.repeat(d,2,0),2,1);return a*k[...,None]+u*(1-k[...,None])
-s=fill(s,(C.sum(2)>1e-4).astype('f4'))
-Image.fromarray((np.clip(s,0,1)[::-1]*255+.5).astype('u1')).save(OUT+'/film.png')
+K=(C.sum(2)>1e-4).astype('f4');s=fill(s,K*(AL>.3));N=np.where((N.sum(2)>.5)[...,None],N,np.array([.5,.5,1],'f4'))
+u8=lambda a:(np.clip(a,0,1)[::-1]*255+.5).astype('u1')
+Image.fromarray(np.dstack([u8(s),u8(AL)])).save(OUT+'/film.png');Image.fromarray(u8(N)).save(OUT+'/film_n.png')
 REST=eval(sc['REST']);res={}
 def dump(k):
     out={}

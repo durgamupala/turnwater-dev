@@ -2,14 +2,18 @@
 import sys, os, json
 import numpy as np
 from g import Glb, quat
-_a, sys.argv = sys.argv, ['', os.environ.get('ARMY', os.path.join(os.path.dirname(__file__), '../../../../../game/public/next/army.bin'))]; sys.path.append(os.path.join(os.path.dirname(__file__), '../..'))
 from fit import B, BACK, J, swing, rot, h as HEADER, A as ARMY, NAMES
-sys.argv = _a
 UP = dict(pelvis='root', spine_01='pelvis', spine_02='spine_01', spine_03='spine_02', neck_01='spine_03', Head='neck_01', clavicle_l='spine_03', clavicle_r='spine_03'); UP |= {p + s: (q + s if q != 'pelvis' else q) for s in ('_l', '_r') for p, q in dict(upperarm='clavicle', lowerarm='upperarm', hand='lowerarm', thigh='pelvis', calf='thigh', foot='calf', ball='foot').items()}
 ORDER = 'pelvis spine_01 spine_02 spine_03 neck_01 Head clavicle_l upperarm_l lowerarm_l hand_l clavicle_r upperarm_r lowerarm_r hand_r thigh_l calf_l foot_l ball_l thigh_r calf_r foot_r ball_r'.split()
 X, Y, Z = np.eye(3); SRC = os.environ.get('MOCAP', 'e/')
 svd = lambda R: (lambda u, s, v: u @ np.diag([1, 1, np.linalg.det(u @ v)]) @ v)(*np.linalg.svd(R))
-mix = lambda a, b, t: svd(a * (1 - t) + b * t)
+def mix(a, b, t):
+    """from one turn to another the short way round, at an even pace"""
+    D = svd(a).T @ svd(b); c = np.clip((np.trace(D) - 1) / 2, -1, 1); w = np.arccos(c)
+    if w < 1e-6: return svd(a)
+    if w > np.pi - 1e-3: S = (D + np.eye(3)) / 2; k = S[:, np.argmax(np.diag(S))]
+    else: k = np.array([D[2, 1] - D[1, 2], D[0, 2] - D[2, 0], D[1, 0] - D[0, 1]])
+    return svd(a) @ rot(k, w * t)
 nrm = lambda v: v / max(1e-9, np.linalg.norm(v))
 sm = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
 _g = {}
@@ -56,6 +60,7 @@ def take(k, times, mirror=False, yaw=0.0, stay=False):
         for q in ORDER:
             m = T @ D[q][i]
             r[q] = m
+        for e in '_l', '_r': r['hand' + e] = r['lowerarm' + e].copy()   # an empty hand hangs loose: the recordings' wrists flip over
         x = T @ (p[i] - (feet(i) if stay else c))
         if mirror: r = {(q[:-1] + ('r' if q[-1] == 'l' else 'l') if q[-2:] in ('_l', '_r') else q): M @ m @ M for q, m in r.items()}; x = M @ x
         t = rot(Y, yaw); o.append(Pose({q: svd(t @ m) for q, m in r.items()}, t @ x + BACK * 0))
