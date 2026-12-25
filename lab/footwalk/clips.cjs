@@ -1,0 +1,9 @@
+// every clip of every glb person: stray keys (a key off the line of its neighbours) and joint jumps when played at uneven frame times
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const p=await(await b.newContext({viewport:{width:390,height:844}})).newPage();
+await p.goto('http://127.0.0.1:5179/foot.html?sample&manual&shot&dpr=0.3');await p.waitForFunction(()=>window.__ok,null,{timeout:90000});
+console.log(await p.evaluate(async()=>{const F=__foot,T=F.THREE,out=[];
+const test=(who,root,clips)=>{const J=[];root.traverse(o=>{if(o.isBone&&/head|hand_|foot_|pelvis|spine_03/i.test(o.name))J.push(o)});const mix=new T.AnimationMixer(root),v=new T.Vector3();for(const [n,c] of clips){mix.stopAllAction();const a=mix.clipAction(c);a.reset().play();let P=null,W=[0,0],tt=0;const w=J.map(()=>[0,0,0]);const h=1/120,N=Math.floor(Math.min(c.duration,8)/h);const H=[];for(let i=0;i<=N;i++){a.time=Math.min(c.duration-1e-4,i*h);mix.update(0);root.updateMatrixWorld(true);H.push(J.map(o=>root.worldToLocal(o.getWorldPosition(new T.Vector3())).toArray()))}
+// stray = there and back within 1/8 s
+let worst=[];const D=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);J.forEach((o,j)=>{let m=0,at=0,cnt=0;for(const s of [2,4,8,12])for(let i=s;i<H.length-s;i++){const d=Math.min(D(H[i][j],H[i-s][j]),D(H[i][j],H[i+s][j]))-D(H[i-s][j],H[i+s][j]);if(d>.012)cnt++;if(d>m){m=d;at=i*h}}worst.push([o.name,+(m*1000).toFixed(0),+at.toFixed(2),cnt])});worst.sort((a,b)=>b[1]-a[1]);out.push(who+' '+n+' '+c.duration.toFixed(2)+'s  mm: '+worst.slice(0,3).map(x=>x.join('/')).join('  '))}};
+const g=await F.bram;const m=g.mix;test('Bram',m.getRoot(),m._actions.map(a=>[a.getClip().name,a.getClip()]));
+const hm=F.hero.mix;test('hero',hm.getRoot(),Object.entries(F.hero.m).map(([k,m])=>[k,m.a.getClip()]));return out.join('\n')}));await b.close()})()

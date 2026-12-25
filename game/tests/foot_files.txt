@@ -9,7 +9,7 @@ audio/steps/steps.json
 audio/steps/stone.mp3
 basis/basis_transcoder.js
 basis/basis_transcoder.wasm
-foot/hero4.glb
+foot/hero5.glb
 foot/bram1.glb
 foot/masonry.webp
 foot/p_barrel.glb
@@ -122,7 +122,15 @@ next/m_heavy.webp
 next/m_young.bin
 next/m_young.webp
 next/film_a.bin
+next/film_moves.bin
 next/film_a.webp
+next/film_a_n.webp
+next/film_b.bin
+next/film_b.webp
+next/film_b_n.webp
+next/film_c.bin
+next/film_c.webp
+next/film_c_n.webp
 next/sol05.webp
 next/sol_c.bin
 next/w_young.bin

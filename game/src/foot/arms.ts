@@ -35,6 +35,7 @@ export class Arms {
   }
   /** before the body is posed again: every joint back as the clip left it */
   undo() { for (const [b, q] of this.was) b.quaternion.copy(q); this.was.clear(); if (this.low) { this.bone('pelvis').position.z += this.low; this.low = 0; } const g = this.hero.o.children[0]; g.rotation.x = 0; g.position.set(0, 0, 0); }
+  /** the next pose is taken at once: a gun that fires is at the shoulder */ snap() { this.set = false; }
   off() { this.undo(); this.gun.rifle.visible = this.gun.pistol.visible = false; this.set = false; }
   /** after hero.glide */
   private dt = 0; update(dt: number, s: Pose) {
