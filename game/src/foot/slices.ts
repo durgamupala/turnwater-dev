@@ -12,3 +12,17 @@ export function slices(m: THREE.Mesh, step: number, /** and across, where the pi
   }
   m.layers.disableAll(); return parts;
 }
+
+/** a piece that squeeze.mjs has cut into houses, each with plainer versions for further off: one mesh a house, which takes the list that fits its distance when it is drawn. Shadows are thrown by a plainer one.
+    `at` = from how many metres on the next plainer version does (the versions differ by 12, 35 and 90 mm in their outline) */
+export const LOOKS = { at: [13, 28, 55], shade: [2, 3, 3, 3], /** beyond this many metres no shadow */ cast: 70 };
+export function houses(m: THREE.Mesh): THREE.Mesh[] {
+  const parts = (m.userData.parts ?? []) as { lo: number[]; hi: number[]; lods: [number, number][] }[], g = m.geometry, I = g.index!, out: THREE.Mesh[] = [], c = new THREE.Vector3(), b = new THREE.Box3();
+  for (const p of parts) {
+    if (!p.lods[0][1]) continue; const q = new THREE.BufferGeometry(), from = p.lods[0][0], n = p.lods.reduce((a, l) => a + l[1], 0); for (const [k, a] of Object.entries(g.attributes)) q.setAttribute(k, a); q.setIndex(new THREE.BufferAttribute(I.array.slice(from, from + n), 1)); q.userData.fine = p.lods[0][1]; q.setDrawRange(0, p.lods[0][1]);
+    q.boundingBox = new THREE.Box3(new THREE.Vector3().fromArray(p.lo), new THREE.Vector3().fromArray(p.hi)); q.boundingSphere = q.boundingBox.getBoundingSphere(new THREE.Sphere()); const o = new THREE.Mesh(q); Object.defineProperty(o, 'material', { get: () => m.material }); o.name = m.name; o.castShadow = m.castShadow; o.receiveShadow = m.receiveShadow; o.renderOrder = m.renderOrder;
+    const step = (cam: THREE.Camera) => { const d = b.copy(q.boundingBox!).applyMatrix4(o.matrixWorld).distanceToPoint(c.setFromMatrixPosition(cam.matrixWorld)); let k = 0; while (k < LOOKS.at.length && d > LOOKS.at[k]) k++; return k; }, take = (k: number) => { const l = p.lods[Math.min(k, p.lods.length - 1)]; q.setDrawRange(l[0] - from, l[1]); };
+    o.onBeforeRender = (_r, _s, cam) => take(step(cam)); o.onBeforeShadow = (_r, _o, cam) => take(LOOKS.shade[step(cam)]); m.add(o); out.push(o);
+  }
+  m.layers.disableAll(); return out;
+}

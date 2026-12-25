@@ -7,6 +7,17 @@ PLOT = (23., 35.5)                       # houses 7 and 8 of the back lane: two 
 GAP = (18., 22.8); YARD = -.6            # the piece of the lane's end wall that a shell can bring down, and how far its floor reaches into the lane; behind it a passage runs back to the street
 SHOP = (1., 11.)                         # the brothers' workshop on the back lane, can be entered: made elsewhere, a plain front until then
 # far row, near row, back lane: side (+1 = the front looks toward -x), front x, z from, length, floors, floor height, wall, roof, shop, dormers, paint
+# what makes every house of your own row itself (deep.py house()): colours are linear; u = metres along its front from the yard's side
+LOOKS = {
+    ('near', -7): dict(coat='wall4', wear=.22, bays=2, w=1.0, jamb='plain', top='lintel', sash='sash', corner=None, eaves='rafters', rise=3.4, dorm=[(.5, .24)], hood='gable', chim=.72, lost=(2, 1, -1), sink=.4, trim=(.16, .175, .15), paint=(.115, .075, .04), home=dict(door=1, case='flat', leaf='panels', steps=1, frame='plain', window='sash', shutters='slats', bays=2)),
+    ('near', 0): dict(coat=None, bays=3, w=.98, tall=.94, jamb='brick', top='arch', sash='two', corner=None, eaves='rafters', rise=4.1, dorm=[(.27, .2), (.73, .2)], hood='gable', chim=.80, sink=.2, shop='boots', door=1.28, paint=(.085, .052, .030), trim=(.12, .125, .10), name='J. HOLLIS', left='', right='BOOTS & REPAIRS', box=[(1, 1)]),
+    ('near', 23): dict(coat='wall2', wear=.35, shop='provisions', door=4.16, name='E. MARLOWE', left='PROVISIONS', right='TEA & SALT FISH', hang=[(.98, 0), (1.62, 1), (5.75, 1), (6.35, 0), (7.2, 0)]),
+    ('near', 31): dict(coat='wall3', wear=.18, bays=3, w=.96, tall=.96, jamb='stone', top='lintel', sash='sash', corner='brick', eaves='rafters', rise=3.9, dorm=[(.5, .22)], hood='gable', chim=.16, sink=0., trim=(.050, .085, .115), paint=(.050, .085, .115), box=[(1, 0), (1, 2)], home=dict(door=2, case='pillars', leaf='panels', steps=2, frame='stones', window='sash', shutters='slats', bays=3)),
+    ('near', 39): dict(coat=None, bays=4, w=.94, jamb='plain', top='hood', sash='sash', shut=False, corner='stone', eaves='cornice', rise=3.3, dorm=[(.22, .24), (.5, .24), (.78, .24)], chim=.86, sink=0., shop='candles', door=6.7, paint=(.030, .038, .060), trim=(.03, .038, .06), name='R. ASHDOWN', left='CANDLES', right='LAMPS', hang=[(1.2, 2), (2.0, 2), (4.6, 2)]),
+    ('near', 48): dict(coat='wall4', wear=.30, bays=3, w=1.0, jamb='stone', top='arch', sash='two', corner='brick', eaves='rafters', rise=4.4, dorm=[(.5, .2)], hood='gable', chim=.12, sink=0., lost=(2, 0, -1), trim=(.115, .10, .075), paint=(.10, .078, .05), home=dict(door=0, case='arch', leaf='pair', steps=1, frame='stones', window='casement', shutters='slats', bays=3)),
+    ('near', 56): dict(coat='wall3', wear=.42, bays=3, w=1.08, tall=.9, jamb='stone', top='lintel', sash='two', corner='stone', eaves='rafters', rise=4.6, dorm=[(.3, .2), (.7, .2)], chim=.5, sink=.0, shop='saddler', door=6.9, paint=(.095, .080, .040), trim=(.10, .085, .05), name='A. FENWICK', left='SADDLER', right='HARNESS', hang=[(1.0, 3), (4.9, 3)]),
+    ('near', 65): dict(coat='wall2', wear=.25, bays=3, w=1.04, jamb='plain', top='hood', sash='many', corner='stone', eaves='cornice', rise=3.5, dorm=[(.5, .25)], chim=.14, sink=0., shop='tavern', door=2.3, paint=(.034, .060, .042), trim=(.045, .07, .05), name='THE FERRYMAN', left='', right='ALES & SUPPERS'),
+}
 def rows():
     F = []
     def row(name, face, x, z0, z1, spec, deep):
@@ -22,4 +33,5 @@ def rows():
     row('back', 1, BACK[1] + .3, 35.5, 66, [(10, 2, 3.05, 'wall4', 'roof0', False, 1, 0), (10.3, 2, 3., 'wall0', 'roof2', False, 2, 3), (10.2, 2, 3.1, 'wall5', 'roof1', False, 1, 2)], 7.6)
     row('shop', 1, BACK[1] + .3, *SHOP, [(10, 2, 3.1, 'wall5', 'roof3', False, 0, 1)], 7.6)
     row('shut', 1, BACK[1] + .3, *PLOT, [(6.2, 2, 3., 'wall1', 'roof2', False, 1, 2), (6.3, 2, 3., 'wall3', 'roof0', False, 1, 0)], 7.6)
+    for h in F: h['look'] = LOOKS.get((h['row'], round(h['z'] + .001)), {})
     return F
