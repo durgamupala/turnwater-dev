@@ -14,7 +14,7 @@ export type Folk = 'soldier' | 'civilian';
 export type SoldierClip = 'Ready' | 'March' | 'Charge' | 'Aim' | 'Fire' | 'Climb' | 'Fall' | 'Tumble' | Pose | Move;
 /** the people factory's poses, baked in by tools/game/soldier/clips.py. The three deaths end lying still and may be held */
 type Four<T extends string> = `${T}${'A' | 'B' | 'C' | 'D'}`;
-/** the film man's, each from a recording of a real person. The four falls end lying still */ export type Move = Four<'Aim'> | Four<'Fire'> | Four<'Rise'> | Four<'Raise'> | Four<'Run'> | 'LowA' | 'LowB' | 'LowLoad' | 'StandLoad' | 'DownBack' | 'DownSit' | 'DownFront' | 'DownTurn' | 'HitBack' | 'HitFold' | 'Throw' | 'Stab' | 'IdleA' | 'IdleB' | 'IdleC' | /* his hat by itself */ 'Hat';
+/** the film man's, each from a recording of a real person. The six falls end lying still */ export type Move = Four<'Aim'> | Four<'Fire'> | Four<'Rise'> | Four<'Raise'> | Four<'Run'> | 'LowA' | 'LowB' | 'LowLoad' | 'StandLoad' | 'DownBack' | 'DownFront' | 'DownTurn' | 'DownBackB' | 'DownFrontB' | 'DownTurnB' | 'HitBack' | 'HitFold' | 'Throw' | 'Stab' | 'IdleA' | 'IdleB' | 'IdleC' | /* his hat by itself */ 'Hat';
 export type Pose = 'Kneel' | 'KneelLoad' | 'Load' | 'Stagger' | 'Duck' | 'Peek' | 'Wave' | 'Advance' | 'Crawl' | 'DieBack' | 'DieFront' | 'DieSide' | /* recorded from real people (lab/gunfights/soldier_moves) */ 'Sprint' | 'Dash' | 'Jog' | 'Blown' | 'GetUp' | 'Roll' | 'Reel';
 export type CivilianClip = 'Stand' | 'Walk' | 'Run' | 'Cower' | 'Fall' | 'Tumble';
 export type Clip = SoldierClip | CivilianClip;
@@ -50,7 +50,7 @@ const COATS = [0x5b4a3a, 0x3f4650, 0x6b5a48, 0x4a5340, 0x70503f, 0x2f343c, 0x7a6
 const HEAD = /* glsl */ `
   attribute vec4 aBone, aSlot, i0, i1, i2, i3; uniform highp sampler2D uPose; uniform vec2 uSize; varying vec3 vCol, vGlow, vAt; varying float vCut, vSl, vShade, vIce;
 #ifdef FOLD
-  varying vec3 vTone;
+  attribute float aSlack; varying vec3 vTone;
 #endif
   vec3 crowdP, crowdN;
   vec3 un(float f) { return vec3(floor(f / 65536.0), mod(floor(f / 256.0), 256.0), mod(f, 256.0)) / 255.0; }
@@ -66,7 +66,10 @@ const HEAD = /* glsl */ `
     if (k < 0.999) { row(aBone.x, i2.y, w * (1.0 - k), a, b, c); if (w < 0.996) row(aBone.y, i2.y, (1.0 - w) * (1.0 - k), a, b, c); }
     vec4 q = vec4(position, 1.0); if (aSlot.x < 0.5 && q.y < 0.95) q.xz *= mix(0.72, 1.0, smoothstep(0.42, 0.95, q.y));   /* a coat hangs, it does not balloon */ 
 #ifdef FOLD
-    /* the same three heads, but no two jaws, noses and brows alike */ if (aBone.x > 13.5 && aBone.x < 14.5 && q.y < 1.72) { float t = floor(mod(i2.w / 512.0, 4.0)), u = t < 0.5 ? 0.0 : t < 1.5 ? 1.0 : t < 2.5 ? -1.0 : 0.6, jaw = smoothstep(1.665, 1.60, q.y), nose = exp(-q.x * q.x / 0.0003) * smoothstep(0.125, 0.16, q.z); q.x *= 1.0 + 0.085 * u * jaw; q.y -= (t > 2.5 ? 0.007 : -0.003 * u) * jaw; q.z += nose * 0.006 * (t > 2.5 ? -1.0 : u); }
+    /* the same three heads, but no two jaws, noses and brows alike */ if (aBone.x > 13.5 && aBone.x < 14.5 && q.y < 1.72) { float t = floor(mod(i2.w / 512.0, 4.0)), u = t < 0.5 ? 0.0 : t < 1.5 ? 1.0 : t < 2.5 ? -1.0 : 0.6, jaw = smoothstep(1.665, 1.60, q.y), nose = exp(-q.x * q.x / 0.0003) * smoothstep(0.125, 0.16, q.z); q.x *= 1.0 + 0.12 * u * jaw; q.y -= (t > 2.5 ? 0.010 : -0.005 * u) * jaw; q.z += nose * 0.009 * (t > 2.5 ? -1.0 : u); }
+#endif
+#ifdef FOLD
+    /* the hands of a man who is down hold nothing any more: the last bytes of the normal and the slot say which way each point of a finger opens (fitfilm.py) */ q.xyz += vec3(aSlack * 127.0, aSlot.z - 128.0, aSlot.w - 128.0) / 127.0 * 0.12 * fract(i2.w) * 2.0;
 #endif
     crowdP = qrot(i1, vec3(dot(a, q), dot(b, q), dot(c, q)) * i0.w) + i0.xyz; crowdN = qrot(i1, vec3(dot(a.xyz, normal), dot(b.xyz, normal), dot(c.xyz, normal)));
   }`;
@@ -141,7 +144,7 @@ export class Crowd {
     this.poses = poses; this.width = h.bones * 12;
     const pose = new THREE.DataTexture(poses, w, h.rows, THREE.RGBAFormat, THREE.HalfFloatType); pose.minFilter = pose.magFilter = THREE.LinearFilter; pose.generateMipmaps = false; pose.needsUpdate = true;
     for (const [k, c] of Object.entries(h.clips)) { this.ids[k] = this.infos.length; this.infos.push(c); this.stride[k] = c.stride; }
-    const f = (k: number) => new Float32Array(m * k); this.P = f(3); this.Q = f(4); this.look = f(1); this.row = f(1); this.from = f(1); this.fade = f(1); this.kit = f(1); this.size = f(1); this.fxv = f(1); this.col = f(2); this.kind = new Uint8Array(m).fill(255); this.clip = new Uint8Array(m); this.wait = new Uint8Array(m); this.slow = f(1).fill(1); this.who = new Int8Array(m).fill(-1); this.lean = f(1);
+    const f = (k: number) => new Float32Array(m * k); this.P = f(3); this.Q = f(4); this.look = f(1); this.row = f(1); this.from = f(1); this.fade = f(1); this.kit = f(1); this.size = f(1); this.fxv = f(1); this.slack = f(1); this.col = f(2); this.kind = new Uint8Array(m).fill(255); this.clip = new Uint8Array(m); this.wait = new Uint8Array(m); this.slow = f(1).fill(1); this.who = new Int8Array(m).fill(-1); this.lean = f(1);
     this.fine = opt.near === MEN_FINE; const u = { uPose: { value: pose }, uSize: { value: new THREE.Vector2(1 / w, 1 / h.rows) }, uGlow: this.glow, uRim: this.rim, uEdge: this.edge }, mat = this.material(u), depth = this.depth(u), none = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
     for (const k of KINDS) { const lods = h.folk[k].map((L) => { const g = new THREE.BufferGeometry(), at = (T: any, off: number, len: number) => new T(data.slice(o + off, o + off + len * T.BYTES_PER_ELEMENT));
         g.setIndex(new THREE.BufferAttribute(at(Uint16Array, L.F, L.index), 1)); g.setAttribute('position', new THREE.BufferAttribute(at(Float32Array, L.P, L.verts * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(at(Int8Array, L.N, L.verts * 4), 4, true));
@@ -149,7 +152,7 @@ export class Crowd {
       for (const g of lods) this.draws.push(this.draw(g, mat)); if (this.shadowFar) this.casts.push(this.draw(lods[2], none, depth)); }
     this.army = soldiers.length; this.kin = folk.map((f) => f.kin); const skins = new Map<string, THREE.Material>(); for (const { d, map, kin, normal } of [...soldiers, ...folk]) { this.first.push(this.hero.length); const k = new DataView(d).getUint32(0, true), a = 4 + k, at = (T: any, off: number, len: number) => new T(d, a + off, len); map.colorSpace = THREE.SRGBColorSpace; map.flipY = false; map.anisotropy = 4; const suit = opt.suit && this.first.length <= this.army ? (this.first.length === 1 ? 2 : 1) : opt.folk === NEIGHBOURS ? -1 : normal ? 0.3 : 0, key = (kin as unknown as Near).map + suit, skin = skins.get(key) ?? this.material({ ...u, uSkin: { value: map }, uSuit: { value: suit }, ...(normal ? { uFold: { value: normal } } : {}) }, true, !!normal); skins.set(key, skin);
       for (const L of JSON.parse(new TextDecoder().decode(new Uint8Array(d, 4, k))) as NearLod[]) { const g = new THREE.BufferGeometry(); g.setIndex(new THREE.BufferAttribute(at(Uint16Array, L.F, L.index), 1)); g.setAttribute('position', new THREE.BufferAttribute(at(Float32Array, L.P, L.verts * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(at(Int8Array, L.N, L.verts * 4), 4, true));
-        g.setAttribute('aBone', new THREE.BufferAttribute(at(Uint8Array, L.B, L.verts * 4), 4)); g.setAttribute('aSlot', new THREE.BufferAttribute(at(Uint8Array, L.S, L.verts * 4), 4)); g.setAttribute('aUv', new THREE.BufferAttribute(at(Uint16Array, L.U, L.verts * 2), 2, true)); this.hero.push(this.draw(g, skin)); } this.levels.push(this.hero.length - this.first.at(-1)!); }
+        g.setAttribute('aBone', new THREE.BufferAttribute(at(Uint8Array, L.B, L.verts * 4), 4)); g.setAttribute('aSlot', new THREE.BufferAttribute(at(Uint8Array, L.S, L.verts * 4), 4)); g.setAttribute('aSlack', new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(at(Int8Array, L.N, L.verts * 4), 4), 1, 3, true)); g.setAttribute('aUv', new THREE.BufferAttribute(at(Uint16Array, L.U, L.verts * 2), 2, true)); this.hero.push(this.draw(g, skin)); } this.levels.push(this.hero.length - this.first.at(-1)!); }
   }
 
   private draw(src: THREE.BufferGeometry, mat: THREE.Material, depth?: THREE.Material): Draw {
@@ -212,11 +215,11 @@ export class Crowd {
   }
   /** a thing laid at p, turned about p */
   lay(id: number, p: THREE.Vector3, x: number, y: number, z: number, w: number, clip: Clip) { this.P.set([p.x, p.y, p.z], id * 3); this.Q.set([x, y, z, w], id * 4); this.play(id, clip, 0); this.fade[id] = 1; }
-  /** one change of clip ends before the next begins */ soft = false; /** the next movement is waiting: the change under way hurries */ private wait: Uint8Array; /** a man takes longer to sit down behind a wall than to flinch */ private slow: Float32Array;
+  /** one change of clip ends before the next begins */ soft = false; /** the next movement is waiting: the change under way hurries */ private wait: Uint8Array; /** a man takes longer to sit down behind a wall than to flinch */ private slow: Float32Array; /** how far his hands have let go, 0 to 1 */ private slack: Float32Array;
   private play(id: number, clip: Clip, time: number) {
     const k = this.ids[clip === 'Fall' && this.kind[id] === 1 ? 'Drop' : clip]; if (k === undefined) throw new Error(`crowd: no clip ${clip}`); const c = this.infos[k], n = c.n - 1; let s = (time / c.dur) * n; if (c.loop) { s %= n; if (s < 0) s += n; } else s = s < 0 ? 0 : s > n ? n : s;
     if (this.clip[id] !== k && this.clip[id] !== 255 && this.fade[id] < 1 && this.soft) { this.wait[id] = 1; return; } /* first he ends the turn he is in: cut short, he would jump to a pose he had not reached */
-    if (this.clip[id] !== k) { if (this.clip[id] !== 255) { this.from[id] = this.row[id]; this.fade[id] = 0; this.wait[id] = 0; this.slow[id] = this.soft && !/^(Fire|Hit|Down|Throw|Stab)/.test(clip) ? 0.5 : 1; } this.clip[id] = k; } this.row[id] = c.at + s;
+    if (this.clip[id] !== k) { if (this.clip[id] !== 255) { this.from[id] = this.row[id]; this.fade[id] = 0; this.wait[id] = 0; this.slow[id] = this.soft && !/^(Fire|Hit|Down|Throw|Stab)/.test(clip) ? 0.5 : 1; } this.clip[id] = k; } this.row[id] = c.at + s; this.slack[id] = clip.startsWith('Down') ? Math.min(1, Math.max(0, (time - 0.12) / 0.6)) : 0;
   }
   /** 0 to 1: cut dissolves a body, flash whitens it, ice frosts it. Sticky */
   fx(id: number, o: { cut?: number; flash?: number; ice?: number }) {
@@ -242,7 +245,7 @@ export class Crowd {
   private put(d: Draw, i: number) {
     const a = d.buf.array as Float32Array, P = this.P, Q = this.Q, p = i * 3, q = i * 4; let o = d.n++ * STRIDE; const f = this.fade[i];
     a[o++] = P[p]; a[o++] = P[p + 1]; a[o++] = P[p + 2]; a[o++] = this.size[i]; a[o++] = Q[q]; a[o++] = Q[q + 1]; a[o++] = Q[q + 2]; a[o++] = Q[q + 3];
-    a[o++] = this.row[i]; a[o++] = this.from[i]; a[o++] = f * f * (3 - 2 * f); a[o++] = this.kit[i]; a[o++] = this.col[i * 2]; a[o++] = this.col[i * 2 + 1]; a[o++] = this.look[i]; a[o] = this.fxv[i];
+    a[o++] = this.row[i]; a[o++] = this.from[i]; a[o++] = f * f * (3 - 2 * f); a[o++] = this.kit[i] + this.slack[i] * 0.499; a[o++] = this.col[i * 2]; a[o++] = this.col[i * 2 + 1]; a[o++] = this.look[i]; a[o] = this.fxv[i];
   }
   private send(d: Draw) { if (!d.n) return; d.buf.clearUpdateRanges(); d.buf.addUpdateRange(0, d.n * STRIDE); d.buf.needsUpdate = true; }
   /** where a man touches the ground it is dark, whatever the sun does: one soft spot under each */

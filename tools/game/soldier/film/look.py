@@ -3,7 +3,7 @@ Goes from film_bake.png and bake0..2.json (kept the first time), so it can be ru
 import json, os, shutil, sys, numpy as np
 from PIL import Image
 D, MAN = sys.argv[1], sys.argv[2]; GROW = .19
-IRIS = dict(a=(.13, .20, .25), b=(.17, .165, .075), c=(.15, .075, .03)); COLOUR = dict(a=(.115, .105, .095), b=(.075, .042, .022), c=(.05, .027, .014)); STUB = dict(a=.30, b=.16, c=.55)
+IRIS = dict(a=(.045, .075, .10), b=(.062, .058, .026), c=(.05, .024, .010)); COLOUR = dict(a=(.115, .105, .095), b=(.075, .042, .022), c=(.05, .027, .014)); STUB = dict(a=.30, b=.16, c=.55)
 for k in (0, 1, 2):
     if not os.path.exists(f'{D}/bake{k}.json'): shutil.copy(f'{D}/film{k}.json', f'{D}/bake{k}.json')
 if not os.path.exists(D + '/film_bake.png'): shutil.copy(D + '/film.png', D + '/film_bake.png')
@@ -48,7 +48,7 @@ p = x[h].astype(float); d = np.min([np.linalg.norm(p[:, None] - bP[bF].mean(1)[N
 # ---- his eyes: light whites, a clear iris with a dark rim, and the sky in them
 X, N, T, K = spread(f0['Human.high-poly'], 2)
 for s in (1, -1):
-    c = EYE[s]; k = K & (X[..., 0] * s > 0); p = X[k]; r = np.hypot(p[:, 0] - c[0], p[:, 1] - c[1]); R = .0066; t = r / R; front = p[:, 2] > c[2] - .012; white = np.array([.43, .395, .355]) * (1 - .35 * sm(-.002, .009, p[:, 1] - c[1]))[:, None]; iris = np.array(IRIS[MAN]) * (.55 + .9 * sm(.35, .8, t) * (1 - .45 * sm(-.002, .005, p[:, 1] - c[1])))[:, None] * (1 - .8 * sm(.84, 1., t))[:, None]; iris = np.where((t < .42)[:, None], .006, iris); w = sm(1.06, .97, t)[:, None]; o = white * (1 - w) + iris * w; g = sm(.46, .34, np.hypot(p[:, 0] - c[0] + .34 * R, p[:, 1] - c[1] - .30 * R) / R)[:, None]; o = o * (1 - g) + g * .98; C[k] = np.where(front[:, None], o, C[k]); print('eye', s, int((front & (t < 1)).sum()), 'spots')
+    c = EYE[s]; k = K & (X[..., 0] * s > 0); p = X[k]; r = np.hypot(p[:, 0] - c[0], p[:, 1] - c[1]); R = .0074; t = r / R; front = p[:, 2] > c[2] - .012; white = np.array([.36, .325, .29]) * (1 - .62 * sm(-.001, .008, p[:, 1] - c[1]))[:, None]; iris = np.array(IRIS[MAN]) * (.55 + .9 * sm(.35, .8, t) * (1 - .45 * sm(-.002, .005, p[:, 1] - c[1])))[:, None] * (1 - .8 * sm(.84, 1., t))[:, None]; iris = np.where((t < .47)[:, None], .006, iris); w = sm(1.06, .97, t)[:, None]; o = white * (1 - w) + iris * w; g = sm(.42, .30, np.hypot(p[:, 0] - c[0] + .34 * R, p[:, 1] - c[1] - .30 * R) / R)[:, None]; o = o * (1 - g) + g * .98; C[k] = np.where(front[:, None], o, C[k]); print('eye', s, int((front & (t < 1)).sum()), 'spots')
 Image.fromarray((np.dstack([srgb(np.clip(C, 0, 1)), A]).clip(0, 1) * 255 + .5).astype('u1')).save(D + '/film.png')
 # ---- and larger: everything round an eye moves away from its middle, lids, lashes and brows with it
 for k in (0, 1, 2):
