@@ -1,13 +1,13 @@
 """A house of the street modelled in real depth (trial, 25 Dec): plaster that has a thickness and has fallen off the bricks, stones that stand out one by one, deep openings, a shop front of wood, a moulded cornice, tiles laid in courses, and the whole house leaning and sagging a little.
 house(h) takes the same list entry as town.py's dwelling(); road(x, z) is how high the worn road lies at that place. Local frame: u along the street, y out over it, v up."""
-import math, random
+import math, random, os, json
 from mathutils import Vector, Matrix, noise
 PI = math.pi
 def smooth(a, b, x): t = max(0., min(1., (x - a) / (b - a))); return t * t * (3 - 2 * t)
 def road(x, z):
     """metres above the old flat road: highest in the middle, falling to a gutter before each kerb, worn hollow where wheels run, sunk here and there"""
-    a = abs(x); h = .085 * (1 - (a / 5.0) ** 2) - .03 if a < 5. else -.03; h -= .055 * math.exp(-((a - 4.98) / .22) ** 2)
-    for c in (1.03 + .2 * math.sin(z * .09), 2.45 + .2 * math.sin(z * .09)): h -= .022 * math.exp(-((a - c) / .22) ** 2)
+    a = abs(x); h = .085 * (1 - (a / 5.0) ** 2) - .03 if a < 5. else -.03; h -= .085 * math.exp(-((a - 4.95) / .27) ** 2)
+    for c in (1.03 + .2 * math.sin(z * .09), 2.45 + .2 * math.sin(z * .09)): h -= .032 * math.exp(-((a - c) / .22) ** 2)
     return h + .028 * noise.noise((x * .42, z * .42, 3.)) + .012 * noise.noise((x * 1.3, z * 1.3, 9.))
 def house(K, h, sign):
     """K = the kit module"""
@@ -28,6 +28,12 @@ def house(K, h, sign):
             a, b = u0 + (u1 - u0) * i / n + .004, u0 + (u1 - u0) * (i + 1) / n - .004; dy, dv = r.uniform(-.008, .008), r.uniform(-.006, .006); P = [(y + dy, v + dv) for y, v in prof]
             for (y0, v0), (y1, v1) in zip(P, P[1:]): q([(a, y0, v0), (b, y0, v0), (b, y1, v1), (a, y1, v1)], mat, (0, v0 - v1 if False else (v1 - v0) or 1e-6, -(y1 - y0)))
             for u, e in ((a, -1), (b, 1)): q([(u, y, v) for y, v in P] + [(u, -.02, P[-1][1]), (u, -.02, P[0][1])], mat, (e, 0, 0))
+    def joiner(c, d, mat, rot=None, bare=.4):
+        """a piece of painted wood with its edges planed off; where hands and boots pass, the paint is gone from them"""
+        b = len(g.f); K._worn(g, c, d, mat, rot); m = g.mi('wood')
+        for i in range(b, len(g.f)):
+            g.sure.add(i)
+            if i in g.__dict__.get('slope', ()) and len(g.f[i]) == 4 and r.random() < bare: g.m[i] = m
     # ---- openings of the upper floors
     bays = 3; H = []  # u0, u1, v0, v1
     for f in range(1, N):
@@ -45,6 +51,9 @@ def house(K, h, sign):
             m = max(o[0] - .23 - u, u - o[1] - .23, o[2] - .20 - v, v - o[3] - .32); f = min(f, m * 5)
             under = math.exp(-((u - (o[0] + o[1]) / 2) / .5) ** 2) * math.exp(-max(0, o[2] - v) / .5) * (v < o[2]); f -= .22 * under
         return f
+    def coat(p):  # where the under-coat ends: a hand's breadth further out, never at the same distance
+        u, v = p; e = .03; gu, gv = field(u + e, v) - field(u - e, v), field(u, v + e) - field(u, v - e); l = math.hypot(gu, gv) or 1.; w = .035 + .05 * (.5 + .5 * noise.noise((u * 3.1, v * 3.1, 8.))) + .03 * noise.noise((u * 11., v * 11., 2.)); return u - gu / l * w, v - gv / l * w
+    def lip(p): return p[0] + .016 * noise.noise((p[0] * 14., p[1] * 14., 5.)), p[1] + .016 * noise.noise((p[0] * 14., p[1] * 14., 6.))
     F = [[field(U0 + i * C, V0 + j * C) for i in range(nu + 1)] for j in range(nv + 1)]; pt = lambda i, j: (U0 + i * C, V0 + j * C); used = set()
     full = lambda i, j: 0 <= i < nu and 0 <= j < nv and (i, j) not in used and min(F[j][i], F[j][i + 1], F[j + 1][i], F[j + 1][i + 1]) > 0
     for j in range(nv):
@@ -64,9 +73,9 @@ def house(K, h, sign):
                 pa, pb = pt(*a), pt(*b)
                 if fa > 0: P.append(pa)
                 if (fa > 0) != (fb > 0): t = fa / (fa - fb); m = (pa[0] + (pb[0] - pa[0]) * t, pa[1] + (pb[1] - pa[1]) * t); P.append(m); cut.append(m)
-            if len(P) > 2: q([(u, T, v) for u, v in P], 'wall2', (0, 1, 0))
+            if len(P) > 2: Q = [lip(x) if x in cut else x for x in P]; q([(u, T - (.010 if x in cut else 0), v) for x, (u, v) in zip(P, Q)], 'wall2', (0, 1, 0))
             if len(cut) == 2:  # the broken edge, a finger thick
-                (a, b), (c_, d) = cut; mid = (sum(p[0] for p in P) / len(P), sum(p[1] for p in P) / len(P)); n = Vector(((a + c_) / 2 - mid[0], 0, (b + d) / 2 - mid[1])); n = n if n.length > 1e-5 else Vector((0, 0, 1)); q([(a, 0, b), (c_, 0, d), (c_, T, d), (a, T, b)], 'pale' if False else 'wall2', n)
+                (a, b), (c_, d) = cut; mid = (sum(p[0] for p in P) / len(P), sum(p[1] for p in P) / len(P)); n = Vector(((a + c_) / 2 - mid[0], 0, (b + d) / 2 - mid[1])); n = n if n.length > 1e-5 else Vector((0, 0, 1)); (a1, b1), (c1, d1) = coat((a, b)), coat((c_, d)); (a, b), (c_, d) = lip((a, b)), lip((c_, d)); q([(a, .017, b), (c_, .017, d), (c_, T - .010, d), (a, T - .010, b)], 'wall2', n); q([(a1, .0015, b1), (c1, .0015, d1), (c_, .017, d), (a, .017, b)], 'wall4', n * .3 + Vector((0, 1, 0)))
     # ---- windows: jambs of single stones, a sill that throws the rain off, a hood on brackets
     for a, b, v0, v1, f, bay in H:
         D = .40; cu, w, hh = (a + b) / 2, b - a, v1 - v0
@@ -108,18 +117,18 @@ def house(K, h, sign):
     g.box((L / 2, -.27, 3.13), (L - .6, .5, .80), 'dark'); g.box((L / 2, -.02, 2.75), (L - .5, .20, .13), paint)  # the beam over windows and door: nothing shows between them and the board
     for u in (.0, L): e = 1 if u == 0 else -1; g.box((u + e * .13, .0, 1.78), (.26, .22, 3.5), 'trim')  # stone piers at the ends
     for u in PL_:  # posts with a foot, a sunk panel and a bracket under the board
-        g.box((u, .03, .26), (.36, .26, .52), paint); g.box((u, .015, 1.62), (.30, .17, 2.2), paint)
+        joiner((u, .03, .26), (.36, .26, .52), paint, bare=.7); joiner((u, .015, 1.62), (.30, .17, 2.2), paint, bare=.5)
         for e in (-1, 1): g.box((u + e * .115, .115, 1.62), (.05, .035, 1.95), paint)
         for y in (.67, 2.57): g.box((u, .115, y), (.28, .035, .06), paint)
-        g.box((u, .10, 2.80), (.26, .30, .20), paint); g.box((u, .15, 2.98), (.30, .40, .17), paint); g.box((u, .06, 2.67), (.34, .28, .05), paint)
-    g.box((L / 2, .08, 3.02), (L - .5, .13, .46), paint); [g.box((L / 2, .16, y), (L - .6, .035, .035), paint) for y in (2.83, 3.21)]
+        joiner((u, .09, 2.76), (.24, .26, .16), paint); joiner((u, .06, 2.655), (.34, .28, .05), paint)  # they end under the board, so that its letters run free
+    joiner((L / 2, .08, 3.02), (L - .5, .13, .46), paint); [g.box((L / 2, .16, y), (L - .6, .035, .035), paint) for y in (2.83, 3.21)]
     moulding([(.12, 3.24), (.18, 3.26), (.21, 3.31), (.34, 3.33), (.35, 3.38), (.30, 3.42), (.0, 3.50)], .1, L - .1, paint, 2.8)
     for a, b in W:
         w = b - a; g.box(((a + b) / 2, -.10, .37), (w, .12, HB), paint); m = 3
         for i in range(m):  # panels under the window
-            c = a + w * (i + .5) / m; g.box((c, -.035, .38), (w / m - .20, .035, .34), paint)
+            c = a + w * (i + .5) / m; joiner((c, -.02, .38), (w / m - .20, .05, .34), paint, bare=.3)
             for e in (-1, 1): g.box((c, -.03, .38 + e * .22), (w / m - .10, .05, .04), paint); g.box((c + e * (w / m / 2 - .06), -.03, .38), (.04, .05, .44), paint)
-        g.box(((a + b) / 2, .0, HB + .035), (w, .34, .07), 'pale'); g.box(((a + b) / 2, -.17, (HB + HT) / 2 + .03), (w, .02, HT - HB), 'glass')
+        g.box(((a + b) / 2, .0, HB + .035), (w, .34, .07), 'pale') if False else joiner(((a + b) / 2, .0, HB + .035), (w, .34, .07), paint, bare=.8); g.box(((a + b) / 2, -.17, (HB + HT) / 2 + .03), (w, .02, HT - HB), 'glass')
         for i in range(5): u = a + w * i / 4; g.box((u, -.13, (HB + HT) / 2 + .03), (.055 if i in (0, 4) else .035, .07, HT - HB), 'frame')
         for y in (HB + .10, HB + 1.35, HT - .02): g.box(((a + b) / 2, -.13, y), (w, .07, .045), 'frame')
         for i in range(8): g.box((a + w * (i + .5) / 8, -.13, HB + 1.63), (.02, .04, .56), 'frame')
@@ -130,12 +139,21 @@ def house(K, h, sign):
         g.box(((u0 + u1) / 2, -D / 2 - .02, .79), (.07, D - .02, .06), paint, Matrix.Rotation(-n * .177, 3, 'Z'))
     q([(a, -.05, 2.72), (b, -.05, 2.72), (ib, -D, 2.72), (ia, -D, 2.72)], 'pale', (0, 0, -1)); q([(a, .05, .125), (b, .05, .125), (ib, -D, .13), (ia, -D, .13)], 'slab1', (0, 0, 1))
     g.box((cu, -D - .02, 1.42), (ib - ia, .06, 2.62), paint); g.box((cu, -D + .02, 1.72), (.66, .03, 1.15), 'glass')
-    for e in (-1, 1): g.box((cu + e * .40, -D + .04, 1.25), (.13, .06, 2.22), paint2); g.box((cu + e * .16, -D + .045, .62), (.22, .03, .50), paint2)
+    for e in (-1, 1): joiner((cu + e * .40, -D + .04, 1.25), (.13, .06, 2.22), paint2); joiner((cu + e * .16, -D + .045, .62), (.22, .05, .50), paint2)
     for y, t in ((.24, .24), (.98, .18), (2.32, .14)): g.box((cu, -D + .04, y), (.93, .06, t), paint2)
     g.box((cu, -D + .03, 2.55), (.9, .03, .30), 'glass'); g.cyl((cu + .39, -D + .05, 1.14), (cu + .39, -D + .13, 1.14), .022, .034, 'brass', 8); g.box((cu, -D + .075, .22), (.72, .012, .16), 'brass')
     g.box((cu, .12, .06), (1.9, .55, .16), 'step')
     for a_, b_ in ((.05, PL_[1] - .2), (PL_[2] + .2, L - .05)): moulding([(.10, -.05), (.14, .0), (.15, .10), (.05, .13)], a_, b_, 'step', .9)
     rect(0, L, 3.40, G + .02, .0, 'trim', step=2.)
+    def turned(c, prof, mat, n=10, lean=0.):  # a round thing: (radius, height) from its foot up
+        M = Matrix.Rotation(lean, 3, 'Y')
+        for (r0, h0), (r1, h1) in zip(prof, prof[1:]):
+            for i in range(n):
+                a0, a1 = 2 * PI * i / n, 2 * PI * (i + 1) / n; pt_ = lambda a, R_, h_: Vector(c) + M @ Vector((math.cos(a) * R_, math.sin(a) * R_, h_)); am = (a0 + a1) / 2; q([pt_(a0, r0, h0), pt_(a1, r0, h0), pt_(a1, r1, h1), pt_(a0, r1, h1)], mat, M @ Vector((math.cos(am) * (h1 - h0), math.sin(am) * (h1 - h0), r0 - r1 + 1e-5)))
+    for u, kind in ((.98, 0), (1.62, 1), (5.75, 1), (6.35, 0), (7.2, 0)):
+        z = 2.66 - r.uniform(.16, .26); g.cyl((u, .20, z), (u, .20, 2.70), .006, .006, 'iron', 4)
+        if kind: turned((u, .20, z - .30), [(.0, .0), (.10, .0), (.135, .24), (.125, .24), (.09, .03)], 'iron', 10, r.uniform(-.05, .05)); [g.cyl((u + e * .13, .20, z - .06), (u, .20, z + .02), .006, .006, 'iron', 4) for e in (-1, 1)]
+        else: turned((u, .20, z - .26), [(.0, .0), (.11, .0), (.17, .09), (.18, .17), (.165, .17), (.10, .03)], 'pale', 10, r.uniform(-.08, .08)); [g.cyl((u + e * .17, .20, z - .10), (u + e * .06, .20, z), .011, .011, 'pale', 5) for e in (-1, 1)]; g.cyl((u - .065, .20, z), (u + .065, .20, z), .011, .011, 'pale', 5)
     # ---- the roof: tiles in courses, a sagging ridge, dormers that belong to it
     rise = 3.7; k, m_ = 17, round((L + .5) / .27); slope = math.hypot(depth / 2 + .62, rise + .3); sag = lambda u, t: .24 * math.sin(PI * max(0, min(1, u / L))) * t + .06 * noise.noise((u * .7, t * 5, z0)) * t
     def on(u, t, up=0): y = .62 - (depth / 2 + .62) * t; return (u, y + up * .55, top + .10 + (rise + .1) * t - sag(u, t) + up * .8)
@@ -173,10 +191,13 @@ def house(K, h, sign):
     for x in (-.32, .0, .32): hh = r.uniform(.40, .62); g.cyl((cu + x, cy, cz + .55), (cu + x + r.uniform(-.02, .02), cy, cz + .55 + hh), .125, .095, 'roof0', 10); g.cyl((cu + x, cy, cz + .52 + hh), (cu + x, cy, cz + .59 + hh), .125, .125, 'roof0', 10)
     # ---- three hundred years: it leans, it bulges between the floors, the side by the open yard has sunk
     I = g.X.inverted(); out = []
-    for p in g.v:
-        u, y, v = I @ p; t = max(0., v) / top; low = 1 - smooth(0, L, u); v -= .13 * low * smooth(.6, 4., v); front = smooth(-3., 0., y)
+    def bend(u, y, v):
+        t = max(0., v) / top; low = 1 - smooth(0, L, u); v -= .13 * low * smooth(.6, 4., v); front = smooth(-3., 0., y)
         y += front * (.10 * math.sin(PI * min(1, t)) * (.55 + .45 * math.sin(u * .8 + 1)) + .05 * noise.noise((u * .35, v * .45, z0)) * min(1, t * 4)) - .05 * t; u += .045 * t * low + .012 * noise.noise((v * .6, u * .3, 5.)); v += .028 * noise.noise((u * .5, 2., z0)) * min(1, t * 3)
-        out.append(g.X @ Vector((u, y, v)))
+        return g.X @ Vector((u, y, v))
+    out = [bend(*(I @ p)) for p in g.v]
+    ends = lambda v: (bend(.25, .176, v), bend(L - .25, .176, v)); board = lambda i, v: ends(v)[0].lerp(ends(v)[1], (.3 + (L - 1.1) * i / 24) / (L - .5)); page = lambda p: [round(-p.y, 4), round(p.z, 4), round(-p.x, 4)]; n = 24; json.dump({'top': [page(board(i, 3.165)) for i in range(n + 1)], 'low': [page(board(i, 2.875)) for i in range(n + 1)]}, open(os.environ['WORK'] + 'board.json', 'w'))
+    M4 = [list(x) for x in I]; json.dump({'to': M4, 'L': L, 'G': G, 'top': top, 'fh': fh, 'sills': [[a, b, v0] for a, b, v0, *_ in H], 'pipe': L - .16, 'paint': paint, 'brackets': [a + e for a, b, *_ in H for e in (-.1, b - a + .1)]}, open(os.environ['WORK'] + 'deep_marks.json', 'w'))
     g.v = out; print('deep house: faces', len(g.f), 'triangles', sum(len(f) - 2 for f in g.f)); 
     out = [g.done('deep')]
     if sign:  # the board hangs where the game paints its picture: not bent with the house

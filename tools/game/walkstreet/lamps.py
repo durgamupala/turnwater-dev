@@ -6,11 +6,12 @@ WORK = os.environ.get('WORK', '/home/user/walk/'); TK = '/tmp/lab/out/proof/dl_k
 LAMPS = json.load(open(os.path.dirname(os.path.abspath(__file__)) + '/lamps.json'))  # street lamps: s, height, w
 def patches(d): T = d['tri']; _, c = np.unique((d['uv1'] * 65535).round().astype('i8') @ np.array([1, 70000]), return_inverse=True); c = c.reshape(-1); e = np.concatenate([T[:, [0, 1]], T[:, [1, 2]]]); return connected_components(coo_matrix((np.ones(len(e)), (c[e[:, 0]], c[e[:, 1]])), shape=(c.max() + 1,) * 2))[1][c]
 src = []  # place, way it looks, how strong
-for k in ('near', 'far', 'back', 'shut', 'gate', 'home'):
+for k in ('near', 'far', 'back', 'shut', 'gate', 'home') + (('deep',) if os.environ.get('DEEP') else ()):
     d = np.load(f'{WORK}{k}.npz'); g = np.char.startswith(d['mats'][d['mat']], 'glass'); lab = patches(d)
     for q in np.unique(lab[g]):
         v = np.flatnonzero((lab == q) & g); m = d['pos'][v].mean(0); id_ = (np.sin(m @ [12.9, 78.2, 37.7]) * 43758.5) % 1; size = np.ptp(d['uv0'][v], 0)
-        if id_ > .36: src.append((*m, *d['nor'][v[0]], size[0] * size[1] * (.6 + .4 * (id_ * 7 % 1)) * .55, size[0] * size[1]))
+        shop = k == 'deep' and size[0] > 1.25  # a shop is always lit, and brighter than a parlour
+        if id_ > .36 or shop: src.append((*m, *d['nor'][v[0]], size[0] * size[1] * (.6 + .4 * (id_ * 7 % 1)) * .55 * (2.2 if shop else 1), size[0] * size[1]))
 win = np.array(src, 'f4'); print(len(win), 'lit windows', len(LAMPS), 'lamps')
 for k in PIECES:
     d = np.load(f'{WORK}{k}.npz'); S = min(d['light'].shape[0], 1024); T = d['tri']; U = d['uv1'] * S - .5; im = Image.fromarray(np.zeros((S, S), 'i4')); dr = ImageDraw.Draw(im)
