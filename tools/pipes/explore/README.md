@@ -53,3 +53,7 @@
 - `fall_sim.mjs` works out the fall once (Rapier, on the computer): `node fall_sim.mjs <path of rapier3d-compat> <out folder>` writes `fall.json` and `fall.bin`. `fall.ts` cuts the delivered meshes along the same cells and plays it back. Change the cell list in one and the files must be made again.
 - Solver lessons: make the moving body new at its release (a fixed body switched to a moving one hangs in the air); shrink the hulls a little or overlaps shoot plates away; everything that stays standing needs a box, the deck and wagons too, or pieces fall through it.
 - Judge a fall on film inside the game, not on stills of its end. The game's old land was still drawn over the new one, seen only there.
+- Leaf faces far off get two to four pixels of light, and one in eight gets none and turns black. Run `leaves.py LITDIR outside` once after `light.py`: it takes each corner's light from the faces around it. Only for full light; quick tests still show dark patches.
+- Leaves must not shine: `litroom.ts` takes the slant glare off the layer named `tree`.
+- Where two pieces of land meet with other points, let each reach down under the other, or the sky shows through as a white line.
+- Testing the story: step at most about 45 frames per call. Everything that waits on a promise stands still during one long call.

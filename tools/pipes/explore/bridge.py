@@ -241,10 +241,15 @@ def grove(k, n, q, seed, each):
 def hedge(k, n, a, b, seed):
     """a grown hedge from a to b: a lumpy roof about as high as a man, 8 m to a piece"""
     a, b = Vector(a), Vector(b); m = max(2, round((b - a).length / 8)); d = (b - a).normalized(); s = Vector((-d.y, d.x, 0)).normalized(); r = random.Random(seed); R_ = []
-    for i in range(m + 1): p = a.lerp(b, i / m) + s * r.uniform(-.25, .25); w = r.uniform(.7, 1.1); R_.append((p - s * w - Vector((0, 0, .5)), p + Vector((0, 0, r.uniform(2.3, 3.6) if 0 < i < m else 1.6)), p + s * w - Vector((0, 0, .5))))
-    for u, v in zip(R_, R_[1:]):
-        for q in ([u[0], v[0], v[1], u[1]], [u[1], v[1], v[2], u[2]]):
-            q = [tuple(p) for p in q]; e = (Vector(q[1]) - Vector(q[0])).cross(Vector(q[2]) - Vector(q[0])); q = q if e.z > 0 else q[::-1]; k.face(n, q, 'tree', [((p[0] + p[1]) * .7, p[2] * 1.2 + p[1] * .3) for p in q])
+    for i in range(m + 1):          # five points across: foot, shoulder, top, shoulder, foot; both ends run out round and low
+        end = i in (0, m); w = r.uniform(.8, 1.15) * (.55 if end else 1); h = r.uniform(2.2, 3.2) * (.6 if end else 1); p = a.lerp(b, i / m) + s * r.uniform(-.25, .25); up = Vector((0, 0, 1)); R_.append([p - s * w - up * 1.2, p - s * w * .95 + up * h * .62, p + up * h, p + s * w * .95 + up * h * .62, p + s * w - up * 1.2])
+    far = (b - a).length / m; F = lambda q, uv: k.face(n, [tuple(p) for p in q], 'tree', uv)
+    for i, (u, v) in enumerate(zip(R_, R_[1:])):
+        for j in range(4): F([u[j + 1], u[j], v[j], v[j + 1]], [(i * far * .5, j + 1.), (i * far * .5, j), ((i + 1) * far * .5, j), ((i + 1) * far * .5, j + 1.)])
+    for q, o, z in ((R_[0], -d, 1), (R_[-1], d, -1)):          # the round end
+        c = sum((Vector(p) for p in q[1:4]), Vector()) / 3 + o * .8 - Vector((0, 0, .5)); foot = (q[0] + q[4]) / 2 + o * .9
+        for x, y in ((q[0], q[1]), (q[1], q[2]), (q[2], q[3]), (q[3], q[4])): F([x, y, c][::z], [((p - a).dot(s + d) * .5, p.z * .5) for p in (x, y, c)][::z])
+        for x, y in ((foot, q[0]), (q[4], foot)): F([x, y, c][::z], [((p - a).dot(s + d) * .5, p.z * .5) for p in (x, y, c)][::z])
 
 
 def beyond(k, n):
@@ -268,6 +273,8 @@ def beyond(k, n):
                 rows.append([(x - d * o + rim * max(0, 1 - o / 61) + b * max(0, 1 - o / 300), e * y, fade(x - d * o + b, e * y, ground(o))) for o in land_[::-1]] + (edge if y == ys[0] else [at(j) for j in range(m + 1)]))
             for row, y in zip(rows, ys):
                 if y > 220: r_ = random.Random(f'{y}{x}{e}'); scrub += [(r_, (p[0], p[1], p[2] - .8)) for p in r_.sample([p for p in row[len(land_):] if DEEP + 2.5 < p[2] < DEEP + 26], 3 if y < 260 else 2)] if y < 265 else []
+            under = [(p[0], p[1] - e * 4, p[2] - 3) for p in rows[0][:9]]          # the land behind the plain ends here with other points: each side reaches down under the other, so no sky shows between
+            for i in range(8): tri([under[i], under[i + 1], rows[0][i + 1], rows[0][i]], 'hill', (d < 0) != (e < 0)); cells.pop()
             for a, b, y0_ in zip(rows, rows[1:], ys):
                 if y0_ > 225:          # the low green end of the cliff in a few broad faces: narrow strips take the light in streaks
                     c0 = len(land_); flip = (d < 0) != (e < 0); uv = lambda p: (p[0] + p[2] * .6, p[1])
@@ -299,7 +306,7 @@ def beyond(k, n):
     for (u, v), o in sorted(ed.items()):
         if len(o) != 2 or o[0] in woods or o[1] in woods or cells[o[0]][1] == cells[o[1]][1]: continue
         c = (Vector(u) + Vector(v)) / 2; l = (Vector(u) - Vector(v)).length
-        if l < 12 or l > 75 or abs(c.y) > 222 or c.z > 40 or (c - Vector((55, 0, 0))).length > 262 or abs(c.y - 1.6) < (62 if max(-c.x, c.x - L) > 115 else 16) or max(-c.x, c.x - L) < 50 or 135 < max(-c.x, c.x - L) < 215 or (hedged_ := hedged_ + 1) % 2: continue
+        if l < 20 or l > 75 or abs(u[2] - v[2]) > .2 * l or abs(c.y) > 222 or c.z > 40 or (c - Vector((55, 0, 0))).length > 262 or abs(c.y - 1.6) < (62 if max(-c.x, c.x - L) > 115 else 16) or max(-c.x, c.x - L) < 50 or 135 < max(-c.x, c.x - L) < 215 or (hedged_ := hedged_ + 1) % 2: continue
         hedge(k, n, u, v, hedged); hedged += 1
         if r.random() < .62: trees.append(Vector(u).lerp(Vector(v), r.uniform(.2, .8)))
     print('WOODS', len(woods), 'HEDGES', hedged, 'TREES', len(trees))
