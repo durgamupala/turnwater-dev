@@ -27,7 +27,9 @@ exec(_s[:_s.index("# ---------- a house: u along")] + _s[_s.index("# ---------- 
 for _i in range(4): _m = MA[f'paint{_i}'].copy(); _m.name = f'slat{_i}'; MA[f'slat{_i}'] = _m; SIZE_SLAT = .88
 bpy.data.materials.remove(MA['trim']); MA['trim'] = surf('trim', 'worn_rock_natural_01', 1.7, (.62, .62, .64), .6); MA['kerb'] = surf('kerb', 'worn_rock_natural_01', 1.3, (.50, .52, .56), .5); MA['step'] = surf('step', 'worn_rock_natural_01', 1.2, (.62, .61, .60), .35)
 for _i, _c in enumerate(((1.05, 1.08, 1.18), (1.35, 1.32, 1.32), (.85, .92, 1.05))): MA[f'slab{_i}'] = surf(f'slab{_i}', 'scuffed_cement', 1.5, _c, .4)
-OWN = ('slab', 'kerb', 'step', 'trim')  # every stone is cut from another place of the photo
+MA['ashlar'] = surf('ashlar', 'scuffed_cement', 1.5, (1.62, 1.60, 1.56), .10)  # dressed grey stone round windows and at corners
+OWN = ('slab', 'kerb', 'step', 'trim', 'ashlar')  # every stone is cut from another place of the photo
+for _i in range(1, 9): MA[f'ware{_i}'] = MA['glass'].copy(); MA[f'ware{_i}'].name = f'ware{_i}'  # a shop's window: what stands behind it
 MA['brass'] = plain('brass', (.30, .20, .08), .4)
 from mathutils.bvhtree import BVHTree
 _window = window
@@ -76,7 +78,7 @@ GLASS = len(LAYERS)  # no photo: the game draws a room behind it
 SIZE = {}  # material -> (layer, metres a tile, does it carry its own uv)
 for i, (t, s, _) in enumerate(PL): SIZE[f'wall{i}'] = (t, s, False)
 for i, (t, s, _) in enumerate(RF): SIZE[f'roof{i}'] = (t, s, True)
-SIZE.update(stone=('large_sandstone_blocks', 2.6, False), trim=('worn_rock_natural_01', 1.7, False), kerb=('worn_rock_natural_01', 1.3, False), step=('worn_rock_natural_01', 1.2, False), **{f'slab{i}': ('scuffed_cement', 1.5, False) for i in range(3)}, wood=('weathered_planks', 1.4, False), pale=('brown_planks_09', 1.6, False), pdoor=('weathered_planks', 1.1, False), leaded=('leaded', .17 * 6, False), rose=('leaded', .17 * 6, False), ground=('cobblestone_floor_01', 2.7, False), **{f'slat{i}': ('slats', .88, False) for i in range(4)}, **{f'paint{i}': ('painted', 1.2, False) for i in range(4)}, frame=('painted', 1.2, False))
+SIZE.update(ashlar=('scuffed_cement', 1.5, False), stone=('large_sandstone_blocks', 2.6, False), trim=('worn_rock_natural_01', 1.7, False), kerb=('worn_rock_natural_01', 1.3, False), step=('worn_rock_natural_01', 1.2, False), **{f'slab{i}': ('scuffed_cement', 1.5, False) for i in range(3)}, wood=('weathered_planks', 1.4, False), pale=('brown_planks_09', 1.6, False), pdoor=('weathered_planks', 1.1, False), leaded=('leaded', .17 * 6, False), rose=('leaded', .17 * 6, False), ground=('cobblestone_floor_01', 2.7, False), **{f'slat{i}': ('slats', .88, False) for i in range(4)}, **{f'paint{i}': ('painted', 1.2, False) for i in range(4)}, frame=('painted', 1.2, False))
 MEAN = json.load(open(WORK + 'mean.json')) if os.path.exists(WORK + 'mean.json') else {}
 
 # a box or a rod knows its outside; only loose faces have to be turned by tidy()
@@ -118,7 +120,7 @@ def _shutter(s, c, d, mat, rot):
 def _box2(s, c, d, mat, rot=None):
     if mat.startswith('slat'): _shutter(s, c, d, mat.replace('slat', 'paint'), rot)
     _nb[0] += 1; e = (_nb[0] % 11) * .0022; d = [q + e for q in d]
-    if mat in ('trim', 'step', 'kerb', 'stone') and min(d) > .05 and (s.X @ Vector(c)).z < 4.2: return _worn(s, c, d, mat, rot)  # where you can walk up to it
+    if mat in ('trim', 'ashlar', 'step', 'kerb', 'stone') and min(d) > .05 and (s.X @ Vector(c)).z < 4.2: return _worn(s, c, d, mat, rot)  # where you can walk up to it
     _box(s, c, d, mat, rot)  # no two boxes share a plane: shared planes flicker, and the light finds nothing there
 _face = MB.face
 def _face2(s, ps, mat, uv=None):  # the painted street's house fronts wind every loose face inward: here they look out, and are known to
@@ -160,7 +162,7 @@ def tidy(F, eyes, other=(), far=60, must=()):
         if ar < 1e-6: continue
         n.normalize(); c = sum(P, Vector()) / len(P); tr = [(P[0], a, b) for a, b in zip(P[1:], P[2:])]; w = [(b - a).cross(d - a).length for a, b, d in tr]; pts = [c] + [c.lerp(p, .93) for p in P]
         for _ in range(min(60, 14 + int(ar * 4))): a, b, d = rr.choices(tr, w)[0]; u, v = rr.random(), rr.random(); u, v = (1 - u, 1 - v) if u + v > 1 else (u, v); pts.append(a + (b - a) * u + (d - a) * v)
-        if m.startswith('roof'):
+        if m.startswith('roof') and not sure and abs(n.z) > .2:  # a loose roof face looks up; the lips of tiles and the cheeks of dormers know their own side
             if n.z < 0: P = P[::-1]; uv = uv[::-1] if uv else None; n = -n
         elif not sure:
             air = [0, 0]
@@ -182,7 +184,7 @@ def tidy(F, eyes, other=(), far=60, must=()):
     print('faces', len(F), 'turned', turned, 'never seen', hidden, 'left', len(out), 'triangles', sum(len(p[0]) - 2 for p in out)); return out
 
 def uv0(P, m, uv, n):
-    if m in ('glass', 'lit') and abs(n.z) < .3:  # metres from the middle and from the lower edge of this pane, seen from outside
+    if (m in ('glass', 'lit') or m.startswith('ware')) and abs(n.z) < .3:  # metres from the middle and from the lower edge of this pane, seen from outside
         right = Vector((0, 0, 1)).cross(n); q = [p.dot(right) for p in P]; mid = (min(q) + max(q)) / 2; low = min(p.z for p in P); return [(a - mid, p.z - low) for a, p in zip(q, P)], GLASS
     k, s, own = SIZE.get(m, ('flat', 1., False)); L_ = LAYERS.index(k)
     if own and uv: return [(a / s, b / s) for a, b in uv], L_

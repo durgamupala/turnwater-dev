@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { earthy } from './yard';
 
-/** A shut gate of tarred boards across the path beside your house, from wall to wall. The garden waits until the neighbours' houses have backs. */
+/** A shut gate of tarred boards across the path beside your house, from wall to wall. The garden waits until its plants stand up to a close look. */
 export const SIDE_GATE = { s0: 20.2, s1: 22.6, w: -7.5, h: 2.05 };
 export function sideGate(wx: (s: number) => number, wz: (w: number) => number, Y: number): THREE.Mesh {
   const parts: THREE.BufferGeometry[] = [], { s0, s1, w, h } = SIDE_GATE, mid = (s0 + s1) / 2; let seed = 733; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;

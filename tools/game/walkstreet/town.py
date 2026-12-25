@@ -6,7 +6,7 @@ import home
 DEEP = os.environ.get('DEEP')  # the trial: one house and its piece of road in real depth (deep.py), a piece of its own
 FONT = '/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf'
 PIC = dict(church=1024, far=2048, near=2048, back=1024, shut=512, ground=2048, walls=512, yard=512, fallen=512, gate=1024, home=1024); LOOSE = ('yard', 'fallen')  # these two take each other's place
-if DEEP: import kit, deep; PIC['deep'] = 1536
+if DEEP: import kit, deep, rear, bram; PIC['deep'] = PIC['far2'] = 2048; PIC['rear'] = PIC['bram'] = 1024
 def back_frame(s, x, z0): return Matrix(((0, s, 0, x), (-1, 0, 0, -z0), (0, 0, 1, 0), (0, 0, 0, 1)))  # a wall that looks the other way: out is away from the street
 def sign(g, u, k):
     """a painted board on two hangers, with the trade cut out of thin metal: key, boot, mug, clock"""
@@ -37,12 +37,16 @@ def dwelling(h, backside):
     out = [g.done('h')]
     if backside: g = MB(); g.X = back_frame(s, s * (X + h['deep'] + .02), z0); g.front = True; facade(g, L_, h['floors'], h['fh'], max(2, bays - 1), h['wall'], R.randrange(2), False, h['k'] + 1); out.append(g.done('h'))
     return out
+def back_of(h):
+    """the plain side of a far house that looks at the back lane, for a house whose front is made by deep.py"""
+    s, X, z0, L_ = h['s'], abs(h['x']), h['z'], h['L']; R.seed(int(z0 * 100) + 7 * s); GW_[0] = h['wall']; n = int(z0 * 10) + 7 * s; VAR.update(style=(0, 2, 3, 1, 0, 1, 3, 2)[(h['k'] * 3 + int(z0 / 7) + (s > 0)) % 8], w=(1., .9, 1.1, .96)[n % 4], h=(1., 1.08, .94, 1.04, 1.1)[n % 5], seed=n)
+    g = MB(); g.X = back_frame(s, s * (X + h['deep'] + .02), z0); g.front = True; facade(g, L_, h['floors'], h['fh'], max(2, round(L_ / 2.5) - 1), h['wall'], R.randrange(2), False, h['k'] + 1); return [g.done('h')]
 INSIDE = {'': MB(), '_shut': MB()}  # what nobody sees is left out, back walls and all: without something solid in every house the sun would shine through it from behind and out of its windows
 P_ = {k: [] for k in PIC}; P_['church'] = [church(.2, END)]
 for h in rows():
-    if DEEP and h['row'] == 'near' and abs(h['z'] - 22.6) < .1: P_['deep'] = deep.house(kit, h, sign)
+    if DEEP and h['look']: k = ('near' if h['z'] < 38 else 'deep') if h['row'] == 'near' else ('far' if h['z'] < 29 else 'far2'); P_[k] += deep.house(kit, h, sign) + (back_of(h) if h['row'] == 'far' else []); deep.MARKS[-1]['piece'] = k; P_['rear'] += rear.rear(kit, h) if h['row'] == 'near' else []
     else: P_[h['row']  if h['row'] != 'shop' else 'back'] += dwelling(h, h['row'] == 'far')
-    if DEEP and h['row'] == 'near' and abs(h['z'] - 22.6) < .1: INSIDE[''].box(W(-(abs(h['x']) + 1.3 + (h['deep'] - 1.7) / 2), 5., h['z'] + h['L'] / 2), (h['deep'] - 1.7, h['L'] - .5, 9.4), 'dark'); continue
+    if DEEP and h['look']: t_ = 3.55 + (h['floors'] - 1) * h['fh'] + (.35 if h['look'].get('eaves') == 'gable' else .9); INSIDE[''].box(W(h['s'] * (abs(h['x']) + 1.3 + (h['deep'] - 1.7) / 2), t_ / 2, h['z'] + h['L'] / 2), (h['deep'] - 1.7, h['L'] - .5, t_), 'dark'); continue
     INSIDE['_shut' if h['row'] == 'shut' else ''].box(W(h['x'] + h['s'] * (.34 + h['deep'] - .34) / 2 + h['s'] * .17, (h['floors'] * h['fh'] + .3) / 2, h['z'] + h['L'] / 2), (h['deep'] - .68, h['L'] - .1, h['floors'] * h['fh'] + .3), 'dark')
 INSIDE[''].box(W(3.4, 5.5, END + 9.5), (10.2, 16.5, 11), 'dark'); [v.done('inside' + k) for k, v in INSIDE.items()]
 # the ground: stones on road and lanes, laid flat; slabs and kerbs along the houses, broken where a lane or the player's path goes out
@@ -125,20 +129,24 @@ eyes = [W(x, y, z) for z in range(-8, 74, 4) for x in (-6.2, -2.5, 2.5, 6.2) for
 eyes += [W(x, y, (a + b) / 2 + q) for a, b in CUT for x in (8, 11, 14, 17) for y in (.9, 2.6) for q in (-1.5, 1.5)] + [W(x, y, z) for z in range(-4, 66, 3) for x in (18.9, 20.4, 22.) for y in (.8, 2.6)] + [W(x, 7.9, z) for x in (12, 14, 16.2) for z in (9.8, 12.8, 15.8)] + [W(x, y, z) for x in (-9, -14, -22, -28) for z in (9, 14, 21) for y in (1.6, 2.8)] + [W(x, 1.6, z) for x in (25, 30, 34) for z in (25, 29, 33.5)]
 eyes += [W(x, y, z) for x in (19, 21.8) for z in (58, 62, 65.5, 69, 72.5) for y in (.9, 1.7, 2.7)]
 eyes += [W(x, y, z) for x in range(7, 26, 3) for z in (-8.3, -7.6) for y in (.9, 1.7, 2.8)] + [W(x, y, z) for x in (16.4, 19, 21.8, 24.5) for z in (-6.2,) for y in (.9, 1.7, 2.8)] + [W(x, 1.7, -8) for x in (-9, -12, -15)]
-eyes += home.eyes()
+eyes += home.eyes(); eyes += [W(x, y, z) for x in (-15.5, -19, -23, -29) for z in (3, 9, 15, 21.5) for y in (1.2, 2.4)] if DEEP else []
 _b = set(O); bpy.ops.import_scene.gltf(filepath=WORK + 'bakery_grey.glb'); bak = MB()  # the bakery's box model from its makers: only its outside
 for q in [q for q in O if q not in _b]:
     if q.type == 'MESH' and not q.name.startswith('col') and (q.name.startswith(('outside', 'glass_outside')) or 'door' in q.name): X_ = Matrix.Translation(W(HALF, PAVE, 12.8)) @ Matrix.Rotation(-PI / 2, 4, 'Z') @ q.matrix_world; [bak.face([X_ @ q.data.vertices[v].co for v in p.vertices], 'wall0') for p in q.data.polygons]
 for q in [q for q in O if q not in _b]: bpy.data.objects.remove(q)
-print('bakery', len(bak.f), [round(min(v[i] for v in bak.v), 1) for i in range(3)], [round(max(v[i] for v in bak.v), 1) for i in range(3)]); bak = bak.done('bakery'); P_['home'] = home.build(); home.solid(); far = MB(); far.box(W(0, -.6, 40), (300, 300, .9), 'mud'); far = far.done('beyond')
+print('bakery', len(bak.f), [round(min(v[i] for v in bak.v), 1) for i in range(3)], [round(max(v[i] for v in bak.v), 1) for i in range(3)]); bak = bak.done('bakery'); bpy.context.view_layer.update()
+if DEEP: bram.strip(bak); P_['bram'] = bram.build()  # its front in real depth, a piece of its own that goes when the bakery goes
+P_['home'] = home.build(); home.solid(); far = MB(); far.box(W(0, -.6, 40), (300, 300, .9), 'mud'); far = far.done('beyond')
 F = {k: gather(v) for k, v in P_.items()}; F['church'] = [([Vector((p.x, p.y, max(p.z, 0))) for p in P], *r) for P, *r in F['church'] if max(p.z for p in P) > .001]; rest = gather([bak, far]); [bpy.data.objects.remove(o) for v in P_.values() for o in v]
 for k in ('ground', 'yard', 'fallen'): F[k] = [(P[::-1] if m in ('mud', 'ground') and newell(P).z < 0 else P, m, uv, 1 if m in ('mud', 'ground') else sure) for P, m, uv, sure in F[k]]  # earth looks up, also where a slab lies on it
 if DEEP:  # the road before it: a crown, gutters, hollows
+    up_ = lambda x, z: deep.road(x, z) * deep.smooth(-9, -5, z) * deep.smooth(74, 70, z)
+    open(WORK + 'road.bin', 'wb').write(bytes(int(round(max(-.127, min(.127, up_(-5.5 + i * .25, -9 + j * .5) if abs(i - 22) < 22 else -.04)) * 1000)) & 255 for j in range(169) for i in range(45)))  # the same for feet and things: millimetres, every quarter metre across, every half along
     out = []
     for q in F['ground']:
         P, m = q[0], q[1]; x0, x1, z0, z1 = min(p.x for p in P), max(p.x for p in P), min(-p.y for p in P), max(-p.y for p in P)
-        if m != 'ground' or x0 < -5.7 or x1 > 5.7 or z1 < 10 or z0 > 46: out.append(q); continue
-        nx, nz = round((x1 - x0) / .28), round((z1 - z0) / .5); up = lambda x, z: deep.road(x, z) * deep.smooth(10, 14, z) * deep.smooth(46, 41, z) if abs(x) < 5.59 else -.04
+        if m != 'ground' or x0 < -5.7 or x1 > 5.7: out.append(q); continue
+        nx, nz = round((x1 - x0) / .28), round((z1 - z0) / .5); up = lambda x, z: deep.road(x, z) * deep.smooth(-9, -5, z) * deep.smooth(74, 70, z) if abs(x) < 5.59 else -.04
         for i in range(nx):
             for j in range(nz): a, b, c, d = x0 + (x1 - x0) * i / nx, x0 + (x1 - x0) * (i + 1) / nx, z0 + (z1 - z0) * j / nz, z0 + (z1 - z0) * (j + 1) / nz; out.append(([W(a, up(a, c), c), W(b, up(b, c), c), W(b, up(b, d), d), W(a, up(a, d), d)], m, None, 1))
     F['ground'] = [(P[::-1] if q[0] == 'ground' and newell(P).z < 0 else P, *q) for P, *q in out]
@@ -154,11 +162,20 @@ for e in eyes:
 for i, q in enumerate(F['ground']):
     if q[1] == 'mud' or (q[1].startswith('slab') and newell(q[0]).normalized().z > .9 and all(8 < -p.y < 17.5 and 5 < p.x < 7.8 for p in q[0])): MUST['ground'].add(i)  # the pavement before the bakery is bare once the bakery is gone
 for k in LOOSE: MUST[k] = set(range(len(F[k])))
-if DEEP: MUST['deep'] |= {i for i, q in enumerate(F['deep']) if q[1] == 'wall5' and newell(q[0]).length > .6 and abs(newell(q[0]).normalized().y) > .7 and -q[0][0].y < 26}
+if DEEP:
+    json.dump(deep.MARKS, open(WORK + 'deep_marks.json', 'w')); json.dump(deep.BOARDS, open(WORK + 'boards.json', 'w'))
+    for k in ('near', 'deep', 'far', 'far2', 'home', 'rear', 'bram'):
+        MUST[k] |= {i for i, q in enumerate(F[k]) if q[1] == 'wall5' and newell(q[0]).length > .6 and abs(newell(q[0]).normalized().y) > .7 and -q[0][0].y < 26 and q[0][0].x < 0}
+        tops = [(m['z'], m['top']) for m in deep.MARKS if m['piece'] == k]; high = lambda P: any(z[0] - .3 < -P[0].y < z[1] + .3 and min(p.z for p in P) > t - .5 for z, t in tops)
+        MUST[k] |= {i for i, q in enumerate(F[k]) if q[1].startswith(('roof', 'ashlar', 'wall5', 'wood', 'dark')) and newell(q[0]).length > .012 and newell(q[0]).normalized().x * (1 if k in ('near', 'deep', 'home', 'rear') else -1) * (-1 if k == 'rear' else 1) > -.25 and high(q[0])}  # roofs, their dormers and gables: seen from far away between other things, wherever one stands
+        MUST[k] |= {i for i, q in enumerate(F[k]) if q[1].startswith(('wall', 'stone')) and abs(newell(q[0]).normalized().x) > .9 and any(3.25 < p.z < 3.9 for p in q[0]) and all(abs(abs(p.x) - 6.75) < .3 or abs(abs(p.x) - 7.4) < .3 for p in q[0])}  # the wall behind the band over the ground floor: a look from below finds the slits there
+        MUST[k] |= {i for i, q in enumerate(F[k]) if q[1] == 'dark' and newell(q[0]).length > 16}  # the darkness behind a front
+    MUST['bram'] |= bram.must(F['bram'])
 only = sys.argv[1:] or list(PIC); tot = 0
 door = W(-3.7, 1.5, 74)
 def dens(k):
     if k == 'home': return home.dens
+    if k == 'bram': return bram.dens
     if k == 'church': return lambda c, n: max(.32, min(1.6, 1.5 - (c - door).length * .062)) * (1 if n.z > -.2 else .5)
     if k in ('ground', 'walls', 'yard', 'fallen'): return lambda c, n: 1.
     return lambda c, n: (1.35 if c.z < 3.3 else .8 if c.z < 6.8 else .5) * (.5 if n.z < -.5 else 1)

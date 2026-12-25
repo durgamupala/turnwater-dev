@@ -1,3 +1,4 @@
+import { DEEP } from './deeper';
 import * as THREE from 'three';
 import { along, field, flowers, Grass, soil, type Tuft } from './grass';
 
@@ -56,10 +57,13 @@ export function plot(wx: Map1, wz: Map1, ground: Ground, [s0, s1]: readonly [num
 }
 /** window boxes on the other houses, as town.py writes them to boxes.json: s, w, height of the earth, length */
 const SILLS: [number, number, number, number][] = [[-0.33, 6.46, 1.1, 0.76], [7.23, 15.72, 4.25, 0.76], [17.64, 6.46, 7.15, 0.92], [25.67, 6.46, 7.15, 0.92], [18.08, 15.56, 1.1, 0.92], [21.65, 15.56, 4.1, 0.92], [25.22, 15.56, 4.1, 0.92], [18.08, 15.56, 7.15, 0.92], [21.65, 15.56, 7.15, 0.92], [25.22, 15.56, 7.15, 0.92], [42.25, -6.41, 7.15, 0.75], [49.37, -6.24, 4.2, 0.84], [46.79, 22.62, 1.1, 0.92], [54.52, 22.62, 1.1, 0.92], [54.52, 22.62, 4.05, 0.92]];
+/** the same on your own row as deep.py builds it (?deep) */
+const DEEPSILLS: [number, number, number, number][] = [[3.93, -6.3, 4.39, 0.78], [32.46, -6.3, 4.39, 0.77], [37.53, -6.3, 4.39, 0.77]];
 /** what grows in the two window boxes of your own house (piece `home`), and in the neighbours' */
 export function boxes(wx: Map1, wz: Map1, y: number): { tufts: Tuft[]; blooms: THREE.InstancedMesh } {
   const tufts: Tuft[] = [], at: { x: number; y: number; z: number }[] = []; let seed = 17; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   for (const s of [10.25, 17.7]) { for (let i = 0; i < 26; i++) tufts.push({ x: wx(s + (r() - 0.5) * 1.24), y: y + 1.08, z: wz(-7.07 + (r() - 0.5) * 0.14), size: 0.07 + r() * 0.05 }); for (let i = 0; i < 34; i++) at.push({ x: wx(s + (r() - 0.5) * 1.3), y: y + 1.13 + r() * 0.12, z: wz(-7.05 + (r() - 0.35) * 0.2) }); }
-  for (const [s, w, h, L] of SILLS) { const n = Math.round(L * 18); for (let i = 0; i < n; i++) tufts.push({ x: wx(s + (r() - 0.5) * L), y: y + h - 0.02, z: wz(w + (r() - 0.5) * 0.12), size: 0.06 + r() * 0.07 }); for (let i = 0; i < n; i++) at.push({ x: wx(s + (r() - 0.5) * L), y: y + h + 0.02 + r() * 0.13, z: wz(w + (r() - 0.5) * 0.2) }); }
+  const { near, far } = DEEP /* no boxes on the far row in real depth: the old ones would hang in the air */, sills = [...SILLS.filter(([, w]) => !(near && w < 0) && !(far && w > 0 && w < 7)), ...(near ? DEEPSILLS : [])];
+  for (const [s, w, h, L] of sills) { const n = Math.round(L * 18); for (let i = 0; i < n; i++) tufts.push({ x: wx(s + (r() - 0.5) * L), y: y + h - 0.02, z: wz(w + (r() - 0.5) * 0.12), size: 0.06 + r() * 0.07 }); for (let i = 0; i < n; i++) at.push({ x: wx(s + (r() - 0.5) * L), y: y + h + 0.02 + r() * 0.13, z: wz(w + (r() - 0.5) * 0.2) }); }
   return { tufts, blooms: flowers(at, [C(0.55, 0.30, 0.34), C(0.66, 0.46, 0.44), C(0.74, 0.67, 0.56), C(0.34, 0.30, 0.46)]) };
 }

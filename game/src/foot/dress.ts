@@ -1,3 +1,4 @@
+import { DEEP } from './deeper';
 import { SIDE_GATE, sideGate } from './sidegate';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -34,6 +35,17 @@ const KINDS: Kind[] = [
   { file: 'car', box: [1.95, 0.78, 1.5], shade: true, at: [[47.5, 3.9, 0, 1]] },
   { file: 'cart', box: [1.4, 0.85, 1.1], shade: true, at: [[56, -3.7, 0.06, 1], [-4.3, -3.5, 0.35, 1], [12, b1 - 1.1, Math.PI, 0.95]] },
 ];
+/* The houses in real depth (?deep = your row, ?deepfar = the far one) have their doors and shop windows elsewhere, and a foot of stones that stands out a hand: what stood before a door or a shop window moves along the same wall.
+   A shop's window starts 0.72 m up, a home's 1.2 m: what is lower may stay. [kind, s it had, s, w, turn in degrees] */
+
+const MOVED: [row: 'near' | 'far', file: string, from: number, s: number, w: number, turn?: number][] = [
+  ['near', 'barrel', 4.2, -3.8, near + 0.12], ['near', 'barrel', 5.0, -3.05, near + 0.17], /* between the first house's window and its door */
+  ['near', 'barrel', 52.2, 52.2, near + 0.12], ['near', 'barrel', 53.0, 53.0, near + 0.12], ['near', 'basket', 52.4, 52.4, near + 0.14],
+  ['near', 'crate', 39.6, 39.0, near + 0.34, 90], ['near', 'crate', 40.9, 40.9, near + 0.16], ['near', 'crate', 70.5, 70.5, near + 0.14], ['near', 'bench', 58, 58, near + 0.13], ['near', 'bench', 36.5, 35.85, near + 0.07], ['near', 'planter', 46.2, 47.0, near + 0.05], ['near', 'ladder', 43.4, 60.95, 8.4, -90] /* against the side wall in the upper passage */, ['near', 'bucket', 44.6, 43.9, near + 0.1],
+  ['far', 'crate', 8.1, -4.45, far - 0.05], ['far', 'crate', 17.2, 16.57, far - 0.27, 90], ['far', 'barrel', 26.2, 27.5, 8.2], ['far', 'barrel', 31.9, 31.95, far - 0.12], ['far', 'barrel', 31.7, 31.7, far - 0.92],
+  ['far', 'bench', 20.6, 20.6, far - 0.09], ['far', 'planter', 69, 69, far + 0.02], ['far', 'basket', 9.0, 8.6, far - 0.12], ['far', 'bench', 48.5, 47.0, far - 0.02], ['far', 'planter', 35.2, 34.8, far], ['far', 'planter', 36.2, 35.75, far], ['far', 'planter', 56.5, 54.8, far], ['far', 'barrel', 66, 65.6, far - 0.12], ['far', 'bucket', -1.1, -1.4, 4.5],
+];
+for (const [row, file, from, s, w, turn] of MOVED) if (DEEP[row]) for (const a of KINDS.find((k) => k.file === file)!.at) if (Math.abs(a[0] - from) < 0.07 && (a[1] > 0) === (row === 'far') && Math.abs(a[1]) < 7) { const ds = a[0] - from; a[0] = s + ds; a[1] = w; if (turn !== undefined) a[2] = turn * D + (file === 'crate' ? ds * 1.5 : 0); }
 /** plants at the foot of the walls: tufts where nobody treads, bushes in the yard and on the empty plot */
 function green(): Kind[] {
   const R = seeded(71), weed: At[] = [], nettle: At[] = [], fern: At[] = [], bush: At[] = [], tall: At[] = [], ends: [number, number, number][] = [[LANES.s0, 12, b0 + 0.12], [14, A[0], b0 + 0.12], [A[1], 40, b0 + 0.12], [42, B[0], b0 + 0.12], [LANES.s0, 1, b1 - 0.12]];
@@ -51,6 +63,7 @@ export function under(size: [number, number][], place: (i: number, g: THREE.Buff
 }
 export class Dress {
   root = new THREE.Group(); private t = { value: 0 }; /** plain shapes that throw the shadows */ private plain: THREE.BufferGeometry[] = []; /** how much of it is wanted: less from indoors */ reach = 1; /** what grows on the empty plot is there only while it is empty */ private wild: Solid[] = []; private open = true; set plot(on: boolean) { this.open = on; for (const s of this.wild) s.off = !on; } private sets: { I: THREE.InstancedMesh; at: { x: number; y: number; z: number; m: THREE.Matrix4 }[]; far: number; r: number; /** throws its own shadow */ car: boolean }[] = []; private glow: THREE.Group | null = null; /** where the street lamps burn */ lamps: THREE.Vector3[] = [];
+  /** Town.top */ top: ((x: number, z: number) => number | null) | null = null;
   constructor(public solids: Solids, public ground: (x: number, z: number) => number) { }
   async load(tl: THREE.TextureLoader, step: (k: number) => void) {
     const L = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), all = [...KINDS, ...green()], M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), poles: THREE.Object3D[] = []; let n = 0;
@@ -61,7 +74,7 @@ export class Dress {
       if (k.shade && k.box && !/car/.test(k.file)) for (const a of at) { const [hx, hz, h] = k.box, pole = k.file === 'lamp', q = k.file === 'barrel' ? new THREE.CylinderGeometry(hx * 0.92, hx * 0.92, h, 10) : pole ? new THREE.CylinderGeometry(0.05, 0.08, h, 6) : new THREE.BoxGeometry(hx * 2, h, hz * (k.file === 'bench' ? 1 : 2)); if (pole) this.plain.push(new THREE.BoxGeometry(0.3, 0.55, 0.3).translate(a.x, a.y + 3.45, a.z)); q.translate(0, h / 2, 0); q.applyMatrix4(a.m); this.plain.push(q); }
       if (k.file === 'lamp') this.lamps = at.map((a) => new THREE.Vector3(a.x, a.y + 3.45, a.z)); step(++n / all.length);
     }));
-    this.root.add(shadeOnly(new THREE.Mesh(mergeGeometries(this.plain)!, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })))); this.plain = []; this.root.add(mortar(wx, wz)); { this.root.add(sideGate(wx, wz, Y)); const g = SIDE_GATE; this.solids.add({ x: wx((g.s0 + g.s1) / 2), z: wz(g.w), turn: 0, hx: (g.s1 - g.s0) / 2 + 0.05, hz: 0.1, y0: Y, y1: Y + g.h }); } this.washing(tl); this.root.add(signs(wx, wz, Y), litter(wx, wz, Y), churchwork(wx, wz, Y)); for (const [s, w, hx, hz, h] of [...STAND, ...PIERS]) this.solids.add({ x: wx(s), z: wz(w), turn: 0, hx, hz, y0: Y, y1: Y + h, small: true }); for (const o of [...this.root.children]) if (!poles.includes(o)) seeThrough(o); airOn(this.root); this.contact(); 
+    this.root.add(shadeOnly(new THREE.Mesh(mergeGeometries(this.plain)!, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })))); this.plain = []; this.root.add(mortar(wx, wz)); { this.root.add(sideGate(wx, wz, Y)); const g = SIDE_GATE; this.solids.add({ x: wx((g.s0 + g.s1) / 2), z: wz(g.w), turn: 0, hx: (g.s1 - g.s0) / 2 + 0.05, hz: 0.1, y0: Y, y1: Y + g.h }); } this.washing(tl); this.root.add(signs(wx, wz, Y), litter(wx, wz, Y, DEEP.near ? (x, z) => (Math.abs(z - wz(0)) < 5.2 ? this.top?.(x, z) ?? this.solids.ground(x, z) - Y : 0) : undefined), churchwork(wx, wz, Y)); for (const [s, w, hx, hz, h] of [...STAND, ...PIERS]) this.solids.add({ x: wx(s), z: wz(w), turn: 0, hx, hz, y0: Y, y1: Y + h, small: true }); for (const o of [...this.root.children]) if (!poles.includes(o)) seeThrough(o); airOn(this.root); this.contact(); 
   }
   /** washing across the back lane and in your yard: it hangs from its line and moves in the wind */
   private washing(tl: THREE.TextureLoader) {
@@ -95,13 +108,14 @@ export class Dress {
   /** a flame in each lamp and the warm round of light on the stones below it */
   private burn() {
     const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d')!, r = x.createRadialGradient(32, 32, 0, 32, 32, 32); for (const [k, a] of [[0, 1], [0.05, 0.62], [0.13, 0.24], [0.3, 0.08], [0.6, 0.02], [1, 0]]) r.addColorStop(k, `rgba(255,255,255,${a})`); x.fillStyle = r; x.fillRect(0, 0, 64, 64); const map = new THREE.CanvasTexture(c), g = new THREE.Group();
-    const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.Float32BufferAttribute(this.lamps.flatMap((p) => p.toArray()), 3)); const f = new THREE.Points(pg, new THREE.PointsMaterial({ map, color: new THREE.Color(3.2, 1.6, 0.55), size: 2.4, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, polygonOffset: true, polygonOffsetFactor: -20, polygonOffsetUnits: -200 })); f.frustumCulled = false; g.add(f);
-    const pools = this.lamps.map((p) => { const q = new THREE.PlaneGeometry(11, 11); q.rotateX(-Math.PI / 2); q.translate(p.x, p.y - 3.45 + 0.03, p.z); return q; }), m = new THREE.Mesh(mergeGeometries(pools)!, new THREE.MeshBasicMaterial({ map, color: new THREE.Color(0.75, 0.36, 0.12), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); m.name = 'pool'; g.add(m); this.root.add(g); return g;
+    const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.Float32BufferAttribute(this.lamps.flatMap((p) => p.toArray()), 3)); const f = new THREE.Points(pg, new THREE.PointsMaterial({ map, color: new THREE.Color(2.7, 1.35, 0.48), size: 1.7, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, polygonOffset: true, polygonOffsetFactor: -20, polygonOffsetUnits: -200 })); f.frustumCulled = false; g.add(f);
+    const pools = this.lamps.map((p) => { const q = new THREE.PlaneGeometry(11, 11); q.rotateX(-Math.PI / 2); q.translate(p.x, p.y - 3.45 + 0.03, p.z); return q; }), m = new THREE.Mesh(mergeGeometries(pools)!, new THREE.MeshBasicMaterial({ map, color: new THREE.Color(0.75, 0.36, 0.12), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); m.name = 'pool'; if (!DEEP.near) g.add(m); /* the new road carries the lamps' light itself; a flat sheet would be cut by its crown */ this.root.add(g); return g;
   }
   /** the lamps burn when it is dusk */
   private panes: THREE.MeshStandardMaterial[] = [];
+  private stone?: THREE.Mesh;
   update(dt: number, dusk: number, cam: THREE.Camera) {
-    for (const m of this.panes) { m.emissive.setRGB(1, 0.60, 0.25); m.emissiveIntensity = 1.7 * dusk; }
+    for (const m of this.panes) { m.emissive.setRGB(1, 0.60, 0.25); m.emissiveIntensity = 1.7 * dusk; } this.stone ??= this.root.getObjectByName('churchstone') as THREE.Mesh | undefined; if (this.stone) (this.stone.material as THREE.MeshStandardMaterial).color.setRGB(1 - 0.50 * dusk, 1 - 0.47 * dusk, 1 - 0.38 * dusk); /* the buttress darkens with the wall behind it */
     // only what is near and in view is sent to be drawn; close behind you a thing may still throw its shadow into the picture
     const c = cam.position, f = cam.getWorldDirection(new THREE.Vector3()).setY(0).normalize(); for (const s of this.sets) { let n = 0, near = 1e9; for (const a of s.at) { if (!this.open && onPlot(a.x, a.z)) continue; const x = a.x - c.x, z = a.z - c.z, d = Math.hypot(x, z), on = x * f.x + z * f.z; if (d > s.far * this.reach || d > 7 && on < d * 0.55 - s.r) continue; s.I.setMatrixAt(n++, a.m); near = Math.min(near, d); } s.I.visible = n > 0; if (s.car) s.I.castShadow = near < 22; if (n !== s.I.count || n) { s.I.count = n; s.I.instanceMatrix.needsUpdate = true; } }
     this.t.value += dt; if (!this.glow && this.lamps.length && dusk > 0.02) this.glow = this.burn(); if (this.glow) { this.glow.visible = dusk > 0.02; for (const m of this.glow.children) ((m as THREE.Points).material as THREE.PointsMaterial).opacity = dusk * (m.name === 'pool' ? 0.5 : 1); }
@@ -113,6 +127,11 @@ export class Dress {
 const HOUSES = [[-7, 6.7, 8, 8.6, 9.3], [1, 6.86, 8.3, 8.6, 6.4], [16.3, 6.7, 10.7, 8.6, 9.15], [31.2, 6.7, 7.4, 8.6, 9.45], [38.6, 6.86, 7, 8.6, 6.4], [45.6, 6.75, 7.6, 8.6, 9.15], [53.2, 6.92, 7.2, 8.6, 6.6], [64.4, 6.7, 9.2, 8.6, 9.3], [-7, -6.7, 7, 8.6, 9.6], [0, -6.54, 7.8, 8.6, 6.4], [22.6, -6.7, 8.6, 8.6, 9.3], [31.2, -6.54, 7.6, 8.6, 6.5], [38.8, -6.65, 9.2, 8.6, 9.15], [48, -6.48, 8.2, 8.6, 9.45], [56.2, -6.7, 8.8, 8.6, 6.6], [65, -6.54, 8.6, 8.6, 9.3], [11, 22.7, 12, 7.6, 6], [35.5, 22.7, 10, 7.6, 6.1], [45.5, 22.86, 10.3, 7.6, 6], [55.8, 22.75, 10.2, 7.6, 6.2]];
 function mortar(wx: (s: number) => number, wz: (w: number) => number) {
   const parts: THREE.BufferGeometry[] = [], post = (s: number, w: number, h: number) => { const g = new THREE.BoxGeometry(0.2, h - 0.1, 0.2); g.translate(wx(s), Y + (h - 0.1) / 2, wz(w)); parts.push(g); };
-  for (const [s, w, long, deep, h] of HOUSES) { const e = Math.sign(w), front = w - e * 0.014, back = w + e * (deep + 0.014); for (const u of [s + 0.106, s + long - 0.106]) { post(u, front + e * 0.1, h); if (e > 0 && w < 10) post(u, back - e * 0.1, h); } }
-  const m = new THREE.MeshLambertMaterial({ color: 0x2a231c }); const o = new THREE.Mesh(mergeGeometries(parts)!, m); airOn(o); return o;
+  for (const [s, w, long, deep, h] of HOUSES) { if (w < 10 && (w > 0 ? DEEP.far : DEEP.near)) continue; /* the new houses are closed there */ const e = Math.sign(w), front = w - e * 0.014, back = w + e * (deep + 0.014); for (const u of [s + 0.106, s + long - 0.106]) { post(u, front + e * 0.1, h); if (e > 0 && w < 10) post(u, back - e * 0.1, h); } }
+  /* the new shops: a dark board behind the joint of name board and moulding, where the sky showed as a white line */
+  for (const [s, w, long] of HOUSES) if (Math.abs(w) < 10 && (w > 0 ? (DEEP.far ? [1, 16.3, 38.6, 53.2] : []) : DEEP.near ? [22.6, 38.8, 56.2, 65] : []).includes(s)) { const g = new THREE.BoxGeometry(long - 0.5, 0.30, 0.02); g.translate(wx(s + long / 2), Y + 3.32, wz(w - Math.sign(w) * 0.05)); parts.push(g); }
+  /* and inside every new house, unseen, a dark sheet along each party wall and one behind the front: looking along the street through a hair's breadth between two of its pieces you meet them, not the sky */
+  const sheet = (long: number, h: number, s: number, w: number, across: boolean) => { const g = new THREE.PlaneGeometry(long, h); if (across) g.rotateY(Math.PI / 2); g.translate(wx(s), Y + h / 2, wz(w)); parts.push(g); };
+  for (const [s, w, long, deep, h] of HOUSES) if (Math.abs(w) < 10 && (w > 0 ? DEEP.far : DEEP.near)) { const e = Math.sign(w), d = deep - 0.5; for (const u of [s + 0.15, s + long - 0.15]) sheet(d, h - 0.1, u, w + e * (0.18 + d / 2), true); sheet(long - 0.3, h - 0.1, s + long / 2, w + e * 1.6, false); }
+  const m = new THREE.MeshLambertMaterial({ color: 0x2a231c, side: THREE.DoubleSide }); const o = new THREE.Mesh(mergeGeometries(parts)!, m); airOn(o); return o;
 }
