@@ -1,0 +1,408 @@
+diff --git a/game/src/foot/town.ts b/game/src/foot/town.ts
+index 5ced196c..8115741a 100644
+--- a/game/src/foot/town.ts
++++ b/game/src/foot/town.ts
+@@ -31,7 +31,7 @@ type Kind = 'a' | 'b' | 'c' | 'd' | 'e' | 'f';
+ interface Plot { k: Kind; s: number; /** where its front wall stands */ front: number; /** +1: its back is toward greater w */ face: 1 | -1; /** squeeze along the street */ kx?: number }
+ /** the names on the shops of your row, painted by hand on boards that lean with their houses (tools/game/walkstreet/deep.py writes where and what) */
+ interface Board { top: number[][]; low: number[][]; /** where the door is, 0..1 of the front */ door: number; /** left, over the door or the middle, right */ words: string[] }
+-async function boards(at: THREE.Vector3): Promise<THREE.Mesh[]> { return Promise.all((await fetch('street_deep/boards.json').then((r) => r.json() as Promise<Board[]>)).map((b, i) => board(at, b, i))); }
++async function boards(at: THREE.Vector3, far: boolean): Promise<THREE.Mesh[]> { return Promise.all((await fetch('street_deep/boards.json').then((r) => r.json() as Promise<Board[]>)).filter((b) => b.top[0][2] < 0 === far).map((b, i) => board(at, b, i))); }
+ async function board(at: THREE.Vector3, { top, low, words, door }: Board, k: number): Promise<THREE.Mesh> {
+   const P: number[] = [], U: number[] = [], I: number[] = [], n = top.length - 1; await document.fonts.load('600 90px Deadstill').catch(() => { /* another face will do */ });
+   top.forEach((a, i) => { P.push(...a, ...low[i]); U.push(1 - i / n, 1, 1 - i / n, 0); if (i < n) I.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 2, i * 2 + 1, i * 2 + 3); });
+@@ -56,8 +56,8 @@ export class Town {
+   /** what stands on this morning */ stands(pair: boolean, baker: boolean) { this.light(!pair, !baker); if (this.standin) { this.standin.o.visible = baker; this.standin.solid.off = !baker; } if (this.baked && this.standShade) this.standShade.visible = baker; }
+   baked: Baked | null = null; /** the church clock */ clock: ReturnType<Baked['hands']> | null = null;
+   /** the painted street: walls, church, lane and ground, with the light they were painted in */
+-  /** a trial, only with ?deep: one house of your row and its road modelled in real depth (tools/game/walkstreet/deep.py) */ private async paint() { const deep = new URLSearchParams(location.search).has('deep'), kt = new KTX2Loader().setTranscoderPath('basis/').detectSupport(this.gl!), b = this.baked = new Baked(L, kt, 'street/'); if (deep) b.from = (n) => (/^(near|ground|deep)$/.test(n) ? 'street_deep/' : 'street/'); const got = await Promise.all(['ground', 'church', 'far', 'near', 'back', 'walls', 'shut', 'yard', 'gate', 'home', ...(deep ? ['deep'] : [])].map((n) => b.load(n))); for (const m of got) { m.position.set(S0, Y, WC); if (m.name === 'ground') { breaks(m.material as THREE.Material); m.castShadow = false; } if (deep && (m.name === 'deep' || m.name === 'near')) (m.material as THREE.Material).userData.u.uShop.value = 1; if (m.name === 'deep') this.root.add(...await boards(m.position)); if (m.name === 'back' || m.name === 'shut' || m.name === 'gate') this.back.push(m); m.updateMatrixWorld(true); if (m.userData.parts) houses(m); else if (m.name === 'far' || m.name === 'near' || m.name === 'back') slices(m, 14); if (m.name !== 'shut') this.root.add(m); } { /* the same row once more behind the gardens on your side, so that the kitchen window looks at the town you are about to walk in */ const row = b.pieces.get('back')!, o = new THREE.Mesh(row.geometry, row.material); o.rotation.y = Math.PI; o.position.set(S0 + 60, Y, WC + 37.3); o.receiveShadow = false; o.castShadow = false; this.root.add(o); }
+-    this.clock = b.hands(); this.clock.group.position.set(S0, Y, WC); this.root.add(this.clock.group); const lit = await Promise.all((['back', 'far', 'ground', 'walls'] as const).map(async (n) => { const info = async (f: string) => (await (await fetch('street/' + f + '.json')).json() as { light: number }).light, [k0, k1, light] = await Promise.all([info(n), info(n + '_gone'), kt.loadAsync(`street/${n}_gone_light.ktx2`)]), was = (b.pieces.get(n)!.material as THREE.Material).userData.u.tLight.value as THREE.Texture; return { n, k0, k1, light, was }; })); this.light = (pair, baker) => { for (const q of lit) { const gone = q.n === 'back' ? pair || baker : baker; b.relight(q.n, gone ? q.light : q.was, gone ? q.k1 : q.k0, gone); } }; kt.dispose(); }
++  /** a trial, only with ?deep: one house of your row and its road modelled in real depth (tools/game/walkstreet/deep.py) */ private async paint() { const q_ = new URLSearchParams(location.search), deep = q_.has('deep'), farDeep = q_.has('deepfar'), kt = new KTX2Loader().setTranscoderPath('basis/').detectSupport(this.gl!), b = this.baked = new Baked(L, kt, 'street/'); b.from = (n) => ((deep && /^(near|ground|deep)$/.test(n)) || (farDeep && /^far/.test(n)) ? 'street_deep/' : 'street/'); const got = await Promise.all(['ground', 'church', 'far', 'near', 'back', 'walls', 'shut', 'yard', 'gate', 'home', ...(deep ? ['deep'] : []), ...(farDeep ? ['far2'] : [])].map((n) => b.load(n))); for (const m of got) { m.position.set(S0, Y, WC); if (m.name === 'ground') { breaks(m.material as THREE.Material); m.castShadow = false; } if ((deep && (m.name === 'deep' || m.name === 'near')) || (farDeep && /^far/.test(m.name))) (m.material as THREE.Material).userData.u.uShop.value = 1; if (m.name === 'deep' || m.name === 'far2') this.root.add(...await boards(m.position, m.name === 'far2')); if (m.name === 'back' || m.name === 'shut' || m.name === 'gate') this.back.push(m); m.updateMatrixWorld(true); if (m.userData.parts) houses(m); else if (m.name === 'far' || m.name === 'near' || m.name === 'back') slices(m, 14); if (m.name !== 'shut') this.root.add(m); } { /* the same row once more behind the gardens on your side, so that the kitchen window looks at the town you are about to walk in */ const row = b.pieces.get('back')!, o = new THREE.Mesh(row.geometry, row.material); o.rotation.y = Math.PI; o.position.set(S0 + 60, Y, WC + 37.3); o.receiveShadow = false; o.castShadow = false; this.root.add(o); }
++    this.clock = b.hands(); this.clock.group.position.set(S0, Y, WC); this.root.add(this.clock.group); const lit = await Promise.all((['back', 'far', 'ground', 'walls'] as const).map(async (n) => { const info = async (f: string) => (await (await fetch(b.from(n) + f + '.json')).json() as { light: number }).light, [k0, k1, light] = await Promise.all([info(n), info(n + '_gone'), kt.loadAsync(`${b.from(n)}${n}_gone_light.ktx2`)]), was = (b.pieces.get(n)!.material as THREE.Material).userData.u.tLight.value as THREE.Texture; return { n, k0, k1, light, was }; })); this.light = (pair, baker) => { for (const q of lit) { const gone = q.n === 'back' ? pair || baker : baker; b.relight(q.n, gone ? q.light : q.was, gone ? q.k1 : q.k0, gone); } }; kt.dispose(); }
+   private box(s: number, w: number, ds: number, dw: number, y0: number, y1: number, more: Partial<Solid> = {}) { return this.solids.add({ x: wx(s), z: wz(w), turn: 0, hx: ds / 2, hz: dw / 2, y0: Y + y0, y1: Y + y1, ...more }); }
+   async load(tl: THREE.TextureLoader, step: (k: number) => void) {
+     const painted = this.gl ? this.paint() : null, kinds: Kind[] = ['a', 'b', 'c', 'd', 'e', 'f'], files = this.gl ? ['town_house_e'] : [...kinds.map((k) => 'town_house_' + k), 'town_clock_tower']; for (const [k, v] of Object.entries(SIZES)) this.size[k] = new THREE.Box3(new THREE.Vector3(...v.slice(0, 3) as [number, number, number]), new THREE.Vector3(...v.slice(3) as [number, number, number])); let n = 0; const G = this.G;
+diff --git a/tools/game/walkstreet/deep.py b/tools/game/walkstreet/deep.py
+index dc038579..b7acf249 100644
+--- a/tools/game/walkstreet/deep.py
++++ b/tools/game/walkstreet/deep.py
+@@ -1,6 +1,7 @@
+ """A house of the street modelled in real depth (trial, 25 Dec): plaster that has a thickness and has fallen off the bricks, stones that stand out one by one, deep openings, a shop front of wood, a moulded cornice, tiles laid in courses, and the whole house leaning and sagging a little.
+ house(h) takes the same list entry as town.py's dwelling(); road(x, z) is how high the worn road lies at that place. Local frame: u along the street, y out over it, v up."""
+-import math, random, os, json
++import math, random, os, json, deep_more as more
++from deep_home import Tools
+ from mathutils import Vector, Matrix, noise
+ PI = math.pi
+ def smooth(a, b, x): t = max(0., min(1., (x - a) / (b - a))); return t * t * (3 - 2 * t)
+@@ -14,7 +15,8 @@ SHOPS = {'provisions': 1, 'boots': 2, 'candles': 3, 'saddler': 4, 'tavern': 5, '
+ def house(K, h, sign):
+     """K = the kit module. h = the entry of plan.py's rows(), with what makes this house itself in h['look'] (see plan.LOOKS):
+     wear 0 = whole plaster, .6 = half of it gone; coat = its plaster (None: bare brick); bays, w, tall; jamb stone|brick|plain; top hood|lintel|arch; shut; corner stone|brick|None; eaves cornice|rafters; rise; dorm [(where along, how far up)]; gable; chim = where along;
+-    shop = kind of goods, door = where along (metres), paint, trim (colours of the shop front or door, and of the shutters), name, left, right; hang = [(where, what)]"""
++    shop = kind of goods, door = where along (metres), paint, trim (colours of the shop front or door, and of the shutters), name, left, right; hang = [(where, what)];
++    and what only some have (deep_more.py): top timber; shut boards; blind = [(floor, bay)] walled up; eaves gable|brick; parapet = height; great = (where along, width, height) of one wide roof window; ties = [where along]; sign = its trade (0 key, 1 boot, 2 mug, 3 clock, None)"""
+     look = h.get('look', {}); at_ = look.get
+     s, X, z0, L = h['s'], abs(h['x']), h['z'], h['L']; g = K.MB(); g.X = K.frame(s, X, z0); g.sure = set(); r = random.Random(int(z0 * 10) + 5); fh = h['fh']; G = 3.55; N = h['floors']; top = G + (N - 1) * fh + .35; depth = h['deep']; paint, paint2 = 'paint2', 'paint0'; wear = at_('wear', .35); coat_ = at_('coat', 'wall2'); shop = at_('shop') if h['shop'] else None; G = 3.55; top = G + (N - 1) * fh + .35  # 0 = whole plaster, .6 = half of it gone
+     def q(ps, mat, n, uv=None):  # a loose face that looks toward n
+@@ -39,6 +41,7 @@ def house(K, h, sign):
+         for i in range(b, len(g.f)):
+             g.sure.add(i)
+             if i in g.__dict__.get('slope', ()) and len(g.f[i]) == 4 and r.random() < bare: g.m[i] = m
++    tl = Tools(K, g, r)
+     # ---- openings of the upper floors
+     bays = at_('bays', 3); H = []  # u0, u1, v0, v1
+     for f in range(1, N):
+@@ -48,7 +51,7 @@ def house(K, h, sign):
+     for a, b in zip(us, us[1:]):
+         for c, d in zip(vs, vs[1:]):
+             if not any(o[0] < (a + b) / 2 < o[1] and o[2] < (c + d) / 2 < o[3] for o in H): rect(a, b, c, d, 0, 'wall5')
+-    C = .115; nu, nv = round((L - .7) / C), round((top - G - .35) / C); U0, V0 = .35, G + .12; T = .038
++    C = at_('grain', .115); U0, V0 = .35 if at_('corner', 'stone') else .03, G + .12; nu, nv = round((L - 2 * U0) / C), round((top - G - (.10 if at_('eaves') == 'gable' else .35)) / C); T = .038
+     def field(u, v):
+         f = noise.noise((u * .55 + 7, v * .55, z0)) * .9 + noise.noise((u * 1.7, v * 1.7, z0 + 4)) * .45 + noise.noise((u * 5.2, v * 5.2, 1.)) * .20 + 1.02 - .95 * wear  # > 0: plaster still there
+         f -= (.35 + .5 * wear) * math.exp(-((v - V0) / .45) ** 2) + .4 * math.exp(-min(u, L - u) / .30)  # it goes first at the foot and at the corners
+@@ -93,13 +96,15 @@ def house(K, h, sign):
+             g.box((u + e * .085, -.02, v0 + hh / 2), (.17, .10, hh), 'ashlar' if jamb == 'stone' else 'wall5')
+             if jamb == 'brick': [g.box((u + e * (.28 if i % 2 else .19) / 2, .010, v0 + hh * (i + .5) / 7), (.28 if i % 2 else .19, .10, hh / 7 - .003), 'wall5') for i in range(7)]
+             for i in range(n if jamb == 'stone' else 0): L_ = .30 if (i + 1) % 2 else .19; g.box((u + e * L_ / 2, .012, v0 + hh * (i + .5) / n), (L_, .10 + r.uniform(-.004, .006), hh / n - .007), 'ashlar')
+-        if crown == 'arch':
++        if crown == 'timber': more.timber(tl, a, b, v1)
++        elif crown == 'arch':
+             g.box((cu, -.03, v1 + .16), (w_ - .1, .10, .30), 'wall5')
+             for i in range(9): t = (i - 4) / 4; g.box((cu + t * (w / 2 + .13), .014 + (.016 if i == 4 else 0), v1 + .175 - .03 * t * t), ((w + .40) / 9 - .006, .11, .34 + (.05 if i == 4 else 0)), 'ashlar' if i == 4 else 'wall5', Matrix.Rotation(t * .20, 3, 'Y'))
+         else: g.box((cu, .012, v1 + .15), (w_ if jamb != 'plain' else w + .36, .11, .30), 'ashlar'); g.box((cu, .03, v1 + .165), (.22, .13, .345), 'ashlar') if jamb != 'plain' else None
+         moulding([(.02, v0 - .17), (.10, v0 - .15), (.17, v0 - .09), (.19, v0 - .085), (.19, v0 - .02), (-.05, v0 + .015)], a - .22, b + .22, 'ashlar', 3)
+         if f == 1 and crown == 'hood':
+             moulding([(.06, v1 + .36), (.12, v1 + .38), (.16, v1 + .44), (.26, v1 + .47), (.27, v1 + .52), (.0, v1 + .60)], a - .32, b + .32, 'ashlar', 3); [(g.box((u, .10, v1 + .26), (.11, .15, .20), 'ashlar'), g.box((u, .075, v1 + .12), (.09, .09, .12), 'ashlar')) for u in (a - .20, b + .20)]
++        if (f, bay) in at_('blind', ()): more.walled(tl, a, b, v0, v1); continue
+         g.box((cu, -D - .01, v0 + hh / 2), (w, .03, hh), 'glass')
+         sash = at_('sash', 'many')
+         for e in (-1, 1):
+@@ -108,6 +113,7 @@ def house(K, h, sign):
+         g.box((cu, -D + .055, v0 + hh / 2), (.085, .10, hh), 'frame')
+         for y in {'many': (.30, .53, .76), 'two': (.36, .68), 'sash': (.25, .52, .76)}[sash]: g.box((cu, -D + .035, v0 + hh * y), (w, .04, .028), 'frame')
+         if at_('box') and (f, bay) in at_('box'): g.box((cu, .24, v0 + .04), (w * .92, .2, .17), 'wood'); K.BOXES.append([*(g.X @ Vector((cu, .24, v0 + .12))), w * .8])
++        if at_('shut') == 'boards': more.boards(tl, a, b, v0, v1, paint2, [e for e in (-1, 1) if (f, bay, e) == at_('lost', (1, 2, 1))]); continue
+         if at_('shut', True) and not (f == 2 and bay == 1):
+             for e, u in ((-1, a), (1, b)):  # shutters hung on pins, none open quite as far as the next
+                 if (f, bay, e) == at_('lost', (1, 2, 1)): continue
+@@ -124,11 +130,14 @@ def house(K, h, sign):
+     moulding([(.03, G - .02), (.07, G), (.11, G + .07), (.18, G + .09), (.19, G + .15), (.0, G + .22)], 0, L, 'ashlar')
+     b2 = G + fh; moulding([(.03, b2 + .0), (.09, b2 + .03), (.10, b2 + .15), (.14, b2 + .17), (.0, b2 + .22)], 0, L, 'ashlar', .95, miss=(6,)) if N > 2 else None
+     moulding([(.03, top - .52), (.07, top - .50), (.07, top - .40), (.11, top - .38), (.13, top - .30)], 0, L, 'ashlar', 1.2)
+-    if at_('eaves', 'cornice') == 'rafters': m = round(L / .62); [g.box((L * (i + .5) / m, .30, top + .02 + r.uniform(-.006, .006)), (.085, .66, .13), 'wood', Matrix.Rotation(-.10, 3, 'X')) for i in range(m)]; rect(0, L, top - .32, top + .10, .03, 'ashlar', step=1.2); g.box((L / 2, .60, top + .05), (L + .3, .03, .17), 'wood')
++    gt = at_('great'); but = (gt[0] * L - gt[1] / 2, gt[0] * L + gt[1] / 2) if gt else (0, 0)  # where a great window breaks the eaves
++    if at_('eaves', 'cornice') == 'rafters': m = round(L / .62); [g.box((L * (i + .5) / m, .30, top + .02 + r.uniform(-.006, .006)), (.085, .66, .13), 'wood', Matrix.Rotation(-.10, 3, 'X')) for i in range(m) if not but[0] - .06 < L * (i + .5) / m < but[1] + .06]; rect(0, L, top - .32, top + .10, .03, 'ashlar', step=1.2); [g.box(((a + b) / 2, .60, top + .05), (b - a, .03, .17), 'wood') for a, b in ((-.15, but[0]), (but[1], L + .15)) if b - a > .3]
++    if at_('eaves') == 'brick': more.brick_eaves(tl, L, top + .10); rect(0, L, top - .32, top + .10, .004, 'wall5', step=1.2)
++    if at_('ties'): more.ties(tl, at_('ties'), G + .52)
+     n = round(L / .46) if at_('eaves', 'cornice') == 'cornice' else 0; [g.box((L * (i + .5) / n, .20, top - .20 + r.uniform(-.005, .005)), (.15, .30, .19), 'ashlar') for i in range(n) if i != 5]
+     if n: rect(0, L, top - .32, top - .08, .06, 'ashlar', step=1.2); moulding([(.06, top - .11), (.40, top - .10), (.42, top - .04), (.50, top + .03), (.52, top + .08), (.52, top + .11), (.05, top + .14)], -.06, L + .06, 'ashlar', 1.1)
+     # ---- the shop: a wooden front, the door set back between two windows
+-    if not shop: import deep_home; deep_home.ground(K, g, {**h, 'home': {'G': G, 'fine': 1, 'lit': .3, 'grate': 1, 'wall': coat_ or 'wall5', 'keep': 1 - wear * .8, **look['home']}, 'corners': 'stones' if at_('corner', 'stone') else 'plain'}, paint, paint2); roofed(K, h, g, dict(locals())); return finish(K, h, g, sign, dict(locals()))
++    if not shop: import deep_home; deep_home.ground(K, g, {**h, 'home': {'G': G, 'fine': 1, 'lit': .3, 'grate': 1, 'grain': at_('grain', .12), 'wall': coat_ or 'wall5', 'keep': 1 - wear * .8, **look['home']}, 'corners': 'stones' if at_('corner', 'stone') else 'plain'}, paint, paint2); roofed(K, h, g, dict(locals())); return finish(K, h, g, sign, dict(locals()))
+     dc = at_('door', 4.16); p1, p2 = dc - .86, dc + .86; PL_ = ([.42] if p1 > 1.4 else []) + [p1, p2] + ([L - .42] if L - p2 > 1.4 else []); W = ([(.55, p1 - .13)] if p1 > 1.4 else []) + ([(p2 + .13, L - .55)] if L - p2 > 1.4 else []); HB = .72; HT = 2.66; ware = f'ware{SHOPS[shop]}'
+     g.box((L / 2, -.27, 3.13), (L - .6, .5, .80), 'dark'); g.box((L / 2, -.02, 2.75), (L - .5, .20, .13), paint)  # the beam over windows and door: nothing shows between them and the board
+     for u in (.0, L): e = 1 if u == 0 else -1; g.box((u + e * .13, .0, 1.78), (.26, .22, 3.5), 'ashlar')  # stone piers at the ends
+@@ -180,41 +189,50 @@ def house(K, h, sign):
+     roofed(K, h, g, dict(locals())); return finish(K, h, g, sign, dict(locals()))
+ 
+ def roofed(K, h, g, o):
+-    q, rect, moulding, r, look, L, N, top, depth, s, X, z0, fh = (o[k] for k in 'q rect moulding r look L N top depth s X z0 fh'.split()); at_ = look.get
+-    rise = at_('rise', 3.7); k, m_ = 17, round((L + .5) / .27); slope = math.hypot(depth / 2 + .62, rise + .3); sag = lambda u, t: .24 * math.sin(PI * max(0, min(1, u / L))) * t + .06 * noise.noise((u * .7, t * 5, z0)) * t
+-    def on(u, t, up=0): y = .62 - (depth / 2 + .62) * t; return (u, y + up * .55, top + .10 + (rise + .1) * t - sag(u, t) + up * .8)
++    q, rect, moulding, r, look, L, N, top, depth, s, X, z0, fh = (o[k] for k in 'q rect moulding r look L N top depth s X z0 fh'.split()); at_ = look.get; tl = o['tl']; ov = -.25 if at_('parapet') else .62; gt = at_('great'); but = o['but']
++    if at_('eaves') == 'gable': more.gable(tl, L, top, depth, at_('rise', 4.3), h['roof'], o['coat_'] or 'wall5', 'paint0', 1 - o['wear'] * .8, seed=z0); return extras(K, h, g, o, -3.4, top + at_('rise', 4.3) - .6, False)
++    rise = at_('rise', 3.7); k, m_ = 17, round((L + .5) / .27); slope = math.hypot(depth / 2 + ov, rise + .3); sag = lambda u, t: .24 * math.sin(PI * max(0, min(1, u / L))) * t + .06 * noise.noise((u * .7, t * 5, z0)) * t
++    def on(u, t, up=0): y = ov - (depth / 2 + ov) * t; return (u, y + up * .55, top + .10 + (rise + .1) * t - sag(u, t) + up * .8)
+     DO = [(L * a, b) for a, b in at_('dorm', [(.30, .27), (.72, .27)])]; mat = h['roof']; n = (0, .6, .8)
+-    for j in range(k):
++    if gt: more.tiles(tl, on, -.25, L + .25, k, mat, n, more.great_hole(gt[0] * L, gt[1], top, gt[2], on), cut=but); more.great(tl, gt[0] * L, gt[1], top, gt[2], mat, o['coat_'] or 'wall5', 'paint0', seed=z0)
++    for j in range(k if not gt else 0):
+         t0, t1 = j / k, (j + 1) / k + .012
+         for i in range(-1, m_):
+             a = -.25 + (i + (.5 if j % 2 else 0)) * .27; b = min(a + .264, L + .25); a = max(a, -.25)
+             if b - a < .03 or any(abs((a + b) / 2 - du) < .56 and t0 > dt - .03 and t1 < dt + .33 for du, dt in DO): continue
+             d = r.uniform(-.004, .010); slip = (.02 if r.random() < .06 else 0) + r.uniform(-.003, .003)
+-            if r.random() < .012: continue
++            if r.random() < at_('gaps', .012): continue
+             A, B, C_, E_ = on(a, t0 - slip, .035 + d), on(b, t0 - slip, .035 + d + r.uniform(-.004, .004)), on(b, t1, .004), on(a, t1, .004); uv = [(a, t0 * slope), (b, t0 * slope), (b, t1 * slope), (a, t1 * slope)]; q([A, B, C_, E_], mat, n, uv); q([on(a, t0 - slip, -.004), on(b, t0 - slip, -.004), B, A], mat, (0, .8, -.6), [(a, 0), (b, 0), (b, .04), (a, .04)])
+-    for j in range(8): q([on(-.25, j / 8, -.012), on(L + .25, j / 8, -.012), on(L + .25, (j + 1) / 8, -.012), on(-.25, (j + 1) / 8, -.012)], 'dark', n)
++    for j in range(8 if not gt else 0):  # the boards beneath follow the sag, or they would come up through the tiles
++        for i in range(6): a, b = [-.25 + (L + .5) * x / 6 for x in (i, i + 1)]; q([on(a, j / 8, -.03), on(b, j / 8, -.03), on(b, (j + 1) / 8, -.03), on(a, (j + 1) / 8, -.03)], 'dark', n)
+     ry = -depth / 2
+     for i in range(int((L + .4) / .36)):
+         u = -.2 + i * .36; z1, z2 = [on(x, 1.)[2] + .02 for x in (u, u + .38)]; g.cyl((u, ry, z1), (u + .38, ry, z2 + .02), .125, .145, mat, 8)
+     q([(-.25, ry, top + rise), (L + .25, ry, top + rise), (L + .25, -depth - .5, top - .2), (-.25, -depth - .5, top - .2)], mat, (0, -.6, .8), [(0, 0), (L, 0), (L, 6), (0, 6)])
+     for u, e in ((0, -1), (L, 1)):  # side walls with a coping of stones up the slope
+-        for i in range(6): y0, y1 = -depth * i / 6, -depth * (i + 1) / 6; tp = lambda y: top + rise * (1 - abs(y + depth / 2) / (depth / 2)); [q([(u, y0, v), (u, y1, v), (u, y1, v + top / 5), (u, y0, v + top / 5)], 'wall5', (e, 0, 0)) for v in [top * x / 5 for x in range(5)]]; q([(u, y0, top), (u, y1, top), (u, y1, tp(y1)), (u, y0, tp(y0))], 'wall5', (e, 0, 0))
++        for i in range(6): y0, y1 = -depth * i / 6, -depth * (i + 1) / 6; tp = lambda y: on(u, min(1, (ov - y) / (depth / 2 + ov)))[2] - .02 if y > ry - .01 else top + rise - (rise + .2) * (ry - y) / (depth / 2 + .5) - .02; [q([(u, y0, v), (u, y1, v), (u, y1, v + top / 5), (u, y0, v + top / 5)], 'wall5', (e, 0, 0)) for v in [top * x / 5 for x in range(5)]]; q([(u, y0, top), (u, y1, top), (u, y1, tp(y1)), (u, y0, tp(y0))], 'wall5', (e, 0, 0))
+     for du, dt in DO:
+         c = on(du, dt); y, b = c[1], c[2] - .12; w = 1.02
+         for e in (-1, 1): q([(du + e * w / 2, y, b), (du + e * w / 2, y - 1.9, b + .3), (du + e * w / 2, y - 1.9, b + 1.45), (du + e * w / 2, y, b + 1.45)], mat, (e, 0, 0), [(0, 0), (1.9, 0), (1.9, 1.4), (0, 1.4)]); g.box((du + e * .42, y + .02, b + .72), (.20, .16, 1.46), 'ashlar'); g.box((du + e * .52, y + .04, b + .22), (.16, .20, .34), 'ashlar')
+         g.box((du, y - .09, b + .78), (.66, .03, 1.25), 'glass'); g.box((du, y + .06, b + .10), (1.24, .28, .10), 'ashlar'); g.box((du, y - .05, b + .78), (.05, .05, 1.2), 'frame'); [g.box((du, y - .05, b + x), (.66, .05, .035), 'frame') for x in (.18, .62, 1.0, 1.38)]
+         for e in (-1, 1): q([(du + e * .50, y + .16, b + 1.42), (du + e * .74, y + .16, b + 1.42), (du + e * .74, y - 2.2, b + 1.42), (du + e * .50, y - 2.2, b + 1.42)], 'ashlar', (0, 0, -1)); q([(du + e * .74, y + .16, b + 1.36), (du + e * .74, y - 2.2, b + 1.36), (du + e * .74, y - 2.2, b + 1.43), (du + e * .74, y + .16, b + 1.43)], 'ashlar', (e, 0, 0))
+-        round_ = at_('hood', 'round') == 'round'; HD = [(math.cos(PI * i / 8), math.sin(PI * i / 8) * .62) for i in range(9)] if round_ else [(1., .0), (.0, .82), (-1., .0)]
++        round_ = at_('hood', 'round') == 'round'; HD = [(math.cos(PI * i / 8), math.sin(PI * i / 8) * .62) for i in range(9)] if round_ else [(1., .0), (1., .16), (-1., .16), (-1., .0)] if at_('hood') == 'flat' else [(1., .0), (.0, .82), (-1., .0)]
+         for i, (p0, p1) in enumerate(zip(HD, HD[1:])):  # a round hood, or a little gable
+             a0, a1 = i * .4, (i + 1) * .4; R1, R0 = .74, .50; z = b + 1.42
+             q([(du + p0[0] * R1, y + .16, z + p0[1] * R1), (du + p1[0] * R1, y + .16, z + p1[1] * R1), (du + p1[0] * R0, y + .16, z + p1[1] * R0), (du + p0[0] * R0, y + .16, z + p0[1] * R0)], 'ashlar', (0, 1, 0)); q([(du + p0[0] * R1, y + .16, z + p0[1] * R1), (du + p1[0] * R1, y + .16, z + p1[1] * R1), (du + p1[0] * R1, y - 2.4, z + p1[1] * R1), (du + p0[0] * R1, y - 2.4, z + p0[1] * R1)], 'roof3' if round_ else mat, (p0[0] + p1[0], 0, p0[1] + p1[1]), [(a0, 0), (a1, 0), (a1, 2.4), (a0, 2.4)]); q([(du + p0[0] * R0, y + .16, z + p0[1] * R0), (du + p1[0] * R0, y + .16, z + p1[1] * R0), (du + p1[0] * R0, y - .08, z + p1[1] * R0), (du + p0[0] * R0, y - .08, z + p0[1] * R0)], 'ashlar', (-p0[0] - p1[0], 0, -p0[1] - p1[1]))
+             q([(du, y - .05, z), (du + p0[0] * R0, y - .05, z + p0[1] * R0), (du + p1[0] * R0, y - .05, z + p1[1] * R0)], 'ashlar', (0, 1, 0))
++    if at_('parapet'): more.parapet(tl, L, top + .13, o['bays'], at_('parapet'))
++    extras(K, h, g, o, ry + .35, top + rise + .75, not at_('parapet'))
++
++def extras(K, h, g, o, cy, cz, gutter):
+     # ---- gutter on brackets, a rain pipe with a box, a chimney built of courses
+-    for i in range(10):
++    q, r, look, L, top, but = (o[k] for k in 'q r look L top but'.split()); at_ = look.get
++    for i in range(10 if gutter else 0):
++        if but[0] < -.2 + (L + .4) * (i + .5) / 10 < but[1]: continue
+         u0, u1 = -.2 + (L + .4) * i / 10, -.2 + (L + .4) * (i + 1) / 10; z = top + .06 - .012 * abs(i - 5)
+         for a0 in range(5): f0, f1 = PI + PI * a0 / 5, PI + PI * (a0 + 1) / 5; q([(u0, .66 + .085 * math.cos(f0), z + .085 * math.sin(f0)), (u1, .66 + .085 * math.cos(f0), z + .085 * math.sin(f0)), (u1, .66 + .085 * math.cos(f1), z + .085 * math.sin(f1)), (u0, .66 + .085 * math.cos(f1), z + .085 * math.sin(f1))], 'iron', (0, math.cos((f0 + f1) / 2), math.sin((f0 + f1) / 2)))
+-    px = L - .16; g.cyl((px, .66, top + .0), (px, .16, top - .62), .045, .045, 'iron', 8); g.box((px, .16, top - .68), (.24, .20, .22), 'iron'); g.cyl((px, .15, top - .78), (px, .15, .35), .047, .047, 'iron', 8); g.cyl((px, .15, .36), (px, .34, .16), .047, .05, 'iron', 8); [g.cyl((px, .15, v), (px, .15, v + .07), .062, .062, 'iron', 8) for v in (1.2, 3.0, 4.9, 6.8) if v < top - 1]
+-    cu, cy, cz = L * at_('chim', .10) + .5, ry + .35, top + rise + .75; g.box((cu, cy, cz - 1.0), (1.05, .66, 2.5), 'wall5'); [g.box((cu, cy, cz + .25 + i * .075), (1.05 + .07 * (i + 1), .66 + .07 * (i + 1), .072), 'wall5') for i in range(3)]; g.box((cu, cy, cz + .52), (1.18, .80, .10), 'ashlar')
++    px = L - .16; g.cyl((px, .66, top + .0), (px, .16, top - .62), .045, .045, 'iron', 8) if gutter else None; g.box((px, .16, top - .68), (.24, .20, .22), 'iron'); g.cyl((px, .15, top - .78), (px, .15, .35), .047, .047, 'iron', 8); g.cyl((px, .15, .36), (px, .34, .16), .047, .05, 'iron', 8); [g.cyl((px, .15, v), (px, .15, v + .07), .062, .062, 'iron', 8) for v in (1.2, 3.0, 4.9, 6.8) if v < top - 1]
++    cu = L * at_('chim', .10) + .5; g.box((cu, cy, cz - 1.0), (1.05, .66, 2.5), 'wall5'); [g.box((cu, cy, cz + .25 + i * .075), (1.05 + .07 * (i + 1), .66 + .07 * (i + 1), .072), 'wall5') for i in range(3)]; g.box((cu, cy, cz + .52), (1.18, .80, .10), 'ashlar')
+     for x in (-.32, .0, .32): hh = r.uniform(.40, .62); g.cyl((cu + x, cy, cz + .55), (cu + x + r.uniform(-.02, .02), cy, cz + .55 + hh), .125, .095, 'roof0', 10); g.cyl((cu + x, cy, cz + .52 + hh), (cu + x, cy, cz + .59 + hh), .125, .125, 'roof0', 10)
+ 
+ def finish(K, h, g, sign, o):
+@@ -226,10 +244,10 @@ def finish(K, h, g, sign, o):
+         y += front * (.10 * math.sin(PI * min(1, t)) * (.55 + .45 * math.sin(u * .8 + 1 + z0 * .37)) + .05 * noise.noise((u * .35, v * .45, z0)) * min(1, t * 4)) - .05 * t; u += .045 * t * low + .012 * noise.noise((v * .6, u * .3, 5.)); v += .028 * noise.noise((u * .5, 2., z0)) * min(1, t * 3)
+         return g.X @ Vector((u, y, v))
+     out = [bend(*(I @ p)) for p in g.v]
+-    if shop: ends = lambda v: (bend(.25, .176, v), bend(L - .25, .176, v)); board = lambda i, v: ends(v)[0].lerp(ends(v)[1], (.3 + (L - 1.1) * i / 24) / (L - .5)); page = lambda p: [round(-p.y, 4), round(p.z, 4), round(-p.x, 4)]; n = 24; BOARDS.append({'top': [page(board(i, 3.165)) for i in range(n + 1)], 'low': [page(board(i, 2.875)) for i in range(n + 1)], 'door': round(at_('door', 4.16) / L, 3), 'words': [at_('left', ''), at_('name', ''), at_('right', '')]})
++    if shop: ends = lambda v: (bend(.25, .176, v), bend(L - .25, .176, v)); board = lambda i, v: ends(v)[0].lerp(ends(v)[1], (.3 + (L - 1.1) * i / 24) / (L - .5)); page = lambda p: [round(-p.y, 4), round(p.z, 4), round(-p.x, 4)]; n = 24; w_ = range(n + 1)[::-s]; dr = at_('door', 4.16) / L; BOARDS.append({'top': [page(board(i, 3.165)) for i in w_], 'low': [page(board(i, 2.875)) for i in w_], 'door': round(dr if s < 0 else 1 - dr, 3), 'words': [at_('left', ''), at_('name', ''), at_('right', '')]})
+     MARKS.append({'to': [list(x) for x in I], 'L': L, 'G': G, 'top': top, 'fh': fh, 'z': [z0, z0 + L], 'shop': bool(shop), 'sills': [[a, b, v0] for a, b, v0, *_ in H], 'pipe': L - .16, 'paint': at_('paint', (.62, 1.12, .74)), 'trim': at_('trim', (1, 1, 1)), 'coat': at_('tone', (1, 1, 1))})
+     g.v = out; print('deep house at', round(z0, 1), 'faces', len(g.f), 'triangles', sum(len(f) - 2 for f in g.f)); 
+     out = [g.done('deep')]
+-    if sign and shop:  # the board hangs where the game paints its picture: not bent with the house
+-        random.seed(0); rr = K.R.__class__(int(z0 * 100) + 7 * s) if hasattr(K.R, '__class__') and K.R.__class__ is random.Random else random.Random(int(z0 * 100) + 7 * s); u = (rr.randrange(max(2, round(L / 2.5))) + .5) * L / max(2, round(L / 2.5)) + .9; b = K.MB(); b.X = K.frame(s, X, z0); b.box((u, .55, 3.3), (.04, 1.1, .04), 'iron'); sign(b, u, h['k'] + int(z0)); print('sign at', u); out.append(b.done('sign'))
++    if sign and shop and at_('sign', 0) is not None:  # the board hangs where the game paints its picture: not bent with the house
++        random.seed(0); rr = K.R.__class__(int(z0 * 100) + 7 * s) if hasattr(K.R, '__class__') and K.R.__class__ is random.Random else random.Random(int(z0 * 100) + 7 * s); u = (rr.randrange(max(2, round(L / 2.5))) + .5) * L / max(2, round(L / 2.5)) + .9; b = K.MB(); b.X = K.frame(s, X, z0); b.box((u, .55, 3.3), (.04, 1.1, .04), 'iron'); sign(b, u, at_('sign', h['k'] + int(z0))); print('sign at', u); out.append(b.done('sign'))
+     return out
+diff --git a/tools/game/walkstreet/deep_home.py b/tools/game/walkstreet/deep_home.py
+index 424ee4be..3f962400 100644
+--- a/tools/game/walkstreet/deep_home.py
++++ b/tools/game/walkstreet/deep_home.py
+@@ -18,6 +18,7 @@ DEFAULT = dict(
+     foot=.62,           # height of the foot of big stones
+     wall='wall2',       # the plaster; 'wall5' = bare brick, 'stone' = cut blocks
+     keep=.62,           # how much of the plaster is left: .3 = a great deal gone, .62 = two or three places, .9 = whole
++    grain=.12,          # how fine the broken edge of the plaster is cut
+     fine=2,             # 2 = every stone has worn edges; 1 = only the door's own stones, a third fewer triangles for a house in the shade or far from where you walk
+     grate=1, scraper=True, lit=.3)
+ def smooth(a, b, x): t = max(0., min(1., (x - a) / (b - a))); return t * t * (3 - 2 * t)
+@@ -32,6 +33,11 @@ class Tools:
+         nu, nv = max(1, round((u1 - u0) / step)), max(1, round((v1 - v0) / step)); U = lambda i: u0 + (u1 - u0) * i / nu; V = lambda j: v0 + (v1 - v0) * j / nv
+         for i in range(nu):
+             for j in range(nv): s.q([(U(i), y, V(j)), (U(i + 1), y, V(j)), (U(i + 1), y, V(j + 1)), (U(i), y, V(j + 1))], mat, n)
++    def rect_side(s, u, e, y0, y1, v0, v1, mat, step=2.):
++        """an end wall, looking along the street"""
++        n, m = max(1, round((y1 - y0) / step)), max(1, round((v1 - v0) / step)); Y = lambda i: y0 + (y1 - y0) * i / n; V = lambda j: v0 + (v1 - v0) * j / m
++        for i in range(n):
++            for j in range(m): s.q([(u, Y(i), V(j)), (u, Y(i + 1), V(j)), (u, Y(i + 1), V(j + 1)), (u, Y(i), V(j + 1))], mat, (e, 0, 0))
+     def around(s, u0, u1, v0, v1, holes, y, mat, step=.8):
+         """a wall with rectangular holes in it"""
+         us = sorted({u0, u1, *[round(x, 4) for o in holes for x in o[:2] if u0 < x < u1]}); vs = sorted({v0, v1, *[round(x, 4) for o in holes for x in o[2:4] if v0 < x < v1]})
+@@ -181,7 +187,7 @@ def ground(K, g, h, paint, paint2):
+     W = [(cu[i] - o['win_w'] / 2, cu[i] + o['win_w'] / 2, o['win_v'], o['win_v'] + o['win_h']) for i in range(n) if i != di]; lits = [('lit' if r.random() < o['lit'] else 'glass') for _ in W]
+     for i, (w, l) in enumerate(zip(W, lits)): window(t, *w, o, l, i, paint2)
+     holes = [(a, b, PAVE - .3, crown if o['case'] != 'arch' else crown + .12)] + W; bare = {'wall5': 'wall5', 'stone': 'stone'}.get(o['wall'], 'wall5'); t.around(0, L, o['foot'] - .08, G + .02, holes, 0, bare)
+-    if o['wall'] not in ('wall5', 'stone'): t.plaster(*ends, o['foot'] + .02, G - .03, [(a, b, 0, crown, m[0] - .05)] + [(*w, .13) for w in W], o['wall'], o['keep'], z0)
++    if o['wall'] not in ('wall5', 'stone'): t.plaster(*ends, o['foot'] + .02, G - .03, [(a, b, 0, crown, m[0] - .05)] + [(*w, .13) for w in W], o['wall'], o['keep'], z0, C=o.get('grain', .12))
+     # the foot: big stones, a sloping top that sheds the rain, cut away for the door and for the cellar's light
+     f = o['foot']; gr = None
+     if o['grate'] and f > .5: i = [k for k in range(n) if k != di][(o['grate'] - 1) % (n - 1)]; gr = (cu[i] - .34, cu[i] + .34)
+diff --git a/tools/game/walkstreet/deep_more.py b/tools/game/walkstreet/deep_more.py
+new file mode 100644
+index 00000000..6bd2987f
+--- /dev/null
++++ b/tools/game/walkstreet/deep_more.py
+@@ -0,0 +1,104 @@
++"""Pieces that only some houses have, in the pattern of deep.py and the same local frame (u along the street, y out over it, v up); t = deep_home.Tools(K, g, r). Each is a function of its own, called before the house is bent.
++gable: the end of the roof looks at the street, with a loft door and its hoist beam; walled: a window closed with bricks long ago; timber: a beam over a window; boards: shutters of planks; great: one wide window that breaks through the eaves; parapet: a low wall before the roof; rafters, brick_eaves: two plain ways to end a roof; ties: iron wall ties."""
++import math, random
++from mathutils import Vector, Matrix, noise
++PI = math.pi
++def tiles(t, at, u0, u1, k, mat, n, skip=lambda u, a, b: False, w=.27, cut=None):
++    """tiles laid in courses on a slope: at(u, s, up) gives the place for s = 0 (foot) to 1 (ridge), up = metres off the slope; cut = (u, u): tiles are sawn off along these two lines where the hole lies between them"""
++    r = t.r; L = u1 - u0; m = math.ceil(L / w) + 1; l = (Vector(at(u0, 1, 0)) - Vector(at(u0, 0, 0))).length; n = Vector(n)
++    for j in range(k):
++        s0, s1 = j / k, min(1, (j + 1) / k + .012)
++        for i in range(-1, m):
++            a = u0 + (i + (.5 if j % 2 else 0)) * w; b = min(a + w - .006, u1); a = max(a, u0)
++            if cut and a < cut[0] < b and skip(cut[0] + .01, s0, s1): b = cut[0]
++            if cut and a < cut[1] < b and skip(cut[1] - .01, s0, s1): a = cut[1]
++            if b - a < .03 or skip((a + b) / 2, s0, s1) or r.random() < .003: continue
++            d = r.uniform(-.004, .008); p = s0 - (.018 if r.random() < .05 else 0) + r.uniform(-.002, .002); A, B, C, D = at(a, p, .036 + d), at(b, p, .036 + d + r.uniform(-.003, .003)), at(b, s1, .005), at(a, s1, .005); uv = [(a, s0 * l), (b, s0 * l), (b, s1 * l), (a, s1 * l)]
++            t.q([A, B, C, D], mat, n, uv); t.q([at(a, p, -.003), at(b, p, -.003), B, A], mat, (0, 0, -1) if abs(n.y) < .2 else (0, n.y, -.6), [(a, 0), (b, 0), (b, .04), (a, .04)])
++    N = k if cut else 6
++    for a, b in (((u0, cut[0]), (cut[0], cut[1]), (cut[1], u1)) if cut else ((u0, u1),)):
++        m = 4 if cut and a == cut[0] else max(1, round((b - a) / 1.4)) if cut else 1
++        for j in range(N):
++            for i in range(m):
++                c, d = a + (b - a) * i / m, a + (b - a) * (i + 1) / m
++                if not skip((c + d) / 2, j / N, (j + 1) / N): t.q([at(c, j / N, -.03), at(d, j / N, -.03), at(d, (j + 1) / N, -.03), at(c, (j + 1) / N, -.03)], 'dark', n)
++def gable(t, L, top, depth, rise, roof, wall, paint, keep=.78, loft=(1.0, 1.5), seed=0., side='wall5'):
++    """a stepped gable over the whole front; behind it the ridge runs away from the street. Returns the height of its top"""
++    g, r = t.g, t.r; n = 6; mid = L / 2; sh = rise / n; sw = mid / (n + 1.3); W, H = loft; lv = top + .45; T = .34; steps = [(i * sw, L - i * sw, top + i * sh, top + (i + 1) * sh) for i in range(n + 1)]
++    hole = (mid - W / 2, mid + W / 2, lv, lv + H); skin = wall not in ('wall5', 'stone')
++    for a, b, v0, v1 in steps:
++        t.around(a, b, v0, v1, [hole], 0, 'wall5' if skin else wall, step=1.); t.rect(a, b, v0, v1, -T, 'wall5', (0, -1, 0), step=2.)
++        for u, e in ((a, -1), (b, 1)): t.q([(u, .0, v0), (u, -T, v0), (u, -T, v1), (u, .0, v1)], 'wall5', (e, 0, 0))
++        for e, u in ((-1, a), (1, b)):  # a stone on every step, sloping to shed the rain
++            x0, x1 = (u - .06, u + sw + .05) if e < 0 else (u - sw - .05, u + .06)
++            if v1 < top + (n + 1) * sh - .01: g.box(((x0 + x1) / 2, -T / 2 + .02, v1 + .045), (x1 - x0, T + .16, .09), 'trim', Matrix.Rotation(r.uniform(-.01, .01), 3, 'Y'))
++    a, b, _, v1 = steps[-1]; g.box((mid, -T / 2 + .02, v1 + .06), (b - a + .16, T + .2, .12), 'trim'); peak = v1 + .12
++    if skin:  # the coat, step by step, always short of the edge
++        for i, (a, b, v0, v1) in enumerate(steps): t.plaster(a + .05, b - .05, v0 - (0 if i else .0), v1 + (.0 if i < n else -.02), [(*hole, .13)], wall, keep + .42, seed, C=.24)
++    # the loft door: planks between stone jambs, its beam above
++    u0, u1, v0, v1 = hole; D = .22
++    for u, e in ((u0, 1), (u1, -1)): t.q([(u, .03, v0), (u, -D, v0), (u, -D, v1), (u, .03, v1)], 'trim', (e, 0, 0)); g.box((u - e * .085, .012, (v0 + v1) / 2), (.18, .11, H), 'trim')
++    t.q([(u0, .03, v1), (u1, .03, v1), (u1, -D, v1), (u0, -D, v1)], 'trim', (0, 0, -1)); g.box((mid, .02, v1 + .11), (W + .42, .13, .22), 'wood'); t.moulding([(.02, v0 - .14), (.12, v0 - .13), (.14, v0 - .02), (-.24, v0 + .01)], u0 - .18, u1 + .18, 'trim', 3)
++    for i in range(6): g.box((u0 + W * (i + .5) / 6, -D + .02 + r.uniform(-.004, .004), (v0 + v1) / 2), (W / 6 - .006, .05, H), paint)
++    for y in (.18, .82): g.box((mid - W * .08, -D + .052, v0 + H * y), (W * .8, .014, .05), 'iron')
++    hv = v1 + .62; g.box((mid, .30, hv), (.15, 1.0, .17), 'wood'); g.box((mid, .035, hv - .15), (.26, .10, .10), 'trim'); g.cyl((mid, .66, hv - .08), (mid, .66, hv - .20), .012, .012, 'iron', 5); g.cyl((mid - .022, .66, hv - .27), (mid + .022, .66, hv - .27), .075, .075, 'iron', 12)
++    # the roof behind: two slopes that fall to the sides, a little lower than the steps
++    ry = top + rise * .90
++    for e in (-1, 1):
++        at = lambda u, s, up, e=e: (mid + e * (mid + .22) * (1 - s) + e * up * .7, u, top - .16 + (ry - top + .16) * s + up * .7); tiles(t, at, -depth, -T + .02, 11, roof, (e * .75, 0, .66), w=1.08)
++    for i in range(int((depth - T) / .4)): g.cyl((mid, -T - i * .4, ry + .02), (mid, -T - i * .4 - .43, ry + .0), .13, .15, roof, 8)
++    for u, e in ((0, -1), (L, 1)): t.rect_side(u, e, -depth, 0, 0, top, side)
++    t.q([(0, -depth, top), (L, -depth, top), (mid, -depth, ry)], side, (0, -1, 0)); return peak
++def walled(t, a, b, v0, v1):
++    """bricks of another batch, set back a hand, laid by somebody in a hurry"""
++    r = t.r; g = t.g; n = round((v1 - v0) / .075); D = .085
++    for u, e in ((a, 1), (b, -1)): t.q([(u, .03, v0), (u, -D, v0), (u, -D, v1), (u, .03, v1)], 'trim', (e, 0, 0))
++    t.q([(a, .03, v1), (b, .03, v1), (b, -D, v1), (a, -D, v1)], 'trim', (0, 0, -1)); t.rect(a, b, v0, v1, -D, 'wall5', step=2)
++    for _ in range(9): j = r.randrange(n); u = a + .12 + r.random() * (b - a - .24); g.box((u, -D, v0 + (j + .5) * (v1 - v0) / n), (.21, .03 + r.random() * .02, .062), 'wall5')  # a few stand out
++def timber(t, a, b, v1):
++    """a beam over the opening, its ends in the wall, checked by the years"""
++    t.g.box(((a + b) / 2, .015, v1 + .11), (b - a + .56, .13, .22), 'wood', Matrix.Rotation(t.r.uniform(-.012, .012), 3, 'Y')); t.g.box(((a + b) / 2 + .1, .078, v1 + .12), (b - a - .1, .012, .012), 'dark')
++def boards(t, a, b, v0, v1, paint, lost=(), D=.0):
++    """a pair of shutters made of three planks and two battens; lost = sides (-1, 1) that are gone"""
++    g, r = t.g, t.r; hh = v1 - v0; sw = (b - a) / 2 - .01
++    for e, u in ((-1, a), (1, b)):
++        if e in lost: [g.box((u + e * .03, .11, v0 + hh * y), (.05, .06, .05), 'iron') for y in (.2, .8)]; continue
++        c = Matrix.Rotation(r.choice((.03, .06, .10)) * e, 3, 'Z') @ Matrix.Rotation(r.uniform(-.01, .01), 3, 'Y'); at = lambda x, y, z: Vector((u + e * .03, .135, (v0 + v1) / 2)) + c @ Vector((e * x, y, z))
++        for i in range(3): g.box(at(sw * (i + .5) / 3, 0, r.uniform(-.006, .006)), (sw / 3 - .006, .034, hh - .02), paint, c)
++        for y in (-.33, .33): g.box(at(sw / 2, .028, hh * y), (sw - .04, .022, .11), paint, c); g.box(at(.09, .043, hh * y), (.24, .012, .034), 'iron', c)
++def great_hole(cu, w, top, h, at):
++    """skip for tiles(): the part of the great roof that lies under the window's own"""
++    v1, rise = top + h, w * .40
++    return lambda u, a, b: abs(u - cu) < w / 2 and at(u, (a + b) / 2, 0)[2] < v1 + rise * (1 - abs(u - cu) / (w / 2)) - .10
++def great(t, cu, w, top, h, roof, wall, paint, keep=.9, back=3.2, seed=0.):
++    """a wide window that rises from the wall itself through the eaves, under a small gable of its own"""
++    g, r = t.g, t.r; a, b = cu - w / 2, cu + w / 2; v0, v1 = top - .35, top + h; rise = w * .40; W = [(cu - w * .40, cu - .06), (cu + .06, cu + w * .40)]; s0, s1 = top + .32, v1 - .22; skin = wall not in ('wall5', 'stone'); y = .05
++    for p, q_ in W:
++        c = (p + q_) / 2; ww = q_ - p; hh = s1 - s0; [t.q([(u, y, s0), (u, -.2, s0), (u, -.2, s1), (u, y, s1)], 'trim', (e, 0, 0)) for u, e in ((p, 1), (q_, -1))]; t.q([(p, y, s1), (q_, y, s1), (q_, -.2, s1), (p, -.2, s1)], 'trim', (0, 0, -1)); g.box((c, -.21, (s0 + s1) / 2), (ww, .03, hh), 'glass')
++        for e in (-1, 1): g.box((c + e * (ww / 2 - .03), -.15, (s0 + s1) / 2), (.07, .09, hh), 'frame')
++        for x in (.03, .5, .97): g.box((c, -.15, s0 + hh * x), (ww, .08, .06), 'frame')
++        g.box((c, -.16, (s0 + s1) / 2), (.03, .05, hh), 'frame')
++    t.around(a, b, v0, v1, [(*x, s0, s1) for x in W], y, wall if not skin else wall, step=1.); t.moulding([(y, s0 - .13), (y + .08, s0 - .12), (y + .10, s0 - .02), (y - .1, s0 + .01)], a + .08, b - .08, 'trim', 3)
++    for u, e in ((a, -1), (b, 1)): t.q([(u, y, v0), (u, -back, v0), (u, -back, v1), (u, y, v1)], roof, (e, 0, 0), [(0, 0), (back, 0), (back, v1 - v0), (0, v1 - v0)])
++    t.q([(a, y, v1), (b, y, v1), (cu, y, v1 + rise)], wall, (0, 1, 0)); g.cyl((cu, y - .02, v1 + rise * .42), (cu, y + .03, v1 + rise * .42), .17, .17, 'trim', 12); g.cyl((cu, y - .01, v1 + rise * .42), (cu, y + .036, v1 + rise * .42), .12, .12, 'dark', 12)
++    for e in (-1, 1):
++        at = lambda u, s, up, e=e: (cu + e * (w / 2 + .28) * (1 - s) + e * up * .4, u, v1 - rise * .56 / w + (rise + rise * .56 / w) * s + up); tiles(t, at, -back, y + .24, 6, roof, (e * .4, 0, .9), w=.36)
++        p, q_ = at(y + .22, 0, 0), at(y + .22, 1, 0); d = Vector(q_) - Vector(p); g.box((Vector(p) + d / 2 - Vector((0, 0, .09))), (d.length + .05, .045, .17), paint, Matrix.Rotation(-math.atan2(d.z, d.x), 3, 'Y'))
++    for i in range(int((back + .2) / .4)): g.cyl((cu, y + .24 - i * .4, v1 + rise + .03), (cu, y - .19 - i * .4, v1 + rise + .02), .10, .12, roof, 8)
++def parapet(t, L, top, posts=4, h=.80):
++    """a low wall with posts and a flat coping, standing on the cornice before the roof"""
++    g, r = t.g, t.r; t.rect(0, L, top, top + h, .06, 'trim', step=1.3); t.rect(0, L, top, top + h, -.22, 'trim', (0, -1, 0), step=3); t.moulding([(.05, top + h - .02), (.13, top + h), (.14, top + h + .08), (-.08, top + h + .12), (-.30, top + h + .07)], -.04, L + .04, 'trim', 1.15)
++    for i in range(posts + 1): u = .24 + (L - .48) * i / posts; g.box((u, -.07, top + h / 2 + .02), (.44, .38, h + .02), 'trim'); g.box((u, -.07, top + h + .14), (.54, .50, .09), 'trim')
++    for i in range(posts): a, b = .24 + (L - .48) * i / posts + .36, .24 + (L - .48) * (i + 1) / posts - .36; [g.box(((a + b) / 2, .062, v), (b - a, .035, .05), 'trim') for v in (top + .16, top + h - .14)]; [g.box((u, .062, top + h / 2 + .01), (.05, .035, h - .30), 'trim') for u in (a + .025, b - .025)]
++    for u, e in ((0, -1), (L, 1)): t.q([(u, .06, top), (u, -.22, top), (u, -.22, top + h), (u, .06, top + h)], 'trim', (e, 0, 0))
++def rafters(t, L, top, out=.50, but=(0, 0)):
++    """the feet of the rafters show under the tiles"""
++    n = round(L / .55); [t.g.box((L * (i + .5) / n, out / 2, top - .06 + t.r.uniform(-.006, .006)), (.09, out, .13), 'wood', Matrix.Rotation(-.22, 3, 'X')) for i in range(n) if not but[0] - .05 < L * (i + .5) / n < but[1] + .05]; t.g.box((L / 2, .05, top - .17), (L, .12, .12), 'wood'); t.rect(0, L, top - .08, top + .42, .015, 'dark', step=3)  # no sky between wall and tiles
++def brick_eaves(t, L, top):
++    """three courses of brick, each further out, the middle one toothed"""
++    for i, (y, v) in enumerate(((.06, .24), (.12, .16), (.18, .08))):
++        if i != 1: t.g.box((L / 2, y / 2, top - v), (L, y, .075), 'wall5')
++        else: n = round(L / .24); [t.g.box((L * (j + .5) / n, y / 2, top - v), (.115, y, .075), 'wall5') for j in range(n)]
++def ties(t, us, v):
++    """iron plates that hold the floor beams to the wall"""
++    for u in us: c = Matrix.Rotation(t.r.uniform(-.12, .12), 3, 'Y'); t.g.box((u, .055, v), (.045, .03, .52), 'iron', c); t.g.box((u, .075, v), (.09, .03, .09), 'iron', c)
+diff --git a/tools/game/walkstreet/lamps.py b/tools/game/walkstreet/lamps.py
+index f2b600e9..4371289d 100644
+--- a/tools/game/walkstreet/lamps.py
++++ b/tools/game/walkstreet/lamps.py
+@@ -6,7 +6,8 @@ WORK = os.environ.get('WORK', '/home/user/walk/'); TK = '/tmp/lab/out/proof/dl_k
+ LAMPS = json.load(open(os.path.dirname(os.path.abspath(__file__)) + '/lamps.json'))  # street lamps: s, height, w
+ def patches(d): T = d['tri']; _, c = np.unique((d['uv1'] * 65535).round().astype('i8') @ np.array([1, 70000]), return_inverse=True); c = c.reshape(-1); e = np.concatenate([T[:, [0, 1]], T[:, [1, 2]]]); return connected_components(coo_matrix((np.ones(len(e)), (c[e[:, 0]], c[e[:, 1]])), shape=(c.max() + 1,) * 2))[1][c]
+ src = []  # place, way it looks, how strong
+-for k in ('near', 'far', 'back', 'shut', 'gate', 'home') + (('deep',) if os.environ.get('DEEP') else ()):
++for k in ('near', 'far', 'back', 'shut', 'gate', 'home') + (('deep', 'far2') if os.environ.get('DEEP') else ()):
++    if not os.path.exists(f'{WORK}{k}.npz'): print('without the windows of', k); continue
+     d = np.load(f'{WORK}{k}.npz'); g = np.char.startswith(d['mats'][d['mat']], 'glass') | np.char.startswith(d['mats'][d['mat']], 'ware'); lab = patches(d)
+     for q in np.unique(lab[g]):
+         v = np.flatnonzero((lab == q) & g); m = d['pos'][v].mean(0); id_ = (np.sin(m @ [12.9, 78.2, 37.7]) * 43758.5) % 1; size = np.ptp(d['uv0'][v], 0)
+diff --git a/tools/game/walkstreet/plan.py b/tools/game/walkstreet/plan.py
+index 208c7413..2edc55d8 100644
+--- a/tools/game/walkstreet/plan.py
++++ b/tools/game/walkstreet/plan.py
+@@ -17,6 +17,15 @@ LOOKS = {
+     ('near', 48): dict(coat='wall4', wear=.30, bays=3, w=1.0, jamb='stone', top='arch', sash='two', corner='brick', eaves='rafters', rise=4.4, dorm=[(.5, .2)], hood='gable', chim=.12, sink=0., lost=(2, 0, -1), trim=(.115, .10, .075), paint=(.10, .078, .05), home=dict(door=0, case='arch', leaf='pair', steps=1, frame='stones', window='casement', shutters='slats', bays=3)),
+     ('near', 56): dict(coat='wall3', wear=.42, bays=3, w=1.08, tall=.9, jamb='stone', top='lintel', sash='two', corner='stone', eaves='rafters', rise=4.6, dorm=[(.3, .2), (.7, .2)], chim=.5, sink=.0, shop='saddler', door=6.9, paint=(.095, .080, .040), trim=(.10, .085, .05), name='A. FENWICK', left='SADDLER', right='HARNESS', hang=[(1.0, 3), (4.9, 3)]),
+     ('near', 65): dict(coat='wall2', wear=.25, bays=3, w=1.04, jamb='plain', top='hood', sash='many', corner='stone', eaves='cornice', rise=3.5, dorm=[(.5, .25)], chim=.14, sink=0., shop='tavern', door=2.3, paint=(.034, .060, .042), trim=(.045, .07, .05), name='THE FERRYMAN', left='', right='ALES & SUPPERS'),
++    # the far row, after far_row.py's sheet: it lies in shade in the morning, so it lives by its outlines
++    ('far', -7): dict(coat=None, bays=3, w=1.0, jamb='plain', top='hood', sash='sash', shut=False, blind=[(2, 0)], corner='stone', eaves='cornice', rise=3.3, dorm=[(.5, .25)], chim=.80, sink=0., paint=(.040, .075, .055), trim=(.040, .075, .055), home=dict(door=1, case='pillars', leaf='panels', steps=2, frame='moulded', window='sash', shutters='', bays=3, grate=2)),
++    ('far', 1): dict(coat='wall1', wear=.26, bays=3, w=1.08, tall=.84, jamb='plain', top='timber', sash='two', shut='boards', lost=(1, 0, 1), corner=None, eaves='rafters', rise=4.4, dorm=[(.28, .2), (.72, .2)], hood='gable', chim=.06, sink=.35, shop='locks', sign=0, door=1.75, paint=(.10, .070, .038), trim=(.12, .085, .048), name='T. ARKWELL', left='', right='LOCKS & KEYS'),
++    ('far', 16): dict(coat='wall0', wear=.16, grain=.24, bays=4, w=1.02, jamb='plain', top='hood', sash='two', corner='stone', eaves='cornice', rise=3.5, dorm=[(.30, .26), (.70, .26)], chim=.45, sink=0., lost=(2, 3, 1), shop='tailor', sign=None, door=6.69, paint=(.045, .060, .095), trim=(.055, .075, .115), name='H. PELLOW', left='TAILOR', right='MENDING'),
++    ('far', 31): dict(coat='wall3', wear=.04, grain=.26, bays=3, w=.95, jamb='plain', top='arch', sash='two', lost=(2, 0, -1), corner=None, eaves='gable', rise=4.3, chim=.62, sink=0., ties=[.35, 2.45, 4.95, 7.05], paint=(.060, .100, .080), trim=(.060, .100, .080), home=dict(door=2, case='arch', leaf='pair', steps=1, door_w=1.2, frame='moulded', window='casement', shutters='slats', bays=3)),
++    ('far', 39): dict(coat=None, bays=3, w=1.12, tall=.92, jamb='stone', top='arch', sash='sash', shut=False, corner='stone', eaves='brick', rise=3.9, dorm=[(.28, .22), (.72, .22)], hood='flat', chim=.08, sink=0., shop='tavern', sign=2, door=3.5, paint=(.115, .080, .036), trim=(.09, .10, .075), name='M. DUNNE', left='HOT PIES', right='TEA'),
++    ('far', 46): dict(coat='wall2', wear=.26, grain=.21, bays=3, w=.96, jamb='plain', top='lintel', sash='sash', shut='boards', lost=(1, 2, 1), corner=None, eaves='cornice', rise=3.4, dorm=[(.30, .25), (.70, .25)], hood='gable', chim=.80, sink=0., paint=(.055, .080, .125), trim=(.055, .080, .125), home=dict(door=1, case='hood', leaf='planks', steps=3, frame='stones', window='sash', shutters='boards', bays=3, grate=2)),
++    ('far', 53): dict(coat='wall4', wear=.24, bays=3, w=1.02, tall=.9, jamb='stone', top='lintel', sash='two', lost=(1, 0, -1), corner='stone', eaves='rafters', rise=4.2, dorm=[], great=(.5, 3.0, 1.9), chim=.04, sink=0., shop='clocks', sign=3, door=3.6, paint=(.040, .062, .050), trim=(.13, .105, .065), name='S. ORRIN', left='CLOCKS', right='WATCHES'),
++    ('far', 64): dict(coat='wall1', wear=.06, grain=.24, bays=4, w=1.02, jamb='plain', top='hood', sash='sash', shut=False, corner='stone', eaves='cornice', parapet=.8, rise=3.2, dorm=[(.32, .30), (.68, .30)], chim=.44, sink=0., paint=(.075, .050, .030), trim=(.075, .050, .030), home=dict(door=3, case='pillars', leaf='pair', steps=2, door_w=1.35, frame='moulded', window='sash', shutters='', bays=4, grate=3)),
+ }
+ def rows():
+     F = []
+@@ -33,5 +42,7 @@ def rows():
+     row('back', 1, BACK[1] + .3, 35.5, 66, [(10, 2, 3.05, 'wall4', 'roof0', False, 1, 0), (10.3, 2, 3., 'wall0', 'roof2', False, 2, 3), (10.2, 2, 3.1, 'wall5', 'roof1', False, 1, 2)], 7.6)
+     row('shop', 1, BACK[1] + .3, *SHOP, [(10, 2, 3.1, 'wall5', 'roof3', False, 0, 1)], 7.6)
+     row('shut', 1, BACK[1] + .3, *PLOT, [(6.2, 2, 3., 'wall1', 'roof2', False, 1, 2), (6.3, 2, 3., 'wall3', 'roof0', False, 1, 0)], 7.6)
++    for k in LOOKS:
++        if k[0] == 'far': LOOKS[k].setdefault('grain', .18); LOOKS[k].setdefault('gaps', .004)  # coarser edges of the plaster, on the side in the shade
+     for h in F: h['look'] = LOOKS.get((h['row'], round(h['z'] + .001)), {})
+     return F
+diff --git a/tools/game/walkstreet/town.py b/tools/game/walkstreet/town.py
+index 7da5643d..ba34deec 100644
+--- a/tools/game/walkstreet/town.py
++++ b/tools/game/walkstreet/town.py
+@@ -6,7 +6,7 @@ import home
+ DEEP = os.environ.get('DEEP')  # the trial: one house and its piece of road in real depth (deep.py), a piece of its own
+ FONT = '/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf'
+ PIC = dict(church=1024, far=2048, near=2048, back=1024, shut=512, ground=2048, walls=512, yard=512, fallen=512, gate=1024, home=1024); LOOSE = ('yard', 'fallen')  # these two take each other's place
+-if DEEP: import kit, deep; PIC['deep'] = 2048
++if DEEP: import kit, deep; PIC['deep'] = PIC['far2'] = 2048
+ def back_frame(s, x, z0): return Matrix(((0, s, 0, x), (-1, 0, 0, -z0), (0, 0, 1, 0), (0, 0, 0, 1)))  # a wall that looks the other way: out is away from the street
+ def sign(g, u, k):
+     """a painted board on two hangers, with the trade cut out of thin metal: key, boot, mug, clock"""
+@@ -37,12 +37,16 @@ def dwelling(h, backside):
+     out = [g.done('h')]
+     if backside: g = MB(); g.X = back_frame(s, s * (X + h['deep'] + .02), z0); g.front = True; facade(g, L_, h['floors'], h['fh'], max(2, bays - 1), h['wall'], R.randrange(2), False, h['k'] + 1); out.append(g.done('h'))
+     return out
++def back_of(h):
++    """the plain side of a far house that looks at the back lane, for a house whose front is made by deep.py"""
++    s, X, z0, L_ = h['s'], abs(h['x']), h['z'], h['L']; R.seed(int(z0 * 100) + 7 * s); GW_[0] = h['wall']; n = int(z0 * 10) + 7 * s; VAR.update(style=(0, 2, 3, 1, 0, 1, 3, 2)[(h['k'] * 3 + int(z0 / 7) + (s > 0)) % 8], w=(1., .9, 1.1, .96)[n % 4], h=(1., 1.08, .94, 1.04, 1.1)[n % 5], seed=n)
++    g = MB(); g.X = back_frame(s, s * (X + h['deep'] + .02), z0); g.front = True; facade(g, L_, h['floors'], h['fh'], max(2, round(L_ / 2.5) - 1), h['wall'], R.randrange(2), False, h['k'] + 1); return [g.done('h')]
+ INSIDE = {'': MB(), '_shut': MB()}  # what nobody sees is left out, back walls and all: without something solid in every house the sun would shine through it from behind and out of its windows
+ P_ = {k: [] for k in PIC}; P_['church'] = [church(.2, END)]
+ for h in rows():
+-    if DEEP and h['look']: k = 'near' if h['z'] < 38 else 'deep'; P_[k] += deep.house(kit, h, sign); deep.MARKS[-1]['piece'] = k
++    if DEEP and h['look']: k = ('near' if h['z'] < 38 else 'deep') if h['row'] == 'near' else ('far' if h['z'] < 29 else 'far2'); P_[k] += deep.house(kit, h, sign) + (back_of(h) if h['row'] == 'far' else []); deep.MARKS[-1]['piece'] = k
+     else: P_[h['row']  if h['row'] != 'shop' else 'back'] += dwelling(h, h['row'] == 'far')
+-    if DEEP and h['look']: INSIDE[''].box(W(-(abs(h['x']) + 1.3 + (h['deep'] - 1.7) / 2), 5., h['z'] + h['L'] / 2), (h['deep'] - 1.7, h['L'] - .5, 9.4), 'dark'); continue
++    if DEEP and h['look']: t_ = 3.55 + (h['floors'] - 1) * h['fh'] + (.35 if h['look'].get('eaves') == 'gable' else 1.1); INSIDE[''].box(W(h['s'] * (abs(h['x']) + 1.3 + (h['deep'] - 1.7) / 2), t_ / 2, h['z'] + h['L'] / 2), (h['deep'] - 1.7, h['L'] - .5, t_), 'dark'); continue
+     INSIDE['_shut' if h['row'] == 'shut' else ''].box(W(h['x'] + h['s'] * (.34 + h['deep'] - .34) / 2 + h['s'] * .17, (h['floors'] * h['fh'] + .3) / 2, h['z'] + h['L'] / 2), (h['deep'] - .68, h['L'] - .1, h['floors'] * h['fh'] + .3), 'dark')
+ INSIDE[''].box(W(3.4, 5.5, END + 9.5), (10.2, 16.5, 11), 'dark'); [v.done('inside' + k) for k, v in INSIDE.items()]
+ # the ground: stones on road and lanes, laid flat; slabs and kerbs along the houses, broken where a lane or the player's path goes out
+@@ -156,7 +160,7 @@ for i, q in enumerate(F['ground']):
+ for k in LOOSE: MUST[k] = set(range(len(F[k])))
+ if DEEP:
+     json.dump(deep.MARKS, open(WORK + 'deep_marks.json', 'w')); json.dump(deep.BOARDS, open(WORK + 'boards.json', 'w'))
+-    for k in ('near', 'deep'): MUST[k] |= {i for i, q in enumerate(F[k]) if q[1] == 'wall5' and newell(q[0]).length > .6 and abs(newell(q[0]).normalized().y) > .7 and -q[0][0].y < 26}
++    for k in ('near', 'deep', 'far', 'far2'): MUST[k] |= {i for i, q in enumerate(F[k]) if q[1] == 'wall5' and newell(q[0]).length > .6 and abs(newell(q[0]).normalized().y) > .7 and -q[0][0].y < 26 and q[0][0].x < 0}
+ only = sys.argv[1:] or list(PIC); tot = 0
+ door = W(-3.7, 1.5, 74)
+ def dens(k):

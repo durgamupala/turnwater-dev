@@ -18,6 +18,7 @@ DEFAULT = dict(
     foot=.62,           # height of the foot of big stones
     wall='wall2',       # the plaster; 'wall5' = bare brick, 'stone' = cut blocks
     keep=.62,           # how much of the plaster is left: .3 = a great deal gone, .62 = two or three places, .9 = whole
+    grain=.12,          # how fine the broken edge of the plaster is cut
     fine=2,             # 2 = every stone has worn edges; 1 = only the door's own stones, a third fewer triangles for a house in the shade or far from where you walk
     grate=1, scraper=True, lit=.3)
 def smooth(a, b, x): t = max(0., min(1., (x - a) / (b - a))); return t * t * (3 - 2 * t)
@@ -186,7 +187,7 @@ def ground(K, g, h, paint, paint2):
     W = [(cu[i] - o['win_w'] / 2, cu[i] + o['win_w'] / 2, o['win_v'], o['win_v'] + o['win_h']) for i in range(n) if i != di]; lits = [('lit' if r.random() < o['lit'] else 'glass') for _ in W]
     for i, (w, l) in enumerate(zip(W, lits)): window(t, *w, o, l, i, paint2)
     holes = [(a, b, PAVE - .3, crown if o['case'] != 'arch' else crown + .12)] + W; bare = {'wall5': 'wall5', 'stone': 'stone'}.get(o['wall'], 'wall5'); t.around(0, L, o['foot'] - .08, G + .02, holes, 0, bare)
-    if o['wall'] not in ('wall5', 'stone'): t.plaster(*ends, o['foot'] + .02, G - .03, [(a, b, 0, crown, m[0] - .05)] + [(*w, .13) for w in W], o['wall'], o['keep'], z0)
+    if o['wall'] not in ('wall5', 'stone'): t.plaster(*ends, o['foot'] + .02, G - .03, [(a, b, 0, crown, m[0] - .05)] + [(*w, .13) for w in W], o['wall'], o['keep'], z0, C=o.get('grain', .12))
     # the foot: big stones, a sloping top that sheds the rain, cut away for the door and for the cellar's light
     f = o['foot']; gr = None
     if o['grate'] and f > .5: i = [k for k in range(n) if k != di][(o['grate'] - 1) % (n - 1)]; gr = (cu[i] - .34, cu[i] + .34)

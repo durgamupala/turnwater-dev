@@ -17,11 +17,11 @@ def tiles(t, at, u0, u1, k, mat, n, skip=lambda u, a, b: False, w=.27, cut=None)
             t.q([A, B, C, D], mat, n, uv); t.q([at(a, p, -.003), at(b, p, -.003), B, A], mat, (0, 0, -1) if abs(n.y) < .2 else (0, n.y, -.6), [(a, 0), (b, 0), (b, .04), (a, .04)])
     N = k if cut else 6
     for a, b in (((u0, cut[0]), (cut[0], cut[1]), (cut[1], u1)) if cut else ((u0, u1),)):
-        m = 4 if cut and a == cut[0] else 1
+        m = 4 if cut and a == cut[0] else max(1, round((b - a) / 1.4)) if cut else 1
         for j in range(N):
             for i in range(m):
                 c, d = a + (b - a) * i / m, a + (b - a) * (i + 1) / m
-                if not skip((c + d) / 2, j / N, (j + 1) / N): t.q([at(c, j / N, -.012), at(d, j / N, -.012), at(d, (j + 1) / N, -.012), at(c, (j + 1) / N, -.012)], 'dark', n)
+                if not skip((c + d) / 2, j / N, (j + 1) / N): t.q([at(c, j / N, -.03), at(d, j / N, -.03), at(d, (j + 1) / N, -.03), at(c, (j + 1) / N, -.03)], 'dark', n)
 def gable(t, L, top, depth, rise, roof, wall, paint, keep=.78, loft=(1.0, 1.5), seed=0., side='wall5'):
     """a stepped gable over the whole front; behind it the ridge runs away from the street. Returns the height of its top"""
     g, r = t.g, t.r; n = 6; mid = L / 2; sh = rise / n; sw = mid / (n + 1.3); W, H = loft; lv = top + .45; T = .34; steps = [(i * sw, L - i * sw, top + i * sh, top + (i + 1) * sh) for i in range(n + 1)]
@@ -34,7 +34,7 @@ def gable(t, L, top, depth, rise, roof, wall, paint, keep=.78, loft=(1.0, 1.5), 
             if v1 < top + (n + 1) * sh - .01: g.box(((x0 + x1) / 2, -T / 2 + .02, v1 + .045), (x1 - x0, T + .16, .09), 'trim', Matrix.Rotation(r.uniform(-.01, .01), 3, 'Y'))
     a, b, _, v1 = steps[-1]; g.box((mid, -T / 2 + .02, v1 + .06), (b - a + .16, T + .2, .12), 'trim'); peak = v1 + .12
     if skin:  # the coat, step by step, always short of the edge
-        for i, (a, b, v0, v1) in enumerate(steps): t.plaster(a + .05, b - .05, v0 - (0 if i else .0), v1 + (.0 if i < n else -.02), [(*hole, .13)], wall, keep + .32, seed, C=.16)
+        for i, (a, b, v0, v1) in enumerate(steps): t.plaster(a + .05, b - .05, v0 - (0 if i else .0), v1 + (.0 if i < n else -.02), [(*hole, .13)], wall, keep + .42, seed, C=.24)
     # the loft door: planks between stone jambs, its beam above
     u0, u1, v0, v1 = hole; D = .22
     for u, e in ((u0, 1), (u1, -1)): t.q([(u, .03, v0), (u, -D, v0), (u, -D, v1), (u, .03, v1)], 'trim', (e, 0, 0)); g.box((u - e * .085, .012, (v0 + v1) / 2), (.18, .11, H), 'trim')
