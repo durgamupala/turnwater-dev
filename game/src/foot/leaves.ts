@@ -39,7 +39,7 @@ export class Leaves {
     let q = k; if (D.st === 'opening') {
       const pull = D.pull && d < 0 && level && Math.abs(d) < 1.6 && u > -0.4 && u < 1.4; q = Math.min(1, k + dt * (pull ? 1.15 : /* no faster than his hand can go with it */ this.cur === o && this.k > 0.9 && !this.gone && k < 0.6 && this.miss > -0.03 ? 0.45 : 1.45)); this.at(o, turn(q)); const g = this.gap(p);
       if (pull && k < 0.86 && this.may()) { if (this.held !== o) { this.held = o; this.hold = { v: v * Math.cos(this.yaw()), yaw: 0 }; } const H = this.hold!, want = -Math.min(1.25, Math.max(0, 0.54 - g) * 7); H.v += Math.max(-dt * 12, Math.min(dt * 12, want - H.v)); H.yaw = 0; } else if (this.held === o) this.held = this.hold = null;
-      /* he goes along with the door while it swings away */ if (!pull && d > 0 && q < 0.5) this.cap = 1.4; if (g < 0.33) q = k; if (q >= 1) go('open'); else if (D.t > 2.5 && Math.abs(d) > 1.9) go('closing');
+      /* he goes along with the door while it swings away */ if (!pull && d > 0 && q < 0.5) this.cap = Math.max(0.15, Math.min(1.4, (g - 0.38) * 7)); /* never into him; away from him always */ if (g < 0.33) { this.at(o, turn(k)); if (this.gap(p) >= g - 1e-4) q = k; } if (q >= 1) go('open'); else if (D.t > 2.5 && Math.abs(d) > 1.9) go('closing');
     } else if (this.held === o) this.held = this.hold = null;
     if (D.st === 'closing') { q = Math.max(0, k - dt * 1.5); if (q === 0) { go('shut'); sound?.(true); } }
     return q;
