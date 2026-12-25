@@ -1,5 +1,5 @@
 # The film-look soldier, step 3: one light body, one picture. sbake.py in.blend outdir [size]
-import bpy,sys,math,json,numpy as np
+import bpy,sys,os,math,json,numpy as np
 from mathutils import Vector
 bpy.ops.wm.open_mainfile(filepath=sys.argv[1]);OUT=sys.argv[2];SZ=int(sys.argv[3]);O=bpy.data.objects;sc=bpy.context.scene;vl=bpy.context.view_layer
 G={'Human':1.9,'tash':.8,'beard':.7,'Human.eyebrow':1.2,'Human.high-poly':1.0,'Human.short02':.8,'Human.male_casualsuit02':1,'Human.shoes03':.6,'kit':.8,'slouch':1.1,'cap':.9,'rifle':.8};TR={'tash':70,'beard':240,'Human':2100,'Human.eyebrow':90,'Human.high-poly':240,'Human.short02':420,'Human.male_casualsuit02':2900,'Human.shoes03':420,'kit':1150,'slouch':480,'cap':420,'rifle':396}
@@ -84,6 +84,9 @@ def two(kind,spp,**k): # each part from its own fine shape; what stands round it
             bpy.ops.object.bake(type=kind,use_clear=i==0,use_selected_to_active=True,cage_extrusion=b.cage_extrusion,max_ray_distance=b.max_ray_distance,**k)
     a=np.empty(SZ*SZ*4,'f4');I.pixels.foreach_get(a);return a.reshape(SZ,SZ,4)[...,:3].copy()
 C=bake('DIFFUSE',8,[([*P],P)],pass_filter={'COLOR'});print('colour',C.mean((0,1)))
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));import face
+MAN=sys.argv[4] if len(sys.argv)>4 else '';W_=os.environ.get('PORTRAITS','/mnt/project-files/turnwater/people/factory/inbox/soldiers_film/portraits/')
+if MAN: C=face.eyes(face.portrait(C,O['Human'],MAN,W_),O['Human.high-poly'],MAN)
 AL=np.ones((SZ,SZ),'f4')
 for n in('Human.short02','Human.eyebrow','tash','beard'): # where hair is see-through
     for m in O[n].data.materials:
@@ -101,7 +104,7 @@ for n in('Human.short02','Human.eyebrow','tash','beard'):
 hm=np.asarray(hm)>0;AL[hm]=Q[hm];print('hair seen',AL[hm].mean())
 w.light_settings.distance=.25;A=two('AO',48);w.light_settings.distance=.035;A2=two('AO',24)
 N=two('NORMAL',4,normal_space='TANGENT')
-c=C*(.40+.60*np.clip(A,0,1))*(.55+.45*np.clip(A2,0,1));c=np.clip(c,0,1);s=np.where(c<=.0031308,c*12.92,1.055*np.maximum(c,1e-6)**(1/2.4)-.055)
+c=C*np.maximum((.40+.60*np.clip(A,0,1))*(.55+.45*np.clip(A2,0,1)),.5);c=np.clip(c,0,1);s=np.where(c<=.0031308,c*12.92,1.055*np.maximum(c,1e-6)**(1/2.4)-.055)
 from PIL import Image
 def fill(a,k): # what no face covers takes the colour of its neighbours, so that no seam draws a dark line far off
     if a.shape[0]<4: return np.where(k[...,None]>0,a,(a*k[...,None]).sum((0,1))/max(k.sum(),1e-6))
