@@ -29,9 +29,10 @@ TABLE = {**BT,
     'setts': dict(film='slab', ph='red_sandstone_pavement', rgb=(.3, .3, .29), mute=.7, tint=(1.30, 1.33, 1.22)), 'ballast': dict(film='cobble', ph='ganges_river_pebbles', tile=1.6, rgb=(.25, .24, .22), mute=.5, tint=(.55, .54, .52)), 'sleeper': dict(film='wood', ph='old_planks_02', turn=1, rgb=(.12, .09, .07), mute=.3, tint=(.55, .5, .45)),
     'rock': dict(film='stone', ph='cliff_side', tile=11., rgb=(.3, .26, .22), mute=.78, even=.35, tint=(.92, .93, .95)), 'rubble': dict(film='stone', ph='dry_riverbed_rock', tile=2., rgb=(.45, .4, .33), mute=.6, tint=(2.0, 1.92, 1.75)), 'steel': dict(rgb=(.20, .195, .19), rough=.35), 'rusty': dict(film='metal', ph='metal_plate_02', rgb=(.14, .1, .08), mute=.2, tint=(.75, .62, .52)),
     'hutwood': dict(film='wood', ph='weathered_brown_planks', rgb=(.3, .22, .16), mute=.5, tint=(.95, .92, .84)), 'frame': dict(film='wood', ph='old_planks_02', turn=1, rgb=(.2, .16, .12), mute=.3, tint=(.8, .76, .68)), 'barwhite': dict(ph='white_planks_clean', turn=1, rgb=(.6, .58, .5), tint=(.85, .82, .74)), 'barblack': dict(ph='white_planks_clean', turn=1, rgb=(.05, .05, .05), tint=(.09, .09, .10)),
-    'blade': dict(film='earth', ph='grass_ground', tile=1.2, rgb=(.2, .19, .09), mute=.25, tint=(1.35, 1.62, .90)), 'hill': dict(film='earth', ph='grass_ground', tile=46., rgb=(.2, .19, .09), mute=.25, tint=(.58, .82, .50)), 'tree': dict(film='earth', ph='grass_ground', tile=3.4, rgb=(.08, .11, .05), mute=.3, tint=(.36, .54, .27)), 'fence': dict(film='wood', ph='weathered_brown_planks', rgb=(.3, .22, .16), mute=.6, tint=(1.15, 1.12, 1.04)), 'grass': dict(film='earth', ph='grass_ground', tile=5., rgb=(.2, .19, .09), mute=.25, tint=(.64, .84, .54)), 'path': dict(film='earth', ph='stony_dirt_path', tile=3., rgb=(.3, .26, .2), mute=.4, tint=(.95, .92, .86)), 'water': dict(rgb=(.05, .07, .065), rough=.2),
+    'blade': dict(film='earth', ph='grass_ground', tile=1.2, rgb=(.2, .19, .09), mute=.25, tint=(1.35, 1.62, .90)), 'hill': dict(film='earth', ph='grass_ground', tile=46., rgb=(.2, .19, .09), mute=.25, tint=(.58, .82, .50)), 'tree': dict(film=None, ph='own_foliage', tile=6., round=1, rgb=(.08, .11, .05), mute=.12, tint=(1.0, 1.02, .92)), 'ridge': dict(rgb=(.215, .262, .235), rough=1.), 'fence': dict(film='wood', ph='weathered_brown_planks', rgb=(.3, .22, .16), mute=.6, tint=(1.15, 1.12, 1.04)), 'grass': dict(film='earth', ph='grass_ground', tile=5., rgb=(.2, .19, .09), mute=.25, tint=(.64, .84, .54)), 'path': dict(film='earth', ph='stony_dirt_path', tile=3., rgb=(.3, .26, .2), mute=.4, tint=(.95, .92, .86)), 'water': dict(rgb=(.05, .07, .065), rough=.2),
     'card': dict(rgb=(.66, .63, .54), rough=.6), 'ink': dict(rgb=(.03, .03, .035), rough=.7),
 }
+for n_, a_, c_ in (('hay', 'hill', (1., .84, .60)), ('ley', 'hill', (.60, .70, .68)), ('mead', 'hill', (.80, .96, .72))): TABLE[n_] = {**TABLE[a_], 'as': a_, 'shade': c_}          # fields of other colours, on the same picture
 
 
 def under(x):
@@ -129,11 +130,23 @@ def broken(k, n, x, d):
     _bar(k, n, (x + d * 1.5, TRACK - 1.1, -.45), (x + d * 1.75, TRACK + 1.05, -.62), .24, .13, 'sleeper'); _bar(k, n, (x + d * .5, TRACK - 1.0, .0), (x + d * .55, TRACK + 1.1, -.02), .24, .13, 'sleeper')
 
 
+def torn_far(k, n):
+    """what the last arch leaves in the cliff: a thick ragged face of rough stone over the abutment, some long stones still in it"""
+    r = random.Random(9); a, b = 9, 9; G = [[(L - .75 - (0 if j == 0 else r.uniform(-.45, .75)) - .9 * (1 - j / b) ** 2, -WO + .02 + (2 * WO - .04) * i / a, SPR - .1 + (-SPR - .12) * j / b + (r.uniform(-.3, .3) if 0 < j < b else 0)) for j in range(b + 1)] for i in range(a + 1)]
+    F = lambda q: k.face(n, q, 'rubble', [(p[1] + p[0], p[2]) for p in q])
+    for i in range(a):
+        for j in range(b): q = [G[i][j], G[i][j + 1], G[i + 1][j + 1], G[i + 1][j]]; F([q[0], q[1], q[2]]); F([q[0], q[2], q[3]])
+    for i, s in ((0, 1), (a, -1)):
+        for j in range(b): u, v = G[i][j], G[i][j + 1]; q = [u, (L + .6, u[1], u[2]), (L + .6, v[1], v[2]), v]; k.face(n, q if s > 0 else q[::-1], 'block', [(p[0], p[2]) for p in (q if s > 0 else q[::-1])])
+    for i in range(a): u, v = G[i][0], G[i + 1][0]; k.face(n, [u, v, (L + .4, v[1], v[2]), (L + .4, u[1], u[2])], 'block', [(p[0], p[1]) for p in (u, v, v, u)])
+    for i in range(11): stone(k, n, (L - 1.15 - .8 * (i % 3 == 0), r.uniform(-WO + .6, WO - .6), r.uniform(SPR + .6, -.5)), (r.uniform(.5, .95), r.uniform(.3, .55), r.uniform(.2, .32)), r)
+
+
 def swell(y, t, d):
     """how far the wall of the gorge stands out at y, a share t of the way down"""
     z = -.35 + (DEEP - 2) * t; near = max(0, 1 - abs(y) / (WO + 7)); ledge = 2.6 * (math.floor(t * 6 + .8 * noise.noise(Vector((y * .05, 3, d)))) / 6) + 5.5 * t * t
     o = ledge + 5.2 * noise.noise(Vector((y * .045, z * .05, 9 * d))) + 2.0 * noise.noise(Vector((y * .16, z * .13, 5 * d))) + .7 * noise.noise(Vector((y * .5, z * .45, 2 * d)))
-    return o * (1 - near) + (.25 + 2.2 * t) * near
+    return o * (1 - near) + (.25 + 1.1 * t) * near
 
 
 def gorge(k, n, x, d):
@@ -190,6 +203,11 @@ def land(X, y):
     return over - .07 + fl * min(1, near / 9) * (.55 + calm(X, y) * (.9 * noise.noise(Vector((X * .045, y * .045, 8))) + .35 * noise.noise(Vector((X * .16, y * .16, 3)))) + .022 * max(0, abs(y) - 22) + .020 * max(0, near - 18)) + dip * min(1, max(0, 275 - abs(y)) / 90) * min(1, max(0, bend(y) - X, X - L - bend(y)) / 95) * 46 * min(1.3, far) ** 1.4 * (.80 + .75 * noise.noise(Vector((X * .0065, y * .0065, 2))))
 
 
+def fade(X, y, z):
+    """the country ends in a round slope before the far ridges, never in a cut edge"""
+    f = min(1, max(0, (math.hypot(X - L / 2, y) - 325) / 85)); f = f * f * (3 - 2 * f); return z * (1 - f) - 16 * f
+
+
 def bend(y):
     """how far the gorge has swung aside at y: beyond the bridge's own stretch it curves away, so its end is never seen"""
     return .0066 * max(0, abs(y) - 85) ** 2
@@ -200,12 +218,44 @@ def along(y):
     U = max(0, abs(y) - 85); a = .0132; return y if U == 0 else math.copysign(85 + .5 * (U * math.hypot(1, a * U) + math.asinh(a * U) / a), y)
 
 
+def crown(k, n, c, w, h, r):
+    """one tree of a wood: a round crown down to the ground, 25 triangles"""
+    a0 = r.random() * 6.3; R_ = [[(c[0] + math.cos(a0 + i * 1.2566 + t * .3) * w * q * r.uniform(.86, 1.14), c[1] + math.sin(a0 + i * 1.2566 + t * .3) * w * q * r.uniform(.86, 1.14), c[2] + h * z + (r.uniform(-.05, .05) * h if t else -2.5)) for i in range(5)] for t, (z, q) in enumerate(((0, .74), (.42, 1.), (.82, .66)))]; top = (c[0] + r.uniform(-.12, .12) * w, c[1] + r.uniform(-.12, .12) * w, c[2] + h)
+    def F(t):
+        e = (Vector(t[1]) - Vector(t[0])).cross(Vector(t[2]) - Vector(t[0])); m = max(range(3), key=lambda i: abs(e[i]) * (1.3 if i == 2 else 1)); k.face(n, t, 'tree', [tuple(p[i] * .5 for i in range(3) if i != m) for p in t])
+    for i in range(5):
+        j = (i + 1) % 5; F([R_[2][i], R_[2][j], top])
+        for a, b in zip(R_, R_[1:]): F([a[i], a[j], b[j]]); F([a[i], b[j], b[i]])
+
+
+def grove(k, n, q, seed, each):
+    """a wood on a piece of land (four corners): round crowns that grow into each other, taller toward the middle"""
+    P = [Vector(p) for p in q]; area = ((P[2] - P[0]).cross(P[3] - P[1])).length / 2; m = max(3, min(10, round(area / each))); r = random.Random(seed); at = []
+    for i in range(m):          # each new tree takes the freest of some places
+        best = max(((u, v) for u, v in ((r.uniform(.06, .94), r.uniform(.06, .94)) for _ in range(9))), key=lambda g: min([1] + [math.hypot(g[0] - h[0], g[1] - h[1]) for h in at])); at.append(best)
+    w = min(8.5, max(4.2, .66 * math.sqrt(area / m)))
+    for u, v in at:
+        a, b, c_ = (P[0], P[1], P[2]) if u >= v else (P[0], P[2], P[3]); c = a + (b - a) * (u - v) + (c_ - a) * v if u >= v else a + (b - a) * u + (c_ - a) * (v - u); mid = 1 - 1.1 * max(abs(u - .5), abs(v - .5)); crown(k, n, c, w * r.uniform(.8, 1.15), w * r.uniform(1.0, 1.25) * (.75 + .5 * mid), r)
+
+
+def hedge(k, n, a, b, seed):
+    """a grown hedge from a to b: a lumpy roof about as high as a man, 8 m to a piece"""
+    a, b = Vector(a), Vector(b); m = max(2, round((b - a).length / 8)); d = (b - a).normalized(); s = Vector((-d.y, d.x, 0)).normalized(); r = random.Random(seed); R_ = []
+    for i in range(m + 1): p = a.lerp(b, i / m) + s * r.uniform(-.25, .25); w = r.uniform(.7, 1.1); R_.append((p - s * w - Vector((0, 0, .5)), p + Vector((0, 0, r.uniform(2.3, 3.6) if 0 < i < m else 1.6)), p + s * w - Vector((0, 0, .5))))
+    for u, v in zip(R_, R_[1:]):
+        for q in ([u[0], v[0], v[1], u[1]], [u[1], v[1], v[2], u[2]]):
+            q = [tuple(p) for p in q]; e = (Vector(q[1]) - Vector(q[0])).cross(Vector(q[2]) - Vector(q[0])); q = q if e.z > 0 else q[::-1]; k.face(n, q, 'tree', [((p[0] + p[1]) * .7, p[2] * 1.2 + p[1] * .3) for p in q])
+
+
 def beyond(k, n):
     """everything past the two plains and the gorge's own walls, coarse: the gorge winding on, the country with its hills"""
     ys = [84, 90, 96, 103, 110, 118, 127, 137, 148, 160, 174, 190, 208, 228, 250, 270]; land_ = [5, 9, 13, 18, 30, 46, 61, 85, 110, 140, 175, 215, 265, 325, 390]; m = 22
+    cells = []; tone = lambda x, y: ('hill', 'hay', 'ley', 'mead')[int(random.Random(f'{x // 52} {(y + 9 * math.sin(x * .02)) // 46}').random() * 4)]
     def tri(q, mt, flip):
-        q = q[::-1] if flip else q
-        for t in ((q[0], q[1], q[2]), (q[0], q[2], q[3])): k.face(n, list(t), mt, [(p[0], p[1]) if mt != 'rock' else (along(p[1]) + p[2] * .1, p[2] + (p[0] - bend(p[1])) * .3) for p in t])
+        q = q[::-1] if flip else q; e = (Vector(q[2]) - Vector(q[0])).cross(Vector(q[3]) - Vector(q[1])); steep = abs(e.z) < .62 * e.length
+        if mt == 'hill':          # one field, with a colour of its own
+            c = sum((Vector(p) for p in q), Vector()) / 4; far = max(-c.x, c.x - L); w = min((Vector(q[i]) - Vector(q[i - 1])).length for i in range(4)); mt = 'hill' if w < 9 or c.z > 34 or far < 52 else tone(c.x, c.y); cells.append((q, mt, c, w))
+        for t in ((q[0], q[1], q[2]), (q[0], q[2], q[3])): k.face(n, list(t), mt, [(p[0], p[1]) if mt != 'rock' and not steep else (along(p[1]) + p[2] * .1, p[2] + (p[0] - bend(p[1])) * .3) for p in t])
     for e in (-1, 1):                                   # up and down the stream
         for d, x in ((1, 0), (-1, L)):                # the bank at x looks toward d
             rows = []; k2 = Kit(); gorge(k2, 'g', x, d); edge = sorted({tuple(p) for f in k2.q['g'] for p in f[0] if abs(p[1] - e * 85) < 1e-4}, key=lambda p: -p[2]); assert len(edge) == m + 1          # the cliffs go on from the very points where the gorge's walls end
@@ -215,33 +265,44 @@ def beyond(k, n):
                 def at(j):
                     z = top + (low - top) * j / m; o = swell(e * y, j / m, d) - back + g * (5.5 * noise.noise(Vector((y * .037, z * .06, 11 * d + e))) + 2.4 * noise.noise(Vector((y * .1, z * .16, 5 * e)))) - 16 * w * (1 - j / m); return (x + b + d * o, e * y, z)
                 rim = at(0)[0] - x - b; ground = lambda o: (land(x - d * o, e * y)) * (1 - w * math.exp(-o / 60)) + (DEEP + 3) * w * math.exp(-o / 60) - .12 * (y == 84)
-                rows.append([(x - d * o + rim * max(0, 1 - o / 61) + b * max(0, 1 - o / 300), e * y, ground(o)) for o in land_[::-1]] + (edge if y == ys[0] else [at(j) for j in range(m + 1)]))
+                rows.append([(x - d * o + rim * max(0, 1 - o / 61) + b * max(0, 1 - o / 300), e * y, fade(x - d * o + b, e * y, ground(o))) for o in land_[::-1]] + (edge if y == ys[0] else [at(j) for j in range(m + 1)]))
             for a, b, y0_ in zip(rows, rows[1:], ys):
-                for i in range(len(a) - 1): tri([a[i], a[i + 1], b[i + 1], b[i]], ('path' if i == len(land_) - 1 and y0_ < 130 else 'hill' if y0_ > 90 or i < len(land_) - 7 else 'grass') if i < len(land_) else 'rock', (d < 0) != (e < 0))
-        E_ = [(256, 0), (270, .06), (288, .24), (310, .52), (335, .78), (365, .94), (400, 1)]; xs_ = [bend(270) + L / 2 + u for u in (-440, -350, -270, -190, -140, -100, -66, -33, 0, 33, 66, 100, 140, 190, 270, 350)]          # a green slope closes the gorge where it swings out of sight
-        C = lambda i, j: (xs_[i], e * E_[j][0], (DEEP + .3 if 2 < i < 14 else -4) + ((-DEEP if 2 < i < 14 else 4) + 30 + 26 * noise.noise(Vector((xs_[i] * .012, 7, e)))) * E_[j][1] + (6 * noise.noise(Vector((xs_[i] * .03, E_[j][0] * .03, 4))) if 0 < j else 0))
+                for i in range(len(a) - 1): tri([a[i], a[i + 1], b[i + 1], b[i]], ('path' if i == len(land_) - 1 and y0_ < 130 else 'hill' if y0_ > 90 or i < len(land_) - 7 else 'grass') if i < len(land_) else 'hill' if y0_ > 180 and (y0_ - 180) / 70 + .35 * noise.noise(Vector((i * .6, y0_ * .05, d))) > .25 + .5 * (i - len(land_)) / m else 'rock', (d < 0) != (e < 0))
+        for y in (212, 226, 240, 254):          # bushes and trees where the green slope comes down to the water
+            for u in (0, 1, 2):
+                for x, d in ((0, 1), (L, -1)): r_ = random.Random(f'{y}{u}{x}{e}'); crown(k, n, (x + bend(y) + d * (3 + 5 * u + r_.uniform(-2, 2)), e * (y + r_.uniform(-6, 6)), DEEP + 11 - 4.6 * u + r_.uniform(-1, 1)), r_.uniform(4, 6), r_.uniform(5, 8), r_)
+        E_ = [(256, 0), (268, .10), (282, .32), (298, .62), (314, .85), (332, 1), (352, 1), (374, 1), (400, 1)]; xs_ = [bend(270) + L / 2 + u for u in (-440, -350, -290, -235, -185, -140, -100, -66, -33, 0, 33, 66, 100, 140, 185, 235, 290, 350)]          # a green slope closes the gorge where it swings out of sight
+        C = lambda i, j: (xs_[i], e * E_[j][0], fade(xs_[i], E_[j][0], (DEEP + .3 if 2 < i < 16 else -4) + ((-DEEP if 2 < i < 16 else 4) + 30 + 26 * noise.noise(Vector((xs_[i] * .012, 7, e)))) * E_[j][1] + (6 * noise.noise(Vector((xs_[i] * .03, E_[j][0] * .03, 4))) if 0 < j else 0)))
         for j in range(len(E_) - 1):
             for i in range(len(xs_) - 1): tri([C(i, j), C(i + 1, j), C(i + 1, j + 1), C(i, j + 1)], 'hill', e < 0)
         for a, b in zip(ys, ys[1:]): q = [(bend(a) - 4, e * a, DEEP + .6), (L + 4 + bend(a), e * a, DEEP + .6), (L + 4 + bend(b), e * b, DEEP + .6), (bend(b) - 4, e * b, DEEP + .6)]; u = [(-4, e * a), (L + 4, e * a), (L + 4, e * b), (-4, e * b)]; k.face('water_gorge', q if e > 0 else q[::-1], 'water', u if e > 0 else u[::-1])
-    xs = [61, 85, 110, 140, 150, TUN, TUN + 1, 200, 230, 265, 325, 390]; yy = [-84, -60, -40, -22, -14.9, -5.9, 9.1, 18.1, 22, 42, 62, 84]          # behind the plains
+    xs = [61, 85, 110, 140, 150, 163, TUN, TUN + 1, 187, 200, 215, 235, 265, 300, 340, 390]; yy = [-88, -84, -60, -40, -30, -22, -14.9, -5.9, 9.1, 18.1, 25, 33, 45, 62, 84, 88]          # behind the plains
     for x, d in ((0, 1), (L, -1)):
         for a, b in zip(xs, xs[1:]):
-            for u, v in zip(yy, yy[1:]): P = lambda s, y: (x - d * s, y, land(x - d * s, y) - .12 * (s == 61) - .2 * (61 < s < TUN + .5 and -6 < y < 9.2)); None if a == TUN and u == -5.9 else tri([P(b, u), P(a, u), P(a, v), P(b, v)], 'path' if u == -5.9 and a < 85 else 'hill' if a > 70 else 'grass', d < 0)
+            for u, v in zip(yy, yy[1:]): P = lambda s, y: (x - d * s, y, fade(x - d * s, y, land(x - d * s, y)) - 3 * (abs(y) > 86) - .12 * (s == 61) - .2 * (61 < s < TUN + .5 and -6 < y < 9.2)); None if a == TUN and u == -5.9 else tri([P(b, u), P(a, u), P(a, v), P(b, v)], 'path' if u == -5.9 and a < 85 else 'hill' if a > 70 else 'grass', d < 0)
         tunnel(k, n, x - d * TUN, d); a, b = sorted((x - d * FAR, x - d * (TUN + 13.5))); k.slab(n, a, b, -HALF - .6, TRACK + 1.18, -.03, 'ballast')
         for s in (-1, 1): y = TRACK + s * .755; k.box(n, a, b, y - .035, y + .035, -.03, .14, 'rusty', skip='-z -x +x', grain='x')
         for i in range(178): u = x - d * (FAR + .3 + i * .6875); k.box(n, u - .12, u + .12, TRACK - 1.08, TRACK + 1.08, -.03, .035, 'sleeper', skip='-z -y +y ' + ('-x' if d > 0 else '+x'), grain='y')
 
-    F = [f[0] for f in k.q[n] if f[1] in ('hill', 'grass')]; T = BVHTree.FromPolygons([Vector(p) for f in F for p in f], [(3 * i, 3 * i + 1, 3 * i + 2) for i in range(len(F))])          # the trees stand on the land as it is built, not as the formula has it
-    r = random.Random(3); c = 0                           # trees in twos and threes on the slopes
-    while c < 12:
-        X, y = r.uniform(-260, L + 260), r.uniform(-250, 250); near = max(0, -X, X - L)
-        if abs(y - 1.6) < 34 or (near < 80 and abs(y) < 95) or max(bend(y) - X, X - L - bend(y)) < 22: continue
-        c += 1
-        for j in range(r.choice((1, 2))):          # a crown of three round lumps on a short stem
-            q = r.uniform(2.6, 4.2); a, b = X + r.uniform(-9, 9), y + r.uniform(-9, 9); h = T.ray_cast(Vector((a, b, 200)), Vector((0, 0, -1)))[0]
-            if h is None: continue
-            z = h.z; k.cyl(n, (a, b, z - .8), (a, b, z + q * .9), q * .09, 'frame', 5, caps=False)
-            for m_, (u, v, w, o) in enumerate(((0, 0, 1.35, 1.), (.62, .25, 1.0, .72), (-.5, -.4, 1.05, .78))): blob(k, n, (a + u * q, b + v * q, z + w * q), (q * o, q * o, q * o * .86), 'tree', c * 9 + j * 3 + m_, .16)
+    # woods on the high ground, hedges between the fields, single trees in the hedges
+    line_ = lambda c, o: abs(c.y - 1.6) < o and max(-c.x, c.x - L) < TUN + 6; woods = []; r = random.Random(11); ed = {}
+    for i, (q, mt, c, w) in enumerate(cells):
+        want = noise.noise(Vector((c.x * .010, c.y * .012, 21))) + (.16 if c.z > 14 else -.12) + r.uniform(-.1, .1)
+        if want > .21 and math.hypot(c.x - L / 2, c.y) < 330 and w > 11 and not 222 < abs(c.y) < 262 and not line_(c, 26) and max(-c.x, c.x - L) > 20: woods.append(i); grove(k, n, q, i, 150. if (c - Vector((55, 0, 0))).length < 230 else 330.)
+        for u, v in zip(q, q[1:] + q[:1]): ed.setdefault(tuple(sorted((tuple(round(e, 2) for e in u), tuple(round(e, 2) for e in v)))), []).append(i)
+    trees = []; woods = set(woods); hedged = hedged_ = 0
+    for (u, v), o in sorted(ed.items()):
+        if len(o) != 2 or o[0] in woods or o[1] in woods or cells[o[0]][1] == cells[o[1]][1]: continue
+        c = (Vector(u) + Vector(v)) / 2; l = (Vector(u) - Vector(v)).length
+        if l < 12 or l > 75 or abs(c.y) > 222 or c.z > 40 or (c - Vector((55, 0, 0))).length > 262 or abs(c.y - 1.6) < (62 if max(-c.x, c.x - L) > 115 else 16) or max(-c.x, c.x - L) < 50 or (hedged_ := hedged_ + 1) % 2: continue
+        hedge(k, n, u, v, hedged); hedged += 1
+        if r.random() < .3: trees.append(Vector(u).lerp(Vector(v), r.uniform(.2, .8)))
+    print('WOODS', len(woods), 'HEDGES', hedged, 'TREES', len(trees))
+    for i, c in enumerate(sorted(trees, key=lambda c: (c - Vector((55, 0, 0))).length)[:24]): q = r.uniform(3., 4.8); k.cyl(n, (c.x, c.y, c.z - .8), (c.x, c.y, c.z + q * 1.0), q * .13, 'frame', 5, caps=False); blob(k, n, (c.x, c.y, c.z + q * 1.55), (q * r.uniform(.95, 1.25), q * r.uniform(.95, 1.25), q * .92), 'tree', 200 + i, .22)
+    # far ridges close the view all round, paler and bluer
+    for ring, (R_, H_, s_) in enumerate(((470, 34, 5), (520, 62, 9))):
+        N_ = 44; g = lambda i: (lambda a: (a, 14 + H_ * (.55 + .9 * noise.noise(Vector((math.cos(a) * 2.6, math.sin(a) * 2.6, s_))) + .3 * noise.noise(Vector((math.cos(a) * 8, math.sin(a) * 8, s_))))))(2 * math.pi * (i % N_) / N_)
+        for i in range(N_): (a, h), (b, h2) = g(i), g(i + 1); P = lambda a, z, o: (L / 2 + (R_ + o) * math.cos(a), (R_ + o) * math.sin(a), z); [k.face(n, [P(a, z0 * h - 14 * (z0 == 0), o0), P(a, z1 * h, o1), P(b, z1 * h2, o1), P(b, z0 * h2 - 14 * (z0 == 0), o0)], 'ridge', [(a * R_, z0 * h * 2), (a * R_, z1 * h * 2), (a * R_ + 67, z1 * h2 * 2), (a * R_ + 67, z0 * h2 * 2)]) for z0, o0, z1, o1 in ((0, -60, .6, -28), (.6, -28, 1, 0))]
 
 
 def tunnel(k, n, X, d):
@@ -275,16 +336,21 @@ BALL = []
 def rough(k, n, x, d):
     """what grows and lies on the plain: tufts of long grass, stones by the edge, a post and rail fence beside the line"""
     r = random.Random(5 + d); H = lambda X, y: lift_(X, y, x, d)
-    for i in range(170):
+    mid = []
+    for i in range(60):          # tufts stand in threes and fours
         u, y = 1.5 + 45 * r.random() ** 1.5, (-1) ** i * (5.6 + 34 * r.random() ** 1.8) + (3.4 if i % 2 == 0 else 0); X = x - d * u; z = H(X, y) - .03; s = r.uniform(.6, 1.25); a0 = r.random() * 6.3
+        if i % 4 < 2: mid = (mid + [(u, y)])[-2:]
+        else: u, y = mid[i % 2][0] + r.uniform(-.55, .55), mid[i % 2][1] + r.uniform(-.55, .55); X = x - d * u; z = H(X, y) - .03
         if x == 0 and X > -13 and 0 < y < 9.5: continue
         for j in range(8):
-            a = a0 + j * .785 + r.uniform(-.3, .3); c, q = math.cos(a), math.sin(a); w, h, o = .013 * s, r.uniform(.16, .36) * s, r.uniform(.03, .15) * s; b = (X + c * .03, y + q * .03, z); t = (X + c * (o + .03), y + q * (o + .03), z + h); l, m = (b[0] - q * w, b[1] + c * w, z), (b[0] + q * w, b[1] - c * w, z)
+            a = a0 + j * .785 + r.uniform(-.3, .3); c, q = math.cos(a), math.sin(a); w, h, o = .019 * s, r.uniform(.12, .34) * s, r.uniform(.03, .15) * s; b = (X + c * .03, y + q * .03, z); t = (X + c * (o + .03), y + q * (o + .03), z + h); l, m = (b[0] - q * w, b[1] + c * w, z), (b[0] + q * w, b[1] - c * w, z)
             k.face(n, [l, m, t], 'blade', [(0, 0), (w * 2, 0), (w, h)]); k.face(n, [m, l, t], 'blade', [(0, 0), (w * 2, 0), (w, h)])
     for i in range(20):
         y = (-1) ** i * r.uniform(7, 44); X = x - d * r.uniform(1.0, 13); q = r.uniform(.18, .55)
         if x == 0 and 0 < y < 9.5: continue
         blob(k, n, (X, y, H(X, y) - q * .16), (q * 1.4, q, q * .75), 'rubble', 40 + i + 50 * d, .24)
+    for i in range(13 if x else 12):          # low bushes toward the sides, thicker away from the line
+        y = (-1) ** i * r.uniform(17, 60); X = x - d * r.uniform(3, 58); q = r.uniform(.6, 1.5); blob(k, n, (X, y, H(X, y) + q * .35), (q * r.uniform(1., 1.7), q * r.uniform(1., 1.5), q * .8), 'tree', 90 + i + 50 * d, .26)
     for y in (-8.2, 11.4):
         u = 3.
         while u < FAR - 1:
@@ -364,7 +430,8 @@ def build():
     k.node('plain_near', (0, 0, 0), dict(what='land behind your edge', light=.07)); k.node('plain_far', (L, 0, 0), dict(what='land behind the far edge', light=.07)); plain(k, 'plain_near', 0, 1); plain(k, 'plain_far', L, -1); rough(k, 'plain_near', 0, 1); rough(k, 'plain_far', L, -1); river(k); k.node('far_land', (0, 0, 0), dict(what='the country beyond', light=.045)); beyond(k, 'far_land')
     for m, a, b in (('plain_near', -FAR, -12), ('plain_far', L, L + FAR)): k.slab(m, a, b, -HALF - .6, TRACK + 1.18, -.004, 'ballast'); rails(k, m, a, b, True); k.box(m, a, b, -HALF - .9, -HALF - .6, -.3, -.004, 'path', skip='-z -x +x', grain='x'); k.slab(m, a, b, TRACK + 1.18, TRACK + 1.5, -.012, 'path')
     k.box(n, -12, 0, HY + 2.4, HY + 2.56, -.3, .02, 'cope', skip='-z', grain='x'); k.box(n, -12.16, -12, TRACK + 1.34, HY + 2.56, -.3, .02, 'cope', skip='-z', grain='y')
-    for m, x, d in (('broken_near', 55, 1), ('broken_far', 55, -1)): k.node(m, (55, 0, 30), dict(shift=[0, 0, -30], what='torn end, hidden until the bridge has fallen', hidden=1)) if d > 0 else k.node(m, (55, 0, 30), dict(shift=[0, 0, -30], what='torn end that falls with the far half', hidden=1, parent='bridge_55_110')); broken(k, m, x, d); k.q[m] = [([Vector((p[0], p[1], p[2] + 30)) for p in f[0]], *f[1:]) for f in k.q[m]]          # built and lit up in the open air, `shift` brings it down: it would lay black shadows on the whole bridge
+    k.node('broken_near', (55, 0, 30), dict(shift=[0, 0, -30], what='torn end, hidden until the bridge has fallen', hidden=1)); broken(k, 'broken_near', 55, 1); k.node('broken_far', (L, 0, 30), dict(shift=[0, 0, -30], what='torn masonry left in the far cliff, hidden until the bridge has fallen', hidden=1)); torn_far(k, 'broken_far')
+    for m in ('broken_near', 'broken_far'): k.q[m] = [([Vector((p[0], p[1], p[2] + 30)) for p in f[0]], *f[1:]) for f in k.q[m]]          # built and lit up in the open air, `shift` brings it down: it would lay black shadows on the whole bridge
     k.node('gorge_near', (0, 0, 0), dict(what='wall of the gorge', light=.10)); k.node('gorge_far', (L, 0, 0), dict(what='wall of the gorge', light=.10)); gorge(k, 'gorge_near', 0, 1); gorge(k, 'gorge_far', L, -1); hut(k); cards(k); gate(k)
     # plain boxes that stop feet and camera
     for r_, a, b in (('bridge_0_55', 0, 55), ('bridge_55_110', 55, L)):

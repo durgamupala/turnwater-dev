@@ -44,7 +44,8 @@ layers = []; info = {}; white = lambda s: s.get('turn')
 for m in used:
     if m in ('glass', 'thing'): continue
     s = TABLE[m]; key = s.get('ph', '-flat')
-    if key == '-flat' or white(s): k = key; tint = s['rgb'] if key == '-flat' else s.get('tint', (1, 1, 1)); extra = (tint, s.get('rough', -1), s.get('metal', 0))
+    if 'as' in s: k = s['as']; extra = (s['shade'], -1, 0)          # the picture of another material under a coat of colour (fields)
+    elif key == '-flat' or white(s): k = key; tint = s['rgb'] if key == '-flat' else s.get('tint', (1, 1, 1)); extra = (tint, s.get('rough', -1), s.get('metal', 0))
     else: k = m; extra = ((1, 1, 1), -1, 0)
     if k not in layers: layers.append(k)
     info[m] = (layers.index(k), *extra)

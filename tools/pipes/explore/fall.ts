@@ -3,20 +3,21 @@ import * as THREE from 'three';
    only played back here. The delivered half is cut along the same cracks when the page loads, so it looks whole until the moment it breaks,
    and the pieces keep its stone and its baked light. All pieces of one part are one draw (a rigid skin with a bone for each piece). */
 type Piece = { of: string; c: number[]; poly?: number[][]; z?: number[]; t: number };
-type Data = { fps: number; frames: number; arch: { span: number; r: number; spring: number; bed: number; half: number }; pieces: Piece[]; hits: number[][] };
+type Data = { fps: number; frames: number; arch: { span: number; r: number; spring: number; bed: number; half: number; river: number }; pieces: Piece[]; hits: number[][] };
 /** a knock on rock, or a splash (wet): where, in the frame of the bridge, and how big a stone in metres */
 export type Hit = (at: THREE.Vector3, size: number, wet: boolean) => void;
+const BITS = 250, LATE = 26; // small stones that come away, the last of them from the torn edge that stays
 const W = 14; // numbers in a corner while cutting: place 3, normal 3, picture 2, light 2, colour 4
 
 export class Fall {
   /** put this where the bridge stands, in its frame */ root = new THREE.Group(); /** seconds since it broke, below 0 while it stands */ t = -1;
-  private bones: Float32Array; private skel: THREE.Skeleton; private whole: { o: THREE.Object3D; i: number }[] = []; private hide: THREE.Object3D[] = []; private bits: THREE.InstancedMesh; private bitAt: number[][] = []; private hit = 0;
+  private bones: Float32Array; private skel: THREE.Skeleton; private whole: { o: THREE.Object3D; i: number }[] = []; private hide: THREE.Object3D[] = []; private bits: THREE.InstancedMesh; private bitAt: number[][] = []; private hit = 0; private ring: THREE.InstancedMesh | null = null; private at: number[][] = [];
   private constructor(private J: Data, private B: ArrayBuffer) {
     const n = J.pieces.length, one = new THREE.Bone(); this.skel = new THREE.Skeleton(new Array(n).fill(one), new Array(n).fill(new THREE.Matrix4())); this.skel.computeBoneTexture(); this.bones = this.skel.boneMatrices as Float32Array; this.skel.update = () => { }; this.root.visible = false;
     // small stuff that comes away at the cracks
     const g = new THREE.IcosahedronGeometry(1, 0), p = g.getAttribute('position'); for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) * 0.9, p.getY(i) * 0.55, p.getZ(i) * 0.7); g.computeVertexNormals();
-    this.bits = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ color: 0x8d8271, roughness: 0.95 }), 170); this.bits.frustumCulled = false; this.bits.castShadow = true; this.root.add(this.bits); const S = J.pieces.filter((q) => q.poly && q.of === 'stone' && q.t >= 0), R = (a: number, k: number) => { const s = Math.sin(a * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
-    for (let i = 0; i < 170; i++) { const q = S[(i * 37) % S.length], e = q.poly![i % q.poly!.length]; this.bitAt.push([Math.min(109, Math.max(55, e[0])), Math.max(J.arch.bed, Math.min(0, e[1])), (R(i, 1) - 0.5) * 8.6, (R(i, 2) - 0.5) * 5, R(i, 3) * 3.5, (R(i, 4) - 0.5) * 6, q.t + R(i, 5) * 0.7, 0.05 + R(i, 6) ** 3 * 0.3, R(i, 7) * 9]); }
+    this.bits = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ color: 0x8d8271, roughness: 0.95 }), BITS); this.bits.frustumCulled = false; this.bits.castShadow = true; this.root.add(this.bits); const S = J.pieces.filter((q) => q.poly && q.of === 'stone' && q.t >= 0), R = (a: number, k: number) => { const s = Math.sin(a * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
+    for (let i = 0; i < BITS; i++) { const q = S[(i * 37) % S.length], e = q.poly![i % q.poly!.length]; if (i >= BITS - LATE) { this.bitAt.push([54.6 + R(i, 1), -0.2 - R(i, 2) * 1.5, (R(i, 3) - 0.5) * 7.6, 0.5 + R(i, 4), 0, 0, 0.9 + R(i, 5) ** 2 * 6, 0.05 + R(i, 6) ** 2 * 0.22, R(i, 7) * 9]); continue; } this.bitAt.push([Math.min(109, Math.max(55, e[0])), Math.max(J.arch.bed, Math.min(0, e[1])), (R(i, 1) - 0.5) * 8.6, (R(i, 2) - 0.5) * 5, R(i, 3) * 3.5, (R(i, 4) - 0.5) * 6, q.t + R(i, 5) * 0.7, 0.05 + R(i, 6) ** 3 * 0.3, R(i, 7) * 9]); }
   }
   static async load(dir: string) { const [j, b] = await Promise.all([fetch(dir + 'fall.json').then((r) => r.json()), fetch(dir + 'fall.bin').then((r) => r.arrayBuffer())]); return new Fall(j as Data, b); }
 
@@ -48,7 +49,7 @@ export class Fall {
   }
   /** the torn faces inside: rough stone wherever a crack runs through the masonry */
   private caps(torn: THREE.Mesh, inv: THREE.Matrix4, list: { p: Piece; i: number }[], out: { v: number[]; b: number[] }) {
-    void inv; const { span, r, spring, bed, half } = this.J.arch, solid = (x: number, y: number) => { if (y > 0.01 || y < bed || x < 55 || x > 110) return false; const d = Math.abs((((x % span) + span) % span) - span / 2); return y < spring ? d > r - 1.15 * Math.min(1, (spring - y) / 35) : d * d + (y - spring) ** 2 > r * r; };
+    void inv; const { span, r, spring, bed, half } = this.J.arch, /* below the spring the last half pier belongs to the cliff */ solid = (x: number, y: number) => { if (y > 0.01 || y < bed || x < 55 || x > 110) return false; const d = Math.abs((((x % span) + span) % span) - span / 2); return y < spring ? x < 105 && d > r - 1.15 * Math.min(1, (spring - y) / 35) : d * d + (y - spring) ** 2 > r * r; };
     // layer and light of the torn stone: the most common layer of broken_near, and the middle one of its light
     const g = torn.geometry, C = g.getAttribute('color'), L = g.getAttribute('uv1'), n = C.count, lay = new Map<number, number>(); for (let i = 0; i < n; i++) lay.set(C.getW(i), (lay.get(C.getW(i)) ?? 0) + 1); const w = [...lay].sort((a, b) => b[1] - a[1])[0][0], own: number[] = []; for (let i = 0; i < n; i++) if (C.getW(i) === w) own.push(i); void L;
     const wob = (x: number, y: number, z: number) => Math.sin(x * 2.1 + y * 3.3 + z * 1.7) * 0.13 + Math.sin(x * 5.3 - y * 4.1 + z * 6.1) * 0.08;
@@ -75,6 +76,16 @@ export class Fall {
     P.forEach((_, i) => { read(i, f, v, q); read(i, f + 1, w, r); m.compose(v.lerp(w, k), q.slerp(r, k), one); m.toArray(this.bones, i * 16); }); this.skel.boneTexture!.needsUpdate = true;
     if (this.t >= 0) for (const { o, i } of this.whole) { read(i, f, v, q); read(i, f + 1, w, r); v.lerp(w, k); q.slerp(r, k); o.userData.from ??= o.position.clone(); const c = P[i].c, d = (o.userData.from as THREE.Vector3).clone().sub(new THREE.Vector3(c[0], c[1], c[2])).applyQuaternion(q); o.position.copy(v).add(d); o.quaternion.copy(q); } else for (const { o } of this.whole) if (o.userData.from) { o.position.copy(o.userData.from as THREE.Vector3); o.quaternion.identity(); }
     this.bitAt.forEach((b, i) => { const s = t - b[6], y = b[1] + b[4] * s - 4.9 * s * s, on = s > 0 && y > -44.6; m.compose(v.set(b[0] + b[3] * s, y, b[2] + b[5] * s), q.setFromAxisAngle(w.set(0.6, 0.3, 0.74), b[8] + s * 5), one.setScalar(on ? b[7] : 0.0001)); this.bits.setMatrixAt(i, m); }); this.bits.instanceMatrix.needsUpdate = true;
+    this.foam(t);
+  }
+  /** white water round every stone that breaks the river's face */
+  private foam(t: number) {
+    const { pieces: P, frames, hits, arch } = this.J, D = new DataView(this.B), river = arch.river; if (!this.ring) {
+      const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d')!, R = (a: number) => { const s = Math.sin(a * 127.1) * 43758.5453; return s - Math.floor(s); }; for (let i = 0; i < 420; i++) { const a = R(i) * 6.283, d = 22 + R(i + 0.3) ** 1.6 * 40, e = 2 + R(i + 0.6) * 5; g.fillStyle = `rgba(255,255,255,${0.10 + 0.28 * R(i + 0.9) * (1 - (d - 22) / 42)})`; g.beginPath(); g.ellipse(64 + Math.cos(a) * d, 64 + Math.sin(a) * d, e * 1.6, e * 0.7, a + 1.57, 0, 7); g.fill(); }
+      const m = new THREE.CanvasTexture(c); m.colorSpace = THREE.SRGBColorSpace; const q = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2); this.at = []; P.forEach((p, i) => { const o = (i * frames + frames - 1) * 10, y = D.getInt16(o + 2, true) / 256 + p.c[1], x = D.getInt16(o, true) / 256 + p.c[0], z = D.getInt16(o + 4, true) / 256 + p.c[2]; if (p.poly && p.of === 'stone' && y > river - 1.9 && y < river + 2.5) { let from = 9; for (const h of hits) if (h[5] && Math.hypot(h[1] - x, h[3] - z) < 5 && h[0] < from) from = h[0]; this.at.push([x, z, 3.4 + ((i * 37) % 10) * 0.22, from]); } });
+      this.ring = new THREE.InstancedMesh(q, new THREE.MeshBasicMaterial({ map: m, color: 0xb9b6a8, transparent: true, depthWrite: false }), Math.max(1, this.at.length)); this.ring.frustumCulled = false; this.root.add(this.ring);
+    }
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0); this.at.forEach(([x, z, s, from], i) => { const k = Math.min(1, Math.max(0, (t - from) / 1.2)), w = s * (0.3 + 0.7 * k) * (1 + 0.05 * Math.sin(t * 1.7 + i)); m.compose(new THREE.Vector3(x, river + 0.05 + i * 0.0015, z + 0.5), q.setFromAxisAngle(up, i * 2.4), new THREE.Vector3(k > 0 ? w : 0.0001, 1, k > 0 ? w * 1.25 : 0.0001)); this.ring!.setMatrixAt(i, m); }); this.ring.instanceMatrix.needsUpdate = true;
   }
 }
 function seen2(o: THREE.Object3D): THREE.Mesh | null { let m: THREE.Mesh | null = null; o.traverse((q) => { if (!m && (q as THREE.Mesh).isMesh) m = q as THREE.Mesh; }); return m; }

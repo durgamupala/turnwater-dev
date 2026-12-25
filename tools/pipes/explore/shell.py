@@ -8,6 +8,17 @@ import bpy
 from mathutils import Matrix, Vector
 
 
+def round_(me):
+    """leaves have no edges: between two faces of a material marked `round` the light runs on"""
+    ok = [bool(m and m.get('round')) for m in me.materials]; e = me.attributes.get('sharp_edge')
+    if not any(ok) or e is None: return
+    n = {}
+    for p in me.polygons:
+        for q in p.edge_keys: n.setdefault(q, []).append(ok[p.material_index])
+    for x in me.edges:
+        if all(n.get(tuple(sorted(x.vertices)), [0])): e.data[x.index].value = False
+
+
 class Kit:
     def __init__(self):
         self.q = {}      # node -> [(verts, mat, uvs)]
@@ -145,7 +156,7 @@ class Kit:
                 m = material(ms[mi]); s = m.get('tile', 1.0)
                 for li, t in zip(p.loop_indices, uv): L[li].uv = (t[1] / s, t[0] / s) if m.get('turn') else (t[0] / s, t[1] / s)
             for m in ms: me.materials.append(material(m))
-            me.polygons.foreach_set('use_smooth', [True] * len(me.polygons)); me.set_sharp_from_angle(angle=.62); me.attributes.new('soft', 'INT', 'FACE').data.foreach_set('value', SO)   # round things round, corners sharp
+            me.polygons.foreach_set('use_smooth', [True] * len(me.polygons)); me.set_sharp_from_angle(angle=.62); round_(me); me.attributes.new('soft', 'INT', 'FACE').data.foreach_set('value', SO)   # round things round, corners sharp
             o = bpy.data.objects.new(node, me); bpy.context.collection.objects.link(o); o.parent = root; o.location = o0; made[node] = o
             if node in self.tw: o['tw'] = json.dumps(self.tw[node])
         for n, at, tw in self.empties:
@@ -185,6 +196,7 @@ def scan_materials(tex, table, res='1k', grey=False):
         if name in done: return done[name]
         s = table.get(name, {}); m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']; done[name] = m
         if s.get('turn'): m['turn'] = 1
+        if s.get('round'): m['round'] = 1
         b.inputs['Base Color'].default_value = (*s.get('rgb', (.5, .48, .45)), 1); b.inputs['Roughness'].default_value = s.get('rough', .8); b.inputs['Metallic'].default_value = s.get('metal', 0)
         if s.get('alpha'): b.inputs['Alpha'].default_value = s['alpha']
         if grey or 'ph' not in s: m['tile'] = 1.0; return m
