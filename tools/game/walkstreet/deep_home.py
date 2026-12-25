@@ -32,6 +32,11 @@ class Tools:
         nu, nv = max(1, round((u1 - u0) / step)), max(1, round((v1 - v0) / step)); U = lambda i: u0 + (u1 - u0) * i / nu; V = lambda j: v0 + (v1 - v0) * j / nv
         for i in range(nu):
             for j in range(nv): s.q([(U(i), y, V(j)), (U(i + 1), y, V(j)), (U(i + 1), y, V(j + 1)), (U(i), y, V(j + 1))], mat, n)
+    def rect_side(s, u, e, y0, y1, v0, v1, mat, step=2.):
+        """an end wall, looking along the street"""
+        n, m = max(1, round((y1 - y0) / step)), max(1, round((v1 - v0) / step)); Y = lambda i: y0 + (y1 - y0) * i / n; V = lambda j: v0 + (v1 - v0) * j / m
+        for i in range(n):
+            for j in range(m): s.q([(u, Y(i), V(j)), (u, Y(i + 1), V(j)), (u, Y(i + 1), V(j + 1)), (u, Y(i), V(j + 1))], mat, (e, 0, 0))
     def around(s, u0, u1, v0, v1, holes, y, mat, step=.8):
         """a wall with rectangular holes in it"""
         us = sorted({u0, u1, *[round(x, 4) for o in holes for x in o[:2] if u0 < x < u1]}); vs = sorted({v0, v1, *[round(x, 4) for o in holes for x in o[2:4] if v0 < x < v1]})
