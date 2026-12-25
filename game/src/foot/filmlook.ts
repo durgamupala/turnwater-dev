@@ -15,7 +15,7 @@ export const FILM = {
 /** baked walls: hour.sky, hour.lamps; grass: Grass.sky; hills(near, far, at) */
 export const HOUR = {
   morning: { walls: C(0.84, 0.79, 0.72), lamps: 0.22, grass: C(0.55, 0.55, 0.53), hills: [C(0.15, 0.17, 0.18), C(0.66, 0.56, 0.45)] },
-  evening: { walls: C(0.33, 0.315, 0.295), lamps: 0.85, grass: C(0.30, 0.28, 0.26), hills: [C(0.085, 0.088, 0.095), C(0.36, 0.285, 0.23)] },
+  evening: { walls: C(0.285, 0.315, 0.365), lamps: 0.85, grass: C(0.26, 0.28, 0.31), hills: [C(0.080, 0.090, 0.105), C(0.36, 0.30, 0.27)] },
   mist: { walls: C(0.80, 0.81, 0.79), lamps: 0.12, grass: C(0.50, 0.52, 0.50), hills: null },
 };
 /** for GRADE() of cine.ts, outdoors */
