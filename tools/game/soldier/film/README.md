@@ -56,3 +56,9 @@ Third step (25 Dec, v11):
 - `lows()`, `loads()` and `throws()` in `moves.py`: a man behind cover, and one who throws, holds his rifle upright. `moves/mz.py film_moves.bin LowB Throw` prints how far before him the muzzle comes.
 - `lift()`: the back toe clears the stones by 7 cm when he rises from his knee.
 - `lab/footfight/turn.cjs` takes a seventh value, 1 for the slow player, and `OUT` for the folder of its pictures.
+
+Fourth step (25 Dec, v12), the rifle and the body:
+- `moves/thru.py film_moves.bin Clip "Clip>Clip:seconds"` prints how many cm of the rifle's middle line lie inside him, picture by picture (hands and forearms left out). `IdleB` and `IdleC` show high numbers because he rests the rifle against himself; look at pictures of those.
+- `moves/gun.py DownBackB 240` tries ways of letting go of the rifle for one fall (`kick`, `toss`, `rl`, `rr` in `falls.py`) and prints the best: clear of him, flat at the end, his legs not knocked up.
+- After a change to a fall, the table `FALLS` in `fight.ts` (where he and his rifle come to lie) and the one in `lab/footwalk/down.cjs` must follow.
+- `hatOf()` in `fight.ts`: a hat slides off the rifle if it comes down on it.
