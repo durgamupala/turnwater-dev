@@ -74,16 +74,55 @@ def rest(g):
         if abs(n.y) > .95:
             c = -sum(p.y for p in q) / len(q); g.__dict__.setdefault('sure', set()).add(i); now = -n.y * (-1 if g.X.determinant() < 0 else 1)
             if now * (1 if c > Z0 + LEN / 2 else -1) < 0: g.f[i] = g.f[i][::-1]
+def back():
     k = MB(); k.X = Matrix(((0, -1, 0, -(X + DEEP - .02)), (-1, 0, 0, -Z0), (0, 0, 1, 0), (0, 0, 0, 1))); k.front = True
     low = [(u, w, a + FLOOR, e + FLOOR) for u, w, a, e in BACK]; high = [(u, w, 4.12, 5.62) for u, w in OVER_BACK]; skin(k, low + high); stones(k, TOP, False)
     for u, w, a, e in low: frame_of(k, u, w, a, e)
     for u, w, a, e in high: window(k, u, a, w, e - a, False, False, SHUT); shutters(k, u, w, a, e, (.0, .1))
     return k
 
-def build(): g = front(); k = rest(g); return [g.done('hf'), k.done('hb')]
+LOOK = dict(coat='wall2', wear=.16, tone=(1.14, 1.06, .92), bays=3, w=.98, tall=.84, jamb='stone', top='lintel', sash='two', shut=True, lost=(9, 9, 9), corner='stone', eaves='rafters', rise=3.5, dorm=[(.30, .24), (.72, .24)], hood='gable', chim=.90, sink=0., paint=(.075, .14, .115), trim=(.085, .13, .095))
+def low(t, q, H):
+    """the ground floor of the player's house in the depth of deep.py: brick, a coat of plaster, dressed stones; the openings are where the rooms have them, and stay open"""
+    import deep_more as more
+    g = t.g; r = t.r; G = 3.55; foot = .62; u, w, a, b = DOOR[0], DOOR[1], FLOOR - .03, DOOR[3] + FLOOR; W_ = [(c - w_ / 2, c + w_ / 2, v0 + FLOOR, v1 + FLOOR) for c, w_, v0, v1 in FRONT]; d0, d1 = u - w / 2, u + w / 2
+    t.around(0, LEN, foot - .08, G + .02, W_ + [(d0, d1, 0, b)], 0, 'wall5'); t.plaster(.30, LEN - .30, foot + .02, G - .03, [(d0, d1, 0, b, .26)] + [(*x, .15) for x in W_], 'wall2', 1.0, 8.4, C=.12)
+    for x0, x1, v0, v1, D in [(*x, .17) for x in W_] + [(d0, d1, a, b, .26)]:
+        for x, e in ((x0, 1), (x1, -1)): t.q([(x, .03, v0), (x, -D, v0), (x, -D, v1), (x, .03, v1)], 'ashlar', (e, 0, 0))
+        t.q([(x0, .03, v1), (x1, .03, v1), (x1, -D, v1), (x0, -D, v1)], 'ashlar', (0, 0, -1)); t.q([(x0, .03, v0), (x1, .03, v0), (x1, -D, v0 + .01), (x0, -D, v0 + .01)], 'ashlar', (0, 0, 1))
+    for x0, x1, v0, v1 in W_:  # long and short stones, a lintel in three with its keystone, a sill that throws the rain off
+        hh = v1 - v0; c = (x0 + x1) / 2
+        for e, x in ((-1, x0), (1, x1)):
+            for i in range(4): L_ = .30 if i % 2 else .19; g.box((x + e * L_ / 2, .012, v0 + hh * (i + .5) / 4), (L_, .10 + r.uniform(-.004, .006), hh / 4 - .007), 'ashlar')
+        s_ = (x1 - x0 + .5) / 2 - .13
+        for e in (-1, 1): g.box((c + e * (.13 + s_ / 2), .012, v1 + .14), (s_ - .004, .10, .28), 'ashlar')
+        g.box((c, .03, v1 + .155), (.255, .14, .33), 'ashlar'); t.moulding([(.02, v0 - .17), (.10, v0 - .15), (.17, v0 - .09), (.19, v0 - .085), (.19, v0 - .02), (-.05, v0 + .012)], x0 - .2, x1 + .2, 'ashlar', 3)
+    for (x0, x1, v0, v1), T in zip(W_, ((.05, None), (None, None), (None, .10))):  # a shutter where there is room for one, on its pins
+        for e, x, k in ((-1, x0, T[0]), (1, x1, T[1])):
+            if k is None: continue
+            c = Matrix.Rotation(k * e, 3, 'Z'); g.box(Vector((x + e * .03, .125, (v0 + v1) / 2)) + c @ Vector((e * .39, 0, 0)), (.78, .045, v1 - v0), 'slat0', c); [g.box((x + e * .12, .155, v0 + (v1 - v0) * y), (.24, .02, .035), 'iron') for y in (.2, .8)]
+    for x0, x1, v0, v1 in (W_[0], W_[2]): c = (x0 + x1) / 2; g.box((c, .30, v0 - .10), (1.36, .24, .22), 'wood'); [g.box((c + e * .5, .17, v0 - .24), (.03, .30, .03), 'iron') for e in (-1, 1)]
+    e0, e1 = d0 - .30, d1 + .30  # the foot of big stones, its sloping top; a grating over the cellar
+    for x, y in ((0, e0), (e1, LEN)):
+        k = max(1, round((y - x) / .85)); c = [x + (y - x) * (i + (r.uniform(-.12, .12) if 0 < i < k else 0)) / k for i in range(k + 1)]; [g.box(((p + q_) / 2, .0, (foot - .1) / 2), (q_ - p - .003, .17 + r.uniform(-.006, .010), foot + .1), 'trim') for p, q_ in zip(c, c[1:])]; t.moulding([(.085, foot - .005), (.10, foot + .01), (.02, foot + .075)], x, y, 'trim', 1.6)
+    for e, x in ((-1, d0), (1, d1)):  # the door between stones, under a cut lintel; two worn steps
+        for k in range(5): L_ = .30 if k % 2 else .22; g.box((x + e * L_ / 2, .03, a + .02 + (k + .5) * (b - a) / 5), (L_, .14 + r.uniform(-.004, .006), (b - a) / 5 - .007), 'ashlar')
+    g.box((u, .035, b + .15), (w + .62, .15, .30), 'ashlar'); g.box((u, .05, b + .165), (.26, .17, .36), 'ashlar'); g.box((u, .36, FLOOR - .20), (1.7, .76, .34), 'step'); g.box((u, .93, FLOOR - .32), (2.2, .40, .30), 'step')
+    y0, y1, z1, z0, O = .02, .92, 3.32, 2.92, 1.06; at = lambda x, k, up: (x, y1 + (y0 - y1) * k, z0 + (z1 - z0) * k + up)  # a small tiled roof on wooden arms
+    more.tiles(t, at, u - O, u + O, 4, 'roof2', (0, .4, .9), w=.24); t.q([at(u - O, 0, -.05), at(u + O, 0, -.05), at(u + O, 1, -.05), at(u - O, 1, -.05)], 'wood', (0, -.3, -1)); t.moulding([(.0, z1 + .0), (.10, z1 + .02), (.02, z1 + .09)], u - O, u + O, 'ashlar', 1.1)
+    tilt = math.hypot(y1 - y0, z1 - z0); rot = Matrix.Rotation(-math.atan2(z1 - z0, y1 - y0), 3, 'X'); g.box((u, y1 - .01, z0 - .045), (2 * O + .02, .05, .12), 'wood')
+    for e in (-1, 1):
+        g.box((u + e * (O - .02), (y0 + y1) / 2, (z0 + z1) / 2 - .055), (.05, tilt, .12), 'wood', rot); x = u + e * .90; g.box((x, .06, 2.74), (.10, .10, .90), 'wood'); g.box((x, .44, 2.84), (.09, .84, .09), 'wood'); g.box((x, .055, 2.27), (.13, .12, .05), 'wood')
+        for i in range(4): p, k = [(.08 + .60 * math.sin(f), 2.38 + .44 * (1 - math.cos(f))) for f in (i * PI / 8, (i + 1) * PI / 8)]; m_ = Vector((x, (p[0] + k[0]) / 2, (p[1] + k[1]) / 2)); g.box(m_, (.07, math.hypot(k[0] - p[0], k[1] - p[1]) + .02, .075), 'wood', Matrix.Rotation(math.atan2(k[1] - p[1], k[0] - p[0]), 3, 'X'))  # bent arms
+    x = u - 1.30; g.box((x, .05, 2.42), (.09, .03, .20), 'iron'); g.box((x, .15, 2.50), (.03, .20, .03), 'iron'); g.box((x, .24, 2.30), (.13, .13, .22), 'leaded'); g.box((x, .24, 2.43), (.19, .19, .04), 'iron'); g.box((x, .24, 2.18), (.15, .15, .03), 'iron'); [g.box((x + i * .07, .24 + j * .07, 2.30), (.014, .014, .24), 'iron') for i in (-1, 1) for j in (-1, 1)]
+def build():
+    if os.environ.get('DEEP'):
+        import deep
+        a = deep.house(kit, dict(row='near', s=-1, x=X, z=Z0, L=LEN, fh=2.65, floors=2, deep=DEEP, k=0, shop=False, roof=ROOF, look=LOOK, ground=low), None); deep.MARKS[-1]['piece'] = 'home'; return a + [back().done('hb')]
+    g = front(); rest(g); k = back(); return [g.done('hf'), k.done('hb')]
 def solid():
     """something that keeps sun and sky out while baking: the closed upper floor, and the rooms below, set back from the holes"""
-    m = MB(); x = -(X + DEEP / 2); m.box(W(x, (UP + TOP) / 2 - .02, Z0 + LEN / 2), (DEEP - .7, LEN - .1, TOP - UP + .3), 'dark'); m.box(W(x, 1.5, Z0 + LEN / 2), (DEEP - 1.6, LEN - .3, 3.0), 'dark'); m.box(W(-X - .30, FLOOR + 1.05, Z0 + DOOR[0]), (.05, 1.0, 2.1), 'paint0'); m.box(W(x, .13, Z0 + LEN / 2), (DEEP - .5, LEN - .1, .3), 'dark'); return m.done('inside_home')
+    m = MB(); x = -(X + DEEP / 2); m.box(W(x, (UP + TOP) / 2 - .02, Z0 + LEN / 2), (DEEP - (1.3 if os.environ.get('DEEP') else .7), LEN - .1, TOP - UP + .3), 'dark'); m.box(W(x, 1.5, Z0 + LEN / 2), (DEEP - 1.6, LEN - .3, 3.0), 'dark'); m.box(W(-X - .30, FLOOR + 1.05, Z0 + DOOR[0]), (.05, 1.0, 2.1), 'paint0'); m.box(W(x, .13, Z0 + LEN / 2), (DEEP - .5, LEN - .1, .3), 'dark'); return m.done('inside_home')
 def eyes(): return [W(x, y, z) for z in range(-8, 50, 3) for x in (-6.2, -5.8, -2.5, 2.5, 6.2) for y in (.7, 1.7, 3.2)] + [W(x, y, z) for x in (-9, -14, -18, -22, -28) for z in (9, 14, 19, 21.4) for y in (.9, 1.7, 2.8)] + [W(-8.2, 1.9, Z0 + u) for u in (2.2, 4.8, 6.4, 9.7)] + [W(-15.6, 1.9, Z0 + u) for u in (3.8, 9.7)]
 def dens(c, n): return (1.5 if c.z < 3.4 else .95) * (.5 if n.z < -.5 else 1) if c.x > -8.5 else .55 if c.z < 6.6 else .45
 
@@ -102,5 +141,7 @@ if __name__ == '__main__':
     parts = build(); solid(); bpy.context.view_layer.update(); F = gather(parts); [bpy.data.objects.remove(o) for o in parts]
     other = []
     for o in kit.O:
-        if o.type == 'MESH' and o.name not in ('home', 'inside_home', 'yard', 'fallen', 'gate', 'shut', 'inside_shut'): other += [([o.matrix_world @ o.data.vertices[i].co for i in p.vertices], '', None, 0) for p in o.data.polygons]
-    f = tidy(F, eyes(), other); o = mesh('home', f); o['fine'] = pack(o, 1024, dens); o['pic'] = 1024; bpy.ops.wm.save_as_mainfile(filepath=WORK + 'town.blend', compress=False)
+        if o.type == 'MESH' and o.name not in ('goods', 'home', 'inside_home', 'yard', 'fallen', 'gate', 'shut', 'inside_shut'): other += [([o.matrix_world @ o.data.vertices[i].co for i in p.vertices], '', None, 0) for p in o.data.polygons]
+    must = {i for i, q in enumerate(F) if min(p.z for p in q[0]) > TOP - .5 and newell(q[0]).length > .012 and newell(q[0]).normalized().x > -.25} if os.environ.get('DEEP') else ()  # the roof is seen from far away, wherever one stands
+    if os.environ.get('DEEP'): import deep; j = json.load(open(WORK + 'deep_marks.json')); json.dump([m for m in j if m['piece'] != 'home'] + deep.MARKS, open(WORK + 'deep_marks.json', 'w'))
+    S_ = 1024; f = tidy(F, eyes(), other, must=must); o = mesh('home', f); o['fine'] = pack(o, S_, dens); o['pic'] = S_; bpy.ops.wm.save_as_mainfile(filepath=WORK + 'town.blend', compress=False)
