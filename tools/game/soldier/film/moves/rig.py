@@ -98,7 +98,7 @@ def arm(p, s, R, to, pole, w=1.0):
     r0 = P0['hand' + s] - P0['lowerarm' + s]; u0 = P0['lowerarm' + s] - P0['upperarm' + s]; fore = swing(R @ r0, W - E) @ R; ch = p.R['spine_03']; up = swing(ch @ u0, E - S) @ ch; up = mix(up, swing(fore @ u0, E - S) @ fore, .45); up = swing(up @ u0, E - S) @ up; fore = mix(fore, swing(up @ r0, W - E) @ up, .35); fore = swing(fore @ r0, W - E) @ fore
     for q, r in (('upperarm', up), ('lowerarm', fore), ('hand', R)): p.R[q + s] = mix(old[q + s], r, w) if w < 1 else r
     p.fk()
-RIGHT = dict(m=(.95, -.2, .2), t=(0, .6, .78), at=(0, -.015, 0)); LEFT = dict(m=(-.82, .2, .5), t=(.45, .1, .8), at=(0, -.035, .33))
+RIGHT = dict(m=(.95, -.2, .2), t=(0, .6, .78), at=(0, -.015, 0)); LEFT = dict(m=(-.86, .02, .45), t=(.45, .3, .8), at=(.010, .000, .33))
 def hold(p, right=1.0, left=1.0, R=None, L=None, pr=(-.75, -.62, -.15), pl=(.3, -1, -.05)):
     if right: arm(p, '_r', *fist('_r', **{**RIGHT, **(R or {})}, L=p.rifle), pr, right)
     if left: arm(p, '_l', *fist('_l', **{**LEFT, **(L or {})}, L=p.rifle), pl, left)

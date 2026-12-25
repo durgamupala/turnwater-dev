@@ -38,7 +38,7 @@ def shoulder(p, d=(0, -.012, 1), chest=-.62, lean=.0, off=(0, 0, 0), look=1., ro
     for _ in range(3):
         j = want - H @ (eye - P0['Head']); n = p.at('neck_01'); a = nrm(p.at('Head') - n); t = swing(a, nrm(j - n)); q = np.arccos(np.clip((np.trace(t) - 1) / 2, -1, 1)); t = mix(np.eye(3), t, min(1, .75 / max(q, 1e-6))); p.R['neck_01'] = t @ p.R['neck_01']; p.fk()
         m = p.on('Head', eye) - want; m = np.clip(p.rifle[:, 3] + m - g0, [-.03, -.03, -.05], [.03, .075, .02]) + g0 - p.rifle[:, 3]; p.rifle[:, 3] += m; want = want + m
-    return hold(p, L=dict(at=(0, -.035, .27)))
+    return hold(p, L=dict(at=(.010, .000, .27)))
 def kick(p, t, k=1.):
     """a shot: the stock drives the shoulder back, the muzzle climbs, the head is knocked, and he pushes it down again"""
     a = k * (np.exp(-t / .16) * min(1, t / .07 + .12)); s = k * np.exp(-t / .3) * np.sin(min(t / .5, 1) * np.pi)   # the blow, then the slower sway of the whole man
@@ -71,7 +71,7 @@ def port(P, d=(.62, .66, .42), at=(-.13, 1.09, .19), drag=.5, late=1.5, left=.31
     for p in P:
         p.fk(); f = np.cross(p.R['spine_03'] @ X, Y); y = rot(Y, np.arctan2(f[0], f[2])); H = mix(y, p.R['spine_03'], drag); c = p.on('spine_03', P0['spine_03']); raw.append((H, c + H @ (np.array(at) - P0['spine_03'])))
     for i, p in enumerate(P):
-        k = i - late; j = int(np.floor(k)); w = k - j; a, b = (raw[max(j, 0)], raw[min(max(j + 1, 0), n - 1)]) if not getattr(P[0], 'round', False) else (raw[j % (n - 1)], raw[(j + 1) % (n - 1)]); H = mix(raw[i][0], mix(a[0], b[0], w), turn); q = raw[i][1] * (1 - bob) + (a[1] * (1 - w) + b[1] * w) * bob; D = H @ nrm(np.array(d, float)); p.rifle = gun(D, H @ np.array([.3, .3, 1.]) if abs(d[1]) > .5 else Y, q); hold(p, L=dict(at=(0, -.035, left)), R=R, pr=(-.7, -.5, -.6), pl=(.6, -.8, -.1))
+        k = i - late; j = int(np.floor(k)); w = k - j; a, b = (raw[max(j, 0)], raw[min(max(j + 1, 0), n - 1)]) if not getattr(P[0], 'round', False) else (raw[j % (n - 1)], raw[(j + 1) % (n - 1)]); H = mix(raw[i][0], mix(a[0], b[0], w), turn); q = raw[i][1] * (1 - bob) + (a[1] * (1 - w) + b[1] * w) * bob; D = H @ nrm(np.array(d, float)); p.rifle = gun(D, H @ np.array([.3, .3, 1.]) if abs(d[1]) > .5 else Y, q); hold(p, L=dict(at=(.010, .000, left)), R=R, pr=(-.7, -.5, -.6), pl=(.6, -.8, -.1))
     return P
 def close(k, a, lo, hi, mirror=False):
     """the length of one full round of steps"""
@@ -92,7 +92,7 @@ def lows():
     for n in 'ABCD':
         A = LowB[0] if n in 'BD' else LowA[0]; E = AIMS[n]['still']; F = []
         for t in T(0, .55, 24):
-            u = t / .55; legs = sm(0, .8, u); p = blend(A, E, legs); r = sm(.0, 1, u); p.rifle = np.c_[mix(A.rifle[:, :3], E.rifle[:, :3], r), A.rifle[:, 3] * (1 - r) + E.rifle[:, 3] * r + np.array([0, .02, .03]) * np.sin(u * np.pi)]; p.turn(rot(X, .16 * np.sin(u * np.pi)), below('spine_01')); floor([p]); F.append(hold(p, L=dict(at=(0, -.035, .31 + .02 * r))))
+            u = t / .55; legs = sm(0, .8, u); p = blend(A, E, legs); r = sm(.0, 1, u); p.rifle = np.c_[mix(A.rifle[:, :3], E.rifle[:, :3], r), A.rifle[:, 3] * (1 - r) + E.rifle[:, 3] * r + np.array([0, .02, .03]) * np.sin(u * np.pi)]; p.turn(rot(X, .16 * np.sin(u * np.pi)), below('spine_01')); floor([p]); F.append(hold(p, L=dict(at=(.010, .000, .31 - .04 * r))))
         put('Rise' + n, F, .55)
 # the bolt: up, back, forward, down. Where the right hand is on the rifle, and when
 BOLT = [(0, (0, -.015, 0)), (.22, (-.05, .05, .03)), (.34, (-.03, .08, .03)), (.5, (-.03, .085, -.07)), (.62, (-.03, .085, -.07)), (.78, (-.03, .08, .03)), (.9, (-.05, .045, .03)), (1.15, (0, -.015, 0))]
@@ -150,6 +150,7 @@ def hits():
     a = .4; P = take('127_05', T(.42, 1.55, 24), False, -.3); floor(P); S = C.copy(); S.fk(); n = len(P); o = S.p - P[0].p; F = []
     for i, p in enumerate(P):   # hit: thrown back on his heels, the rifle still in one hand, then he has it again
         t = i / 24; p.p += o * [1, 0, 1]; q = blend(S, p, sm(0, .1, t) * (1 - sm(.62, 1.1, t))); q.p[[0, 2]] = S.p[[0, 2]] + np.array([-.03, -.2]) * np.sin(np.pi * min(1, t / 1.1)) ** 2; q.fk(); H = q.R['spine_03'] @ S.R['spine_03'].T; z = np.exp(-((t - .35) / .22) ** 2); D = H @ S.rifle[:, 2]; D = nrm(D * (1 - .6 * z) + np.array([.35, .75, .2]) * z); q.rifle = gun(D, Y, q.at('spine_03') + H @ (S.rifle[:, 3] - S.at('spine_03')) + np.array([-.05, -.12, .05]) * z); F.append(q)
+    [face(q, q.R['spine_03'] @ np.array([.1, .28, 1.]), .1, .85 * np.exp(-((i / 24 - .3) / .3) ** 2)) for i, q in enumerate(F)]
     floor(F); [hold(q, left=1 - np.clip(1.6 * np.exp(-((i / 24 - .38) / .2) ** 2), 0, 1)) for i, q in enumerate(F)]; put('HitBack', F, (n - 1) / 24, smooth=1)
     P = take('22_12', T(.35, 1.25, 24), True, -.2); onspot(P); floor(P); S = A.copy(); S.fk(); F = []
     for i, p in enumerate(P):   # hit in the arm: he folds over it and comes up again
