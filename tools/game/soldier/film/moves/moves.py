@@ -103,6 +103,8 @@ def held(P, v, dt):
             else: d = np.array([x0, .0, g]) - q[e % n]
             leg(p, s, p.at('foot' + s) + d * u)
     P[-1] = P[0].copy(); return P
+START = {}   # where a fall can begin when he does not aim
+def starts(): runs(); aims(); lows(); START.update(K=LowA[0], **{n: AIMS[n]['still'] for n in 'ABC'})
 def runs():
     """port arms: the butt at the right hip, the muzzle over the left shoulder"""
     up = dict(d=(.66, .74, .02), at=(-.16, 1.14, .2), left=.28, drag=.35)
@@ -112,6 +114,7 @@ def runs():
         onspot(P); P = loop(P, e); floor(P, True)
         for p in P: hinge(p, lean); straight(p, .25); face(p, (0, -.06, 1), 0, .6)
         held(P, v, L / m); P[0].round = True; port(P, **{'turn': .35, 'bob': .5, 'swing_': .3, **up, **kw}); P[-1] = P[0].copy(); put(n, P, L, True, v)
+        if n == 'RunA': START.update(R1=P[round(.12 / L * (len(P) - 1))], R2=P[round(.48 / L * (len(P) - 1))])
 RUND = '02_03', .3
 # ---------------------------------------------------------------- down behind cover, and up
 def breathe(P, dur, every=3.6, k=1.):
@@ -162,7 +165,7 @@ def supple(p, most=62):
 def hits():
     A, C, B_ = AIMS['A']['still'], AIMS['C']['still'], AIMS['B']['still']
     from falls import FALLS
-    for n, f in FALLS(AIMS).items(): P = f(); [supple(p) for p in P]; up, hit = LYING.get(n, (.045, .02)); [(p.p.__iadd__([0, up * sm(.35, .8, i / 30) + hit * np.exp(-((i - 26) / 5) ** 2), 0]), p.fk()) for i, p in enumerate(P)]; keep(n, P, (len(P) - 1) / 30)
+    for n, f in FALLS({**AIMS, **{k: dict(still=START[k]) for k in ('R1', 'R2')}, 'K': dict(still=LowA[0])}).items(): P = f(); [supple(p) for p in P]; up, hit = LYING.get(n, (.045, .02)); [(p.p.__iadd__([0, up * sm(.35, .8, i / 30) + hit * np.exp(-((i - 26) / 5) ** 2), 0]), p.fk()) for i, p in enumerate(P)]; keep(n, P, (len(P) - 1) / 30)
     a = .4; P = take('127_05', T(.42, 1.55, 24), False, -.3); floor(P); S = C.copy(); S.fk(); n = len(P); o = S.p - P[0].p; F = []
     for i, p in enumerate(P):   # hit: thrown back on his heels, the rifle still in one hand, then he has it again
         t = i / 24; p.p += o * [1, 0, 1]; q = blend(S, p, sm(0, .1, t) * (1 - sm(.62, 1.1, t))); q.p[[0, 2]] = S.p[[0, 2]] + np.array([-.03, -.2]) * np.sin(np.pi * min(1, t / 1.1)) ** 2; q.fk(); H = q.R['spine_03'] @ S.R['spine_03'].T; z = np.exp(-((t - .35) / .22) ** 2); D = H @ S.rifle[:, 2]; D = nrm(D * (1 - .6 * z) + np.array([.45, .35, .5]) * z); q.rifle = gun(D, Y, q.at('spine_03') + H @ (S.rifle[:, 3] - S.at('spine_03')) + np.array([-.10, -.08, .05]) * z); F.append(q)
@@ -172,6 +175,10 @@ def hits():
     for i, p in enumerate(P):   # hit in the arm: he folds over it and comes up again
         t = i / 24; q = blend(S, p, .8 * sm(0, .12, t) * (1 - sm(.5, .88, t))); z = np.exp(-((t - .22) / .17) ** 2); q.turn(rot(X, .5 * z) @ rot(Y, -.35 * z), below('spine_01')); q.p[1] -= .1 * z; floor([q]); H = q.R['spine_03'] @ S.R['spine_03'].T; D = nrm(H @ S.rifle[:, 2] + np.array([.2, -.35, 0]) * z); q.rifle = gun(D, Y, q.at('spine_03') + H @ (S.rifle[:, 3] - S.at('spine_03')) + np.array([.02, -.1, 0]) * z); F.append(hold(q))
     put('HitFold', F, (len(P) - 1) / 24, smooth=1)
+    F = []; S = LowA[0].copy(); S.fk()
+    for i in range(22):   # hit on his knee: his chest is knocked round and down, and he has it up again
+        t = i / 24; q = LowA[i].copy(); q.fk(); z = sm(0, .09, t) * (1 - sm(.3, .85, t)); q.turn(rot(X, .38 * z) @ rot(Y, -.42 * z), below('spine_01')); q.fk(); face(q, q.R['spine_03'] @ np.array([.1, .15, 1.]), .15, .8 * z); H = q.R['spine_03'] @ LowA[i].R['spine_03'].T; q.rifle = np.c_[H @ LowA[i].rifle[:, :3], q.at('spine_03') + H @ (LowA[i].rifle[:, 3] - LowA[i].at('spine_03'))]; g, w, gl, wl = LowA[0].grip; F.append(hold(q, L=gl, R=g, pr=tuple(H @ np.array(w)), pl=tuple(H @ np.array(wl))))
+    put('LowHit', F, 21 / 24, smooth=1)
 def throws():
     P = take('113_24', T(2.2, 3.4, 24), False, -.25); floor(P)
     for i, p in enumerate(P):

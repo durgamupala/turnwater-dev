@@ -14,7 +14,7 @@ export type Folk = 'soldier' | 'civilian';
 export type SoldierClip = 'Ready' | 'March' | 'Charge' | 'Aim' | 'Fire' | 'Climb' | 'Fall' | 'Tumble' | Pose | Move;
 /** the people factory's poses, baked in by tools/game/soldier/clips.py. The three deaths end lying still and may be held */
 type Four<T extends string> = `${T}${'A' | 'B' | 'C' | 'D'}`;
-/** the film man's, each from a recording of a real person. The six falls end lying still */ export type Move = Four<'Aim'> | Four<'Fire'> | Four<'Rise'> | Four<'Raise'> | Four<'Run'> | 'LowA' | 'LowB' | 'LowLoad' | 'StandLoad' | 'DownBack' | 'DownFront' | 'DownTurn' | 'DownBackB' | 'DownFrontB' | 'DownTurnB' | 'HitBack' | 'HitFold' | 'Throw' | 'Stab' | 'IdleA' | 'IdleB' | 'IdleC' | /* his hat by itself */ 'Hat';
+/** the film man's, each from a recording of a real person. The six falls end lying still */ export type Move = Four<'Aim'> | Four<'Fire'> | Four<'Rise'> | Four<'Raise'> | Four<'Run'> | 'LowA' | 'LowB' | 'LowLoad' | 'LowHit' | 'StandLoad' | 'DownBack' | 'DownFront' | 'DownTurn' | 'DownBackB' | 'DownFrontB' | 'DownTurnB' | 'DownRunL' | 'DownRunR' | 'DownKnee' | 'HitBack' | 'HitFold' | 'Throw' | 'Stab' | 'IdleA' | 'IdleB' | 'IdleC' | /* his hat by itself */ 'Hat';
 export type Pose = 'Kneel' | 'KneelLoad' | 'Load' | 'Stagger' | 'Duck' | 'Peek' | 'Wave' | 'Advance' | 'Crawl' | 'DieBack' | 'DieFront' | 'DieSide' | /* recorded from real people (lab/gunfights/soldier_moves) */ 'Sprint' | 'Dash' | 'Jog' | 'Blown' | 'GetUp' | 'Roll' | 'Reel';
 export type CivilianClip = 'Stand' | 'Walk' | 'Run' | 'Cower' | 'Fall' | 'Tumble';
 export type Clip = SoldierClip | CivilianClip;
@@ -230,7 +230,7 @@ export class Crowd {
     const jump = Math.hypot(x0 - F[0].px, z0 - F[0].pz) > 0.6, limp = this.slack[id] > 0, hat = this.clip[id] === this.ids.Hat, ease = (u: number) => { const k = Math.min(1, Math.max(0, u)); return k * k * (3 - 2 * k); };
     F.forEach((l, s) => { const m = s ? -1 : 1, b = s ? 21 : 17, H = this.h_, B = this.b_; this.bone(id, b, 0.1 * m, 0, -0.05, H); this.bone(id, b + 1, 0.1 * m, 0, 0.13, B);
       /* a man who falls stands on his boots until his hips are down */ const S = this.a_; this.bone(id, b - 2, 0.111 * m, 0.944, -0.052, S); const down = hat || limp && S[1] < 0.62 * this.size[id], way = Math.atan2(B[0] - H[0], B[2] - H[2]), low = Math.min(H[1], B[1]), other = F![1 - s], rx = x0 + B[0], rz = z0 + B[2]; let X = rx, Z = rz, W = way, y = 0, lift = 0, gone = false;
-      if (jump || down && !l.x && !l.z && !l.a) { l.on = false; l.step = 0; }
+      if (jump || down && !l.x && !l.z && !l.a) { l.on = !down && low < 0.05; /* a new man's boots hold from his first picture */ l.step = 0; }
       else { const bears = !down && low < (l.on ? 0.065 : 0.05);
         if (l.step > 0) { l.step += dt / 0.22; const e = ease((l.step - 0.28) / 0.72); X = l.sx + (rx - l.sx) * e; Z = l.sz + (rz - l.sz) * e; W = l.sa + turn(l.sa, way) * e; y = 0.075 * Math.sin(Math.PI * Math.min(1, Math.max(0, (l.step - 0.12) / 0.88))); lift = Math.max(l.lift * Math.exp(-dt * 9), 0.05 * Math.sin(Math.PI * Math.min(1, l.step * 0.9 + 0.1))); l.on = false; if (l.step >= 1 || l.step > 0.62 && bears && low + y < 0.05) { l.step = 0; l.on = bears; /* down: from here on it stays */ } }
         else if (bears) { if (l.on) { const heel = H[1] < B[1] - 0.004 && l.lift < 0.004; W = l.way; /* more than this his ankle does not give: he turns on the ball, heel up */ const d = turn(way, W), over = Math.abs(d) - 0.55; if (over > 0) W -= Math.sign(d) * over;
