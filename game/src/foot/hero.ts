@@ -66,9 +66,9 @@ export class Hero {
     if (dt > 0) { this.vx = (this.pos.x - x) / dt; this.vz = (this.pos.z - z) / dt; const real = Math.hypot(this.vx, this.vz); if (real < this.speed * 0.8) this.speed += (real - this.speed) * Math.min(1, dt * 12); } const h = this.solids.floor(this.pos.x, this.pos.z, this.pos.y), y = this.pos.y; this.pos.y = h > y ? Math.min(h, y + dt * 4.2) : Math.max(h, y - dt * 4.6); this.pose(dt);
   }
   /** someone else moves you (a fight): stand here, chest that way, `lift` off the floor. The legs follow the ground covered, backwards too */
-  glide(dt: number, x: number, z: number, yaw: number, lift = 0) {
+  glide(dt: number, x: number, z: number, yaw: number, lift = 0, /** his own feet carry him, as when he walks */ own = false) {
     const p = this.pos; if (dt > 0) { this.vx = (x - p.x) / dt; this.vz = (z - p.z) / dt; const v = Math.min(6.5, Math.hypot(this.vx, this.vz)); this.speed += (v - this.speed) * Math.min(1, dt * 14); if (this.speed < 0.05) this.speed = 0; } p.x = x; p.z = z; this.yaw = wrap(yaw); this.lean *= Math.exp(-dt * 7); const h = this.solids.floor(x, z, p.y - this.lift), y = p.y - this.lift; this.lift = lift; p.y = lift + (h > y ? Math.min(h, y + dt * 2.6) : Math.max(h, y - dt * 3.4));
-    this.led = true; this.back = this.speed > 0.3 && Math.cos(wrap(Math.atan2(this.vx, this.vz) - this.yaw)) < -0.25; this.pose(dt); this.back = this.led = false;
+    this.led = !own; this.back = this.speed > 0.3 && Math.cos(wrap(Math.atan2(this.vx, this.vz) - this.yaw)) < -0.25; this.pose(dt); this.back = this.led = false;
   }
   private lift = 0; private back = false;
   private pose(dt: number) {
