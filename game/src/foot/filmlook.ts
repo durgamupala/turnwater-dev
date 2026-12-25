@@ -8,7 +8,7 @@ const C = (r: number, g: number, b: number) => new THREE.Color(r, g, b);
 export const FILM = {
   /** Baked.film by default, see baked.ts */ film: [0.2, 0.55, -0.08, 1] as [number, number, number, number],
   morning: { sunC: C(1, 0.70, 0.42), sunK: 5.4, cool: C(0.44, 0.43, 0.42), warm: C(1.0, 0.66, 0.38), haze: 0.0055, out: 1.02, sky: { zenith: C(0.20, 0.26, 0.34), mid: C(0.46, 0.46, 0.45), low: C(0.84, 0.68, 0.52), glow: C(1.15, 0.76, 0.42), cloudLit: C(1.0, 0.82, 0.62), cloudDark: C(0.33, 0.34, 0.37), cover: 0.42 } },
-  evening: { sunC: C(1, 0.6, 0.34), sunK: 2, cool: C(0.25, 0.235, 0.225), warm: C(0.6, 0.36, 0.2), haze: 0.0045, out: 2, sky: { zenith: C(0.10, 0.12, 0.17), mid: C(0.33, 0.31, 0.30), low: C(0.74, 0.56, 0.42), glow: C(1.1, 0.6, 0.28), cloudLit: C(0.8, 0.52, 0.36), cloudDark: C(0.17, 0.16, 0.18), cover: 0.36 } },
+  evening: { sunC: C(1, 0.6, 0.34), sunK: 2, cool: C(0.25, 0.235, 0.225), warm: C(0.6, 0.36, 0.2), haze: 0.0045, out: 2, sky: { zenith: C(0.10, 0.12, 0.17), mid: C(0.33, 0.31, 0.30), low: C(0.74, 0.56, 0.42), glow: C(1.1, 0.6, 0.28), cloudLit: C(0.95, 0.56, 0.36), cloudDark: C(0.155, 0.15, 0.175), cover: 0.70 } },
   /** the grass morning: no sun, white air, the far houses are only shapes (speaking_scenes/pia_misty_street.mp4) */
   mist: { sunC: C(1, 0.95, 0.88), sunK: 0.35, cool: C(0.47, 0.48, 0.47), warm: C(0.55, 0.53, 0.49), haze: 0.04, from: 5, film: [0.2, 0.42, -0.16, 0.9] as [number, number, number, number], out: 1.0, sky: { zenith: C(0.56, 0.57, 0.56), mid: C(0.66, 0.655, 0.63), low: C(0.68, 0.665, 0.635), glow: C(0.70, 0.675, 0.64), cloudLit: C(0.70, 0.69, 0.665), cloudDark: C(0.60, 0.60, 0.59), cover: 0.3 } },
 };
@@ -24,7 +24,7 @@ export const FINISH = { exposure: 1, bloom: 0.62, threshold: 1.15, shafts: 0.3, 
 /** things with their own photo (crates, sandbags, barrels, the car): less colour, a little darker. `age` = how weathered: dust that lies on top, dirt climbing from the ground, sun-bleached and damp patches, no two alike, no varnish. Safe to call twice, and with a material that already has a shader of its own */
 export function calm(root: THREE.Object3D, colour = 0.68, bright = 0.86, age = 0) {
   root.traverse((o) => { const l = (o as THREE.Mesh).material; for (const m of Array.isArray(l) ? l : l ? [l] : []) { const s = m as THREE.MeshStandardMaterial; if (!s.isMeshStandardMaterial || s.userData.u || s.userData.calm) continue; s.userData.calm = true; const was = s.onBeforeCompile.bind(s), key = s.customProgramCacheKey.bind(s);
-    s.onBeforeCompile = (p, r) => { was(p, r); p.fragmentShader = p.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>\n{ float l = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)); diffuseColor.rgb = mix(vec3(l), diffuseColor.rgb, ${colour.toFixed(3)}) * ${bright.toFixed(3)}; }`); if (age) weather(p, age); }; s.customProgramCacheKey = () => `${key()}|calm${colour},${bright},${age}`; s.needsUpdate = true; } });
+    s.onBeforeCompile = (p, r) => { was(p, r); p.fragmentShader = p.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>\n{ float l = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)); diffuseColor.rgb = mix(vec3(l), diffuseColor.rgb, ${colour.toFixed(3)}) * ${bright.toFixed(3)}; }`); if (age && !s.alphaTest) weather(p, age); }; s.customProgramCacheKey = () => `${key()}|calm${colour},${bright},${age}`; s.needsUpdate = true; } });
 }
 function weather(p: THREE.WebGLProgramParametersWithUniforms, age: number) {
   p.vertexShader = p.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOldAt, vOldUp, vOldId;').replace('#include <project_vertex>', `#include <project_vertex>
@@ -54,9 +54,12 @@ export function plot(wx: Map1, wz: Map1, ground: Ground, [s0, s1]: readonly [num
   for (const [w, thick, wide] of [[w0 + 0.1, 70, 0.32], [w0 - 0.35, 26, 0.3]] as const) for (let i = 0; i < 4; i++) along(at(s0 + (s1 - s0) * i / 4, w), at(s0 + (s1 - s0) * (i + 1) / 4, w), 500 + i * 77 + Math.round(w * 10), thick, wide, tufts);
   const grass = new Grass(tufts), root = new THREE.Group(); root.name = 'plot'; root.add(soil(a, b, ground, front), grass.mesh); return { root, grass };
 }
-/** what grows in the two window boxes of your own house (piece `home`) */
+/** window boxes on the other houses, as town.py writes them to boxes.json: s, w, height of the earth, length */
+const SILLS: [number, number, number, number][] = [];
+/** what grows in the two window boxes of your own house (piece `home`), and in the neighbours' */
 export function boxes(wx: Map1, wz: Map1, y: number): { tufts: Tuft[]; blooms: THREE.InstancedMesh } {
   const tufts: Tuft[] = [], at: { x: number; y: number; z: number }[] = []; let seed = 17; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   for (const s of [10.25, 17.7]) { for (let i = 0; i < 26; i++) tufts.push({ x: wx(s + (r() - 0.5) * 1.24), y: y + 1.08, z: wz(-7.07 + (r() - 0.5) * 0.14), size: 0.07 + r() * 0.05 }); for (let i = 0; i < 34; i++) at.push({ x: wx(s + (r() - 0.5) * 1.3), y: y + 1.13 + r() * 0.12, z: wz(-7.05 + (r() - 0.35) * 0.2) }); }
-  return { tufts, blooms: flowers(at, [C(0.62, 0.05, 0.035), C(0.70, 0.10, 0.07), C(0.78, 0.70, 0.60)]) };
+  for (const [s, w, h, L] of SILLS) { const n = Math.round(L * 18); for (let i = 0; i < n; i++) tufts.push({ x: wx(s + (r() - 0.5) * L), y: y + h - 0.02, z: wz(w + (r() - 0.5) * 0.12), size: 0.06 + r() * 0.07 }); for (let i = 0; i < n; i++) at.push({ x: wx(s + (r() - 0.5) * L), y: y + h + 0.02 + r() * 0.13, z: wz(w + (r() - 0.5) * 0.2) }); }
+  return { tufts, blooms: flowers(at, [C(0.55, 0.30, 0.34), C(0.66, 0.46, 0.44), C(0.74, 0.67, 0.56), C(0.34, 0.30, 0.46)]) };
 }
