@@ -231,7 +231,7 @@ def cargo(k):
     r = random.Random(4)
     for n in ('wagon_a', 'wagon_c'):
         a = AT[n]; k.box(n, a + .3, a + 2.6, Y - W + .13, Y - W + .5, FL + .40, FL + .44, 'floor', grain='x'); [k.box(n, a + u, a + u + .05, Y - W + .16, Y - W + .47, FL, FL + .4, 'frame', grain='z') for u in (.4, 1.4, 2.45)]
-        k.box(n, a + 10.0, a + 10.55, Y - .95, Y - .5, FL, FL + .5, 'inner', grain='x'); k.cyl(n, (a + 6.6, Y - .3, FL + 1.93), (a + 6.6, Y - .3, FL + 2.45), .005, 'iron', 6)
+        k.box(n, a + 10.0, a + 10.55, Y - .95, Y - .5, FL, FL + .5, 'inner', grain='x'); k.cyl(n, (a + 6.6, Y - .3, FL + 1.875), (a + 6.6, Y - .3, FL + 2.45), .005, 'iron', 6)
         def wisp(x, y, t, l, w, z, up):          # a flat handful of straw, the stalks run along it; two pieces so that it bends
             c_, s_ = math.cos(t), math.sin(t); P = lambda u, v, h: (min(a + 10.85, max(a + .15, x + u * c_ - v * s_)), min(Y + W - .11, max(Y - W + .11, y + u * s_ + v * c_)), FL + h); o = r.random()
             k.face(n, [P(-l / 2, -w * .28, z), P(0, -w / 2, z + up), P(0, w / 2, z + up), P(-l / 2, w * .28, z)], 'straw', [(o, 0), (o, l / 2), (o + w, l / 2), (o + w, 0)]); k.face(n, [P(0, -w / 2, z + up), P(l / 2, -w * .22, z), P(l / 2, w * .22, z), P(0, w / 2, z + up)], 'straw', [(o, l / 2), (o, l), (o + w, l), (o + w, l / 2)])
@@ -288,7 +288,7 @@ def engine(k):
         for i in range(8): t = math.tau * i / 8; k.cyl(n, (87.08, cy + .21 * math.cos(t), cz + .21 * math.sin(t)), (87.10, cy + .21 * math.cos(t), cz + .21 * math.sin(t)), .017, 'worn', 6)
         w = P(X[1], .98); dx = math.sqrt(1.75 ** 2 - (w[2] - cz) ** 2); hx = w[0] + dx + 0.0; hx = min(hx, 86.1)
         for z in (-.13, .13): k.box(n, 85.05, 86.44, *sorted((cy - .035, cy + .035)), cz + z - .02, cz + z + .02, 'bright', grain='x')
-        k.box(n, 85.0, 85.06, *sorted((Y + s * .62, cy + s * .05)), cz - .18, RBZ - .02, 'black'); k.box(n, hx - .10, hx + .10, *sorted((cy - .06, cy + .06)), cz - .11, cz + .11, 'worn'); k.cyl(n, (hx, cy, cz), (86.44, cy, cz), .03, 'bright', 10); _bar(k, n, w, (hx, cy, cz), .05, .10, 'bright'); k.cyl(n, (w[0], Y + s * .945, w[2]), (w[0], Y + s * 1.02, w[2]), .11, 'bright', 16)
+        k.box(n, 85.0, 85.06, *sorted((Y + s * .62, cy + s * .05)), cz - .18, RBZ - .02, 'black'); k.box(n, hx - .10, hx + .10, *sorted((cy - .06, cy + .06)), cz - .11, cz + .11, 'worn'); k.cyl(n, (hx + .10, cy, cz), (86.42, cy, cz), .035, 'bright', 10, caps=False); _bar(k, n, w, (hx, cy, cz), .05, .10, 'bright'); k.cyl(n, (w[0], Y + s * .945, w[2]), (w[0], Y + s * 1.02, w[2]), .11, 'bright', 16)
         # splashers over the wheels
         for x in X:
             m = 9; t_ = math.acos((RBZ - za) / (r + .06)); a0 = math.pi / 2 - t_; ts = [a0 + 2 * t_ * j / m for j in range(m + 1)]; q = [(x + (r + .06) * math.cos(t), za + (r + .06) * math.sin(t)) for t in ts]; plate(k, n, q, *sorted((Y + s * .64, Y + s * .84)), 'gun')
@@ -331,6 +331,7 @@ def engine(k):
         for z in (.45, .82, 1.18): k.box(n, cx0 + .02, cx0 + .34, *sorted((Y + s * .95, Y + s * 1.16)), z, z + .025, 'worn', grain='x')
         for x in (cx0 + .02, cx0 + .33): k.box(n, x - .01, x + .01, *sorted((Y + s * .95, Y + s * .97)), .45, 1.45, 'black', grain='z')
     r0, r1 = cx0 - .25, cx1 + .15; yy = [Y - 1.2 + 2.4 * j / 12 for j in range(13)]
+    for s in (-1, 1): y = Y + s * 1.2; k.box(n, r0, r1, *sorted((y - s * .004, y + s * .02)), rf(y) - .032, rf(y) + .027, 'black', grain='x')
     for u, v in zip(yy, yy[1:]):
         q = [(r0, u, rf(u) + .02), (r1, u, rf(u) + .02), (r1, v, rf(v) + .02), (r0, v, rf(v) + .02)]; k.face(n, q, 'black', [(p[1], p[0]) for p in q]); q = [(p[0], p[1], p[2] - .03) for p in q][::-1]; k.face(n, q, 'inner', [(p[1], p[0]) for p in q])
         for x, d in ((r0, -1), (r1, 1)): q = [(x, u, rf(u) - .03), (x, v, rf(v) - .03), (x, v, rf(v) + .025), (x, u, rf(u) + .025)]; k.face(n, q if d > 0 else q[::-1], 'black')
@@ -407,6 +408,6 @@ if __name__ == '__main__':
                                          ('Lantern_01', (AT['wagon_c'] + 6.6, Y - .3, FL + 1.55), 80, 1400, 1.1, 'wagon_c'), ('wooden_bucket_01', (AT['wagon_c'] + 10.2, Y + .6, FL), 40, 900, .85, 'wagon_c'), ('wooden_bucket_02', (80.15, Y - .72, 1.485), 0, 900, .8, 'tender')):
         o = f.put(a, at, turn_, 'outside', tris, sc_, name=f'thing_{own}'); o['tw_part'] = 1; o['tw'] = json.dumps(dict(parent=own))
     tri = {n: sum(len(p.vertices) - 2 for p in o.data.polygons) for n, o in made.items()}; print('TRIS', sum(tri.values()), tri); sc = bpy.context.scene
-    sc['tw_lamps'] = json.dumps([q for n in ('wagon_a', 'wagon_c') for q in ([AT[n] + 6.6, Y - .1, FL + 1.62, 45, .05], [AT[n] + 5.5, Y + .3, FL + 1.3, 26, .35], [AT[n] + 1.8, Y, FL + 1.5, 12, .3])]); sc['tw_movers'] = json.dumps({n: 'outside' for n in tri}); sc['tw_blocks'] = json.dumps([[-20, 110, -3.7, 3.7, -1, 0, .34, .31, .27], [-20, 110, -3.9, -3.7, -1, .95, .4, .36, .3], [-20, 110, 3.7, 3.9, -1, .95, .4, .36, .3]])
+    sc['tw_lamps'] = json.dumps([q for n in ('wagon_a', 'wagon_c') for q in ([AT[n] + 6.6, Y - .1, FL + 1.62, 45, .05], [AT[n] + 5.5, Y + .3, FL + 1.3, 26, .35], [AT[n] + 1.8, Y, FL + 1.5, 12, .3])]); sc['tw_black'] = .015; sc['tw_movers'] = json.dumps({n: 'outside' for n in tri}); sc['tw_blocks'] = json.dumps([[-20, 110, -3.7, 3.7, -1, 0, .34, .31, .27], [-20, 110, -3.9, -3.7, -1, .95, .4, .36, .3], [-20, 110, 3.7, 3.9, -1, .95, .4, .36, .3]])
     if out.endswith('.glb'): bpy.ops.export_scene.gltf(filepath=out, export_format='GLB', export_extras=True, export_yup=True)
     else: bpy.ops.wm.save_as_mainfile(filepath=out)

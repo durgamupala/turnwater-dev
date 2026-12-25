@@ -43,12 +43,28 @@ def _box(x, r):
     p = np.pad(x, [(r + 1, r)] * 2 + [(0, 0)] * (x.ndim - 2)).cumsum(0).cumsum(1); d = 2 * r + 1; return p[d:, d:] - p[:-d, d:] - p[d:, :-d] + p[:-d, :-d]
 
 
-def finish(a, uv, black=0, small=None):
-    """raw light -> clean light (black, small: narrow triangles darker than this lie half inside another thing or under the ground and take their neighbours' light): single bright grains out, gaps filled, grain smoothed"""
+def lend(a, uv, tri, black):
+    """narrow faces that came out black lie half inside another thing or were too thin for the bake: each takes the light of the
+    nearest good faces that look the same way. uv and tri: triangles x 3 x 2 and x 3 x 3. Changes a."""
+    from mathutils.kdtree import KDTree
+    n = a.shape[0]; no = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]); A2 = np.linalg.norm(no, axis=1); no = no / np.maximum(A2, 1e-12)[:, None]; small = A2 / np.maximum(np.linalg.norm(tri - np.roll(tri, 1, 1), axis=2).max(1), 1e-9) < .4
+    c = tri.mean(1); at = np.clip((uv.mean(1) * n).astype(int), 0, n - 1); v = a[at[:, 1], at[:, 0]].astype('f8'); good = v.max(1) >= black; g = np.flatnonzero(good); t = KDTree(len(g))
+    for i in g: t.insert(c[i], int(i))
+    t.balance(); done = 0
+    for i in np.flatnonzero(small & ~good):
+        q = t.find_n(c[i], 40); j = np.array([p[1] for p in q]); d = np.array([p[2] for p in q]); w = np.maximum(0, no[j] @ no[i]) ** 2 / (d + .03) ** 2
+        if w.sum() < 1e-6: continue
+        col = (v[j] * w[:, None]).sum(0) / w.sum(); T = uv[i] * n; x0, y0 = np.maximum(0, np.floor(T.min(0))).astype(int); x1, y1 = np.minimum(n, np.ceil(T.max(0)) + 1).astype(int); X, Y = np.arange(x0, x1)[None] + .5, np.arange(y0, y1)[:, None] + .5
+        e = [((T[(k + 1) % 3, 0] - T[k, 0]) * (Y - T[k, 1]) - (T[(k + 1) % 3, 1] - T[k, 1]) * (X - T[k, 0])) / max(1e-6, float(np.hypot(*(T[(k + 1) % 3] - T[k])))) for k in range(3)]          # distance to each side, in pixels
+        if e[0].size: m = (np.minimum(np.minimum(*e[:2]), e[2]) > -.75) | (np.maximum(np.maximum(*e[:2]), e[2]) < .75); p = a[y0:y1, x0:x1]; p[m & (p.max(2) < black)] = col; done += 1
+    print('LIGHT dark narrow faces mended', done)
+
+
+def finish(a, uv, black=0, tri=None):
+    """raw light -> clean light (black: see lend): single bright grains out, gaps filled, grain smoothed"""
+    if black and tri is not None: a = a.copy(); lend(a, uv, tri, black)
     T = uv * a.shape[0]; e = np.linalg.norm(T - np.roll(T, 1, 1), axis=2).max(1); thin = np.abs(np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0])) < 1.5 * e; uv = uv[~thin]          # strips narrower than a pixel and a half are missed by the bake, not dark
     l = a.max(2) > 0; k = l | (cover(uv, a.shape[0]) & (_box(l.astype('f8'), 1) > .5)); a = a.astype('f8')        # wholly black patches lie under other things: they take their edge's light, so nothing black shows at a seam
-    if black and small is not None:
-        s = a.max(2) * k; n = a.shape[0]; P = np.clip((small.mean(1) * n).astype(int), 0, n - 1); bad = s[P[:, 1], P[:, 0]] < black; k &= ~(cover(small[bad], n) & (a.max(2) < black)); print('LIGHT small dark faces mended', int(bad.sum()))
     w = k.astype('f8')
     for _ in range(2): m = (_box(a * w[..., None], 2) - a * w[..., None]) / np.maximum(_box(w, 2) - w, 1)[..., None]; l, lm = a.max(2), m.max(2); a = np.where((l > 3 * lm + .004)[..., None], m, a)
     a = np.maximum(clean(fill(a.astype('f4'), k)), 0).astype('f8'); l = a.mean(2, keepdims=True) + 1e-5

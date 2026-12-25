@@ -25,7 +25,7 @@ TRACK = -1.35
 OUT_TINT = (1.06, .945, 1.01)
 FOOT = 0                          # no damp green foot: the walls stand in the open, not in a street
 TABLE = {**BT,
-    'block': dict(film='stone', relief=.03, ph='large_sandstone_blocks_01', rgb=(.42, .38, .31), mute=.45, even=.85, tint=(.86, .84, .82)), 'ring': dict(film='stone', ph='sandstone_blocks_08', rgb=(.5, .43, .33), mute=.45, tint=(.72, .70, .67)), 'cope': dict(film='stone', ph='sandstone_blocks_08', rgb=(.5, .43, .33), mute=.7, tint=(.66, .665, .66)),
+    'soot': dict(rgb=(.006, .0055, .005), rough=1.), 'block': dict(film='stone', relief=.03, ph='large_sandstone_blocks_01', rgb=(.42, .38, .31), mute=.45, even=.85, tint=(.86, .84, .82)), 'ring': dict(film='stone', ph='sandstone_blocks_08', rgb=(.5, .43, .33), mute=.45, tint=(.72, .70, .67)), 'cope': dict(film='stone', ph='sandstone_blocks_08', rgb=(.5, .43, .33), mute=.7, tint=(.66, .665, .66)),
     'setts': dict(film='slab', ph='red_sandstone_pavement', rgb=(.3, .3, .29), mute=.7, tint=(1.30, 1.33, 1.22)), 'ballast': dict(film='cobble', ph='ganges_river_pebbles', tile=1.6, rgb=(.25, .24, .22), mute=.5, tint=(.55, .54, .52)), 'sleeper': dict(film='wood', ph='old_planks_02', turn=1, rgb=(.12, .09, .07), mute=.3, tint=(.55, .5, .45)),
     'rock': dict(film='stone', ph='cliff_side', tile=11., rgb=(.3, .26, .22), mute=.78, even=.35, tint=(.92, .93, .95)), 'rubble': dict(film='stone', ph='dry_riverbed_rock', tile=2., rgb=(.45, .4, .33), mute=.6, tint=(2.0, 1.92, 1.75)), 'steel': dict(rgb=(.20, .195, .19), rough=.35), 'rusty': dict(film='metal', ph='metal_plate_02', rgb=(.14, .1, .08), mute=.2, tint=(.75, .62, .52)),
     'hutwood': dict(film='wood', ph='weathered_brown_planks', rgb=(.3, .22, .16), mute=.5, tint=(.95, .92, .84)), 'frame': dict(film='wood', ph='old_planks_02', turn=1, rgb=(.2, .16, .12), mute=.3, tint=(.8, .76, .68)), 'barwhite': dict(ph='white_planks_clean', turn=1, rgb=(.6, .58, .5), tint=(.85, .82, .74)), 'barblack': dict(ph='white_planks_clean', turn=1, rgb=(.05, .05, .05), tint=(.09, .09, .10)),
@@ -255,8 +255,8 @@ def tunnel(k, n, X, d):
     out = lambda p: (TRACK + (p[0] - TRACK) * 1.24, sp + (p[1] - sp) * 1.24) if p[1] >= sp else (TRACK + (p[0] - TRACK) * 1.24, p[1])
     for a, b in zip(A, A[1:]):
         o, c = out(a), out(b); F([at(a, .14), at(o, .14), at(c, .14), at(b, .14)], 'ring', f, yz); F([at(o, .14), at(o), at(c), at(c, .14)], 'ring', (0, (o[0] + c[0]) / 2 - TRACK, (o[1] + c[1]) / 2 - sp + .01), lambda p: (p[1] + p[2], p[0]))
-        for g0, g1 in ((.14, -2.5), (-2.5, -7), (-7, -14)): F([at(a, g0), at(b, g0), at(b, g1), at(a, g1)], 'block', (0, TRACK - (a[0] + b[0]) / 2, sp - .01 - (a[1] + b[1]) / 2), lambda p: (p[1] + p[2], p[0]))
-    F([at((TRACK - w, -.1), -14), at((TRACK + w, -.1), -14), at((TRACK + w, 6), -14), at((TRACK - w, 6), -14)], 'block', f, yz)
+        for g0, g1 in ((.14, -.9), (-.9, -14)): F([at(a, g0), at(b, g0), at(b, g1), at(a, g1)], 'block' if g0 > 0 else 'soot', (0, TRACK - (a[0] + b[0]) / 2, sp - .01 - (a[1] + b[1]) / 2), lambda p: (p[1] + p[2], p[0]))
+    F([at((TRACK - w, -.1), -14), at((TRACK + w, -.1), -14), at((TRACK + w, 6), -14), at((TRACK - w, 6), -14)], 'soot', f, yz)
     a, b = sorted((X + d * .28, X - d * .9)); k.box(n, a, b, y0 - .15, y1 + .15, H_ - .05, H_ + .3, 'cope', grain='y')
     a, b = sorted((X + d * .16, X)); k.box(n, a, b, y0, y1, H_ - .75, H_ - .5, 'cope', grain='y')
 
