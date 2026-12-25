@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { airOn } from '../next/cine';
 import type { Use } from '../next/home';
 import type { Bram } from './bram';
+import { SAID, type Line } from './bramlines';
 import type { Bridge } from './bridge';
 import type { Folk } from './folk';
 import type { Hero } from './hero';
@@ -39,8 +40,8 @@ export class Talk {
   begin(day: number) { this.day = day; if (this.card) this.show(); }
   private show() { this.card.visible = this.day === 1 && !this.found.has('card'); this.book.visible = this.day > 1; }
   private get when(): When { return this.day === 1 ? 'first' : !this.w.dusk() ? 'second' : this.w.bridge.kept ?? 'men'; }
-  private next(who: Who) { return this.day > 2 ? undefined : LINES[this.when][who]?.find((l) => !this.said.has(this.when + l)); }
-  private speak() { const n = this.near; if (!n) return; const l = this.next(n.who); if (!l) return; this.said.add(this.when + l); this.wait = 2.2; n.hail(); this.w.say(`${NAME[n.who]}: \u201c${l}\u201d`, 4.5); }
+  private next(who: Who) { if (who === 'Bram' && this.day === 1) return this.w.bram.life.speaking ? undefined : this.w.bram.life.more; return this.day > 2 ? undefined : LINES[this.when][who]?.find((l) => !this.said.has(this.when + l)); }
+  private speak() { const n = this.near; if (!n) return; const l = this.next(n.who); if (!l) return; this.said.add(this.when + l); this.wait = 2.2; n.hail(); /* he has a voice of his own */ if (n.who === 'Bram' && l in SAID) { this.w.bram.life.speak(l as Line); return; } this.w.say(`${NAME[n.who]}: \u201c${l}\u201d`, 4.5); }
   /** who is close enough to talk to and has not said it all */
   update(dt: number) {
     this.wait -= dt; this.near = null; const p = this.w.hero.pos; if (!this.w.free()) return; let best = 2.5; const see = (who: Who, x: number, z: number, y: number, hail: () => void) => { const d = Math.hypot(p.x - x, p.z - z); if (d < best && this.next(who)) { best = d; this.near = { who, x, y: y + 1.35, z, hail }; } }, none = () => { /* already looks at you */ };
