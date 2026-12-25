@@ -4,6 +4,7 @@ def tones(**k):
     def f(g, t): d, a, b = k.get(g, k.get(g[:-2], k.get('all', (.05, .3, .03)))); return b + (1 - b) * (1 - sm(d, d + a, t))
     return f
 # the best of about 2,000 dropped men, by where they come to lie, how long it takes and how little they curl up (search.py):
+# DownRunL, DownRunR: out of a run, the left or the right boot in front; DownKnee: from his knee (from.py)
 # kick, toss, rl, rr: how the rifle leaves his hands, so that it never goes through him (gun.py)
 # fx, fy, fh = how far his back arches, twists and his head is thrown when he is struck. a = the aiming stance he falls from; for each part (when it starts to let go, how long that takes); calf, thigh, sp, sz = degrees his muscles pull knees, hips, back forward and sideways
 BEST = dict(
@@ -13,11 +14,14 @@ BEST = dict(
     DownTurnB={'a': 'B', 'leg_r': (0.01, 0.8), 'leg_l': (0.097, 0.417), 'back': (0.362, 0.484), 'head': (0.398, 0.155), 'arm': (0.07, 0.262), 'calf': 41.416, 'thigh': -17.557, 'sz': 3.582, 'spin': 178.193, 'rl': 0.084, 'rr': 0.17, 'blow': -67.706, 'fx': -17.067, 'fy': 12.628, 'fh': -16.431, 'sp': -6.024, 'push': (0.519, 0.0, -0.838), 'kick': (-1.03, -3.73, 0.11), 'toss': (-0.49, 0.28, 0.42), 'hot': 0.141},
     DownBack={'a': 'B', 'leg_r': (0.14, 0.303), 'leg_l': (0.23, 0.238), 'back': (0.268, 0.643), 'head': (0.319, 0.566), 'arm': (0.01, 0.134), 'calf': 26.736, 'thigh': -25.467, 'sz': 7.279, 'spin': 93.922, 'rl': 0.058, 'rr': 0.138, 'blow': -89.224, 'fx': -25.305, 'fy': -11.326, 'fh': -14.871, 'sp': -7.321, 'push': (-0.133, 0.0, -0.266), 'kick': (-4.46, -0.01, 0.81), 'toss': (-1.13, -0.08, 1.01), 'hot': 0.08},
     DownBackB={'a': 'B', 'leg_r': (0.213, 0.286), 'leg_l': (0.244, 0.192), 'back': (0.292, 0.72), 'head': (0.169, 0.8), 'arm': (0.01, 0.1), 'calf': 23.632, 'thigh': -19.325, 'sz': -0.226, 'spin': 33.554, 'rl': 0.071, 'rr': 0.128, 'blow': -78.733, 'fx': -21.702, 'fy': 0.664, 'fh': -16.679, 'sp': 2.04, 'push': (-0.213, -0.0, -0.612), 'kick': (-2.86, -2.02, 2.51), 'toss': (-0.98, 0.28, 0.77), 'hot': 0.132},
+    DownRunR={'a': 'R1', 'leg_r': (0.097, 0.385), 'leg_l': (0.083, 0.345), 'back': (0.273, 0.244), 'head': (0.212, 0.314), 'arm': (0.045, 0.329), 'calf': 24.741, 'thigh': -0.782, 'sz': 0.184, 'spin': 89.784, 'rl': 0.09, 'rr': 0.163, 'blow': 9.933, 'fx': -15.528, 'fy': 12.252, 'fh': 5.318, 'sp': 15.841, 'push': (-0.448, -0.0, 2.029), 'kick': (-1.742, -2.281, 2.187), 'toss': (-0.229, 0.01, 0.408), 'hot': 0.182},
+    DownRunL={'a': 'R2', 'leg_r': (0.188, 0.155), 'leg_l': (0.125, 0.375), 'back': (0.21, 0.503), 'head': (0.236, 0.329), 'arm': (0.053, 0.213), 'calf': 14.661, 'thigh': 10.606, 'sz': -1.344, 'spin': -155.549, 'rl': 0.056, 'rr': 0.222, 'blow': -14.296, 'fx': -3.81, 'fy': -16.759, 'fh': 2.254, 'sp': 23.109, 'push': (0.218, 0.0, 2.891), 'kick': (-3.225, -1.788, -1.296), 'toss': (-1.021, -0.344, 0.757), 'hot': 0.103},
+    DownKnee={'a': 'K', 'leg_r': (0.053, 0.224), 'leg_l': (0.173, 0.435), 'back': (0.278, 0.308), 'head': (0.256, 0.217), 'arm': (0.01, 0.287), 'calf': -3.742, 'thigh': 0.631, 'sz': 10.825, 'spin': 97.695, 'rl': 0.142, 'rr': 0.19, 'blow': -40.575, 'fx': -16.489, 'fy': 17.978, 'fh': -8.784, 'sp': 0.886, 'push': (-0.243, -0.0, 0.56), 'kick': (-0.17, -2.5, 1.76), 'toss': (0.32, 0.55, -0.55), 'hot': 0.125},
 )
 def best(S, c, dur=2.2):
     """he is struck: for a sixth of a second his back arches or twists and his head is thrown, his hands open, and then his legs go"""
     fl = dict(spine_01=(c['fx'], c['fy'], 0), spine_02=(c['fx'], c['fy'], 0), spine_03=(c['fx'] * .6, c['fy'] * .6, 0), neck_01=(c['fh'], 0, 0), Head=(c['fh'], 0, 0))
     return drop_man(S[c['a']], dur, tones(**{k: (*c[k], .02) for k in ('leg_r', 'leg_l', 'back', 'head', 'arm')}), dict(calf=(c['calf'], 0, 0), thigh=(c['thigh'], 0, 0), spine_01=(c['sp'], 0, c['sz']), spine_02=(c['sp'] * .8, 0, c['sz'])), push=c['push'], spin=c['spin'], blow=(0, 0, c['blow']), rl=c['rl'], rr=c['rr'], flinch=fl, kick=c.get('kick', (0, 0, 0)), toss=c.get('toss', (0, 0, 0)), hot=c.get('hot', .15))
 def FALLS(A):
-    s = lambda n: A[n]['still']; S = {n: s(n) for n in 'ABC'}
+    s = lambda n: A[n]['still']; S = {n: s(n) for n in A}
     return dict({n: (lambda c=c: best(S, c)) for n, c in BEST.items()})
