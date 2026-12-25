@@ -1,0 +1,154 @@
+diff --git a/tools/game/walkstreet/deep.py b/tools/game/walkstreet/deep.py
+index 5543911c..594c32cc 100644
+--- a/tools/game/walkstreet/deep.py
++++ b/tools/game/walkstreet/deep.py
+@@ -144,10 +144,10 @@ def house(K, h, sign):
+     g.box((L / 2, -.27, 3.13), (L - .6, .5, .80), 'dark'); g.box((L / 2, -.02, 2.75), (L - .5, .20, .13), paint)  # the beam over windows and door: nothing shows between them and the board
+     for u in (.0, L): e = 1 if u == 0 else -1; g.box((u + e * .13, .0, 1.78), (.26, .22, 3.5), 'ashlar')  # stone piers at the ends
+     for u in PL_:  # posts with a foot, a sunk panel and a bracket under the board
+-        joiner((u, .03, .26), (.36, .26, .52), paint, bare=.7); joiner((u, .015, 1.62), (.30, .17, 2.2), paint, bare=.5)
++        joiner((u, -.045, .26), (.36, .41, .52), paint, bare=.7); joiner((u, .015, 1.62), (.30, .17, 2.2), paint, bare=.5)
+         for e in (-1, 1): g.box((u + e * .115, .115, 1.62), (.05, .035, 1.95), paint)
+         for y in (.67, 2.57): g.box((u, .115, y), (.28, .035, .06), paint)
+-        joiner((u, .09, 2.76), (.24, .26, .16), paint); joiner((u, .06, 2.655), (.34, .28, .05), paint)  # they end under the board, so that its letters run free
++        g.box((u, .07, 2.755), (.25, .24, .15), paint); g.box((u, .08, 2.70), (.29, .28, .03), paint); g.box((u, .06, 2.655), (.34, .28, .05), paint)  # they end under the board, so that its letters run free
+     joiner((L / 2, .08, 3.02), (L - .5, .13, .46), paint); [g.box((L / 2, .16, y), (L - .6, .035, .035), paint) for y in (2.83, 3.21)]
+     moulding([(.12, 3.24), (.18, 3.26), (.21, 3.31), (.34, 3.33), (.35, 3.38), (.30, 3.42), (.0, 3.50)], .1, L - .1, paint, 2.8)
+     for a, b in W:
+@@ -156,16 +156,16 @@ def house(K, h, sign):
+             c = a + w * (i + .5) / m; joiner((c, -.02, .38), (w / m - .20, .05, .34), paint, bare=.3)
+             for e in (-1, 1): g.box((c, -.03, .38 + e * .22), (w / m - .10, .05, .04), paint); g.box((c + e * (w / m / 2 - .06), -.03, .38), (.04, .05, .44), paint)
+         joiner(((a + b) / 2, .0, HB + .035), (w, .34, .07), paint, bare=.8); pn = math.ceil(w / 2.9); [g.box((a + w * (i + .5) / pn, -.17, (HB + HT) / 2 + .03), (w / pn, .02, HT - HB), ware) for i in range(pn)]
+-        for i in range(nb + 1): u = a + w * i / nb; g.box((u, -.13, (HB + HT) / 2 + .03), (.055 if i in (0, nb) else .035, .07, HT - HB), 'frame')
+-        for y in (HB + .10, HB + 1.35, HT - .02): g.box(((a + b) / 2, -.13, y), (w, .07, .045), 'frame')
+-        for i in range(nt): g.box((a + w * (i + .5) / nt, -.13, HB + 1.63), (.02, .04, .56), 'frame')
++        for i in range(nb + 1): u = a + w * i / nb; g.box((u, -.13, (HB + HT) / 2 + .03), (.055 if i in (0, nb) else .035, .07, HT - HB), paint)
++        for y in (HB + .10, HB + 1.35, HT - .02): g.box(((a + b) / 2, -.13, y), (w, .07, .045), paint)
++        for i in range(nt): g.box((a + w * (i + .5) / nt, -.13, HB + 1.63), (.02, .04, .56), paint)
+     for a, b in ([(.26, p1 - .17)] if p1 <= 1.4 else []) + ([(p2 + .17, L - .26)] if L - p2 <= 1.4 else []):  # where no window fits beside the door: a boarded wall with two sunk panels
+         if b - a < .03: continue
+         g.box(((a + b) / 2, -.06, 1.40), (b - a, .10, 2.8), paint); joiner(((a + b) / 2, .0, .40), (b - a - .10, .05, .50), paint, bare=.3) if b - a > .25 else None; joiner(((a + b) / 2, .0, 1.66), (b - a - .10, .05, 1.78), paint, bare=.3) if b - a > .25 else None
+     a, b = p1 + .15, p2 - .15; D = 1.05; cu = (a + b) / 2; w = b - a; ia, ib = a + .18, b - .18
+     for u0, u1, n in ((a, ia, 1), (b, ib, -1)):  # the way in narrows
+         q([(u0, -.05, .08), (u1, -D, .08), (u1, -D, .76), (u0, -.05, .76)], paint, (n, .2, 0)); q([(u0, -.05, .76), (u1, -D, .76), (u1, -D, 2.72), (u0, -.05, 2.72)], ware, (n, .2, 0))
+-        for t in (.0, .5, 1.): u, y = u0 + (u1 - u0) * t, -.05 - (D - .05) * t; g.box((u + n * .015, y, 1.74), (.05, .05, 1.96), 'frame')
++        for t in (.0, .5, 1.): u, y = u0 + (u1 - u0) * t, -.05 - (D - .05) * t; g.box((u + n * .015, y, 1.74), (.05, .05, 1.96), paint)
+         g.box(((u0 + u1) / 2, -D / 2 - .02, .79), (.07, D - .02, .06), paint, Matrix.Rotation(n * .177, 3, 'Z'))
+     q([(a, -.05, 2.72), (b, -.05, 2.72), (ib, -D, 2.72), (ia, -D, 2.72)], 'pale', (0, 0, -1)); q([(a, .05, .125), (b, .05, .125), (ib, -D, .13), (ia, -D, .13)], 'slab1', (0, 0, 1))
+     g.box((cu, -D - .02, 1.42), (ib - ia, .06, 2.62), paint); g.box((cu, -D + .02, 1.72), (.66, .03, 1.15), ware)
+@@ -226,6 +226,7 @@ def roofed(K, h, g, o):
+     for u, e in ((-.25, -1), (L + .25, 1)): E_ = arc(u, .150 if e < 0 else .125); q(E_, mat, (e, 0, 0))
+     for u, w, e in ((-.25, .0, -1), (L + .25, L, 1)):  # a board under the ends of the tiles, down both slopes: no light between them and the wall
+         ln = [on(u, t / 6, -.01) for t in range(7)]; bk = [(u, ry + (-depth - .5 - ry) * t / 3, zr(u) + (top - .2 - zr(u)) * t / 3) for t in range(4)]
++        p = on(u, 0, -.01); q([p, (w, p[1], p[2]), (w, p[1], p[2] - .20), (p[0], p[1], p[2] - .20)], 'wood', (0, 1, 0))  # closed in front, or its underside sticks out like a blade
+         for P in (ln, bk):
+             for a, b in zip(P, P[1:]): lo = lambda p: (p[0], p[1], p[2] - .20); in_ = lambda p: (w, p[1], p[2] - .20); q([a, b, lo(b), lo(a)], 'wood', (e, 0, 0)); q([lo(a), lo(b), in_(b), in_(a)], 'wood', (0, 0, -1))
+     for u, e in ((0, -1), (L, 1)):  # side walls with a coping of stones up the slope
+@@ -243,6 +244,7 @@ def roofed(K, h, g, o):
+     if at_('parapet'): more.parapet(tl, L, top + .13, o['bays'], at_('parapet'))
+     extras(K, h, g, o, ry + .35, top + rise + .75, not at_('parapet'))
+ 
++def pipe_at(o): return o['L'] - (.05 if o['h']['shop'] and o['look'].get('shop') else .16)  # beside the shop's cornice, not through it
+ def extras(K, h, g, o, cy, cz, gutter):
+     # ---- gutter on brackets, a rain pipe with a box, a chimney built of courses
+     q, r, look, L, top, but = (o[k] for k in 'q r look L top but'.split()); at_ = look.get
+@@ -250,7 +252,8 @@ def extras(K, h, g, o, cy, cz, gutter):
+         if but[0] < -.2 + (L + .4) * (i + .5) / 10 < but[1]: continue
+         u0, u1 = -.2 + (L + .4) * i / 10, -.2 + (L + .4) * (i + 1) / 10; z = top + .06 - .012 * abs(i - 5)
+         for a0 in range(5): f0, f1 = PI + PI * a0 / 5, PI + PI * (a0 + 1) / 5; q([(u0, .66 + .085 * math.cos(f0), z + .085 * math.sin(f0)), (u1, .66 + .085 * math.cos(f0), z + .085 * math.sin(f0)), (u1, .66 + .085 * math.cos(f1), z + .085 * math.sin(f1)), (u0, .66 + .085 * math.cos(f1), z + .085 * math.sin(f1))], 'iron', (0, math.cos((f0 + f1) / 2), math.sin((f0 + f1) / 2)))
+-    px = L - .16; g.cyl((px, .66, top + .0), (px, .16, top - .62), .045, .045, 'iron', 8) if gutter else None; g.box((px, .16, top - .68), (.24, .20, .22), 'iron'); g.cyl((px, .15, top - .78), (px, .15, .35), .047, .047, 'iron', 8); g.cyl((px, .15, .36), (px, .34, .16), .047, .05, 'iron', 8); [g.cyl((px, .15, v), (px, .15, v + .07), .062, .062, 'iron', 8) for v in (1.2, 3.0, 4.9, 6.8) if v < top - 1]
++    px = pipe_at(o); py = .25; g.cyl((px, .66, top + .0), (px, py, top - .62), .045, .045, 'iron', 8) if gutter else None; g.box((px, py - .04, top - .68), (.24, .26, .22), 'iron'); m = round((top - 1.13) / .7); vs = [.35 + (top - 1.13) * i / m for i in range(m + 1)]; [g.cyl((px, py, b), (px, py, a), .047, .047, 'iron', 8) for a, b in zip(vs, vs[1:])]  # in short lengths, so that it follows the bulge of the wall and stays before the corner stones
++    g.cyl((px, py, .36), (px, py + .17, .16), .047, .05, 'iron', 8); [(g.cyl((px, py, v), (px, py, v + .07), .062, .062, 'iron', 8), g.box((px, py / 2, v + .035), (.03, py, .03), 'iron')) for v in (1.2, 3.0, 4.9, 6.8) if v < top - 1]
+     cu = L * at_('chim', .10) + .5; g.box((cu, cy, cz - 1.0), (1.05, .66, 2.5), 'wall5'); [g.box((cu, cy, cz + .25 + i * .075), (1.05 + .07 * (i + 1), .66 + .07 * (i + 1), .072), 'wall5') for i in range(3)]; g.box((cu, cy, cz + .52), (1.18, .80, .10), 'ashlar')
+     for x in (-.32, .0, .32): hh = r.uniform(.40, .62); g.cyl((cu + x, cy, cz + .55), (cu + x + r.uniform(-.02, .02), cy, cz + .55 + hh), .125, .095, 'roof0', 10); g.cyl((cu + x, cy, cz + .52 + hh), (cu + x, cy, cz + .59 + hh), .125, .125, 'roof0', 10)
+ 
+@@ -265,7 +268,7 @@ def finish(K, h, g, sign, o):
+     if h.get('ground'): straight = bend; bend = lambda u, y, v: straight(u, y, v).lerp(g.X @ Vector((u, y, v)), 1 - .6 * smooth(2.9, top, v))  # it stands straight, or door and windows would leave the rooms behind them
+     out = [bend(*(I @ p)) for p in g.v]
+     if shop: ends = lambda v: (bend(.25, .176, v), bend(L - .25, .176, v)); board = lambda i, v: ends(v)[0].lerp(ends(v)[1], (.3 + (L - 1.1) * i / 24) / (L - .5)); page = lambda p: [round(-p.y, 4), round(p.z, 4), round(-p.x, 4)]; n = 24; w_ = range(n + 1)[::-s]; BOARDS.append({'top': [page(board(i, 3.165)) for i in w_], 'low': [page(board(i, 2.875)) for i in w_], 'words': at_('words') or [w for w in ((at_('left', ''), .15, 46), (at_('name', ''), .5, 72), (at_('right', ''), .85, 46)) if w[0]]})
+-    MARKS.append({'to': [list(x) for x in I], 'L': L, 'G': G, 'top': top, 'fh': fh, 'z': [z0, z0 + L], 'shop': bool(shop), 'sills': [[a, b, v0] for a, b, v0, *_ in H], 'pipe': L - .16, 'paint': at_('paint', (.62, 1.12, .74)), 'trim': at_('trim', (1, 1, 1)), 'coat': [at_('coat', 'wall2') or 'wall5', at_('tone', (1, 1, 1))]})
++    MARKS.append({'to': [list(x) for x in I], 'L': L, 'G': G, 'top': top, 'fh': fh, 'z': [z0, z0 + L], 'shop': bool(shop), 'sills': [[a, b, v0] for a, b, v0, *_ in H], 'pipe': pipe_at(o), 'paint': at_('paint', (.62, 1.12, .74)), 'trim': at_('trim', (1, 1, 1)), 'coat': [at_('coat', 'wall2') or 'wall5', at_('tone', (1, 1, 1))]})
+     g.v = out; print('deep house at', round(z0, 1), 'faces', len(g.f), 'triangles', sum(len(f) - 2 for f in g.f)); 
+     out = [g.done('deep')]
+     if sign and shop and at_('sign', 0) is not None:  # the board hangs where the game paints its picture: not bent with the house
+diff --git a/tools/game/walkstreet/deep_home.py b/tools/game/walkstreet/deep_home.py
+index 3f962400..d6597a92 100644
+--- a/tools/game/walkstreet/deep_home.py
++++ b/tools/game/walkstreet/deep_home.py
+@@ -151,12 +151,13 @@ def door(t, a, b, o, paint, paint2):
+     else:
+         leaves = [(a + fr, b - fr)] if o['leaf'] == 'panels' else [(a + fr, cu - .004), (cu + .004, b - fr)]
+         for c, d in leaves:
+-            W_ = d - c; m = (c + d) / 2; g.box((m, y - .02, z0 + H / 2), (W_, .03, H), paint); s_ = .105 if len(leaves) == 1 else .08; [J((x, y + .01, z0 + H / 2), (s_, .06, H)) for x in (c + s_ / 2, d - s_ / 2)]
++            W_ = d - c; m = (c + d) / 2; [g.box((m, y - .03, z0 + H * (i + .5) / 6), (W_, .03, H / 6), paint) for i in range(6)]; s_ = .105 if len(leaves) == 1 else .08; [J((x, y + .01, z0 + H / 2), (s_, .06, H)) for x in (c + s_ / 2, d - s_ / 2)]
+             for v, k in ((.10, .20), (.47, .17), (.965, .15)): J((m, y + .01, z0 + H * v), (W_ - 2 * s_, .058, k))
+             cols = [m] if len(leaves) == 2 else [m - (W_ - 2 * s_) / 4 - .012, m + (W_ - 2 * s_) / 4 + .012]; pw = (W_ - 2 * s_ - (.09 if len(cols) == 2 else 0)) / len(cols)
+             if len(cols) == 2: J((m, y + .009, z0 + H * .53), (.09, .056, H * .82))
+             for x in cols:
+-                for v0, v1 in ((.155, .43), (.51, .925)): J((x, y - .002, z0 + H * (v0 + v1) / 2), (pw - .07, .03, H * (v1 - v0) - .07))  # raised panels
++                for v0, v1 in ((.155, .43), (.51, .925)): J((x, y - .002, z0 + H * (v0 + v1) / 2), (pw - .07, .05, H * (v1 - v0) - .07))  # raised panels; the board behind them is in short pieces and a finger further back, because the house's lean bends every corner by itself and one long board would come up through them
++        if len(leaves) == 2: [t.K._box(g, (cu, y + .04, z0 + H * (i + .5) / 6), (.04, .075, H / 6), paint, None) for i in range(6)]  # a strip over the joint of the two leaves
+         knob = ((cu if len(leaves) == 1 else cu - .06), .98) if len(leaves) == 2 else (b - fr - .055, 1.0)
+         g.box((cu if len(leaves) == 1 else leaves[0][0] + (leaves[0][1] - leaves[0][0]) / 2, y + .042, z0 + H * .47), (.24, .008, .055), 'brass')
+     g.cyl((knob[0], y + .03, top + knob[1]), (knob[0], y + .075, top + knob[1]), .012, .012, 'brass', 6); g.cyl((knob[0], y + .07, top + knob[1]), (knob[0], y + .115, top + knob[1]), .036, .028, 'brass', 10)
+diff --git a/tools/game/walkstreet/deep_more.py b/tools/game/walkstreet/deep_more.py
+index b0692420..78bb868a 100644
+--- a/tools/game/walkstreet/deep_more.py
++++ b/tools/game/walkstreet/deep_more.py
+@@ -42,18 +42,21 @@ def gable(t, L, top, depth, rise, roof, wall, paint, keep=.78, loft=(1.0, 1.5),
+             if v1 < top + (n + 1) * sh - .01: g.box(((x0 + x1) / 2, -T / 2 + .02, v1 + .045), (x1 - x0, T + .16, .09), 'trim', Matrix.Rotation(r.uniform(-.01, .01), 3, 'Y'))
+     a, b, _, v1 = steps[-1]; g.box((mid, -T / 2 + .02, v1 + .06), (b - a + .16, T + .2, .12), 'trim'); peak = v1 + .12
+     if skin:  # the coat, step by step, always short of the edge
+-        for i, (a, b, v0, v1) in enumerate(steps): t.plaster(a + .05, b - .05, v0 - (0 if i else .0), v1 + (.0 if i < n else -.02), [(*hole, .13)], wall, keep + .42, seed, C=.24)
++        for i, (a, b, v0, v1) in enumerate(steps): t.plaster(a + .05, b - .05, v0 - (0 if i else .12), v1 + (.0 if i < n else -.02), [(*hole, .13)], wall, keep + .42, seed, C=.24)
++    t.rect(.02, L - .02, top - .3, top + .3, -.06, 'dark', step=1.)  # behind the joint of wall and gable
+     # the loft door: planks between stone jambs, its beam above
+     u0, u1, v0, v1 = hole; D = .22
+     for u, e in ((u0, 1), (u1, -1)): t.q([(u, .03, v0), (u, -D, v0), (u, -D, v1), (u, .03, v1)], 'trim', (e, 0, 0)); g.box((u - e * .085, .012, (v0 + v1) / 2), (.18, .11, H), 'trim')
+     t.q([(u0, .03, v1), (u1, .03, v1), (u1, -D, v1), (u0, -D, v1)], 'trim', (0, 0, -1)); g.box((mid, .02, v1 + .11), (W + .42, .13, .22), 'wood'); t.moulding([(.02, v0 - .14), (.12, v0 - .13), (.14, v0 - .02), (-.24, v0 + .01)], u0 - .18, u1 + .18, 'trim', 3)
++    t.rect(u0 - .02, u1 + .02, v0 - .02, v1 + .02, -D - .012, 'dark', step=3)  # behind the planks: no sky between them
+     for i in range(6): g.box((u0 + W * (i + .5) / 6, -D + .02 + r.uniform(-.004, .004), (v0 + v1) / 2), (W / 6 - .006, .05, H), paint)
+     for y in (.18, .82): g.box((mid - W * .08, -D + .052, v0 + H * y), (W * .8, .014, .05), 'iron')
+-    hv = v1 + .62; g.box((mid, .30, hv), (.15, 1.0, .17), 'wood'); g.box((mid, .035, hv - .15), (.26, .10, .10), 'trim'); g.cyl((mid, .66, hv - .08), (mid, .66, hv - .20), .012, .012, 'iron', 5); g.cyl((mid - .022, .66, hv - .27), (mid + .022, .66, hv - .27), .075, .075, 'iron', 12)
++    hv = v1 + .62; g.box((mid, .30, hv), (.15, 1.0, .17), 'wood'); g.box((mid, .035, hv - .15), (.26, .10, .10), 'trim'); [g.box((mid + e * .037, .66, hv - .19), (.018, .06, .24), 'iron') for e in (-1, 1)]; g.cyl((mid - .026, .66, hv - .25), (mid + .026, .66, hv - .25), .085, .085, 'iron', 12); g.box((mid, .66, hv - .095), (.17, .08, .02), 'iron')  # the wheel hangs in a fork right under the beam
+     # the roof behind: two slopes that fall to the sides, a little lower than the steps
+     ry = top + rise * .90
+     for e in (-1, 1):
+         at = lambda u, s, up, e=e: (mid + e * (mid + .22) * (1 - s) + e * up * .7, u, top - .16 + (ry - top + .16) * s + up * .7); tiles(t, at, -depth, -T + .02, 11, roof, (e * .75, 0, .66), w=1.08)
++        for i in range(6): y0, y1 = [-depth + (depth - T + .02) * x / 6 for x in (i, i + 1)]; p, q_ = at(0, 0, -.035), at(0, .075, -.035); w_ = (0 if e < 0 else L) - e * .05; t.q([(p[0], y0, p[2]), (p[0], y1, p[2]), (w_, y1, q_[2]), (w_, y0, q_[2])], 'wood', (0, 0, -1)); t.q([(p[0], y0, p[2]), (p[0], y1, p[2]), (p[0], y1, p[2] + .07), (p[0], y0, p[2] + .07)], 'wood', (e, 0, 0))  # boards under the overhang, or only the edge of the tiles would show, a loose rod in the sky
+     roll(t, (mid, -T, ry + .06), (mid, -depth, ry + .06), roof)
+     for u, e in ((0, -1), (L, 1)): t.rect_side(u, e, -depth, 0, 0, top, side)
+     t.q([(0, -depth, top), (L, -depth, top), (mid, -depth, ry)], side, (0, -1, 0)); return peak
+@@ -88,6 +91,7 @@ def great(t, cu, w, top, h, roof, wall, paint, keep=.9, back=3.2, seed=0.):
+         g.box((c, -.16, (s0 + s1) / 2), (.03, .05, hh), 'frame')
+     t.around(a, b, v0, v1, [(*x, s0, s1) for x in W], y, wall if not skin else wall, step=1.); t.moulding([(y, s0 - .13), (y + .08, s0 - .12), (y + .10, s0 - .02), (y - .1, s0 + .01)], a + .08, b - .08, 'trim', 3)
+     for u, e in ((a, -1), (b, 1)): t.q([(u, y, v0), (u, -back, v0), (u, -back, v1), (u, y, v1)], roof, (e, 0, 0), [(0, 0), (back, 0), (back, v1 - v0), (0, v1 - v0)])
++    t.moulding([(y - .02, v1 - .05), (y + .04, v1 - .04), (y + .06, v1 + .03), (y - .02, v1 + .05)], a, b, 'trim', .8)  # a band over the joint of wall and gable
+     t.q([(a, y, v1), (b, y, v1), (cu, y, v1 + rise)], wall, (0, 1, 0)); g.cyl((cu, y - .02, v1 + rise * .42), (cu, y + .03, v1 + rise * .42), .17, .17, 'trim', 12); g.cyl((cu, y - .01, v1 + rise * .42), (cu, y + .036, v1 + rise * .42), .12, .12, 'dark', 12)
+     for e in (-1, 1):
+         at = lambda u, s, up, e=e: (cu + e * (w / 2 + .28) * (1 - s) + e * up * .4, u, v1 - rise * .56 / w + (rise + rise * .56 / w) * s + up); tiles(t, at, -back, y + .24, 6, roof, (e * .4, 0, .9), w=.36)
+diff --git a/tools/game/walkstreet/plan.py b/tools/game/walkstreet/plan.py
+index 0f789fc9..3ea25d2a 100644
+--- a/tools/game/walkstreet/plan.py
++++ b/tools/game/walkstreet/plan.py
+@@ -25,7 +25,7 @@ LOOKS = {
+     ('far', 39): dict(coat=None, bays=3, w=1.12, tall=.92, jamb='stone', top='arch', sash='sash', shut=False, corner='stone', eaves='brick', rise=3.9, dorm=[(.28, .22), (.72, .22)], hood='flat', chim=.08, sink=0., shop='tavern', sign=2, door=3.5, paint=(.115, .080, .036), trim=(.09, .10, .075), name='M. DUNNE', left='HOT PIES', right='TEA'),
+     ('far', 46): dict(coat='wall2', wear=.26, grain=.21, bays=3, w=.96, jamb='plain', top='lintel', sash='sash', shut='boards', lost=(1, 2, 1), corner=None, eaves='cornice', rise=3.4, dorm=[(.30, .25), (.70, .25)], hood='gable', chim=.80, sink=0., paint=(.055, .080, .125), trim=(.055, .080, .125), home=dict(door=1, case='hood', leaf='planks', steps=3, frame='stones', window='sash', shutters='boards', bays=3, grate=2)),
+     ('far', 53): dict(coat='wall4', wear=.24, bays=3, w=1.02, tall=.9, jamb='stone', top='lintel', sash='two', lost=(1, 0, -1), corner='stone', eaves='rafters', rise=4.2, dorm=[], great=(.5, 3.0, 1.9), chim=.04, sink=0., shop='clocks', sign=3, door=3.6, paint=(.040, .062, .050), trim=(.13, .105, .065), name='S. ORRIN', left='CLOCKS', right='WATCHES'),
+-    ('far', 64): dict(coat='wall1', wear=.06, grain=.24, bays=4, w=1.02, jamb='plain', top='hood', sash='sash', shut=False, corner='stone', eaves='cornice', parapet=.8, rise=3.2, dorm=[(.32, .30), (.68, .30)], chim=.44, sink=0., paint=(.075, .050, .030), trim=(.075, .050, .030), home=dict(door=3, case='pillars', leaf='pair', steps=2, door_w=1.35, frame='moulded', window='sash', shutters='', bays=4, grate=3)),
++    ('far', 64): dict(coat='wall1', wear=.06, grain=.24, bays=4, w=1.02, jamb='plain', top='hood', sash='sash', shut=False, corner='stone', eaves='cornice', parapet=.8, rise=3.2, dorm=[], chim=.44, sink=0., paint=(.075, .050, .030), trim=(.075, .050, .030), home=dict(door=3, case='pillars', leaf='pair', steps=2, door_w=1.35, frame='moulded', window='sash', shutters='', bays=4, grate=3)),
+ }
+ def rows():
+     F = []
+diff --git a/tools/game/walkstreet/town.py b/tools/game/walkstreet/town.py
+index 0989c157..041b6af3 100644
+--- a/tools/game/walkstreet/town.py
++++ b/tools/game/walkstreet/town.py
+@@ -168,6 +168,7 @@ if DEEP:
+         MUST[k] |= {i for i, q in enumerate(F[k]) if q[1] == 'wall5' and newell(q[0]).length > .6 and abs(newell(q[0]).normalized().y) > .7 and -q[0][0].y < 26 and q[0][0].x < 0}
+         tops = [(m['z'], m['top']) for m in deep.MARKS if m['piece'] == k]; high = lambda P: any(z[0] - .3 < -P[0].y < z[1] + .3 and min(p.z for p in P) > t - .5 for z, t in tops)
+         MUST[k] |= {i for i, q in enumerate(F[k]) if q[1].startswith(('roof', 'ashlar', 'wall5', 'wood', 'dark')) and newell(q[0]).length > .012 and newell(q[0]).normalized().x * (1 if k in ('near', 'deep', 'home', 'rear') else -1) * (-1 if k == 'rear' else 1) > -.25 and high(q[0])}  # roofs, their dormers and gables: seen from far away between other things, wherever one stands
++        MUST[k] |= {i for i, q in enumerate(F[k]) if q[1].startswith(('wall', 'stone')) and abs(newell(q[0]).normalized().x) > .9 and any(3.25 < p.z < 3.9 for p in q[0]) and all(abs(abs(p.x) - 6.75) < .3 or abs(abs(p.x) - 7.4) < .3 for p in q[0])}  # the wall behind the band over the ground floor: a look from below finds the slits there
+         MUST[k] |= {i for i, q in enumerate(F[k]) if q[1] == 'dark' and newell(q[0]).length > 16}  # the darkness behind a front
+     MUST['bram'] |= bram.must(F['bram'])
+ only = sys.argv[1:] or list(PIC); tot = 0
