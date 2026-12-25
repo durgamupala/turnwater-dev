@@ -11,16 +11,18 @@ def pick(mod,name,mats=None):
 def plant(t,x,z,h,y=0,yaw=None,sx=1):
     o,lo,hi=t;k=h/(hi-lo);n=O.new('pl',o.data);sc.collection.objects.link(n);n.location=W(x,y-lo*k,z);n.scale=(k*sx,k*sx,k);n.rotation_euler=(0,0,R.uniform(0,6.28) if yaw is None else yaw);return n
 def trees(): return [pick('island_tree_01','island_tree_01_LOD1'),pick('tree_small_02','tree_small_02_LOD1'),pick('jacaranda_tree','jacaranda_tree_LOD1')]
-def grass(n,x0,x1,z0,z1,h=(.2,.5),lane=4.4):
+def grass(n,x0,x1,z0,z1,h=(.2,.5),lane=4.4,even=False):
     T=[pick('grass_medium_02','grass_medium_02_'+q) for q in 'cde'];S=[pick('shrub_02','shrub_02_'+q+'_LOD1') for q in 'bcd']
     for _ in range(n):
-        z=z0+(z1-z0)*R.random()**1.5;x=R.uniform(x0,x1)
+        z=z0+(z1-z0)*R.random()**(1. if even else 1.5);x=R.uniform(x0,x1)
         if abs(x)<lane+R.uniform(-.5,.8): continue
-        t=R.random()<.05;plant(R.choice(S if t else T),x,z,R.uniform(.5,1.0) if t else R.uniform(*h)*(1+z*.012))
+        t=R.random()<.05;plant(R.choice(S if t else T),x,z,R.uniform(.5,1.0) if t else R.uniform(*h)*(1+(0 if even else z*.012)))
 def hills(c,tr=None,n=60,zz=130,rise=1.):
     MA['hill']=surf('hill',{'mill':'withered_grass'}.get(P,'leafy_grass'),9,c,.5,.0)
     w,d=80,40;v=[];f=[]
-    hf=lambda x,z:rise*(max(0,z-zz*.55)*.16+9*mn.noise(Vector((x*.012,z*.016,2.)))+3*mn.noise(Vector((x*.04,z*.04,7.))))*min(1,max(0,(z-max(60,zz*.55))/40))
+    # along the road up to the mill the foot of the hills wanders, so no straight edge shows behind the mill
+    lift=(lambda x,z:(lambda t:t*t*(3-2*t))(min(1,max(0,(z-100-14*mn.noise(Vector((x*.03,3.3,0))))/60)))) if WAY else (lambda x,z:min(1,max(0,(z-max(60,zz*.55))/40)))
+    hf=lambda x,z:rise*(max(0,z-zz*.55)*.16+9*mn.noise(Vector((x*.012,z*.016,2.)))+3*mn.noise(Vector((x*.04,z*.04,7.))))*lift(x,z)
     for j in range(d+1):
         for i in range(w+1): x=-230+460*i/w;z=60+j/d*300;v.append(W(x,hf(x,z)-.15,z)[:])
     for j in range(d):
@@ -95,14 +97,23 @@ if P=='village':
     cottage(.4,80,10,7,3.6,0,'white','thatch',4.2,k=2);plant(T[2],7.5,84,12);plant(T[0],-8,79,8);plant(T[1],-13,86,8);plant(T[0],13,88,8)
     grass(3800,-13,13,-12,75);cart(5.0,34,.4);hay(-5.2,33.5);hay(-6.0,32.2,.6);dress();rope(44,4.4,4.6,.6,'wash')
 if P=='mill':
-    T=trees();hills((.46,.52,.17),T,90,150,.8)
-    for s in(-1,1): drywall(s*6.2,-8,21);drywall(s*6.4,38,58,.85)
+    # fought forward (way=<way.json>): the road runs past three barricades to their gun, and the mill stands behind it
+    MZ=WAY['mill'] if WAY else 66;T=trees();hills((.46,.52,.17),T,90,190 if WAY else 150,.8)
+    for s in(-1,1): drywall(s*6.2,-30 if WAY else -8,21);drywall(s*6.4,*((26.5,57) if WAY else (38,58)),.85);WAY and drywall(s*6.5,62,84,.8)
+    if WAY:
+        for x,z in((-8.6,69),(8.9,66),(-12,78),(13,80),(9.8,22),(-9.2,11),(14,48),(-15,40)): hay(x,z,R.uniform(.9,1.25))
+        for x,z,h in((11.5,36,7),(-12.5,33,7.5),(-14,68,8),(15,60,7.5),(17,96,9),(-17,100,9),(-9.5,-4,6),(10.5,-7,6.5)): plant(R.choice(T),x,z,h)
+        TF=[pick('grass_medium_02','grass_medium_02_'+q) for q in 'cde']
+        for _ in range(420): z=R.uniform(-14,92);plant(R.choice(TF),R.gauss(0,.22),z,R.uniform(.08,.2))
+        for G_ in WAY['stands'][1:]:
+            for x,z,h in((5.4,9.3,.7),(-5.3,11.6,.75)): put(R.choice([cr,cr2]),x,0,G_+z,h,R.random())
+            for x,z in((5.4,12.2),(-5.4,7.7),(-5.0,8.6)): put(bar,x,0,G_+z,.95,R.random()*6)
     for i,(x,z) in enumerate(((7.6,33),(-7.8,30),(9.5,41),(-9.6,46),(8.4,50),(-7.4,37),(11,60),(-12,58))): hay(x,z,R.uniform(.9,1.25))
     for x,z,h in((-9.5,20,6),(10,17,6.5),(-10.5,54,6.5),(12,72,8),(-13,76,8)): plant(R.choice(T),x,z,h)
-    g=MB();cx,cz=.6,66;C=W(cx,0,cz);n=20
+    MA['lime']=surf('lime','worn_plaster_wall',3.6,(1.75,1.72,1.62),.5) if WAY else MA['white'];g=MB();cx,cz=.6,MZ;C=W(cx,0,cz);n=20
     for a in range(n):
         for j in range(8):
-            f=lambda i,j:C+Vector((math.cos(i*2*PI/n)*(3.9-1.5*j/8),math.sin(i*2*PI/n)*(3.9-1.5*j/8),12.5*j/8));g.face([f(a,j),f(a+1,j),f(a+1,j+1),f(a,j+1)],'white')
+            f=lambda i,j:C+Vector((math.cos(i*2*PI/n)*(3.9-1.5*j/8),math.sin(i*2*PI/n)*(3.9-1.5*j/8),12.5*j/8));g.face([f(a,j),f(a+1,j),f(a+1,j+1),f(a,j+1)],'lime')
         q=lambda i:C+Vector((math.cos(i*2*PI/n)*2.75,math.sin(i*2*PI/n)*2.75,12.4));g.face([q(a),q(a+1),C+Vector((0,0,15.6))],'wood')
     for y in(1.0,6.0,10.2): g.cyl(C+Vector((0,0,y)),C+Vector((0,0,y+.18)),4.0-1.5*y/12.5,4.0-1.5*y/12.5,'trim',28)
     F=cz-3.9;g.box(W(cx,1.35,F+.1),(1.6,.5,2.7),'paint1');g.box(W(cx,2.8,F+.1),(2.1,.6,.25),'trim')
@@ -115,9 +126,9 @@ if P=='mill':
         # canvas on part of the sail, torn
         for k in range(10):
             if (i+k)%7!=3: g.face([hub+d*(1.6+k*.55)+p*.08+Vector((0,.05,0)),hub+d*(1.6+k*.55)+p*1.65+Vector((0,.05,0)),hub+d*(2.15+k*.55)+p*1.65+Vector((0,.05,0)),hub+d*(2.15+k*.55)+p*.08+Vector((0,.05,0))],'cloth1')
-    g.done('mill',.01);SHADE.append([cx,cz,6.5,6.5,12.5,4]);cottage(-10,70,8,5.5,2.8,.35,'white','roof2',2.8,k=1);cart(-4.9,45,.7);grass(5200,-16,16,-12,70,(.25,.6));dress()
+    g.done('mill',.01);SHADE.append([cx,cz,6.5,6.5,12.5,4]);cottage(-10,MZ+4,8,5.5,2.8,.35,'white','roof2',2.8,k=1);cart(*((-9.4,50) if WAY else (-4.9,45)),.7);grass(9000 if WAY else 5200,-18 if WAY else -16,18 if WAY else 16,-30 if WAY else -12,122 if WAY else 70,(.25,.6),even=bool(WAY));dress()
 if P=='quay':
-    QX=-4.6
+    QX=-7.15 if WAY else -4.6 # fought forward the quay is as wide at its end as at its start
     k=2;s=1;z=-6.
     while z<74:
         if 26<z<36.5: z=36.5
@@ -127,14 +138,14 @@ if P=='quay':
         house(s,FX+R.uniform(0,.35),z,L_,R.choice([2,3,3]),f'wall{(k*2+1)%6}',f'roof{k%4}',True,R.choice([0,1,2]),k);k+=1;z+=L_+.02
     g=M('water');p=g.pos((1.,1.,1.));h=g.math('ADD',g.noise(g.pos((.9,2.2,1)),1.4,5),g.math('MULTIPLY',g.noise(p,.35,3),.8));MA['water']=g.set(Base_Color=(.012,.03,.034),Roughness=.05,Specular_IOR_Level=.6,Normal=g.bump(h,.12,.55));g=MB();g.face([W(QX,-1.35,-30),W(QX,-1.35,260),W(-220,-1.35,260),W(-220,-1.35,-30)][::-1],'water');g.done('water')
     g=MB();z=-17.
-    while z<43: L_=R.uniform(1.1,1.7);g.box(W(-7.15,-.02,z+L_/2),(.7,L_-.03,.34),'trim');[g.box(W(-7.3+.0,-.45-j*.42,z+L_/2+(j%2)*.4),(.45,L_-.04,.4),'stone') for j in range(3)];z+=L_
+    while z<(110 if WAY else 43): L_=R.uniform(1.1,1.7);g.box(W(-7.15,-.02,z+L_/2),(.7,L_-.03,.34),'trim');[g.box(W(-7.3+.0,-.45-j*.42,z+L_/2+(j%2)*.4),(.45,L_-.04,.4),'stone') for j in range(3)];z+=L_
     x=-7.15
-    while x<QX: L_=R.uniform(1.1,1.6);g.box(W(x+L_/2,-.02,43.6),(L_-.03,.7,.34),'trim');[g.box(W(x+L_/2+(j%2)*.4,-.45-j*.42,43.75),(L_-.04,.45,.4),'stone') for j in range(3)];x+=L_
+    while x<QX-.1: L_=R.uniform(1.1,1.6);g.box(W(x+L_/2,-.02,43.6),(L_-.03,.7,.34),'trim');[g.box(W(x+L_/2+(j%2)*.4,-.45-j*.42,43.75),(L_-.04,.45,.4),'stone') for j in range(3)];x+=L_
     z=43.6
-    while z<74: L_=R.uniform(1.1,1.7);g.box(W(QX,-.02,z+L_/2),(.7,L_-.03,.34),'trim');[g.box(W(QX-.15,-.45-j*.42,z+L_/2+(j%2)*.4),(.45,L_-.04,.4),'stone') for j in range(3)];z+=L_
-    for z in(46,53,60,67): g.cyl(W(QX+.6,0,z),W(QX+.6,.62,z),.17,.13,'iron',14);g.cyl(W(QX+.6,.62,z),W(QX+.6,.76,z),.22,.2,'iron',14)
-    for i in range(6): z=-1+i*8.2;g.cyl(W(-6.6,.0,z),W(-6.6,.62,z),.17,.13,'iron',14);g.cyl(W(-6.6,.62,z),W(-6.6,.76,z),.22,.2,'iron',14)
-    g.done('quay',.03);[put(lamp,-5.9,.1,z,4.4,0) for z in(8,38)]
+    while z<74 and not WAY: L_=R.uniform(1.1,1.7);g.box(W(QX,-.02,z+L_/2),(.7,L_-.03,.34),'trim');[g.box(W(QX-.15,-.45-j*.42,z+L_/2+(j%2)*.4),(.45,L_-.04,.4),'stone') for j in range(3)];z+=L_
+    for z in(() if WAY else (46,53,60,67)): g.cyl(W(QX+.6,0,z),W(QX+.6,.62,z),.17,.13,'iron',14);g.cyl(W(QX+.6,.62,z),W(QX+.6,.76,z),.22,.2,'iron',14)
+    for i in range(11 if WAY else 6): z=-1+i*8.2;g.cyl(W(-6.6,.0,z),W(-6.6,.62,z),.17,.13,'iron',14);g.cyl(W(-6.6,.62,z),W(-6.6,.76,z),.22,.2,'iron',14)
+    g.done('quay',.03);[put(lamp,-5.9,.1,z,4.4,0) for z in((8,38,64) if WAY else (8,38))]
     # the bridge that closes the view
     g=MB();bz=78
     for i in range(6):
@@ -150,8 +161,12 @@ if P=='quay':
     for i in range(16): x=20-i*11;h=R.uniform(8,13);z=100+R.uniform(-3,6);g.box(W(x,h/2,z),(10.6,9,h),f'wall{i%5}');[g.face([W(x-5.6,h+4,z),W(x+5.6,h+4,z),W(x+5.6,h-.2,z+q*5),W(x-5.6,h-.2,z+q*5)][::-q],f'roof{i%4}',[(0,6),(11,6),(11,0),(0,0)][::-q]) for q in(-1,1)];[g.box(W(x-3.6+c*2.4,2+r*2.7,z-4.52),(1,.08,1.5),'lit' if R.random()<.12 else 'glass') for c in range(4) for r in range(int(h/2.9))]
     g.done('far')
     S_=[pick('dutch_ship_medium',f'dutch_ship_medium_{q}') for q in('hull','rigging')]
-    for x,z,ya in((-13.0,22,.04),(-9.2,60,-.06),(-16,68,.12)):
+    for x,z,ya in((-13.0,22,.04),(-13.4 if WAY else -9.2,60,-.06),(-16,68,.12)):
         for o,lo,hi in S_: n_=O.new('ship',o.data);sc.collection.objects.link(n_);n_.location=W(x,-1.9,z);n_.rotation_euler=(0,0,ya+PI);n_.scale=(.82,.82,.82)
+    if WAY:
+        for G_ in WAY['stands'][1:]:
+            for x,z,h in((5.3,9.3,.7),(-6.1,11.6,.75),(-6.3,24,.8)): put(R.choice([cr,cr2,mil]),x,0,G_+z,h,R.random())
+            for x,z in((5.3,12.2),(-6.2,7.7),(-5.9,8.7)): put(bar,x,0,G_+z,.95,R.random()*6)
     dress();[put(R.choice([cr,cr2,mil]),x,0,z,h,R.random()) for x,z,h in((-5.6,40,.9),(-5.0,41.2,.8),(-5.7,42.4,.9),(-5.5,41.3,.7),(4.8,43,.8))]
     for x,z in((FX-1.0,14),(FX-1.,41),(FX-1.,57)): put(lamp,x,.1,z,4.4,0)
 if P=='yard':

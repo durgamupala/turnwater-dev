@@ -1,0 +1,701 @@
+{
+"train_run": {
+"shape": "loop",
+"kind": "train",
+"P": 0.3,
+"L": 10.6
+},
+"train_chuff": {
+"shape": "shot",
+"kind": "train",
+"takes": [
+[
+0.0,
+0.43,
+0.118
+],
+[
+0.48,
+0.43,
+0.308
+],
+[
+0.96,
+0.43,
+0.111
+],
+[
+1.44,
+0.43,
+0.13
+],
+[
+1.92,
+0.43,
+0.118
+],
+[
+2.4,
+0.43,
+0.118
+],
+[
+2.88,
+0.43,
+0.13
+]
+]
+},
+"train_idle": {
+"shape": "loop",
+"kind": "train",
+"P": 0.3,
+"L": 10.6
+},
+"train_roll": {
+"shape": "loop",
+"kind": "train",
+"P": 0.3,
+"L": 10.6
+},
+"train_whistle": {
+"shape": "shot",
+"kind": "train",
+"takes": [
+[
+0.0,
+1.61,
+0.629
+],
+[
+1.66,
+1.61,
+0.105
+],
+[
+3.32,
+1.61,
+0.851
+]
+]
+},
+"train_whistle_long": {
+"shape": "shot",
+"kind": "train",
+"takes": [
+[
+0.0,
+5.8,
+4.719
+]
+]
+},
+"train_brake": {
+"shape": "shot",
+"kind": "train",
+"takes": [
+[
+0.0,
+4.1,
+0.512
+]
+]
+},
+"bip_run": {
+"shape": "loop",
+"kind": "biplane",
+"P": 0.3,
+"L": 10.6
+},
+"bip_idle": {
+"shape": "loop",
+"kind": "biplane",
+"P": 0.3,
+"L": 10.2
+},
+"bip_gun": {
+"shape": "bed",
+"kind": "biplane",
+"dur": 5.6
+},
+"bip_start": {
+"shape": "shot",
+"kind": "biplane",
+"takes": [
+[
+0.0,
+5.4,
+2.734
+]
+]
+},
+"whoosh": {
+"shape": "shot",
+"kind": "pass",
+"takes": [
+[
+0.0,
+5.0,
+2.54
+]
+]
+},
+"air_run": {
+"shape": "loop",
+"kind": "airship",
+"P": 0.3,
+"L": 10.6
+},
+"air_creak": {
+"shape": "bed",
+"kind": "airship",
+"dur": 10.0
+},
+"air_flutter": {
+"shape": "bed",
+"kind": "airship",
+"dur": 9.4
+},
+"ls_engine": {
+"shape": "loop",
+"kind": "landship",
+"P": 0.3,
+"L": 10.6
+},
+"ls_pistons": {
+"shape": "loop",
+"kind": "landship",
+"P": 0.3,
+"L": 10.0
+},
+"ls_foot": {
+"shape": "shot",
+"kind": "landship",
+"takes": [
+[
+0.0,
+1.26,
+1.138
+],
+[
+1.31,
+1.26,
+0.106
+],
+[
+2.62,
+1.26,
+0.105
+],
+[
+3.93,
+1.26,
+0.104
+],
+[
+5.24,
+1.26,
+1.142
+],
+[
+6.55,
+1.26,
+0.101
+]
+]
+},
+"ls_thud": {
+"shape": "shot",
+"kind": "landship",
+"takes": [
+[
+0.0,
+0.91,
+0.104
+],
+[
+0.96,
+0.91,
+0.111
+],
+[
+1.92,
+0.91,
+0.11
+],
+[
+2.88,
+0.91,
+0.454
+]
+]
+},
+"ls_chain": {
+"shape": "shot",
+"kind": "landship",
+"takes": [
+[
+0.0,
+0.71,
+0.101
+],
+[
+0.76,
+0.71,
+0.107
+],
+[
+1.52,
+0.71,
+0.269
+],
+[
+2.28,
+0.71,
+0.109
+]
+]
+},
+"ls_hiss": {
+"shape": "shot",
+"kind": "landship",
+"takes": [
+[
+0.0,
+2.3,
+1.321
+],
+[
+2.35,
+2.0,
+0.578
+],
+[
+4.4,
+2.0,
+0.596
+],
+[
+6.45,
+2.5,
+0.955
+]
+]
+},
+"ls_groan": {
+"shape": "bed",
+"kind": "landship",
+"dur": 10.0
+},
+"ls_scrape": {
+"shape": "bed",
+"kind": "landship",
+"dur": 10.0
+},
+"ls_grind": {
+"shape": "bed",
+"kind": "landship",
+"dur": 9.0
+},
+"ls_arm": {
+"shape": "shot",
+"kind": "landship",
+"takes": [
+[
+0.0,
+2.6,
+0.743
+],
+[
+2.65,
+1.4,
+0.786
+],
+[
+4.1,
+1.3,
+0.643
+],
+[
+5.45,
+1.3,
+0.391
+]
+]
+},
+"ls_charge": {
+"shape": "shot",
+"kind": "landship",
+"takes": [
+[
+0.0,
+1.8,
+1.258
+]
+]
+},
+"ls_fire": {
+"shape": "shot",
+"kind": "landship",
+"takes": [
+[
+0.0,
+3.0,
+0.718
+],
+[
+3.05,
+2.4,
+0.728
+],
+[
+5.5,
+3.0,
+0.306
+]
+]
+},
+"ls_tear": {
+"shape": "shot",
+"kind": "landship",
+"takes": [
+[
+0.0,
+2.0,
+1.147
+],
+[
+2.05,
+3.5,
+1.353
+],
+[
+5.6,
+2.5,
+0.589
+],
+[
+8.15,
+3.0,
+1.492
+],
+[
+11.2,
+3.0,
+2.009
+]
+]
+},
+"ls_break": {
+"shape": "shot",
+"kind": "landship",
+"takes": [
+[
+0.0,
+8.6,
+0.171
+]
+]
+},
+"gun_wheels": {
+"shape": "bed",
+"kind": "fieldgun",
+"dur": 9.0
+},
+"gun_rattle": {
+"shape": "bed",
+"kind": "fieldgun",
+"dur": 5.5
+},
+"gun_squeak": {
+"shape": "shot",
+"kind": "fieldgun",
+"takes": [
+[
+0.0,
+0.51,
+0.111
+],
+[
+0.56,
+0.51,
+0.108
+],
+[
+1.12,
+0.51,
+0.1
+],
+[
+1.68,
+0.51,
+0.105
+]
+]
+},
+"gun_grunt": {
+"shape": "shot",
+"kind": "fieldgun",
+"takes": [
+[
+0.0,
+0.71,
+0.103
+],
+[
+0.76,
+0.71,
+0.119
+],
+[
+1.52,
+0.71,
+0.11
+],
+[
+2.28,
+0.71,
+0.422
+],
+[
+3.04,
+0.71,
+0.113
+]
+]
+},
+"wag_roll": {
+"shape": "bed",
+"kind": "wagon",
+"dur": 10.3
+},
+"wag_jingle": {
+"shape": "bed",
+"kind": "wagon",
+"dur": 9.0
+},
+"wag_stop": {
+"shape": "shot",
+"kind": "wagon",
+"takes": [
+[
+0.0,
+5.0,
+0.784
+]
+]
+},
+"hoof": {
+"shape": "shot",
+"kind": "horse",
+"takes": [
+[
+0.0,
+0.23,
+0.107
+],
+[
+0.28,
+0.23,
+0.101
+],
+[
+0.56,
+0.23,
+0.101
+],
+[
+0.84,
+0.23,
+0.101
+],
+[
+1.12,
+0.23,
+0.101
+],
+[
+1.4,
+0.23,
+0.101
+],
+[
+1.68,
+0.23,
+0.101
+],
+[
+1.96,
+0.23,
+0.1
+],
+[
+2.24,
+0.23,
+0.103
+],
+[
+2.52,
+0.23,
+0.101
+],
+[
+2.8,
+0.23,
+0.108
+],
+[
+3.08,
+0.23,
+0.101
+],
+[
+3.36,
+0.23,
+0.102
+],
+[
+3.64,
+0.23,
+0.102
+],
+[
+3.92,
+0.23,
+0.102
+],
+[
+4.2,
+0.23,
+0.102
+],
+[
+4.48,
+0.23,
+0.102
+],
+[
+4.76,
+0.23,
+0.105
+],
+[
+5.04,
+0.23,
+0.104
+],
+[
+5.32,
+0.23,
+0.101
+]
+]
+},
+"gallop": {
+"shape": "bed",
+"kind": "horse",
+"dur": 10.0
+},
+"snort": {
+"shape": "shot",
+"kind": "horse",
+"takes": [
+[
+0.0,
+2.3,
+1.279
+]
+]
+},
+"car_idle": {
+"shape": "loop",
+"kind": "car",
+"P": 0.3,
+"L": 10.6
+},
+"car_run": {
+"shape": "loop",
+"kind": "car",
+"P": 0.3,
+"L": 14.0
+},
+"car_rattle": {
+"shape": "bed",
+"kind": "car",
+"dur": 9.8
+},
+"car_start": {
+"shape": "shot",
+"kind": "car",
+"takes": [
+[
+0.0,
+3.5,
+0.449
+]
+]
+},
+"bike_chain": {
+"shape": "loop",
+"kind": "bicycle",
+"P": 0.3,
+"L": 10.6
+},
+"bike_crank": {
+"shape": "shot",
+"kind": "bicycle",
+"takes": [
+[
+0.0,
+0.31,
+0.107
+],
+[
+0.36,
+0.31,
+0.168
+],
+[
+0.72,
+0.31,
+0.108
+],
+[
+1.08,
+0.31,
+0.187
+],
+[
+1.44,
+0.31,
+0.108
+]
+]
+},
+"bike_free": {
+"shape": "bed",
+"kind": "bicycle",
+"dur": 4.5
+},
+"bike_tyre": {
+"shape": "bed",
+"kind": "bicycle",
+"dur": 6.7
+},
+"bike_bell": {
+"shape": "shot",
+"kind": "bicycle",
+"takes": [
+[
+0.0,
+1.51,
+0.101
+],
+[
+1.56,
+1.51,
+0.372
+]
+]
+}
+}

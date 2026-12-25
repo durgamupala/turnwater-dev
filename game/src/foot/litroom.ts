@@ -1,0 +1,102 @@
+import * as THREE from 'three';
+import type { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import type { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
+/* A building whose sky light, bounced light and lamps are baked, and whose sun is the page's own. Walls and floors share one stack of
+   tiled pictures (the layer number rides in the vertex colour's alpha), all loose things share one picture. So a whole floor is two draws.
+   The baked light replaces what the sky picture (scene.environment) would add; its mirror light stays, dimmed where the room is dark. */
+export interface Room { root: THREE.Group; /** how bright the baked light is indoors and out, and its colour (evening) */ inside: { value: number }; outside: { value: number }; tint: { value: THREE.Color }; tintOut: { value: THREE.Color } }
+const GL = /* glsl */ `
+  uniform sampler2D uLight; uniform float uTop, uGain, uLift, uCurve; uniform vec3 uTint; varying vec2 vLight;
+  vec3 baked() { vec3 l = texture2D(uLight, vLight).rgb; l = pow(l, vec3(uCurve)) * uTop + vec3(0.006, 0.0063, 0.007) * step(uLift, 0.99); float k = max(max(l.r, l.g), l.b) + 1e-5; return l * (pow(k, uLift) / k) * uGain * uTint; }`;
+const BUMP = /* glsl */ `
+  vec3 dp1 = dFdx(-vViewPosition), dp2 = dFdy(-vViewPosition); vec2 du1 = dFdx(vPic), du2 = dFdy(vPic); vec3 q2 = cross(dp2, normal), q1 = cross(normal, dp1);
+  vec3 T = q2 * du1.x + q1 * du2.x, B = q2 * du1.y + q1 * du2.y; float im = inversesqrt(max(max(dot(T, T), dot(B, B)), 1e-12)); vec2 nm = nr.xy * 2.0 - 1.0; nm.y *= FLIP;
+  normal = normalize(T * im * nm.x + B * im * nm.y + normal * sqrt(max(0.05, 1.0 - dot(nm, nm))));`;
+function lit(kind: 'shell' | 'thing', col: THREE.Texture, nr: THREE.Texture, light: THREE.Texture, u: Record<string, THREE.IUniform>): THREE.MeshStandardMaterial {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: kind === 'shell', roughness: 1, side: kind === 'thing' ? THREE.DoubleSide : THREE.FrontSide, shadowSide: THREE.DoubleSide }), a = kind === 'shell';
+  m.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, { uCol: { value: col }, uNr: { value: nr }, uLight: { value: light } }, u);
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec2 uv1; varying vec2 vPic, vLight; varying vec3 vStand; ${a ? 'flat varying float vLay, vMet;' : ''}`).replace('#include <uv_vertex>', `#include <uv_vertex>\nvStand = position; vPic = uv; vLight = uv1; ${a ? 'vLay = floor(color.a * 255.0 + 0.5); vMet = step(63.5, vLay); vLay -= 64.0 * vMet;' : ''}`);
+    const S = (n: string) => a ? `(jumps ? mix(textureGrad(${n}, vec3(vPic + jA, vLay), gX, gY), textureGrad(${n}, vec3(vPic + jB, vLay), gX, gY), jW) : texture(${n}, vec3(vPic, vLay)))` : `texture2D(${n}, vPic)`;
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vPic; varying vec3 vStand; uniform float uRelief, uFoot, uJump; float dice(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float soft2(vec2 p) { vec2 i = floor(p), f = fract(p); f *= f * (3.0 - 2.0 * f); return mix(mix(dice(i), dice(i + vec2(1, 0)), f.x), mix(dice(i + vec2(0, 1)), dice(i + 1.0), f.x), f.y); }\n${a ? 'flat varying float vLay, vMet; precision highp sampler2DArray; uniform sampler2DArray uCol, uNr;' : 'uniform sampler2D uCol, uNr;'}\n${GL}`)
+      .replace('#include <map_fragment>', `${a ? `bool jumps = abs(vLay - uJump) < 0.5; vec2 gX = dFdx(vPic), gY = dFdy(vPic), jA = vec2(0.0), jB = vec2(0.0); float jW = 0.0; if (jumps) { float k = soft2(vPic * 1.3) * 6.0, i = floor(k); jA = fract(sin(i * vec2(12.9898, 78.233)) * 437.585); jB = fract(sin((i + 1.0) * vec2(12.9898, 78.233)) * 437.585); jW = smoothstep(0.35, 0.65, k - i); } // broken plaster: slow noise picks another place of the photo, or the same scars come back every three metres
+        ` : ''}diffuseColor.rgb *= ${S('uCol')}.rgb; vec3 nr = ${S('uNr')}.rgb; vec3 bk = baked();`)
+      .replace('#include <color_fragment>', a ? `vec3 vc = vColor.rgb; diffuseColor.rgb *= pow(vc, vec3(2.2));
+        if (uFoot > 0.0) { vec2 at = vec2(vStand.x + vStand.z, vStand.y); float n = soft2(at * 2.1) * 0.6 + soft2(at * 7.0) * 0.4, k = smoothstep(0.75, 0.05, vStand.y + (n - 0.5) * 0.7) * uFoot; diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.62, 0.65, 0.52), k); } // the foot of an old wall is damp and a little green` : '')
+      .replace('#include <roughnessmap_fragment>', a ? 'float roughnessFactor = clamp(nr.b * (1.0 - 0.4 * vMet), 0.2, 1.0);' : 'float roughnessFactor = clamp(nr.b, 0.2, 1.0);')
+      .replace('#include <metalnessmap_fragment>', a ? 'float metalnessFactor = 0.75 * vMet;' : 'float metalnessFactor = 0.0;')
+      .replace('#include <normal_fragment_maps>', BUMP.replace('FLIP', '-1.0'))
+      .replace('#include <lights_fragment_maps>', `{ vec3 up = normalize((viewMatrix * vec4(-0.45, 0.8, 0.4, 0.0)).xyz); bk *= clamp(1.0 + uRelief * (dot(normal, up) - dot(normalize(vNormal) * (gl_FrontFacing ? 1.0 : -1.0), up)), 0.4, 1.8); } // baked light knows no relief: joints and grain turn toward the sky or away from it
+        irradiance += bk * PI;
+        #if defined(USE_ENVMAP) && defined(RE_IndirectSpecular)
+          radiance += getIBLRadiance(geometryViewDir, geometryNormal, material.roughness) * min(1.0, dot(bk, vec3(0.5)) ${a ? '* (1.0 + 2.0 * vMet)' : ''});
+        #endif`);
+  };
+  m.customProgramCacheKey = () => 'litroom_' + kind; return m;
+}
+/** window glass: clear when you look straight at it, a mirror of sky and street at a slant, a little dust toward the corners */
+function pane(tint: { value: THREE.Color }): THREE.Material {
+  const m = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, side: THREE.DoubleSide });
+  m.onBeforeCompile = (s) => {
+    s.uniforms.uTint = tint;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt, vN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAt = (modelMatrix * vec4(position, 1.0)).xyz; vN = mat3(modelMatrix) * normal;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vAt, vN; uniform vec3 uTint;
+      float sm(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); vec4 h = fract(sin(vec4(dot(i, vec2(12.99, 78.23)), dot(i + vec2(1, 0), vec2(12.99, 78.23)), dot(i + vec2(0, 1), vec2(12.99, 78.23)), dot(i + 1.0, vec2(12.99, 78.23)))) * 43758.5); return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y); }`)
+      .replace('#include <color_fragment>', `vec3 dv = normalize(vAt - cameraPosition), wn = normalize(vN); vec2 q = vec2(dot(vAt.xz, vec2(0.8, 0.6)), vAt.y); wn = normalize(wn + 0.05 * (vec3(sm(q * 2.3), sm(q * 2.3 + 7.0), sm(q * 2.3 + 13.0)) - 0.5));   // old glass is never quite flat
+      vec3 rf = reflect(dv, wn); float fr = 0.05 + 0.95 * pow(1.0 - abs(dot(dv, wn)), 5.0), roofs = 0.10 + 0.22 * floor(3.0 * sm(rf.xz * 5.0 / (abs(rf.x) + abs(rf.z)))) / 3.0;
+      vec3 far = mix(vec3(0.16, 0.14, 0.12), mix(vec3(0.74, 0.76, 0.78), vec3(0.38, 0.52, 0.72), clamp(rf.y * 1.4, 0.0, 1.0)), smoothstep(roofs - 0.03, roofs + 0.05, rf.y));
+      float dirt = 0.05 * sm(q * 6.0) * sm(q * 1.7) + 0.03; float mir = gl_FrontFacing ? fr * 1.5 + 0.13 : fr * 0.4; if (!gl_FrontFacing) far = vec3(0.30, 0.27, 0.23); diffuseColor = vec4(mix(vec3(0.42, 0.41, 0.38), far, mir / (mir + dirt)) * uTint, clamp(mir + dirt, 0.0, 0.9));`);
+  };
+  m.customProgramCacheKey = () => 'litroom_pane'; return m;
+}
+/** a fire that moves: sheets of flame one behind the other, and between dark coals (uv.x over 2) the glowing bed */
+function fire(): THREE.Material {
+  const u = { uTime: { value: 0 } }, m = new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `varying vec2 vUv; uniform float uTime;
+      float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float n(vec2 p) { vec2 i = floor(p), f = fract(p); f *= f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + 1.0), f.x), f.y); }
+      float t3(vec2 p) { return n(p) * 0.55 + n(p * 2.1 + 5.0) * 0.3 + n(p * 4.3 + 9.0) * 0.15; }
+      vec3 heat(float k) { return vec3(1.7, 0.34, 0.03) * smoothstep(0.0, 0.45, k) + vec3(0.6, 0.75, 0.10) * smoothstep(0.35, 0.8, k) + vec3(0.2, 0.5, 0.45) * smoothstep(0.75, 1.0, k); }
+      void main() {
+        if (vUv.x > 1.5) { vec2 p = (vUv - vec2(2.0, 0.0)) * vec2(9.0, 11.0); float k = t3(p + 0.06 * uTime) * (0.8 + 0.2 * sin(uTime * 1.7 + 6.0 * n(p * 0.5))); vec2 e = min(vUv - vec2(2.0, 0.0), vec2(3.0, 0.55) - vUv); gl_FragColor = vec4(heat(k * 1.05 - 0.12) * smoothstep(0.0, 0.06, min(e.x, e.y)), smoothstep(0.0, 0.05, min(e.x, e.y))); }
+        else { float x = vUv.x - 0.5, y = vUv.y; x += (t3(vec2(y * 2.2 - uTime * 1.1, 3.0 + vUv.x)) - 0.5) * 0.34 * y; float tongues = 0.35 + 0.65 * n(vec2(x * 7.0 + 2.0, uTime * 0.7)), wide = 1.0 - smoothstep(0.22, 0.47, abs(x)); float k = tongues * wide * 1.25 - y * 1.15 + (t3(vec2(x * 6.0, y * 3.0 - uTime * 1.9)) - 0.5) * 0.75; k *= smoothstep(0.0, 0.10, y + 0.03) * smoothstep(1.0, 0.8, y); float a = smoothstep(0.02, 0.30, k); gl_FragColor = vec4(heat(clamp(k * 1.25, 0.0, 1.0)) * a, a * 0.55); }
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }` });
+  m.onBeforeRender = () => { u.uTime.value = (performance.now() / 1000) % 600; }; return m;
+}
+/** the river seen from high above: dark green water, long streaks that drift with the stream (glb z), pale foam where it runs round the piers (each 22 m along x) */
+function water(tint: { value: THREE.Color }): THREE.Material {
+  const u = { value: 0 }, m = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  m.onBeforeCompile = (s) => {
+    s.uniforms.uTint = tint; s.uniforms.uTime = u;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt; varying vec2 vRun;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAt = (modelMatrix * vec4(position, 1.0)).xyz; vRun = uv;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vAt; varying vec2 vRun; uniform vec3 uTint; uniform float uTime;
+      float wh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float wn(vec2 p) { vec2 i = floor(p), f = fract(p); f *= f * (3.0 - 2.0 * f); return mix(mix(wh(i), wh(i + vec2(1, 0)), f.x), mix(wh(i + vec2(0, 1)), wh(i + 1.0), f.x), f.y); }
+      float w3(vec2 p) { return wn(p) * 0.55 + wn(p * 2.1 + 5.0) * 0.3 + wn(p * 4.3 + 9.0) * 0.15; }`)
+      .replace('#include <color_fragment>', `vec2 q = vRun; float mid = 1.0 - pow(abs(q.x / 55.0 - 1.0), 3.0), t = uTime; q.x += 5.0 * (w3(q * 0.03) - 0.5);
+      float a = w3(vec2(q.x * 0.30, q.y * 0.055 - t * 0.16 * (0.4 + mid))), b = w3(vec2(q.x * 0.9 + 7.0, q.y * 0.16 - t * 0.42 * (0.4 + mid)));
+      vec3 dv = normalize(vAt - cameraPosition); vec3 up = normalize(vec3((b - 0.5) * 0.7, 1.0, (a - 0.5) * 0.5)); float fr = 0.03 + 0.97 * pow(1.0 - clamp(dot(-dv, up), 0.0, 1.0), 5.0); vec3 rf = reflect(dv, up);
+      vec3 deep = mix(vec3(0.045, 0.058, 0.040), vec3(0.085, 0.095, 0.060), a), sky = mix(vec3(0.62, 0.55, 0.44), vec3(0.42, 0.45, 0.46), clamp(rf.y * 1.3, 0.0, 1.0));
+      vec2 pr = vec2(vRun.x - 22.0 * floor(vRun.x / 22.0 + 0.5), vRun.y); float wake = smoothstep(7.0, 2.0, abs(abs(pr.x) - 2.6 - 0.05 * max(0.0, pr.y)) + 1.5 * step(pr.y, -9.0) * (-9.0 - pr.y)) * smoothstep(60.0, 0.0, max(0.0, pr.y)); float bank = smoothstep(9.0, 0.0, min(vRun.x, 110.0 - vRun.x) - 6.0);
+      float foam = smoothstep(0.60, 0.80, b * 0.65 + a * 0.35 + 0.20 * wake + 0.13 * bank);
+      diffuseColor.rgb = mix(deep + sky * (fr + 0.10 * smoothstep(0.55, 0.75, a)), vec3(0.50, 0.48, 0.42), foam * 0.75) * uTint;`);
+  };
+  m.customProgramCacheKey = () => 'litroom_water'; m.onBeforeRender = () => { u.value = (performance.now() / 1000) % 3600; }; return m;
+}
+export async function loadRoom(dir: string, name: string, gl: GLTFLoader, kt: KTX2Loader): Promise<Room> {
+  const J = await (await fetch(dir + 'room.json')).json() as { light: Record<string, number>; groups: string[]; curve?: number; layers?: string[]; lift?: number; foot?: number }, tl = new THREE.TextureLoader();
+  const K = async (f: string, srgb: boolean) => { const t = await kt.loadAsync(dir + f); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = f.startsWith('tiles') ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; t.anisotropy = 4; t.needsUpdate = true; return t; };
+  const L = async (f: string) => { const t = await tl.loadAsync(dir + f); t.colorSpace = THREE.NoColorSpace; t.flipY = false; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; return t; };
+  const [g, tc, tn, oc, on, dust, ...ls] = await Promise.all([gl.loadAsync(dir + name + '.glb'), K('tiles_col.ktx2', true), K('tiles_nr.ktx2', false), K('thing_col.ktx2', true), K('thing_nr.ktx2', false), L('dust.webp'), ...J.groups.map((x) => L(`light_${x}.webp`))]);
+  const inside = { value: 1 }, outside = { value: 1 }, tint = { value: new THREE.Color(1, 1, 1) }, /** the walls outside, apart from the rooms */ tintOut = { value: new THREE.Color(1, 1, 1) }, mats: Record<string, THREE.Material> = {};
+  J.groups.forEach((x, i) => { const out = x === 'outside', u = { uTop: { value: J.light[x] }, uCurve: { value: J.curve ?? 2 }, uGain: out ? outside : inside, uLift: { value: out ? 1 : J.lift ?? 0.64 }, uTint: out ? tintOut : tint, uRelief: { value: out ? 1.5 : 1.0 }, uFoot: { value: out ? J.foot ?? 1 : 0 }, uJump: { value: J.layers?.indexOf('render') ?? -1 } }; mats['shell_' + x] = lit('shell', tc, tn, ls[i], u); mats['thing_' + x] = lit('thing', oc, on, ls[i], u); });
+  mats.glass = pane(tint); mats.flame = fire(); mats.water = water(tintOut);
+  dust.colorSpace = THREE.SRGBColorSpace; mats.dust = new THREE.MeshLambertMaterial({ map: dust, transparent: true, depthWrite: false, opacity: 0.8, polygonOffset: true, polygonOffsetFactor: -2 });
+  g.scene.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; const n = (m.material as THREE.Material).name; if (mats[n]) m.material = mats[n]; const see = n === 'glass' || n === 'dust' || n === 'flame' || n === 'water'; m.castShadow = !see; m.receiveShadow = !see; if (n === 'col') m.visible = false; });
+  // a door that belongs to a wagon moves with it; what the story shows later starts hidden
+  g.scene.updateMatrixWorld(true); const own: [THREE.Object3D, THREE.Object3D][] = [];
+  g.scene.traverse((o) => { const t = o.userData.tw, w = (typeof t === 'string' ? JSON.parse(t) : t) as { parent?: string; hidden?: number } | undefined; if (!w) return; const p = w.parent && g.scene.getObjectByName(w.parent); if (p) own.push([p, o]); if (w.hidden) o.visible = false; });
+  for (const [p, o] of own) p.attach(o);
+  return { root: g.scene, inside, outside, tint, tintOut };
+}

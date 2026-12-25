@@ -19,5 +19,5 @@ im = np.minimum(a[..., :3].astype('f4') * np.exp2(a[..., 3:].astype('f4') - 136)
 X, Z, Y = np.cos(th)[None] * np.cos(ph)[:, None], np.sin(th)[None] * np.cos(ph)[:, None], np.repeat(np.sin(ph)[:, None], 64, 1); U = np.arctan2(-Z, -X) / (2 * math.pi) + .5; V = np.arcsin(Y) / math.pi + .5; q = ww // 64
 sm = im[:hh // q * q, :ww // q * q].reshape(hh // q, q, ww // q, q, 3).mean((1, 3)); L = sm[np.clip(((1 - V) * sm.shape[0]).astype(int), 0, sm.shape[0] - 1), (U * sm.shape[1]).astype(int) % sm.shape[1]] * J['env']; t = np.clip(-Y * 6, 0, 1)[..., None]; L = L * (1 - t) + np.array([.34, .28, .20]) * t
 J['sky'] = [round(float(x), 3) for x in L.reshape(-1)]; del J['hdr'], J['ex_'], J['env']
-J.update(ex=.95, airD=.0022, airC=[.40, .44, .50], airW=[.5, .42, .3], cov=[], shade=[[-12.2, -6, 9.2, 29, 5.6, 2.6], [12.2, -5, 9.2, 30, 5.6, 2.6], [3.4, -33, 6.4, 6.4, 20, 0], [-10.5, -35, 9, 9, 7, 4]]); J.update(J.pop('own', {})); json.dump(J, open(f'{dst}/{name}.json', 'w'))
+J.update(ex=.95, airD=.0022, airC=[.40, .44, .50], airW=[.5, .42, .3], cov=[], shade=[[-12.2, -6, 9.2, 29, 5.6, 2.6], [12.2, -5, 9.2, 30, 5.6, 2.6], [3.4, -33, 6.4, 6.4, 20, 0], [-3.7, -38, 10.5, 17, 12, 5]]); J.update(J.pop('own', {})); json.dump(J, open(f'{dst}/{name}.json', 'w'))
 print({n: os.path.getsize(f'{dst}/{n}') // 1024 for n in sorted(os.listdir(dst)) if n.startswith(name)}, w, h)

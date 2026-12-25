@@ -1,0 +1,1 @@
+{"layers": ["plaster", "-flat", "limewash", "boards", "flags", "stone", "ceiling", "pine", "oak", "white_planks_clean", "ovenbrick", "rug", "render", "base", "lead", "tiles"], "metal": [[0.0]], "light": {"ground": 0.45, "upper": 0.1341, "outside": 1.0644}, "groups": ["ground", "upper", "outside"], "curve": 3, "lift": 0.8}

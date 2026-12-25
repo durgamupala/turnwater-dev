@@ -37,6 +37,7 @@ export class Fx {
   /** burnt ground where a shell came down */
   scorch(p: THREE.Vector3, r: number) { const i = this.si++ % 12; this.burnt.setMatrixAt(i, this.M.compose(this.tv.set(p.x, this.st.on(p.x, p.z) + .06, p.z), this.q.setFromAxisAngle(this.up, Math.random() * 6), this.one.set(r * 1.5, 1, r))); this.burnt.count = Math.min(12, this.si); this.burnt.instanceMatrix.needsUpdate = true; }
   reset() { this.puffs = []; this.lamps = []; this.si = 0; this.burnt.count = 0; for (const o of this.bits) o.t = 99; }
+  /** the ground came this far toward you: all that lies or hangs over it comes along */ drift(d: number) { for (const p of this.puffs) p.p.z += d; for (const o of this.bits) o.p.z += d; const a = this.burnt.instanceMatrix.array as Float32Array; for (let i = 0; i < this.burnt.count; i++) a[i * 16 + 14] += d; this.burnt.instanceMatrix.needsUpdate = true; }
   begin(dt: number) { this.t += dt; this.nb = 0; }
   /** just before the picture is taken */ show(cam: THREE.Camera) { this.st.sparks.u.uT.value = this.t; this.st.cards.flush(cam); }
   /** the light a blast throws: place and strength */ get flash() { return this.st.UH.uBlast.value as THREE.Vector4; }
