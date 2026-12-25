@@ -15,6 +15,9 @@ Anything on it that the player can see from the game camera is mended or taken o
 **Touching**
 8. (A) Nobody walks through anything: carts, crates, posts, counters, walls, other people. From every side, walking, running and in the fight.
 9. (A) Hands, arms and the rifle are not inside walls, doors or things.
+   When a hand touches something, the palm and the fingers lie exactly on the surface that is drawn: no gap, nothing sinking in, also
+   at edges and corners. The same for every contact: feet on the ground, door knobs, bread, crates, a seat. (A) Measured against the
+   drawn triangles (`touch.cjs`), not only against the simple solid shapes.
 10. People stand on the ground, not in it and not over it.
 
 **Things**

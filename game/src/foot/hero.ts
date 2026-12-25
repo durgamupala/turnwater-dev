@@ -4,6 +4,7 @@ import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import type { Solids } from './solids';
+import type { Skin } from './skin';
 import { shadeOnly } from './town';
 /* You, seen from behind: a body on recorded moves. The feet decide the speed of the clip, so they do not slide: how far each
    recorded step carries is measured from the clip itself, on this body, when it loads. */
@@ -26,7 +27,9 @@ function underCoat(o: THREE.SkinnedMesh) {
   for (let i = 0; i < ix.count; i += 3) { const a = f(ix.getX(i)); P[f(ix.getX(i + 1))] = a; P[f(ix.getX(i + 2))] = a; } const lo = new Map<number, [number, number, number]>(); for (let i = 0; i < n; i++) { const r = f(i), b = lo.get(r) ?? [9, -9, 0]; b[0] = Math.min(b[0], H[i]); b[1] = Math.max(b[1], H[i]); b[2]++; lo.set(r, b); }
   const U = new Float32Array(n); for (let i = 0; i < n; i++) { const b = lo.get(f(i))!; if (b[2] > 300 && b[1] - b[0] > 0.8 && b[0] < -0.7) U[i] = THREE.MathUtils.smoothstep(H[i], -0.5, -0.3); } g.setAttribute('aUnder', new THREE.BufferAttribute(U, 1));
 }
+const TIPS = ['middle_04_leaf_', 'index_04_leaf_', 'pinky_04_leaf_', 'thumb_04_leaf_', 'hand_'];
 export class Hero {
+  /** what is drawn around him, for his hands */ skin: Skin | null = null;
   o = new THREE.Group(); pos = this.o.position; yaw = 0; /** m/s along the ground */ speed = 0; vx = 0; vz = 0; r = 0.27; bones: Record<string, THREE.Object3D> = {}; mix!: THREE.AnimationMixer; private m: Record<string, Move> = {}; private once: { k: string; t: number; d: number; done: () => void } | null = null; private phase = 0; private lean = 0; private body = new THREE.Group(); /** told at each footfall */ onStep: ((left: boolean, speed: number) => void) | null = null; private st = 0; arms = 0;
   private blink = 2; constructor(public solids: Solids) { this.o.add(this.body); }
   async load(url = H4, moves = url === H4 ? HERO4 : MOVES, gl?: THREE.WebGLRenderer) {
@@ -92,8 +95,11 @@ export class Hero {
   }
   /** a hand never goes into a wall: where something stands between chest and hand, the arm bends in front of it */
   guard(h: 0 | 1, keep: Map<THREE.Object3D, THREE.Quaternion>) {
-    const s = h ? 'r' : 'l', c = this.bones.spine_03, e = this.bones['hand_' + s], m = this.bones['middle_03_' + s]; if (!c || !e || !m) return; const C = new THREE.Vector3().setFromMatrixPosition(c.matrixWorld), E = new THREE.Vector3().setFromMatrixPosition(e.matrixWorld), d = new THREE.Vector3().setFromMatrixPosition(m.matrixWorld).sub(C), L = d.length(); d.normalize(); const t = this.solids.ray(C, d, L + 0.03, 0, true).t, over = L + 0.03 - t; if (over < 0.002) return;
-    for (const n of ['upperarm_', 'lowerarm_', 'hand_']) { const b = this.bones[n + s]; if (b && !keep.has(b)) keep.set(b, b.quaternion.clone()); } this.bend(h, { p: E.addScaledVector(d, -over), k: 1 });
+    const s = h ? 'r' : 'l', c = this.bones.spine_03, e = this.bones['hand_' + s], at = (o: THREE.Object3D) => new THREE.Vector3().setFromMatrixPosition(o.matrixWorld); if (!c || !e) return;
+    for (let pass = 0; pass < 3; pass++) { /* chest to every fingertip: what is drawn in between moves the hand back by just as much */
+      const C = at(c), d = new THREE.Vector3(), way = new THREE.Vector3(); let over = 0; for (const n of TIPS) { const b = this.bones[n + s]; if (!b) continue; d.copy(at(b)).sub(C); const L = d.length(); d.divideScalar(L); const to = C.clone().addScaledVector(d, L + 0.012), t = this.skin ? this.skin.cut(C, to) : null, u = L + 0.012 - Math.min(t ?? 9, pass ? 9 : this.solids.ray(C, d, L + 0.012, 0, true).t); if (u > over) { over = u; way.copy(d); } } if (over < 0.002) return;
+      for (const n of ['upperarm_', 'lowerarm_', 'hand_']) { const b = this.bones[n + s]; if (b && !keep.has(b)) keep.set(b, b.quaternion.clone()); } this.bend(h, { p: at(e).addScaledVector(way, -over), k: 1 });
+    }
   }
   private bend(h: 0 | 1, w: { p: THREE.Vector3; k: number; own?: boolean }) {
     const A = new THREE.Vector3(), B = new THREE.Vector3(), q = new THREE.Quaternion(), P = new THREE.Quaternion(), W = new THREE.Quaternion();
