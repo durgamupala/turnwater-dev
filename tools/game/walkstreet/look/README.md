@@ -1,0 +1,1 @@
+Helpers of the far-row work: dh.py renders houses of deep.py alone in Blender or counts their triangles (`dh.py 31,39 count`); zones.py lists doors, windows and pipes along the street, chk.cjs checks dress.ts's things against them; st.cjs / go.sh photograph the game's street, sh2.py lays pictures on one sheet. Paths inside point to /tmp and need changing.
