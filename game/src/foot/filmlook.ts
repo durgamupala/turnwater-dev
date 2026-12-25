@@ -24,7 +24,7 @@ export const FINISH = { exposure: 1, bloom: 0.62, threshold: 1.15, shafts: 0.3, 
 /** things with their own photo (crates, sandbags, barrels, the car): less colour, a little darker. `age` = how weathered: dust that lies on top, dirt climbing from the ground, sun-bleached and damp patches, no two alike, no varnish. Safe to call twice, and with a material that already has a shader of its own */
 export function calm(root: THREE.Object3D, colour = 0.68, bright = 0.86, age = 0) {
   root.traverse((o) => { const l = (o as THREE.Mesh).material; for (const m of Array.isArray(l) ? l : l ? [l] : []) { const s = m as THREE.MeshStandardMaterial; if (!s.isMeshStandardMaterial || s.userData.u || s.userData.calm) continue; s.userData.calm = true; const was = s.onBeforeCompile.bind(s), key = s.customProgramCacheKey.bind(s);
-    s.onBeforeCompile = (p, r) => { was(p, r); p.fragmentShader = p.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>\n{ float l = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)); diffuseColor.rgb = mix(vec3(l), diffuseColor.rgb, ${colour.toFixed(3)}) * ${bright.toFixed(3)}; }`); if (age && !s.alphaTest) weather(p, age); }; s.customProgramCacheKey = () => `${key()}|calm${colour},${bright},${age}`; s.needsUpdate = true; } });
+    s.onBeforeCompile = (p, r) => { was(p, r); p.fragmentShader = p.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>\n{ float l = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)); diffuseColor.rgb = mix(vec3(l), diffuseColor.rgb, ${colour.toFixed(3)}) * ${bright.toFixed(3)}; { vec3 q = diffuseColor.rgb; float red = smoothstep(0.35, 0.6, (q.r - q.g) / max(q.r, 1e-3)) * smoothstep(0.5, 0.25, (q.g - q.b) / max(q.r - q.b, 1e-3)); diffuseColor.rgb = mix(q, l * ${bright.toFixed(3)} * vec3(0.95, 1.02, 0.80), red * 0.85); } /* red belongs to the kite */ }`); if (age && !s.alphaTest) weather(p, age); }; s.customProgramCacheKey = () => `${key()}|calm${colour},${bright},${age}`; s.needsUpdate = true; } });
 }
 function weather(p: THREE.WebGLProgramParametersWithUniforms, age: number) {
   p.vertexShader = p.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOldAt, vOldUp, vOldId;').replace('#include <project_vertex>', `#include <project_vertex>
@@ -55,7 +55,7 @@ export function plot(wx: Map1, wz: Map1, ground: Ground, [s0, s1]: readonly [num
   const grass = new Grass(tufts), root = new THREE.Group(); root.name = 'plot'; root.add(soil(a, b, ground, front), grass.mesh); return { root, grass };
 }
 /** window boxes on the other houses, as town.py writes them to boxes.json: s, w, height of the earth, length */
-const SILLS: [number, number, number, number][] = [];
+const SILLS: [number, number, number, number][] = [[-0.33, 6.46, 1.1, 0.76], [7.23, 15.72, 4.25, 0.76], [17.64, 6.46, 7.15, 0.92], [25.67, 6.46, 7.15, 0.92], [18.08, 15.56, 1.1, 0.92], [21.65, 15.56, 4.1, 0.92], [25.22, 15.56, 4.1, 0.92], [18.08, 15.56, 7.15, 0.92], [21.65, 15.56, 7.15, 0.92], [25.22, 15.56, 7.15, 0.92], [42.25, -6.41, 7.15, 0.75], [49.37, -6.24, 4.2, 0.84], [46.79, 22.62, 1.1, 0.92], [54.52, 22.62, 1.1, 0.92], [54.52, 22.62, 4.05, 0.92]];
 /** what grows in the two window boxes of your own house (piece `home`), and in the neighbours' */
 export function boxes(wx: Map1, wz: Map1, y: number): { tufts: Tuft[]; blooms: THREE.InstancedMesh } {
   const tufts: Tuft[] = [], at: { x: number; y: number; z: number }[] = []; let seed = 17; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
