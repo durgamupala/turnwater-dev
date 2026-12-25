@@ -21,6 +21,8 @@ def awning(g, u, w, c, n=8, m=4):
         col = c if i // 2 % 2 else 'cloth1'
         for k in range(m): both([at(i, k), at(i + 1, k), at(i + 1, k + 1), at(i, k + 1)], (0, .004, -.012), col)
         both([at(i, m), at(i + 1, m), edge(i + 1), edge(i)], (0, -.012, 0), col)
+_w = "w=min(1.05,L/bays*.45);h=1.62 if f else 1.7;"; assert _w in _s; _s = _s.replace(_w, "w=min(1.05,L/bays*.45)*VAR['w'];h=(1.62 if f else 1.7)*VAR['h'];")
+VAR = dict(w=1., h=1., style=0); BOXES = []  # how a house differs from its neighbour (town.py dwelling), and where its window boxes hang: world places for the page's own plants
 exec(_s[:_s.index("# ---------- a house: u along")] + _s[_s.index("# ---------- a house: u along"):_s.index("FX=float(")] + _s[_s.index("def church("):_s.index("if P=='street':\n    church(")] + _s[_s.index("# ---------- ground: real stones"):_s.index("GW=15 if")]); sys.argv = _a
 for _i in range(4): _m = MA[f'paint{_i}'].copy(); _m.name = f'slat{_i}'; MA[f'slat{_i}'] = _m; SIZE_SLAT = .88
 bpy.data.materials.remove(MA['trim']); MA['trim'] = surf('trim', 'worn_rock_natural_01', 1.7, (.62, .62, .64), .6); MA['kerb'] = surf('kerb', 'worn_rock_natural_01', 1.3, (.50, .52, .56), .5); MA['step'] = surf('step', 'worn_rock_natural_01', 1.2, (.62, .61, .60), .35)
@@ -28,6 +30,47 @@ for _i, _c in enumerate(((1.05, 1.08, 1.18), (1.35, 1.32, 1.32), (.85, .92, 1.05
 OWN = ('slab', 'kerb', 'step', 'trim')  # every stone is cut from another place of the photo
 MA['brass'] = plain('brass', (.30, .20, .08), .4)
 from mathutils.bvhtree import BVHTree
+_window = window
+def window(g, u, v, w, h, shut, lit, col, arch=False, shop=False):
+    """a house window as people leave it. style 0 stone sill and lintel, shutters; 1 brick round the opening under a flat arch, shutters; 2 a plain moulding, no shutters, flowers; 3 stone, an iron rail before it.
+    Now and then one leaf is shut, both are shut, one is lost, one hangs from a single hinge, two boards are nailed across, or the opening was bricked up long ago"""
+    st, r = VAR['style'], random.Random(int(u * 977 + v * 3571 + VAR['w'] * 9973 + VAR.get('seed', 0) * 131))
+    if VAR.get('calm'): return _window(g, u, v, w, h, shut, lit, col, arch, shop)
+    if shut: R.choice((0, 1, 2, 3, 4)); R.choice((0, 1, 2, 3, 4))  # the draws st.py's own shutters would have taken: everything built after this window stays as it was
+    if shop: return _window(g, u, v, w, h, False, lit, col, arch, shop)
+    what = r.random(); D = .24; up = v > 2.5
+    if st < 4 and up and what < .055:  # bricked up
+        g.box((u, -.12, v + h / 2), (w, .1, h), 'wall5'); g.box((u, .05, v - .06), (w + .3, .26, .11), 'trim'); g.box((u, .04, v + h + .1), (w + .3, .12, .2), 'trim'); return
+    g.box((u, -D - .02, v + h / 2), (w, .03, h), 'lit' if lit else 'glass')
+    for e in (-1, 1): g.box((u + e * (w / 2 - .035), -D + .03, v + h / 2), (.07, .07, h), 'frame')
+    bars = {0: (.68,), 1: (.36, .68), 2: (.5,), 3: (.27, .74)}[st]
+    for y in (.035, h - .035, *(h * q for q in bars)): g.box((u, -D + .03, v + y), (w, .07, .07 if y in (.035, h - .035) else .05), 'frame')
+    g.box((u, -D + .035, v + h / 2), (.07 if st != 2 else .045, .08, h), 'frame')
+    if st == 1:
+        g.box((u, .05, v - .05), (w + .2, .24, .1), 'trim')
+        for i in range(7): t = (i - 3) / 3; g.box((u + t * (w / 2 + .06), .03, v + h + .16 - .02 * abs(t)), ((w + .3) / 7 - .012, .09, .34), 'wall5' if i != 3 else 'trim', Matrix.Rotation(t * .22, 3, 'Y'))
+        for e in (-1, 1):
+            for i in range(int(h / .27)): q = .26 if i % 2 else .16; g.box((u + e * (w / 2 + q / 2), .015, v + .14 + i * .27), (q, .06, .25), 'wall5')
+    elif st == 2:
+        g.box((u, .06, v - .05), (w + .26, .24, .09), 'trim')
+        for e in (-1, 1): g.box((u + e * (w / 2 + .055), .015, v + h / 2), (.11, .05, h), 'pale')
+        g.box((u, .02, v + h + .07), (w + .22, .06, .14), 'pale'); g.box((u, .05, v + h + .165), (w + .32, .13, .05), 'pale')
+    else: g.box((u, .05, v - .06), (w + .36, .30, .12), 'trim'); g.box((u, .045, v + h + .11), (w + .34, .13, .22), 'trim'); g.box((u, .08, v + h + .25), (w + .5, .22, .07), 'trim')
+    if st == 3 and up:
+        for y in (.06, .42): g.box((u, .2, v + y), (w + .1, .02, .02), 'iron')
+        for i in range(9): g.box((u + (i / 8 - .5) * (w + .06), .2, v + .24), (.014, .014, .38), 'iron')
+        for e in (-1, 1): g.box((u + e * (w / 2 + .05), .1, v + .42), (.02, .22, .02), 'iron')
+    if (st == 2 and what > .35) or (st == 0 and what > .9):
+        g.box((u, .24, v + .02), (w * .92, .2, .17), 'wood'); BOXES.append([*(g.X @ Vector((u, .24, v + .1))), w * .8])
+    if .06 < what < .10 and not up: [g.box((u + r.uniform(-.05, .05), .06, v + h * q), (w + .34, .03, .17), 'wood', Matrix.Rotation(r.uniform(-.16, .16), 3, 'Y')) for q in (.3, .62)]
+    if not shut or st == 2: return
+    both = .10 < what < .19; sw = w / 2 + .02
+    for e in (-1, 1):
+        k = r.random()
+        if k < .05: continue
+        if both or k < .13: g.box((u + e * w / 4, .015, v + h / 2), (w / 2 - .012, .045, h - .02), col.replace('paint', 'slat')); continue
+        a = r.choice((0, 0, .06, .14, .3, .75, 1.1)) * e; c = Matrix.Rotation(a, 3, 'Z'); drop = r.uniform(.05, .11) * e if k > .93 else r.uniform(-.012, .012); c = c @ Matrix.Rotation(drop, 3, 'Y')
+        g.box(Vector((u + e * w / 2, .05, v + h / 2 - (.05 if k > .93 else 0))) + c @ Vector((e * sw / 2, 0, 0)), (sw, .045, h), col.replace('paint', 'slat'), c)
 LAYERS = ['flat', 'large_sandstone_blocks', 'rough_plaster_broken', 'damaged_plaster', 'worn_plaster_wall', 'castle_brick_07', 'clay_roof_tiles_02', 'roof_tiles_14', 'clay_roof_tiles_03', 'roof_slates_02', 'weathered_planks', 'brown_planks_09', 'cobblestone_floor_01', 'leaded', 'brown_mud_leaves_01', 'slats', 'painted', 'worn_rock_natural_01', 'scuffed_cement']
 GLASS = len(LAYERS)  # no photo: the game draws a room behind it
 SIZE = {}  # material -> (layer, metres a tile, does it carry its own uv)

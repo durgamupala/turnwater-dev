@@ -21,10 +21,26 @@ export const HOUR = {
 /** for GRADE() of cine.ts, outdoors */
 export const FINISH = { exposure: 1, bloom: 0.62, threshold: 1.15, shafts: 0.3, shadow: C(1.05, 0.99, 0.95), light: C(1.03, 1.0, 0.95), sat: 1.14, contrast: 1.27, vignette: 0.12, grain: 0.006 };
 /** the lens: from how many metres things go soft, where it is full, how much; out of doors and in a room */ export const LENS: Record<'out' | 'in' | 'aim', [number, number, number]> = { out: [14, 80, 0.8], in: [6, 16, 0.9], aim: [40, 120, 0.4] };
-/** things with their own photo (crates, sandbags, barrels, the car): less colour, a little darker. Safe to call twice, and with a material that already has a shader of its own */
-export function calm(root: THREE.Object3D, colour = 0.68, bright = 0.86) {
+/** things with their own photo (crates, sandbags, barrels, the car): less colour, a little darker. `age` = how weathered: dust that lies on top, dirt climbing from the ground, sun-bleached and damp patches, no two alike, no varnish. Safe to call twice, and with a material that already has a shader of its own */
+export function calm(root: THREE.Object3D, colour = 0.68, bright = 0.86, age = 0) {
   root.traverse((o) => { const l = (o as THREE.Mesh).material; for (const m of Array.isArray(l) ? l : l ? [l] : []) { const s = m as THREE.MeshStandardMaterial; if (!s.isMeshStandardMaterial || s.userData.u || s.userData.calm) continue; s.userData.calm = true; const was = s.onBeforeCompile.bind(s), key = s.customProgramCacheKey.bind(s);
-    s.onBeforeCompile = (p, r) => { was(p, r); p.fragmentShader = p.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>\n{ float l = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)); diffuseColor.rgb = mix(vec3(l), diffuseColor.rgb, ${colour.toFixed(3)}) * ${bright.toFixed(3)}; }`); }; s.customProgramCacheKey = () => `${key()}|calm${colour},${bright}`; s.needsUpdate = true; } });
+    s.onBeforeCompile = (p, r) => { was(p, r); p.fragmentShader = p.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>\n{ float l = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)); diffuseColor.rgb = mix(vec3(l), diffuseColor.rgb, ${colour.toFixed(3)}) * ${bright.toFixed(3)}; }`); if (age) weather(p, age); }; s.customProgramCacheKey = () => `${key()}|calm${colour},${bright},${age}`; s.needsUpdate = true; } });
+}
+function weather(p: THREE.WebGLProgramParametersWithUniforms, age: number) {
+  p.vertexShader = p.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOldAt, vOldUp, vOldId;').replace('#include <project_vertex>', `#include <project_vertex>
+{ mat4 M = modelMatrix;
+#ifdef USE_INSTANCING
+  M = modelMatrix * instanceMatrix;
+#endif
+  vOldAt = (M * vec4(transformed, 1.0)).xyz; vOldUp = mat3(M) * objectNormal; vOldId = M[3].xyz; }`);
+  p.fragmentShader = p.fragmentShader.replace('#include <common>', `#include <common>
+varying vec3 vOldAt, vOldUp, vOldId; float oldH(vec3 q) { q = fract(q * 0.1031); q += dot(q, q.zyx + 31.32); return fract((q.x + q.y) * q.z); }
+float oldN(vec3 q) { vec3 i = floor(q), f = fract(q); f = f * f * (3.0 - 2.0 * f); vec2 e = vec2(0.0, 1.0); return mix(mix(mix(oldH(i), oldH(i + e.yxx), f.x), mix(oldH(i + e.xyx), oldH(i + e.yyx), f.x), f.y), mix(mix(oldH(i + e.xxy), oldH(i + e.yxy), f.x), mix(oldH(i + e.xyy), oldH(i + e.yyy), f.x), f.y), f.z); }`)
+    .replace('#include <color_fragment>', `#include <color_fragment>
+float oldK; { float up = normalize(vOldUp).y, a = oldN(vOldAt * 3.1), b = oldN(vOldAt * 13.0), l = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)), own = oldH(floor(vOldId * 20.0)), foot = 1.0 - smoothstep(0.0, 0.32, vOldAt.y - 0.12 + (b - 0.5) * 0.18); oldK = ${age.toFixed(2)};
+  vec3 grey = vec3(l) * vec3(1.10, 1.0, 0.86); diffuseColor.rgb = mix(diffuseColor.rgb, grey, oldK * (0.25 + 0.45 * smoothstep(0.35, 0.75, a) + 0.2 * own)) * mix(1.0, 0.68 + 0.5 * a + 0.22 * b, oldK) * (0.86 + 0.24 * own);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.17, 0.145, 0.11), oldK * smoothstep(0.55, 0.95, up) * (0.22 + 0.34 * b)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.060, 0.050, 0.034), oldK * foot * 0.62); }`)
+    .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, max(roughnessFactor, 0.86), oldK);');
 }
 /** where grass grows in the first street: from (s, w) to (s, w), tufts a metre, how wide */
 const EDGES: [number, number, number, number, number, number][] = [[-8, 5.42, 27, 5.42, 22, 0.05], [31, 5.42, 60, 5.42, 22, 0.05], [-8, -5.42, 60, -5.42, 16, 0.06], [-8, 7.6, 8.6, 7.6, 60, 0.07], [16, 7.6, 27, 7.6, 60, 0.07], [31, 7.6, 60, 7.6, 60, 0.07], [-8, -7.6, 8, -7.6, 60, 0.07], [8, -7.18, 11.6, -7.18, 45, 0.05], [14, -7.18, 20, -7.18, 45, 0.05], [22.6, -7.6, 60, -7.6, 60, 0.07], [-4, 18.55, 66, 18.55, 14, 0.12], [-4, 22.2, 66, 22.2, 14, 0.12]];
