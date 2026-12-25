@@ -1,6 +1,7 @@
 /* Everything you can bump into: turned boxes standing on the ground. Walking, the camera, shots and enemies all read this one list. */
 import type { Shell } from './shell';
 export interface Solid { x: number; z: number; /** turn about y, as three.js rotation.y */ turn: number; hx: number; hz: number; y0: number; y1: number; /** what it is, for a door or a crate that goes away */ id?: string; /** the camera and shots pass (a chair, a fence rail) */ thin?: boolean; /** only keeps your feet away from something drawn: a gun and a hand ask the drawn thing itself (skin.ts) */ fill?: boolean; /** the camera passes: small enough to be cut away in front of you (cine.ts, seeThrough) */ small?: boolean; /** only the camera stops here: a canopy */ eye?: boolean; off?: boolean }
+interface P2 { x: number; z: number }
 export interface P3 { x: number; y: number; z: number }
 /** how high you step up without climbing */
 export const STEP_UP = 0.36, TALL = 1.75, LOW: [number, number] = [0.8, 1.3];
@@ -11,7 +12,7 @@ export const gaps = (solids: Solids, list: number[][], y: number, at: (s: number
 
 export class Solids {
   list: Solid[] = []; private grid = new Map<number, Solid[]>();
-  /** round things that move: people, a cart */ bodies: { x: number; z: number; r: number }[] = [];
+  /** round things that move: people, a cart */ bodies: { x: number; z: number; r: number; /** how much room he has made for you, m */ give?: number }[] = [];
   /** buildings you walk through, given as triangles */ shells: Shell[] = [];
   /** a roof close over your head */ roofed(p: P3) { return this.shells.some((s) => s.above(p.x, p.z, p.y + 1.7, 3.2) < 3.2); }
   /** the ground with nothing on it */ ground: (x: number, z: number) => number = () => 0;
@@ -35,10 +36,15 @@ export class Solids {
       if (d >= r) continue; if (d < 1e-6) { const ga = s.hx - Math.abs(a), gb = s.hz - Math.abs(b); if (ga < gb) { ea = Math.sign(a) || 1; eb = 0; d = -ga; } else { ea = 0; eb = Math.sign(b) || 1; d = -gb; } } else { ea /= d; eb /= d; }
       const k = r - d + 1e-4, c = Math.cos(s.turn), n = Math.sin(s.turn); p.x += (ea * c + eb * n) * k; p.z += (-ea * n + eb * c) * k; any = true;
     }
-    for (const b of this.bodies) { const ex = p.x - b.x, ez = p.z - b.z, d = Math.hypot(ex, ez), k = r + b.r - d; if (k > 0 && d > 1e-4) { const u = ex / d, v = ez / d; /* always a little to the same side, so nobody meets head on and stops */ p.x += (u * 0.86 + v * 0.62) * k; p.z += (v * 0.86 - u * 0.62) * k; any = true; } }
+    for (const b of this.bodies) { const ex = p.x - b.x, ez = p.z - b.z, d = Math.hypot(ex, ez), R = r + b.r - (b.give ?? 0), k = R - d; if (k > 0 && d > 1e-4) { const u = ex / d, v = ez / d; /* always a little to the same side, so nobody meets head on and stops; but never to the side where a wall or a counter leaves no way past him */ const g = this.shut(b, v, -u, R, p.y) && !this.shut(b, -v, u, R, p.y) ? -1 : 1; p.x += (u * 0.86 + v * 0.62 * g) * k; p.z += (v * 0.86 - u * 0.62 * g) * k; any = true; } }
     for (const s of this.shells) if (s.out(p, r, p.y + STEP_UP, p.y + tall - 0.1)) any = true;
     return any;
   }
+  /** no room to pass somebody on this side of him */
+  private shut(b: P2, dx: number, dz: number, R: number, y: number) { const q = this.probe; q.x = b.x + dx * (R + 0.02); q.z = b.z + dz * (R + 0.02); q.y = y; const x = q.x, z = q.z, r = R * 0.45; for (const s of this.near(x, z, r)) { if (s.y1 <= y + STEP_UP || s.y0 >= y + TALL) continue; const [e, f] = local(s, x, z); if (Math.hypot(Math.max(0, Math.abs(e) - s.hx), Math.max(0, Math.abs(f) - s.hz)) < r) return true; } return this.shells.some((s) => s.out(q, r, y + STEP_UP, y + TALL - 0.1)); }
+  private probe: P3 = { x: 0, y: 0, z: 0 };
+  /** whoever stands in your way makes room when you want to pass: he draws himself in, further the longer you wait, and nobody can ever shut you in. `way` = where you want to go, `on` = you get on */
+  yield(p: P3, r: number, dt: number, wx: number, wz: number, on: boolean) { for (const b of this.bodies) { const ex = b.x - p.x, ez = b.z - p.z, d = Math.hypot(ex, ez), g = b.give ?? 0; if (b.r > 0 && !on && d < r + b.r + 0.12 && ex * wx + ez * wz > -0.1 * d) b.give = Math.min(b.r + r * 0.4, g + dt * 0.22); else if (g && d > r + b.r) b.give = Math.max(0, g - dt * 0.6); } }
   /** how far a ray gets before something solid, up to max. `fat` thickens every box, so the camera keeps off the walls */
   ray(o: P3, d: P3, max: number, thick = 0, all: boolean | 'eye' = false): { t: number; hit: Solid | null } {
     let t = max, hit: Solid | null = null; const seen = new Set<Solid>(), n = Math.ceil(max / 2);
