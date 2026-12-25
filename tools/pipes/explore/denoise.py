@@ -45,6 +45,7 @@ def _box(x, r):
 
 def finish(a, uv):
     """raw light -> clean light: single bright grains out, gaps filled, grain smoothed"""
+    T = uv * a.shape[0]; e = np.linalg.norm(T - np.roll(T, 1, 1), axis=2).max(1); thin = np.abs(np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0])) < 1.5 * e; uv = uv[~thin]          # strips narrower than a pixel and a half are missed by the bake, not dark
     l = a.max(2) > 0; k = l | (cover(uv, a.shape[0]) & (_box(l.astype('f8'), 1) > .5)); a = a.astype('f8')        # wholly black patches lie under other things: they take their edge's light, so nothing black shows at a seam
     w = k.astype('f8')
     for _ in range(2): m = (_box(a * w[..., None], 2) - a * w[..., None]) / np.maximum(_box(w, 2) - w, 1)[..., None]; l, lm = a.max(2), m.max(2); a = np.where((l > 3 * lm + .004)[..., None], m, a)

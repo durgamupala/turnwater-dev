@@ -45,19 +45,34 @@ def join(g):
     bpy.ops.object.select_all(action='DESELECT'); [q.select_set(True) for q in os_]; bpy.context.view_layer.objects.active = os_[0]; bpy.ops.object.join(); j = os_[0]; j.name = 'all_' + g; j['parts'] = json.dumps(parts); return j
 if not sets[which]: say('nothing here'); sys.exit(0)
 J = {g: join(g) for g in GROUPS if sets[g]}; j = J[which]; me = j.data
+def sheets(uv, pt):
+    """rock walls and the like (materials named in the scene's tw_sheets) keep the lay of their own picture, one piece per wall: cut up by smart_project, every fold became a few dark pixels"""
+    want = json.loads(sc.get('tw_sheets', '[]')); ok = [i for i, m in enumerate(me.materials) if m and m.name in want]; n = len(me.polygons); mi = np.zeros(n, int); me.polygons.foreach_get('material_index', mi); hit = np.isin(mi, ok)
+    if not hit.any(): return hit
+    own = np.zeros(n * 6); me.uv_layers['UVMap'].data.foreach_get('uv', own); own = own.reshape(-1, 3, 2); up = {}
+    def root(a):
+        while up.setdefault(a, a) != a: up[a] = up[up[a]]; a = up[a]
+        return a
+    K = {f: [(int(pt[f]), *(round(c, 3) for c in me.vertices[v].co)) for v in me.polygons[f].vertices] for f in np.flatnonzero(hit)}
+    for q in K.values():
+        for b in q[1:]: up[root(b)] = root(q[0])
+    no = {}
+    for f, q in K.items(): uv[f] = own[f] + (300. * (1 + no.setdefault(root(q[0]), len(no))), 0)
+    say('walls laid as one sheet:', len(no)); return hit
 bpy.ops.object.select_all(action='DESELECT'); j.select_set(True); bpy.context.view_layer.objects.active = j
 me.uv_layers.new(name='light'); me.uv_layers.active = me.uv_layers['light']; bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.quads_convert_to_tris(); bpy.ops.uv.select_all(action='SELECT')
 bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0, area_weight=0); bpy.ops.object.mode_set(mode='OBJECT')
 n = len(me.loops); uv = np.zeros(n * 2); dm = np.zeros(n * 2); me.uv_layers['light'].data.foreach_get('uv', uv); me.uv_layers['dome'].data.foreach_get('uv', dm); dm = dm.reshape(-1, 3, 2); uv = uv.reshape(-1, 3, 2); pt = np.zeros(len(me.polygons), int); me.attributes['part'].data.foreach_get('value', pt); k = (np.abs(dm).sum((1, 2)) > 0) & (pt == 1); uv[k] = dm[k]
-no = np.zeros(len(me.polygons) * 3); me.polygons.foreach_get('normal', no); ar = np.zeros(len(me.polygons)); me.polygons.foreach_get('area', ar); big = (ar > .05) & ~k      # the two slopes of a roof were laid over each other: large flat faces that look different ways become pieces of their own
-if big.any(): uv[big] += (np.unique(no.reshape(-1, 3)[big].round(1) + 0., axis=0, return_inverse=True)[1].ravel() * 2 + 2.)[:, None, None]
+no = np.zeros(len(me.polygons) * 3); me.polygons.foreach_get('normal', no); ar = np.zeros(len(me.polygons)); me.polygons.foreach_get('area', ar); sh = sheets(uv, pt); big = (ar > .05) & ~k & ~sh      # the two slopes of a roof were laid over each other: large flat faces that look different ways become pieces of their own
+# in metres first, then a small step per direction: with far offsets in 0..1 the narrow strips drowned in float32 and one of them came out four times too large
+if big.any(): t_ = uv[big]; uv[big] = t_ * math.sqrt(ar[big].sum() / max(1e-12, np.abs(np.cross(t_[:, 1] - t_[:, 0], t_[:, 2] - t_[:, 0])).sum() / 2)) + (np.unique(no.reshape(-1, 3)[big].round(1) + 0., axis=0, return_inverse=True)[1].ravel() * .01 + 2.)[:, None, None]
 me.uv_layers['light'].data.foreach_set('uv', uv.ravel()); me.uv_layers.remove(me.uv_layers['dome'])   # round things lie in one piece
 bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.average_islands_scale(); bpy.ops.object.mode_set(mode='OBJECT')
 # small things get finer light than bare walls: scale by what they are
 n = len(me.loops); uv = np.zeros(n * 2); me.uv_layers['light'].data.foreach_get('uv', uv); uv = uv.reshape(-1, 2); pt = np.zeros(len(me.polygons), int); me.attributes['part'].data.foreach_get('value', pt); uv[np.repeat(pt, 3) == 1] *= 1.35
 for i, p in enumerate(json.loads(j['parts'])): uv[np.repeat(pt, 3) == i + 2] *= json.loads(p['tw'] or '{}').get('light', 1)      # far-off walls need little
 me.uv_layers['light'].data.foreach_set('uv', uv.ravel())
-bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.pack_islands(rotate=True, scale=True, margin_method='FRACTION', margin=1.6 / px, shape_method='AABB'); bpy.ops.object.mode_set(mode='OBJECT')
+bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.align_rotation(method='AUTO') if os.environ.get('ALIGN', '1') == '1' else None; bpy.ops.uv.pack_islands(rotate=True, scale=True, margin_method='FRACTION', margin=1.6 / px, shape_method=os.environ.get('PACK', 'AABB')); bpy.ops.object.mode_set(mode='OBJECT')
 me.uv_layers['light'].data.foreach_get('uv', uv.reshape(-1)); co = np.zeros(len(me.vertices) * 3); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3); vi = np.zeros(n, int); me.loops.foreach_get('vertex_index', vi); tri = co[vi].reshape(-1, 3, 3); A3 = np.linalg.norm(np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]), axis=1).sum() / 2; T = uv.reshape(-1, 3, 2); A2 = np.abs(np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0])).sum() / 2
 say('triangles', len(me.polygons), 'area m2', round(float(A3)), 'filled', round(float(A2), 2), 'pixels a metre', round(float(px * math.sqrt(A2 / A3)), 1))
 # ---- the world: the street's own painted sky, its sun, the houses round about, ground

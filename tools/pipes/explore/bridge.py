@@ -90,19 +90,19 @@ def half(k, n, a, b):
     # the way: stone flags to walk on, a bed of broken stone for the rails with a kerb
     ky = TRACK + 1.18; m = 'setts'
     for u in range(int(a), int(b), 11): v = min(b, u + 11); k.slab(n, u, v, ky + .16, HALF, 0, m); k.slab(n, u, v, -HALF, ky, -.0, 'ballast')
-    k.box(n, a, b, ky, ky + .16, -.05, .05, 'cope', grain='x', skip='-z -x +x'); rails(k, n, a, b)
+    for i, u in enumerate(range(int(a), int(b), 11)): e = .0006 * (i % 2); k.box(n, u, min(b, u + 11), ky + e, ky + .16 + e, -.05, .05 + e, 'cope', grain='x', skip='-z -x +x'); rails(k, n, u, min(b, u + 11), e=e)          # in lengths that do not touch: one long strip would need the whole width of the light picture
 
 
-def rails(k, n, a, b, far=False):
+def rails(k, n, a, b, far=False, e=0):
     r = random.Random(int(a)); x = a + .33
     while x < b - .15:
         k.box(n, x - .12, x + .12, TRACK - 1.08 + r.uniform(-.03, .03), TRACK + 1.08 + r.uniform(-.03, .03), -.02, .035, 'sleeper', skip='-z', grain='y')
         for s in (() if far else (-1, 1)): y = TRACK + s * .755; k.box(n, x - .07, x + .07, y - .11, y + .11, .035, .05, 'rusty', skip='-z')
         x += .6875
     for s in (-1, 1):
-        y = TRACK + s * .755; k.box(n, a, b, y - .065, y + .065, .05, .066, 'rusty', skip='-z', grain='x'); k.box(n, a, b, y - .010, y + .010, .066, .112, 'rusty', skip='-z +z', grain='x'); k.box(n, a, b, y - .035, y + .035, .112, .138, 'rusty', skip='+z', grain='x'); k.face(n, [(a, y - .035, .14), (b, y - .035, .14), (b, y + .035, .14), (a, y + .035, .14)], 'steel')
+        y = TRACK + s * .755 + e; k.box(n, a, b, y - .065, y + .065, .05, .066, 'rusty', skip='-z', grain='x'); k.box(n, a, b, y - .010, y + .010, .066, .112, 'rusty', skip='-z +z', grain='x'); k.box(n, a, b, y - .035, y + .035, .112, .138, 'rusty', skip='+z', grain='x'); k.face(n, [(a, y - .035, .14), (b, y - .035, .14), (b, y + .035, .14), (a, y + .035, .14)], 'steel')
         x = a + 5.5
-        while x < b - 1 and not far: [k.box(n, x - .3, x + .3, *sorted((y + d * .012, y + d * .03)), .066, .108, 'rusty', grain='x') for d in (-1, 1)]; x += 11
+        while x < b + 5 and not far: [k.box(n, x - .3, x + .3, *sorted((y + d * .012, y + d * .03)), .066, .108, 'rusty', grain='x') for d in (-1, 1)]; x += 11
 
 
 def stone(k, n, c, s, r, mat='rubble'):
@@ -181,8 +181,8 @@ def plain(k, n, x, d):
 
 def land(X, y):
     """height of the country round the gorge: swells that rise to hills far off, low where the line runs out through a dip"""
-    near = max(0, max(-X, X - L)); fl = min(1, max(0, abs(y - 1.6) - 7.5) / 9); far = max(0, math.hypot(max(0, near - 45), max(0, abs(y) - 78)) - 10) / 230; dip = min(1, max(0, abs(y - 1.6) - 14) / 90)
-    return -.07 + fl * min(1, near / 9 + max(0, abs(y) - 80) / 9) * (.55 + calm(X, y) * (.9 * noise.noise(Vector((X * .045, y * .045, 8))) + .35 * noise.noise(Vector((X * .16, y * .16, 3)))) + .022 * max(0, abs(y) - 22) + .020 * max(0, near - 18)) + dip * min(1, max(0, 275 - abs(y)) / 90) * min(1, max(0, bend(y) - X, X - L - bend(y)) / 95) * 46 * min(1.3, far) ** 1.4 * (.80 + .75 * noise.noise(Vector((X * .0065, y * .0065, 2))))
+    near = max(0, bend(y) - X, X - L - bend(y)); fl = min(1, max(0, abs(y - 1.6) - 7.5) / 9); far = max(0, math.hypot(max(0, near - 52), max(0, abs(y) - 78)) - 10) / 230; dip = min(1, max(0, abs(y - 1.6) - 14) / 90)
+    return -.07 + fl * min(1, near / 9) * (.55 + calm(X, y) * (.9 * noise.noise(Vector((X * .045, y * .045, 8))) + .35 * noise.noise(Vector((X * .16, y * .16, 3)))) + .022 * max(0, abs(y) - 22) + .020 * max(0, near - 18)) + dip * min(1, max(0, 275 - abs(y)) / 90) * min(1, max(0, bend(y) - X, X - L - bend(y)) / 95) * 46 * min(1.3, far) ** 1.4 * (.80 + .75 * noise.noise(Vector((X * .0065, y * .0065, 2))))
 
 
 def bend(y):
@@ -201,14 +201,14 @@ def beyond(k, n):
             rows = []
             for y in ys:
                 b = bend(y); back = min(5.5, (y - 30) * .10); under = y == ys[0]; top = land(x - d * 2, e * y) * min(1, max(0, y - 84) / 15) - .05 - .5 * under; at = lambda j: (x + b + d * (swell(e * y, j / m, d) - back - .5 * under), e * y, (-.35 + (DEEP - 2) * j / m) * (1 - max(0, 1 - 3 * j / m)) + top * max(0, 1 - 3 * j / m) if j else top)
-                rim = d * (swell(e * y, 0, d) - back); rows.append([(x - d * o + rim * max(0, 1 - o / 61) + b * max(0, 1 - o / 300), e * y, land(x - d * o, e * y) + .05 * under) for o in land_[::-1]] + [at(j) for j in range(m + 1)])
+                rim = d * (swell(e * y, 0, d) - back); rows.append([(x - d * o + rim * max(0, 1 - o / 61) + b * max(0, 1 - o / 300), e * y, land(x - d * o, e * y) - .12 * (y == 84)) for o in land_[::-1]] + [at(j) for j in range(m + 1)])
             for a, b, y0_ in zip(rows, rows[1:], ys):
-                for i in range(len(land_) - 4 if a is rows[0] else 0, len(a) - 1): tri([a[i], a[i + 1], b[i + 1], b[i]], ('hill' if y0_ > 90 or i < len(land_) - 7 else 'grass') if i < len(land_) else 'rock', (d < 0) != (e < 0))
+                for i in range(len(land_) if a is rows[0] else 0, len(a) - 1): tri([a[i], a[i + 1], b[i + 1], b[i]], ('hill' if y0_ > 90 or i < len(land_) - 7 else 'grass') if i < len(land_) else 'rock', (d < 0) != (e < 0))
         for a, b in zip(ys, ys[1:]): q = [(bend(a) - 4, e * a, DEEP + .6), (L + 4 + bend(a), e * a, DEEP + .6), (L + 4 + bend(b), e * b, DEEP + .6), (bend(b) - 4, e * b, DEEP + .6)]; u = [(-4, e * a), (L + 4, e * a), (L + 4, e * b), (-4, e * b)]; k.face('water_gorge', q if e > 0 else q[::-1], 'water', u if e > 0 else u[::-1])
-    xs = [55, 61, 85, 110, 140, 175, 215, 265, 325, 390]; yy = [-84, -60, -40, -24, -16, -6, 8.6, 18, 26, 42, 62, 84]          # behind the plains
+    xs = [61, 85, 110, 140, 175, 215, 265, 325, 390]; yy = [-84, -60, -40, -22, -14.9, -5.9, 9.1, 18.1, 22, 42, 62, 84]          # behind the plains
     for x, d in ((0, 1), (L, -1)):
         for a, b in zip(xs, xs[1:]):
-            for u, v in zip(yy, yy[1:]): P = lambda s, y: (x - d * s, y, land(x - d * s, y) + .05 * (s == 55)); tri([P(b, u), P(a, u), P(a, v), P(b, v)], 'path' if u == -6 else 'hill' if a > 70 else 'grass', d < 0)
+            for u, v in zip(yy, yy[1:]): P = lambda s, y: (x - d * s, y, land(x - d * s, y) - .12 * (s == 61)); tri([P(b, u), P(a, u), P(a, v), P(b, v)], 'path' if u == -5.9 else 'hill' if a > 70 else 'grass', d < 0)
         a, b = sorted((x - d * FAR, x - d * 390)); k.slab(n, a, b, -HALF - .6, TRACK + 1.18, -.03, 'ballast')
         for s in (-1, 1): y = TRACK + s * .755; k.box(n, a, b, y - .035, y + .035, -.03, .14, 'rusty', skip='-z -x +x', grain='x')
 
@@ -322,7 +322,7 @@ def build():
     # the way in front of the bridge
     n = 'bridge_0_55'; k.slab(n, -12, 0, TRACK + 1.34, HY + 2.4, 0, 'setts'); k.slab(n, -12, 0, -HALF - .6, TRACK + 1.18, 0, 'ballast'); k.box(n, -12, 0, TRACK + 1.18, TRACK + 1.34, -.05, .05, 'cope', grain='x', skip='-z +x'); rails(k, n, -12, 0)
     # the land on both sides, the line running on through it, the river below
-    k.node('plain_near', (0, 0, 0), dict(what='land behind your edge', light=.07)); k.node('plain_far', (L, 0, 0), dict(what='land behind the far edge', light=.07)); plain(k, 'plain_near', 0, 1); plain(k, 'plain_far', L, -1); rough(k, 'plain_near', 0, 1); rough(k, 'plain_far', L, -1); river(k); k.node('far_land', (0, 0, 0), dict(what='the country beyond', light=.028)); beyond(k, 'far_land')
+    k.node('plain_near', (0, 0, 0), dict(what='land behind your edge', light=.07)); k.node('plain_far', (L, 0, 0), dict(what='land behind the far edge', light=.07)); plain(k, 'plain_near', 0, 1); plain(k, 'plain_far', L, -1); rough(k, 'plain_near', 0, 1); rough(k, 'plain_far', L, -1); river(k); k.node('far_land', (0, 0, 0), dict(what='the country beyond', light=.045)); beyond(k, 'far_land')
     for m, a, b in (('plain_near', -FAR, -12), ('plain_far', L, L + FAR)): k.slab(m, a, b, -HALF - .6, TRACK + 1.18, -.004, 'ballast'); rails(k, m, a, b, True); k.box(m, a, b, -HALF - .9, -HALF - .6, -.3, -.004, 'path', skip='-z -x +x', grain='x'); k.slab(m, a, b, TRACK + 1.18, TRACK + 1.5, -.012, 'path')
     k.box(n, -12, 0, HY + 2.4, HY + 2.56, -.3, .02, 'cope', skip='-z', grain='x'); k.box(n, -12.16, -12, TRACK + 1.34, HY + 2.56, -.3, .02, 'cope', skip='-z', grain='y')
     for m, x, d in (('broken_near', 55, 1), ('broken_far', 55, -1)): k.node(m, (55, 0, 30), dict(shift=[0, 0, -30], what='torn end, hidden until the bridge has fallen', hidden=1)) if d > 0 else k.node(m, (55, 0, 30), dict(shift=[0, 0, -30], what='torn end that falls with the far half', hidden=1, parent='bridge_55_110')); broken(k, m, x, d); k.q[m] = [([Vector((p[0], p[1], p[2] + 30)) for p in f[0]], *f[1:]) for f in k.q[m]]          # built and lit up in the open air, `shift` brings it down: it would lay black shadows on the whole bridge
@@ -342,6 +342,6 @@ if __name__ == '__main__':
     out = sys.argv[1]; bpy.ops.wm.read_factory_settings(use_empty=True); k = build(); mat = scan_materials(os.environ.get('TEX', '/tmp/w5/phtex'), TABLE); root, made = k.build(mat); root.name = 'bridge'
     f = Furnish(os.environ.get('PH', '/tmp/w5/ph'), os.environ.get('SACKS', ''), root, k); f.white = .33; dress(f, mat)
     tri = {n: sum(len(p.vertices) - 2 for p in o.data.polygons) for n, o in made.items()}; print('TRIS', sum(tri.values()), tri); sc = bpy.context.scene
-    sc['tw_lamps'] = '[]'; sc['tw_movers'] = json.dumps({n: 'outside' for n in tri}); sc['tw_blocks'] = json.dumps([[-300, 400, -300, 300, -48, DEEP, .16, .17, .16], [-60, -12, -40, 40, -1, -.05, .25, .23, .19]])
+    sc['tw_lamps'] = '[]'; sc['tw_sheets'] = '["rock"]'; sc['tw_movers'] = json.dumps({n: 'outside' for n in tri}); sc['tw_blocks'] = json.dumps([[-300, 400, -300, 300, -48, DEEP, .16, .17, .16], [-60, -12, -40, 40, -1, -.05, .25, .23, .19]])
     if out.endswith('.glb'): bpy.ops.export_scene.gltf(filepath=out, export_format='GLB', export_extras=True, export_yup=True)
     else: bpy.ops.wm.save_as_mainfile(filepath=out)
