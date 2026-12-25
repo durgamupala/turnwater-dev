@@ -1,4 +1,4 @@
-"""does a foot that carries him stand still on the ground: metres a second it slides while it is down, per run. python3 feet.py m.bin"""
+"""does a foot that carries him stand still on the ground: for each frame the part that is lower (h = heel, b = ball), its height in cm and how fast it slides in metres a second, per run. python3 feet.py m.bin"""
 import struct,json,sys,numpy as np
 FILE=sys.argv[1];sys.argv=['x']
 from fit import B
@@ -10,5 +10,7 @@ for c,i in h['clips'].items():
     if i['stride']<=0: continue
     r=a[i['at']:i['at']+i['n']];dt=i['dur']/(i['n']-1);print(c,'ground speed %.2f, round %.2f s'%(i['stride'],i['dur']))
     for b in('foot_l','foot_r'):
-        q=np.array([m[B[b],:,:3]@(P0[b]+np.array([0,-P0[b][1],.13]))+m[B[b],:,3] for m in r]);v=np.diff(q[:,2])/dt+i['stride'];y=(q[1:,1]+q[:-1,1])/2;w=y<y.min()+.03
-        print('  ',b,'low',round(100*y.min(),1),'down for',w.sum(),'of',len(w),'slides',np.round(v[w],1),'all y',np.round(100*q[:,1]).astype(int))
+        f=lambda z:np.array([m[B[b],:,:3]@np.array([P0[b][0],0,z])+m[B[b],:,3] for m in r]);h,q=f(-.139),f(P0['ball'+b[4:]][2]);o=[]
+        for k in range(len(r)-1):   # whichever of heel and ball is lower bears him
+            g=h if h[k:k+2,1].mean()<q[k:k+2,1].mean() else q;y=g[k:k+2,1].mean();o.append(('h' if g is h else 'b')+'%d:%.1f'%(round(100*y),np.hypot(g[k+1,2]-g[k,2]+i['stride']*dt,g[k+1,0]-g[k,0])/dt))
+        print('  ',b,' '.join(o))

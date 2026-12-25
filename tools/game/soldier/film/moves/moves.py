@@ -87,16 +87,21 @@ def port(P, d=(.62, .66, .42), at=(-.13, 1.09, .19), drag=.5, late=1.5, left=.31
 def close(k, a, lo, hi, mirror=False):
     """the length of one full round of steps"""
     t = np.arange(lo, hi, 1 / 60); P = take(k, [a, *(a + t)], mirror); L = [q for q in ORDER if q.startswith(('thigh', 'calf', 'foot', 'pelvis'))]; return float(t[int(np.argmin([sum(np.sum((P[0].R[q] - p.R[q]) ** 2) for q in L) for p in P[1:]]))])
+HEEL = np.array([0, 0, -.062])   # behind the ankle, on the ground, where the boot's heel comes down first
 def held(P, v, dt):
-    """a boot that carries him stays on its stone: while it is down it goes back exactly as fast as the ground does (feet.py measures it). P is a round, the last pose is the first again"""
-    n = len(P) - 1; o = [p.copy() for p in P]
+    """a boot that carries him stays on its stone, from the first touch of the heel until the ball leaves: while it is down it goes back exactly as fast as the ground does (feet.py measures it). P is a round, the last pose is the first again"""
+    n = len(P) - 1; o = [p.copy() for p in P]; [p.fk() for p in o]
     for s in '_l', '_r':
-        q = np.array([p.fk().at('ball' + s) for p in o[:n]]); y = q[:, 1]; k = int(y.argmin()); down = y < y.min() + .035; a = b = k
+        hl = P0['foot' + s] * [1, 0, 1] + HEEL; bl = P0['ball' + s] * [1, 0, 1]; H = np.array([p.on('foot' + s, hl) for p in o[:n]]); q = np.array([p.on('ball' + s, bl) for p in o[:n]]); long = np.linalg.norm(hl - bl); y = q[:, 1]; k = int(y.argmin()); down = y < y.min() + .035; a = b = k
         while down[(a - 1) % n] and k - a < n // 2: a -= 1
         while down[(b + 1) % n] and b - k < n // 2: b += 1
-        w = np.arange(a, b + 1); z = q[w % n, 2]; z0 = np.mean(z + v * dt * w); x0 = q[w % n, 0].mean()
-        for i in range(a - 3, b + 4):
-            u = 1. if a <= i <= b else sm(0, 1, 1 - (a - i if i < a else i - b) / 4); e = min(max(i, a), b); d = np.array([x0, CLEAR['ball' + s], z0 - v * dt * e]) - q[e % n]; p = P[i % n]; p.fk(); leg(p, s, p.at('foot' + s) + d * u)
+        w = np.arange(a, b + 1); z0 = np.mean(q[w % n, 2] + v * dt * w); x0 = q[w % n, 0].mean(); a0 = a
+        while H[(a - 1) % n, 1] < H[(a) % n, 1] + .06 and H[(a - 1) % n, 1] < y.min() + .05 and a0 - a < 4: a -= 1   # the heel is there before the ball
+        for i in range(a - 5, b + 4):
+            u = 1. if a <= i <= b else sm(0, 1, 1 - (a - i) / 6) if i < a else sm(0, 1, 1 - (i - b) / 4); e = max(i, a); e = min(e, b); p = P[i % n]; p.fk(); g = z0 - v * dt * e
+            if i < a0: d = np.array([x0, .004 if i >= a else H[i % n, 1], g - long]) - H[i % n]   # on his heel, the toes still up
+            else: d = np.array([x0, .0, g]) - q[e % n]
+            leg(p, s, p.at('foot' + s) + d * u)
     P[-1] = P[0].copy(); return P
 def runs():
     """port arms: the butt at the right hip, the muzzle over the left shoulder"""

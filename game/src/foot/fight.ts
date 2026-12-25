@@ -192,7 +192,7 @@ export class Fight {
     const S = this.S, st = this.crowd.stride, v = 'ABCD'[f.id % 4] as 'A' | 'B' | 'C' | 'D', low = f.id % 2 ? 'LowB' as const : 'LowA' as const, w = now + f.seed * 5; let q = this.since.get(f.id); if (!q || q.s !== f.state) { q = { s: f.state, t: now, threw: q?.s === 'throw' ? now : q?.threw ?? -9, hit: q?.hit ?? -9, low: this.low_.has(f.id) }; this.since.set(f.id, q); } /* a second bullet while he still reels does not begin the movement again */ if (f.hit > q.hit && now - q.hit > 0.5) q.hit = f.hit; const t = now - q.t, shot = now - f.fired, hurt = now - q.hit;
     if (f.state === 'dead') { const l = this.lie(f); f.a += turnTo(f.a, l.a) * Math.min(1, dt * 9); f.x += (l.x - f.x) * Math.min(1, dt * 7); f.z += (l.z - f.z) * Math.min(1, dt * 7); return [l.k, Math.min(2.6, f.dead)]; }
     if (f.state === 'stab') return ['Stab', Math.max(0, 0.5 - f.t)];
-    if (f.v > 0.3) { const k = f.v > 3.6 ? (['RunA', 'RunB', 'RunD'] as const)[f.id % 3] : f.id % 2 ? 'RunC' as const : 'RunD' as const, g = (this.gait.get(f.id) ?? f.seed * 3) + (S.stopped > 0 ? 0 : (dt * f.v) / Math.max(0.3, st[k] ?? 1)); this.gait.set(f.id, g); return [k, g]; }
+    if (f.v > 0.3) { const k = f.v > 3.6 ? (['RunA', 'RunB', 'RunD'] as const)[f.id % 3] : f.id % 2 ? 'RunC' as const : 'RunD' as const, g = (this.gait.get(f.id) ?? f.seed * 3) + (S.stopped > 0 ? 0 : (dt * f.v) / Math.max(0.3, (st[k] ?? 1) * this.crowd.tall(this.ids.get(f.id)!))); this.gait.set(f.id, g); return [k, g]; }
     if (hurt < 0.9) return [f.id % 2 ? 'HitFold' : 'HitBack', hurt];
     if (f.state === 'throw') return ['Throw', 0.7 - f.t]; if (now - q.threw < 0.5) return ['Throw', 0.7 + now - q.threw];
     if (shot < 0.6) return [`Fire${v}`, shot];

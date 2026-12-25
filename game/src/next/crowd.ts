@@ -191,6 +191,8 @@ export class Crowd {
     const k = Math.round(this.row[id]) * this.width + bone * 12, F = THREE.DataUtils.fromHalfFloat, v = [0, 1, 2].map((r) => F(this.poses[k + r * 4]) * p.x + F(this.poses[k + r * 4 + 1]) * p.y + F(this.poses[k + r * 4 + 2]) * p.z + F(this.poses[k + r * 4 + 3])), q = id * 4;
     return new THREE.Vector3(v[0], v[1], v[2]).multiplyScalar(this.size[id]).applyQuaternion(new THREE.Quaternion(this.Q[q], this.Q[q + 1], this.Q[q + 2], this.Q[q + 3])).add(new THREE.Vector3(this.P[id * 3], this.P[id * 3 + 1], this.P[id * 3 + 2]));
   }
+  /** how tall he is, 1 = as recorded: a taller man covers more ground with a step */
+  tall(id: number) { return this.size[id]; }
   /** his hat is on, or gone */
   bare(id: number, off: boolean) { const k = this.kit[id] & ~((6 << 12) | 32), hat = (k & 6) | ((this.kit[id] >> 12) & 6); this.kit[id] = off ? (k & ~6) | (hat << 12) | 32 /* the hair that was under it */ : (k & ~6) | hat; }
   /** years have slowed this one */
