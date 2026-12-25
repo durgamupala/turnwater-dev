@@ -16,6 +16,67 @@ def keep(o,m):
   for q in ('p','n','u','j','w','wd','c'): o[q]=o[q][v]
   if 'col' in o: o['col']=o['col'][v]
   o['t']={n:t[v] for n,t in o['t'].items()}
+def split(o,f,sel):
+  """cuts the triangles of sel along f = 0, so that an edge runs smoothly; gives f for the new points too, and the cut"""
+  f=np.where(np.abs(f)<1e-6,1e-6,f);new={};add=[];tri=[];cut=[];n0=len(o['p'])
+  def mid(a,b):
+    k=(min(a,b),max(a,b))
+    if k not in new: new[k]=n0+len(add);t=f[k[0]]/(f[k[0]]-f[k[1]]);add.append((k[0],k[1],t))
+    return new[k]
+  for t,use in zip(o['i'],sel):
+    q=f[t]>0
+    if not use or q.all() or not q.any(): tri.append(t);continue
+    k=[j for j in range(3) if q[j]!=q[(j+1)%3] and q[j]!=q[(j+2)%3]][0];a,b,c=t[k],t[(k+1)%3],t[(k+2)%3];d,e=mid(a,b),mid(a,c);tri+=[[a,d,e],[d,b,c],[d,c,e]];cut.append((d,e) if f[a]>0 else (e,d))
+  o['i']=np.array(tri)
+  if not add: return f,np.zeros((0,2),int)
+  A=np.array([x[0] for x in add]);B=np.array([x[1] for x in add]);T=np.array([x[2] for x in add])[:,None];near=np.where(T[:,0]<.5,A,B)
+  for q in ('p','n','u'): o[q]=np.r_[o[q],o[q][A]*(1-T)+o[q][B]*T]
+  o['n'][n0:]/=np.linalg.norm(o['n'][n0:],axis=1,keepdims=True)+1e-9
+  nb=len(o['bones']);W=lambda v:(lambda M:([np.add.at(M,(np.arange(len(v)),o['j'][v][:,q]),o['w'][v][:,q]) for q in range(4)],M)[1])(np.zeros((len(v),nb)));X=W(A)*(1-T)+W(B)*T;t=np.argsort(-X,1)[:,:4];y=np.take_along_axis(X,t,1);y/=y.sum(1,keepdims=True)
+  o['j']=np.r_[o['j'],t];o['w']=np.r_[o['w'],y];o['c']=np.r_[o['c'],o['c'][near]]
+  for q in ('col',):
+    if q in o: o[q]=np.r_[o[q],o[q][A]*(1-T)+o[q][B]*T]
+  o['t']={n:np.r_[v,v[A]*(1-T)+v[B]*T] for n,v in o['t'].items()};o['wd']=np.unique(np.round(o['p']*5000).astype(int),axis=0,return_inverse=True)[1].ravel();return np.r_[f,np.zeros(len(add))],np.array(cut)
+def even(o,shirt):
+  """round the shoulder joint the cloth follows chest and arm in one even passage: before, neighbours followed different bones and every fold tore into teeth"""
+  p=o['p'];nb=len(o['bones']);n=len(p);M=np.zeros((n,nb))
+  for q in range(4): np.add.at(M,(np.arange(n),o['j'][:,q]),o['w'][:,q])
+  e=o['i'][np.isin(o['c'][o['i'][:,0]],shirt)];wd=np.unique(np.round(p*5000).astype(int),axis=0,return_inverse=True)[1].ravel();m=wd.max()+1;cnt=np.bincount(wd,minlength=m)[:,None];X=np.zeros((m,nb));np.add.at(X,wd,M);X/=cnt;W=np.zeros((m,3));np.add.at(W,wd,p);W/=cnt
+  E=np.unique(np.sort(np.r_[wd[e[:,:2]],wd[e[:,1:]],wd[e[:,[2,0]]]],1),axis=0);deg=np.bincount(E.ravel(),minlength=m)[:,None];a=np.abs(W[:,0]);g=(sm(.10,.16,a)*(1-sm(.33,.42,a))*sm(.36,.44,W[:,1])*(deg[:,0]>0))[:,None]
+  ln=np.linalg.norm(W[E[:,0]]-W[E[:,1]],axis=1).mean();print('  even: edge',ln.round(4))
+  for _ in range(int(min(60,.06**2/ln**2)+4)):
+    Y=np.zeros_like(X);np.add.at(Y,E[:,0],X[E[:,1]]);np.add.at(Y,E[:,1],X[E[:,0]]);X=X+(Y/np.maximum(deg,1)-X)*g*.7
+  t=np.argsort(-X,1)[:,:4];y=np.take_along_axis(X,t,1);y/=y.sum(1,keepdims=True);v=np.isin(o['c'],shirt)&(g[wd,0]>0);o['j']=o['j'].copy();o['w']=o['w'].copy();o['j'][v]=t[wd[v]];o['w'][v]=y[wd[v]]
+def armhole(o,shirt,vest):
+  """His waistcoat was cut so deep at the arm that the side of the shirt stood out like a ball. Its cloth now goes on to where the sleeve begins, with a real edge"""
+  even(o,shirt);p=o['p'];x,y,z=np.abs(p[:,0]),p[:,1],p[:,2]
+  seam=.196+.072*sm(.70,.47,y)-.010*np.exp(-((y-.60)/.06)**2)+.25*sm(.475,.44,y);f=np.where((y>.24)&(y<.74),seam-x,-1.)
+  sel=np.isin(o['c'],shirt)[o['i'][:,0]];f,cut=split(o,f,sel);c=o['i'];sel=np.isin(o['c'],shirt)[c[:,0]];p=o['p'];m=p[c].mean(1)
+  # his collar lies on the waistcoat and stays linen
+  V=np.unique(c[np.isin(o['c'],vest)[c[:,0]]]);vt=c[np.isin(o['c'],vest)[c[:,0]]];vm=p[vt].mean(1);vn=o['n'][vt].mean(1);vn=vn/np.linalg.norm(vn,axis=1,keepdims=True);from scipy.spatial import cKDTree as KD
+  up=vn[:,1]>-.2;d,q=KD(vm[up]).query(m);e=m-vm[up][q];collar=(np.abs(m[:,0])<.152)&(m[:,1]>.62)&(((e*vn[up][q]).sum(1)>.0005)|(np.abs(m[:,0])<np.abs(vm[up][q][:,0])-.012));print('  collar',collar[sel].sum())
+  # a hole in it would show as a tooth: whoever has two linen neighbours is linen too
+  wt=o['wd'][c] if len(o.get('wd',()))==len(p) else c;ed={}
+  for t in np.where(sel)[0]:
+    for u in range(3): ed.setdefault(tuple(sorted((wt[t][u],wt[t][(u+1)%3]))),[]).append(t)
+  for _ in range(3):
+    k=np.zeros(len(c),int)
+    for l in ed.values():
+      if len(l)==2: k[l[0]]+=collar[l[1]];k[l[1]]+=collar[l[0]]
+    collar=np.where(sel&(m[:,1]>.62)&(np.abs(m[:,0])<.152),(k+collar)>=2,collar)
+  wool=sel&(f[c].min(1)>-1e-9)&(np.abs(m[:,0])>.105)&~collar&(m[:,1]<.695)
+  # only what lies in the armhole: under the waistcoat it stays shirt (nobody sees it), at the open neck too
+  v=np.unique(c[wool]);k=len(p);M=np.full(k,-1);M[v]=np.arange(len(v))+k
+  for q in ('p','n','j','w','c'): o[q]=np.r_[o[q],o[q][v]]
+  q=o['p'][v];o['u']=np.r_[o['u'],np.stack([.621+np.clip(q[:,2]*.14,-.034,.034),.378+np.clip((q[:,1]-.5)*.14,-.034,.034)],1)];o['t']={n:np.r_[t,t[v]] for n,t in o['t'].items()};o['c'][k:]=vest[0];c=c.copy();c[wool]=M[c[wool]]
+  # the cloth has a thickness: it stands 4 mm off the sleeve, with a rim
+  # its inner edge has points of its own, or the colour would run through the whole picture from wool to linen
+  e=np.unique(cut[(M[cut]>=0).all(1)]) if len(cut) else np.zeros(0,int);k2=len(o['p']);E=np.full(k,-1);E[e]=np.arange(len(e))+k2
+  for q in ('p','n','j','w','u','c'): o[q]=np.r_[o[q],o[q][M[e]]]
+  o['t']={n:np.r_[t,t[M[e]]] for n,t in o['t'].items()};o['p'][k:k2]+=o['n'][k:k2]*.0042;rim=[]
+  for a,b in cut:
+    if M[a]>=0 and M[b]>=0: rim+=[[M[a],E[a],M[b]],[M[b],E[a],E[b]]]
+  o['i']=np.r_[c,np.array(rim,int).reshape(-1,3)];o['wd']=np.unique(np.round(o['p']*5000).astype(int),axis=0,return_inverse=True)[1].ravel();print('armhole',wool.sum(),'rim',len(rim))
 def hits(P,D,A,B,C,far=1.):
   """nearest way along D from P to the triangles, inf when none"""
   e1,e2=B-A,C-A;out=np.full(len(P),np.inf);last=np.full(len(P),-np.inf)
@@ -68,7 +129,7 @@ def cloth(o,shirt,vest,bib,strap,neck,deep):
   c=p[o['i']].mean(1);m&=~(strap[o['i'][:,0]]&(c[:,2]<.02)&(c[:,1]>.6))
   print('cloth cut away',(~m).sum(),'of',len(m));return m
 for k,ids,deep in (('body0',dict(shirt=[1],vest=[3],bib=[5,9],strap=[12,20],neck=[11]),2),('body1',dict(shirt=[1],vest=[3],bib=[5,6],strap=[16,8],neck=[7]),0)):
-  o=G[k];s={q:np.isin(o['c'],v) for q,v in ids.items()};m=cloth(o,**s,deep=deep);o['neck']=s['neck'];nk=s['neck'].copy();k2=o['i'][m];v=np.unique(k2);keep(o,m);o['neck']=nk[v]
+  o=G[k];armhole(o,ids['shirt'],ids['vest']);s={q:np.isin(o['c'],v) for q,v in ids.items()};m=cloth(o,**s,deep=deep);o['neck']=s['neck'];nk=s['neck'].copy();k2=o['i'][m];v=np.unique(k2);keep(o,m);o['neck']=nk[v]
 # ---------- face
 h=G['head0'];skin=h['c']==1;tex=cv2.imread('/tmp/k/head.png');X,Y,Z,C=front(h,skin,tex=tex);Zs=np.where(Z<-1,np.nan,Z)
 def bowl(a):
@@ -127,15 +188,37 @@ def brows(n,w,rings):
       x=x0+np.cos(a-.35*t)*ln*t;y=y0+np.sin(a-.35*t)*ln*t;return np.stack([s*x,y,z(s*x,y)-.0006+.0019*np.sin(np.pi*np.clip(.1+.75*t,0,1))],1)
     c=tint(.12);L.append((path,w*(1+R.normal(0,.15)),dark*.3+c*.7,c*1.05,.6))
   return locks(L,rings)
+def flank(sg):
+  """the side of his head: how far out the skin lies at (z,y)"""
+  o=dict(h);o['p']=np.stack([-sg*h['p'][:,2],h['p'][:,1],sg*h['p'][:,0]],1);A,B,D,_=front(o,skin,-.11,.11,.74,.93,.0005);D=np.where(D<.02,np.nan,D);ear=(sg*-A[None,:]<.004)&(B[:,None]<.856)&(B[:,None]>.788);D=np.where(ear,np.nan,D)
+  for _ in range(14): D=bowl(D)
+  D=gaussian_filter(D,1.5);print('flank',np.isnan(D).sum())
+  def at(zz,y): fx=np.clip((-sg*zz-A[0])/.0005,0,len(A)-1.01);fy=np.clip((y-B[0])/.0005,0,len(B)-1.01);a,b=fx.astype(int),fy.astype(int);u,v=fx-a,fy-b;return (D[b,a]*(1-u)+D[b,a+1]*u)*(1-v)+(D[b+1,a]*(1-u)+D[b+1,a+1]*u)*v
+  return at
+FL={sg:flank(sg) for sg in (1,-1)}
+edge=lambda y:.0345+.029*sm(.797,.905,y)+.0022*np.sin(y*410) # the front line of the sideburn, not ruled
+def burns(n,w,rings):
+  L=[]
+  for k in range(n):
+    s=1 if k%2 else -1;at=FL[s];u=((k//2)+R.random())/(n/2);y0=.8035+.099*(u*7.31%1)**.9;zf=edge(y0);f=R.random();zb=.0035 if y0<.858 else -.030;z0=zb+(zf-zb)*f**.85+R.normal(0,.0012);ln=(.0125+.007*R.random())*(1 if y0>.815 else .75);a=R.normal(.26,.12)+.25*f;lift=.0013+.0014*R.random()
+    def path(t,s=s,y0=y0,z0=z0,ln=ln,a=a,lift=lift,at=at):
+      y=y0-ln*t*np.cos(a);zz=z0-ln*t*np.sin(a)*(.6+.6*t);return np.stack([s*(at(zz,y)-.0005+lift*np.sin(np.pi*np.clip(.1+.72*t,0,1))),y,zz],1)
+    g=np.clip(R.normal(.42-.25*f,.25),0,1);c=np.array([.036,.031,.028])*(1-g)+np.array([.175,.155,.142])*g;L.append((path,w*(1+R.normal(0,.2)),c*.6,c*1.15,.5))
+  return locks(L,rings)
+def join(a,b): return np.concatenate([a[0],b[0]]),np.concatenate([a[1],b[1]]),np.concatenate([a[2],b[2]]),np.concatenate([a[3],b[3]+len(a[0])])
 def hairy(a,b,rings,sides=3):
   P=np.concatenate([a[0],b[0]]);t,j,w=ride(P);m=len(a[0]);q=np.arange(m);root=q-q%rings;t['mouth_open'][:m]=np.clip(t['mouth_open'][root],-.0015,.0015) # it hangs from the upper lip, the jaw goes down without it
   return dict(p=P,n=np.concatenate([a[1],b[1]]),col=np.concatenate([a[2],b[2]]),i=np.concatenate([a[3],b[3]+len(a[0])]),t=t,j=j,w=w,u=np.zeros((len(P),2)))
-G['tache0']=hairy(tache(420,.00138,5),brows(280,.00056,4),5);G['tache1']=hairy(tache(90,.0026,3),brows(50,.0013,3),3);G['tache1']['t']={}
+G['tache0']=hairy(tache(420,.00138,5),join(brows(280,.00056,4),burns(560,.00125,4)),5);G['tache1']=hairy(tache(90,.0026,3),join(brows(50,.0013,3),burns(120,.0027,3)),3);G['tache1']['t']={}
 print('hair triangles',len(G['tache0']['i']),len(G['tache1']['i']))
 # the pads, strips and tubes go
 keep(h,(h['c']!=2)[h['i'][:,0]]);keep(G['head1'],(G['head1']['c']!=2)[G['head1']['i'][:,0]])
 for k in ('hair0','hair1'):
   o=G[k];gone=[c for c in np.unique(o['c']) if (lambda q:q[:,2].min()>.06 and q[:,1].min()>.826 and q[:,1].max()<.862)(o['p'][o['c']==c])];print(k,'strips and tubes gone',gone);keep(o,~np.isin(o['c'],gone)[o['i'][:,0]])
+for k in ('hair0','hair1'):
+  o=G[k];big=np.argmax(np.bincount(o['c'][o['i'][:,0]]));f=np.where((o['c']==big)&(o['p'][:,1]>.70),.001-o['p'][:,2],1.);f,_=split(o,f,(o['c']==big)[o['i'][:,0]]);keep(o,f[o['i']].min(1)>-1e-9)
+for k in ('head0','head1'):
+  o=G[k];q=o['p'];a=np.abs(q[:,0]);zf=edge(q[:,1]);m=sm(.0,.008,zf+.002-q[:,2])*sm(-.036,-.028,q[:,2])*sm(.790,.803,q[:,1])*(a>.055)*(o['c']==1)*(a<np.maximum(FL[1](np.clip(q[:,2],-.1,.1),q[:,1]),FL[-1](np.clip(q[:,2],-.1,.1),q[:,1]))+.004);o.setdefault('col',np.ones((len(q),3)));o['col']=o['col']*(1-m[:,None]*np.array([.70,.68,.64]))
 # ---------- the neck goes with the jaw (and no finger does)
 o=G['body0'];d,_,_=ride(o['p'],6,.004);dist=tr.query(o['p'])[0];o['t']={'mouth_open':d['mouth_open']*(o['neck']*(1-sm(.012,.05,dist)))[:,None]};
 G['hair0']['t']={'mouth_open':np.zeros_like(G['hair0']['p'])}
@@ -146,17 +229,25 @@ def mouth(h):
   P,Co,I=[],[],[];A,B=16,6
   for b in range(B+1):
     f=b/B*np.pi/2
-    for a in range(A): w=a/A*2*np.pi;P.append([.0245*np.cos(f)*np.cos(w),.7545+.0165*np.cos(f)*np.sin(w),.0915-.030*(abs(np.cos(w))*np.cos(f))**2*.5-.034*np.sin(f)]);Co.append(np.array([.15,.045,.038])*(1-.6*b/B))
+    for a in range(A): w=a/A*2*np.pi;P.append([.0245*np.cos(f)*np.cos(w),.7545+.0165*np.cos(f)*np.sin(w),.0915-.030*(abs(np.cos(w))*np.cos(f))**2*.5-.034*np.sin(f)]);Co.append(np.array([.24,.075,.06])*(1-.62*b/B))
   for b in range(B):
     for a in range(A): c=b*A+a;d=b*A+(a+1)%A;I+=[[c,d,c+A],[d,d+A,c+A]]
-  n0=len(P);X=np.linspace(-.0165,.0165,9)
-  for k in range(8):
-    e=len(P)
-    for x,sh in ((X[k]+.0001,.62),((X[k]+X[k+1])/2,1),(X[k+1]-.0001,.62)):
-      zz=.0935-22*x*x
-      for y,q in ((.7655,.55),(.7584+.0006*(sh<1),1)): P.append([x,y,zz]);Co.append(np.array([.62,.54,.42])*sh*q)
-    I+=[[e,e+1,e+2],[e+2,e+1,e+3],[e+2,e+3,e+4],[e+4,e+3,e+5]]
-  P,Co,I=np.array(P),np.array(Co),np.array(I);m=len(P);jaw=(1-sm(.752,.764,P[:,1]))*(np.arange(m)<n0);o=len(h['p']);q=np.argmin(np.linalg.norm(h['p']-[0,.79,.12],axis=1))
+  n0=len(P);low=[]
+  def row(n,half,y0,y1,z0,bow,down):
+    X=np.linspace(-half,half,n+1)
+    for k in range(n):
+      e=len(P)
+      for x,sh in ((X[k]+.00012,.55),(X[k]*.65+X[k+1]*.35,1),(X[k]*.35+X[k+1]*.65,1),(X[k+1]-.00012,.55)):
+        for y,q in ((y0,.55),(y1+(.0007 if sh<1 else 0)*np.sign(y0-y1),1)): P.append([x,y,z0-bow*x*x-(.0007 if sh<1 else 0)]);Co.append(np.array([.92,.83,.67])*sh*q*(1-.45*(abs(x)/half)**3));low.append(down)
+      for g in range(3): a=e+2*g;I.extend([[a,a+1,a+2],[a+2,a+1,a+3]] if y0>y1 else [[a,a+2,a+1],[a+2,a+3,a+1]])
+  row(8,.0168,.7665,.7553,.0958,24,0);row(8,.0148,.7520,.7618,.0925,26,1)
+  # his tongue, behind the lower teeth
+  n1=len(P)
+  for a in range(6):
+    for b in range(7): u,v=a/5,b/6*2-1;P.append([v*.0125*np.sqrt(1-.72*u**4),.7535+.0045*np.sin(np.pi*min(1,u+.25))*(1-.55*v*v)-.0012*np.exp(-(v/.15)**2),.066+.0235*u]);Co.append(np.array([.36,.12,.095])*(.45+.55*u));low.append(1)
+  for a in range(5):
+    for b in range(6): c=n1+a*7+b;I+=[[c,c+7,c+1],[c+1,c+7,c+8]]
+  P,Co,I=np.array(P),np.array(Co),np.array(I);m=len(P);jaw=np.r_[1-sm(.752,.764,P[:n0,1]),np.array(low,float)];o=len(h['p']);q=np.argmin(np.linalg.norm(h['p']-[0,.79,.12],axis=1))
   h['p']=np.r_[h['p'],P];h['n']=np.r_[h['n'],np.tile([0,0,1.],(m,1))];h['u']=np.r_[h['u'],np.tile(h['u'][q],(m,1))];h['j']=np.r_[h['j'],np.tile(h['j'][q],(m,1))];h['w']=np.r_[h['w'],np.tile(h['w'][q],(m,1))];h['col']=np.r_[h['col'],Co];h['i']=np.r_[h['i'],I+o]
   for n in h['t']: h['t'][n]=np.r_[h['t'][n],jaw[:,None]*[[0,-.0185,-.0135]] if n=='mouth_open' else np.zeros((m,3))]
 mouth(h)
@@ -165,6 +256,21 @@ def nrm(o):
   wd=np.unique(np.round(o['p']*20000).astype(int),axis=0,return_inverse=True)[1].ravel();i=o['i']
   def N(p): f=np.cross(p[i[:,1]]-p[i[:,0]],p[i[:,2]]-p[i[:,0]]);s=np.zeros((wd.max()+1,3));[np.add.at(s,wd[i[:,k]],f) for k in range(3)];s=s[wd];return s/np.maximum(np.linalg.norm(s,axis=1,keepdims=True),1e-12)
   a=N(o['p']);return {n:np.clip(N(o['p']+t)-a,-1,1)*(np.linalg.norm(t,axis=1,keepdims=True)>0) if n not in() else t for n,t in o['t'].items()}
+# ---------- face and neck are two skins with two pictures: where they meet they now have one colour, fading into each
+lin=lambda c:np.where(c<=.04045,c/12.92,((c+.055)/1.055)**2.4)
+def look(o,v,pic,gain):
+  t=lin(cv2.medianBlur(pic,9)[...,::-1]/255.);H_,W_=t.shape[:2];u=o['u'][v]%1;return np.clip(t[np.minimum((u[:,1]*H_).astype(int),H_-1),np.minimum((u[:,0]*W_).astype(int),W_-1)]*gain,.004,1)
+from scipy.spatial import cKDTree as KD
+bp=cv2.imread('/tmp/k/body.png')
+for a,b in (('head0','body0'),('head1','body1')):
+  A,B=G[a],G[b];va=np.where(A['c']==1)[0];va=va[A['p'][va,1]<.80];nk=B.get('neck');vb=np.where(nk)[0] if nk is not None and len(nk)==len(B['p']) else np.unique(B['i'][np.isin(B['c'][B['i'][:,0]],[7])]);ca=look(A,va,tex,1);cb=look(B,vb,bp,np.array([1.489,1.762,1.891]))
+  pa,pb=A['p'][va],B['p'][vb];r=.014 if a=='head0' else .03;sa=KD(pb).query(pa)[0]<r;sb=KD(pa).query(pb)[0]<r
+  def near(P,C,Q,sg=.018): d,j=KD(P).query(Q,min(40,len(P)));w=np.exp(-(d/sg)**2)+1e-9;return (C[j]*w[...,None]).sum(1)/w.sum(1)[:,None]
+  if not sa.any() or not sb.any(): print(a,'no seam');continue
+  for o,v,P,sg in ((A,va,pa,sa),(B,vb,pb,sb)):
+    x,y=near(pa[sa],ca[sa],P),near(pb[sb],cb[sb],P);own=x if o is A else y;f=np.clip(np.minimum(x,y)/own,.35,1);dd=KD(np.r_[pa[sa],pb[sb]]).query(P)[0];g=(1-sm(.0,.05,dd))[:,None];o.setdefault('col',np.ones((len(o['p']),3)));o['col'][v]*=1-g*(1-f)
+  print(a,'seam',sa.sum(),sb.sum(),'face',ca[sa].mean(0).round(3),'neck',cb[sb].mean(0).round(3))
+
 J={}
 for k,o in G.items():
   nt=nrm(o) if o['t'] and k!='tache0' else {n:np.zeros_like(t) for n,t in o['t'].items()}

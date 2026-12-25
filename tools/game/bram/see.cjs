@@ -1,0 +1,5 @@
+require('./bv.cjs')('foot/bram3.glb',async(p,save)=>{const L=[];let i=0;const fs=require('fs');
+const S=[['Idle',1,1.2,1.0,'h',{} ,17],['Idle',1,-1.5,.25,'h',{},17],['Idle',1,.1,1.1,'h',{mouth_open:.85,smile:.3},11],['Idle',1,.55,1.0,'h',{mouth_open:.5},11],
+['Idle',1,1.7,.9,'b',{},24],['Idle',1,1.3,-1.2,'b',{},24],['Give_Loaf',2,1.5,1.2,'b',{},24],['Give_Loaf',.7,-1.3,1.3,'b',{},24]];
+for(const a of S){await p.evaluate(([n,t,x,z,w,m,f])=>{pose(n,t);for(const k in M){const q=M[k],D=q.morphTargetDictionary;if(!D)continue;q.morphTargetInfluences.fill(0);for(const e in m)if(D[e]!==undefined)q.morphTargetInfluences[D[e]]=m[e]}const h=g.scene.getObjectByName('Head').getWorldPosition(new T.Vector3());if(w==='h')shot(h.x+x,h.y+.05,h.z+z,h.x,h.y+(f<12?.0:.04),h.z,f);else shot(x,1.5,z,h.x*.5,1.32,h.z*.6,f)},a);await save('s'+i);L.push('s'+i+++'.jpg')}
+require('child_process').execSync('ffmpeg -v error -y '+L.map(x=>'-i '+x).join(' ')+` -filter_complex "xstack=inputs=8:layout=${L.map((_,k)=>[k%4*700,Math.floor(k/4)*700].join('_')).join('|')},scale=2000:-1" see.jpg`)})
