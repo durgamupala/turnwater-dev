@@ -4,6 +4,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { airOn, seeded, seeThrough } from '../next/cine';
 import { scan } from '../next/place';
+import { signs } from './signs';
 import type { Solid, Solids } from './solids';
 import { HALF, LANES, PLACE, shadeOnly, wx, wz, Y } from './town';
 
@@ -37,6 +38,11 @@ function green(): Kind[] {
   return [{ file: 'weed', at: weed }, { file: 'nettle', at: nettle }, { file: 'fern', at: fern }, { file: 'shrub', at: bush, box: [0.35, 0.35, 1.2], shade: true }, { file: 'shrub3', at: tall }];
 }
 const onPlot = (x: number, z: number) => x > wx(PLACE.plot[0]) && x < wx(PLACE.plot[1]) && z < wz(b1 + 0.2) && z > wz(b1 + 12);
+/** the soft dark where a box stands on the ground */
+export function under(size: [number, number][], place: (i: number, g: THREE.BufferGeometry) => void): THREE.Mesh {
+  const n = 48, c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d')!, im = x.createImageData(n, n); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = Math.abs(i + 0.5 - n / 2) / (n / 2), b = Math.abs(j + 0.5 - n / 2) / (n / 2), f = (v: number) => { const k = Math.max(0, Math.min(1, (1 - v) / 0.42)); return k * k * (3 - 2 * k); }; im.data[(j * n + i) * 4 + 3] = 255 * f(a) * f(b); } x.putImageData(im, 0, 0);
+  const gs = size.map(([w, d], i) => { const q = new THREE.PlaneGeometry(w, d); q.rotateX(-Math.PI / 2); place(i, q); return q; }), m = new THREE.Mesh(mergeGeometries(gs)!, new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), color: 0x0a0908, transparent: true, opacity: 0.78, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })); m.renderOrder = 1; return m;
+}
 export class Dress {
   root = new THREE.Group(); private t = { value: 0 }; /** plain shapes that throw the shadows */ private plain: THREE.BufferGeometry[] = []; /** how much of it is wanted: less from indoors */ reach = 1; /** what grows on the empty plot is there only while it is empty */ private wild: Solid[] = []; private open = true; set plot(on: boolean) { this.open = on; for (const s of this.wild) s.off = !on; } private sets: { I: THREE.InstancedMesh; at: { x: number; y: number; z: number; m: THREE.Matrix4 }[]; far: number; r: number }[] = []; private glow: THREE.Group | null = null; /** where the street lamps burn */ lamps: THREE.Vector3[] = [];
   constructor(public solids: Solids, public ground: (x: number, z: number) => number) { }
@@ -49,7 +55,7 @@ export class Dress {
       if (k.shade && k.box && !/car/.test(k.file)) for (const a of at) { const [hx, hz, h] = k.box, pole = k.file === 'lamp', q = k.file === 'barrel' ? new THREE.CylinderGeometry(hx * 0.92, hx * 0.92, h, 10) : pole ? new THREE.CylinderGeometry(0.05, 0.08, h, 6) : new THREE.BoxGeometry(hx * 2, h, hz * (k.file === 'bench' ? 1 : 2)); if (pole) this.plain.push(new THREE.BoxGeometry(0.3, 0.55, 0.3).translate(a.x, a.y + 3.45, a.z)); q.translate(0, h / 2, 0); q.applyMatrix4(a.m); this.plain.push(q); }
       if (k.file === 'lamp') this.lamps = at.map((a) => new THREE.Vector3(a.x, a.y + 3.45, a.z)); step(++n / all.length);
     }));
-    this.root.add(shadeOnly(new THREE.Mesh(mergeGeometries(this.plain)!, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })))); this.plain = []; this.washing(tl); for (const o of [...this.root.children]) if (!poles.includes(o)) seeThrough(o); airOn(this.root); this.contact(); 
+    this.root.add(shadeOnly(new THREE.Mesh(mergeGeometries(this.plain)!, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })))); this.plain = []; this.washing(tl); this.root.add(signs(wx, wz, Y)); for (const o of [...this.root.children]) if (!poles.includes(o)) seeThrough(o); airOn(this.root); this.contact(); 
   }
   /** washing across the back lane and in your yard: it hangs from its line and moves in the wind */
   private washing(tl: THREE.TextureLoader) {
@@ -61,11 +67,10 @@ export class Dress {
     // two poles carry the line in your yard
     const pole = [[15.9, -21.4], [21.0, -22.0]].map(([s, w]) => { const g = new THREE.CylinderGeometry(0.035, 0.045, 2.15, 7); g.translate(wx(s), Y + 1.07, wz(w)); this.solids.add({ x: wx(s), z: wz(w), turn: 0, hx: 0.05, hz: 0.05, y0: Y, y1: Y + 2.1, thin: true }); return g; }); const pm = new THREE.Mesh(mergeGeometries(pole)!, new THREE.MeshStandardMaterial({ color: 0x5a4a38, roughness: 0.9 })); pm.castShadow = true; this.root.add(pm);
   }
-  /** the soft dark under a thing that stands on wheels: without it the car and the cart float */
+  /** the soft dark under whatever stands on the ground: without it things float */
   private contact() {
-    const n = 48, c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d')!, im = x.createImageData(n, n); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = Math.abs(i + 0.5 - n / 2) / (n / 2), b = Math.abs(j + 0.5 - n / 2) / (n / 2), f = (v: number) => { const k = Math.max(0, Math.min(1, (1 - v) / 0.42)); return k * k * (3 - 2 * k); }; im.data[(j * n + i) * 4 + 3] = 255 * f(a) * f(b); } x.putImageData(im, 0, 0);
-    const gs = KINDS.filter((k) => /^car/.test(k.file)).flatMap((k) => k.at.map(([s, w, turn = 0, size = 1]) => { const [hx, hz] = k.box!, q = new THREE.PlaneGeometry((hx * 2 + 0.45) * size, (hz * 2 + 0.5) * size), X = wx(s), Z = wz(w); q.rotateX(-Math.PI / 2); q.rotateY(turn); q.translate(X, this.ground(X, Z) + 0.022, Z); return q; }));
-    const m = new THREE.Mesh(mergeGeometries(gs)!, new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), color: 0x0a0908, transparent: true, opacity: 0.78, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })); m.renderOrder = 1; this.root.add(m);
+    const all = KINDS.filter((k) => k.box && k.file !== 'ladder').flatMap((k) => k.at.filter((a) => !a[4]).map(([s, w, turn = 0, size = 1]) => { const e = /^car/.test(k.file) ? 0.47 : 0.3; return { x: wx(s), z: wz(w), turn, w: (k.box![0] * 2 + e) * size, d: (k.box![1] * 2 + e) * size }; }));
+    this.root.add(under(all.map((a) => [a.w, a.d]), (i, g) => { const a = all[i]; g.rotateY(a.turn); g.translate(a.x, this.ground(a.x, a.z) + 0.022, a.z); }));
   }
   /** a flame in each lamp and the warm round of light on the stones below it */
   private burn() {
