@@ -17,9 +17,12 @@ from workshop import _bar
 
 L, HALF, PAR = 110., 3.7, .95     # length, half the way between the parapets, their height
 WO = HALF + .45                   # outside of the parapet
-SPAN, PIER, R = 22., 3.2, 9.4     # an arch each 22 m, thickness of a pier, radius of an arch
-CROWN = -1.55                     # underside of the arch at its top
-SPR = CROWN - R                   # where the arch springs from the pier
+CROWN = -1.55                     # underside of every arch at its top
+# Three arches on each side of one very thick "stop pier" in the middle. Thin piers only stand while an arch pushes on both sides; the thick one also stands when all arches beyond it are gone
+# (reckoned with the real weights: the line of force stays .70 m from its middle, inside the middle third of .97 m). The bridge breaks along the far face of that pier, x = 55.
+ARCHES = [(8.45, 6.85), (25.35, 6.85), (42.25, 6.85), (62.75, 7.85), (81.65, 7.85), (100.55, 7.85)]      # middle and radius
+PIERS = [(16.9, 3.2), (33.8, 3.2), (52.0, 5.8), (72.2, 3.2), (91.1, 3.2)]                               # middle and thickness
+SPR = CROWN - 7.85                # top of the piers; the smaller arches stand on a metre of upright stone
 DEEP = -45.                       # the river
 TRACK = -1.35
 OUT_TINT = (1.06, .945, 1.01)
@@ -35,18 +38,14 @@ TABLE = {**BT,
 for n_, a_, c_ in (('hay', 'hill', (1., .84, .60)), ('ley', 'hill', (.60, .70, .68)), ('mead', 'hill', (.80, .96, .72))): TABLE[n_] = {**TABLE[a_], 'as': a_, 'shade': c_}          # fields of other colours, on the same picture
 
 
-def under(x):
-    """height of the arch above x, or None inside a pier"""
-    d = abs((x + SPAN / 2) % SPAN - SPAN / 2); d = SPAN / 2 - d      # distance from the middle of the span
-    return None if d >= R else SPR + math.sqrt(R * R - d * d)
+def arch(x):
+    """(middle, radius, height it springs at) of the arch over x, or None at a pier"""
+    return next(((c, r, CROWN - r) for c, r in ARCHES if abs(x - c) < r), None)
 
 
 def cuts(a, b):
-    xs = {a, b}; i0, i1 = int(a // SPAN), int(math.ceil(b / SPAN))
-    for i in range(i0, i1):
-        m = (i + .5) * SPAN
-        for j in range(25): xs.add(round(m - R * math.cos(math.pi * j / 24), 5))
-        xs |= {round(m - R, 5), round(m + R, 5)}
+    xs = {a, b}
+    for c, r in ARCHES: xs |= {round(c - r * math.cos(math.pi * j / 24), 5) for j in range(25)}
     return sorted(x for x in xs if a <= x <= b)
 
 
@@ -55,20 +54,23 @@ def half(k, n, a, b):
     for s in (-1, 1):
         y = -s * 0 + s * WO; fl = lambda q: q if s < 0 else q[::-1]
         for u, v in zip(xs, xs[1:]):              # spandrel walls over the arches, straight down over the piers
-            m = under((u + v) / 2); zu, zv = (under(u) or SPR, under(v) or SPR) if m is not None else (SPR, SPR); q = [(u, y, zu), (v, y, zv), (v, y, -.18), (u, y, -.18)]; F(n, fl(q), 'block', fl([(p[0], p[2]) for p in q]))
+            m = arch((u + v) / 2); c, R, S0 = m or (0, 0, SPR); rise = lambda x: S0 + math.sqrt(max(0, R * R - (x - c) ** 2)); zu, zv = (rise(u), rise(v)) if m else (SPR, SPR); q = [(u, y, zu), (v, y, zv), (v, y, -.18), (u, y, -.18)]; F(n, fl(q), 'block', fl([(p[0], p[2]) for p in q]))
             if m is None: continue
-            c = (math.floor(u / SPAN) + .5) * SPAN; P = lambda x, r_, o: (c + (x - c) * r_ / R, s * (WO + o), SPR + (math.sqrt(max(0, R * R - (x - c) ** 2))) * r_ / R); arc = lambda x: R * math.acos(max(-1, min(1, (c - x) / R)))
+            P = lambda x, r_, o: (c + (x - c) * r_ / R, s * (WO + o), S0 + (math.sqrt(max(0, R * R - (x - c) ** 2))) * r_ / R); arc = lambda x: R * math.acos(max(-1, min(1, (c - x) / R)))
             au, av = arc(u), arc(v); r1 = R + .72       # the ring of cut stones stands a little proud
             q = [P(u, R, .06), P(v, R, .06), P(v, r1, .06), P(u, r1, .06)]; F(n, fl(q), 'ring', fl([(au, 0), (av, 0), (av, .72), (au, .72)])); q = [P(u, r1, .06), P(v, r1, .06), P(v, r1, 0), P(u, r1, 0)]; F(n, fl(q), 'ring', fl([(au, 0), (av, 0), (av, .06), (au, .06)]))
     for u, v in zip(xs, xs[1:]):
-        if under((u + v) / 2) is None: continue
-        c = (math.floor(u / SPAN) + .5) * SPAN; arc = lambda x: R * math.acos(max(-1, min(1, (c - x) / R))); zu, zv = under(u) or SPR, under(v) or SPR
+        m = arch((u + v) / 2)
+        if m is None: continue
+        c, R, S0 = m; rise = lambda x: S0 + math.sqrt(max(0, R * R - (x - c) ** 2)); arc = lambda x: R * math.acos(max(-1, min(1, (c - x) / R))); zu, zv = rise(u), rise(v)
         q = [(u, WO + .06, zu), (v, WO + .06, zv), (v, -WO - .06, zv), (u, -WO - .06, zu)]; F(n, q, 'block', [(0, arc(u)), (0, arc(v)), (2 * WO, arc(v)), (2 * WO, arc(u))])
     # piers: a step at the springing, slightly tapered, pointed against the stream
-    i = 0
-    while i * SPAN <= L:
-        c = i * SPAN; i += 1; x0, x1 = max(a, c - PIER / 2 + .4), min(b, c + PIER / 2 - .4); h = SPAN / 2 - R
-        if not (a <= c <= b) or c in (0, L): continue
+    for c, R in ARCHES:                        # the upright metre under the smaller arches
+        if a <= c <= b and CROWN - R > SPR + .01:
+            for e in (-1, 1): x = c + e * R; q = [(x, -WO - .06, SPR), (x, WO + .06, SPR), (x, WO + .06, CROWN - R), (x, -WO - .06, CROWN - R)]; F(n, q if e < 0 else q[::-1], 'block', [(p[1], p[2]) for p in (q if e < 0 else q[::-1])]); [k.box(n, *sorted((x, x + e * .72)), *sorted((s * WO, s * (WO + .06))), SPR, CROWN - R, 'ring', skip='-z +z') for s in (-1, 1)]
+    for c, thick in PIERS:
+        h = thick / 2
+        if not (a <= c <= b): continue
         w = h + .18; k.box(n, c - w, c + w, -WO - .18, WO + .18, SPR - .55, SPR, 'cope', grain='x')
         for (z0, g0), (z1, g1) in (((DEEP - 1, 1.15), (SPR - .55, 0.0)),):
             o = [(-h, -WO), (h, -WO), (h, WO), (-h, WO)]; B = [(c + x + math.copysign(g0, x), y + math.copysign(g0 * .7, y), z0) for x, y in o]; T = [(c + x, y, z1) for x, y in o]
@@ -77,7 +79,7 @@ def half(k, n, a, b):
                 zc = DEEP + 13; tip0, tip1 = (c, s * (WO + 3.4), z0), (c, s * (WO + 2.4), zc); g = g0 * (1 - (zc - z0) / (z1 - z0)); A0, A1, C0, C1 = (c - h - g0, s * (WO + g0 * .7), z0), (c - h - g, s * (WO + g * .7), zc), (c + h + g0, s * (WO + g0 * .7), z0), (c + h + g, s * (WO + g * .7), zc); top = (c, s * (WO + .2), zc + 2.6)
                 for q in ([A0, tip0, tip1, A1], [tip0, C0, C1, tip1], [A1, tip1, top], [tip1, C1, top]): F(n, q if s < 0 else q[::-1], 'block', [(1.5 * abs(p[0] - c), p[2]) for p in (q if s < 0 else q[::-1])])
         # a pilaster runs up the pier to the parapet
-        for s in (-1, 1): k.box(n, c - 1.0, c + 1.0, *sorted((s * WO, s * (WO + .22))), SPR, -.18, 'block', skip='-z +z')
+        for s in (-1, 1): e = h if thick > 4 else h - .6; k.box(n, c - e, c + e + (.1 if thick > 4 else 0), *sorted((s * WO, s * (WO + .22))), SPR, -.18, 'block', skip='-z +z')
     n = way
     # cornice on corbels, parapet with a coping in slabs
     for s in (-1, 1):
@@ -86,9 +88,9 @@ def half(k, n, a, b):
         i0, i1 = sorted((s * HALF, s * (WO - .03))); k.wall(n, 'x', i0, i1, a, b, 0, PAR - .12, 'block', 'block'); n_ = round((b - a) / 1.375); w = (b - a) / n_
         n_ = round((b - a) / 5.5); w = (b - a) / n_
         for j in range(n_): k.box(n, a + j * w, a + (j + 1) * w, i0 - .04, i1 + .04, PAR - .12, PAR, 'cope', skip=('' if j == 0 else '-x ') + ('' if j == n_ - 1 else '+x'), grain='x')          # no gaps between the slabs: hidden ends would bleed black into the light picture
-        for c in range(0, 111, 22):               # a stout post over each pier
-            if c in (a, b) and c != 55: e = c - .9 if c == 0 else c; k.box(n, e, e + .9, i0 - .09, i1 + .30, -1.1, PAR + .18, 'block', skip='-z'); k.box(n, e - .1, e + 1.0, i0 - .19, i1 + .40, PAR + .18, PAR + .34, 'cope', grain='x')
-            if a <= c <= b and c not in (0, 110): k.box(n, c - .45, c + .45, i0 - .09, i1 + .12, 0, PAR + .18, 'block', skip='-z'); k.box(n, c - .55, c + .55, i0 - .19, i1 + .22, PAR + .18, PAR + .34, 'cope', grain='x')
+        for c, w in ((0, .45), *((c, t / 2 - 1.15) for c, t in PIERS), (110, .45)):               # a stout post over each pier
+            if c in (0, 110) and c in (a, b): e = c - .9 if c == 0 else c; k.box(n, e, e + .9, i0 - .09, i1 + .30, -1.1, PAR + .18, 'block', skip='-z'); k.box(n, e - .1, e + 1.0, i0 - .19, i1 + .40, PAR + .18, PAR + .34, 'cope', grain='x')
+            if a <= c <= b and c not in (0, 110): k.box(n, c - w, c + w, i0 - .09, i1 + .12, 0, PAR + .18, 'block', skip='-z'); k.box(n, c - w - .1, c + w + .1, i0 - .19, i1 + .22, PAR + .18, PAR + .34, 'cope', grain='x')
     # the way: stone flags to walk on, a bed of broken stone for the rails with a kerb
     ky = TRACK + 1.18; m = 'setts'
     for u in range(int(a), int(b), 11): v = min(b, u + 11); k.slab(n, u, v, ky + .16, HALF, 0, m); k.slab(n, u, v, -HALF, ky, -.0, 'ballast')
@@ -114,14 +116,33 @@ def stone(k, n, c, s, r, mat='rubble'):
         k.face(n, [P[f[0]], P[f[1]], P[f[2]]], mat); k.face(n, [P[f[0]], P[f[2]], P[f[3]]], mat)
 
 
+def torn(k, n, x, d, z0, z1, room, r):
+    """a wall torn through: cut stones toothed at both skins, rough filling in mortar between them. room(z): how far a stone may stick out"""
+    skip = '-x' if d > 0 else '+x'; rows = round((z1 - z0) / .62); h = (z1 - z0) / rows; ys = [-WO + .7 + i * (2 * WO - 1.4) / 9 for i in range(10)]
+    P = lambda i, j: (x + d * min(max(0, room(z0 + (z1 - z0) * j / 5)), .10 + .16 * noise.noise(Vector((ys[i] * .6, j * 1.1, 8)))), ys[i], z0 + (z1 - z0) * j / 5)
+    for i in range(9):                     # the mortar and small stuff behind
+        for j in range(5): q = [P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)]; q = q if d > 0 else q[::-1]; [k.face(n, list(t), 'rubble', [(p[1], p[2]) for p in t]) for t in ((q[0], q[1], q[2]), (q[0], q[2], q[3]))]
+    for j in range(rows):
+        lo = z0 + j * h; most = max(.01, room(lo))
+        for s in (-1, 1):                  # the skins: long and short stones in turn
+            w = (1.15 if (j + (s > 0)) % 2 else .72) + r.uniform(-.08, .08); out = min(most, (.62 if (j + (s > 0)) % 2 else .16) * r.uniform(.6, 1.25)); k.box(n, *sorted((x - d * .4, x + d * out)), *sorted((s * (WO - w), s * (WO + (.2 if d > 0 else -.02)))), lo, lo + h, 'block', skip=skip, grain='y')
+        y = -WO + 1.0 + r.uniform(0, .5)
+        while y < WO - 1.0:                # the filling: field stones of every size, some fallen out
+            w = r.uniform(.42, 1.05); dep = .9; out = min(most - .10, r.uniform(-.02, .34) + .30 * noise.noise(Vector((y * .5, j * .5, 5)))); y += w * .5
+            if r.random() > .16: stone(k, n, (x + d * (out - dep * .42), y, lo + h * .5 + r.uniform(-.09, .09)), (dep, w * 1.12, h * r.uniform(.8, 1.3)), r)
+            y += w * .5
+
+
 def broken(k, n, x, d):
     """the torn end of a half: blocks of the arch, the filling and the way sticking out toward the gap (d = +1 or -1), bent rails"""
-    r = random.Random(7 + int(d)); zb = CROWN; ys = [-WO + .25 + i * .62 for i in range(14)]
+    r = random.Random(7 + int(d)); zb = CROWN; ys = [-3.70 + i * 7.4 / 13 for i in range(14)]
     for y in ys:
         low = -3.3 < y < 3.5          # here two wagons come to lie over the edge: nothing may stand up through their floors
         for z in (zb + .33, zb + .92, -.72 if low else -.28):
-            u = abs(noise.noise(Vector((y * .5, z * 1.3, 4 + d)))) * 2.2 + (.55 if z < -1 else .15) + r.uniform(0, .35); u = min(u, .4 if z > -.8 else 1.1) if low else u; q = 0
+            u = abs(noise.noise(Vector((y * .5, z * 1.3, 4 + d)))) * 2.2 + (.55 if z < -1 else .15) + r.uniform(0, .35); u = min(u, (.4 if low else .55) if z > -.8 else .75 if z > -1 else 1.0); q = 0          # the higher, the shorter: each carries the next
             while q < u: w = r.uniform(.5, .85); stone(k, n, (x + d * (q + w * .35), y + r.uniform(-.05, .05), z + r.uniform(-.04, .04)), (w, r.uniform(.62, .80), r.uniform(.56, .72)), r, 'rubble' if z < -.3 or q or abs(y) > HALF - .4 else 'setts'); q += w * .85
+    # under the way the last arch has torn off the thick pier: no stone reaches past the curve the arch had
+    c, R = min((q for q in ARCHES if (q[0] - x) * d > 0), key=lambda q: abs(q[0] - x)); torn(k, n, x, d, CROWN - R + math.sqrt(R * R - (c - x) ** 2), CROWN + .1, lambda z: abs(c - x) - math.sqrt(max(0, R * R - max(0, z - CROWN + R) ** 2)), r)
     for i in range(9): y = -3.4 + i * .78; k.box(n, *sorted((x, x + d * r.uniform(.05, .16))), y, y + .78, -.5, -.015, 'rubble', skip='-x' if d > 0 else '+x', grain='y')          # the broken face of the way itself
     for s in (-1, 1):
         for j in range(5): stone(k, n, (x + d * r.uniform(.05, .9) * (1 - j * .16), s * (HALF + .22), .12 + j * .17), (r.uniform(.5, .8), .42, .24), r, 'rubble')
@@ -134,20 +155,13 @@ def broken(k, n, x, d):
 
 def torn_far(k, n):
     """what the last arch leaves in the cliff: a thick ragged face of rough stone over the abutment, some long stones still in it"""
-    r = random.Random(9); rows = 12; z0 = SPR - .1; h = (-.12 - z0) / rows; D = []; E_ = []
-    for j in range(rows):          # course by course: every stone broke off at a depth of its own
-        n_ = 8 + j % 2; e = sorted([-WO + .02, WO - .02] + [-WO + .02 + (2 * WO - .04) * (i + (.5 if j % 2 else 0) + r.uniform(-.14, .14)) / 8.5 for i in range(1, n_)]); E_.append(e)
-        D.append([max(.12, .62 + 1.0 * (1 - (j + .5) / rows) ** 2 + 1.1 * noise.noise(Vector((c * .42, j * .33, 3))) + r.choice((0, 0, .16, .34)) + r.uniform(0, .1)) for c in e[:-1]])
-    for j in range(rows):
-        lo = z0 + j * h
-        for i, d in enumerate(D[j]):
-            y0, y1 = E_[j][i], E_[j][i + 1]; under = r.uniform(.05, .55) if j == 0 else 0; k.box(n, L - d, L + .6, y0, y1, lo - under, lo + h, 'rubble', skip='+x', grain='y' if (i + j) % 2 else 'z')
-    for i in range(7): stone(k, n, (L - 1.0 - .5 * (i % 3 == 0), r.uniform(-WO + .6, WO - .6), r.uniform(SPR + .6, -.9)), (r.uniform(.5, .9), r.uniform(.35, .6), r.uniform(.25, .4)), r)
+    r = random.Random(9); c, R = ARCHES[-1]; torn(k, n, L - 1.0, -1, SPR, -.12, lambda z: (L - 1.0) - (c + math.sqrt(max(0, R * R - (z - CROWN + R) ** 2))), r)
+    k.box(n, L - 1.0, L + .6, -WO + .02, WO - .02, SPR, -.14, 'block', skip='+x -z', grain='z')
 
 
 def swell(y, t, d):
     """how far the wall of the gorge stands out at y, a share t of the way down"""
-    z = -.35 + (DEEP - 2) * t; near = max(0, 1 - abs(y) / (WO + 7)); ledge = 2.6 * (math.floor(t * 6 + .8 * noise.noise(Vector((y * .05, 3, d)))) / 6) + 5.5 * t * t
+    z = -.35 + (DEEP - 2) * t; near = min(1, max(0, 1.7 * (1 - abs(y) / (WO + 7)))); ledge = 2.6 * (math.floor(t * 6 + .8 * noise.noise(Vector((y * .05, 3, d)))) / 6) + 5.5 * t * t
     o = ledge + 5.2 * noise.noise(Vector((y * .045, z * .05, 9 * d))) + 2.0 * noise.noise(Vector((y * .16, z * .13, 5 * d))) + .7 * noise.noise(Vector((y * .5, z * .45, 2 * d)))
     return o * (1 - near) + (.25 + 1.1 * t) * near
 
@@ -156,15 +170,16 @@ def gorge(k, n, x, d):
     """a wall of the gorge from the edge at x down to the river; d = +1: it looks toward +x"""
     nu, nz = 54, 22; Y0 = 85
     def P(i, j):
-        y = -Y0 + 2 * Y0 * i / nu; y = math.copysign(abs(y / Y0) ** 1.35 * Y0, y); t = j / nz; z = -.35 + (DEEP - 2) * t; near = max(0, 1 - abs(y) / (WO + 7)); o = swell(y, t, d); o -= (0 if j else .0) + max(0, abs(y) - 30) * .10; top = 0 if j else min(0, noise.noise(Vector((y * .11, 1, d)))) * 1.0 * (1 - near); return (x + d * o, y, z + (0 if j else .3 + top))
+        y = -Y0 + 2 * Y0 * i / nu; y = math.copysign(abs(y / Y0) ** 1.35 * Y0, y); t = j / nz; z = -.35 + (DEEP - 2) * t; near = min(1, max(0, 1.7 * (1 - abs(y) / (WO + 7)))); o = swell(y, t, d); o -= (0 if j else .0) + max(0, abs(y) - 30) * .10; top = 0 if j else min(0, noise.noise(Vector((y * .11, 1, d)))) * 1.0 * (1 - near); return (x + d * o, y, z + (0 if j else .3 + top))
     G = [[P(i, j) for j in range(nz + 1)] for i in range(nu + 1)]
     for i in range(nu):
         for j in range(nz):
             q = [G[i][j + 1], G[i + 1][j + 1], G[i + 1][j], G[i][j]]; q = q if d > 0 else q[::-1]; uv = lambda p: (p[1] + p[2] * .1, p[2] + p[0] * .3)
             for t in ((q[0], q[1], q[2]), (q[0], q[2], q[3])): k.face(n, list(t), 'rock', [uv(p) for p in t])
     # the abutment under the bridge's end
-    for s in (-1, 1): q = [(x, s * WO, DEEP), (x + d * 1.8, s * WO, DEEP), (x + d * 1.6, s * WO, SPR), (x, s * WO, SPR)]; q = q if (s < 0) == (d > 0) else q[::-1]; k.face(n, q, 'block', [(p[0], p[2]) for p in q])
-    q = [(x + d * 1.8, -WO, DEEP), (x + d * 1.8, WO, DEEP), (x + d * 1.6, WO, SPR), (x + d * 1.6, -WO, SPR)]; k.face(n, q if d > 0 else q[::-1], 'block', [(p[1], p[2]) for p in (q if d > 0 else q[::-1])])
+    for s in (-1, 1): q = [(x, s * WO, DEEP), (x + d * 2.9, s * WO, DEEP), (x + d * 1.6, s * WO, SPR), (x, s * WO, SPR)]; q = q if (s < 0) == (d > 0) else q[::-1]; k.face(n, q, 'block', [(p[0], p[2]) for p in q])
+    k.box(n, *sorted((x - d * .5, x + d * 1.78)), -WO - .18, WO + .18, SPR - .55, SPR, 'cope', grain='x')
+    q = [(x + d * 2.9, -WO, DEEP), (x + d * 2.9, WO, DEEP), (x + d * 1.6, WO, SPR), (x + d * 1.6, -WO, SPR)]; k.face(n, q if d > 0 else q[::-1], 'block', [(p[1], p[2]) for p in (q if d > 0 else q[::-1])])
 
 
 FAR = 62.                          # how much land lies behind each edge

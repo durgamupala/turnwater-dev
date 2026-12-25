@@ -59,3 +59,11 @@
 - Testing the story: step at most about 45 frames per call. Everything that waits on a promise stands still during one long call.
 - `torn.py` makes the picture for broken stone out of one plain patch of a scan. A wall's picture on broken blocks looks like planks.
 - After a break, film the whole scene that follows, each choice to its end. The still pictures of the bridge never showed that two men stood in the air.
+
+## A bridge half that may stand (25 Dec)
+
+- Reckoned: a 3.2 m pier topples as soon as the arch on one side is gone, whatever is under the half arch. A stop pier of 5.8 m holds (line of force .70 m off the middle, limit .97). So `ARCHES` and `PIERS` in `bridge.py` list every opening; the break is the far face of the thick pier. `fall_sim.mjs` has the same far `ARCHES`; it writes them into `fall.json` for `fall.ts`.
+- Real viaducts do the same: every fourth to sixth pier thicker.
+- `torn()` makes a torn wall: long and short cut stones at the skins, field stones in mortar between them, none past the curve the arch had.
+- A solver run can throw one stone far away: look at `still high at the end` and `widest` it prints, and change `N` when they are odd.
+- Film pages only after the loading bar is gone (`.ld`), or the page walks you back to the kitchen in mid-film.

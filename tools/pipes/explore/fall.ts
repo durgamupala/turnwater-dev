@@ -3,7 +3,7 @@ import * as THREE from 'three';
    only played back here. The delivered half is cut along the same cracks when the page loads, so it looks whole until the moment it breaks,
    and the pieces keep its stone and its baked light. All pieces of one part are one draw (a rigid skin with a bone for each piece). */
 type Piece = { of: string; c: number[]; poly?: number[][]; z?: number[]; t: number };
-type Data = { fps: number; frames: number; arch: { span: number; r: number; spring: number; bed: number; half: number; river: number }; pieces: Piece[]; hits: number[][] };
+type Data = { fps: number; frames: number; arch: { arches: [number, number][]; spring: number; bed: number; half: number; river: number }; pieces: Piece[]; hits: number[][] };
 /** a knock on rock, or a splash (wet): where, in the frame of the bridge, and how big a stone in metres */
 export type Hit = (at: THREE.Vector3, size: number, wet: boolean) => void;
 const BITS = 420, LATE = 26; // small stones that come away, the last of them from the torn edge that stays
@@ -49,7 +49,7 @@ export class Fall {
   }
   /** the torn faces inside: rough stone wherever a crack runs through the masonry */
   private caps(torn: THREE.Mesh, inv: THREE.Matrix4, list: { p: Piece; i: number }[], out: { v: number[]; b: number[] }) {
-    void inv; const { span, r, spring, bed, half } = this.J.arch, /* below the spring the last half pier belongs to the cliff */ solid = (x: number, y: number) => { if (y > 0.01 || y < bed || x < 55 || x > 110) return false; const d = Math.abs((((x % span) + span) % span) - span / 2); return y < spring ? x < 105 && d > r - 1.15 * Math.min(1, (spring - y) / 35) : d * d + (y - spring) ** 2 > r * r; };
+    void inv; const { arches, spring, bed, half } = this.J.arch, /* below the spring the last half pier belongs to the cliff, the foot at 55 to the thick pier that stands */ solid = (x: number, y: number) => { if (y > 0.01 || y < bed || x < 55 || x > 110) return false; if (y < spring && (x > 105 || x < 60)) return false; return arches.every(([c, r]) => { const d = Math.abs(x - c); return y < spring ? d > r - 1.15 * Math.min(1, (spring - y) / 35) : d * d + (y - spring) ** 2 > r * r; }); };
     // layer and light of the torn stone: the most common layer of broken_near, and the middle one of its light
     const g = torn.geometry, C = g.getAttribute('color'), L = g.getAttribute('uv1'), n = C.count, lay = new Map<number, number>(); for (let i = 0; i < n; i++) lay.set(C.getW(i), (lay.get(C.getW(i)) ?? 0) + 1); const w = [...lay].sort((a, b) => b[1] - a[1])[0][0], own: number[] = []; for (let i = 0; i < n; i++) if (C.getW(i) === w) own.push(i); void L;
     const wob = (x: number, y: number, z: number) => Math.sin(x * 2.1 + y * 3.3 + z * 1.7) * 0.24 + Math.sin(x * 5.3 - y * 4.1 + z * 6.1) * 0.15;
