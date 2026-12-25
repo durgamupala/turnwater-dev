@@ -27,3 +27,13 @@
 - Film look: `film.py` runs per layer in pack.py (TABLE key `film`), `Kit.round` in shell.py softens edges, light.py uses the film sky and sun. View with inside 5, outside 1.4, sun 4.4.
 - REPAINT in a recipe recolours one thing at pack time, without a new bake (the bakery's counter lamp).
 - Bakery, full light of 24 Dec: fresh reviewer "ship", shop 8, front 7, bedroom 6. 5.94 MB, about 61,700 visible triangles.
+
+## Notes of 25 Dec (bridge, train, workshop)
+
+- `tw_sheets` in the scene (list of materials): their faces keep the lay of their own picture in the light map, one piece per wall. Without it every fold of a rock face became a few dark pixels.
+- Long pieces rule the light map: a 55 m strip in one piece sets the scale for everything. Build kerbs and rails in 11 m lengths that do not touch. light.py turns long strips straight before packing.
+- Strips narrower than a pixel and a half are missed by the bake; `denoise.py` gives them their neighbours' light instead of black.
+- What is hidden until later (broken bridge ends) is lit in open air with `shift` and moved back at pack time.
+- `ONE_SIDE` in a recipe drops the hidden sheet of a two-sheet cloth (dark flecks otherwise).
+- A light node of a child (`arches_*`) may have its own `light` share; `parent` keeps it on the piece that falls.
+- `view/view.ts` takes `&also=NAME` to show two sets together (bridge and train).

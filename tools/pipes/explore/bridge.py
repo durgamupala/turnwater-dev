@@ -204,6 +204,10 @@ def beyond(k, n):
                 rim = d * (swell(e * y, 0, d) - back); rows.append([(x - d * o + rim * max(0, 1 - o / 61) + b * max(0, 1 - o / 300), e * y, land(x - d * o, e * y) - .12 * (y == 84)) for o in land_[::-1]] + [at(j) for j in range(m + 1)])
             for a, b, y0_ in zip(rows, rows[1:], ys):
                 for i in range(len(land_) if a is rows[0] else 0, len(a) - 1): tri([a[i], a[i + 1], b[i + 1], b[i]], ('hill' if y0_ > 90 or i < len(land_) - 7 else 'grass') if i < len(land_) else 'rock', (d < 0) != (e < 0))
+        E_ = [(256, 0), (270, .06), (288, .24), (310, .52), (335, .78), (365, .94), (400, 1)]; xs_ = [bend(270) + L / 2 + u for u in (-190, -140, -100, -66, -33, 0, 33, 66, 100, 140, 190)]          # a green slope closes the gorge where it swings out of sight
+        C = lambda i, j: (xs_[i], e * E_[j][0], DEEP + .3 + (-DEEP + 30 + 26 * noise.noise(Vector((xs_[i] * .012, 7, e)))) * E_[j][1] + (6 * noise.noise(Vector((xs_[i] * .03, E_[j][0] * .03, 4))) if 0 < j else 0))
+        for j in range(len(E_) - 1):
+            for i in range(len(xs_) - 1): tri([C(i, j), C(i + 1, j), C(i + 1, j + 1), C(i, j + 1)], 'hill', e < 0)
         for a, b in zip(ys, ys[1:]): q = [(bend(a) - 4, e * a, DEEP + .6), (L + 4 + bend(a), e * a, DEEP + .6), (L + 4 + bend(b), e * b, DEEP + .6), (bend(b) - 4, e * b, DEEP + .6)]; u = [(-4, e * a), (L + 4, e * a), (L + 4, e * b), (-4, e * b)]; k.face('water_gorge', q if e > 0 else q[::-1], 'water', u if e > 0 else u[::-1])
     xs = [61, 85, 110, 140, 175, 215, 265, 325, 390]; yy = [-84, -60, -40, -22, -14.9, -5.9, 9.1, 18.1, 22, 42, 62, 84]          # behind the plains
     for x, d in ((0, 1), (L, -1)):
