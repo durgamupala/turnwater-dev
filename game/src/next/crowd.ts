@@ -44,11 +44,11 @@ interface Header { bones: number; rows: number; pose: number; clips: Record<stri
 interface NearLod extends LodInfo { U: number }
 interface Draw { mesh: THREE.Mesh; geo: THREE.InstancedBufferGeometry; buf: THREE.InstancedInterleavedBuffer; n: number; tris: number }
 
-const STRIDE = 24, FADE = 0.14, HIP = 0.95, KINDS: Folk[] = ['soldier', 'civilian'];
+const STRIDE = 28, FADE = 0.14, HIP = 0.95, KINDS: Folk[] = ['soldier', 'civilian'];
 const COATS = [0x5b4a3a, 0x3f4650, 0x6b5a48, 0x4a5340, 0x70503f, 0x2f343c, 0x7a6d5a, 0x54424c, 0x8a7a63, 0x39443f], CLOTH = [0x8b7355, 0x5a5146, 0x9a8a6c, 0x4c4a55, 0x77604a, 0x6a6f5c, 0xa39478];
 
 const HEAD = /* glsl */ `
-  attribute vec4 aBone, aSlot, i0, i1, i2, i3, i4, i5; uniform highp sampler2D uPose; uniform vec2 uSize; varying vec3 vCol, vGlow, vAt; varying float vCut, vSl, vShade, vIce;
+  attribute vec4 aBone, aSlot, i0, i1, i2, i3, i4, i5, i6; uniform highp sampler2D uPose; uniform vec2 uSize; varying vec3 vCol, vGlow, vAt; varying float vCut, vSl, vShade, vIce;
 #ifdef FOLD
   attribute float aSlack; varying vec3 vTone;
 #endif
@@ -73,7 +73,7 @@ const HEAD = /* glsl */ `
 #endif
     crowdP = qrot(i1, vec3(dot(a, q), dot(b, q), dot(c, q)) * i0.w); crowdN = qrot(i1, vec3(dot(a.xyz, normal), dot(b.xyz, normal), dot(c.xyz, normal)));
     /* a planted boot stays on its stone while he turns above it (plant()): the foot goes all the way, the leg less and less up to the hip */
-    if (aBone.x > 14.5 && aBone.x < 22.5) { vec4 f = aBone.x < 18.5 ? i4 : i5; float up = aBone.x > 16.5 && aBone.x < 18.5 || aBone.x > 20.5 ? 1.0 : clamp((0.90 - position.y) / 0.78, 0.0, 1.0), s = sin(f.w * up), o = cos(f.w * up); crowdP = vec3(o * crowdP.x + s * crowdP.z, crowdP.y, o * crowdP.z - s * crowdP.x) + f.xyz * up; }
+    if (aBone.x > 14.5 && aBone.x < 22.5) { vec4 f = aBone.x < 18.5 ? i4 : i5; float up = aBone.x > 16.5 && aBone.x < 18.5 || aBone.x > 20.5 ? 1.0 : clamp((0.90 - position.y) / 0.78, 0.0, 1.0), s = sin(f.w * up), o = cos(f.w * up); crowdP = vec3(o * crowdP.x + s * crowdP.z, crowdP.y, o * crowdP.z - s * crowdP.x) + f.xyz * up; /* his heel comes up while he turns on the ball */ crowdP.y += (aBone.x < 18.5 ? i6.x : i6.y) * (up < 1.0 ? 1.2 * up : clamp((0.075 - position.z) / 0.125, 0.0, 1.6)); }
     crowdP += i0.xyz;
   }`;
 const DRESS = /* glsl */ `
@@ -117,8 +117,8 @@ const WORN = /* glsl */ `{ vec3 k = texture2D(uSkin, vSkin).rgb; float mx = max(
 interface Loaded { d: ArrayBuffer; map: THREE.Texture; normal?: THREE.Texture; kin: Kin }
 
 /** one boot: how far it is held away from the pose (x, y, z, turned by a about his own spot), and where heel and ball were drawn last */
-interface Boot { x: number; y: number; z: number; a: number; on: boolean; /** 1 to 0 while he steps, from sx, sz, sa */ step: number; sx: number; sz: number; sa: number; way: number; px: number; pz: number; hx: number; hy: number; hz: number; bx: number; by: number; bz: number }
-const boot = (): Boot => ({ x: 0, y: 0, z: 0, a: 0, on: false, step: 0, sx: 0, sz: 0, sa: 0, way: 0, px: 1e9, pz: 0, hx: 0, hy: 0, hz: 0, bx: 0, by: 0, bz: 0 }), turn = (a: number, b: number) => { const d = (b - a) % (2 * Math.PI); return d > Math.PI ? d - 2 * Math.PI : d < -Math.PI ? d + 2 * Math.PI : d; };
+interface Boot { x: number; y: number; z: number; a: number; /** the ball's own share of that */ x_: number; z_: number; /** how high the heel is raised */ lift: number; on: boolean; /** 0, or up to 1 while he steps, away from sx, sz, sa */ step: number; sx: number; sz: number; sa: number; way: number; px: number; pz: number; hx: number; hy: number; hz: number; bx: number; by: number; bz: number }
+const boot = (): Boot => ({ x: 0, y: 0, z: 0, a: 0, x_: 0, z_: 0, lift: 0, on: false, step: 0, sx: 0, sz: 0, sa: 0, way: 0, px: 1e9, pz: 0, hx: 0, hy: 0, hz: 0, bx: 0, by: 0, bz: 0 }), turn = (a: number, b: number) => { const d = (b - a) % (2 * Math.PI); return d > Math.PI ? d - 2 * Math.PI : d < -Math.PI ? d + 2 * Math.PI : d; };
 
 export class Crowd {
   group = new THREE.Group();
@@ -164,7 +164,7 @@ export class Crowd {
 
   private draw(src: THREE.BufferGeometry, mat: THREE.Material, depth?: THREE.Material): Draw {
     const geo = new THREE.InstancedBufferGeometry(); geo.setIndex(src.index); for (const [n, a] of Object.entries(src.attributes)) geo.setAttribute(n, a);
-    const buf = new THREE.InstancedInterleavedBuffer(new Float32Array(this.max * STRIDE), STRIDE, 1); buf.setUsage(THREE.DynamicDrawUsage); for (let i = 0; i < 6; i++) geo.setAttribute('i' + i, new THREE.InterleavedBufferAttribute(buf, 4, i * 4)); geo.instanceCount = 0;
+    const buf = new THREE.InstancedInterleavedBuffer(new Float32Array(this.max * STRIDE), STRIDE, 1); buf.setUsage(THREE.DynamicDrawUsage); for (let i = 0; i < 7; i++) geo.setAttribute('i' + i, new THREE.InterleavedBufferAttribute(buf, 4, i * 4)); geo.instanceCount = 0;
     const mesh = new THREE.Mesh(geo, mat), d: Draw = { mesh, geo, buf, n: 0, tris: src.index!.count / 3 }; mesh.frustumCulled = false; mesh.receiveShadow = !depth; mesh.castShadow = !!depth;
     if (depth) { mesh.customDepthMaterial = depth; mesh.onBeforeShadow = () => { geo.instanceCount = d.n; }; mesh.onAfterShadow = () => { geo.instanceCount = 0; }; }   // in the shadow maps only
     this.group.add(mesh); return d;
@@ -207,26 +207,42 @@ export class Crowd {
   private feet: (Boot[] | undefined)[] = [];
   /** heel (0, 1) and ball (2, 3) of the left and right boot as they are drawn, in the group's own space, for the tests */
   boots(id: number) { return this.feet[id]?.map((l) => [l.hx, l.hy, l.hz, l.bx, l.by, l.bz, l.on ? 1 : 0]); }
+  /** a point of a bone in one row of the moves (between two rows too), as recorded: added to v, m of it */
+  private mix(row: number, bone: number, x: number, y: number, z: number, m: number, v: number[]) {
+    const F = THREE.DataUtils.fromHalfFloat, D = this.poses, r = Math.floor(row), u = row - r; for (let s = 0; s < 2; s++) { const k = m * (s ? u : 1 - u); if (k < 1e-4) continue; const o = (r + s) * this.width + bone * 12; for (let i = 0; i < 3; i++) v[i] += k * (F(D[o + i * 4]) * x + F(D[o + i * 4 + 1]) * y + F(D[o + i * 4 + 2]) * z + F(D[o + i * 4 + 3])); }
+  }
   private bone(id: number, bone: number, x: number, y: number, z: number, out: number[]) {
-    const F = THREE.DataUtils.fromHalfFloat, D = this.poses, r = this.row[id], r0 = Math.floor(r), u = r - r0, f = this.fade[id], k = f * f * (3 - 2 * f), g = this.from[id], g0 = Math.floor(g), w = g - g0, n = this.size[id], v = [0, 0, 0];
-    const add = (row: number, m: number) => { if (m < 1e-4) return; const o = row * this.width + bone * 12; for (let i = 0; i < 3; i++) v[i] += m * (F(D[o + i * 4]) * x + F(D[o + i * 4 + 1]) * y + F(D[o + i * 4 + 2]) * z + F(D[o + i * 4 + 3])); };
-    add(r0, k * (1 - u)); add(r0 + 1, k * u); if (k < 0.999) { add(g0, (1 - k) * (1 - w)); add(g0 + 1, (1 - k) * w); }
+    const f = this.fade[id], k = f * f * (3 - 2 * f), n = this.size[id], v = [0, 0, 0]; this.mix(this.row[id], bone, x, y, z, k, v); if (k < 0.999) this.mix(this.from[id], bone, x, y, z, 1 - k, v);
     const q = id * 4, a = this.Q[q], b = this.Q[q + 1], c = this.Q[q + 2], d = this.Q[q + 3], X = v[0] * n, Y = v[1] * n, Z = v[2] * n, tx = b * Z - c * Y + d * X, ty = c * X - a * Z + d * Y, tz = a * Y - b * X + d * Z; out[0] = X + 2 * (b * tz - c * ty); out[1] = Y + 2 * (c * tx - a * tz); out[2] = Z + 2 * (a * ty - b * tx);
   }
-  /** Each boot that bears him stays where it came down, however he turns or changes his movement above it. When it has been left too far behind he takes a small step. All in metres from his own spot */
+  /** where in a run he should begin, so that the boots he stands on now are the ones that would bear him: seconds into the clip. He goes towards yaw, from v0 to v1 metres a second at acc */
+  begin(id: number, clip: Clip, yaw: number, v0: number, v1: number, acc: number): number | null {
+    const F = this.feet[id], c = this.infos[this.ids[clip]]; if (!F || !c || F[0].px > 1e8) return null; const n = c.n - 1, size = this.size[id], x0 = this.P[id * 3], z0 = this.P[id * 3 + 2], sy = Math.sin(yaw), cy = Math.cos(yaw), v = [0, 0, 0]; let best = 1e9, at = 0;
+    for (let g = 0; g < 32; g++) { let cost = 0, d = 0, any = 0; const bore = [true, true];
+      for (let i = 0; i < 8; i++) { const t = i * 0.04; d = v0 * t + 0.5 * acc * t * t; if (v0 + acc * t > v1) d = Math.min(d, v1 * t); const row = c.at + ((g / 32) * n + (d / (c.stride * size) / c.dur) * n) % n;
+        for (let s = 0; s < 2; s++) { v[0] = v[1] = v[2] = 0; this.mix(row, s ? 22 : 18, s ? -0.1 : 0.1, 0, 0.13, 1, v); const y = v[1]; v[0] = v[1] = v[2] = 0; this.mix(row, s ? 21 : 17, s ? -0.1 : 0.1, 0, -0.05, 1, v); if (Math.min(y, v[1]) > 0.04) { bore[s] = false; continue; } if (!bore[s] || F[s].step > 0) continue; any++; v[0] = v[1] = v[2] = 0; this.mix(row, s ? 22 : 18, s ? -0.1 : 0.1, 0, 0.13, 1, v); cost += Math.hypot(x0 + sy * d + (cy * v[0] + sy * v[2]) * size - F[s].bx, z0 + cy * d + (cy * v[2] - sy * v[0]) * size - F[s].bz); } }
+      cost = any ? cost / any + 0.25 / any : 9; if (cost < best) { best = cost; at = (g / 32) * c.dur; } }
+    return at;
+  }
+  /** Each boot that bears him stays where it came down, however he turns or changes his movement above it. When it is left too far behind he steps: first the other boot must bear him, then the heel comes up, then the boot goes. All in metres from his own spot */
   private plant(id: number, dt: number) {
     const P = this.P, x0 = P[id * 3], z0 = P[id * 3 + 2]; let F = this.feet[id]; if (!F) F = this.feet[id] = [boot(), boot()];
-    const jump = Math.hypot(x0 - F[0].px, z0 - F[0].pz) > 0.6, down = this.slack[id] > 0 || this.infos[this.clip[id]] === this.infos[this.ids.Hat ?? -1];
-    F.forEach((l, s) => { const m = s ? -1 : 1, b = s ? 21 : 17, H = this.h_, B = this.b_; this.bone(id, b, 0.1 * m, 0, -0.05, H); this.bone(id, b + 1, 0.1 * m, 0, 0.13, B); const way = Math.atan2(B[0] - H[0], B[2] - H[2]), low = Math.min(H[1], B[1]), heel = H[1] < B[1], other = F![1 - s];
-      if (jump || down && !l.x && !l.z) { l.x = l.y = l.z = l.a = 0; l.on = false; l.step = 0; }
-      else { const bears = !down && low < (l.on ? 0.055 : 0.035);
-        if (l.step > 0) { l.step = Math.max(0, l.step - dt / 0.20); const k = l.step * l.step * (3 - 2 * l.step); l.x = l.sx * k; l.z = l.sz * k; l.a = l.sa * k; l.y = 0.07 * Math.sin(Math.PI * l.step) * Math.min(1, Math.hypot(l.sx, l.sz) * 8 + Math.abs(l.sa)); l.on = false; }
-        else if (bears) { const wx = (heel ? l.hx : l.bx) - x0, wz = (heel ? l.hz : l.bz) - z0, R = heel ? H : B; if (l.on) { l.a = turn(way, l.way); const c = Math.cos(l.a), n = Math.sin(l.a); l.x = wx - (c * R[0] + n * R[2]); l.z = wz - (c * R[2] - n * R[0]); } l.y *= Math.exp(-dt * 18); l.on = true;
-          /* too far behind: what a man does then is step */ const c = Math.cos(l.a), n = Math.sin(l.a), ex = c * R[0] + n * R[2] + l.x - R[0], ez = c * R[2] - n * R[0] + l.z - R[2], far = Math.max(Math.hypot(ex, ez) / 0.20, Math.abs(l.a) / 0.75); if (far > 1 && (other.step === 0 || far > 1.5)) { l.sx = l.x; l.sz = l.z; l.sa = l.a; l.step = 1; } }
-        else { l.on = false; const k = Math.exp(-dt * 11); l.x *= k; l.y *= k; l.z *= k; l.a *= k; } }
-      const c = Math.cos(l.a), n = Math.sin(l.a); l.way = way + l.a; l.px = x0; l.pz = z0; l.hx = x0 + c * H[0] + n * H[2] + l.x; l.hy = H[1] + l.y; l.hz = z0 + c * H[2] - n * H[0] + l.z; l.bx = x0 + c * B[0] + n * B[2] + l.x; l.by = B[1] + l.y; l.bz = z0 + c * B[2] - n * B[0] + l.z; });
+    const jump = Math.hypot(x0 - F[0].px, z0 - F[0].pz) > 0.6, down = this.slack[id] > 0 || this.clip[id] === this.ids.Hat, ease = (u: number) => { const k = Math.min(1, Math.max(0, u)); return k * k * (3 - 2 * k); };
+    F.forEach((l, s) => { const m = s ? -1 : 1, b = s ? 21 : 17, H = this.h_, B = this.b_; this.bone(id, b, 0.1 * m, 0, -0.05, H); this.bone(id, b + 1, 0.1 * m, 0, 0.13, B);
+      const way = Math.atan2(B[0] - H[0], B[2] - H[2]), low = Math.min(H[1], B[1]), other = F![1 - s], rx = x0 + B[0], rz = z0 + B[2]; let X = rx, Z = rz, W = way, y = 0, lift = 0, gone = false;
+      if (jump || down && !l.x && !l.z && !l.a) { l.on = false; l.step = 0; }
+      else { const bears = !down && low < (l.on ? 0.065 : 0.05);
+        if (l.step > 0) { l.step += dt / 0.22; const e = ease((l.step - 0.28) / 0.72); X = l.sx + (rx - l.sx) * e; Z = l.sz + (rz - l.sz) * e; W = l.sa + turn(l.sa, way) * e; y = 0.075 * Math.sin(Math.PI * Math.min(1, Math.max(0, (l.step - 0.12) / 0.88))); lift = Math.max(l.lift * Math.exp(-dt * 9), 0.05 * Math.sin(Math.PI * Math.min(1, l.step * 0.9 + 0.1))); l.on = false; if (l.step >= 1 || l.step > 0.62 && bears && low + y < 0.05) { l.step = 0; l.on = bears; /* down: from here on it stays */ } }
+        else if (bears) { if (l.on) { const heel = H[1] < B[1] - 0.004 && l.lift < 0.004; W = l.way; /* more than this his ankle does not give: he turns on the ball, heel up */ const d = turn(way, W), over = Math.abs(d) - 0.55; if (over > 0) W -= Math.sign(d) * over;
+            if (heel) { const c = Math.cos(turn(way, W)), n = Math.sin(turn(way, W)), dx = B[0] - H[0], dz = B[2] - H[2]; X = l.hx + c * dx + n * dz; Z = l.hz + c * dz - n * dx; } else { X = l.bx; Z = l.bz; }
+            let want = H[1] < 0.03 ? Math.min(0.045, Math.max(0, Math.abs(turn(way, W)) - 0.30) * 0.18) : 0; /* his leg is only so long: left behind, the heel comes up first, and then the boot must go */ { const S = this.a_, A = this.k_, e = turn(way, W), c = Math.cos(e), n = Math.sin(e), L = 0.862 * this.size[id]; this.bone(id, b - 2, 0.111 * m, 0.944, -0.052, S); this.bone(id, b, 0.111 * m, 0.071, -0.077, A); const dx = A[0] - B[0], dz = A[2] - B[2], d = Math.hypot(X - x0 + c * dx + n * dz - S[0], Z - z0 + c * dz - n * dx - S[2]), up = d < L ? S[1] - Math.sqrt(L * L - d * d) - A[1] : 1; want = Math.max(want, up / 1.2); }
+            if (want > 0.10) gone = true; lift = l.lift + (Math.min(0.10, want) - l.lift) * Math.min(1, dt * 26); }
+          else { X = rx + l.x_; Z = rz + l.z_; W = way + l.a; } y = l.y * Math.exp(-dt * 18); l.on = true;
+          const far = Math.max(Math.hypot(X - rx, Z - rz) / 0.17, Math.abs(turn(way, W)) / 0.54); if (gone || far > 1 && (other.on && other.step === 0 || far > 2.6)) { l.step = gone ? 0.24 : 1e-3; l.sx = X; l.sz = Z; l.sa = W; l.on = false; } }
+        else { l.on = false; const k = Math.exp(-dt * 11); X = rx + l.x_ * k; Z = rz + l.z_ * k; W = way + l.a * k; y = l.y * k; lift = l.lift * k; } }
+      l.a = turn(way, W); l.x_ = X - rx; l.z_ = Z - rz; l.y = y; l.lift = lift; const c = Math.cos(l.a), n = Math.sin(l.a); l.x = X - x0 - (c * B[0] + n * B[2]); l.z = Z - z0 - (c * B[2] - n * B[0]); l.way = W; l.px = x0; l.pz = z0; l.hx = x0 + c * H[0] + n * H[2] + l.x; l.hy = H[1] + y + lift; l.hz = z0 + c * H[2] - n * H[0] + l.z; l.bx = X; l.by = B[1] + y; l.bz = Z; });
   }
-  private h_ = [0, 0, 0]; private b_ = [0, 0, 0];
+  private h_ = [0, 0, 0]; private a_ = [0, 0, 0]; private k_ = [0, 0, 0]; private b_ = [0, 0, 0];
   /** how tall he is, 1 = as recorded: a taller man covers more ground with a step */
   tall(id: number) { return this.size[id]; }
   /** his hat is on, or gone */
@@ -279,7 +295,7 @@ export class Crowd {
   private put(d: Draw, i: number) {
     const a = d.buf.array as Float32Array, P = this.P, Q = this.Q, p = i * 3, q = i * 4; let o = d.n++ * STRIDE; const f = this.fade[i];
     a[o++] = P[p]; a[o++] = P[p + 1]; a[o++] = P[p + 2]; a[o++] = this.size[i]; a[o++] = Q[q]; a[o++] = Q[q + 1]; a[o++] = Q[q + 2]; a[o++] = Q[q + 3];
-    a[o++] = this.row[i]; a[o++] = this.from[i]; a[o++] = f * f * (3 - 2 * f); a[o++] = this.kit[i] + this.slack[i] * 0.499; a[o++] = this.col[i * 2]; a[o++] = this.col[i * 2 + 1]; a[o++] = this.look[i]; a[o++] = this.fxv[i]; const F = this.feet[i]; for (let s = 0; s < 2; s++) { const l = F?.[s]; a[o++] = l ? l.x : 0; a[o++] = l ? l.y : 0; a[o++] = l ? l.z : 0; a[o++] = l ? l.a : 0; }
+    a[o++] = this.row[i]; a[o++] = this.from[i]; a[o++] = f * f * (3 - 2 * f); a[o++] = this.kit[i] + this.slack[i] * 0.499; a[o++] = this.col[i * 2]; a[o++] = this.col[i * 2 + 1]; a[o++] = this.look[i]; a[o++] = this.fxv[i]; const F = this.feet[i]; for (let s = 0; s < 2; s++) { const l = F?.[s]; a[o++] = l ? l.x : 0; a[o++] = l ? l.y : 0; a[o++] = l ? l.z : 0; a[o++] = l ? l.a : 0; } a[o++] = F?.[0].lift ?? 0; a[o++] = F?.[1].lift ?? 0; a[o++] = 0; a[o] = 0;
   }
   private send(d: Draw) { if (!d.n) return; d.buf.clearUpdateRanges(); d.buf.addUpdateRange(0, d.n * STRIDE); d.buf.needsUpdate = true; }
   /** where a man touches the ground it is dark, whatever the sun does: one soft spot under each */

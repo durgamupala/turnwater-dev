@@ -43,3 +43,10 @@ Order of the steps: `touch.py`, then `look.py out_x a|b|c` (larger eyes with a c
 ## Boots that hold the ground (25 Dec)
 
 `Crowd.plant()` in `crowd.ts`, on when `planted` (metres from the eye) is set. Each frame it works out where heel and ball are in the pose, and holds the one that bears him where it was drawn last. The rest goes to the shader as one shift and turn for each leg (i4, i5): the foot takes all of it, the leg less and less up to the hip. More than 0.20 m or 0.75 rad behind, he takes a step of 0.2 s. `still` = time stands still. The fallen are left alone. `boots(id)` gives heels and balls as drawn, for `lab/footfight/slide.cjs` (SEED=n) and `slide.py`.
+
+Second step (25 Dec, v10):
+- A run begins at the place in the clip where the boots he stands on are the ones that bear him (`Crowd.begin()`), and he gathers speed more slowly (`rules.ts` `walk()`).
+- A boot is let go only when the other one bears him, when it is far too far behind, or when his leg is too short (the heel comes up first). A step begins with the heel, then the boot goes. It counts as down as soon as it touches.
+- `kneel()` in `moves.py`: the knee 4 cm lower. `moves/kn.py film_moves.bin` prints how high knee, toes and front sole are.
+- `room()` in `fight.ts`: the body of a man behind cover is drawn up to 0.3 m further back than the rules have him, so that knee and hand are not inside the crates (`lab/footfight/inside.cjs` measures it). Moving the hiding places themselves made the long street much harder.
+- `walk()`: a man who is held up for 0.13 s stops, he does not run on the spot.
