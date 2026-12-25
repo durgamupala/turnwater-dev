@@ -1,0 +1,75 @@
+diff --git a/game/src/foot/dress.ts b/game/src/foot/dress.ts
+index f3bd955d..18fe60a3 100644
+--- a/game/src/foot/dress.ts
++++ b/game/src/foot/dress.ts
+@@ -33,6 +33,17 @@ const KINDS: Kind[] = [
+   { file: 'car', box: [1.95, 0.78, 1.5], shade: true, at: [[47.5, 3.9, 0, 1]] },
+   { file: 'cart', box: [1.4, 0.85, 1.1], shade: true, at: [[56, -3.7, 0.06, 1], [-4.3, -3.5, 0.35, 1], [12, b1 - 1.1, Math.PI, 0.95]] },
+ ];
++/* The houses in real depth (?deep = your row, ?deepfar = the far one) have their doors and shop windows elsewhere, and a foot of stones that stands out a hand: what stood before a door or a shop window moves along the same wall.
++   A shop's window starts 0.72 m up, a home's 1.2 m: what is lower may stay. [kind, s it had, s, w, turn in degrees] */
++const Q = new URLSearchParams(location.search), DEEP = { near: Q.has('deep'), far: Q.has('deepfar') };
++const MOVED: [row: 'near' | 'far', file: string, from: number, s: number, w: number, turn?: number][] = [
++  ['near', 'barrel', 4.2, -3.8, near + 0.12], ['near', 'barrel', 5.0, -3.05, near + 0.17], /* between the first house's window and its door */
++  ['near', 'barrel', 52.2, 52.2, near + 0.12], ['near', 'barrel', 53.0, 53.0, near + 0.12], ['near', 'basket', 52.4, 52.4, near + 0.14],
++  ['near', 'crate', 39.6, 39.0, near + 0.34, 90], ['near', 'crate', 40.9, 40.9, near + 0.16], ['near', 'crate', 70.5, 70.5, near + 0.14], ['near', 'bench', 58, 58, near + 0.13], ['near', 'bench', 36.5, 35.85, near + 0.07], ['near', 'planter', 46.2, 47.0, near + 0.05], ['near', 'ladder', 43.4, 60.95, 8.4, -90] /* against the side wall in the upper passage */, ['near', 'bucket', 44.6, 43.9, near + 0.1],
++  ['far', 'crate', 8.1, -4.45, far - 0.05], ['far', 'crate', 17.2, 16.57, far - 0.27, 90], ['far', 'barrel', 26.2, 27.5, 8.2], ['far', 'barrel', 31.9, 31.95, far - 0.12], ['far', 'barrel', 31.7, 31.7, far - 0.92],
++  ['far', 'bench', 20.6, 20.6, far - 0.09], ['far', 'planter', 69, 69, far + 0.02], ['far', 'basket', 9.0, 8.6, far - 0.12], ['far', 'bench', 48.5, 47.0, far - 0.02], ['far', 'planter', 35.2, 34.8, far], ['far', 'planter', 36.2, 35.75, far], ['far', 'planter', 56.5, 54.8, far], ['far', 'barrel', 66, 65.6, far - 0.12], ['far', 'bucket', -1.1, -1.4, 4.5],
++];
++for (const [row, file, from, s, w, turn] of MOVED) if (DEEP[row]) for (const a of KINDS.find((k) => k.file === file)!.at) if (Math.abs(a[0] - from) < 0.07 && (a[1] > 0) === (row === 'far') && Math.abs(a[1]) < 7) { const ds = a[0] - from; a[0] = s + ds; a[1] = w; if (turn !== undefined) a[2] = turn * D + (file === 'crate' ? ds * 1.5 : 0); }
+ /** plants at the foot of the walls: tufts where nobody treads, bushes in the yard and on the empty plot */
+ function green(): Kind[] {
+   const R = seeded(71), weed: At[] = [], nettle: At[] = [], fern: At[] = [], bush: At[] = [], tall: At[] = [], ends: [number, number, number][] = [[LANES.s0, 12, b0 + 0.12], [14, A[0], b0 + 0.12], [A[1], 40, b0 + 0.12], [42, B[0], b0 + 0.12], [LANES.s0, 1, b1 - 0.12]];
+diff --git a/game/src/foot/filmlook.ts b/game/src/foot/filmlook.ts
+index 967b66a9..a6319c61 100644
+--- a/game/src/foot/filmlook.ts
++++ b/game/src/foot/filmlook.ts
+@@ -62,7 +62,7 @@ const DEEPSILLS: [number, number, number, number][] = [[3.93, -6.3, 4.39, 0.78],
+ export function boxes(wx: Map1, wz: Map1, y: number): { tufts: Tuft[]; blooms: THREE.InstancedMesh } {
+   const tufts: Tuft[] = [], at: { x: number; y: number; z: number }[] = []; let seed = 17; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+   for (const s of [10.25, 17.7]) { for (let i = 0; i < 26; i++) tufts.push({ x: wx(s + (r() - 0.5) * 1.24), y: y + 1.08, z: wz(-7.07 + (r() - 0.5) * 0.14), size: 0.07 + r() * 0.05 }); for (let i = 0; i < 34; i++) at.push({ x: wx(s + (r() - 0.5) * 1.3), y: y + 1.13 + r() * 0.12, z: wz(-7.05 + (r() - 0.35) * 0.2) }); }
+-  const trial = new URLSearchParams(location.search).has('deep'), sills = trial ? [...SILLS.filter(([, w]) => w > 0), ...DEEPSILLS] : SILLS;
++  const q = new URLSearchParams(location.search), near = q.has('deep'), far = q.has('deepfar') /* no boxes on the far row in real depth: the old ones would hang in the air */, sills = [...SILLS.filter(([, w]) => !(near && w < 0) && !(far && w > 0 && w < 7)), ...(near ? DEEPSILLS : [])];
+   for (const [s, w, h, L] of sills) { const n = Math.round(L * 18); for (let i = 0; i < n; i++) tufts.push({ x: wx(s + (r() - 0.5) * L), y: y + h - 0.02, z: wz(w + (r() - 0.5) * 0.12), size: 0.06 + r() * 0.07 }); for (let i = 0; i < n; i++) at.push({ x: wx(s + (r() - 0.5) * L), y: y + h + 0.02 + r() * 0.13, z: wz(w + (r() - 0.5) * 0.2) }); }
+   return { tufts, blooms: flowers(at, [C(0.55, 0.30, 0.34), C(0.66, 0.46, 0.44), C(0.74, 0.67, 0.56), C(0.34, 0.30, 0.46)]) };
+ }
+diff --git a/game/src/foot/litter.ts b/game/src/foot/litter.ts
+index 8c7a1bf1..ae4d6a0d 100644
+--- a/game/src/foot/litter.ts
++++ b/game/src/foot/litter.ts
+@@ -30,7 +30,8 @@ function advert(): THREE.CanvasTexture {
+   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+ }
+ /** things that stop you: s, w, half sizes, height */
+-export const STAND: [number, number, number, number, number][] = [[-2.2, 4.55, 0.82, 0.3, 0.55], [-7.35, 3.75, 0.85, 0.85, 0.8]];
++const FAR = new URLSearchParams(location.search).has('deepfar'); // the far row in real depth: its first door is where the trough stood
++export const STAND: [number, number, number, number, number][] = [[FAR ? -0.2 : -2.2, 4.55, 0.82, 0.3, 0.55], [-7.35, 3.75, 0.85, 0.85, 0.8]];
+ export function litter(wx: Map1, wz: Map1, Y: number): THREE.Group {
+   const o = new THREE.Group(), r = dice(5081), bits: G[] = [], solid: G[] = [], ivy = new Leaves(dice(71)), rr = (a: number, b: number) => a + r() * (b - a); o.name = 'litter'; o.add(stains(wx, wz, Y));
+   const up = (w: number) => Y + (Math.abs(w) > KERB ? STEP : 0), lay = (g: G, c: THREE.Color, out = solid) => { const q = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(q.attributes)) if (k !== 'position' && k !== 'normal') q.deleteAttribute(k); const n = q.getAttribute('position').count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) c.toArray(a, i * 3); q.setAttribute('color', new THREE.BufferAttribute(a, 3)); out.push(q); };
+@@ -58,11 +59,11 @@ export function litter(wx: Map1, wz: Map1, Y: number): THREE.Group {
+       else { /* shutters closed */ F.slab(w, y, W, H, 0.02, C(0.018, 0.018, 0.018)); for (const q of [-1, 1]) { const c = w + q * W / 4, k = () => wood.clone().multiplyScalar(rr(0.8, 1.15)); for (const a of [-1, 1]) F.slab(c + a * (W / 4 - 0.045), y, 0.065, H - 0.03, 0.045, k(), 0.02); for (const b of [-1, 0, 1]) F.slab(c, y + b * (H / 2 - 0.06), W / 2 - 0.1, 0.085, 0.045, k(), 0.02); for (let j = 0; j < 24; j++) { const yy = y - H / 2 + 0.13 + j * (H - 0.26) / 23; if (Math.abs(yy - y) < 0.06) continue; F.slab(c, yy, W / 2 - 0.13, 0.036, 0.018, k(), 0.03); } } } }
+     // iron ties at each floor, a rain pipe at the corner with its brackets
+     for (const y of [3.05, 5.7]) for (const w of [7.9, 11.5, 15.6]) for (const t of [-1, 1]) F.slab(w, y + 0.2, 0.05, 0.62, 0.03, C(0.034, 0.030, 0.028), 0.005, t * 0.72);
+-    { const g = new THREE.CylinderGeometry(0.05, 0.05, 7.9, 10), p = F.put(7.25, 4.05, 0.09); g.translate(p.x, p.y, p.z); lay(g, C(0.040, 0.044, 0.044)); for (const y of [0.4, 2.2, 4, 5.8, 7.6]) F.slab(7.25, y, 0.18, 0.06, 0.15, C(0.034, 0.034, 0.034)); const b = new THREE.CylinderGeometry(0.05, 0.05, 0.22, 10).rotateZ(e * 0.9), q = F.put(7.25, 0.08, 0.16); b.translate(q.x, q.y, q.z); lay(b, C(0.040, 0.044, 0.044)); } }
++    if (!FAR || e < 0) /* there the house brings its own pipe, a step away on its front */ { const g = new THREE.CylinderGeometry(0.05, 0.05, 7.9, 10), p = F.put(7.25, 4.05, 0.09); g.translate(p.x, p.y, p.z); lay(g, C(0.040, 0.044, 0.044)); for (const y of [0.4, 2.2, 4, 5.8, 7.6]) F.slab(7.25, y, 0.18, 0.06, 0.15, C(0.034, 0.034, 0.034)); const b = new THREE.CylinderGeometry(0.05, 0.05, 0.22, 10).rotateZ(e * 0.9), q = F.put(7.25, 0.08, 0.16); b.translate(q.x, q.y, q.z); lay(b, C(0.040, 0.044, 0.044)); } }
+   // ivy climbing from one foot, thick on its stem and thin at the ends
+   { const n = new THREE.Vector3(), q = new THREE.Vector3(); for (const [S, e, W, H, wide, count] of [[27, 1, 10.9, 5.6, 1.9, 7000], [31.2, -1, 16.4, 4.6, 1.6, 4200], [64.4, -1, 12.2, 6.2, 2.0, 5200]] as const) for (let i = 0; i < count; i++) { const h = Math.pow(r(), 0.8), u = r() * 2 - 1, edge = (0.30 + 0.9 * Math.sin(Math.min(1, h * 1.25) * Math.PI * 0.62)) * (1 + 0.28 * Math.sin(h * 9 + S) + 0.16 * Math.sin(h * 23 + u)), w = W + u * wide * edge, y = h * H * (1 - 0.25 * u * u + 0.10 * Math.sin(w * 4.3)); if (0.5 + 0.5 * Math.sin(w * 3.1 + y * 1.7) * Math.sin(y * 2.3 - w) < 0.20 + 0.5 * Math.pow(Math.abs(u), 5)) continue; n.set(e, 0.35 + 0.4 * r(), (r() - 0.5) * 0.9).normalize(); q.set(wx(S + e * (0.03 + 0.16 * r() * (1 - Math.abs(u)) * (y < 2 ? 0.3 : 1)) /* flat where a shoulder passes */), Y + 0.04 + y, wz(w)); ivy.leaf(q, n, rr(0.055, 0.095), r() < 0.07 ? [0.085, 0.055, 0.022] : [0.034, 0.052, 0.019], rr(0.4, 1.15) * (0.6 + 0.4 * h), 0.7); } }
+   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); const b = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide })); b.name = 'bits'; b.receiveShadow = true; void bits;
+   const s = new THREE.Mesh(mergeGeometries(solid)!, earthy()); s.name = 'leftovers'; s.castShadow = s.receiveShadow = true; const l = ivy.mesh('ivy'); for (const q of slices(b, 8, 9).values()) far(q, { to: 34 }); for (const q of slices(s, 5, 6).values()) far(q, { cast: 26 }); const l2 = fewer(l, 2), l4 = fewer(l, 4); pair([l, l2, l4].map((q) => slices(q, 8, 9)), [16, 36]); o.add(b, s, l, l2, l4);
+-  { const m = new THREE.Mesh(new THREE.PlaneGeometry(3.3, 2.06).rotateY(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: advert(), transparent: true, depthWrite: false, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); m.position.set(wx(31.2 - 0.012), Y + 1.95, wz(10.6)); m.name = 'advert'; m.receiveShadow = true; o.add(m); }
++  { const m = new THREE.Mesh(new THREE.PlaneGeometry(3.3, 2.06).rotateY(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: advert(), transparent: true, depthWrite: false, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); m.position.set(wx(31.2 - (FAR ? 0.03 : 0.012)), Y + 1.95, wz(10.6)); m.name = 'advert'; m.receiveShadow = true; o.add(m); }
+   return o;
+ }
+diff --git a/game/src/foot/signs.ts b/game/src/foot/signs.ts
+index 730a21c7..2927c619 100644
+--- a/game/src/foot/signs.ts
++++ b/game/src/foot/signs.ts
+@@ -30,6 +30,6 @@ function sheet(): THREE.CanvasTexture {
+   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+ }
+ export function signs(wx: (s: number) => number, wz: (w: number) => number, y: number): THREE.Mesh {
+-  const gs: THREE.BufferGeometry[] = []; AT.forEach(([s, w], n) => { const i = n % TRADES.length; for (const e of [-1, 1]) { const p = new THREE.PlaneGeometry(0.455, 0.615), uv = p.getAttribute('uv') as THREE.BufferAttribute; for (let k = 0; k < uv.count; k++) uv.setXY(k, ((i % 4) + uv.getX(k)) / 4, 1 - ((i >> 2) + 1 - uv.getY(k)) / 2); p.rotateY(e * Math.PI / 2); p.translate(wx(s) + e * 0.0425, y + UP, wz(w)); gs.push(p); } });
++  const gs: THREE.BufferGeometry[] = []; const far = new URLSearchParams(location.search).has('deepfar'); AT.forEach(([s, w], n) => { if (far && n === 1) return; /* the tailor has his name on the front and no board */ const i = far && n < 4 ? [1, 2, 0, 3][n] /* key, shears, tankard, clock: what these shops sell */ : n % TRADES.length; for (const e of [-1, 1]) { const p = new THREE.PlaneGeometry(0.455, 0.615), uv = p.getAttribute('uv') as THREE.BufferAttribute; for (let k = 0; k < uv.count; k++) uv.setXY(k, ((i % 4) + uv.getX(k)) / 4, 1 - ((i >> 2) + 1 - uv.getY(k)) / 2); p.rotateY(e * Math.PI / 2); p.translate(wx(s) + e * 0.0425, y + UP, wz(w)); gs.push(p); } });
+   const m = new THREE.Mesh(mergeGeometries(gs)!, new THREE.MeshStandardMaterial({ map: sheet(), roughness: 0.62, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })); m.name = 'signs'; m.receiveShadow = true; return m;
+ }
