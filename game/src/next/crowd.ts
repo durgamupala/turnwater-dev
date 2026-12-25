@@ -11,8 +11,10 @@ import * as THREE from 'three';
 // graphics chip blends between baked frames, so slow motion stays smooth. Needs WebGL2 and three only.
 
 export type Folk = 'soldier' | 'civilian';
-export type SoldierClip = 'Ready' | 'March' | 'Charge' | 'Aim' | 'Fire' | 'Climb' | 'Fall' | 'Tumble' | Pose;
+export type SoldierClip = 'Ready' | 'March' | 'Charge' | 'Aim' | 'Fire' | 'Climb' | 'Fall' | 'Tumble' | Pose | Move;
 /** the people factory's poses, baked in by tools/game/soldier/clips.py. The three deaths end lying still and may be held */
+type Four<T extends string> = `${T}${'A' | 'B' | 'C' | 'D'}`;
+/** the film man's, each from a recording of a real person. The four falls end lying still */ export type Move = Four<'Aim'> | Four<'Fire'> | Four<'Rise'> | Four<'Run'> | 'LowA' | 'LowB' | 'LowLoad' | 'StandLoad' | 'DownBack' | 'DownSit' | 'DownFront' | 'DownTurn' | 'HitBack' | 'HitFold' | 'Throw' | 'Stab' | 'IdleA' | 'IdleB' | 'IdleC';
 export type Pose = 'Kneel' | 'KneelLoad' | 'Load' | 'Stagger' | 'Duck' | 'Peek' | 'Wave' | 'Advance' | 'Crawl' | 'DieBack' | 'DieFront' | 'DieSide' | /* recorded from real people (lab/gunfights/soldier_moves) */ 'Sprint' | 'Dash' | 'Jog' | 'Blown' | 'GetUp' | 'Roll' | 'Reel';
 export type CivilianClip = 'Stand' | 'Walk' | 'Run' | 'Cower' | 'Fall' | 'Tumble';
 export type Clip = SoldierClip | CivilianClip;
@@ -22,8 +24,8 @@ const OFFICER: Near = { url: 'next/sol_c.bin', map: 'next/sol05.webp' };
 export const MEN: Near[] = [{ url: 'next/sol_a.bin', map: 'next/sol05.webp' }, { url: 'next/sol_b.bin', map: 'next/sol05.webp' }, OFFICER];
 /** the same men as at the Wall: folds, straps, packs and boots worked out in full and baked onto light bodies (tools/game/soldier/man.py). The officer is the old one */
 export const MEN_FINE: Near[] = [{ url: 'next/man_a.bin', map: 'next/man_a.webp' }, { url: 'next/man_b.bin', map: 'next/man_b.webp' }, OFFICER]; /* names in full: the page is packed by them */
-/** the animated-film look: one man, two hats, his rifle (tools/game/soldier/film) */ export const MEN_FILM: Near[] = [{ url: 'next/film_a.bin', map: 'next/film_a.webp' }];
-export interface Near { url: string; map: string }
+/** the animated-film look: one man, two hats, his rifle (tools/game/soldier/film) */ export const MEN_FILM: Near[] = [{ url: 'next/film_a.bin', map: 'next/film_a.webp', moves: 'next/film_moves.bin' }];
+export interface Near { url: string; map: string; /** movements of his own, laid under the crowd's (tools/game/soldier/film/moves.py) */ moves?: string }
 /** the people of the town: a heavy man in an apron, a young man, a young woman */
 export const NEIGHBOURS = [{ url: 'next/m_heavy.bin', map: 'next/m_heavy.webp', kit: 2 + 32, share: 0.34 }, { url: 'next/m_young.bin', map: 'next/m_young.webp', kit: 2 + 16, share: 0.33, small: true }, { url: 'next/w_young.bin', map: 'next/w_young.webp', kit: 4, share: 0.33, small: true }];
 /** share of the crowd, height against the others, and whether years have bent them: the old go slower and lean */
@@ -84,16 +86,6 @@ const WORN = /* glsl */ `{ vec3 k = texture2D(uSkin, vSkin).rgb; float mx = max(
 
 interface Loaded { d: ArrayBuffer; map: THREE.Texture; kin: Kin }
 
-/** standing aim and fire were made with the rifle held flat before the chest: the upper body of the kneeling aim, whose butt is at the shoulder and cheek on the stock, is set on the standing legs, level, with a kick */
-function shoulder(D: Uint16Array, h: Header) {
-  const W = h.bones * 12, F = THREE.DataUtils.fromHalfFloat, H = THREE.DataUtils.toHalfFloat, UP = [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 23, 24];
-  const get = (r: number, b: number) => { const k = r * W + b * 12, v = (i: number) => F(D[k + i]); return new THREE.Matrix4().set(v(0), v(1), v(2), v(3), v(4), v(5), v(6), v(7), v(8), v(9), v(10), v(11), 0, 0, 0, 1); }, put = (r: number, b: number, m: THREE.Matrix4) => { const k = r * W + b * 12, e = m.elements; for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) D[k + i * 4 + j] = H(e[j * 4 + i]); };
-  const K = h.clips.Kneel, dir = (m: THREE.Matrix4) => new THREE.Vector3(0, 0, 1).transformDirection(m), at = new THREE.Vector3(0, 1.22, -0.05);
-  /* first he leans into it, from the hips */ for (const n of ['Aim', 'Fire']) for (let i = 0; i < h.clips[n].n; i++) { const R = h.clips[n].at + i, p = new THREE.Vector3(0, 0.96, -0.05).applyMatrix4(get(R, 1)), lean = (a: number) => new THREE.Matrix4().makeTranslation(p.x, p.y, p.z).multiply(new THREE.Matrix4().makeRotationX(a)).multiply(new THREE.Matrix4().makeTranslation(-p.x, -p.y, -p.z)); [2, 3, 4].forEach((b, j) => put(R, b, lean([0.1, 0.19, 0.26][j]).multiply(get(R, b)))); }
-  for (const n of ['Aim', 'Fire']) { const c = h.clips[n]; for (let i = 0; i < c.n; i++) { const R = c.at + i, k = K.at + (n === 'Aim' ? Math.round((i / (c.n - 1)) * (K.n - 1)) : 0), S = get(R, 4).multiply(get(k, 4).invert()), d = dir(S.clone().multiply(get(k, 23))), t = (i / (c.n - 1)) * c.dur, kick = n === 'Fire' ? Math.exp(-t / 0.13) : 0, q = new THREE.Quaternion().setFromUnitVectors(d, new THREE.Vector3(0, 0.075 * kick, 1).normalize()), p = at.clone().applyMatrix4(get(R, 4)), turn = new THREE.Matrix4().makeTranslation(p.x, p.y, p.z - 0.035 * kick).multiply(new THREE.Matrix4().makeRotationFromQuaternion(q)).multiply(new THREE.Matrix4().makeTranslation(-p.x, -p.y, -p.z)); const M = UP.map((b) => turn.clone().multiply(S).multiply(get(k, b))); UP.forEach((b, j) => put(R, b, M[j])); } }
-  /* and the face comes up off the stock: he looks over the barrel at you */ const lift = (y: number, a: number) => new THREE.Matrix4().makeTranslation(0, y, -0.04).multiply(new THREE.Matrix4().makeRotationX(-a)).multiply(new THREE.Matrix4().makeTranslation(0, -y, 0.04)), nk = lift(1.5, 0.16), hd = nk.clone().multiply(lift(1.6, 0.2)); for (const n of ['Aim', 'Fire', 'Kneel']) for (let i = 0; i < h.clips[n].n; i++) { const R = h.clips[n].at + i; put(R, 14, get(R, 14).multiply(hd)); put(R, 13, get(R, 13).multiply(nk)); }
-}
-
 export class Crowd {
   group = new THREE.Group();
   /** the last update(): bodies in view, per detail level, triangles and draw calls (shadow passes not counted) */
@@ -114,13 +106,15 @@ export class Crowd {
     const get = async (u: string) => { const r = await fetch(u); if (!r.ok) throw new Error(`crowd: ${u} ${r.status}`); return r.arrayBuffer(); };
     // without the detailed soldier the plain ones still march
     const one = async (n: Near & Partial<Kin>) => { try { const [d, map] = await Promise.all([get(n.url), new THREE.TextureLoader().loadAsync(n.map)]); return { d, map, kin: { kit: 0, share: 1, ...n } }; } catch (e) { console.warn('crowd: no detailed people', n.url, e); return null; } };
-    const nears = opt.near ? [opt.near].flat() : []; const [a, ...all] = await Promise.all([get(url), ...nears.map(one), ...(opt.folk ?? []).map(one)]); return new Crowd(a, opt, all.slice(0, nears.length).filter((f) => !!f), all.slice(nears.length).filter((f) => !!f));
+    const nears = opt.near ? [opt.near].flat() : []; const [a, moves, ...all] = await Promise.all([get(url), nears[0]?.moves ? get(nears[0].moves) : null, ...nears.map(one), ...(opt.folk ?? []).map(one)]); return new Crowd(a, opt, all.slice(0, nears.length).filter((f) => !!f), all.slice(nears.length).filter((f) => !!f), moves);
   }
 
-  constructor(data: ArrayBuffer, opt: Options, soldiers: Loaded[] = [], folk: Loaded[] = []) {
+  constructor(data: ArrayBuffer, opt: Options, soldiers: Loaded[] = [], folk: Loaded[] = [], moves: ArrayBuffer | null = null) {
     const m = this.max = opt.max; this.shadowFar = opt.shadows === false ? 0 : opt.shadowFar ?? 120; this.budget = opt.budget ?? 9e5; this.group.name = 'crowd';
     const n = new DataView(data).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(data, 4, n))) as Header, o = 4 + n, w = h.bones * 3;
-    const poses = new Uint16Array(data.slice(o + h.pose, o + h.pose + w * h.rows * 8)); if (opt.near === MEN_FILM) shoulder(poses, h);
+    let poses = new Uint16Array(data.slice(o + h.pose, o + h.pose + w * h.rows * 8));
+    if (moves) { const k = new DataView(moves).getUint32(0, true), x = JSON.parse(new TextDecoder().decode(new Uint8Array(moves, 4, k))) as { rows: number; clips: Record<string, ClipInfo> }, own = new Uint16Array(moves.slice(4 + k, 4 + k + w * x.rows * 8)), all = new Uint16Array(poses.length + own.length); all.set(poses); all.set(own, poses.length); poses = all; for (const [n, c] of Object.entries(x.clips)) h.clips[n] = { ...c, at: c.at + h.rows }; h.rows += x.rows; }
+    this.poses = poses; this.width = h.bones * 12;
     const pose = new THREE.DataTexture(poses, w, h.rows, THREE.RGBAFormat, THREE.HalfFloatType); pose.minFilter = pose.magFilter = THREE.LinearFilter; pose.generateMipmaps = false; pose.needsUpdate = true;
     for (const [k, c] of Object.entries(h.clips)) { this.ids[k] = this.infos.length; this.infos.push(c); this.stride[k] = c.stride; }
     const f = (k: number) => new Float32Array(m * k); this.P = f(3); this.Q = f(4); this.look = f(1); this.row = f(1); this.from = f(1); this.fade = f(1); this.kit = f(1); this.size = f(1); this.fxv = f(1); this.col = f(2); this.kind = new Uint8Array(m).fill(255); this.clip = new Uint8Array(m); this.who = new Int8Array(m).fill(-1); this.lean = f(1);
@@ -166,6 +160,12 @@ export class Crowd {
     if (civ && this.kin.length) { /* a child is one of the two that still look right small */ const child = this.size[i] < 0.9, kin = this.kin.map((k, n) => [k, n] as const), young = kin.filter(([k]) => k.small), K = child && young.length ? young : kin, all = K.reduce((a, [k]) => a + k.share, 0); let x = r(8) * all; const [k, n] = kin[dress.kin ?? -1] ?? K.find(([q]) => (x -= q.share) <= 0) ?? K[0];
       this.who[i] = n + this.army; this.kit[i] = k.kit; this.size[i] *= k.size ?? 1; this.lean[i] = k.old ? 0.15 + r(9) * 0.07 : (r(9) - 0.35) * 0.11; }
     this.fxv[i] = 0; this.clip[i] = 255; this.fade[i] = 1; this.P.fill(0, i * 3, i * 3 + 3); this.Q.set([0, 0, 0, 1], i * 4); this.alive++; this.set(i, 0, 0, 0, 0, civ ? 'Stand' : 'Ready', 0); return i;
+  }
+  private poses: Uint16Array; private width: number;
+  /** where a point of one of his bones is now, in the group's own space. 23 is the rifle: +z to the muzzle */
+  spot(id: number, bone: number, p: THREE.Vector3): THREE.Vector3 {
+    const k = Math.round(this.row[id]) * this.width + bone * 12, F = THREE.DataUtils.fromHalfFloat, v = [0, 1, 2].map((r) => F(this.poses[k + r * 4]) * p.x + F(this.poses[k + r * 4 + 1]) * p.y + F(this.poses[k + r * 4 + 2]) * p.z + F(this.poses[k + r * 4 + 3])), q = id * 4;
+    return new THREE.Vector3(v[0], v[1], v[2]).multiplyScalar(this.size[id]).applyQuaternion(new THREE.Quaternion(this.Q[q], this.Q[q + 1], this.Q[q + 2], this.Q[q + 3])).add(new THREE.Vector3(this.P[id * 3], this.P[id * 3 + 1], this.P[id * 3 + 2]));
   }
   /** years have slowed this one */
   old(id: number) { return !!this.kin[this.who[id] - this.army]?.old; }

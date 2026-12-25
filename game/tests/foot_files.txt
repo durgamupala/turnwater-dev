@@ -117,6 +117,7 @@ next/m_heavy.webp
 next/m_young.bin
 next/m_young.webp
 next/film_a.bin
+next/film_moves.bin
 next/film_a.webp
 next/sol05.webp
 next/sol_c.bin
