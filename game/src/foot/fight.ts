@@ -14,9 +14,10 @@ import { Hand, type Skill } from './hand';
 import type { Hero } from './hero';
 import { FootFight, T, type Foe, type Gun, type Input } from './rules';
 import { Shots, type Stuff } from './shots';
-import type { Solid, Solids } from './solids';
+import GAPS from './gaps.json';
+import { gaps, type Solid, type Solids } from './solids';
 import type { Stick } from './stick';
-import { wx, wz } from './town';
+import { wx, wz, Y } from './town';
 
 /* The gun fight inside the walking town: your hero, your stick, your camera. walk.ts makes one, calls start() when the story says so,
    and while `on` gives each step to move() instead of walking himself, then draw() just before the picture is taken.
@@ -111,7 +112,7 @@ export class Fight {
   /** the men have run or been carried off, and the neighbours have cleared the street */
   gone() { this.spots.count = 0; if (this.crowd) this.crowd.group.visible = false; this.place.visible = false; for (const s of this.added) s.off = true; }
   private build(a: Area) {
-    const bag: THREE.BufferGeometry[] = [], wd: THREE.BufferGeometry[] = [], [wood] = this.tex; a.piles.forEach((s, i) => { const [b, w] = pile(s, i); bag.push(...b); wd.push(...w); this.added.push(this.w.solids.add({ x: s.x, z: s.z, turn: s.turn ?? 0, hx: s.hx, hz: s.hz, y0: this.low - 0.3, y1: this.low + (s.kind === 'stand' ? 0.42 : s.y1), id: 'pile' + i })); });
+    const bag: THREE.BufferGeometry[] = [], wd: THREE.BufferGeometry[] = [], [wood] = this.tex; a.piles.forEach((s, i) => { const [b, w] = pile(s, i); bag.push(...b); wd.push(...w); this.added.push(this.w.solids.add({ x: s.x, z: s.z, turn: s.turn ?? 0, hx: s.hx, hz: s.hz, y0: this.low - 0.3, y1: this.low + (s.kind === 'stand' ? 0.42 : s.y1), id: 'pile' + i })); }); if (a.piles.some((s) => s.kind === 'cart')) this.added.push(...gaps(this.w.solids, GAPS.f, Y, (s, w) => ({ x: wx(s), z: wz(w) })));
     for (const [g, m] of [[bag, linen(solid({ rough: 0.98, metal: 0, wear: 0.15 }))], [wd, solid({ rough: 0.9, metal: 0, wear: 0.6, tri: wood, triSize: 1.4 })]] as const) { const o = new THREE.Mesh(flatten(g), m); o.position.y = this.low; o.castShadow = g === wd; o.receiveShadow = true; this.place.add(o); }
     /* the bags throw their shadow as plain blocks */ { const M = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }), q = a.piles.filter((s) => s.kind === 'bags'), o = new THREE.InstancedMesh(new THREE.BoxGeometry(2, 1, 2), M, q.length); q.forEach((s, i) => o.setMatrixAt(i, new THREE.Matrix4().compose(V(s.x, this.low + s.y1 * 0.47, s.z), new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), s.turn ?? 0), V(s.hx * 0.9, s.y1 * 0.94, s.hz * 0.94)))); o.castShadow = true; o.frustumCulled = false; this.place.add(o); } if (a.nest) { const mg = mgGeo(), mc = mg.getAttribute('color'); /* dark iron, seen from far off */ for (let i = 0; i < mc.count; i++) mc.setXYZ(i, mc.getX(i) * 0.4, mc.getY(i) * 0.36, mc.getZ(i) * 0.4); mg.scale(1.3, 1.3, 1.3); const gun = new THREE.Mesh(mg, solid({ rough: 0.5, metal: 0.5, wear: 0.5 })); gun.castShadow = true; this.nest.add(gun); this.nest.position.set(a.nest.x, this.low + 0.42, a.nest.z); this.place.add(this.nest); } airOn(this.place);
   }
