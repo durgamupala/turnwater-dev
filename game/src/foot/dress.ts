@@ -60,7 +60,7 @@ export class Dress {
       if (k.shade && k.box && !/car/.test(k.file)) for (const a of at) { const [hx, hz, h] = k.box, pole = k.file === 'lamp', q = k.file === 'barrel' ? new THREE.CylinderGeometry(hx * 0.92, hx * 0.92, h, 10) : pole ? new THREE.CylinderGeometry(0.05, 0.08, h, 6) : new THREE.BoxGeometry(hx * 2, h, hz * (k.file === 'bench' ? 1 : 2)); if (pole) this.plain.push(new THREE.BoxGeometry(0.3, 0.55, 0.3).translate(a.x, a.y + 3.45, a.z)); q.translate(0, h / 2, 0); q.applyMatrix4(a.m); this.plain.push(q); }
       if (k.file === 'lamp') this.lamps = at.map((a) => new THREE.Vector3(a.x, a.y + 3.45, a.z)); step(++n / all.length);
     }));
-    this.root.add(shadeOnly(new THREE.Mesh(mergeGeometries(this.plain)!, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })))); this.plain = []; this.washing(tl); this.root.add(signs(wx, wz, Y), litter(wx, wz, Y), churchwork(wx, wz, Y)); for (const [s, w, hx, hz, h] of [...STAND, ...PIERS]) this.solids.add({ x: wx(s), z: wz(w), turn: 0, hx, hz, y0: Y, y1: Y + h, small: true }); for (const o of [...this.root.children]) if (!poles.includes(o)) seeThrough(o); airOn(this.root); this.contact(); 
+    this.root.add(shadeOnly(new THREE.Mesh(mergeGeometries(this.plain)!, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })))); this.plain = []; this.root.add(mortar(wx, wz)); this.washing(tl); this.root.add(signs(wx, wz, Y), litter(wx, wz, Y), churchwork(wx, wz, Y)); for (const [s, w, hx, hz, h] of [...STAND, ...PIERS]) this.solids.add({ x: wx(s), z: wz(w), turn: 0, hx, hz, y0: Y, y1: Y + h, small: true }); for (const o of [...this.root.children]) if (!poles.includes(o)) seeThrough(o); airOn(this.root); this.contact(); 
   }
   /** washing across the back lane and in your yard: it hangs from its line and moves in the wind */
   private washing(tl: THREE.TextureLoader) {
@@ -105,4 +105,13 @@ export class Dress {
     const c = cam.position, f = cam.getWorldDirection(new THREE.Vector3()).setY(0).normalize(); for (const s of this.sets) { let n = 0, near = 1e9; for (const a of s.at) { if (!this.open && onPlot(a.x, a.z)) continue; const x = a.x - c.x, z = a.z - c.z, d = Math.hypot(x, z), on = x * f.x + z * f.z; if (d > s.far * this.reach || d > 7 && on < d * 0.55 - s.r) continue; s.I.setMatrixAt(n++, a.m); near = Math.min(near, d); } s.I.visible = n > 0; if (s.car) s.I.castShadow = near < 22; if (n !== s.I.count || n) { s.I.count = n; s.I.instanceMatrix.needsUpdate = true; } }
     this.t.value += dt; if (!this.glow && this.lamps.length && dusk > 0.02) this.glow = this.burn(); if (this.glow) { this.glow.visible = dusk > 0.02; for (const m of this.glow.children) ((m as THREE.Points).material as THREE.PointsMaterial).opacity = dusk * (m.name === 'pool' ? 0.5 : 1); }
   }
+}
+
+/** dark mortar behind the corner stones of every house: between them and the wall lay a gap of a centimetre, and the sky shone through it.
+    Along the street, from the middle of the road to the front, length, depth, height (tools/game/walkstreet/plan.py) */
+const HOUSES = [[-7, 6.7, 8, 8.6, 9.3], [1, 6.86, 8.3, 8.6, 6.4], [16.3, 6.7, 10.7, 8.6, 9.15], [31.2, 6.7, 7.4, 8.6, 9.45], [38.6, 6.86, 7, 8.6, 6.4], [45.6, 6.75, 7.6, 8.6, 9.15], [53.2, 6.92, 7.2, 8.6, 6.6], [64.4, 6.7, 9.2, 8.6, 9.3], [-7, -6.7, 7, 8.6, 9.6], [0, -6.54, 7.8, 8.6, 6.4], [22.6, -6.7, 8.6, 8.6, 9.3], [31.2, -6.54, 7.6, 8.6, 6.5], [38.8, -6.65, 9.2, 8.6, 9.15], [48, -6.48, 8.2, 8.6, 9.45], [56.2, -6.7, 8.8, 8.6, 6.6], [65, -6.54, 8.6, 8.6, 9.3], [11, 22.7, 12, 7.6, 6], [35.5, 22.7, 10, 7.6, 6.1], [45.5, 22.86, 10.3, 7.6, 6], [55.8, 22.75, 10.2, 7.6, 6.2]];
+function mortar(wx: (s: number) => number, wz: (w: number) => number) {
+  const parts: THREE.BufferGeometry[] = [], post = (s: number, w: number, h: number) => { const g = new THREE.BoxGeometry(0.2, h - 0.1, 0.2); g.translate(wx(s), Y + (h - 0.1) / 2, wz(w)); parts.push(g); };
+  for (const [s, w, long, deep, h] of HOUSES) { const e = Math.sign(w), front = w - e * 0.014, back = w + e * (deep + 0.014); for (const u of [s + 0.106, s + long - 0.106]) { post(u, front + e * 0.1, h); if (e > 0 && w < 10) post(u, back - e * 0.1, h); } }
+  const m = new THREE.MeshLambertMaterial({ color: 0x2a231c }); const o = new THREE.Mesh(mergeGeometries(parts)!, m); airOn(o); return o;
 }
