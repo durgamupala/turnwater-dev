@@ -1,3 +1,4 @@
+import { SIDE_GATE, sideGate } from './sidegate';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -60,7 +61,7 @@ export class Dress {
       if (k.shade && k.box && !/car/.test(k.file)) for (const a of at) { const [hx, hz, h] = k.box, pole = k.file === 'lamp', q = k.file === 'barrel' ? new THREE.CylinderGeometry(hx * 0.92, hx * 0.92, h, 10) : pole ? new THREE.CylinderGeometry(0.05, 0.08, h, 6) : new THREE.BoxGeometry(hx * 2, h, hz * (k.file === 'bench' ? 1 : 2)); if (pole) this.plain.push(new THREE.BoxGeometry(0.3, 0.55, 0.3).translate(a.x, a.y + 3.45, a.z)); q.translate(0, h / 2, 0); q.applyMatrix4(a.m); this.plain.push(q); }
       if (k.file === 'lamp') this.lamps = at.map((a) => new THREE.Vector3(a.x, a.y + 3.45, a.z)); step(++n / all.length);
     }));
-    this.root.add(shadeOnly(new THREE.Mesh(mergeGeometries(this.plain)!, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })))); this.plain = []; this.root.add(mortar(wx, wz)); this.washing(tl); this.root.add(signs(wx, wz, Y), litter(wx, wz, Y), churchwork(wx, wz, Y)); for (const [s, w, hx, hz, h] of [...STAND, ...PIERS]) this.solids.add({ x: wx(s), z: wz(w), turn: 0, hx, hz, y0: Y, y1: Y + h, small: true }); for (const o of [...this.root.children]) if (!poles.includes(o)) seeThrough(o); airOn(this.root); this.contact(); 
+    this.root.add(shadeOnly(new THREE.Mesh(mergeGeometries(this.plain)!, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })))); this.plain = []; this.root.add(mortar(wx, wz)); { this.root.add(sideGate(wx, wz, Y)); const g = SIDE_GATE; this.solids.add({ x: wx((g.s0 + g.s1) / 2), z: wz(g.w), turn: 0, hx: (g.s1 - g.s0) / 2 + 0.05, hz: 0.1, y0: Y, y1: Y + g.h }); } this.washing(tl); this.root.add(signs(wx, wz, Y), litter(wx, wz, Y), churchwork(wx, wz, Y)); for (const [s, w, hx, hz, h] of [...STAND, ...PIERS]) this.solids.add({ x: wx(s), z: wz(w), turn: 0, hx, hz, y0: Y, y1: Y + h, small: true }); for (const o of [...this.root.children]) if (!poles.includes(o)) seeThrough(o); airOn(this.root); this.contact(); 
   }
   /** washing across the back lane and in your yard: it hangs from its line and moves in the wind */
   private washing(tl: THREE.TextureLoader) {
