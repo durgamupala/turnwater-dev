@@ -192,18 +192,18 @@ def bend(y):
 
 def beyond(k, n):
     """everything past the two plains and the gorge's own walls, coarse: the gorge winding on, the country with its hills"""
-    ys = [79, 84, 91, 99, 108, 118, 130, 144, 160, 178, 198, 220, 245, 270]; land_ = [5, 9, 13, 18, 30, 46, 61, 85, 110, 140, 175, 215, 265, 325, 390]; m = 14
+    ys = [84, 91, 99, 108, 118, 130, 144, 160, 178, 198, 220, 245, 270]; land_ = [5, 9, 13, 18, 30, 46, 61, 85, 110, 140, 175, 215, 265, 325, 390]; m = 22
     def tri(q, mt, flip):
         q = q[::-1] if flip else q
         for t in ((q[0], q[1], q[2]), (q[0], q[2], q[3])): k.face(n, list(t), mt, [(p[0], p[1]) if mt != 'rock' else (p[1] + p[2] * .1, p[2] + p[0] * .3) for p in t])
     for e in (-1, 1):                                   # up and down the stream
         for d, x in ((1, 0), (-1, L)):                # the bank at x looks toward d
-            rows = []
+            rows = []; k2 = Kit(); gorge(k2, 'g', x, d); edge = sorted({tuple(p) for f in k2.q['g'] for p in f[0] if abs(p[1] - e * 85) < 1e-4}, key=lambda p: -p[2]); assert len(edge) == m + 1          # the cliffs go on from the very points where the gorge's walls end
             for y in ys:
-                b = bend(y); back = min(5.5, (y - 30) * .10); under = y == ys[0]; top = land(x - d * 2, e * y) * min(1, max(0, y - 84) / 15) - .05 - .5 * under; at = lambda j: (x + b + d * (swell(e * y, j / m, d) - back - .5 * under), e * y, (-.35 + (DEEP - 2) * j / m) * (1 - max(0, 1 - 3 * j / m)) + top * max(0, 1 - 3 * j / m) if j else top)
-                rim = d * (swell(e * y, 0, d) - back); rows.append([(x - d * o + rim * max(0, 1 - o / 61) + b * max(0, 1 - o / 300), e * y, land(x - d * o, e * y) - .12 * (y == 84)) for o in land_[::-1]] + [at(j) for j in range(m + 1)])
+                b = bend(y); back = min(5.5, (y - 30) * .10); top = land(x - d * 2, e * y) * min(1, max(0, y - 84) / 15) - .05; at = lambda j: (x + b + d * (swell(e * y, j / m, d) - back), e * y, (-.35 + (DEEP - 2) * j / m) * (1 - max(0, 1 - 3 * j / m)) + top * max(0, 1 - 3 * j / m) if j else top)
+                rim = d * (swell(e * y, 0, d) - back); rows.append([(x - d * o + rim * max(0, 1 - o / 61) + b * max(0, 1 - o / 300), e * y, land(x - d * o, e * y) - .12 * (y == 84)) for o in land_[::-1]] + (edge if y == ys[0] else [at(j) for j in range(m + 1)]))
             for a, b, y0_ in zip(rows, rows[1:], ys):
-                for i in range(len(land_) if a is rows[0] else 0, len(a) - 1): tri([a[i], a[i + 1], b[i + 1], b[i]], ('hill' if y0_ > 90 or i < len(land_) - 7 else 'grass') if i < len(land_) else 'rock', (d < 0) != (e < 0))
+                for i in range(len(a) - 1): tri([a[i], a[i + 1], b[i + 1], b[i]], ('hill' if y0_ > 90 or i < len(land_) - 7 else 'grass') if i < len(land_) else 'rock', (d < 0) != (e < 0))
         E_ = [(256, 0), (270, .06), (288, .24), (310, .52), (335, .78), (365, .94), (400, 1)]; xs_ = [bend(270) + L / 2 + u for u in (-190, -140, -100, -66, -33, 0, 33, 66, 100, 140, 190)]          # a green slope closes the gorge where it swings out of sight
         C = lambda i, j: (xs_[i], e * E_[j][0], DEEP + .3 + (-DEEP + 30 + 26 * noise.noise(Vector((xs_[i] * .012, 7, e)))) * E_[j][1] + (6 * noise.noise(Vector((xs_[i] * .03, E_[j][0] * .03, 4))) if 0 < j else 0))
         for j in range(len(E_) - 1):
