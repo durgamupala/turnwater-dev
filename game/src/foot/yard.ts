@@ -27,7 +27,10 @@ export class Leaves {
   }
   /** a loose round crown */
   crown(o: THREE.Vector3, size: RGB, n: number, big: number, col: RGB, tone = 1) {
-    const r = this.r, m = new THREE.Vector3(), c = new THREE.Vector3(); for (let i = 0; i < n; i++) { const q = r() * 6.283, e = r() * 2 - 1, f = Math.sqrt(1 - e * e), k = Math.pow(r(), 0.45); m.set(Math.cos(q) * f, e, Math.sin(q) * f); c.set(m.x * size[0] * k, m.y * size[1] * k, m.z * size[2] * k).add(o); m.y += 0.25; m.normalize();
+    const r = this.r, m = new THREE.Vector3(), c = new THREE.Vector3(), b = new THREE.Vector3(), bunch = n > 200 ? Array.from({ length: Math.max(6, Math.min(16, Math.round(n / 55))) }, () => { const q = r() * 6.283, e = r() * 1.7 - 0.7, f = Math.sqrt(1 - e * e), k = 0.5 + 0.45 * r(); return { m: new THREE.Vector3(Math.cos(q) * f * k, e * k, Math.sin(q) * f * k), R: 0.26 + 0.2 * r(), t: 0.7 + 0.6 * r() }; }) : null;
+    for (let i = 0; i < n; i++) { const q = r() * 6.283, e = r() * 2 - 1, f = Math.sqrt(1 - e * e), k = Math.pow(r(), 0.45); m.set(Math.cos(q) * f, e, Math.sin(q) * f);
+      if (bunch) { /* leaves hang in bunches: each lit from above, dark beneath, with air between them */ const B = bunch[i % bunch.length]; b.copy(B.m).addScaledVector(m, B.R * Math.pow(r(), 0.4)); c.set(b.x * size[0], b.y * size[1], b.z * size[2]).add(o); const up = 0.5 + 0.5 * e; m.multiplyScalar(0.75).add(b).setY(m.y + 0.3).normalize(); this.leaf(c, m, big * (0.7 + 0.6 * r()), [col[0] * (r() < 0.07 ? 1.6 : 1), col[1], col[2]], tone * B.t * (0.30 + 0.85 * up * up) * (0.75 + 0.5 * r())); continue; }
+      c.set(m.x * size[0] * k, m.y * size[1] * k, m.z * size[2] * k).add(o); m.y += 0.25; m.normalize();
       const deep = 0.28 + 0.72 * Math.pow(k, 2.2) * (0.62 + 0.38 * e), v = tone * deep * (0.7 + 0.6 * r()), dry = r() < 0.07 ? 1.6 : 1; this.leaf(c, m, big * (0.7 + 0.6 * r()), [col[0] * dry, col[1], col[2]], v); }
   }
   mesh(name: string) {
