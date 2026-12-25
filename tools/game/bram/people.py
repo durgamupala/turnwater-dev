@@ -256,6 +256,21 @@ def nrm(o):
   wd=np.unique(np.round(o['p']*20000).astype(int),axis=0,return_inverse=True)[1].ravel();i=o['i']
   def N(p): f=np.cross(p[i[:,1]]-p[i[:,0]],p[i[:,2]]-p[i[:,0]]);s=np.zeros((wd.max()+1,3));[np.add.at(s,wd[i[:,k]],f) for k in range(3)];s=s[wd];return s/np.maximum(np.linalg.norm(s,axis=1,keepdims=True),1e-12)
   a=N(o['p']);return {n:np.clip(N(o['p']+t)-a,-1,1)*(np.linalg.norm(t,axis=1,keepdims=True)>0) if n not in() else t for n,t in o['t'].items()}
+# ---------- face and neck are two skins with two pictures: where they meet they now have one colour, fading into each
+lin=lambda c:np.where(c<=.04045,c/12.92,((c+.055)/1.055)**2.4)
+def look(o,v,pic,gain):
+  t=lin(cv2.medianBlur(pic,9)[...,::-1]/255.);H_,W_=t.shape[:2];u=o['u'][v]%1;return np.clip(t[np.minimum((u[:,1]*H_).astype(int),H_-1),np.minimum((u[:,0]*W_).astype(int),W_-1)]*gain,.004,1)
+from scipy.spatial import cKDTree as KD
+bp=cv2.imread('/tmp/k/body.png')
+for a,b in (('head0','body0'),('head1','body1')):
+  A,B=G[a],G[b];va=np.where(A['c']==1)[0];va=va[A['p'][va,1]<.80];nk=B.get('neck');vb=np.where(nk)[0] if nk is not None and len(nk)==len(B['p']) else np.unique(B['i'][np.isin(B['c'][B['i'][:,0]],[7])]);ca=look(A,va,tex,1);cb=look(B,vb,bp,np.array([1.489,1.762,1.891]))
+  pa,pb=A['p'][va],B['p'][vb];r=.014 if a=='head0' else .03;sa=KD(pb).query(pa)[0]<r;sb=KD(pa).query(pb)[0]<r
+  def near(P,C,Q,sg=.018): d,j=KD(P).query(Q,min(40,len(P)));w=np.exp(-(d/sg)**2)+1e-9;return (C[j]*w[...,None]).sum(1)/w.sum(1)[:,None]
+  if not sa.any() or not sb.any(): print(a,'no seam');continue
+  for o,v,P,sg in ((A,va,pa,sa),(B,vb,pb,sb)):
+    x,y=near(pa[sa],ca[sa],P),near(pb[sb],cb[sb],P);own=x if o is A else y;f=np.clip(np.minimum(x,y)/own,.35,1);dd=KD(np.r_[pa[sa],pb[sb]]).query(P)[0];g=(1-sm(.0,.05,dd))[:,None];o.setdefault('col',np.ones((len(o['p']),3)));o['col'][v]*=1-g*(1-f)
+  print(a,'seam',sa.sum(),sb.sum(),'face',ca[sa].mean(0).round(3),'neck',cb[sb].mean(0).round(3))
+
 J={}
 for k,o in G.items():
   nt=nrm(o) if o['t'] and k!='tache0' else {n:np.zeros_like(t) for n,t in o['t'].items()}
