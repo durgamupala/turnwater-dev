@@ -27,6 +27,9 @@ def grab(g):
             if c: d = fn[c] @ fn[i]; d[d > .98] = 0; b = int(np.argmax(d)); cn[i] = fn[c[b]] if d[b] > .5 else cn[i]
     return dict(co=co, no=cn, uv={k: ga(me.uv_layers[k].data, 'uv', 2) for k in ('UVMap', 'atlas', 'light')}, part=np.repeat(pt, 3), mat=np.repeat(mi, 3), mats=[m.name for m in me.materials], parts=json.loads(o['parts']))
 for g in GROUPS: J[g] = grab(g)
+for g, (x0, x1, y0, y1, z0, z1), away in getattr(R, 'ONE_SIDE', ()):          # a cloth of two sheets that touch: the sheet that faces `away` from every eye goes, or it shows through as dark flecks
+    q = J[g]; T = q['co'].reshape(-1, 3, 3); c = T.mean(1); no = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); no /= np.linalg.norm(no, axis=1, keepdims=True) + 1e-12; s = (q['part'][::3] == 1) & (c[:, 0] > x0) & (c[:, 0] < x1) & (c[:, 1] > y0) & (c[:, 1] < y1) & (c[:, 2] > z0) & (c[:, 2] < z1) & (no @ np.array(away, float) > .15)
+    T[s] = T[s][:, :1]; q['co'] = T.reshape(-1, 3); print('ONE_SIDE', int(s.sum()), 'triangles')
 def borrow(q, thin, under):
     m = np.array(q['mats'])[q['mat']]; s = np.where(m == thin)[0]; t = np.where(np.isin(m[::3], [under] if isinstance(under, str) else list(under)))[0]; T = q['co'].reshape(-1, 3, 3)[t].astype('f8'); L = q['uv']['light']; U = L.reshape(-1, 3, 2)[t].astype('f8'); a, b = T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]; n = np.cross(a, b); A = np.maximum((n * n).sum(1), 1e-16); left = 0
     for i in s:

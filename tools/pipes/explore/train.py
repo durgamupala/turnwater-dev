@@ -31,10 +31,11 @@ TABLE = {
 }
 
 
-def spoked(k, n, c, r, mat='black', rim='steel', spokes=0, w=.13, seg=18):
+def spoked(k, n, c, r, mat='black', rim='steel', spokes=0, w=.13, seg=20):
     """a railway wheel, axle along y: disc (or spokes), tyre with its flange on the inner side"""
     x, y, z = c; s = 1 if y > Y else -1; i0, i1 = y - s * w / 2, y + s * w / 2
     k.cyl(n, (x, i0, z), (x, i1, z), r, rim, seg, caps=False); k.cyl(n, (x, i0 - s * .032, z), (x, i0, z), r + .028, rim, seg) if not spokes else turn(k, n, (x, i0 - s * .032, z), (0, s, 0), [(0, r - .06), (0, r + .028), (.032, r + .028)], rim, seg)
+    if not spokes: turn(k, n, (x, i0 - s * .0335, z), (0, s, 0), [(0, .05), (0, r - .02)], mat, seg)
     R = lambda q, yy: [(x + q * math.cos(math.tau * i / seg), yy, z + q * math.sin(math.tau * i / seg)) for i in range(seg)]
     f = i1; rings = [(r, f), (r - .055, f), (r - .06, f - s * .035), (.13, f - s * .035), (.12, f + s * .02), (.07, f + s * .035)]
     if spokes: rings = rings[:3]
@@ -145,7 +146,7 @@ def van(k, n, a0, door=True, no=''):
         k.box(n, x - .03, x + .03, Y - W, Y + W, H - .12, H - .04, 'frame', grain='y')
         for u, v in zip(ys, ys[1:]): q = [(x - .02, u, arch(u) + .058), (x + .02, u, arch(u) + .058), (x + .02, v, arch(v) + .058), (x - .02, v, arch(v) + .058)]; k.face(n, q, 'roofing')
     for x in (a0 + 3.3, a0 + 7.7): z = arch(Y) + .04; k.cyl(n, (x, Y, z), (x, Y, z + .14), .08, 'black', 12); k.cyl(n, (x, Y, z + .12), (x, Y, z + .20), .15, 'black', 12, .05)
-    for s in (-1, 1): k.cyl(n, (r0 + .08, Y + s * (W - .04), FL + 1.05), (r0 + .08, Y + s * (W - .04), arch(Y + s * W) + .02), .02, 'black', 7)
+    for s in (-1, 1): k.cyl(n, (r0 + .08, Y + s * (W - .04), FL), (r0 + .08, Y + s * (W - .04), arch(Y + s * W) + .02), .02, 'black', 7)
     y = Y + W - .06
     if door:
         # rail over the door, stop, step under it
@@ -214,8 +215,8 @@ def flat_gun(k, n, a0):
     k.cyl(n, (c + .55, Y, FL + .3), at(1.5, 0, -.2), .055, 'worn', 12)   # the elevating strut
     # chocks, chains, a box of tools
     for s in (-1, 1):
-        for x0, x1 in ((c - 1.0, a0 + 1.2), (c + 1.0, a0 + 8.4)):
-            p, q = Vector((x0, Y + s * .7, FL + .35)), Vector((x1, Y + s * (W - .08), FL + .05)); m = 14
+        for x0, x1 in ((c - .62, a0 + 1.2), (c + .62, a0 + 8.4)):          # from an eye bolt on the ring to an eye bolt in the floor
+            p, q = Vector((x0, Y + s * .54, FL + .27)), Vector((x1, Y + s * (W - .10), FL + .07)); m = 14; [k.box(n, v.x - .035, v.x + .035, v.y - .035, v.y + .035, z0, v.z + .03, 'black', skip='-z') for v, z0 in ((p, FL + .2), (q, FL))]
             for i in range(m): u = p.lerp(q, i / m); v = p.lerp(q, (i + 1.06) / m); dr = lambda t: -.10 * 4 * t * (1 - t); u.z += dr(i / m); v.z += dr((i + 1.06) / m); _bar(k, n, u, v, .035 if i % 2 else .012, .012 if i % 2 else .035, 'worn')
     k.box(n, a0 + 8.9, a0 + 9.9, Y - .9, Y - .35, FL, FL + .42, 'frame', grain='x'); k.box(n, a0 + 8.87, a0 + 9.93, Y - .93, Y - .32, FL + .42, FL + .46, 'frame', grain='x'); [k.box(n, x, x + .05, Y - .94, Y - .31, FL + .05, FL + .465, 'black') for x in (a0 + 9.05, a0 + 9.7)]
     kite(k, n, a0 + 9.4, Y - .31, FL + .27, .16)

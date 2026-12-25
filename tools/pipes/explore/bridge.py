@@ -28,7 +28,7 @@ TABLE = {**BT,
     'setts': dict(film='slab', ph='red_sandstone_pavement', rgb=(.3, .3, .29), mute=.7, tint=(1.30, 1.33, 1.22)), 'ballast': dict(film='cobble', ph='ganges_river_pebbles', tile=1.6, rgb=(.25, .24, .22), mute=.5, tint=(.55, .54, .52)), 'sleeper': dict(film='wood', ph='old_planks_02', turn=1, rgb=(.12, .09, .07), mute=.3, tint=(.55, .5, .45)),
     'rock': dict(film='stone', ph='cliff_side', tile=11., rgb=(.3, .26, .22), mute=.78, even=.35, tint=(.92, .93, .95)), 'rubble': dict(film='stone', ph='dry_riverbed_rock', tile=2., rgb=(.45, .4, .33), mute=.6, tint=(2.0, 1.92, 1.75)), 'steel': dict(rgb=(.20, .195, .19), rough=.35), 'rusty': dict(film='metal', ph='metal_plate_02', rgb=(.14, .1, .08), mute=.2, tint=(.75, .62, .52)),
     'hutwood': dict(film='wood', ph='weathered_brown_planks', rgb=(.3, .22, .16), mute=.5, tint=(.95, .92, .84)), 'frame': dict(film='wood', ph='old_planks_02', turn=1, rgb=(.2, .16, .12), mute=.3, tint=(.8, .76, .68)), 'barwhite': dict(ph='white_planks_clean', turn=1, rgb=(.6, .58, .5), tint=(.85, .82, .74)), 'barblack': dict(ph='white_planks_clean', turn=1, rgb=(.05, .05, .05), tint=(.09, .09, .10)),
-    'blade': dict(film='earth', ph='grass_ground', tile=1.2, rgb=(.2, .19, .09), mute=.25, tint=(1.35, 1.62, .90)), 'tree': dict(film='earth', ph='grass_ground', tile=9., rgb=(.08, .11, .05), mute=.3, tint=(.34, .50, .27)), 'fence': dict(film='wood', ph='weathered_brown_planks', rgb=(.3, .22, .16), mute=.6, tint=(1.15, 1.12, 1.04)), 'grass': dict(film='earth', ph='grass_ground', tile=5., rgb=(.2, .19, .09), mute=.25, tint=(.64, .84, .54)), 'path': dict(film='earth', ph='stony_dirt_path', tile=3., rgb=(.3, .26, .2), mute=.4, tint=(.95, .92, .86)), 'water': dict(rgb=(.05, .07, .065), rough=.2),
+    'blade': dict(film='earth', ph='grass_ground', tile=1.2, rgb=(.2, .19, .09), mute=.25, tint=(1.35, 1.62, .90)), 'hill': dict(film='earth', ph='grass_ground', tile=46., rgb=(.2, .19, .09), mute=.25, tint=(.58, .82, .50)), 'tree': dict(film='earth', ph='grass_ground', tile=3.4, rgb=(.08, .11, .05), mute=.3, tint=(.36, .54, .27)), 'fence': dict(film='wood', ph='weathered_brown_planks', rgb=(.3, .22, .16), mute=.6, tint=(1.15, 1.12, 1.04)), 'grass': dict(film='earth', ph='grass_ground', tile=5., rgb=(.2, .19, .09), mute=.25, tint=(.64, .84, .54)), 'path': dict(film='earth', ph='stony_dirt_path', tile=3., rgb=(.3, .26, .2), mute=.4, tint=(.95, .92, .86)), 'water': dict(rgb=(.05, .07, .065), rough=.2),
     'card': dict(rgb=(.66, .63, .54), rough=.6), 'ink': dict(rgb=(.03, .03, .035), rough=.7),
 }
 
@@ -49,7 +49,7 @@ def cuts(a, b):
 
 
 def half(k, n, a, b):
-    F = k.face; xs = cuts(a, b)
+    way, n = n, n.replace('bridge', 'arches'); F = k.face; xs = cuts(a, b)
     for s in (-1, 1):
         y = -s * 0 + s * WO; fl = lambda q: q if s < 0 else q[::-1]
         for u, v in zip(xs, xs[1:]):              # spandrel walls over the arches, straight down over the piers
@@ -76,14 +76,16 @@ def half(k, n, a, b):
                 for q in ([A0, tip0, tip1, A1], [tip0, C0, C1, tip1], [A1, tip1, top], [tip1, C1, top]): F(n, q if s < 0 else q[::-1], 'block', [(p[0] + p[1], p[2]) for p in (q if s < 0 else q[::-1])])
         # a pilaster runs up the pier to the parapet
         for s in (-1, 1): k.box(n, c - 1.0, c + 1.0, *sorted((s * WO, s * (WO + .22))), SPR, -.18, 'block', skip='-z +z')
+    n = way
     # cornice on corbels, parapet with a coping in slabs
     for s in (-1, 1):
         y = s * WO; k.box(n, a, b, *sorted((y - s * .02, y + s * .26)), -.18, .02, 'cope', grain='x'); x = math.ceil(a / 1.1) * 1.1 + .25
         while x < b - .2: k.box(n, x - .14, x + .14, *sorted((y, y + s * .20)), -.46, -.18, 'ring', skip='+z', grain='z'); x += 1.1
         i0, i1 = sorted((s * HALF, s * (WO - .03))); k.wall(n, 'x', i0, i1, a, b, 0, PAR - .12, 'block', 'block'); n_ = round((b - a) / 1.375); w = (b - a) / n_
         n_ = round((b - a) / 5.5); w = (b - a) / n_
-        for j in range(n_): k.box(n, a + j * w, a + (j + 1) * w, i0 - .05, i1 + .05, PAR - .12, PAR, 'cope', skip='-z ' + ('' if j == 0 else '-x ') + ('' if j == n_ - 1 else '+x'), grain='x')          # no gaps between the slabs: hidden ends would bleed black into the light picture
+        for j in range(n_): k.box(n, a + j * w, a + (j + 1) * w, i0 - .04, i1 + .04, PAR - .12, PAR, 'cope', skip=('' if j == 0 else '-x ') + ('' if j == n_ - 1 else '+x'), grain='x')          # no gaps between the slabs: hidden ends would bleed black into the light picture
         for c in range(0, 111, 22):               # a stout post over each pier
+            if c in (a, b) and c != 55: e = c - .9 if c == 0 else c; k.box(n, e, e + .9, i0 - .09, i1 + .30, -1.1, PAR + .18, 'block', skip='-z'); k.box(n, e - .1, e + 1.0, i0 - .19, i1 + .40, PAR + .18, PAR + .34, 'cope', grain='x')
             if a <= c <= b and c not in (0, 110): k.box(n, c - .45, c + .45, i0 - .09, i1 + .12, 0, PAR + .18, 'block', skip='-z'); k.box(n, c - .55, c + .55, i0 - .19, i1 + .22, PAR + .18, PAR + .34, 'cope', grain='x')
     # the way: stone flags to walk on, a bed of broken stone for the rails with a kerb
     ky = TRACK + 1.18; m = 'setts'
@@ -151,9 +153,14 @@ def gorge(k, n, x, d):
 FAR = 62.                          # how much land lies behind each edge
 
 
+def calm(X, y):
+    """0 where two pieces of land meet, 1 elsewhere: no small bumps there, so the edges fit"""
+    f = lambda v, m: min(1, max(0, abs(v - m) - 6) / 14); return min(f(abs(y), 84), f(max(-X, X - L), 61))
+
+
 def lift_(X, y, x, d):
     """height of the land behind the edge at x"""
-    u = abs(X - x); fl = min(1, max(0, abs(y - 1.6) - 7.5) / 9); return -.07 + fl * min(1, u / 9) * (.55 + .9 * noise.noise(Vector((X * .045, y * .045, 8))) + .35 * noise.noise(Vector((X * .16, y * .16, 3))) + .022 * max(0, abs(y) - 22) + .020 * max(0, u - 18))
+    u = abs(X - x); fl = min(1, max(0, abs(y - 1.6) - 7.5) / 9); return -.07 + fl * min(1, u / 9) * (.55 + calm(X, y) * (.9 * noise.noise(Vector((X * .045, y * .045, 8))) + .35 * noise.noise(Vector((X * .16, y * .16, 3)))) + .022 * max(0, abs(y) - 22) + .020 * max(0, u - 18))
 
 
 def plain(k, n, x, d):
@@ -174,8 +181,8 @@ def plain(k, n, x, d):
 
 def land(X, y):
     """height of the country round the gorge: swells that rise to hills far off, low where the line runs out through a dip"""
-    near = max(0, max(-X, X - L)); fl = min(1, max(0, abs(y - 1.6) - 7.5) / 9); far = max(0, math.hypot(max(0, near - 45), max(0, abs(y) - 70)) - 10) / 230; dip = min(1, max(0, abs(y - 1.6) - 14) / 90)
-    return -.07 + fl * min(1, near / 9 + max(0, abs(y) - 80) / 9) * (.55 + .9 * noise.noise(Vector((X * .045, y * .045, 8))) + .35 * noise.noise(Vector((X * .16, y * .16, 3))) + .022 * max(0, abs(y) - 22) + .020 * max(0, near - 18)) + dip * min(1, max(0, 275 - abs(y)) / 90) * min(1, max(0, bend(y) - X, X - L - bend(y)) / 95) * 46 * min(1.3, far) ** 1.4 * (.80 + .75 * noise.noise(Vector((X * .0065, y * .0065, 2))))
+    near = max(0, max(-X, X - L)); fl = min(1, max(0, abs(y - 1.6) - 7.5) / 9); far = max(0, math.hypot(max(0, near - 45), max(0, abs(y) - 78)) - 10) / 230; dip = min(1, max(0, abs(y - 1.6) - 14) / 90)
+    return -.07 + fl * min(1, near / 9 + max(0, abs(y) - 80) / 9) * (.55 + calm(X, y) * (.9 * noise.noise(Vector((X * .045, y * .045, 8))) + .35 * noise.noise(Vector((X * .16, y * .16, 3)))) + .022 * max(0, abs(y) - 22) + .020 * max(0, near - 18)) + dip * min(1, max(0, 275 - abs(y)) / 90) * min(1, max(0, bend(y) - X, X - L - bend(y)) / 95) * 46 * min(1.3, far) ** 1.4 * (.80 + .75 * noise.noise(Vector((X * .0065, y * .0065, 2))))
 
 
 def bend(y):
@@ -185,7 +192,7 @@ def bend(y):
 
 def beyond(k, n):
     """everything past the two plains and the gorge's own walls, coarse: the gorge winding on, the country with its hills"""
-    ys = [79, 84, 91, 99, 108, 118, 130, 144, 160, 178, 198, 220, 245, 270]; land_ = [5, 14, 30, 61, 85, 110, 140, 175, 215, 265, 325, 390]; m = 14
+    ys = [79, 84, 91, 99, 108, 118, 130, 144, 160, 178, 198, 220, 245, 270]; land_ = [5, 9, 13, 18, 30, 46, 61, 85, 110, 140, 175, 215, 265, 325, 390]; m = 14
     def tri(q, mt, flip):
         q = q[::-1] if flip else q
         for t in ((q[0], q[1], q[2]), (q[0], q[2], q[3])): k.face(n, list(t), mt, [(p[0], p[1]) if mt != 'rock' else (p[1] + p[2] * .1, p[2] + p[0] * .3) for p in t])
@@ -194,23 +201,25 @@ def beyond(k, n):
             rows = []
             for y in ys:
                 b = bend(y); back = min(5.5, (y - 30) * .10); under = y == ys[0]; top = land(x - d * 2, e * y) * min(1, max(0, y - 84) / 15) - .05 - .5 * under; at = lambda j: (x + b + d * (swell(e * y, j / m, d) - back - .5 * under), e * y, (-.35 + (DEEP - 2) * j / m) * (1 - max(0, 1 - 3 * j / m)) + top * max(0, 1 - 3 * j / m) if j else top)
-                rows.append([(x - d * o + b * max(0, 1 - o / 300), e * y, land(x - d * o, e * y) + .05 * under) for o in land_[::-1]] + [at(j) for j in range(m + 1)])
-            for a, b in zip(rows, rows[1:]):
-                for i in range(len(land_) - 4 if a is rows[0] else 0, len(a) - 1): tri([a[i], a[i + 1], b[i + 1], b[i]], 'grass' if i < len(land_) else 'rock', (d < 0) != (e < 0))
+                rim = d * (swell(e * y, 0, d) - back); rows.append([(x - d * o + rim * max(0, 1 - o / 61) + b * max(0, 1 - o / 300), e * y, land(x - d * o, e * y) + .05 * under) for o in land_[::-1]] + [at(j) for j in range(m + 1)])
+            for a, b, y0_ in zip(rows, rows[1:], ys):
+                for i in range(len(land_) - 4 if a is rows[0] else 0, len(a) - 1): tri([a[i], a[i + 1], b[i + 1], b[i]], ('hill' if y0_ > 90 or i < len(land_) - 7 else 'grass') if i < len(land_) else 'rock', (d < 0) != (e < 0))
         for a, b in zip(ys, ys[1:]): q = [(bend(a) - 4, e * a, DEEP + .6), (L + 4 + bend(a), e * a, DEEP + .6), (L + 4 + bend(b), e * b, DEEP + .6), (bend(b) - 4, e * b, DEEP + .6)]; u = [(-4, e * a), (L + 4, e * a), (L + 4, e * b), (-4, e * b)]; k.face('water_gorge', q if e > 0 else q[::-1], 'water', u if e > 0 else u[::-1])
     xs = [55, 61, 85, 110, 140, 175, 215, 265, 325, 390]; yy = [-84, -60, -40, -24, -16, -6, 8.6, 18, 26, 42, 62, 84]          # behind the plains
     for x, d in ((0, 1), (L, -1)):
         for a, b in zip(xs, xs[1:]):
-            for u, v in zip(yy, yy[1:]): P = lambda s, y: (x - d * s, y, land(x - d * s, y) + .05 * (s == 55)); tri([P(b, u), P(a, u), P(a, v), P(b, v)], 'path' if u == -6 else 'grass', d < 0)
+            for u, v in zip(yy, yy[1:]): P = lambda s, y: (x - d * s, y, land(x - d * s, y) + .05 * (s == 55)); tri([P(b, u), P(a, u), P(a, v), P(b, v)], 'path' if u == -6 else 'hill' if a > 70 else 'grass', d < 0)
         a, b = sorted((x - d * FAR, x - d * 390)); k.slab(n, a, b, -HALF - .6, TRACK + 1.18, -.03, 'ballast')
         for s in (-1, 1): y = TRACK + s * .755; k.box(n, a, b, y - .035, y + .035, -.03, .14, 'rusty', skip='-z -x +x', grain='x')
 
     r = random.Random(3); c = 0                           # trees in twos and threes on the slopes
-    while c < 15:
+    while c < 12:
         X, y = r.uniform(-260, L + 260), r.uniform(-250, 250); near = max(0, -X, X - L)
         if abs(y - 1.6) < 34 or (near < 80 and abs(y) < 95) or max(bend(y) - X, X - L - bend(y)) < 22: continue
         c += 1
-        for j in range(r.choice((2, 3))): q = r.uniform(3.2, 5.5); a, b = X + r.uniform(-7, 7), y + r.uniform(-7, 7); blob(k, n, (a, b, land(a, b) + q * .75), (q, q, q * r.uniform(1.0, 1.35)), 'tree', c * 9 + j, .32)
+        for j in range(r.choice((1, 2))):          # a crown of three round lumps on a short stem
+            q = r.uniform(2.6, 4.2); a, b = X + r.uniform(-9, 9), y + r.uniform(-9, 9); z = land(a, b); k.cyl(n, (a, b, z - .6), (a, b, z + q * .9), q * .09, 'frame', 5, caps=False)
+            for m_, (u, v, w, o) in enumerate(((0, 0, 1.35, 1.), (.62, .25, 1.0, .72), (-.5, -.4, 1.05, .78))): blob(k, n, (a + u * q, b + v * q, z + w * q), (q * o, q * o, q * o * .86), 'tree', c * 9 + j * 3 + m_, .16)
 
 
 def blob(k, n, c, s, mat, seed, rough_=.3):
@@ -227,7 +236,7 @@ BALL = []
 def rough(k, n, x, d):
     """what grows and lies on the plain: tufts of long grass, stones by the edge, a post and rail fence beside the line"""
     r = random.Random(5 + d); H = lambda X, y: lift_(X, y, x, d)
-    for i in range(250):
+    for i in range(170):
         u, y = 1.5 + 45 * r.random() ** 1.5, (-1) ** i * (5.6 + 34 * r.random() ** 1.8) + (3.4 if i % 2 == 0 else 0); X = x - d * u; z = H(X, y) - .03; s = r.uniform(.6, 1.25); a0 = r.random() * 6.3
         if x == 0 and X > -13 and 0 < y < 9.5: continue
         for j in range(8):
@@ -236,7 +245,7 @@ def rough(k, n, x, d):
     for i in range(20):
         y = (-1) ** i * r.uniform(7, 44); X = x - d * r.uniform(1.0, 13); q = r.uniform(.18, .55)
         if x == 0 and 0 < y < 9.5: continue
-        blob(k, n, (X, y, H(X, y) + q * .15), (q * 1.4, q, q * .75), 'rock', 40 + i + 50 * d, .38)
+        blob(k, n, (X, y, H(X, y) + q * .02), (q * 1.4, q, q * .75), 'rock', 40 + i + 50 * d, .38)
     for y in (-8.2, 11.4):
         u = 3.
         while u < FAR - 1:
@@ -292,7 +301,7 @@ def gate(k):
 
 def cards(k):
     """the game they left: two hands of cards and a heap on the table before the hut"""
-    r = random.Random(11); tx, ty, z = HX + 1.5, HY - 2.0, .805
+    r = random.Random(11); tx, ty, z = HX + 1.45, HY - 2.28, .805
     for c, (dx, dy, a, m) in enumerate(((-.27, .04, 1.5, 5), (.27, -.03, -1.6, 5), (.02, .02, .3, 9))):
         for i in range(m):
             t = a + (i - m / 2) * (.16 if c < 2 else .9) + r.uniform(-.1, .1); x, y = tx + dx + math.cos(t + 1.57) * .05 * (c < 2) + r.uniform(-.03, .03) * (c == 2), ty + dy + math.sin(t + 1.57) * .05 * (c < 2) + r.uniform(-.03, .03) * (c == 2); zz = z + .0012 * (i + 1)
@@ -304,12 +313,12 @@ def dress(f, mat):
     for i, (t, s) in enumerate((('TOLL', .085), ('FOOT  1', .046), ('HORSE  2', .046), ('CART  4', .046), ('TRAIN  40', .046))): f.letters(t, (HX - 1.30, HY - 1.5 - .0355, .16 + 1.55 - (0 if not i else .035 + i * .085)), s, mat('ink'), 'outside')
     P = f.put; r = random.Random(2)
     # the card table in front of the hut: two chairs, cards, a lantern, a jug
-    tx, ty = HX + 1.5, HY - 2.35 + .35; P('round_wooden_table_01', (tx, ty, 0), 20, 'outside', 1500, .8); P('painted_wooden_chair_01', (tx - .75, ty + .1, 0), 95, 'outside', 1100, .85); P('painted_wooden_chair_01', (tx + .78, ty - .1, 0), -80, 'outside', 1100, .85)
+    tx, ty = HX + 1.45, HY - 2.28; P('round_wooden_table_01', (tx, ty, 0), 20, 'outside', 1500, .8); P('painted_wooden_chair_01', (tx - .75, ty + .1, 0), 95, 'outside', 1100, .85); P('painted_wooden_chair_01', (tx + .78, ty - .1, 0), -80, 'outside', 1100, .85)
     P('Lantern_01', (HX + 1.1, HY - 1.5 + .35, .16 + .86), 30, 'outside', 1500); P('ceramic_pot', (HX - .8, HY + 1.28, .16 + 1.48), 0, 'outside', 600, .5); P('jug_01', (HX - .2, HY + 1.28, .16 + 1.48), 60, 'outside', 600, .8); P('wooden_stool_01', (HX + .75, HY - .55, .16), 10, 'outside', 1500); P('wooden_bucket_01', (HX - 1.75, HY - 1.2, 0), 10, 'outside', 900, .85)
 
 
 def build():
-    k = Kit(); k.round = dict(cope=.025, ring=.02, frame=.007, barwhite=.004, pine=.006); k.node('bridge_0_55', (0, 0, 0), dict(what='near half', light=.6)); k.node('bridge_55_110', (55, 0, 0), dict(what='far half', light=.45)); half(k, 'bridge_0_55', 0, 55); half(k, 'bridge_55_110', 55, L)
+    k = Kit(); k.round = dict(cope=.025, ring=.02, frame=.007, barwhite=.004, pine=.006); k.node('bridge_0_55', (0, 0, 0), dict(what='near half', light=1.1)); k.node('bridge_55_110', (55, 0, 0), dict(what='far half', light=.8)); k.node('arches_0_55', (0, 0, 0), dict(what='arches and piers of the near half', light=.3, parent='bridge_0_55')); k.node('arches_55_110', (55, 0, 0), dict(what='arches and piers of the far half', light=.25, parent='bridge_55_110')); half(k, 'bridge_0_55', 0, 55); half(k, 'bridge_55_110', 55, L)
     # the way in front of the bridge
     n = 'bridge_0_55'; k.slab(n, -12, 0, TRACK + 1.34, HY + 2.4, 0, 'setts'); k.slab(n, -12, 0, -HALF - .6, TRACK + 1.18, 0, 'ballast'); k.box(n, -12, 0, TRACK + 1.18, TRACK + 1.34, -.05, .05, 'cope', grain='x', skip='-z +x'); rails(k, n, -12, 0)
     # the land on both sides, the line running on through it, the river below
@@ -325,7 +334,7 @@ def build():
     k.col('bridge_0_55', -12, 0, -HALF - .6, HY + 2.4, -1, 0); k.col('plain_near', -FAR, 0, -40, 40, -1.2, -.07); k.col('plain_far', L, L + FAR, -40, 40, -1.2, -.07); t = .1; h = 1.5; z0 = .16; H = z0 + 2.25; k.col('hut', HX - h, HX + h, HY - h, HY + h, 0, z0); k.col('hut', HX - h, HX + h, HY + h - t, HY + h, z0, H); k.col('hut', HX - h, HX + h, HY - h, HY + h, H, H + .8)
     for x in (HX - h, HX + h - t): k.col('hut', x, x + t, HY - h, HY + h, z0, H)
     for a, b in ((-h, -1.05), (-.15, h)): k.col('hut', HX + a, HX + b, HY - h, HY - h + t, z0, H)
-    k.col('door_hut', HX - 1.05, HX - .15, HY - h, HY - h + .06, z0, z0 + 1.95); k.col('hut', HX + 1.05, HX + 1.95, HY - 2.45, HY - 1.55, 0, .8); k.col('gate', -3.1, -2.9, -HALF + .1, HALF + .5, .9, 1.15); k.col('bridge_0_55', -3.16, -2.84, HALF + .19, HALF + .51, 0, 1.05)
+    k.col('door_hut', HX - 1.05, HX - .15, HY - h, HY - h + .06, z0, z0 + 1.95); k.col('hut', HX + 1.0, HX + 1.9, HY - 2.73, HY - 1.83, 0, .8); k.col('gate', -3.1, -2.9, -HALF + .1, HALF + .5, .9, 1.15); k.col('bridge_0_55', -3.16, -2.84, HALF + .19, HALF + .51, 0, 1.05)
     return k
 
 

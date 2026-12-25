@@ -22,6 +22,7 @@ W1, W2 = (-4.3, -2.7, 1.12, 2.5), (-2.0, -.4, 1.12, 2.5)
 SKY = (-2.4, -.6)                         # glass in the back slope, x from to
 OUT_TINT = (1.06, .945, 1.01)
 DUST = (178, 142, 98)                     # sawdust, not flour
+ONE_SIDE = [('ground', (-3.05, -2.67, 5.80, 6.05, F + .52, F + .883), (0, .75, -.66))]          # the cloth over Tam's bench
 GAIN = 1.25                               # one big room with small windows: its light a step up
 DUST_SOFT = (.8, .45, .62)               # how sharp its edge is, how thick it lies, how far it reaches
 BORROW = {'pencil': ('cream', 'card')}              # strokes thinner than a dot of the light picture take the light of the wood under them
