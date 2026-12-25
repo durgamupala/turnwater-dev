@@ -74,7 +74,7 @@ def half(k, n, a, b):
             for j in range(4): q = [B[j], B[(j + 1) % 4], T[(j + 1) % 4], T[j]]; F(n, q, 'block', [(p[0] if j % 2 == 0 else p[1], p[2]) for p in q])
             for s in (-1, 1):                      # cutwaters up to a third of the height
                 zc = DEEP + 13; tip0, tip1 = (c, s * (WO + 3.4), z0), (c, s * (WO + 2.4), zc); g = g0 * (1 - (zc - z0) / (z1 - z0)); A0, A1, C0, C1 = (c - h - g0, s * (WO + g0 * .7), z0), (c - h - g, s * (WO + g * .7), zc), (c + h + g0, s * (WO + g0 * .7), z0), (c + h + g, s * (WO + g * .7), zc); top = (c, s * (WO + .2), zc + 2.6)
-                for q in ([A0, tip0, tip1, A1], [tip0, C0, C1, tip1], [A1, tip1, top], [tip1, C1, top]): F(n, q if s < 0 else q[::-1], 'block', [(p[0] + p[1], p[2]) for p in (q if s < 0 else q[::-1])])
+                for q in ([A0, tip0, tip1, A1], [tip0, C0, C1, tip1], [A1, tip1, top], [tip1, C1, top]): F(n, q if s < 0 else q[::-1], 'block', [(1.5 * abs(p[0] - c), p[2]) for p in (q if s < 0 else q[::-1])])
         # a pilaster runs up the pier to the parapet
         for s in (-1, 1): k.box(n, c - 1.0, c + 1.0, *sorted((s * WO, s * (WO + .22))), SPR, -.18, 'block', skip='-z +z')
     n = way
@@ -91,7 +91,7 @@ def half(k, n, a, b):
     # the way: stone flags to walk on, a bed of broken stone for the rails with a kerb
     ky = TRACK + 1.18; m = 'setts'
     for u in range(int(a), int(b), 11): v = min(b, u + 11); k.slab(n, u, v, ky + .16, HALF, 0, m); k.slab(n, u, v, -HALF, ky, -.0, 'ballast')
-    for i, u in enumerate(range(int(a), int(b), 11)): e = .0006 * (i % 2); k.box(n, u, min(b, u + 11), ky + e, ky + .16 + e, -.05, .05 + e, 'cope', grain='x', skip='-z -x +x'); rails(k, n, u, min(b, u + 11), e=e)          # in lengths that do not touch: one long strip would need the whole width of the light picture
+    for i, u in enumerate(range(int(a), int(b), 11)): e = .0006 * (i % 2); k.box(n, u, min(b, u + 11), ky + e, ky + .16 + e, -.003, .05 + e, 'cope', grain='x', skip='-z -x +x'); rails(k, n, u, min(b, u + 11), e=e)          # in lengths that do not touch: one long strip would need the whole width of the light picture
 
 
 def rails(k, n, a, b, far=False, e=0):
@@ -180,10 +180,14 @@ def plain(k, n, x, d):
             for t_ in ((f[0], f[1], f[2]), (f[0], f[2], f[3])): k.face(n, list(t_), mt, [(p[0], p[1]) for p in t_])
 
 
+TUN = 176.                         # the line enters its tunnel this far behind the edge
+
+
 def land(X, y):
     """height of the country round the gorge: swells that rise to hills far off, low where the line runs out through a dip"""
     near = max(0, bend(y) - X, X - L - bend(y)); fl = min(1, max(0, abs(y - 1.6) - 7.5) / 9); far = max(0, math.hypot(max(0, near - 52), max(0, abs(y) - 78)) - 10) / 230; dip = min(1, max(0, abs(y - 1.6) - 14) / 90)
-    return -.07 + fl * min(1, near / 9) * (.55 + calm(X, y) * (.9 * noise.noise(Vector((X * .045, y * .045, 8))) + .35 * noise.noise(Vector((X * .16, y * .16, 3)))) + .022 * max(0, abs(y) - 22) + .020 * max(0, near - 18)) + dip * min(1, max(0, 275 - abs(y)) / 90) * min(1, max(0, bend(y) - X, X - L - bend(y)) / 95) * 46 * min(1.3, far) ** 1.4 * (.80 + .75 * noise.noise(Vector((X * .0065, y * .0065, 2))))
+    c = min(1, max(0, near - TUN) / 60); dip = max(dip, .8 * c * c * (3 - 2 * c)); cut = -5.95 < y < 9.15; over = 9.6 * max(0, 1 - max(0, abs(y - 1.6) - 9) / 30) * ((near > TUN + .5) if cut else min(1, max(0, near - TUN + 26) / 26))          # the hill the line goes into
+    return over - .07 + fl * min(1, near / 9) * (.55 + calm(X, y) * (.9 * noise.noise(Vector((X * .045, y * .045, 8))) + .35 * noise.noise(Vector((X * .16, y * .16, 3)))) + .022 * max(0, abs(y) - 22) + .020 * max(0, near - 18)) + dip * min(1, max(0, 275 - abs(y)) / 90) * min(1, max(0, bend(y) - X, X - L - bend(y)) / 95) * 46 * min(1.3, far) ** 1.4 * (.80 + .75 * noise.noise(Vector((X * .0065, y * .0065, 2))))
 
 
 def bend(y):
@@ -214,18 +218,18 @@ def beyond(k, n):
                 rows.append([(x - d * o + rim * max(0, 1 - o / 61) + b * max(0, 1 - o / 300), e * y, ground(o)) for o in land_[::-1]] + (edge if y == ys[0] else [at(j) for j in range(m + 1)]))
             for a, b, y0_ in zip(rows, rows[1:], ys):
                 for i in range(len(a) - 1): tri([a[i], a[i + 1], b[i + 1], b[i]], ('path' if i == len(land_) - 1 and y0_ < 130 else 'hill' if y0_ > 90 or i < len(land_) - 7 else 'grass') if i < len(land_) else 'rock', (d < 0) != (e < 0))
-        E_ = [(256, 0), (270, .06), (288, .24), (310, .52), (335, .78), (365, .94), (400, 1)]; xs_ = [bend(270) + L / 2 + u for u in (-190, -140, -100, -66, -33, 0, 33, 66, 100, 140, 190)]          # a green slope closes the gorge where it swings out of sight
-        C = lambda i, j: (xs_[i], e * E_[j][0], DEEP + .3 + (-DEEP + 30 + 26 * noise.noise(Vector((xs_[i] * .012, 7, e)))) * E_[j][1] + (6 * noise.noise(Vector((xs_[i] * .03, E_[j][0] * .03, 4))) if 0 < j else 0))
+        E_ = [(256, 0), (270, .06), (288, .24), (310, .52), (335, .78), (365, .94), (400, 1)]; xs_ = [bend(270) + L / 2 + u for u in (-440, -350, -270, -190, -140, -100, -66, -33, 0, 33, 66, 100, 140, 190, 270, 350)]          # a green slope closes the gorge where it swings out of sight
+        C = lambda i, j: (xs_[i], e * E_[j][0], (DEEP + .3 if 2 < i < 14 else -4) + ((-DEEP if 2 < i < 14 else 4) + 30 + 26 * noise.noise(Vector((xs_[i] * .012, 7, e)))) * E_[j][1] + (6 * noise.noise(Vector((xs_[i] * .03, E_[j][0] * .03, 4))) if 0 < j else 0))
         for j in range(len(E_) - 1):
             for i in range(len(xs_) - 1): tri([C(i, j), C(i + 1, j), C(i + 1, j + 1), C(i, j + 1)], 'hill', e < 0)
         for a, b in zip(ys, ys[1:]): q = [(bend(a) - 4, e * a, DEEP + .6), (L + 4 + bend(a), e * a, DEEP + .6), (L + 4 + bend(b), e * b, DEEP + .6), (bend(b) - 4, e * b, DEEP + .6)]; u = [(-4, e * a), (L + 4, e * a), (L + 4, e * b), (-4, e * b)]; k.face('water_gorge', q if e > 0 else q[::-1], 'water', u if e > 0 else u[::-1])
-    xs = [61, 85, 110, 140, 175, 215, 265, 325, 390, 440, 490]; yy = [-84, -60, -40, -22, -14.9, -5.9, 9.1, 18.1, 22, 42, 62, 84]          # behind the plains
+    xs = [61, 85, 110, 140, 150, TUN, TUN + 1, 200, 230, 265, 325, 390]; yy = [-84, -60, -40, -22, -14.9, -5.9, 9.1, 18.1, 22, 42, 62, 84]          # behind the plains
     for x, d in ((0, 1), (L, -1)):
         for a, b in zip(xs, xs[1:]):
-            for u, v in zip(yy, yy[1:]): P = lambda s, y: (x - d * s, y, land(x - d * s, y) - .12 * (s == 61) - .2 * (s > 61 and -6 < y < 9.2) + {440: 7, 490: 24}.get(s, 0) * max(0, 1 - max(0, abs(y - 1.6) - 14) / 30) * (1 + .3 * noise.noise(Vector((y * .03, s, d))))); tri([P(b, u), P(a, u), P(a, v), P(b, v)], 'path' if u == -5.9 else 'hill' if a > 70 else 'grass', d < 0)
-        a, b = sorted((x - d * FAR, x - d * 390)); k.slab(n, a, b, -HALF - .6, TRACK + 1.18, -.03, 'ballast')
+            for u, v in zip(yy, yy[1:]): P = lambda s, y: (x - d * s, y, land(x - d * s, y) - .12 * (s == 61) - .2 * (61 < s < TUN + .5 and -6 < y < 9.2)); None if a == TUN and u == -5.9 else tri([P(b, u), P(a, u), P(a, v), P(b, v)], 'path' if u == -5.9 and a < 85 else 'hill' if a > 70 else 'grass', d < 0)
+        tunnel(k, n, x - d * TUN, d); a, b = sorted((x - d * FAR, x - d * (TUN + 13.5))); k.slab(n, a, b, -HALF - .6, TRACK + 1.18, -.03, 'ballast')
         for s in (-1, 1): y = TRACK + s * .755; k.box(n, a, b, y - .035, y + .035, -.03, .14, 'rusty', skip='-z -x +x', grain='x')
-        for i in range(190): u = x - d * (FAR + .3 + i * .6875); k.box(n, u - .12, u + .12, TRACK - 1.08, TRACK + 1.08, -.03, .035, 'sleeper', skip='-z -y +y ' + ('-x' if d > 0 else '+x'), grain='y')
+        for i in range(178): u = x - d * (FAR + .3 + i * .6875); k.box(n, u - .12, u + .12, TRACK - 1.08, TRACK + 1.08, -.03, .035, 'sleeper', skip='-z -y +y ' + ('-x' if d > 0 else '+x'), grain='y')
 
     F = [f[0] for f in k.q[n] if f[1] in ('hill', 'grass')]; T = BVHTree.FromPolygons([Vector(p) for f in F for p in f], [(3 * i, 3 * i + 1, 3 * i + 2) for i in range(len(F))])          # the trees stand on the land as it is built, not as the formula has it
     r = random.Random(3); c = 0                           # trees in twos and threes on the slopes
@@ -240,12 +244,29 @@ def beyond(k, n):
             for m_, (u, v, w, o) in enumerate(((0, 0, 1.35, 1.), (.62, .25, 1.0, .72), (-.5, -.4, 1.05, .78))): blob(k, n, (a + u * q, b + v * q, z + w * q), (q * o, q * o, q * o * .86), 'tree', c * 9 + j * 3 + m_, .16)
 
 
+def tunnel(k, n, X, d):
+    """the mouth of the tunnel: a wall of cut stone across the cutting, a ring of long stones round the arch, a dark barrel behind"""
+    w, sp, m = 2.35, 3.1, 10; y0, y1, H_ = -8.4, 11.6, 9.9; A = [(TRACK + w * math.cos(math.pi * i / m), sp + w * math.sin(math.pi * i / m)) for i in range(m + 1)]; A = [(TRACK + w, -.1)] + A + [(TRACK - w, -.1)]
+    def F(q, mt, want, uv):
+        v = [Vector(p) for p in q]; q = q if (v[1] - v[0]).cross(v[2] - v[0]).dot(Vector(want)) > 0 else q[::-1]; k.face(n, q, mt, [uv(p) for p in q])
+    at = lambda p, o=0: (X + d * o, p[0], p[1]); yz = lambda p: (p[1], p[2]); f = (d, 0, 0)
+    F([at((TRACK + w, -.3)), at((y1, -.3)), at((y1, H_)), at((TRACK + w, H_))], 'block', f, yz); F([at((y0, -.3)), at((TRACK - w, -.3)), at((TRACK - w, H_)), at((y0, H_))], 'block', f, yz)
+    for a, b in zip(A[1:-1], A[2:-1]): F([at(a), at((a[0], H_)), at((b[0], H_)), at(b)], 'block', f, yz)
+    out = lambda p: (TRACK + (p[0] - TRACK) * 1.24, sp + (p[1] - sp) * 1.24) if p[1] >= sp else (TRACK + (p[0] - TRACK) * 1.24, p[1])
+    for a, b in zip(A, A[1:]):
+        o, c = out(a), out(b); F([at(a, .14), at(o, .14), at(c, .14), at(b, .14)], 'ring', f, yz); F([at(o, .14), at(o), at(c), at(c, .14)], 'ring', (0, (o[0] + c[0]) / 2 - TRACK, (o[1] + c[1]) / 2 - sp + .01), lambda p: (p[1] + p[2], p[0]))
+        for g0, g1 in ((.14, -2.5), (-2.5, -7), (-7, -14)): F([at(a, g0), at(b, g0), at(b, g1), at(a, g1)], 'block', (0, TRACK - (a[0] + b[0]) / 2, sp - .01 - (a[1] + b[1]) / 2), lambda p: (p[1] + p[2], p[0]))
+    F([at((TRACK - w, -.1), -14), at((TRACK + w, -.1), -14), at((TRACK + w, 6), -14), at((TRACK - w, 6), -14)], 'block', f, yz)
+    a, b = sorted((X + d * .28, X - d * .9)); k.box(n, a, b, y0 - .15, y1 + .15, H_ - .05, H_ + .3, 'cope', grain='y')
+    a, b = sorted((X + d * .16, X)); k.box(n, a, b, y0, y1, H_ - .75, H_ - .5, 'cope', grain='y')
+
+
 def blob(k, n, c, s, mat, seed, rough_=.3):
     """a rounded lump, 80 triangles: a boulder, or a tree far off"""
     if not BALL:
         bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=2, radius=1); BALL.extend([[v.co.copy() for v in f.verts] for f in bm.faces]); bm.free()
     P = lambda v: tuple(c[i] + s[i] * v[i] * (1 + rough_ * noise.noise(v * 1.4 + Vector((seed * 7.3, 0, 0))) * 1.6) for i in range(3))
-    for t in BALL: q = [P(v) for v in t]; k.face(n, q, mat, [(p[0] + p[2] * .4, p[1] + p[2] * .6) for p in q])
+    for t in BALL: q = [P(v) for v in t]; m = (Vector(q[1]) - Vector(q[0])).cross(Vector(q[2]) - Vector(q[0])); a = max(range(3), key=lambda i: abs(m[i])); k.face(n, q, mat, [tuple(p[i] for i in range(3) if i != a) for p in q])
 
 
 BALL = []
@@ -263,7 +284,7 @@ def rough(k, n, x, d):
     for i in range(20):
         y = (-1) ** i * r.uniform(7, 44); X = x - d * r.uniform(1.0, 13); q = r.uniform(.18, .55)
         if x == 0 and 0 < y < 9.5: continue
-        blob(k, n, (X, y, H(X, y) - q * .16), (q * 1.4, q, q * .75), 'rock', 40 + i + 50 * d, .38)
+        blob(k, n, (X, y, H(X, y) - q * .16), (q * 1.4, q, q * .75), 'rubble', 40 + i + 50 * d, .24)
     for y in (-8.2, 11.4):
         u = 3.
         while u < FAR - 1:
@@ -338,7 +359,7 @@ def dress(f, mat):
 def build():
     k = Kit(); k.round = dict(cope=.025, ring=.02, frame=.007, barwhite=.004, pine=.006); k.node('bridge_0_55', (0, 0, 0), dict(what='near half', light=1.1)); k.node('bridge_55_110', (55, 0, 0), dict(what='far half', light=.8)); k.node('arches_0_55', (0, 0, 0), dict(what='arches and piers of the near half', light=.3, parent='bridge_0_55')); k.node('arches_55_110', (55, 0, 0), dict(what='arches and piers of the far half', light=.25, parent='bridge_55_110')); half(k, 'bridge_0_55', 0, 55); half(k, 'bridge_55_110', 55, L)
     # the way in front of the bridge
-    n = 'bridge_0_55'; k.slab(n, -12, 0, TRACK + 1.34, HY + 2.4, 0, 'setts'); k.slab(n, -12, 0, -HALF - .6, TRACK + 1.18, 0, 'ballast'); k.box(n, -12, 0, TRACK + 1.18, TRACK + 1.34, -.05, .05, 'cope', grain='x', skip='-z +x'); rails(k, n, -12, 0)
+    n = 'bridge_0_55'; k.slab(n, -12, 0, TRACK + 1.34, HY + 2.4, 0, 'setts'); k.slab(n, -12, 0, -HALF - .6, TRACK + 1.18, 0, 'ballast'); k.box(n, -12, 0, TRACK + 1.18, TRACK + 1.34, -.003, .05, 'cope', grain='x', skip='-z +x'); rails(k, n, -12, 0)
     # the land on both sides, the line running on through it, the river below
     k.node('plain_near', (0, 0, 0), dict(what='land behind your edge', light=.07)); k.node('plain_far', (L, 0, 0), dict(what='land behind the far edge', light=.07)); plain(k, 'plain_near', 0, 1); plain(k, 'plain_far', L, -1); rough(k, 'plain_near', 0, 1); rough(k, 'plain_far', L, -1); river(k); k.node('far_land', (0, 0, 0), dict(what='the country beyond', light=.045)); beyond(k, 'far_land')
     for m, a, b in (('plain_near', -FAR, -12), ('plain_far', L, L + FAR)): k.slab(m, a, b, -HALF - .6, TRACK + 1.18, -.004, 'ballast'); rails(k, m, a, b, True); k.box(m, a, b, -HALF - .9, -HALF - .6, -.3, -.004, 'path', skip='-z -x +x', grain='x'); k.slab(m, a, b, TRACK + 1.18, TRACK + 1.5, -.012, 'path')
