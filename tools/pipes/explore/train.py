@@ -288,7 +288,7 @@ def engine(k):
         for i in range(8): t = math.tau * i / 8; k.cyl(n, (87.08, cy + .21 * math.cos(t), cz + .21 * math.sin(t)), (87.10, cy + .21 * math.cos(t), cz + .21 * math.sin(t)), .017, 'worn', 6)
         w = P(X[1], .98); dx = math.sqrt(1.75 ** 2 - (w[2] - cz) ** 2); hx = w[0] + dx + 0.0; hx = min(hx, 86.1)
         for z in (-.13, .13): k.box(n, 85.05, 86.44, *sorted((cy - .035, cy + .035)), cz + z - .02, cz + z + .02, 'bright', grain='x')
-        k.box(n, 85.0, 85.06, *sorted((Y + s * .62, cy + s * .05)), cz - .18, RBZ - .02, 'black'); k.box(n, hx - .10, hx + .10, *sorted((cy - .06, cy + .06)), cz - .11, cz + .11, 'worn'); k.cyl(n, (hx + .10, cy, cz), (86.42, cy, cz), .035, 'bright', 10, caps=False); _bar(k, n, w, (hx, cy, cz), .05, .10, 'bright'); k.cyl(n, (w[0], Y + s * .945, w[2]), (w[0], Y + s * 1.02, w[2]), .11, 'bright', 16)
+        k.box(n, 85.0, 85.06, *sorted((Y + s * .62, cy + s * .05)), cz - .18, RBZ - .02, 'black'); k.box(n, hx - .10, hx + .10, *sorted((cy - .06, cy + .06)), cz - .11, cz + .11, 'worn'); k.cyl(n, (hx + .10, cy, cz), (86.42, cy, cz), .054, 'worn', 10, caps=False); _bar(k, n, w, (hx, cy, cz), .05, .10, 'bright'); k.cyl(n, (w[0], Y + s * .945, w[2]), (w[0], Y + s * 1.02, w[2]), .11, 'bright', 16)
         # splashers over the wheels
         for x in X:
             m = 9; t_ = math.acos((RBZ - za) / (r + .06)); a0 = math.pi / 2 - t_; ts = [a0 + 2 * t_ * j / m for j in range(m + 1)]; q = [(x + (r + .06) * math.cos(t), za + (r + .06) * math.sin(t)) for t in ts]; plate(k, n, q, *sorted((Y + s * .64, Y + s * .84)), 'gun')
@@ -377,7 +377,7 @@ def _flare(k, n, x0, x1, y, s, z):
     """the tank's sides lean outward at the top, round the coal"""
     P = [(0, 0), (.03, .08), (.09, .17), (.12, .22)]
     for (a, b), (c, d) in zip(P, P[1:]):
-        q = [(x0, y + s * a, z + b), (x1, y + s * a, z + b), (x1, y + s * c, z + d), (x0, y + s * c, z + d)]; k.face(n, q if s < 0 else q[::-1], 'gun'); q = [(p[0], p[1] - s * .015, p[2]) for p in q]; k.face(n, q[::-1] if s < 0 else q, 'gun')
+        q = [(x0, y + s * a, z + b), (x1, y + s * a, z + b), (x1, y + s * c, z + d), (x0, y + s * c, z + d)]; k.face(n, q if s < 0 else q[::-1], 'gun'); q = [(p[0], p[1] - s * .015, p[2]) for p in q]; k.face(n, q[::-1] if s < 0 else q, 'coal')
     k.box(n, x0, x1, *sorted((y + s * .10, y + s * .135)), z + .21, z + .235, 'worn', grain='x')
 
 
