@@ -40,13 +40,13 @@ export class Solids {
     return any;
   }
   /** how far a ray gets before something solid, up to max. `fat` thickens every box, so the camera keeps off the walls */
-  ray(o: P3, d: P3, max: number, fat = 0, all: boolean | 'eye' = false): { t: number; hit: Solid | null } {
+  ray(o: P3, d: P3, max: number, thick = 0, all: boolean | 'eye' = false): { t: number; hit: Solid | null } {
     let t = max, hit: Solid | null = null; const seen = new Set<Solid>(), n = Math.ceil(max / 2);
     for (let i = 0; i <= n; i++) for (const s of this.near(o.x + d.x * max * i / n, o.z + d.z * max * i / n, 1.5)) {
-      if (seen.has(s) || s.thin && all !== true || (all === 'eye' ? s.small : s.eye)) continue; seen.add(s); const [a, b] = local(s, o.x, o.z), c = Math.cos(s.turn), m = Math.sin(s.turn), da = d.x * c - d.z * m, db = d.x * m + d.z * c; let lo = 0, hi = t;
+      if (seen.has(s) || s.thin && all !== true || (all === 'eye' ? s.small : s.eye)) continue; seen.add(s); const [a, b] = local(s, o.x, o.z), c = Math.cos(s.turn), m = Math.sin(s.turn), da = d.x * c - d.z * m, db = d.x * m + d.z * c; let lo = 0, hi = t, fat = thick; if (all === 'eye') { /* already closer than that: it must be able to go away from it again */ const near = Math.hypot(Math.max(0, Math.abs(a) - s.hx), Math.max(0, Math.abs(b) - s.hz), Math.max(0, s.y0 - o.y, o.y - s.y1)); if (near < 0.001) continue; fat = Math.min(fat, near * 0.7); }
       for (const [q, v, h0, h1] of [[a, da, -s.hx - fat, s.hx + fat], [b, db, -s.hz - fat, s.hz + fat], [o.y, d.y, s.y0 - fat, s.y1 + fat]] as const) { if (Math.abs(v) < 1e-7) { if (q < h0 || q > h1) { lo = 1; hi = 0; break; } continue; } let u = (h0 - q) / v, w = (h1 - q) / v; if (u > w) [u, w] = [w, u]; if (u > lo) lo = u; if (w < hi) hi = w; }
       if (lo <= hi && lo < t) { t = lo; hit = s; }
-    } for (const s of this.shells) { const q = s.ray(o, d, t, fat); if (q < t) { t = q; hit = null; } } return { t, hit };
+    } for (const s of this.shells) { const q = s.ray(o, d, t, thick); if (q < t) { t = q; hit = null; } } return { t, hit };
   }
   /** low enough to shoot over and high enough to hide behind */
   cover(s: Solid) { const h = s.y1 - this.ground(s.x, s.z); return h >= LOW[0] && h <= LOW[1]; }
