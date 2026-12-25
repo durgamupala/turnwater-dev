@@ -6,6 +6,9 @@ export interface P3 { x: number; y: number; z: number }
 export const STEP_UP = 0.36, TALL = 1.75, LOW: [number, number] = [0.8, 1.3];
 const CELL = 4, key = (i: number, j: number) => i * 4096 + j;
 
+/** what stands in the street without a box of its own (window sills, shafts of the cart, house corners): measured by lab/footwalk/through.cjs, as s, w, half sizes */
+export const gaps = (solids: Solids, list: number[][], y: number, at: (s: number, w: number) => { x: number; z: number }) => list.map(([s, w, hx, hz]) => solids.add({ ...at(s, w), turn: 0, hx, hz, y0: y, y1: y + 1.7, thin: true }));
+
 export class Solids {
   list: Solid[] = []; private grid = new Map<number, Solid[]>();
   /** round things that move: people, a cart */ bodies: { x: number; z: number; r: number }[] = [];

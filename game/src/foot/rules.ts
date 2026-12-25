@@ -9,7 +9,7 @@ import type { Area, Kind, Party, Post } from './battlefield';
 
 export type Gun = 'rifle' | 'pistol';
 export const T = {
-  walk: 1.6, jog: 3.6, run: 5.5, crouch: 1.9, r: 0.32, roll: 0.55, rollGo: 3.4, rollSafe: 0.4, rollCool: 0.9, up: 0.16, stand: 1.55, down: 0.72, hp: 100, healWait: 3.2, heal: 30,
+  walk: 1.6, jog: 3.6, run: 5.5, crouch: 1.9, r: 0.32, roll: 0.55, rollGo: 2.7, rollSafe: 0.4, rollCool: 0.9, up: 0.16, stand: 1.55, down: 0.72, hp: 100, healWait: 3.2, heal: 30,
   guns: { rifle: { clip: 6, hurt: 100, gap: 0.95, load: 1.7, far: 70 }, pistol: { clip: 9, hurt: 50, gap: 0.24, load: 1.15, far: 24 } } as Record<Gun, { clip: number; hurt: number; gap: number; load: number; far: number }>,
   near: 0.05, /** the ring finds a man this far from the middle, and the view is drawn to him from this far (rad) */ cone: 0.5, pull: 0.22, turn: 8, letGo: 0.35, blow: 2.0, blowT: 0.5, around: 9, bombs: 2, bombFuse: 1.5, bombR: 3.6, hand: { reach: 3.1, late: 1.45, open: 0.42, wait: 0.5, thick: 0.6, from: 4.2, quick: 38, sent: 28 },
   foe: { hp: 100, jog: 2.9, run: 5.0, aim: 1.05, shot: 38, hurt: 24, stab: 28, stabAt: 1.5, stabWarn: 0.5, throwAt: 5, fuse: 2.1 },
@@ -73,14 +73,14 @@ export class FootFight {
     const y = this.you, g = this.ground, len = Math.min(1, Math.hypot(i.x, i.y)), hot = this.fighting; y.cool = Math.max(0, y.cool - dt); y.rollCool = Math.max(0, y.rollCool - dt); const a = len > 0.05 ? this.yaw + Math.atan2(-i.x, i.y) : y.face, x0 = y.x, z0 = y.z;
     if (y.climb > 0) { y.climb -= dt / 0.55; const u = 1 - Math.max(0, y.climb); y.x = y.climbFrom.x + (y.climbTo.x - y.climbFrom.x) * u; y.z = y.climbFrom.z + (y.climbTo.z - y.climbFrom.z) * u; this.stat.metres += Math.hypot(y.x - x0, y.z - z0); return; }
     if (i.dodge && y.roll <= 0 && y.rollCool <= 0) { y.roll = T.roll; y.rollCool = T.rollCool; y.rollA = len > 0.15 ? a : this.yaw + Math.PI; y.cover = null; y.load = 0; this.stat.rolls++; this.ev.push({ k: 'roll' }); }
-    if (y.roll > 0) { y.roll -= dt; const v = (T.rollGo / T.roll) * (0.6 + 0.8 * Math.max(0, y.roll / T.roll)); y.x += Math.sin(y.rollA) * v * dt; y.z += Math.cos(y.rollA) * v * dt; y.face = y.rollA; g.push(y, T.r); y.v = v; y.go = y.rollA; this.stat.metres += Math.hypot(y.x - x0, y.z - z0); return; }
+    if (y.roll > 0) { y.roll -= dt; const v = (T.rollGo / T.roll) * (0.6 + 0.8 * Math.max(0, y.roll / T.roll)); y.x += Math.sin(y.rollA) * v * dt; y.z += Math.cos(y.rollA) * v * dt; y.face += clamp(turnTo(y.face, y.rollA), -16 * dt, 16 * dt); g.push(y, T.r); y.v = v; y.go = y.rollA; this.stat.metres += Math.hypot(y.x - x0, y.z - z0); return; }
     /* cover: still, or slow, beside something low while there is a fight */
     const near = hot ? g.beside(y, y.cover ? 1.2 : 1.1) : null, away = near && len > 0.3 && Math.cos(turnTo(near.a, a)) < -0.35, run = !!i.run && len > 0.6 && !i.fire; y.still = len < 0.15 ? y.still + dt : 0;
     if (near && !away && !run && (y.cover || y.still > 0.06)) { y.cover = { s: near.s, a: near.a }; const k = Math.min(1, dt * 9); y.x += (near.at.x - y.x) * k; y.z += (near.at.z - y.z) * k; } else if (!near || away || run) y.cover = null;
     const firing = i.fire || this.aimT > 0.45, v = len < 0.05 ? 0 : y.cover ? T.crouch : firing ? 2.4 * Math.max(0.5, len) : run ? T.run : T.walk + (T.jog - T.walk) * Math.min(1, len / 0.8); y.up += clamp((firing ? 1 : y.cover ? 0 : 1) - y.up, -dt / 0.22, dt / T.up);
     y.go = a; y.v += (v - y.v) * Math.min(1, dt * 12); if (len > 0.05) { y.x += Math.sin(a) * y.v * dt; y.z += Math.cos(a) * y.v * dt; }
     const wall = g.push(y, T.r); this.stat.metres += Math.hypot(y.x - x0, y.z - z0);
-    /* run at something low and you go over it */ if (wall && len > 0.7 && !firing && g.low(wall)) { y.push += dt; if (y.push > (run ? 0.1 : 0.45)) { const to = g.over(y, a, wall); if (to) { y.climb = 1; y.cover = null; y.face = a; y.climbFrom = { x: y.x, z: y.z }; y.climbTo = to; y.push = 0; this.stat.climbs++; this.ev.push({ k: 'climb' }); } } } else y.push = 0;
+    /* nobody glides over a cart or a wall of bags: there is no real climbing movement, so you go round */ y.push = 0; void wall;
     /* in a fight your chest stays where you look, unless you run */ const face = firing ? this.yaw : y.cover && len < 0.1 && Math.abs(turnTo(this.yaw, y.cover.a)) < 1.2 ? y.cover.a : hot && !run ? this.yaw : len > 0.05 ? a : y.face; y.face += clamp(turnTo(y.face, face), -12 * dt, 12 * dt);
   }
   // ---------- what you stop ----------
@@ -98,7 +98,7 @@ export class FootFight {
   /** back along your look, bent toward whoever wears the ring, or their iron gun */
   private send() {
     const y = this.you, [l, r] = y.held, h = !l ? 1 : !r ? 0 : l.t <= r.t ? 0 : 1, q = y.held[h]!, N = this.gunAt, f0 = this.foe(this.target), near = (p: P, w: number) => Math.abs(turnTo(this.yaw, this.to(p)[0])) < w, gun = !this.nest.broke && dist(y, N) < 40 && near(N, 0.12) && this.ground.sees(y, 1.5, N, 1.5), f = f0 && near(f0, this.stopped > 0 ? 9 : 0.3) && this.line(f0) !== null && !(gun && !near(f0, 0.06)) ? f0 : null, sp = q.hot ? T.hand.quick : T.hand.sent, x = y.x - Math.cos(this.yaw) * (h ? 0.5 : -0.5), z = y.z + Math.sin(this.yaw) * (h ? 0.5 : -0.5), from = this.ground.free(x, z, 0.05) ? { x, z } : { x: y.x, z: y.z }, at = f ? { x: f.x, y: f.crouch ? 0.7 : 1.2, z: f.z } : gun ? { x: N.x, y: 1.45, z: N.z } : { x: y.x + Math.sin(this.yaw) * 40, y: T.stand + Math.tan(this.pitch) * 40, z: y.z + Math.cos(this.yaw) * 40 }, dx = at.x - from.x, dy = at.y - 1.6, dz = at.z - from.z, L = Math.hypot(dx, dy, dz) || 1;
-    this.bullets.push({ ...from, y: 1.6, vx: dx / L * sp, vy: dy / L * sp, vz: dz / L * sp, by: q.by, mine: true, t: 0, hurt: 100, near: true, bomb: q.bomb, to: f?.id }); y.held[h] = null; y.lift = 0.16; y.face = this.yaw; this.stopped = 0; this.stat.sent++; this.ev.push({ k: 'send', n: h, how: q.hot ? 'late' : '' });
+    this.bullets.push({ ...from, y: 1.6, vx: dx / L * sp, vy: dy / L * sp, vz: dz / L * sp, by: q.by, mine: true, t: 0, hurt: 100, near: true, bomb: q.bomb, to: f?.id }); y.held[h] = null; y.lift = 0.16; this.stopped = 0; this.stat.sent++; this.ev.push({ k: 'send', n: h, how: q.hot ? 'late' : '' });
   }
   /** a gun of theirs comes to your hand */ private arm(g: Gun, f: P) { if (this.you.has[g]) return; this.you.has[g] = true; this.you.gun = g; this.you.clip[g] = T.guns[g].clip; this.you.cool = 0.75; this.ev.push({ k: 'arm', x: f.x, z: f.z, how: g }); }
   /** too close to a wall to shoot at anything but the wall */ get walled() { const e = this.eye(); return !this.foe(this.target) && this.ground.ray(e.x, T.stand, e.z, e.x + Math.sin(this.yaw) * 1.5, T.stand, e.z + Math.cos(this.yaw) * 1.5) < 1; }

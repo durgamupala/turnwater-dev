@@ -1,6 +1,6 @@
 """quick pictures of rows on the film man: view.py moves.bin out.png 'Clip:t:az,...'"""
 import sys,json,struct,numpy as np;from PIL import Image,ImageDraw
-import os;PUB=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../../../../game/public/next/')
+PUB='/home/user/turnwater-dev/game/public/next/'
 def man(f=PUB+'film_a.bin',lod=0):
     d=open(f,'rb').read();k=struct.unpack('<I',d[:4])[0];L=json.loads(d[4:4+k])[lod];a=4+k;g=lambda t,o,n:np.frombuffer(d,t,n,a+o);v=L['verts'];return g('<u2',L['F'],L['index']).reshape(-1,3),g('<f4',L['P'],v*3).reshape(-1,3).astype(float),g('u1',L['B'],v*4).reshape(-1,4),g('<u2',L['U'],v*2).reshape(-1,2)/65535.
 F,P,BN,UV=man();T=np.asarray(Image.open(PUB+'film_a.webp').convert('RGB')).astype(float)/255;t=UV[F].mean(1);COL=T[(t[:,1]*(T.shape[0]-1)).astype(int),(t[:,0]*(T.shape[1]-1)).astype(int)]
@@ -11,6 +11,11 @@ def draw(M,az,S=300,el=.12,c=(0,.9,0),wide=2.3):
     pts=[((S/2+(np.array(a)-c)@r*S/wide)*2,(S/2-(np.array(a)-c)@u*S/wide)*2) for a in [(-1,0,-1),(1,0,-1),(1,0,1),(-1,0,1)]];D.polygon(pts,fill=(170,166,158));o=np.argsort(z[F].sum(1));C=(np.clip(COL*1.5*l[:,None],0,1)**.8*255).astype(int);xy=np.stack([x,y],1)*2
     for i in o: D.polygon([tuple(xy[k]) for k in F[i]],fill=tuple(C[i]))
     return I.resize((S,S),Image.LANCZOS)
+def big(clips,rows,spec,out):
+    o=[]
+    for a in spec.split(','):
+        k,t,az=a.split(':');c=clips[k];r=int(round(min(float(t)/c['dur'],1)*(c['n']-1)));o.append(draw(rows[c['at']+r],float(az),520,.05,(0,1.35,.35),1.15))
+    I=Image.new('RGB',(520*len(o),520));[I.paste(m,(i*520,0)) for i,m in enumerate(o)];I.save(out)
 def sheet(clips,rows,spec,out,n=8,S=300):
     T=[];sp=spec.split(',')
     I=Image.new('RGB',(min(n,len(sp))*S,-(-len(sp)//n)*S))
