@@ -43,10 +43,12 @@ def _box(x, r):
     p = np.pad(x, [(r + 1, r)] * 2 + [(0, 0)] * (x.ndim - 2)).cumsum(0).cumsum(1); d = 2 * r + 1; return p[d:, d:] - p[:-d, d:] - p[d:, :-d] + p[:-d, :-d]
 
 
-def finish(a, uv):
-    """raw light -> clean light: single bright grains out, gaps filled, grain smoothed"""
+def finish(a, uv, black=0, small=None):
+    """raw light -> clean light (black, small: narrow triangles darker than this lie half inside another thing or under the ground and take their neighbours' light): single bright grains out, gaps filled, grain smoothed"""
     T = uv * a.shape[0]; e = np.linalg.norm(T - np.roll(T, 1, 1), axis=2).max(1); thin = np.abs(np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0])) < 1.5 * e; uv = uv[~thin]          # strips narrower than a pixel and a half are missed by the bake, not dark
     l = a.max(2) > 0; k = l | (cover(uv, a.shape[0]) & (_box(l.astype('f8'), 1) > .5)); a = a.astype('f8')        # wholly black patches lie under other things: they take their edge's light, so nothing black shows at a seam
+    if black and small is not None:
+        s = a.max(2) * k; n = a.shape[0]; P = np.clip((small.mean(1) * n).astype(int), 0, n - 1); bad = s[P[:, 1], P[:, 0]] < black; k &= ~(cover(small[bad], n) & (a.max(2) < black)); print('LIGHT small dark faces mended', int(bad.sum()))
     w = k.astype('f8')
     for _ in range(2): m = (_box(a * w[..., None], 2) - a * w[..., None]) / np.maximum(_box(w, 2) - w, 1)[..., None]; l, lm = a.max(2), m.max(2); a = np.where((l > 3 * lm + .004)[..., None], m, a)
     a = np.maximum(clean(fill(a.astype('f4'), k)), 0).astype('f8'); l = a.mean(2, keepdims=True) + 1e-5

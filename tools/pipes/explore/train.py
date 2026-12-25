@@ -88,7 +88,11 @@ def underframe(k, n, a0, a1, platform=True):
             for p, q, r, r1 in ((.09, .12, .15, .15), (.12, .36, .105, .075), (.36, L - .03, .05, .05)): k.cyl(n, (x + d * p, y, z), (x + d * q, y, z), r, 'black' if r > .06 else 'steel', 14, r1)
             k.cyl(n, (x + d * (L - .03), y, z), (x + d * L, y, z), .19, 'worn', 18, .175)
         k.box(n, *sorted((x + d * .1, x + d * .3)), Y - .03, Y + .03, z0 + .10, z0 + .16, 'worn'); _hook(k, n, (x + d * .3, Y, z0 + .13), d)
-        if d > 0: k.cyl(n, (x + .34, Y, z0 + .08), (x + .55, Y, z0 - .04), .022, 'worn', 6); k.cyl(n, (x + .55, Y - .07, z0 - .04), (x + .55, Y + .07, z0 - .04), .02, 'worn', 6)
+        if d > 0:                          # the screw coupling: two bars from this hook, the screw with its handle, a bow over the other wagon's hook
+            u0, u1, zc = x + .40, x + 1.35 - .40, z0 + .10; um = (u0 + u1) / 2
+            for s in (-1, 1): _bar(k, n, (u0, Y + s * .05, zc), (um - .07, Y + s * .05, zc - .07), .022, .03, 'worn'); _bar(k, n, (um + .07, Y + s * .05, zc - .07), (u1, Y + s * .05, zc), .022, .03, 'worn')
+            for q, z in ((u0, zc), (um - .07, zc - .07), (um + .07, zc - .07), (u1, zc)): k.cyl(n, (q, Y - .075, z), (q, Y + .075, z), .022, 'worn', 6)
+            k.cyl(n, (um - .09, Y, zc - .07), (um + .09, Y, zc - .07), .02, 'steel', 6, caps=False); k.cyl(n, (um, Y, zc - .07), (um, Y, zc - .27), .012, 'worn', 5); k.cyl(n, (um, Y, zc - .31), (um, Y, zc - .24), .028, 'worn', 6)
     for x in (a0 + 1.9, a1 - 1.9): bogie(k, n, x)
     if not platform: return
     # brake platform: boards, rail, steps both sides, the standard with its wheel
@@ -350,7 +354,7 @@ def engine(k):
         for x in (75.75, 77.55, 79.35): k.box(n, x - .19, x + .19, a, b, zw - .2, zw + .17, 'black')
         k.box(n, t0, t1, *sorted((Y + s * .6, Y + s * 1.13)), 1.28, 1.31, 'black', grain='x')
         for z in (.45, .85): k.box(n, t1 - .42, t1 - .06, *sorted((Y + s * .95, Y + s * 1.16)), z, z + .025, 'worn'); [k.box(n, t1 - u, t1 - u + .02, *sorted((Y + s * .95, Y + s * .97)), z, 1.28, 'black') for u in (.42, .08)]
-        k.cyl(n, (t1 - .05, Y + s * 1.08, 1.31), (t1 - .05, Y + s * 1.08, 2.55), .018, 'bright', 8)
+        k.cyl(n, (t1 - .05, Y + s * 1.08, 1.31), (t1 - .05, Y + s * 1.08, 2.55), .018, 'bright', 8); k.cyl(n, (t1 - .05, Y + s * 1.08, 2.53), (t1 - .05, Y + s * 1.08, 2.58), .032, 'bright', 8)
     k.slab(n, t0, t1, Y - 1.13, Y + 1.13, 1.31, 'black'); k.slab(n, t0, t1, Y - .94, Y + .94, 1.24, 'black', up=False); k.slab(n, t1 - .75, t1 + .24, Y - 1.05, Y + 1.05, 1.485, 'floor', grain='y'); k.box(n, t1 - .75, t1, Y - 1.05, Y + 1.05, 1.31, 1.48, 'floor', grain='y')
     k.box(n, t0 - .08, t0, Y - 1.18, Y + 1.18, .86, 1.36, 'black', grain='y')
     for s in (-1, 1): turn(k, n, (t0 - .08, Y + s * .86, 1.10 - .22 + .0), (-1, 0, 0), [(0, .16), (.04, .16), (.05, .11), (.30, .085), (.30, .05), (.55, .05), (.55, .19), (.58, .185), (.595, .0)], 'worn', 16)

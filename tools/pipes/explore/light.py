@@ -104,7 +104,7 @@ def fetch(): a = np.zeros(px * px * 4, 'f4'); im.pixels.foreach_get(a); return a
 sun.hide_render = True; bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT'}, use_clear=True); tot = fetch(); say('sky and lamps done', tot.mean())
 sun.hide_render = False; bpy.ops.object.bake(type='DIFFUSE', pass_filter={'INDIRECT'}, use_clear=True); tot = tot + fetch(); say('bounced light done', tot.mean())
 np.save(f'{out}/light_{which}.npy', tot.astype('f2')); me.uv_layers['light'].data.foreach_get('uv', uv.reshape(-1)); say('pixels without light', float((tot.max(2) <= 0).mean())); t_ = uv.reshape(-1, 3, 2); a_ = float(np.abs(np.cross(t_[:, 1] - t_[:, 0], t_[:, 2] - t_[:, 0])).sum() / 2); say('laid over each other (must be about 0):', round(a_ - float(cover(t_, px).mean()), 3))
-np.save(f'{out}/clean_{which}.npy', finish(tot, uv.reshape(-1, 3, 2))); say('denoised')
+np.save(f'{out}/clean_{which}.npy', finish(tot, uv.reshape(-1, 3, 2), sc.get('tw_black', 0), uv.reshape(-1, 3, 2)[np.linalg.norm(np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]), axis=1) / np.linalg.norm(tri - np.roll(tri, 1, 1), axis=2).max(1) < .4])); say('denoised')
 for g2 in J:
     if g2 != which: bpy.data.objects.remove(J[g2])
 bpy.ops.wm.save_as_mainfile(filepath=f'{out}/lit_{which}.blend'); say('done')

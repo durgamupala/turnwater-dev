@@ -7,6 +7,7 @@ middle arch breaks at its crown, x = 55. Everything is made of slices, so a half
 import json, math, os, random, sys
 import bpy
 import bmesh
+from mathutils.bvhtree import BVHTree
 from mathutils import Matrix, Vector, noise
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from furnish import Furnish
@@ -190,39 +191,52 @@ def bend(y):
     return .0066 * max(0, abs(y) - 85) ** 2
 
 
+def along(y):
+    """the way along the gorge's wall up to y, so its picture is not dragged where the wall swings aside"""
+    U = max(0, abs(y) - 85); a = .0132; return y if U == 0 else math.copysign(85 + .5 * (U * math.hypot(1, a * U) + math.asinh(a * U) / a), y)
+
+
 def beyond(k, n):
     """everything past the two plains and the gorge's own walls, coarse: the gorge winding on, the country with its hills"""
-    ys = [84, 91, 99, 108, 118, 130, 144, 160, 178, 198, 220, 245, 270]; land_ = [5, 9, 13, 18, 30, 46, 61, 85, 110, 140, 175, 215, 265, 325, 390]; m = 22
+    ys = [84, 90, 96, 103, 110, 118, 127, 137, 148, 160, 174, 190, 208, 228, 250, 270]; land_ = [5, 9, 13, 18, 30, 46, 61, 85, 110, 140, 175, 215, 265, 325, 390]; m = 22
     def tri(q, mt, flip):
         q = q[::-1] if flip else q
-        for t in ((q[0], q[1], q[2]), (q[0], q[2], q[3])): k.face(n, list(t), mt, [(p[0], p[1]) if mt != 'rock' else (p[1] + p[2] * .1, p[2] + p[0] * .3) for p in t])
+        for t in ((q[0], q[1], q[2]), (q[0], q[2], q[3])): k.face(n, list(t), mt, [(p[0], p[1]) if mt != 'rock' else (along(p[1]) + p[2] * .1, p[2] + (p[0] - bend(p[1])) * .3) for p in t])
     for e in (-1, 1):                                   # up and down the stream
         for d, x in ((1, 0), (-1, L)):                # the bank at x looks toward d
             rows = []; k2 = Kit(); gorge(k2, 'g', x, d); edge = sorted({tuple(p) for f in k2.q['g'] for p in f[0] if abs(p[1] - e * 85) < 1e-4}, key=lambda p: -p[2]); assert len(edge) == m + 1          # the cliffs go on from the very points where the gorge's walls end
             for y in ys:
-                b = bend(y); back = min(5.5, (y - 30) * .10); top = land(x - d * 2, e * y) * min(1, max(0, y - 84) / 15) - .05; at = lambda j: (x + b + d * (swell(e * y, j / m, d) - back), e * y, (-.35 + (DEEP - 2) * j / m) * (1 - max(0, 1 - 3 * j / m)) + top * max(0, 1 - 3 * j / m) if j else top)
-                rim = d * (swell(e * y, 0, d) - back); rows.append([(x - d * o + rim * max(0, 1 - o / 61) + b * max(0, 1 - o / 300), e * y, land(x - d * o, e * y) - .12 * (y == 84)) for o in land_[::-1]] + (edge if y == ys[0] else [at(j) for j in range(m + 1)]))
+                b = bend(y); back = min(5.5, (y - 30) * .10); g = min(1, (y - 84) / 25); w = min(1, max(0, (y - 185) / 85)); w = w * w * (3 - 2 * w)          # w: far off the cliff sinks into a green slope, so it has no cut end
+                top = (land(x - d * 2, e * y) * min(1, max(0, y - 84) / 15) - .05) * (1 - w) + (DEEP + 3) * w; low = DEEP - 2.35
+                def at(j):
+                    z = top + (low - top) * j / m; o = swell(e * y, j / m, d) - back + g * (5.5 * noise.noise(Vector((y * .037, z * .06, 11 * d + e))) + 2.4 * noise.noise(Vector((y * .1, z * .16, 5 * e)))) - 16 * w * (1 - j / m); return (x + b + d * o, e * y, z)
+                rim = at(0)[0] - x - b; ground = lambda o: (land(x - d * o, e * y)) * (1 - w * math.exp(-o / 60)) + (DEEP + 3) * w * math.exp(-o / 60) - .12 * (y == 84)
+                rows.append([(x - d * o + rim * max(0, 1 - o / 61) + b * max(0, 1 - o / 300), e * y, ground(o)) for o in land_[::-1]] + (edge if y == ys[0] else [at(j) for j in range(m + 1)]))
             for a, b, y0_ in zip(rows, rows[1:], ys):
-                for i in range(len(a) - 1): tri([a[i], a[i + 1], b[i + 1], b[i]], ('hill' if y0_ > 90 or i < len(land_) - 7 else 'grass') if i < len(land_) else 'rock', (d < 0) != (e < 0))
+                for i in range(len(a) - 1): tri([a[i], a[i + 1], b[i + 1], b[i]], ('path' if i == len(land_) - 1 and y0_ < 130 else 'hill' if y0_ > 90 or i < len(land_) - 7 else 'grass') if i < len(land_) else 'rock', (d < 0) != (e < 0))
         E_ = [(256, 0), (270, .06), (288, .24), (310, .52), (335, .78), (365, .94), (400, 1)]; xs_ = [bend(270) + L / 2 + u for u in (-190, -140, -100, -66, -33, 0, 33, 66, 100, 140, 190)]          # a green slope closes the gorge where it swings out of sight
         C = lambda i, j: (xs_[i], e * E_[j][0], DEEP + .3 + (-DEEP + 30 + 26 * noise.noise(Vector((xs_[i] * .012, 7, e)))) * E_[j][1] + (6 * noise.noise(Vector((xs_[i] * .03, E_[j][0] * .03, 4))) if 0 < j else 0))
         for j in range(len(E_) - 1):
             for i in range(len(xs_) - 1): tri([C(i, j), C(i + 1, j), C(i + 1, j + 1), C(i, j + 1)], 'hill', e < 0)
         for a, b in zip(ys, ys[1:]): q = [(bend(a) - 4, e * a, DEEP + .6), (L + 4 + bend(a), e * a, DEEP + .6), (L + 4 + bend(b), e * b, DEEP + .6), (bend(b) - 4, e * b, DEEP + .6)]; u = [(-4, e * a), (L + 4, e * a), (L + 4, e * b), (-4, e * b)]; k.face('water_gorge', q if e > 0 else q[::-1], 'water', u if e > 0 else u[::-1])
-    xs = [61, 85, 110, 140, 175, 215, 265, 325, 390]; yy = [-84, -60, -40, -22, -14.9, -5.9, 9.1, 18.1, 22, 42, 62, 84]          # behind the plains
+    xs = [61, 85, 110, 140, 175, 215, 265, 325, 390, 440, 490]; yy = [-84, -60, -40, -22, -14.9, -5.9, 9.1, 18.1, 22, 42, 62, 84]          # behind the plains
     for x, d in ((0, 1), (L, -1)):
         for a, b in zip(xs, xs[1:]):
-            for u, v in zip(yy, yy[1:]): P = lambda s, y: (x - d * s, y, land(x - d * s, y) - .12 * (s == 61)); tri([P(b, u), P(a, u), P(a, v), P(b, v)], 'path' if u == -5.9 else 'hill' if a > 70 else 'grass', d < 0)
+            for u, v in zip(yy, yy[1:]): P = lambda s, y: (x - d * s, y, land(x - d * s, y) - .12 * (s == 61) - .2 * (s > 61 and -6 < y < 9.2) + {440: 7, 490: 24}.get(s, 0) * max(0, 1 - max(0, abs(y - 1.6) - 14) / 30) * (1 + .3 * noise.noise(Vector((y * .03, s, d))))); tri([P(b, u), P(a, u), P(a, v), P(b, v)], 'path' if u == -5.9 else 'hill' if a > 70 else 'grass', d < 0)
         a, b = sorted((x - d * FAR, x - d * 390)); k.slab(n, a, b, -HALF - .6, TRACK + 1.18, -.03, 'ballast')
         for s in (-1, 1): y = TRACK + s * .755; k.box(n, a, b, y - .035, y + .035, -.03, .14, 'rusty', skip='-z -x +x', grain='x')
+        for i in range(190): u = x - d * (FAR + .3 + i * .6875); k.box(n, u - .12, u + .12, TRACK - 1.08, TRACK + 1.08, -.03, .035, 'sleeper', skip='-z -y +y ' + ('-x' if d > 0 else '+x'), grain='y')
 
+    F = [f[0] for f in k.q[n] if f[1] in ('hill', 'grass')]; T = BVHTree.FromPolygons([Vector(p) for f in F for p in f], [(3 * i, 3 * i + 1, 3 * i + 2) for i in range(len(F))])          # the trees stand on the land as it is built, not as the formula has it
     r = random.Random(3); c = 0                           # trees in twos and threes on the slopes
     while c < 12:
         X, y = r.uniform(-260, L + 260), r.uniform(-250, 250); near = max(0, -X, X - L)
         if abs(y - 1.6) < 34 or (near < 80 and abs(y) < 95) or max(bend(y) - X, X - L - bend(y)) < 22: continue
         c += 1
         for j in range(r.choice((1, 2))):          # a crown of three round lumps on a short stem
-            q = r.uniform(2.6, 4.2); a, b = X + r.uniform(-9, 9), y + r.uniform(-9, 9); z = land(a, b); k.cyl(n, (a, b, z - .6), (a, b, z + q * .9), q * .09, 'frame', 5, caps=False)
+            q = r.uniform(2.6, 4.2); a, b = X + r.uniform(-9, 9), y + r.uniform(-9, 9); h = T.ray_cast(Vector((a, b, 200)), Vector((0, 0, -1)))[0]
+            if h is None: continue
+            z = h.z; k.cyl(n, (a, b, z - .8), (a, b, z + q * .9), q * .09, 'frame', 5, caps=False)
             for m_, (u, v, w, o) in enumerate(((0, 0, 1.35, 1.), (.62, .25, 1.0, .72), (-.5, -.4, 1.05, .78))): blob(k, n, (a + u * q, b + v * q, z + w * q), (q * o, q * o, q * o * .86), 'tree', c * 9 + j * 3 + m_, .16)
 
 
@@ -249,7 +263,7 @@ def rough(k, n, x, d):
     for i in range(20):
         y = (-1) ** i * r.uniform(7, 44); X = x - d * r.uniform(1.0, 13); q = r.uniform(.18, .55)
         if x == 0 and 0 < y < 9.5: continue
-        blob(k, n, (X, y, H(X, y) + q * .02), (q * 1.4, q, q * .75), 'rock', 40 + i + 50 * d, .38)
+        blob(k, n, (X, y, H(X, y) - q * .16), (q * 1.4, q, q * .75), 'rock', 40 + i + 50 * d, .38)
     for y in (-8.2, 11.4):
         u = 3.
         while u < FAR - 1:
@@ -346,6 +360,6 @@ if __name__ == '__main__':
     out = sys.argv[1]; bpy.ops.wm.read_factory_settings(use_empty=True); k = build(); mat = scan_materials(os.environ.get('TEX', '/tmp/w5/phtex'), TABLE); root, made = k.build(mat); root.name = 'bridge'
     f = Furnish(os.environ.get('PH', '/tmp/w5/ph'), os.environ.get('SACKS', ''), root, k); f.white = .33; dress(f, mat)
     tri = {n: sum(len(p.vertices) - 2 for p in o.data.polygons) for n, o in made.items()}; print('TRIS', sum(tri.values()), tri); sc = bpy.context.scene
-    sc['tw_lamps'] = '[]'; sc['tw_sheets'] = '["rock"]'; sc['tw_movers'] = json.dumps({n: 'outside' for n in tri}); sc['tw_blocks'] = json.dumps([[-300, 400, -300, 300, -48, DEEP, .16, .17, .16], [-60, -12, -40, 40, -1, -.05, .25, .23, .19]])
+    sc['tw_lamps'] = '[]'; sc['tw_black'] = .05; sc['tw_sheets'] = '["rock"]'; sc['tw_movers'] = json.dumps({n: 'outside' for n in tri}); sc['tw_blocks'] = json.dumps([[-300, 400, -300, 300, -48, DEEP, .16, .17, .16]])
     if out.endswith('.glb'): bpy.ops.export_scene.gltf(filepath=out, export_format='GLB', export_extras=True, export_yup=True)
     else: bpy.ops.wm.save_as_mainfile(filepath=out)
