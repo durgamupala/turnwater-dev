@@ -6,7 +6,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import type { Solids } from './solids';
 import type { Skin } from './skin';
 import { shadeOnly } from './town';
-import { lining } from './lining';
+import { facing, lining } from './lining';
 /* You, seen from behind: a body on recorded moves. The feet decide the speed of the clip, so they do not slide: how far each
    recorded step carries is measured from the clip itself, on this body, when it loads. */
 export const PACE = { walk: 1.5, jog: 3.1, run: 4.7 };
@@ -148,7 +148,7 @@ export class Hero {
         /* like a hinge: only the knuckle also goes sideways, the rest of the finger keeps the shape it was made with */ for (let r = 0; r < 2; r++) { let d = way(); if (!j) { const f = d.clone().addScaledVector(N, -d.dot(N)); turn(N, Math.atan2(f.clone().cross(D).dot(N), f.dot(D))); d = way(); } const f = d.clone().addScaledVector(N, -d.dot(N)).normalize(); turn(f.clone().cross(N), Math.asin(drop) - Math.asin(Math.max(-1, Math.min(1, d.dot(N) / L)))); }
         o.quaternion.copy(was.slerp(o.quaternion, k)); o.updateMatrixWorld(true); } });
   }
-  /** the band between collar and coat */ line() { let c: THREE.SkinnedMesh | null = null; this.body.traverse((o) => { const m = o as THREE.SkinnedMesh; if (m.isSkinnedMesh && m.visible && !m.name.startsWith('shade') && !/lod1/.test(m.name + (m.parent?.name ?? '')) && (m.material as THREE.Material).name === 'hero_body') c = m; }); return c && this.bones.neck_01 ? lining(c, this.bones.neck_01, this.o) : null; }
+  /** the band between collar and coat */ line() { let c: THREE.SkinnedMesh | null = null; this.body.traverse((o) => { const m = o as THREE.SkinnedMesh; if (m.isSkinnedMesh && m.visible && !m.name.startsWith('shade') && !/lod1/.test(m.name + (m.parent?.name ?? '')) && (m.material as THREE.Material).name === 'hero_body') c = m; }); if (c) facing(c); return c && this.bones.neck_01 ? lining(c, this.bones.neck_01, this.o) : null; }
   /** a hand never goes into a wall: where something stands between chest and hand, the arm bends in front of it */
   guard(h: 0 | 1, keep: Map<THREE.Object3D, THREE.Quaternion>) {
     const s = h ? 'r' : 'l', c = this.bones.spine_03, e = this.bones['hand_' + s], at = (o: THREE.Object3D) => new THREE.Vector3().setFromMatrixPosition(o.matrixWorld); if (!c || !e) return;
