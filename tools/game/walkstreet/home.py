@@ -130,7 +130,7 @@ def low(t, q, H):
         k = max(1, round((y - x) / .85)); c = [x + (y - x) * (i + (r.uniform(-.12, .12) if 0 < i < k else 0)) / k for i in range(k + 1)]; [g.box(((p + q_) / 2, .0, (foot - .1) / 2), (q_ - p - .003, .17 + r.uniform(-.006, .010), foot + .1), 'trim') for p, q_ in zip(c, c[1:])]; t.moulding([(.085, foot - .005), (.10, foot + .01), (.02, foot + .075)], x, y, 'trim', 1.6)
     for e, x in ((-1, d0), (1, d1)):  # the door between stones, under a cut lintel; two worn steps
         for k in range(5): L_ = .30 if k % 2 else .22; g.box((x + e * L_ / 2, .03, a + .02 + (k + .5) * (b - a) / 5), (L_, .14 + r.uniform(-.004, .006), (b - a) / 5 - .007), 'ashlar')
-    g.box((u, .035, b + .15), (w + .62, .15, .30), 'ashlar'); g.box((u, .05, b + .165), (.26, .17, .36), 'ashlar'); g.box((u, .40, FLOOR - .20), (1.7, .84, .34), 'step')
+    g.box((u, .035, b + .15), (w + .62, .15, .30), 'ashlar'); g.box((u, .05, b + .165), (.26, .17, .36), 'ashlar'); g.box((u, .36, FLOOR - .20), (1.7, .76, .34), 'step'); g.box((u, .95, .085), (2.26, .50, .15), 'step')  # the lower one lies over the place where the ground was kept dark by it
     y0, y1, z1, z0, O = .02, .92, 3.32, 2.92, 1.06; at = lambda x, k, up: (x, y1 + (y0 - y1) * k, z0 + (z1 - z0) * k + up)  # a small tiled roof on wooden arms
     more.tiles(t, at, u - O, u + O, 4, 'roof2', (0, .4, .9), w=.24); t.q([at(u - O, 0, -.05), at(u + O, 0, -.05), at(u + O, 1, -.05), at(u - O, 1, -.05)], 'wood', (0, -.3, -1)); t.moulding([(.0, z1 + .0), (.10, z1 + .02), (.02, z1 + .09)], u - O, u + O, 'ashlar', 1.1)
     tilt = math.hypot(y1 - y0, z1 - z0); rot = Matrix.Rotation(-math.atan2(z1 - z0, y1 - y0), 3, 'X'); g.box((u, y1 - .01, z0 - .045), (2 * O + .02, .05, .12), 'wood')
