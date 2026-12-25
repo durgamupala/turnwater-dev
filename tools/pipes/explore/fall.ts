@@ -6,7 +6,7 @@ type Piece = { of: string; c: number[]; poly?: number[][]; z?: number[]; t: numb
 type Data = { fps: number; frames: number; arch: { span: number; r: number; spring: number; bed: number; half: number; river: number }; pieces: Piece[]; hits: number[][] };
 /** a knock on rock, or a splash (wet): where, in the frame of the bridge, and how big a stone in metres */
 export type Hit = (at: THREE.Vector3, size: number, wet: boolean) => void;
-const BITS = 250, LATE = 26; // small stones that come away, the last of them from the torn edge that stays
+const BITS = 420, LATE = 26; // small stones that come away, the last of them from the torn edge that stays
 const W = 14; // numbers in a corner while cutting: place 3, normal 3, picture 2, light 2, colour 4
 
 export class Fall {
@@ -52,13 +52,13 @@ export class Fall {
     void inv; const { span, r, spring, bed, half } = this.J.arch, /* below the spring the last half pier belongs to the cliff */ solid = (x: number, y: number) => { if (y > 0.01 || y < bed || x < 55 || x > 110) return false; const d = Math.abs((((x % span) + span) % span) - span / 2); return y < spring ? x < 105 && d > r - 1.15 * Math.min(1, (spring - y) / 35) : d * d + (y - spring) ** 2 > r * r; };
     // layer and light of the torn stone: the most common layer of broken_near, and the middle one of its light
     const g = torn.geometry, C = g.getAttribute('color'), L = g.getAttribute('uv1'), n = C.count, lay = new Map<number, number>(); for (let i = 0; i < n; i++) lay.set(C.getW(i), (lay.get(C.getW(i)) ?? 0) + 1); const w = [...lay].sort((a, b) => b[1] - a[1])[0][0], own: number[] = []; for (let i = 0; i < n; i++) if (C.getW(i) === w) own.push(i); void L;
-    const wob = (x: number, y: number, z: number) => Math.sin(x * 2.1 + y * 3.3 + z * 1.7) * 0.13 + Math.sin(x * 5.3 - y * 4.1 + z * 6.1) * 0.08;
+    const wob = (x: number, y: number, z: number) => Math.sin(x * 2.1 + y * 3.3 + z * 1.7) * 0.24 + Math.sin(x * 5.3 - y * 4.1 + z * 6.1) * 0.15;
     for (const { p, i } of list) {
       const q = p.poly!, z0 = Math.max(p.z![0], -half + 0.02), z1 = Math.min(p.z![1], half - 0.02), put = (P: number[][], N: number[]) => { const li = own[(i * 7) % own.length], u = [L.getX(li), L.getY(li)], c = [C.getX(li), C.getY(li), C.getZ(li)]; for (const e of P) { const a = Math.abs(N[0]) > Math.abs(N[1]) ? e[1] : e[0]; out.v.push(e[0] - p.c[0], e[1] - p.c[1], e[2] - p.c[2], ...N, (Math.abs(N[2]) > 0.7 ? e[0] : e[2]) * 0.5, (Math.abs(N[2]) > 0.7 ? e[1] : a) * 0.5, u[0], u[1], ...c, w); out.b.push(i); } };
       let s = 0; for (let k = 0; k < q.length; k++) { const a = q[k], b = q[(k + 1) % q.length]; s += a[0] * b[1] - b[0] * a[1]; } const sg = Math.sign(s);
       const quad = (A: number[], B: number[], C0: number[], D: number[], n0: number[]) => { for (const [a, b, c] of [[A, B, C0], [A, C0, D]]) { const e = b.map((v, k) => v - a[k]), f = c.map((v, k) => v - a[k]); let N = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]]; const l = Math.hypot(...N) || 1; N = N.map((v) => v / l); if (N[0] * n0[0] + N[1] * n0[1] + N[2] * n0[2] < 0) put([a, c, b], N.map((v) => -v)); else put([a, b, c], N); } };
       for (let k = 0; k < q.length; k++) {
-        const a = q[k], b = q[(k + 1) % q.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 0.2) continue; const nx = (b[1] - a[1]) / l * sg, ny = -(b[0] - a[0]) / l * sg, K = Math.max(1, Math.round(l / 1.1)), Z = Math.max(1, Math.round((z1 - z0) / 2)), flip = nx + ny * 0.37 < 0 ? -1 : 1;
+        const a = q[k], b = q[(k + 1) % q.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 0.2) continue; const nx = (b[1] - a[1]) / l * sg, ny = -(b[0] - a[0]) / l * sg, K = Math.max(1, Math.round(l / 0.9)), Z = Math.max(1, Math.round((z1 - z0) / 1.3)), flip = nx + ny * 0.37 < 0 ? -1 : 1;
         const at = (u: number, v: number) => { const x = a[0] + (b[0] - a[0]) * u / K, y = a[1] + (b[1] - a[1]) * u / K, z = z0 + (z1 - z0) * v / Z, e = Math.abs(z) > half - 0.1 ? 0 : wob(x, y, z) * flip; return [x + nx * e, y + ny * e, z]; };
         for (let u = 0; u < K; u++) { const f = (u + 0.5) / K; if (!solid(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f)) continue; for (let v = 0; v < Z; v++) quad(at(u, v), at(u + 1, v), at(u + 1, v + 1), at(u, v + 1), [nx, ny, 0]); }
       }

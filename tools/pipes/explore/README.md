@@ -43,3 +43,13 @@
 - Polished metal in the shade draws black: use `worn` for parts that sit between others.
 - The test page's shadow box is small; `"box": 100` in shoot.mjs options for wide views, else shadows look cut.
 - pk.sh style packing: higher Q = better pictures and bigger files; TP must be a multiple of 32.
+
+## Notes of 25 Dec (hills, the fall of the bridge)
+
+- Hills: `fade()` ends the country in a round slope. Letting land sink straight down gives saw teeth. Fields share one picture under a tint: a TABLE entry with `as` and `shade`.
+- Woods are single round crowns (`crown`, `grove`), `round: 1` in TABLE smooths their edges. `foliage.py` paints the leaf picture.
+- Where a cliff sinks into a slope, let its ledges fade first and use a few broad faces. Narrow strips squeezed together turn into dark streaks. Bushes take their place from the built rows, so none hangs in the air.
+- Trees on the pale far ridges baked shadows onto them: re-light after every change of the land.
+- `fall_sim.mjs` works out the fall once (Rapier, on the computer): `node fall_sim.mjs <path of rapier3d-compat> <out folder>` writes `fall.json` and `fall.bin`. `fall.ts` cuts the delivered meshes along the same cells and plays it back. Change the cell list in one and the files must be made again.
+- Solver lessons: make the moving body new at its release (a fixed body switched to a moving one hangs in the air); shrink the hulls a little or overlaps shoot plates away; everything that stays standing needs a box, the deck and wagons too, or pieces fall through it.
+- Judge a fall on film inside the game, not on stills of its end. The game's old land was still drawn over the new one, seen only there.

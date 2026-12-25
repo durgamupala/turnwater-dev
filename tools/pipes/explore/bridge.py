@@ -258,19 +258,24 @@ def beyond(k, n):
         for t in ((q[0], q[1], q[2]), (q[0], q[2], q[3])): k.face(n, list(t), mt, [(p[0], p[1]) if mt != 'rock' and not steep else (along(p[1]) + p[2] * .1, p[2] + (p[0] - bend(p[1])) * .3) for p in t])
     for e in (-1, 1):                                   # up and down the stream
         for d, x in ((1, 0), (-1, L)):                # the bank at x looks toward d
-            rows = []; k2 = Kit(); gorge(k2, 'g', x, d); edge = sorted({tuple(p) for f in k2.q['g'] for p in f[0] if abs(p[1] - e * 85) < 1e-4}, key=lambda p: -p[2]); assert len(edge) == m + 1          # the cliffs go on from the very points where the gorge's walls end
+            scrub = [] if d > 0 else scrub; rows = []; k2 = Kit(); gorge(k2, 'g', x, d); edge = sorted({tuple(p) for f in k2.q['g'] for p in f[0] if abs(p[1] - e * 85) < 1e-4}, key=lambda p: -p[2]); assert len(edge) == m + 1          # the cliffs go on from the very points where the gorge's walls end
             for y in ys:
                 b = bend(y); back = min(5.5, (y - 30) * .10); g = min(1, (y - 84) / 25); w = min(1, max(0, (y - 185) / 85)); w = w * w * (3 - 2 * w)          # w: far off the cliff sinks into a green slope, so it has no cut end
                 top = (land(x - d * 2, e * y) * min(1, max(0, y - 84) / 15) - .05) * (1 - w) + (DEEP + 3) * w; low = DEEP - 2.35
                 def at(j):
-                    z = top + (low - top) * j / m; o = swell(e * y, j / m, d) - back + g * (5.5 * noise.noise(Vector((y * .037, z * .06, 11 * d + e))) + 2.4 * noise.noise(Vector((y * .1, z * .16, 5 * e)))) - 16 * w * (1 - j / m); return (x + b + d * o, e * y, z)
+                    z = top + (low - top) * j / m; v = (1 - w) ** 3; o = v * (swell(e * y, j / m, d) - back) + (1 - v) * (8 * j / m - back) + v * g * (5.5 * noise.noise(Vector((y * .037, z * .06, 11 * d + e))) + 2.4 * noise.noise(Vector((y * .1, z * .16, 5 * e)))) - 16 * w * (1 - j / m); return (x + b + d * o, e * y, z)
                 rim = at(0)[0] - x - b; ground = lambda o: (land(x - d * o, e * y)) * (1 - w * math.exp(-o / 60)) + (DEEP + 3) * w * math.exp(-o / 60) - .12 * (y == 84)
                 rows.append([(x - d * o + rim * max(0, 1 - o / 61) + b * max(0, 1 - o / 300), e * y, fade(x - d * o + b, e * y, ground(o))) for o in land_[::-1]] + (edge if y == ys[0] else [at(j) for j in range(m + 1)]))
+            for row, y in zip(rows, ys):
+                if y > 220: r_ = random.Random(f'{y}{x}{e}'); scrub += [(r_, (p[0], p[1], p[2] - .8)) for p in r_.sample([p for p in row[len(land_):] if DEEP + 2.5 < p[2] < DEEP + 26], 3 if y < 260 else 2)] if y < 265 else []
             for a, b, y0_ in zip(rows, rows[1:], ys):
-                for i in range(len(a) - 1): tri([a[i], a[i + 1], b[i + 1], b[i]], ('path' if i == len(land_) - 1 and y0_ < 130 else 'hill' if y0_ > 90 or i < len(land_) - 7 else 'grass') if i < len(land_) else 'hill' if y0_ > 180 and (y0_ - 180) / 70 + .35 * noise.noise(Vector((i * .6, y0_ * .05, d))) > .25 + .5 * (i - len(land_)) / m else 'rock', (d < 0) != (e < 0))
-        for y in (212, 226, 240, 254):          # bushes and trees where the green slope comes down to the water
-            for u in (0, 1, 2):
-                for x, d in ((0, 1), (L, -1)): r_ = random.Random(f'{y}{u}{x}{e}'); crown(k, n, (x + bend(y) + d * (3 + 5 * u + r_.uniform(-2, 2)), e * (y + r_.uniform(-6, 6)), DEEP + 11 - 4.6 * u + r_.uniform(-1, 1)), r_.uniform(4, 6), r_.uniform(5, 8), r_)
+                if y0_ > 225:          # the low green end of the cliff in a few broad faces: narrow strips take the light in streaks
+                    c0 = len(land_); flip = (d < 0) != (e < 0); uv = lambda p: (p[0] + p[2] * .6, p[1])
+                    for i in list(range(c0, len(a) - 1, 6)):
+                        o = min(i + 6, len(a) - 1)
+                        for t in [(a[j], a[j + 1], b[i]) for j in range(i, o)][:None if y0_ < 240 else 0] + ([(a[o], b[o], b[i])] if y0_ < 240 else [(a[i], a[o], b[o]), (a[i], b[o], b[i])]): t = t[::-1] if flip else t; k.face(n, list(t), 'hill', [uv(p) for p in t])
+                for i in range(len(land_) if y0_ > 225 else len(a) - 1): tri([a[i], a[i + 1], b[i + 1], b[i]], ('path' if i == len(land_) - 1 and y0_ < 130 else 'hill' if y0_ > 90 or i < len(land_) - 7 else 'grass') if i < len(land_) else 'hill' if y0_ > 225 else 'rock', (d < 0) != (e < 0))
+        for r_, p in scrub: crown(k, n, p, r_.uniform(3.6, 5.6), r_.uniform(4.5, 7.5), r_)          # bushes and trees where the green slope comes down to the water, each on a point of the slope
         E_ = [(256, 0), (268, .10), (282, .32), (298, .62), (314, .85), (332, 1), (352, 1), (374, 1), (400, 1)]; xs_ = [bend(270) + L / 2 + u for u in (-440, -350, -290, -235, -185, -140, -100, -66, -33, 0, 33, 66, 100, 140, 185, 235, 290, 350)]          # a green slope closes the gorge where it swings out of sight
         C = lambda i, j: (xs_[i], e * E_[j][0], fade(xs_[i], E_[j][0], (DEEP + .3 if 2 < i < 16 else -4) + ((-DEEP if 2 < i < 16 else 4) + 30 + 26 * noise.noise(Vector((xs_[i] * .012, 7, e)))) * E_[j][1] + (6 * noise.noise(Vector((xs_[i] * .03, E_[j][0] * .03, 4))) if 0 < j else 0)))
         for j in range(len(E_) - 1):
@@ -294,9 +299,9 @@ def beyond(k, n):
     for (u, v), o in sorted(ed.items()):
         if len(o) != 2 or o[0] in woods or o[1] in woods or cells[o[0]][1] == cells[o[1]][1]: continue
         c = (Vector(u) + Vector(v)) / 2; l = (Vector(u) - Vector(v)).length
-        if l < 12 or l > 75 or abs(c.y) > 222 or c.z > 40 or (c - Vector((55, 0, 0))).length > 262 or abs(c.y - 1.6) < (62 if max(-c.x, c.x - L) > 115 else 16) or max(-c.x, c.x - L) < 50 or (hedged_ := hedged_ + 1) % 2: continue
+        if l < 12 or l > 75 or abs(c.y) > 222 or c.z > 40 or (c - Vector((55, 0, 0))).length > 262 or abs(c.y - 1.6) < (62 if max(-c.x, c.x - L) > 115 else 16) or max(-c.x, c.x - L) < 50 or 135 < max(-c.x, c.x - L) < 215 or (hedged_ := hedged_ + 1) % 2: continue
         hedge(k, n, u, v, hedged); hedged += 1
-        if r.random() < .3: trees.append(Vector(u).lerp(Vector(v), r.uniform(.2, .8)))
+        if r.random() < .62: trees.append(Vector(u).lerp(Vector(v), r.uniform(.2, .8)))
     print('WOODS', len(woods), 'HEDGES', hedged, 'TREES', len(trees))
     for i, c in enumerate(sorted(trees, key=lambda c: (c - Vector((55, 0, 0))).length)[:24]): q = r.uniform(3., 4.8); k.cyl(n, (c.x, c.y, c.z - .8), (c.x, c.y, c.z + q * 1.0), q * .13, 'frame', 5, caps=False); blob(k, n, (c.x, c.y, c.z + q * 1.55), (q * r.uniform(.95, 1.25), q * r.uniform(.95, 1.25), q * .92), 'tree', 200 + i, .22)
     # far ridges close the view all round, paler and bluer
@@ -322,12 +327,14 @@ def tunnel(k, n, X, d):
     a, b = sorted((X + d * .16, X)); k.box(n, a, b, y0, y1, H_ - .75, H_ - .5, 'cope', grain='y')
 
 
-def blob(k, n, c, s, mat, seed, rough_=.3):
+def blob(k, n, c, s, mat, seed, rough_=.3, cut=-2.):
     """a rounded lump, 80 triangles: a boulder, or a tree far off"""
     if not BALL:
         bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=2, radius=1); BALL.extend([[v.co.copy() for v in f.verts] for f in bm.faces]); bm.free()
     P = lambda v: tuple(c[i] + s[i] * v[i] * (1 + rough_ * noise.noise(v * 1.4 + Vector((seed * 7.3, 0, 0))) * 1.6) for i in range(3))
-    for t in BALL: q = [P(v) for v in t]; m = (Vector(q[1]) - Vector(q[0])).cross(Vector(q[2]) - Vector(q[0])); a = max(range(3), key=lambda i: abs(m[i])); k.face(n, q, mat, [tuple(p[i] for i in range(3) if i != a) for p in q])
+    for t in BALL:
+        if max(v.z for v in t) < cut: continue          # what is under the ground would only darken the rest
+        q = [P(v) for v in t]; m = (Vector(q[1]) - Vector(q[0])).cross(Vector(q[2]) - Vector(q[0])); a = max(range(3), key=lambda i: abs(m[i])); k.face(n, q, mat, [tuple(p[i] for i in range(3) if i != a) for p in q])
 
 
 BALL = []
@@ -350,7 +357,7 @@ def rough(k, n, x, d):
         if x == 0 and 0 < y < 9.5: continue
         blob(k, n, (X, y, H(X, y) - q * .16), (q * 1.4, q, q * .75), 'rubble', 40 + i + 50 * d, .24)
     for i in range(13 if x else 12):          # low bushes toward the sides, thicker away from the line
-        y = (-1) ** i * r.uniform(17, 60); X = x - d * r.uniform(3, 58); q = r.uniform(.6, 1.5); blob(k, n, (X, y, H(X, y) + q * .35), (q * r.uniform(1., 1.7), q * r.uniform(1., 1.5), q * .8), 'tree', 90 + i + 50 * d, .26)
+        y = (-1) ** i * r.uniform(17, 60); X = x - d * r.uniform(3, 58); q = r.uniform(.6, 1.5); blob(k, n, (X, y, H(X, y) + q * .35), (q * r.uniform(1., 1.7), q * r.uniform(1., 1.5), q * .8), 'tree', 90 + i + 50 * d, .26, -.42)
     for y in (-8.2, 11.4):
         u = 3.
         while u < FAR - 1:
