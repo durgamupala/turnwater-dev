@@ -3,7 +3,7 @@ in: geo.json (dump of bram2.glb), head.png (his head's picture); out: new.json f
  - moustache and brows from single locks that grow out of his skin; the solid pad, the brow strips and the black lash tubes go
  - more face: smile, pucker, frown, worry, higher brows; the neck goes along with the jaw; the inside of the mouth is dark
  - cloth in layers: shirt under waistcoat under apron, and what nobody can see is cut away, so nothing can come through in any pose"""
-import sys,json;sys.path.insert(0,'/tmp/k')
+import sys,json,re;sys.path.insert(0,'/tmp/k')
 from geo import *
 from front import front
 from scipy.spatial import cKDTree
@@ -46,7 +46,11 @@ def cloth(o,shirt,vest,bib,strap,neck,deep):
     for _ in range(rings):
       open_=(~b[e]).any(1)&U;x=np.zeros(N,bool);x[e[open_].ravel()]=True;b&=~x
     return ~(U&b[e].all(1))
-  ks=lay(shirt,vest,.007);kb=lay(shirt,bib,.012);kv=lay(vest,bib,.007);kt=lay(vest,strap,.004) if strap.any() else None
+  # the waistcoat moves as the shirt under it does: other weights at the shoulder let the shirt through when he reaches out
+  nb=len(o['bones']);W=np.zeros((len(p),nb));[np.add.at(W,(np.arange(len(p)),o['j'][:,q]),o['w'][:,q]) for q in range(4)]
+  for part,src in ((vest,shirt),(strap,shirt)):
+    v=np.where(part)[0];sv=np.where(src&(~np.isin(np.argmax(W,1),[q for q,b in enumerate(o['bones']) if re.match('(lowerarm|hand)',b)])))[0];d,i=cKDTree(p[sv]).query(p[v],8);w=1/(d+.004)**2;w/=w.sum(1,keepdims=True);X=(W[sv][i]*w[...,None]).sum(1);t=np.argsort(-X,1)[:,:4];y=np.take_along_axis(X,t,1);y/=y.sum(1,keepdims=True);o['j'][v]=t;o['w'][v]=y
+  ks=lay(shirt,vest,.007);kb=lay(shirt,bib,.012);kv=lay(vest,bib,.007);p[strap&(p[:,2]>.0)]+=[0,.002,.0075];kt=lay(vest,strap,.005,back=.02,reach=.03,most=.015);lay(shirt,strap,.005,back=.02,reach=.03,most=.012)
   m=bury(shirt,ks|kb,deep)&bury(vest,kv,deep)
   # little islands of shirt that still look out of the waistcoat, seen from in front: back under it
   from scipy.ndimage import label
@@ -104,7 +108,7 @@ def locks(L,rings,sides=3):
       for r in range(rings-1): a,e,f,g=b+k*rings+r,b+k*rings+r+1,b+k2*rings+r,b+k2*rings+r+1;I+= [[a,f,e],[e,f,g]] if r<rings-2 else [[a,f,e]]
     b+=sides*rings
   return np.concatenate(P),np.concatenate(Nn),np.concatenate(Co),np.array(I)
-base=np.array([.105,.083,.066]);grey=np.array([.30,.262,.222]);dark=np.array([.05,.037,.029])
+base=np.array([.075,.056,.042]);grey=np.array([.205,.168,.132]);dark=np.array([.035,.026,.020])
 def tint(g=.5): a=np.clip(R.normal(g,.24),0,1);return base*(1-a)+grey*a
 def tache(n,w,rings):
   L=[]

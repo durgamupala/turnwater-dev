@@ -26,7 +26,7 @@ export function loafGeo(seed = 1, fine = false) {
 function brownEyes(m: THREE.MeshStandardMaterial) {
   if (!/head/.test(m.name) || m.userData.even) return; const was = m.onBeforeCompile.bind(m), key = m.customProgramCacheKey(); m.userData.even = true;
   m.onBeforeCompile = (s, r) => { was(s, r); s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
-{ float e = min(distance(vMapUv, vec2(.5256, .0358)), distance(vMapUv, vec2(.9565, .6906))) / .0134; if (e < 1.) diffuseColor.rgb = mix(mix(vec3(.004), mix(vec3(.21, .098, .036), vec3(.05, .022, .01), smoothstep(.55, .95, e)), smoothstep(.40, .48, e)), diffuseColor.rgb, smoothstep(.92, 1., e)); }`); };
+{ float e = min(distance(vMapUv, vec2(.5256, .0358)), distance(vMapUv, vec2(.9565, .6906))) / .0134; if (e < 1.) diffuseColor.rgb = mix(mix(vec3(.004), mix(vec3(.115, .055, .023), vec3(.03, .014, .007), smoothstep(.55, .95, e)), smoothstep(.40, .48, e)), diffuseColor.rgb, smoothstep(.92, 1., e)); }`); };
   m.customProgramCacheKey = () => key + 'eyes';
 }
 function evenSkin(m: THREE.MeshStandardMaterial) {
