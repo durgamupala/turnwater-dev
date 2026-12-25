@@ -1,13 +1,13 @@
 /* Everything you can bump into: turned boxes standing on the ground. Walking, the camera, shots and enemies all read this one list. */
 import type { Shell } from './shell';
-export interface Solid { x: number; z: number; /** turn about y, as three.js rotation.y */ turn: number; hx: number; hz: number; y0: number; y1: number; /** what it is, for a door or a crate that goes away */ id?: string; /** the camera and shots pass (a chair, a fence rail) */ thin?: boolean; /** the camera passes: small enough to be cut away in front of you (cine.ts, seeThrough) */ small?: boolean; /** only the camera stops here: a canopy */ eye?: boolean; off?: boolean }
+export interface Solid { x: number; z: number; /** turn about y, as three.js rotation.y */ turn: number; hx: number; hz: number; y0: number; y1: number; /** what it is, for a door or a crate that goes away */ id?: string; /** the camera and shots pass (a chair, a fence rail) */ thin?: boolean; /** only keeps your feet away from something drawn: a gun and a hand ask the drawn thing itself (skin.ts) */ fill?: boolean; /** the camera passes: small enough to be cut away in front of you (cine.ts, seeThrough) */ small?: boolean; /** only the camera stops here: a canopy */ eye?: boolean; off?: boolean }
 export interface P3 { x: number; y: number; z: number }
 /** how high you step up without climbing */
 export const STEP_UP = 0.36, TALL = 1.75, LOW: [number, number] = [0.8, 1.3];
 const CELL = 4, key = (i: number, j: number) => i * 4096 + j;
 
 /** what stands in the street without a box of its own (window sills, shafts of the cart, house corners): measured by lab/footwalk/through.cjs, as s, w, half sizes */
-export const gaps = (solids: Solids, list: number[][], y: number, at: (s: number, w: number) => { x: number; z: number }) => list.map(([s, w, hx, hz]) => solids.add({ ...at(s, w), turn: 0, hx, hz, y0: y, y1: y + 1.7, thin: true }));
+export const gaps = (solids: Solids, list: number[][], y: number, at: (s: number, w: number) => { x: number; z: number }) => list.map(([s, w, hx, hz]) => solids.add({ ...at(s, w), turn: 0, hx, hz, y0: y, y1: y + 1.7, thin: true, fill: true }));
 
 export class Solids {
   list: Solid[] = []; private grid = new Map<number, Solid[]>();
@@ -40,13 +40,13 @@ export class Solids {
     return any;
   }
   /** how far a ray gets before something solid, up to max. `fat` thickens every box, so the camera keeps off the walls */
-  ray(o: P3, d: P3, max: number, fat = 0, all: boolean | 'eye' = false): { t: number; hit: Solid | null } {
+  ray(o: P3, d: P3, max: number, thick = 0, all: boolean | 'eye' = false): { t: number; hit: Solid | null } {
     let t = max, hit: Solid | null = null; const seen = new Set<Solid>(), n = Math.ceil(max / 2);
     for (let i = 0; i <= n; i++) for (const s of this.near(o.x + d.x * max * i / n, o.z + d.z * max * i / n, 1.5)) {
-      if (seen.has(s) || s.thin && all !== true || (all === 'eye' ? s.small : s.eye)) continue; seen.add(s); const [a, b] = local(s, o.x, o.z), c = Math.cos(s.turn), m = Math.sin(s.turn), da = d.x * c - d.z * m, db = d.x * m + d.z * c; let lo = 0, hi = t;
+      if (seen.has(s) || s.thin && all !== true || s.fill && all === true || (all === 'eye' ? s.small : s.eye)) continue; seen.add(s); const [a, b] = local(s, o.x, o.z), c = Math.cos(s.turn), m = Math.sin(s.turn), da = d.x * c - d.z * m, db = d.x * m + d.z * c; let lo = 0, hi = t, fat = thick; if (all === 'eye') { /* already closer than that: it must be able to go away from it again */ const near = Math.hypot(Math.max(0, Math.abs(a) - s.hx), Math.max(0, Math.abs(b) - s.hz), Math.max(0, s.y0 - o.y, o.y - s.y1)); if (near < 0.001) continue; fat = Math.min(fat, near * 0.7); }
       for (const [q, v, h0, h1] of [[a, da, -s.hx - fat, s.hx + fat], [b, db, -s.hz - fat, s.hz + fat], [o.y, d.y, s.y0 - fat, s.y1 + fat]] as const) { if (Math.abs(v) < 1e-7) { if (q < h0 || q > h1) { lo = 1; hi = 0; break; } continue; } let u = (h0 - q) / v, w = (h1 - q) / v; if (u > w) [u, w] = [w, u]; if (u > lo) lo = u; if (w < hi) hi = w; }
       if (lo <= hi && lo < t) { t = lo; hit = s; }
-    } for (const s of this.shells) { const q = s.ray(o, d, t, fat); if (q < t) { t = q; hit = null; } } return { t, hit };
+    } for (const s of this.shells) { const q = s.ray(o, d, t, thick); if (q < t) { t = q; hit = null; } } return { t, hit };
   }
   /** low enough to shoot over and high enough to hide behind */
   cover(s: Solid) { const h = s.y1 - this.ground(s.x, s.z); return h >= LOW[0] && h <= LOW[1]; }
