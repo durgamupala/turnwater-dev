@@ -122,7 +122,7 @@ def kneel(times, up, turn=0., yaw=0.):
     """on one knee, from the recording of a man who kneels down: the right knee and its toes on the stones, the left foot flat before him"""
     P = take('23_03', times, False, yaw, stay=True); m = P[0]; P = [blend(m, p, .7) for p in P]; floor(P); floor([m]); f, r = m.at('foot_l').copy(), m.at('foot_r').copy(); foot = m.R['foot_r'].copy(), m.R['ball_r'].copy()
     for p in P:
-        p.p[1] -= p.at('calf_r')[1] - .075; p.fk(); leg(p, '_l', [f[0], .071, f[2] + .04]); K = p.at('calf_r'); b = np.linalg.norm(P0['foot_r'] - P0['calf_r']); y = .175; to = K + nrm(np.array([r[0] - K[0], 0, r[2] - K[2]])) * np.sqrt(b * b - (y - K[1]) ** 2); to[1] = y; p.R['calf_r'] = swing(p.R['calf_r'] @ (P0['foot_r'] - P0['calf_r']), to - K) @ p.R['calf_r']; p.R['foot_r'], p.R['ball_r'] = foot[0].copy(), foot[1].copy(); p.fk()
+        p.p[1] -= p.at('calf_r')[1] - .030; p.fk(); leg(p, '_l', [f[0], .088, f[2] + .04]); K = p.at('calf_r'); b = np.linalg.norm(P0['foot_r'] - P0['calf_r']); y = .180; to = K + nrm(np.array([r[0] - K[0], 0, r[2] - K[2]])) * np.sqrt(b * b - (y - K[1]) ** 2); to[1] = y; p.R['calf_r'] = swing(p.R['calf_r'] @ (P0['foot_r'] - P0['calf_r']), to - K) @ p.R['calf_r']; p.R['foot_r'], p.R['ball_r'] = foot[0].copy(), foot[1].copy(); p.fk()
         p.turn(rot(X, -up) @ rot(Y, turn), below('spine_01')); p.fk(); straight(p, .5)
     return P
 def lows():
