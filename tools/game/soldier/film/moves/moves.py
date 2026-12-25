@@ -31,7 +31,7 @@ def keep(name, P, dur):
     CL[name] = dict(at=sum(map(len, ROWS)), n=len(P), dur=round(float(dur), 4), loop=False, stride=0.0); ROWS.append(np.stack([row(p) for p in P])); print(name, len(P), round(dur, 2))
 T = lambda a, b, fps: np.linspace(a, b, max(2, round((b - a) * fps) + 1))
 # ---------------------------------------------------------------- aiming
-AIMING = dict(L=dict(at=(.010, .000, .27)), R=dict(m=(.7, .6, .33)), pr=(-.42, -1, -.1), pl=(-.15, -1, 0))   # both elbows hang: the left one under the rifle
+AIMING = dict(L=dict(at=(.010, .000, .27)), R=dict(m=(.55, .25, .8), t=(-.1, .9, -.1), at=(0, -.03, -.08)), pr=(-.6, -1, -.1), pl=(-.15, -1, 0))   # both elbows hang: the left one under the rifle
 def shoulder(p, d=(0, -.012, 1), chest=-.62, lean=.0, off=(0, 0, 0), look=1., roll=.2, w=1., how=AIMING):
     """the stock is in the shoulder, the cheek comes down to it, both hands are closed on it. chest: how far he stands side on"""
     f = p.R['spine_03'] @ Z; have = np.arctan2(f[0], f[2]); t = (chest - have)
@@ -70,38 +70,57 @@ def aims():
             p = b.copy(); k, s = kick(p, t); floor([p]); g = shoulder(p, (.03 * k, -.012 + .15 * k, 1), a['chest'] - .15 * k, a['lean'], look=1, roll=.2 - .12 * k, off=(0, .015 * k, -.035 * k)); F.append(g)
         put('Fire' + n, F, .9)
 # ---------------------------------------------------------------- the rifle carried
-def port(P, d=(.62, .66, .42), at=(-.13, 1.09, .19), drag=.5, late=1.5, left=.31, bob=.35, turn=.5, R=None):
+def port(P, d=(.62, .66, .42), at=(-.13, 1.09, .19), drag=.5, late=1.5, left=.31, bob=.35, turn=.5, R=None, swing_=0.):
     """both hands on it, across the chest; it has weight, so it comes a little after him"""
-    n = len(P); raw = []; 
+    n = len(P); raw = []; arms = []
+    for p in P: p.fk(); c = p.R['spine_03']; l, r = (c.T @ (p.at('hand' + s) - p.at('spine_03')) for s in ('_l', '_r')); arms.append(((l + r) / 2, l - r))
+    arms = np.array(arms); arms = (arms - arms.mean(0)) * swing_   # what his arms did in the recording moves the rifle now
     for p in P:
-        p.fk(); f = np.cross(p.R['spine_03'] @ X, Y); y = rot(Y, np.arctan2(f[0], f[2])); H = mix(y, p.R['spine_03'], drag); c = p.on('spine_03', P0['spine_03']); raw.append((H, c + H @ (np.array(at) - P0['spine_03'])))
+        p.fk(); f = np.cross(p.R['spine_03'] @ X, Y); y = rot(Y, np.arctan2(f[0], f[2])); H = mix(y, p.R['spine_03'], drag); c = p.on('spine_03', P0['spine_03']); raw.append((H, c + H @ (np.array(at) - P0['spine_03'] + arms[len(raw)][0])))
     for i, p in enumerate(P):
-        k = i - late; j = int(np.floor(k)); w = k - j; a, b = (raw[max(j, 0)], raw[min(max(j + 1, 0), n - 1)]) if not getattr(P[0], 'round', False) else (raw[j % (n - 1)], raw[(j + 1) % (n - 1)]); H = mix(raw[i][0], mix(a[0], b[0], w), turn); q = raw[i][1] * (1 - bob) + (a[1] * (1 - w) + b[1] * w) * bob; D = H @ nrm(np.array(d, float)); p.rifle = gun(D, H @ np.array([-.1, 1., .35]) if abs(d[1]) > .5 else Y, q)
+        k = i - late; j = int(np.floor(k)); w = k - j; a, b = (raw[max(j, 0)], raw[min(max(j + 1, 0), n - 1)]) if not getattr(P[0], 'round', False) else (raw[j % (n - 1)], raw[(j + 1) % (n - 1)]); H = mix(raw[i][0], mix(a[0], b[0], w), turn); q = raw[i][1] * (1 - bob) + (a[1] * (1 - w) + b[1] * w) * bob; D = H @ nrm(np.array(d, float) + arms[i][1] * [0, .6, 1.]); p.rifle = gun(D, H @ np.array([-.1, 1., .35]) if abs(d[1]) > .5 else Y, q)
     e = free(P, getattr(P[0], 'round', False)); print('off his coat by', e.max().round(3), 'left', max(inside(p, p.rifle) for p in P).__round__(3))
     R, pr = ease(P, left, (-.7, -.5, -.6)) if R is None else (R, (-.7, -.5, -.6))
-    for p in P: hold(p, L=dict(at=(.010, .000, left)), R=R, pr=pr, pl=(.6, -.8, -.1))
-    P[0].grip = R, pr; return P
+    L, pl = ease(P, 0, (.6, -.8, -.1), '_l', (.010, .000, left))
+    for p in P: hold(p, L=L, R=R, pr=pr, pl=pl)
+    P[0].grip = R, pr, L, pl; return P
 def close(k, a, lo, hi, mirror=False):
     """the length of one full round of steps"""
     t = np.arange(lo, hi, 1 / 60); P = take(k, [a, *(a + t)], mirror); L = [q for q in ORDER if q.startswith(('thigh', 'calf', 'foot', 'pelvis'))]; return float(t[int(np.argmin([sum(np.sum((P[0].R[q] - p.R[q]) ** 2) for q in L) for p in P[1:]]))])
 def runs():
-    for n, k, a, lo, hi, kw in (('RunA', '09_01', .1, .5, .95, {}), ('RunB', '09_04', .08, .5, .95, dict(d=(.75, .4, .5), at=(-.15, 1.06, .2))), ('RunC', '16_35', .12, .6, 1.1, dict(d=(.5, .8, .3), at=(-.12, 1.04, .19))), ('RunD', '139_10', 1.9, .5, 1.0, dict(d=(.8, .15, .55), at=(-.15, 1.07, .2)))):
+    up = dict(d=(.7, .7, .08), at=(-.15, 1.1, .2), left=.29)
+    for n, k, a, lo, hi, lean, kw in (('RunA', '09_01', .1, .5, .95, .2, {}), ('RunB', '09_04', .08, .5, .95, .24, dict(d=(.8, .52, .12), at=(-.16, 1.1, .2))), ('RunC', '16_35', .12, .6, 1.1, .16, dict(d=(.6, .8, .08), at=(-.14, 1.08, .2))), ('RunD', '139_10', 1.9, .5, 1.0, .0, dict(d=(.84, .42, .2), at=(-.16, 1.1, .2)))):
         L = close(k, a, lo, hi); m = int(round(L * 26)); e = 4; tm = a + np.arange(m + e) * L / m; P = take(k, [t if t < 99 else t for t in tm]); v = np.linalg.norm((P[m - 1].p - P[0].p)[[0, 2]]) / (L * (m - 1) / m); f = P[m - 1].p - P[0].p; w = np.arctan2(f[0], f[2])
         for p in P: p.turn(rot(Y, -w), BODY); p.p = rot(Y, -w) @ p.p
         onspot(P); P = loop(P, e); floor(P, True)
-        for p in P: hinge(p, .02 if n != 'RunD' else -.08); straight(p, .25); face(p, (0, -.06, 1), 0, .6)
-        P[0].round = True; port(P, **{'drag': .9, 'turn': .35, 'bob': .5, **kw}); P[-1] = P[0].copy(); put(n, P, L, True, v, 2 if n == 'RunD' else 0)
+        for p in P: hinge(p, lean); straight(p, .25); face(p, (0, -.06, 1), 0, .6)
+        P[0].round = True; port(P, **{'drag': .9, 'turn': .35, 'bob': .5, 'swing_': .3, **up, **kw}); P[-1] = P[0].copy(); put(n, P, L, True, v, 1 if n == 'RunD' else 0)
 # ---------------------------------------------------------------- down behind cover, and up
+def breathe(P, dur, every=3.6, k=1.):
+    """his chest fills and sinks, whatever else he does"""
+    c = max(1, round(dur / every)); n = len(P) - 1
+    for i, p in enumerate(P): a = np.sin(i / n * c * 2 * np.pi); p.turn(rot(X, -.018 * k * a), below('spine_02')); p.turn(rot(X, .012 * k * a), ['neck_01', 'Head']); p.turn(rot(Z, .02 * k * a), ARM('_l')); p.turn(rot(Z, -.02 * k * a), ARM('_r')); p.fk()
+def kneel(times, up, turn=0., yaw=0.):
+    """on one knee, from the recording of a man who kneels down: the right knee and its toes on the stones, the left foot flat before him"""
+    P = take('23_03', times, False, yaw, stay=True); m = P[0]; P = [blend(m, p, .7) for p in P]; floor(P); floor([m]); f, r = m.at('foot_l').copy(), m.at('foot_r').copy(); foot = m.R['foot_r'].copy(), m.R['ball_r'].copy()
+    for p in P:
+        p.p[1] -= p.at('calf_r')[1] - .075; p.fk(); leg(p, '_l', [f[0], .071, f[2] + .04]); K = p.at('calf_r'); b = np.linalg.norm(P0['foot_r'] - P0['calf_r']); y = .175; to = K + nrm(np.array([r[0] - K[0], 0, r[2] - K[2]])) * np.sqrt(b * b - (y - K[1]) ** 2); to[1] = y; p.R['calf_r'] = swing(p.R['calf_r'] @ (P0['foot_r'] - P0['calf_r']), to - K) @ p.R['calf_r']; p.R['foot_r'], p.R['ball_r'] = foot[0].copy(), foot[1].copy(); p.fk()
+        p.turn(rot(X, -up) @ rot(Y, turn), below('spine_01')); p.fk(); straight(p, .5)
+    return P
 def lows():
-    for n, a, b, yaw, d, at in ('LowA', 4.6, 6.1, -.3, (.35, .86, .36), (-.12, 1.08, .2)), ('LowB', 11.2, 13.2, .25, (.75, .3, .6), (-.16, 1.12, .2)):
-        P = take('77_09', swayed(a, b, round((b - a) * 27)), True, yaw, stay=True); m = P[0]; P = [blend(m, p, .5) for p in P]; floor(P)
-        for i, p in enumerate(P): brace(p, .16, .2, .15, .0, 0., 0.); straight(p, .6); p.turn(rot(X, -.62), below('spine_01')); p.fk(); face(p, (.1 * np.sin(i / (len(P) - 1) * 2 * np.pi), .02, 1), 0, .8)
-        port(P, d, at, late=0, bob=0); globals()[n] = P; put(n, P, (len(P) - 1) / 10, True)
-    for n in 'ABCD':
-        A = LowB[0] if n in 'BD' else LowA[0]; E = AIMS[n]['still']; F = []
-        for t in T(0, .55, 24):
-            u = t / .55; legs = sm(0, .8, u); p = blend(A, E, legs); r = sm(.0, 1, u); p.rifle = np.c_[mix(A.rifle[:, :3], E.rifle[:, :3], r), A.rifle[:, 3] * (1 - r) + E.rifle[:, 3] * r + np.array([0, .02, .03]) * np.sin(u * np.pi)]; p.turn(rot(X, .16 * np.sin(u * np.pi)), below('spine_01')); floor([p]); g, w = (LowB if n in 'BD' else LowA)[0].grip; mL, mR = nrm(np.array(g['m'])), nrm(np.array(AIMING['R']['m'])); F.append(hold(p, L=dict(at=(.010, .000, .31 - .04 * r)), R=dict(m=mix(np.eye(3), swing(mL, mR), r) @ mL, t=tuple(np.array((0, 0, 1.)) * (1 - r) + np.array(RIGHT['t']) * r)), pr=tuple(np.array(w) * (1 - r) + np.array((-.42, -1, -.1)) * r)))
-        put('Rise' + n, F, .55)
+    look = lambda i, n, a: a * (sm(.12, .2, i / n) - sm(.36, .46, i / n)) - .8 * a * (sm(.62, .7, i / n) - sm(.86, .95, i / n))   # quick looks to either side with rests between, as people look
+    for n, a, b, up, turn, d, at, g, hz in ('LowA', 2.2, 3.7, .34, .12, (.34, .88, .3), (-.13, 1.13, .22), .5, 5.6), ('LowB', 1.9, 2.8, .16, -.12, (.62, .62, .5), (-.16, 1.1, .22), .4, 6.4):
+        N = round(hz * 9); P = kneel(swayed(a, b, N), up, turn)
+        for i, p in enumerate(P): p.turn(rot(Y, .3 * look(i - 1, N, g)), below('spine_02')); p.fk(); face(p, (np.sin(look(i, N, g)), .0, np.cos(look(i, N, g))), 0, .85)
+        breathe(P, hz, 2.8, 1.2); P[0].round = True; port(P, d, at, late=0, bob=0); globals()[n] = P; put(n, P, hz, True)
+    for n in 'ABCD': P = LowB if n in 'BD' else LowA; put('Rise' + n, lift(P[0], P[0].grip, AIMS[n]['still'], .55, .16), .55)
+def lift(A, grip, E, dur, bow):
+    """from the carried rifle to the shoulder; the hands slide from one hold into the other"""
+    F = []; q = AIMING['R']; H = lambda m, t: (lambda m, t: np.stack([m, t, np.cross(m, t)], 1))(nrm(np.array(m)), nrm(np.array(t) - nrm(np.array(m)) * (np.array(t) @ nrm(np.array(m)))))
+    for t in T(0, dur, 24):
+        u = t / dur; p = blend(A, E, sm(0, .8, u)); r = sm(.0, 1, u); p.rifle = np.c_[mix(A.rifle[:, :3], E.rifle[:, :3], r), A.rifle[:, 3] * (1 - r) + E.rifle[:, 3] * r + np.array([0, .02, .03]) * np.sin(u * np.pi)]; p.turn(rot(X, bow * np.sin(u * np.pi)), below('spine_01')); floor([p]); g, w, gl, wl = grip; K = mix(H(gl['m'], gl['t']), H(LEFT['m'], LEFT['t']), r); G = mix(H(g['m'], g['t']), H(q['m'], q['t']), r)
+        F.append(hold(p, L=dict(m=K[:, 0], t=K[:, 1], at=(.010, .000, gl['at'][2] * (1 - r) + .27 * r)), R=dict(m=G[:, 0], t=G[:, 1], at=tuple(np.array((0, -.015, 0)) * (1 - r) + np.array(q['at']) * r)), pr=tuple(np.array(w) * (1 - r) + np.array(AIMING['pr']) * r), pl=tuple(np.array(wl) * (1 - r) + np.array(AIMING['pl']) * r)))
+    return F
 # the bolt: up, back, forward, down. Where the right hand is on the rifle, and when
 BOLT = [(0, (0, -.015, 0)), (.22, (-.045, .02, .04)), (.34, (-.035, .05, .04)), (.5, (-.035, .052, -.06)), (.62, (-.035, .052, -.06)), (.78, (-.035, .05, .04)), (.9, (-.045, .02, .04)), (1.15, (0, -.015, 0))]
 def load(name, P, d, off, dur=1.4, own=None):
@@ -116,7 +135,7 @@ def loads(): load('LowLoad', LowA, (.5, .42, .8), (-.10, -.10, .27), own=-.25); 
 def hits():
     A, C, B_ = AIMS['A']['still'], AIMS['C']['still'], AIMS['B']['still']
     from falls import FALLS
-    for n, f in FALLS(AIMS).items(): P = f(); keep(n, P, (len(P) - 1) / 30)
+    for n, f in FALLS(AIMS).items(): P = f(); [(p.p.__iadd__([0, .02 * sm(.35, .8, i / 30), 0]), p.fk()) for i, p in enumerate(P)]; keep(n, P, (len(P) - 1) / 30)
     a = .4; P = take('127_05', T(.42, 1.55, 24), False, -.3); floor(P); S = C.copy(); S.fk(); n = len(P); o = S.p - P[0].p; F = []
     for i, p in enumerate(P):   # hit: thrown back on his heels, the rifle still in one hand, then he has it again
         t = i / 24; p.p += o * [1, 0, 1]; q = blend(S, p, sm(0, .1, t) * (1 - sm(.62, 1.1, t))); q.p[[0, 2]] = S.p[[0, 2]] + np.array([-.03, -.2]) * np.sin(np.pi * min(1, t / 1.1)) ** 2; q.fk(); H = q.R['spine_03'] @ S.R['spine_03'].T; z = np.exp(-((t - .35) / .22) ** 2); D = H @ S.rifle[:, 2]; D = nrm(D * (1 - .6 * z) + np.array([.45, .35, .5]) * z); q.rifle = gun(D, Y, q.at('spine_03') + H @ (S.rifle[:, 3] - S.at('spine_03')) + np.array([-.03, -.2, -.12]) * z); F.append(q)
@@ -141,10 +160,31 @@ def stab():
         c = p.at('spine_03'); p.rifle = gun((.05, .12 * back - .02, 1), Y, c + np.array([-.16, -.27 + .1 * go, .1 - .17 * back + .33 * go])); F.append(hold(p, pr=(-.8, .1, -.8)))
     put('Stab', F, .95)
 def idles():
-    for n, k, a, b, mir, kw in ('IdleA', '139_02', .4, 7.4, False, dict(d=(.85, .38, .3), at=(-.12, .98, .2))), ('IdleB', '77_02', 2, 9, True, dict(d=(.72, -.42, .5), at=(-.17, 1.06, .17), left=.3)), ('IdleC', '40_10', 8.5, 11.2, False, dict(d=(.66, .62, .34), at=(-.17, 1.0, .19))):
-        P = take(k, T(a, b, 8), mir, 0, stay=True) if n != 'IdleC' else take(k, swayed(a, b, 56), mir, 0, stay=True); P = loop(P, 16) if n != 'IdleC' else P; floor(P); N = len(P) - 1
-        for i, p in enumerate(P): face(p, (.5 * np.sin(i / N * 2 * np.pi) + .15 * np.sin(i / N * 6 * np.pi), +.07, 1), 0, 1.)
-        P[0].round = True; port(P, late=0, bob=0, **kw); put(n, P, N / 8, True, smooth=6 if n == 'IdleC' else 2)
+    """three men who wait: one with the rifle across his chest, one with it on his shoulder, one who leans on it. The weight goes from one leg to the other as it did in the recordings"""
+    def look(u, *k): return sum(a * (sm(t, t + .07, u) - sm(e, e + .09, u)) for t, e, a in k)
+    for n, k, a, b, mir, back, looks in ('IdleA', '139_02', 2.8, 6., False, 2, ((.1, .34, .7), (.6, .82, -.5))), ('IdleB', '40_10', 39.2, 42.4, False, 1, ((.2, .42, -.8), (.7, .84, .4))), ('IdleC', '111_28', 4.8, 8., False, 2, ((.15, .3, .5), (.5, .8, -.75))):
+        N = 72; P = take(k, swayed(a, b, N), mir); floor(P); F = [P[0].at('foot' + s).copy() for s in ('_l', '_r')]; W = {q: P[0].R[q].copy() for q in ('foot_l', 'foot_r', 'ball_l', 'ball_r')}
+        for p in P:   # his boots stay where they are
+            for s, f in zip(('_l', '_r'), F): p.R['foot' + s] = W['foot' + s].copy(); p.R['ball' + s] = W['ball' + s].copy(); p.fk(); leg(p, s, [f[0], max(f[1], .071), f[2]], pole=p.R['foot' + s] @ Z)
+        for i, p in enumerate(P): u = i / N; w = look(u, *looks); p.turn(rot(Y, .16 * look(u - .02, *looks)), below('spine_02')); p.fk(); face(p, (np.sin(w), .03 - .1 * look(u, (.42, .55, 1)), np.cos(w)), .05 * w, .9)
+        breathe(P, 9, 3.4); P[0].round = True; globals()[n] = P
+        if n == 'IdleA': port(P, (.74, .6, .3), (-.15, 1.04, .2), late=0, bob=0)
+        else:
+            for p in P:
+                f = np.cross(p.R['spine_03'] @ X, Y); y = rot(Y, np.arctan2(f[0], f[2]))
+                if n == 'IdleB': D = y @ nrm(np.array([-.2, .9, -.42])); p.rifle = gun(D, y @ np.array([0, .4, 1.]), p.at('upperarm_r') + y @ np.array([-.01, .085, .0]) - D * .42)
+                else: at = p.at('foot_r') * [1, 0, 1] + np.array([.05, .37, .27]); D = nrm(p.at('spine_03') * [1, 0, 1] + y @ np.array([-.03, 0, .27]) + np.array([0, 1.22, 0]) - (at - [0, .36, 0])); p.rifle = gun(D, y @ np.array([0, 0, 1.]), at)
+            if n == 'IdleB':
+                R, pr = ease(P, 0, (-.7, -.5, -.6), at=(0, -.03, -.12)); print(R)
+                for p in P: hold(p, R=R, pr=pr, left=0)
+            else:
+                R, pr = ease(P, 0, (-.7, -.5, -.6), at=(0, .0, .60)); L, pl = ease(P, 0, (.7, -.5, -.6), '_l', (0, .0, .70))
+                for p in P: hold(p, R=R, L=L, pr=pr, pl=pl)
+        P[-1] = P[0].copy(); put(n, P, 9, True, smooth=1)
+    for n in 'ABCD': put('Raise' + n, lift(IdleA[0], IdleA[0].grip, AIMS[n]['still'], .6, .05), .6)
+def hat():
+    """the hat alone, its brim at the very middle of things: the game throws it"""
+    r = np.zeros((1, 25, 3, 4)); r[..., :3] = np.eye(3); r[..., 3] = -np.array([0, 1.685, -.02]); CL['Hat'] = dict(at=sum(map(len, ROWS)), n=1, dur=1., loop=False, stride=0.); ROWS.append(r)
 if __name__ == '__main__':
-    aims(); runs(); lows(); loads(); hits(); throws(); stab(); idles()
+    aims(); runs(); lows(); loads(); hits(); throws(); stab(); idles(); hat()
     h = json.dumps(dict(rows=sum(map(len, ROWS)), clips=CL)).encode(); h += b' ' * (-len(h) % 4); a = np.concatenate(ROWS); print(a.shape, a.nbytes // 4 >> 10, 'KB'); open(sys.argv[1], 'wb').write(struct.pack('<I', len(h)) + h + a.astype('<f2').tobytes())

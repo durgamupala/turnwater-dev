@@ -4,15 +4,17 @@ def tones(**k):
     def f(g, t): d, a, b = k.get(g, k.get(g[:-2], k.get('all', (.05, .3, .03)))); return b + (1 - b) * (1 - sm(d, d + a, t))
     return f
 # the best of about 2,000 dropped men, by where they come to lie, how long it takes and how little they curl up (search.py):
-# a = the aiming stance he falls from; for each part (when it starts to let go, how long that takes); calf, thigh, sp, sz = degrees his muscles pull knees, hips, back forward and sideways
+# fx, fy, fh = how far his back arches, twists and his head is thrown when he is struck. a = the aiming stance he falls from; for each part (when it starts to let go, how long that takes); calf, thigh, sp, sz = degrees his muscles pull knees, hips, back forward and sideways
 BEST = dict(
-    DownFront={'a': 'B', 'leg_r': (0.051, 0.316), 'leg_l': (0.113, 0.218), 'back': (0.111, 0.273), 'head': (0.019, 0.196), 'arm': (0.05, 0.282), 'calf': 44.229, 'thigh': -1.154, 'sp': -6.496, 'sz': -0.581, 'push': (-0.143, -0.0, 0.69), 'spin': 81.816, 'blow': 13.722, 'rl': 0.448, 'rr': 0.446},
-    DownTurn={'a': 'B', 'leg_r': (0.02, 0.3), 'leg_l': (0.06, 0.35), 'back': (0.051, 0.182), 'head': (0.01, 0.277), 'arm': (0.049, 0.149), 'calf': 40.517, 'thigh': -17.3, 'sp': 1.255, 'sz': 8.551, 'push': (-0.06, 0.0, 0.192), 'spin': 158.77, 'blow': -24.439, 'rl': 0.445, 'rr': 0.487},
-    DownSit={'a': 'A', 'leg_r': (0.02, 0.3), 'leg_l': (0.06, 0.35), 'back': (0.098, 0.569), 'head': (0.18, 0.349), 'arm': (0.049, 0.279), 'calf': 16.745, 'thigh': -17.162, 'sp': -5.465, 'sz': -27.909, 'push': (-0.65, 0.0, 0.255), 'spin': 86.348, 'blow': -14.523, 'rl': 0.447, 'rr': 0.43},
-    DownBack={'a': 'A', 'leg_r': (0.092, 0.488), 'leg_l': (0.052, 0.388), 'back': (0.308, 0.405), 'head': (0.125, 0.518), 'arm': (0.062, 0.258), 'calf': 29.612, 'thigh': -15.465, 'sp': -3.75, 'sz': 5.545, 'push': (0.28, 0.0, -1.293), 'spin': 126.324, 'blow': -47.756, 'rl': 0.553, 'rr': 0.583},
+    DownFront={'a': 'B', 'leg_r': (0.103, 0.163), 'leg_l': (0.056, 0.358), 'back': (0.209, 0.47), 'head': (0.135, 0.192), 'arm': (0.01, 0.257), 'calf': 11.947, 'thigh': -13.294, 'sz': -8.667, 'spin': 86.356, 'rl': 0.237, 'rr': 0.148, 'blow': -21.971, 'fx': -22.336, 'fy': 29.954, 'fh': -25.68, 'sp': 8.582, 'push': (-0.166, -0.0, 0.386)},
+    DownTurn={'a': 'B', 'leg_r': (0.083, 0.47), 'leg_l': (0.106, 0.218), 'back': (0.274, 0.682), 'head': (0.327, 0.199), 'arm': (0.04, 0.204), 'calf': 28.014, 'thigh': 7.031, 'sz': -1.745, 'spin': 141.854, 'rl': 0.158, 'rr': 0.182, 'blow': -64.36, 'fx': -9.578, 'fy': 20.422, 'fh': -19.845, 'sp': 7.672, 'push': (0.648, 0.0, -0.36)},
+    DownSit={'a': 'C', 'leg_r': (0.194, 0.168), 'leg_l': (0.103, 0.355), 'back': (0.309, 0.193), 'head': (0.165, 0.16), 'arm': (0.01, 0.125), 'calf': 24.477, 'thigh': -45.926, 'sz': 9.442, 'spin': 37.399, 'rl': 0.205, 'rr': 0.22, 'blow': -72.553, 'fx': -16.05, 'fy': 24.885, 'fh': -20.914, 'sp': 16.672, 'push': (-0.201, -0.0, 0.035)},
+    DownBack={'a': 'B', 'leg_r': (0.143, 0.335), 'leg_l': (0.167, 0.152), 'back': (0.296, 0.359), 'head': (0.196, 0.407), 'arm': (0.011, 0.207), 'calf': 26.248, 'thigh': -17.409, 'sz': -2.665, 'spin': 90.518, 'rl': 0.1, 'rr': 0.24, 'blow': -55.83, 'fx': -14.018, 'fy': -15.867, 'fh': -29.52, 'sp': -4.474, 'push': (-0.1, 0.0, -0.486)},
 )
 def best(S, c, dur=2.2):
-    return drop_man(S[c['a']], dur, tones(**{k: (*c[k], .02) for k in ('leg_r', 'leg_l', 'back', 'head', 'arm')}), dict(calf=(c['calf'], 0, 0), thigh=(c['thigh'], 0, 0), spine_01=(c['sp'], 0, c['sz']), spine_02=(c['sp'] * .8, 0, c['sz'])), push=c['push'], spin=c['spin'], blow=(0, 0, c['blow']), rl=c['rl'], rr=c['rr'])
+    """he is struck: for a sixth of a second his back arches or twists and his head is thrown, his hands open, and then his legs go"""
+    fl = dict(spine_01=(c['fx'], c['fy'], 0), spine_02=(c['fx'], c['fy'], 0), spine_03=(c['fx'] * .6, c['fy'] * .6, 0), neck_01=(c['fh'], 0, 0), Head=(c['fh'], 0, 0))
+    return drop_man(S[c['a']], dur, tones(**{k: (*c[k], .02) for k in ('leg_r', 'leg_l', 'back', 'head', 'arm')}), dict(calf=(c['calf'], 0, 0), thigh=(c['thigh'], 0, 0), spine_01=(c['sp'], 0, c['sz']), spine_02=(c['sp'] * .8, 0, c['sz'])), push=c['push'], spin=c['spin'], blow=(0, 0, c['blow']), rl=c['rl'], rr=c['rr'], flinch=fl)
 def FALLS(A):
-    s = lambda n: A[n]['was']; S = {n: s(n) for n in 'ABC'}
+    s = lambda n: A[n]['still']; S = {n: s(n) for n in 'ABC'}
     return dict({n: (lambda c=c: best(S, c)) for n, c in BEST.items()})

@@ -140,6 +140,21 @@ for m in(1,-1): # the sleeve ends before the wrist, so that a bent hand stays ou
     for v in q: # the cuff goes with the forearm alone
         if v[dl].get(gi['hand'],0)>0: v[dl][gi['lowerarm']]=v[dl].get(gi['lowerarm'],0)+v[dl][gi['hand']];del v[dl][gi['hand']]
         t=(v.co.x*m-xh+.12)/(far-xh+.12);v.co.x=m*(xh-.12+min(t,1.05)*(end-xh+.12)) if far>end else v.co.x;w_c=1-.13*min(1,max(0,t))**2;v.co.y=yc+(v.co.y-yc)*w_c;v.co.z=zc+(v.co.z-zc)*w_c
+# ---- the breeches: the sculpt blew them up like balloons. Slimmer at the knee, creased where cloth creases, and hanging over the boot tops
+dg_={x.index:x.name for x in o.vertex_groups};lw=lambda v:sum(w for i,w in v[dl].items() if dg_[i][:-2] in('thigh','calf','foot'));KZ=REST['calf_l'][2];BT=dict(older=.292,young=.285,round=.292)[WHO]
+bmesh.ops.subdivide_edges(bm,edges=[e for e in bm.edges if all(BT-.03<v.co.z<KZ+.36 and lw(v)>.5 for v in e.verts)],cuts=2,use_grid_fill=True);bmesh.ops.triangulate(bm,faces=[f for f in bm.faces if len(f.verts)>4]);bm.normal_update()
+rg=np.random.default_rng(dict(older=3,young=5,round=8)[WHO]);ph=rg.uniform(0,6.28,(2,8));ridge=lambda x:1-abs(math.sin(x/2))**.7 # a crease: a round back and a sharp valley
+for v in bm.verts:
+    if not BT-.03<v.co.z<KZ+.40: continue
+    w=lw(v)
+    if w<.02: continue
+    i=0 if v.co.x>0 else 1;sd=('_l','_r')[i];z=v.co.z;A0,A1=(REST['foot'+sd],REST['calf'+sd]) if z<KZ else (REST['calf'+sd],REST['thigh'+sd]);t=(z-A0[2])/(A1[2]-A0[2]);ax=A0[0]+(A1[0]-A0[0])*t;ay=A0[1]+(A1[1]-A0[1])*t+.004;dx,dy=v.co.x-ax,v.co.y-ay;r=math.hypot(dx,dy);th=math.atan2(dx*(1 if i==0 else -1),-dy) # 0 = in front, outwards positive
+    f=float(np.interp(z,[BT-.03,BT,BT+.012,BT+.04,KZ-.08,KZ,KZ+.1,KZ+.2,KZ+.32],[1,.95,.86,.80,.75,.75,.84,.94,1]));p=ph[i];back=.5-.5*math.cos(th);u=z-KZ
+    d=.011*math.exp(-(u/.07)**2)*(.25+.75*back)*ridge(u*150+1.6*math.cos(th)+p[0]+.8*math.sin(2*th+p[1]))                     # pressed together behind the knee
+    d+=.009*math.exp(-((u-.17)/.12)**2)*ridge(3*th+u*26+p[2]+.7*math.sin(u*31+p[3]))+.008*math.exp(-((u-.02)/.10)**2)*(1-back)*ridge(2*th-u*48+p[4])   # long folds that run slanting from the hip to the inside of the knee
+    d+=.010*math.exp(-((z-BT-.075)/.045)**2)*ridge(2*th+u*95+p[5]+.9*math.sin(3*th+p[6]))                                       # slack cloth above the boot
+    d+=.013*math.exp(-((z-BT-.022)/.012)**2)*(.75+.25*math.sin(2*th+p[7]))                                                    # and it hangs a little over the top of it
+    q=(r*f+d-.004)/max(r,1e-6) if z>BT else f;q=1+(q-1)*min(1,w*1.4);v.co.x=ax+dx*q;v.co.y=ay+dy*q;v.co.z-=.010*math.exp(-((z-BT-.018)/.010)**2)*w
 for f in bm.faces: f.smooth=True
 bm.to_mesh(me);bm.free()
 for m in me.materials: # matt cloth; its own fine normals go through the bake

@@ -144,14 +144,14 @@ def free(P, loop=False, most=.2):
     return D
 
 def bend(p, s): q = P0['hand' + s] - P0['lowerarm' + s]; a, b = p.R['lowerarm' + s] @ q, p.R['hand' + s] @ q; return np.degrees(np.arccos(np.clip(a @ b / (a @ a), -1, 1)))
-def ease(P, L, pole):
-    """how the right hand lies round the stock so that the wrist hardly bends: one way for the whole movement"""
-    best = (9e9,); some = P[::max(1, len(P) // 5)]
+def ease(P, L, pole, s='_r', at=None, away=True):
+    """how a hand lies round the rifle so that the wrist hardly bends: one way for the whole movement"""
+    best = (9e9,); some = P[::max(1, len(P) // 5)]; k = 1 if s == '_r' else -1; to = {} if at is None else dict(at=at)
     for w in np.arange(-180, 180, 20):
         for z in (-.3, .2, .7):
-            for pr in (pole, (-.9, -.1, -.8), (-.4, .1, -1), (-1, .3, -.2)):
-                m = [np.cos(np.radians(w)), np.sin(np.radians(w)), z]; c = 0
+            for pr in (pole, (-.9 * k, -.1, -.8), (-.4 * k, .1, -1), (-k, .3, -.2), (-.5 * k, -1, -.2)):
+                m = [np.cos(np.radians(w)), np.sin(np.radians(w)), z]; c = 0; G = dict(m=m, t=(0, 0, 1), **to)
                 for p in some:
-                    q = p.copy().fk(); hold(q, R=dict(m=m, t=(0, 0, 1)), left=0, pr=pr); e = q.fk().at('lowerarm_r'); b = bend(q, '_r'); body = q.R['spine_03'].T @ (e - q.at('spine_03')); c = max(c, b + 200 * max(0, .2 + body[0]) + 60 * max(0, body[1] + .12))   # the elbow stays out of his ribs and below the shoulder
-                if c < best[0]: best = c, dict(m=m, t=(0, 0, 1)), pr, w, z
-    print('   wrist', round(best[0]), 'way', best[3:], 'elbow', best[2]); return best[1], best[2]
+                    q = p.copy().fk(); hold(q, R=G, left=0, pr=pr) if k > 0 else hold(q, L=G, right=0, pl=pr); e = q.fk().at('lowerarm' + s); b = bend(q, s); body = q.R['spine_03'].T @ (e - q.at('spine_03')); c = max(c, b + 200 * max(0, .2 + k * body[0]) + 60 * max(0, body[1] + .12))   # the elbow stays out of his ribs and below the shoulder
+                if c < best[0]: best = c, G, pr, w, z
+    print('   wrist', s, round(best[0]), 'way', best[3:], 'elbow', best[2]); return best[1], best[2]

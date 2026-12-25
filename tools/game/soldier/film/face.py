@@ -44,13 +44,14 @@ def portrait(C, o, man, where):
     SZ = C.shape[0]; nm, L, R, M = MARK[man]; S = 700; I = Image.open(where + nm).convert('RGB').resize((S, S), 3); I = lin(np.asarray(I).astype('f4') / 255); m = np.array(L + R + M, float)
     yy, xx = np.mgrid[0:S, 0:S]   # the eyes themselves are his own: skin where the picture shows them
     for q in (L, R):
-        c = np.array(q[:4], float)[:, 2:]; cx, cy = c[:2].mean(0)[0], c[2:].mean(0)[1]; rx = abs(c[0, 0] - c[1, 0]) / 2; ry = abs(c[2, 1] - c[3, 1]) / 2; d = np.hypot((xx - cx) / rx, (yy - cy) / ry); w = sm(1.05, .8, d)[..., None]; I = I * (1 - w) + np.array([.30, .13, .09]) * w
+        c = np.array(q[:4], float)[:, 2:]; cx, cy = c[:2].mean(0)[0], c[2:].mean(0)[1]; rx = abs(c[0, 0] - c[1, 0]) / 2; ry = abs(c[2, 1] - c[3, 1]) / 2; d = np.hypot((xx - cx) / rx, (yy - cy) / ry); w = sm(1.05, .8, d)[..., None]; I = I * (1 - w) + np.array([.33, .19, .125]) * w
     low = blur(I, 38); l = low.mean(2, keepdims=True); face = ((xx - 352) / 130) ** 2 + ((yy - 340) / 180) ** 2 < 1; t = low[face].mean(0); I = I * np.minimum((t.mean() / l) ** .75, 1.2); ch = low / l; I *= ((t / t.mean()) / ch) ** .85   # its lamp taken out, half its blush too
     X, N, K = spread(o, SZ); k = K & (X[..., 2] > 1.4); p = np.c_[320 + X[k][:, 0] / .32 * 640, 320 - (X[k][:, 2] - 1.64) / .32 * 640]; n = N[k]; n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-9
     g = rbf(m[:, :2], m[:, 2:]); q = p * [-1, 1] + [640, 0]; a, b = take(I, g(p)), take(I, g(q)); near = sm(320 - 26, 320 + 26, p[:, 0])[:, None]; P = .5 * a + .5 * b
     if man == 'a': l = P.mean(1, keepdims=True); f = (np.abs(p[:, 0] - 320) < 110) & (n[:, 1] < -.5); T = P[f].mean(0) / P[f].mean(); P = l * T * .45 + P * .55; q_ = np.median(l[f]); P *= ((l / q_) ** -.35)   # his picture is lit in strong orange and blue: half of it out, and softer
     top, chin = M[-1][1], M[-2][1]; jaw = abs(L[9][0] - 320); r = np.abs(p[:, 0] - 320) / jaw
     w = sm(.22, .55, -n[:, 1]) * sm(top - 25, top + 12, p[:, 1]) * sm(chin + 4, chin - 22, p[:, 1]) * sm(1.12, .9, r)
+    l = P.mean(1, keepdims=True); q_ = np.median(l[w > .6]); P *= np.minimum(1, (l / q_) ** -.55) * np.where(l < q_, (l / q_) ** -.12, 1); red = np.clip(P[:, :1] / P.mean(1, keepdims=True) - 1.62, 0, 1); P[:, :1] *= 1 - red * .5   # painted shine and redness out: the street's own light does that
     c = C[k]; f = (w > .9) & (p[:, 1] < L[7][1]); gain = P[f].mean(0) / c[f].mean(0); P *= 1.06 / gain; gain = np.array([1.06]); print('portrait', man, 'gain', gain.round(2), 'spots', f.sum()); C = C.copy(); C[k] = c * gain * (1 - w[:, None]) + P * w[:, None]; return C
 def eyes(C, o, man):
     """a lighter iris with a dark rim and a small light in it"""

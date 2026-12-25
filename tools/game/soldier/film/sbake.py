@@ -4,7 +4,7 @@ from mathutils import Vector
 bpy.ops.wm.open_mainfile(filepath=sys.argv[1]);OUT=sys.argv[2];SZ=int(sys.argv[3]);O=bpy.data.objects;sc=bpy.context.scene;vl=bpy.context.view_layer
 G={'Human':1.9,'tash':.8,'beard':.7,'Human.eyebrow':1.2,'Human.high-poly':1.0,'Human.short02':.8,'Human.male_casualsuit02':1,'Human.shoes03':.6,'kit':.8,'slouch':1.1,'cap':.9,'rifle':.8};TR={'tash':70,'beard':240,'Human':2100,'Human.eyebrow':90,'Human.high-poly':240,'Human.short02':420,'Human.male_casualsuit02':2900,'Human.shoes03':420,'kit':1150,'slouch':480,'cap':420,'rifle':396}
 SC='kit' not in O # a sculpted coat, belt, trousers and boots in one piece (graft.py)
-if SC: [d.pop(k) for d in(G,TR) for k in('kit','Human.shoes03')];TR['Human.male_casualsuit02']=4700;TR['Human']=1500;G['Human']=2.6;G['Human.male_casualsuit02']=1.05
+if SC: [d.pop(k) for d in(G,TR) for k in('kit','Human.shoes03')];TR['Human.male_casualsuit02']=4700;TR['Human']=1700;G['Human']=2.6;G['Human.male_casualsuit02']=1.05
 if 'Human.eyebrow' in O:
     V=[v.co for v in O['Human.eyebrow'].data.vertices];M=[(abs(c.x),c.z) for c in V] # finer brows: at this size the painted hairs would close into a bar
     for c in V: q=[z for x,z in M if abs(x-abs(c.x))<.006];m=(min(q)+max(q))/2;c.z=m+(c.z-m)*.5;c.y-=.0009
@@ -131,7 +131,7 @@ def where(*nn,w=6):
 if SC: # leather brown, not red; the trousers a worn drab, not mustard (linear colours)
     k=where('Human.male_casualsuit02',w=14)&~where('Human','rifle','slouch','cap',w=2);q=C[k];l=q@np.array([.3,.6,.1]);sm=lambda a,b,x:np.clip((x-a)/(b-a),0,1);R_,G_,B_=q.T
     le=sm(1.35,1.9,R_/(G_+1e-4))[:,None];mu=(sm(1.35,1.8,G_/(B_+1e-4))*sm(1.7,1.35,R_/(G_+1e-4)))[:,None]
-    q=q*(1-le)+l[:,None]*np.array([1.42,.93,.56])*.95*le;q=q*(1-mu)+l[:,None]*np.array([1.05,1.0,.70])*.62*mu;C[k]=q
+    q=q*(1-le)+l[:,None]*np.array([1.42,.93,.56])*.95*le;q=q*(1-mu)+l[:,None]*(np.array([.95,1.02,.86])*.40 if MAN=='b' else np.array([1.05,1.0,.70])*.62)*mu;wh=(sm(.38,.55,l)*sm(1.5,1.25,R_/(B_+1e-4)))[:,None];q=q*(1-wh)+l[:,None]*np.array([.42,.35,.22])*wh;C[k]=q # buttons and buckle: dull metal, not white
 if MAN=='a': # his hair has gone grey
     k=where('Human.short02','Human.eyebrow','tash','beard',w=3);q=C[k];l=q.mean(1,keepdims=True);C[k]=(l*1.9+.05)*np.array([1.0,.97,.93])
 AL=np.ones((SZ,SZ),'f4')

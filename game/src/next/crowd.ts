@@ -14,11 +14,11 @@ export type Folk = 'soldier' | 'civilian';
 export type SoldierClip = 'Ready' | 'March' | 'Charge' | 'Aim' | 'Fire' | 'Climb' | 'Fall' | 'Tumble' | Pose | Move;
 /** the people factory's poses, baked in by tools/game/soldier/clips.py. The three deaths end lying still and may be held */
 type Four<T extends string> = `${T}${'A' | 'B' | 'C' | 'D'}`;
-/** the film man's, each from a recording of a real person. The four falls end lying still */ export type Move = Four<'Aim'> | Four<'Fire'> | Four<'Rise'> | Four<'Run'> | 'LowA' | 'LowB' | 'LowLoad' | 'StandLoad' | 'DownBack' | 'DownSit' | 'DownFront' | 'DownTurn' | 'HitBack' | 'HitFold' | 'Throw' | 'Stab' | 'IdleA' | 'IdleB' | 'IdleC';
+/** the film man's, each from a recording of a real person. The four falls end lying still */ export type Move = Four<'Aim'> | Four<'Fire'> | Four<'Rise'> | Four<'Raise'> | Four<'Run'> | 'LowA' | 'LowB' | 'LowLoad' | 'StandLoad' | 'DownBack' | 'DownSit' | 'DownFront' | 'DownTurn' | 'HitBack' | 'HitFold' | 'Throw' | 'Stab' | 'IdleA' | 'IdleB' | 'IdleC' | /* his hat by itself */ 'Hat';
 export type Pose = 'Kneel' | 'KneelLoad' | 'Load' | 'Stagger' | 'Duck' | 'Peek' | 'Wave' | 'Advance' | 'Crawl' | 'DieBack' | 'DieFront' | 'DieSide' | /* recorded from real people (lab/gunfights/soldier_moves) */ 'Sprint' | 'Dash' | 'Jog' | 'Blown' | 'GetUp' | 'Roll' | 'Reel';
 export type CivilianClip = 'Stand' | 'Walk' | 'Run' | 'Cower' | 'Fall' | 'Tumble';
 export type Clip = SoldierClip | CivilianClip;
-export interface Dress { coat?: THREE.ColorRepresentation; gear?: THREE.ColorRepresentation; scale?: number; /** which of the detailed men: 0 greatcoat, 1 short tunic, 2 officer without a rifle. Left out, one of the first two */ man?: number; /** which of the detailed townspeople, by their place in `folk`. Left out, one by their share */ kin?: number; /** left out, a red coat goes with the slouch hat */ hat?: 'cap' | 'slouch'; /** the film man only: 1 a moustache, 2 a beard */ beard?: 0 | 1 | 2 }
+export interface Dress { coat?: THREE.ColorRepresentation; gear?: THREE.ColorRepresentation; scale?: number; /** which of the detailed men: 0 greatcoat, 1 short tunic, 2 officer without a rifle. Left out, one of the first two */ man?: number; /** which of the detailed townspeople, by their place in `folk`. Left out, one by their share */ kin?: number; /** left out, a red coat goes with the slouch hat */ hat?: 'cap' | 'slouch'; /** the film man only: 1 a moustache, 2 a beard */ beard?: 0 | 1 | 2; /** the film man only: a shade of skin, hair and trousers, so that two of one mould are not twins */ tone?: 0 | 1 | 2 | 3; /** nothing but his hat: it has come off */ only?: 'hat' }
 /** the 1905 soldiers of both armies: near, light and far mesh each, one picture for all (tools/game/soldier/fit.py) */
 const OFFICER: Near = { url: 'next/sol_c.bin', map: 'next/sol05.webp' };
 export const MEN: Near[] = [{ url: 'next/sol_a.bin', map: 'next/sol05.webp' }, { url: 'next/sol_b.bin', map: 'next/sol05.webp' }, OFFICER];
@@ -49,6 +49,9 @@ const COATS = [0x5b4a3a, 0x3f4650, 0x6b5a48, 0x4a5340, 0x70503f, 0x2f343c, 0x7a6
 
 const HEAD = /* glsl */ `
   attribute vec4 aBone, aSlot, i0, i1, i2, i3; uniform highp sampler2D uPose; uniform vec2 uSize; varying vec3 vCol, vGlow, vAt; varying float vCut, vSl, vShade, vIce;
+#ifdef FOLD
+  varying vec3 vTone;
+#endif
   vec3 crowdP, crowdN;
   vec3 un(float f) { return vec3(floor(f / 65536.0), mod(floor(f / 256.0), 256.0), mod(f, 256.0)) / 255.0; }
   float h1(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
@@ -57,7 +60,7 @@ const HEAD = /* glsl */ `
     float x = bone * 3.0 + 0.5, v = (y + 0.5) * uSize.y;
     a += w * textureLod(uPose, vec2(x * uSize.x, v), 0.0); b += w * textureLod(uPose, vec2((x + 1.0) * uSize.x, v), 0.0); c += w * textureLod(uPose, vec2((x + 2.0) * uSize.x, v), 0.0); }
   void crowdPose() {
-    float kit = floor(aBone.w + 0.5); if (kit > 0.5 && mod(floor(i2.w / exp2(kit)), 2.0) < 0.5) { crowdP = i0.xyz; crowdN = vec3(0.0, 1.0, 0.0); return; }   // not this person's hat or bundle: folded to a point
+    float kit = floor(aBone.w + 0.5), only = floor(mod(i2.w / 2048.0, 2.0)); if (only > 0.5 && (kit < 0.5 || kit > 2.5) || kit > 0.5 && mod(floor(i2.w / exp2(kit)), 2.0) < 0.5) { crowdP = i0.xyz; crowdN = vec3(0.0, 1.0, 0.0); return; }   // not this person's hat or bundle: folded to a point
     vec4 a = vec4(0.0), b = a, c = a; float w = aBone.z / 255.0, k = i2.z;
     row(aBone.x, i2.x, w * k, a, b, c); if (w < 0.996) row(aBone.y, i2.x, (1.0 - w) * k, a, b, c);
     if (k < 0.999) { row(aBone.x, i2.y, w * (1.0 - k), a, b, c); if (w < 0.996) row(aBone.y, i2.y, (1.0 - w) * (1.0 - k), a, b, c); }
@@ -66,7 +69,11 @@ const HEAD = /* glsl */ `
 const DRESS = /* glsl */ `
   { int s = int(aSlot.x + 0.5); vec3 coat = un(i3.x), gear = un(i3.y), fx = un(i3.w); coat *= coat; gear *= gear; float r = i3.z;
     vec3 c = s == 0 ? coat : s == 1 ? gear : s == 2 ? vec3(0.028, 0.022, 0.018) : s == 3 ? mix(vec3(0.46, 0.27, 0.18), vec3(0.10, 0.05, 0.03), h1(r + 3.1) * h1(r + 3.1)) : s == 4 ? mix(coat, gear, 0.55) * 0.8 : s == 5 ? vec3(0.035, 0.026, 0.02) : s == 8 ? coat : s == 9 ? gear : s == 10 ? mix(coat, vec3(0.17, 0.18, 0.19), 0.72) : s == 12 ? vec3(0.62, 0.57, 0.46) : s == 13 ? mix(coat, vec3(0.34, 0.32, 0.28), 0.8) : s == 11 || s == 15 ? vec3(0.13) : s == 14 ? coat : s == 16 ? gear * 0.8 : s == 7 ? mix(vec3(0.02, 0.014, 0.01), vec3(0.16, 0.13, 0.11), pow(h1(r + 7.7), 3.0)) : vec3(0.0);
-    vCol = mix(c * (0.88 + 0.24 * h1(r + 1.3)) * aSlot.y / 255.0, vec3(0.45, 0.62, 0.78), fx.b * 0.7); vGlow = (s == 6 ? vec3(9.0, 4.6, 1.5) : vec3(fx.g * 1.5)) ; vCut = fx.r; vAt = position; vSl = aSlot.x; vShade = aSlot.y / 255.0; vIce = fx.b * 0.7; }`;
+    vCol = mix(c * (0.88 + 0.24 * h1(r + 1.3)) * aSlot.y / 255.0, vec3(0.45, 0.62, 0.78), fx.b * 0.7); vGlow = (s == 6 ? vec3(9.0, 4.6, 1.5) : vec3(fx.g * 1.5)) ; vCut = fx.r; vAt = position; vSl = aSlot.x; vShade = aSlot.y / 255.0; vIce = fx.b * 0.7; }
+#ifdef FOLD
+  { float t = floor(mod(i2.w / 512.0, 4.0)); vTone = t < 0.5 ? vec3(1.0) : t < 1.5 ? vec3(0.80, 0.75, 0.70) : t < 2.5 ? vec3(1.02, 0.91, 0.82) : vec3(0.90, 0.88, 0.88); }
+#endif
+`;
 
 // what only shows close to: folds, belt, straps, buttons, a split at the back, a worn hem. Fades out before it can shimmer
 const CLOSE = /* glsl */ `
@@ -91,7 +98,7 @@ const FOLDS = /* glsl */ `
 const WEAVE = /* glsl */ `
 #ifdef FOLD
   if (texture2D(uSkin, vSkin).a < 0.42) discard; /* between the hairs */
-  if (vSl > 14.5) diffuseColor.rgb *= 1.0 - 0.36 * smoothstep(0.12, 0.5, dot(diffuseColor.rgb, vec3(0.4, 0.5, 0.1))); /* skin and pale cloth keep their colour in the low sun */
+  if (vSl > 14.5) diffuseColor.rgb *= vTone; if (vSl > 14.5) diffuseColor.rgb *= 1.0 - 0.36 * smoothstep(0.12, 0.5, dot(diffuseColor.rgb, vec3(0.4, 0.5, 0.1))); /* skin and pale cloth keep their colour in the low sun */
   { float cloth = vSl > 7.5 && vSl < 8.5 ? 1.0 : 0.0, q = (vSkin.x + vSkin.y) * 460.0, near = cloth * (1.0 - smoothstep(0.18, 0.42, fwidth(q))); diffuseColor.rgb *= 1.0 + near * (0.20 * sin(q * 6.2832) + 0.22 * (cutN(vec3(floor(vSkin * 1900.0) / 28.0, 0.5) + 0.01) - 0.5)); }
 #endif
 `;
@@ -152,7 +159,7 @@ export class Crowd {
     const m = new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0, side: THREE.DoubleSide }); if (skin) m.defines = { ...m.defines, SKIN: 1, ...(fold ? { FOLD: 1 } : {}) };
     m.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, u);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n#ifdef SKIN\nattribute vec2 aUv; varying vec2 vSkin;\n#endif\n' + HEAD).replace('#include <beginnormal_vertex>', 'crowdPose(); vec3 objectNormal = crowdN;').replace('#include <begin_vertex>', 'vec3 transformed = crowdP;' + DRESS + '\n#ifdef SKIN\nvSkin = aUv;\n#endif\n');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n#ifdef SKIN\nuniform sampler2D uSkin; uniform float uSuit; varying vec2 vSkin;\n#endif\n#ifdef FOLD\nuniform sampler2D uFold;\n#endif\nvarying vec3 vCol, vGlow, vAt; varying float vCut, vSl, vShade, vIce; uniform float uGlow, uEdge; uniform vec3 uRim; float cutN(vec3 p){ p = fract(floor(p * 28.0) * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }')
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n#ifdef SKIN\nuniform sampler2D uSkin; uniform float uSuit; varying vec2 vSkin;\n#endif\n#ifdef FOLD\nuniform sampler2D uFold; varying vec3 vTone;\n#endif\nvarying vec3 vCol, vGlow, vAt; varying float vCut, vSl, vShade, vIce; uniform float uGlow, uEdge; uniform vec3 uRim; float cutN(vec3 p){ p = fract(floor(p * 28.0) * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }')
         .replace('#include <map_fragment>', 'if (vCut > 0.004 && cutN(vAt) < vCut * 1.02) discard; \n#ifdef SKIN\n' + WORN + WEAVE + '\ndiffuseColor.rgb *= diffuse; /* the page may tint the whole crowd */\n#else\ndiffuseColor.rgb *= vCol;' + CLOSE + '\n#endif\n').replace('#include <normal_fragment_maps>', FOLDS).replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vGlow * uGlow; { vec3 rn = vNormal / max(length(vNormal), 1e-3), rv = normalize(vViewPosition), rs = normalize((viewMatrix * vec4(uRim, 0.0)).xyz); float rf = pow(1.0 - max(abs(dot(rn, rv)), ' + (skin ? '0.2' : '0.0') + ' /* at the very outline the normal is guessed past the edge: it glittered */), ' + (skin ? '5.0' : '2.5') + ') * smoothstep(-0.1, 0.7, dot(rn, rs) + 0.35 * rn.y); totalEmissiveRadiance += ' + (DIR ? 'vec3(3.0, 1.15, 0.30) * rf' : 'vec3(1.5, 0.82, 0.4)') + ' * rf * (' + (skin ? '0.06' : '0.25') + ' + diffuseColor.rgb) * 1.6; float ed = 1.0 - abs(dot(rn, rv)); totalEmissiveRadiance += vec3(1.0, 0.93, 0.8) * ed * ed * ed * uEdge * smoothstep(7.0, 18.0, length(vViewPosition)) * smoothstep(0.45, 0.9, dot(viewMatrix[1].xyz, -vViewPosition - viewMatrix[3].xyz)) /* only who stands or kneels: not the fallen */; }'); };
     m.customProgramCacheKey = () => 'army' + skin + fold; return m;
   }
@@ -169,7 +176,7 @@ export class Crowd {
     this.col[i * 2] = pack(dress.coat ?? (civ ? COATS[Math.floor(r(2) * COATS.length)] : 0xd9cba6)); this.col[i * 2 + 1] = pack(dress.gear ?? (civ ? CLOTH[Math.floor(r(3) * CLOTH.length)] : 0x7d6a48));
     const head = r(4), load = r(5); this.kit[i] = civ ? (head < 0.36 ? 2 : head < 0.7 ? 4 : 8) + (load < 0.34 ? 16 : load < 0.62 ? 32 : load < 0.8 ? 64 : 0) : 0;
     this.size[i] = dress.scale ?? (civ ? (r(6) < 0.14 ? 0.62 + r(7) * 0.2 : 0.92 + r(7) * 0.12) : 0.97 + r(7) * 0.07);
-    this.who[i] = civ || !this.army ? -1 : Math.min(this.army - 1, dress.man ?? (r(8) < 0.55 ? 0 : 1)); this.lean[i] = 0; if (!civ) { this.c.set(dress.coat ?? 0xd9cba6); this.kit[i] = (dress.hat ?? (this.c.r > this.c.b * 2.5 ? 'slouch' : 'cap')) === 'cap' ? 2 : 4; this.kit[i] += dress.beard === 2 ? 24 : dress.beard === 1 ? 8 : 0; }
+    this.who[i] = civ || !this.army ? -1 : Math.min(this.army - 1, dress.man ?? (r(8) < 0.55 ? 0 : 1)); this.lean[i] = 0; if (!civ) { this.c.set(dress.coat ?? 0xd9cba6); this.kit[i] = (dress.hat ?? (this.c.r > this.c.b * 2.5 ? 'slouch' : 'cap')) === 'cap' ? 2 : 4; this.kit[i] += dress.beard === 2 ? 24 : dress.beard === 1 ? 8 : 0; this.kit[i] += (dress.tone ?? 0) * 512 + (dress.only ? 2048 : 0); }
     if (civ && this.kin.length) { /* a child is one of the two that still look right small */ const child = this.size[i] < 0.9, kin = this.kin.map((k, n) => [k, n] as const), young = kin.filter(([k]) => k.small), K = child && young.length ? young : kin, all = K.reduce((a, [k]) => a + k.share, 0); let x = r(8) * all; const [k, n] = kin[dress.kin ?? -1] ?? K.find(([q]) => (x -= q.share) <= 0) ?? K[0];
       this.who[i] = n + this.army; this.kit[i] = k.kit; this.size[i] *= k.size ?? 1; this.lean[i] = k.old ? 0.15 + r(9) * 0.07 : (r(9) - 0.35) * 0.11; }
     this.fxv[i] = 0; this.clip[i] = 255; this.fade[i] = 1; this.P.fill(0, i * 3, i * 3 + 3); this.Q.set([0, 0, 0, 1], i * 4); this.alive++; this.set(i, 0, 0, 0, 0, civ ? 'Stand' : 'Ready', 0); return i;
@@ -180,6 +187,8 @@ export class Crowd {
     const k = Math.round(this.row[id]) * this.width + bone * 12, F = THREE.DataUtils.fromHalfFloat, v = [0, 1, 2].map((r) => F(this.poses[k + r * 4]) * p.x + F(this.poses[k + r * 4 + 1]) * p.y + F(this.poses[k + r * 4 + 2]) * p.z + F(this.poses[k + r * 4 + 3])), q = id * 4;
     return new THREE.Vector3(v[0], v[1], v[2]).multiplyScalar(this.size[id]).applyQuaternion(new THREE.Quaternion(this.Q[q], this.Q[q + 1], this.Q[q + 2], this.Q[q + 3])).add(new THREE.Vector3(this.P[id * 3], this.P[id * 3 + 1], this.P[id * 3 + 2]));
   }
+  /** his hat is on, or gone */
+  bare(id: number, off: boolean) { const k = this.kit[id] & ~(6 << 12), hat = (k & 6) | ((this.kit[id] >> 12) & 6); this.kit[id] = off ? (k & ~6) | (hat << 12) : (k & ~6) | hat; }
   /** years have slowed this one */
   old(id: number) { return !!this.kin[this.who[id] - this.army]?.old; }
   /** the same body for somebody new: his first pose does not melt out of the last man's */
@@ -195,6 +204,8 @@ export class Crowd {
     const h = HIP * this.size[id], p = id * 3, q = id * 4; this.P[p] = x - 2 * (qx * qy - qw * qz) * h; this.P[p + 1] = y - (1 - 2 * (qx * qx + qz * qz)) * h; this.P[p + 2] = z - 2 * (qy * qz + qw * qx) * h;
     this.Q[q] = qx; this.Q[q + 1] = qy; this.Q[q + 2] = qz; this.Q[q + 3] = qw; this.play(id, clip, time);
   }
+  /** a thing laid at p, turned about p */
+  lay(id: number, p: THREE.Vector3, x: number, y: number, z: number, w: number, clip: Clip) { this.P.set([p.x, p.y, p.z], id * 3); this.Q.set([x, y, z, w], id * 4); this.play(id, clip, 0); this.fade[id] = 1; }
   /** one change of clip ends before the next begins */ soft = false; /** the next movement is waiting: the change under way hurries */ private wait: Uint8Array; /** a man takes longer to sit down behind a wall than to flinch */ private slow: Float32Array;
   private play(id: number, clip: Clip, time: number) {
     const k = this.ids[clip === 'Fall' && this.kind[id] === 1 ? 'Drop' : clip]; if (k === undefined) throw new Error(`crowd: no clip ${clip}`); const c = this.infos[k], n = c.n - 1; let s = (time / c.dur) * n; if (c.loop) { s %= n; if (s < 0) s += n; } else s = s < 0 ? 0 : s > n ? n : s;

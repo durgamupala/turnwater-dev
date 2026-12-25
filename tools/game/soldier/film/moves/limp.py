@@ -38,11 +38,11 @@ def model(q0):
     return f'''<mujoco><compiler angle="degree"/><option timestep=".001" gravity="0 -9.81 0" integrator="implicitfast" cone="elliptic" impratio="5"/>
 <default><geom friction=".85 .02 .002" solref=".012 1.1"/><joint solreflimit=".02 1"/></default>
 <worldbody><geom type="plane" size="9 9 .1" zaxis="0 1 0" contype="8" conaffinity="15"/>{body('pelvis', None)}
-<body name="rifle"><joint name="gun" type="free" damping=".02"/><geom type="box" pos="0 -.045 -.26" size=".02 .055 .14" mass="1.9" contype="4" conaffinity="8" friction=".6 .02 .002"/><geom type="capsule" fromto="0 0 0 0 .012 .84" size=".016" mass="2.1" contype="4" conaffinity="8" friction=".6 .02 .002"/><geom type="box" pos=".03 .01 -.06" size=".035 .008 .008" mass=".05" contype="4" conaffinity="8"/></body></worldbody><contact>{''.join(f'<exclude body1="rifle" body2="{b}"/>' for b in ('hand_l', 'hand_r', 'lowerarm_l', 'lowerarm_r', 'upperarm_r', 'spine_03', 'neck_01', 'Head'))}</contact>
+<body name="rifle"><joint name="gun" type="free" damping=".02"/><geom type="box" pos="0 -.045 -.26" size=".02 .055 .14" mass="1.9" contype="4" conaffinity="8" friction=".6 .02 .002"/><geom type="capsule" fromto="0 0 0 0 .012 .84" size=".016" mass="2.1" contype="4" conaffinity="8" friction=".6 .02 .002"/><geom type="box" pos=".03 .01 -.06" size=".035 .008 .008" mass=".05" contype="4" conaffinity="8"/></body></worldbody>
 <equality><weld name="gr" body1="hand_r" body2="rifle" solref=".01 1"/><weld name="gl" body1="hand_l" body2="rifle" solref=".01 1"/></equality></mujoco>'''
 def rel(p, q, up): return Q.from_matrix(p.R[up].T @ p.R[q])
 PAR = {c: p for p, l in KIDS.items() for c in l}
-def drop_man(S, dur, tone, bend, push=(0, 0, 0), spin=0., blow=(0, 0, 0), at='spine_03', rl=.12, rr=.25, fps=30, twist=None):
+def drop_man(S, dur, tone, bend, push=(0, 0, 0), spin=0., blow=(0, 0, 0), at='spine_03', rl=.12, rr=.25, fps=30, flinch=None, hot=.15):
     """S = how he stands; tone(group, t) = what is left of his strength; bend = {joint: (X, Y, Z degrees)} where his muscles draw him while they still can; push = m/s his body already has; rl, rr = when each hand lets go"""
     S = S.copy(); S.fk(); g = P0['clavicle_l']; CL = {s: S.R['spine_03'].T @ S.R['clavicle' + s] for s in ('_l', '_r')}
     P0k = {s: P0['upperarm' + s].copy() for s in ('_l', '_r')}
@@ -53,17 +53,20 @@ def drop_man(S, dur, tone, bend, push=(0, 0, 0), spin=0., blow=(0, 0, 0), at='sp
     for s in d_: P0['lowerarm' + s] = P0['lowerarm' + s] + d_[s]; P0['hand' + s] = P0['hand' + s] + d_[s]
     M = mujoco.MjModel.from_xml_string(model(ang)); D = mujoco.MjData(M); J_ = lambda n: M.joint(n)
     for s in d_: P0['upperarm' + s] = P0k[s]; P0['lowerarm' + s] = P0['lowerarm' + s] - d_[s]; P0['hand' + s] = P0['hand' + s] - d_[s]
-    D.qpos[:3] = S.at('pelvis'); D.qpos[3:7] = Q.from_matrix(S.R['pelvis']).as_quat(scalar_first=True); ctl = []
+    D.qpos[:3] = S.at('pelvis'); D.qpos[3:7] = Q.from_matrix(S.R['pelvis']).as_quat(scalar_first=True); ctl = []; FL = {}
     for q, up in PAR.items():
         k = kind(q); grp = 'leg' + q[-2:] if k in ('thigh', 'calf', 'foot') else 'arm' + q[-2:] if k in ('upperarm', 'lowerarm', 'hand') else 'head' if k in ('neck_01', 'Head') else 'back'
         if k == 'upperarm': j = J_(q); w = (MID[q[-2:]].inv() * rel(S, q, up)).as_quat(scalar_first=True); D.qpos[j.qposadr[0]:j.qposadr[0] + 4] = w; ctl.append(('b', j.qposadr[0], j.dofadr[0], w.copy(), SHO[0], grp, np.zeros(3)))
         else:
             o, L, kp, kd = lims(q); b = bend.get(q, bend.get(k, (0, 0, 0)))
-            for i, x in enumerate(o): j = J_(q + x); a = np.radians(ang[q][i]); D.qpos[j.qposadr[0]] = a; ctl.append(('h', j.qposadr[0], j.dofadr[0], a, kp, grp, np.radians(b['XYZ'.index(x)])))
+            fl = (flinch or {}).get(q, (0, 0, 0))
+            for i, x in enumerate(o): j = J_(q + x); a = np.radians(ang[q][i]); D.qpos[j.qposadr[0]] = a; ctl.append(('h', j.qposadr[0], j.dofadr[0], a, kp, grp, np.radians(b['XYZ'.index(x)]))); FL[j.qposadr[0]] = fl['XYZ'.index(x)]
     r = J_('gun').qposadr[0]; D.qpos[r:r + 3] = S.rifle[:, 3]; D.qpos[r + 3:r + 7] = Q.from_matrix(svd(S.rifle[:, :3])).as_quat(scalar_first=True); mujoco.mj_forward(M, D)
     for n, h in (('gr', 'hand_r'), ('gl', 'hand_l')):
         i = M.equality(n).id; A = D.body(h); G = D.body('rifle'); Rh = A.xmat.reshape(3, 3); M.eq_data[i, :3] = 0; M.eq_data[i, 3:6] = Rh.T @ (G.xpos - A.xpos); M.eq_data[i, 6:10] = Q.from_matrix(Rh.T @ G.xmat.reshape(3, 3)).as_quat(scalar_first=True); M.eq_data[i, 10] = .3
-    D.qvel[:3] = push; D.qvel[M.joint('gun').dofadr[0]:][:3] = push; root = M.body('pelvis').id; hit = M.body(at).id; out = []; n = round(dur * fps) + 1; T_ = 0; nxt = 0; TOT = M.body_subtreemass[root]
+    D.qvel[:3] = push; D.qvel[M.joint('gun').dofadr[0]:][:3] = push; root = M.body('pelvis').id; hit = M.body(at).id; out = []; n = round(dur * fps) + 1; T_ = 0; nxt = 0; flinch = FL
+    off = [g for g in range(M.ngeom) if M.body(M.geom_bodyid[g]).name in ('hand_l', 'hand_r', 'lowerarm_l', 'lowerarm_r', 'upperarm_r', 'spine_03', 'neck_01', 'Head')]; gun_ = [g for g in range(M.ngeom) if M.body(M.geom_bodyid[g]).name == 'rifle']; own = M.geom_conaffinity[off].copy(); M.geom_conaffinity[off] &= ~4   # in his hands and at his cheek it may touch him; once dropped it is a thing like any other
+    TOT = M.body_subtreemass[root]
     while len(out) < n:
         if T_ >= nxt - 1e-9:
             p = S.copy()
@@ -74,12 +77,16 @@ def drop_man(S, dur, tone, bend, push=(0, 0, 0), spin=0., blow=(0, 0, 0), at='sp
         D.qfrc_applied[:] = 0
         for t_, qa, da, q_, kp, grp, b in ctl:
             w = tone(grp, T_)
-            if t_ == 'h': D.qfrc_applied[da] = kp * w * (q_ + b * min(1, T_ / .18) - D.qpos[qa])
+            if T_ < hot * 2 and grp in ('back', 'head'): w = max(w, .5)
+            if t_ == 'h': D.qfrc_applied[da] = kp * w * (q_ + b * min(1, max(0, T_ - hot) / .18) + np.radians(flinch.get((qa), 0)) * max(0, 1 - T_ / (hot * 2)) * min(1, T_ / .04) - D.qpos[qa])
             else: e = np.zeros(3); mujoco.mju_subQuat(e, q_, D.qpos[qa:qa + 4]); D.qfrc_applied[da:da + 3] = kp * w * e
         D.xfrc_applied[:] = 0
         if T_ < .03: D.xfrc_applied[hit, :3] = np.array(blow) / .03
         if T_ < .15: D.xfrc_applied[root, 4] = spin
         D.eq_active[M.equality('gl').id] = T_ < rl; D.eq_active[M.equality('gr').id] = T_ < rr
+        if off and T_ > max(rl, rr) + .03:
+            for i, g in list(enumerate(off)):
+                if g is not None and min(mujoco.mj_geomDistance(M, D, g, r_, .3, None) for r_ in gun_) > .004: M.geom_conaffinity[g] = own[i]; off[i] = None
         mujoco.mj_step(M, D); T_ += .001
     v = np.abs(D.qvel[:6]).max(); print('still moving %.2f' % v, 'pelvis went', (out[-1].p - out[0].p).round(2)); return out
 fade = lambda d, a, b=0.: lambda t: b + (1 - b) * (1 - sm(d, d + a, t))
