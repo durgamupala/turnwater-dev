@@ -31,13 +31,13 @@ TABLE = {
 }
 
 
-def spoked(k, n, c, r, mat='black', rim='steel', spokes=0, w=.13, seg=20):
+def spoked(k, n, c, r, mat='black', rim='steel', spokes=0, w=.13, seg=18):
     """a railway wheel, axle along y: disc (or spokes), tyre with its flange on the inner side"""
     x, y, z = c; s = 1 if y > Y else -1; i0, i1 = y - s * w / 2, y + s * w / 2
-    k.cyl(n, (x, i0, z), (x, i1, z), r, rim, seg, caps=False); k.cyl(n, (x, i0 - s * .032, z), (x, i0, z), r + .028, rim, seg) if not spokes else turn(k, n, (x, i0 - s * .032, z), (0, s, 0), [(0, r - .06), (0, r + .028), (.032, r + .028)], rim, seg)
-    if not spokes: turn(k, n, (x, i0 - s * .0335, z), (0, s, 0), [(0, .05), (0, r - .02)], mat, seg)
+    k.cyl(n, (x, i0, z), (x, i1, z), r, rim, seg, caps=False); k.cyl(n, (x, i0 - s * .032, z), (x, i0, z), r + .028, rim, seg, caps=False) if not spokes else turn(k, n, (x, i0 - s * .032, z), (0, s, 0), [(0, r - .06), (0, r + .028), (.032, r + .028)], rim, seg)
     R = lambda q, yy: [(x + q * math.cos(math.tau * i / seg), yy, z + q * math.sin(math.tau * i / seg)) for i in range(seg)]
-    f = i1; rings = [(r, f), (r - .055, f), (r - .06, f - s * .035), (.13, f - s * .035), (.12, f + s * .02), (.07, f + s * .035)]
+    if not spokes: q = R(r + .028, i0 - s * .032); k.face(n, q[::-1] if s < 0 else q, mat); q = R(r + .028, i0); k.face(n, q if s < 0 else q[::-1], rim)
+    f = i1; rings = [(r, f), (r - .055, f), (r - .06, f - s * .035), (.13, f - s * .035), (.07, f + s * .035)]
     if spokes: rings = rings[:3]
     for (a, ya), (b, yb) in zip(rings, rings[1:]):
         A, B = R(a, ya), R(b, yb)
@@ -63,7 +63,7 @@ def bogie(k, n, cx):
             o = y + s * .06; k.box(n, x - .10, x + .10, *sorted((y + s * .0, o + s * .06)), z - .11, z + .10, 'worn'); k.box(n, x - .075, x + .075, *sorted((o + s * .06, o + s * .075)), z - .05, z + .06, 'black')
             for u in (-.15, .15): k.box(n, x + u - .02, x + u + .02, a, b, z - .16, z + .10, 'black', grain='z')
             k.box(n, x - .17, x + .17, a, b, z - .175, z - .15, 'black')
-            for i in range(5): l = .36 - i * .065; k.box(n, x - l, x + l, *sorted((o - s * .03, o + s * .055)), z + .24 - (i - 4) * .0 + .018 * i - .0, z + .256 + .018 * i, 'worn', skip='-z' if i else '')
+            for i in range(4): l = .36 - i * .08; k.box(n, x - l, x + l, *sorted((o - s * .03, o + s * .055)), z + .24 + .0225 * i, z + .2605 + .0225 * i, 'worn', skip='-z' if i else '')
             k.box(n, x - .035, x + .035, *sorted((o - s * .04, o + s * .065)), z + .235, z + .345, 'black')
             for u in (-1, 1): q = x + u * (r + .045); k.box(n, q - .03, q + .03, Y + s * TR - .06, Y + s * TR + .06, z - .14, z + .14, 'worn'); _bar(k, n, (q, Y + s * TR, z + .12), (q - u * .02, Y + s * TR, z + .36), .03, .03, 'black')
         k.box(n, cx - .12, cx + .12, *sorted((y - s * .02, y + s * .05)), z + .02, z + .34, 'black')
@@ -101,7 +101,7 @@ def underframe(k, n, a0, a1, platform=True):
         k.cyl(n, (x0 + 1.10, y, FL + 1.05), (a0, y, FL + 1.05), .018, 'black', 7); k.cyl(n, (a0 - .02, y, FL), (a0 - .02, y, FL + 1.05), .018, 'black', 7)
     for h in (.55, 1.05): k.cyl(n, (x0 + .03, Y - W + .05, FL + h), (x0 + .03, Y + W - .05, FL + h), .018, 'black', 7)
     bx = a0 - .35; k.cyl(n, (bx, Y - .45, FL), (bx, Y - .45, FL + 1.05), .028, 'black', 8); k.box(n, bx - .06, bx + .06, Y - .51, Y - .39, FL, FL + .1, 'worn')
-    for i in range(16): t0, t1 = math.tau * i / 16, math.tau * (i + 1) / 16; q = lambda t: (bx + .19 * math.cos(t), Y - .45 + .19 * math.sin(t), FL + 1.08); k.cyl(n, q(t0), q(t1), .014, 'worn', 6, caps=False)
+    for i in range(14): t0, t1 = math.tau * i / 14, math.tau * (i + 1) / 14; q = lambda t: (bx + .19 * math.cos(t), Y - .45 + .19 * math.sin(t), FL + 1.08); k.cyl(n, q(t0), q(t1), .014, 'worn', 5, caps=False)
     for i in range(4): t = math.tau * i / 4; k.cyl(n, (bx, Y - .45, FL + 1.05), (bx + .19 * math.cos(t), Y - .45 + .19 * math.sin(t), FL + 1.08), .009, 'worn', 5)
 
 
@@ -122,7 +122,7 @@ def van(k, n, a0, door=True, no=''):
         xs = [a0 + .05, a0 + 1.4, a0 + 2.75, a0 + 4.1, mid - dw - .06, mid + dw + .06, a1 - 4.1, a1 - 2.75, a1 - 1.4, a1 - .05] if s > 0 and door else [a0 + .05 + i_ * 10.9 / 8 for i_ in range(9)]
         for x in xs: k.box(n, x - .05, x + .05, *sorted((o, o + s * .06)), FL - .05, H, 'frame', skip='-z', grain='z'); k.box(n, x - .055, x + .055, *sorted((o + s * .06, o + s * .066)), FL - .28, FL + .22, 'black', grain='z')
         for x in xs:                       # bolts through every post
-            for z in (FL + .05, FL + .16, FL + 1.05, H - .12): k.cyl(n, (x, o + s * .058, z), (x, o + s * .078, z), .014, 'worn', 6)
+            for z in (FL + .05, FL + .16, FL + 1.05, H - .12): k.box(n, x - .012, x + .012, *sorted((o + s * .058, o + s * .076)), z - .012, z + .012, 'worn', skip='-y' if s > 0 else '+y')
         prs = list(zip(xs, xs[1:]))
         for j, (p, q) in enumerate(prs):                 # iron braces, leaning toward the door
             if q - p > 1.6 or (s > 0 and door and p < mid < q) or (s > 0 and p < mid - dw - .75 < q): continue
