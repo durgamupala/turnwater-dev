@@ -27,7 +27,7 @@ FOOT = 0                          # no damp green foot: the walls stand in the o
 TABLE = {**BT,
     'soot': dict(rgb=(.006, .0055, .005), rough=1.), 'block': dict(film='stone', relief=.03, ph='large_sandstone_blocks_01', rgb=(.42, .38, .31), mute=.45, even=.85, tint=(.86, .84, .82)), 'ring': dict(film='stone', ph='sandstone_blocks_08', rgb=(.5, .43, .33), mute=.45, tint=(.72, .70, .67)), 'cope': dict(film='stone', ph='sandstone_blocks_08', rgb=(.5, .43, .33), mute=.7, tint=(.66, .665, .66)),
     'setts': dict(film='slab', ph='red_sandstone_pavement', rgb=(.3, .3, .29), mute=.7, tint=(1.30, 1.33, 1.22)), 'ballast': dict(film='cobble', ph='ganges_river_pebbles', tile=1.6, rgb=(.25, .24, .22), mute=.5, tint=(.55, .54, .52)), 'sleeper': dict(film='wood', ph='old_planks_02', turn=1, rgb=(.12, .09, .07), mute=.3, tint=(.55, .5, .45)),
-    'rock': dict(film='stone', ph='cliff_side', tile=11., rgb=(.3, .26, .22), mute=.78, even=.35, tint=(.92, .93, .95)), 'rubble': dict(film='stone', ph='dry_riverbed_rock', tile=2., rgb=(.45, .4, .33), mute=.6, tint=(2.0, 1.92, 1.75)), 'steel': dict(rgb=(.20, .195, .19), rough=.35), 'rusty': dict(film='metal', ph='metal_plate_02', rgb=(.14, .1, .08), mute=.2, tint=(.75, .62, .52)),
+    'rock': dict(film='stone', ph='cliff_side', tile=11., rgb=(.3, .26, .22), mute=.78, even=.35, tint=(.92, .93, .95)), 'rubble': dict(film='stone', ph='own_torn', tile=2., rgb=(.45, .4, .33), mute=.6, tint=(2.0, 1.92, 1.75)), 'steel': dict(rgb=(.20, .195, .19), rough=.35), 'rusty': dict(film='metal', ph='metal_plate_02', rgb=(.14, .1, .08), mute=.2, tint=(.75, .62, .52)),
     'hutwood': dict(film='wood', ph='weathered_brown_planks', rgb=(.3, .22, .16), mute=.5, tint=(.95, .92, .84)), 'frame': dict(film='wood', ph='old_planks_02', turn=1, rgb=(.2, .16, .12), mute=.3, tint=(.8, .76, .68)), 'barwhite': dict(ph='white_planks_clean', turn=1, rgb=(.6, .58, .5), tint=(.85, .82, .74)), 'barblack': dict(ph='white_planks_clean', turn=1, rgb=(.05, .05, .05), tint=(.09, .09, .10)),
     'blade': dict(film='earth', ph='grass_ground', tile=1.2, rgb=(.2, .19, .09), mute=.25, tint=(1.35, 1.62, .90)), 'hill': dict(film='earth', ph='grass_ground', tile=46., rgb=(.2, .19, .09), mute=.25, tint=(.58, .82, .50)), 'tree': dict(film=None, ph='own_foliage', tile=6., round=1, rgb=(.08, .11, .05), mute=.12, tint=(1.0, 1.02, .92)), 'ridge': dict(rgb=(.215, .262, .235), rough=1.), 'fence': dict(film='wood', ph='weathered_brown_planks', rgb=(.3, .22, .16), mute=.6, tint=(1.15, 1.12, 1.04)), 'grass': dict(film='earth', ph='grass_ground', tile=5., rgb=(.2, .19, .09), mute=.25, tint=(.64, .84, .54)), 'path': dict(film='earth', ph='stony_dirt_path', tile=3., rgb=(.3, .26, .2), mute=.4, tint=(.95, .92, .86)), 'water': dict(rgb=(.05, .07, .065), rough=.2),
     'card': dict(rgb=(.66, .63, .54), rough=.6), 'ink': dict(rgb=(.03, .03, .035), rough=.7),
@@ -118,28 +118,31 @@ def broken(k, n, x, d):
     """the torn end of a half: blocks of the arch, the filling and the way sticking out toward the gap (d = +1 or -1), bent rails"""
     r = random.Random(7 + int(d)); zb = CROWN; ys = [-WO + .25 + i * .62 for i in range(14)]
     for y in ys:
-        for z in (zb + .33, zb + .92, -.28):
-            u = abs(noise.noise(Vector((y * .5, z * 1.3, 4 + d)))) * 2.2 + (.55 if z < -1 else .15) + r.uniform(0, .35); q = 0
-            while q < u: w = r.uniform(.5, .85); stone(k, n, (x + d * (q + w * .35), y + r.uniform(-.05, .05), z + r.uniform(-.04, .04)), (w, r.uniform(.62, .80), r.uniform(.56, .72)), r, 'rubble' if z < -.3 or q else 'setts'); q += w * .85
+        low = -3.3 < y < 3.5          # here two wagons come to lie over the edge: nothing may stand up through their floors
+        for z in (zb + .33, zb + .92, -.72 if low else -.28):
+            u = abs(noise.noise(Vector((y * .5, z * 1.3, 4 + d)))) * 2.2 + (.55 if z < -1 else .15) + r.uniform(0, .35); u = min(u, .4) if low and z > -.8 else u; q = 0
+            while q < u: w = r.uniform(.5, .85); stone(k, n, (x + d * (q + w * .35), y + r.uniform(-.05, .05), z + r.uniform(-.04, .04)), (w, r.uniform(.62, .80), r.uniform(.56, .72)), r, 'rubble' if z < -.3 or q or abs(y) > HALF - .4 else 'setts'); q += w * .85
+    for i in range(9): y = -3.4 + i * .78; k.box(n, *sorted((x, x + d * r.uniform(.05, .16))), y, y + .78, -.5, -.015, 'rubble', skip='-x' if d > 0 else '+x', grain='y')          # the broken face of the way itself
     for s in (-1, 1):
         for j in range(5): stone(k, n, (x + d * r.uniform(.05, .9) * (1 - j * .16), s * (HALF + .22), .12 + j * .17), (r.uniform(.5, .8), .42, .24), r, 'rubble')
     for s in (-1, 1):                      # the rails hang down over the edge, twisted, one sleeper still on them
         y = TRACK + s * .755; P = [Vector((x, y, .095))]
-        for i in range(1, 9): t = i / 8; P.append(Vector((x + d * (2.6 + s * .5) * math.sin(t * 1.35), y + s * .22 * t * t, .095 - 2.4 * (1 - math.cos(t * 1.35)) * (1.2 + s * .25))))
+        for i in range(1, 9): t = i / 8; P.append(Vector((x + d * (2.6 + s * .5) * math.sin(t * 1.35), y + s * .22 * t * t, .095 - 1.5 * t - 1.4 * (1 - math.cos(t * 1.35)) * (1.2 + s * .25))))
         for p, q in zip(P, P[1:]): _bar(k, n, p, q, .07, .09, 'rusty')
-    _bar(k, n, (x + d * 1.5, TRACK - 1.1, -.45), (x + d * 1.75, TRACK + 1.05, -.62), .24, .13, 'sleeper'); _bar(k, n, (x + d * .5, TRACK - 1.0, .0), (x + d * .55, TRACK + 1.1, -.02), .24, .13, 'sleeper')
+    _bar(k, n, (x + d * 1.5, TRACK - 1.1, -1.15), (x + d * 1.75, TRACK + 1.05, -1.3), .24, .13, 'sleeper')
 
 
 def torn_far(k, n):
     """what the last arch leaves in the cliff: a thick ragged face of rough stone over the abutment, some long stones still in it"""
-    r = random.Random(9); a, b = 9, 9; G = [[(L - .75 - (0 if j == 0 else r.uniform(-.45, .75)) - .9 * (1 - j / b) ** 2, -WO + .02 + (2 * WO - .04) * i / a, SPR - .1 + (-SPR - .12) * j / b + (r.uniform(-.3, .3) if 0 < j < b else 0)) for j in range(b + 1)] for i in range(a + 1)]
-    F = lambda q: k.face(n, q, 'rubble', [(p[1] + p[0], p[2]) for p in q])
-    for i in range(a):
-        for j in range(b): q = [G[i][j], G[i][j + 1], G[i + 1][j + 1], G[i + 1][j]]; F([q[0], q[1], q[2]]); F([q[0], q[2], q[3]])
-    for i, s in ((0, 1), (a, -1)):
-        for j in range(b): u, v = G[i][j], G[i][j + 1]; q = [u, (L + .6, u[1], u[2]), (L + .6, v[1], v[2]), v]; k.face(n, q if s > 0 else q[::-1], 'block', [(p[0], p[2]) for p in (q if s > 0 else q[::-1])])
-    for i in range(a): u, v = G[i][0], G[i + 1][0]; k.face(n, [u, v, (L + .4, v[1], v[2]), (L + .4, u[1], u[2])], 'block', [(p[0], p[1]) for p in (u, v, v, u)])
-    for i in range(11): stone(k, n, (L - 1.15 - .8 * (i % 3 == 0), r.uniform(-WO + .6, WO - .6), r.uniform(SPR + .6, -.5)), (r.uniform(.5, .95), r.uniform(.3, .55), r.uniform(.2, .32)), r)
+    r = random.Random(9); rows = 12; z0 = SPR - .1; h = (-.12 - z0) / rows; D = []; E_ = []
+    for j in range(rows):          # course by course: every stone broke off at a depth of its own
+        n_ = 8 + j % 2; e = sorted([-WO + .02, WO - .02] + [-WO + .02 + (2 * WO - .04) * (i + (.5 if j % 2 else 0) + r.uniform(-.14, .14)) / 8.5 for i in range(1, n_)]); E_.append(e)
+        D.append([max(.12, .62 + 1.0 * (1 - (j + .5) / rows) ** 2 + 1.1 * noise.noise(Vector((c * .42, j * .33, 3))) + r.choice((0, 0, .16, .34)) + r.uniform(0, .1)) for c in e[:-1]])
+    for j in range(rows):
+        lo = z0 + j * h
+        for i, d in enumerate(D[j]):
+            y0, y1 = E_[j][i], E_[j][i + 1]; under = r.uniform(.05, .55) if j == 0 else 0; k.box(n, L - d, L + .6, y0, y1, lo - under, lo + h, 'rubble', skip='+x', grain='y' if (i + j) % 2 else 'z')
+    for i in range(7): stone(k, n, (L - 1.0 - .5 * (i % 3 == 0), r.uniform(-WO + .6, WO - .6), r.uniform(SPR + .6, -.9)), (r.uniform(.5, .9), r.uniform(.35, .6), r.uniform(.25, .4)), r)
 
 
 def swell(y, t, d):
@@ -307,6 +310,7 @@ def beyond(k, n):
         if len(o) != 2 or o[0] in woods or o[1] in woods or cells[o[0]][1] == cells[o[1]][1]: continue
         c = (Vector(u) + Vector(v)) / 2; l = (Vector(u) - Vector(v)).length
         if l < 20 or l > 75 or abs(u[2] - v[2]) > .2 * l or abs(c.y) > 222 or c.z > 40 or (c - Vector((55, 0, 0))).length > 262 or abs(c.y - 1.6) < (62 if max(-c.x, c.x - L) > 115 else 16) or max(-c.x, c.x - L) < 50 or 135 < max(-c.x, c.x - L) < 215 or (hedged_ := hedged_ + 1) % 2: continue
+        if abs(c.y - 1.6) < 36 and max(-c.x, c.x - L) > 85: continue          # seen from the line it would stand on end beside the tunnel
         hedge(k, n, u, v, hedged); hedged += 1
         if r.random() < .62: trees.append(Vector(u).lerp(Vector(v), r.uniform(.2, .8)))
     print('WOODS', len(woods), 'HEDGES', hedged, 'TREES', len(trees))
