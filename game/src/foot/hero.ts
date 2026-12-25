@@ -96,10 +96,16 @@ export class Hero {
   /** a hand never goes into a wall: where something stands between chest and hand, the arm bends in front of it */
   guard(h: 0 | 1, keep: Map<THREE.Object3D, THREE.Quaternion>) {
     const s = h ? 'r' : 'l', c = this.bones.spine_03, e = this.bones['hand_' + s], at = (o: THREE.Object3D) => new THREE.Vector3().setFromMatrixPosition(o.matrixWorld); if (!c || !e) return;
+    this.elbow(h, keep);
     for (let pass = 0; pass < 3; pass++) { /* chest to every fingertip: what is drawn in between moves the hand back by just as much */
       const C = at(c), d = new THREE.Vector3(), way = new THREE.Vector3(); let over = 0; for (const n of TIPS) { const b = this.bones[n + s]; if (!b) continue; d.copy(at(b)).sub(C); const L = d.length(); d.divideScalar(L); const to = C.clone().addScaledVector(d, L + 0.012), t = this.skin ? this.skin.cut(C, to) : null, u = L + 0.012 - Math.min(t ?? 9, pass ? 9 : this.solids.ray(C, d, L + 0.012, 0, true).t); if (u > over) { over = u; way.copy(d); } } if (over < 0.002) return;
       for (const n of ['upperarm_', 'lowerarm_', 'hand_']) { const b = this.bones[n + s]; if (b && !keep.has(b)) keep.set(b, b.quaternion.clone()); } this.bend(h, { p: at(e).addScaledVector(way, -over), k: 1 });
     }
+  }
+  /** the elbow too: it comes in to the body while the hand stays */
+  private elbow(h: 0 | 1, keep: Map<THREE.Object3D, THREE.Quaternion>) {
+    const s = h ? 'r' : 'l', U = this.bones['upperarm_' + s], F = this.bones['lowerarm_' + s], at = (o: THREE.Object3D) => new THREE.Vector3().setFromMatrixPosition(o.matrixWorld), H = at(this.bones['hand_' + s]);
+    for (let pass = 0; pass < 2; pass++) { const C = at(this.bones.spine_03), E = at(F), d = E.clone().sub(C), L = d.length() + 0.05; d.normalize(); const t = this.skin?.cut(C, C.clone().addScaledVector(d, L)) ?? null; if (t === null || L - t < 0.004) return; for (const b of [U, F]) if (!keep.has(b)) keep.set(b, b.quaternion.clone()); const turn = (o: THREE.Object3D, u: THREE.Vector3, w: THREE.Vector3) => { const P = o.parent!.getWorldQuaternion(new THREE.Quaternion()); o.quaternion.premultiply(P.clone().invert().multiply(new THREE.Quaternion().setFromUnitVectors(u.normalize(), w.normalize())).multiply(P)); o.updateMatrixWorld(true); }; const A = at(U); turn(U, E.clone().sub(A), E.addScaledVector(d, t - L).sub(A)); const e = at(F); turn(F, at(this.bones['hand_' + s]).sub(e), H.clone().sub(e)); }
   }
   private bend(h: 0 | 1, w: { p: THREE.Vector3; k: number; own?: boolean }) {
     const A = new THREE.Vector3(), B = new THREE.Vector3(), q = new THREE.Quaternion(), P = new THREE.Quaternion(), W = new THREE.Quaternion();
