@@ -14,11 +14,11 @@ export type Folk = 'soldier' | 'civilian';
 export type SoldierClip = 'Ready' | 'March' | 'Charge' | 'Aim' | 'Fire' | 'Climb' | 'Fall' | 'Tumble' | Pose | Move;
 /** the people factory's poses, baked in by tools/game/soldier/clips.py. The three deaths end lying still and may be held */
 type Four<T extends string> = `${T}${'A' | 'B' | 'C' | 'D'}`;
-/** the film man's, each from a recording of a real person. The four falls end lying still */ export type Move = Four<'Aim'> | Four<'Fire'> | Four<'Rise'> | Four<'Run'> | 'LowA' | 'LowB' | 'LowLoad' | 'StandLoad' | 'DownBack' | 'DownSit' | 'DownFront' | 'DownTurn' | 'HitBack' | 'HitFold' | 'Throw' | 'Stab' | 'IdleA' | 'IdleB' | 'IdleC';
+/** the film man's, each from a recording of a real person. The six falls end lying still */ export type Move = Four<'Aim'> | Four<'Fire'> | Four<'Rise'> | Four<'Raise'> | Four<'Run'> | 'LowA' | 'LowB' | 'LowLoad' | 'StandLoad' | 'DownBack' | 'DownFront' | 'DownTurn' | 'DownBackB' | 'DownFrontB' | 'DownTurnB' | 'HitBack' | 'HitFold' | 'Throw' | 'Stab' | 'IdleA' | 'IdleB' | 'IdleC' | /* his hat by itself */ 'Hat';
 export type Pose = 'Kneel' | 'KneelLoad' | 'Load' | 'Stagger' | 'Duck' | 'Peek' | 'Wave' | 'Advance' | 'Crawl' | 'DieBack' | 'DieFront' | 'DieSide' | /* recorded from real people (lab/gunfights/soldier_moves) */ 'Sprint' | 'Dash' | 'Jog' | 'Blown' | 'GetUp' | 'Roll' | 'Reel';
 export type CivilianClip = 'Stand' | 'Walk' | 'Run' | 'Cower' | 'Fall' | 'Tumble';
 export type Clip = SoldierClip | CivilianClip;
-export interface Dress { coat?: THREE.ColorRepresentation; gear?: THREE.ColorRepresentation; scale?: number; /** which of the detailed men: 0 greatcoat, 1 short tunic, 2 officer without a rifle. Left out, one of the first two */ man?: number; /** which of the detailed townspeople, by their place in `folk`. Left out, one by their share */ kin?: number; /** left out, a red coat goes with the slouch hat */ hat?: 'cap' | 'slouch'; /** the film man only: 1 a moustache, 2 a beard */ beard?: 0 | 1 | 2 }
+export interface Dress { coat?: THREE.ColorRepresentation; gear?: THREE.ColorRepresentation; scale?: number; /** which of the detailed men: 0 greatcoat, 1 short tunic, 2 officer without a rifle. Left out, one of the first two */ man?: number; /** which of the detailed townspeople, by their place in `folk`. Left out, one by their share */ kin?: number; /** left out, a red coat goes with the slouch hat */ hat?: 'cap' | 'slouch'; /** the film man only: 1 a moustache, 2 a beard */ beard?: 0 | 1 | 2; /** the film man only: a shade of skin, hair and trousers, so that two of one mould are not twins */ tone?: 0 | 1 | 2 | 3; /** nothing but his hat: it has come off */ only?: 'hat' }
 /** the 1905 soldiers of both armies: near, light and far mesh each, one picture for all (tools/game/soldier/fit.py) */
 const OFFICER: Near = { url: 'next/sol_c.bin', map: 'next/sol05.webp' };
 export const MEN: Near[] = [{ url: 'next/sol_a.bin', map: 'next/sol05.webp' }, { url: 'next/sol_b.bin', map: 'next/sol05.webp' }, OFFICER];
@@ -44,11 +44,14 @@ interface Header { bones: number; rows: number; pose: number; clips: Record<stri
 interface NearLod extends LodInfo { U: number }
 interface Draw { mesh: THREE.Mesh; geo: THREE.InstancedBufferGeometry; buf: THREE.InstancedInterleavedBuffer; n: number; tris: number }
 
-const STRIDE = 16, FADE = 0.14, HIP = 0.95, KINDS: Folk[] = ['soldier', 'civilian'];
+const STRIDE = 24, FADE = 0.14, HIP = 0.95, KINDS: Folk[] = ['soldier', 'civilian'];
 const COATS = [0x5b4a3a, 0x3f4650, 0x6b5a48, 0x4a5340, 0x70503f, 0x2f343c, 0x7a6d5a, 0x54424c, 0x8a7a63, 0x39443f], CLOTH = [0x8b7355, 0x5a5146, 0x9a8a6c, 0x4c4a55, 0x77604a, 0x6a6f5c, 0xa39478];
 
 const HEAD = /* glsl */ `
-  attribute vec4 aBone, aSlot, i0, i1, i2, i3; uniform highp sampler2D uPose; uniform vec2 uSize; varying vec3 vCol, vGlow, vAt; varying float vCut, vSl, vShade, vIce;
+  attribute vec4 aBone, aSlot, i0, i1, i2, i3, i4, i5; uniform highp sampler2D uPose; uniform vec2 uSize; varying vec3 vCol, vGlow, vAt; varying float vCut, vSl, vShade, vIce;
+#ifdef FOLD
+  attribute float aSlack; varying vec3 vTone;
+#endif
   vec3 crowdP, crowdN;
   vec3 un(float f) { return vec3(floor(f / 65536.0), mod(floor(f / 256.0), 256.0), mod(f, 256.0)) / 255.0; }
   float h1(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
@@ -57,16 +60,30 @@ const HEAD = /* glsl */ `
     float x = bone * 3.0 + 0.5, v = (y + 0.5) * uSize.y;
     a += w * textureLod(uPose, vec2(x * uSize.x, v), 0.0); b += w * textureLod(uPose, vec2((x + 1.0) * uSize.x, v), 0.0); c += w * textureLod(uPose, vec2((x + 2.0) * uSize.x, v), 0.0); }
   void crowdPose() {
-    float kit = floor(aBone.w + 0.5); if (kit > 0.5 && mod(floor(i2.w / exp2(kit)), 2.0) < 0.5) { crowdP = i0.xyz; crowdN = vec3(0.0, 1.0, 0.0); return; }   // not this person's hat or bundle: folded to a point
+    float kit = floor(aBone.w + 0.5), only = floor(mod(i2.w / 2048.0, 2.0)); if (only > 0.5 && (kit < 0.5 || kit > 2.5) || kit > 0.5 && mod(floor(i2.w / exp2(kit)), 2.0) < 0.5) { crowdP = i0.xyz; crowdN = vec3(0.0, 1.0, 0.0); return; }   // not this person's hat or bundle: folded to a point
     vec4 a = vec4(0.0), b = a, c = a; float w = aBone.z / 255.0, k = i2.z;
     row(aBone.x, i2.x, w * k, a, b, c); if (w < 0.996) row(aBone.y, i2.x, (1.0 - w) * k, a, b, c);
     if (k < 0.999) { row(aBone.x, i2.y, w * (1.0 - k), a, b, c); if (w < 0.996) row(aBone.y, i2.y, (1.0 - w) * (1.0 - k), a, b, c); }
-    vec4 q = vec4(position, 1.0); if (aSlot.x < 0.5 && q.y < 0.95) q.xz *= mix(0.72, 1.0, smoothstep(0.42, 0.95, q.y));   /* a coat hangs, it does not balloon */ crowdP = qrot(i1, vec3(dot(a, q), dot(b, q), dot(c, q)) * i0.w) + i0.xyz; crowdN = qrot(i1, vec3(dot(a.xyz, normal), dot(b.xyz, normal), dot(c.xyz, normal)));
+    vec4 q = vec4(position, 1.0); if (aSlot.x < 0.5 && q.y < 0.95) q.xz *= mix(0.72, 1.0, smoothstep(0.42, 0.95, q.y));   /* a coat hangs, it does not balloon */ 
+#ifdef FOLD
+    /* the same three heads, but no two jaws, noses and brows alike */ if (aBone.x > 13.5 && aBone.x < 14.5 && q.y < 1.72) { float t = floor(mod(i2.w / 512.0, 4.0)), u = t < 0.5 ? 0.0 : t < 1.5 ? 1.0 : t < 2.5 ? -1.0 : 0.6, jaw = smoothstep(1.665, 1.60, q.y), nose = exp(-q.x * q.x / 0.0003) * smoothstep(0.125, 0.16, q.z); q.x *= 1.0 + 0.12 * u * jaw; q.y -= (t > 2.5 ? 0.010 : -0.005 * u) * jaw; q.z += nose * 0.009 * (t > 2.5 ? -1.0 : u); }
+#endif
+#ifdef FOLD
+    /* the hands of a man who is down hold nothing any more: the last bytes of the normal and the slot say which way each point of a finger opens (fitfilm.py) */ q.xyz += vec3(aSlack * 127.0, aSlot.z - 128.0, aSlot.w - 128.0) / 127.0 * 0.12 * fract(i2.w) * 2.0;
+#endif
+    crowdP = qrot(i1, vec3(dot(a, q), dot(b, q), dot(c, q)) * i0.w); crowdN = qrot(i1, vec3(dot(a.xyz, normal), dot(b.xyz, normal), dot(c.xyz, normal)));
+    /* a planted boot stays on its stone while he turns above it (plant()): the foot goes all the way, the leg less and less up to the hip */
+    if (aBone.x > 14.5 && aBone.x < 22.5) { vec4 f = aBone.x < 18.5 ? i4 : i5; float up = aBone.x > 16.5 && aBone.x < 18.5 || aBone.x > 20.5 ? 1.0 : clamp((0.90 - position.y) / 0.78, 0.0, 1.0), s = sin(f.w * up), o = cos(f.w * up); crowdP = vec3(o * crowdP.x + s * crowdP.z, crowdP.y, o * crowdP.z - s * crowdP.x) + f.xyz * up; }
+    crowdP += i0.xyz;
   }`;
 const DRESS = /* glsl */ `
   { int s = int(aSlot.x + 0.5); vec3 coat = un(i3.x), gear = un(i3.y), fx = un(i3.w); coat *= coat; gear *= gear; float r = i3.z;
     vec3 c = s == 0 ? coat : s == 1 ? gear : s == 2 ? vec3(0.028, 0.022, 0.018) : s == 3 ? mix(vec3(0.46, 0.27, 0.18), vec3(0.10, 0.05, 0.03), h1(r + 3.1) * h1(r + 3.1)) : s == 4 ? mix(coat, gear, 0.55) * 0.8 : s == 5 ? vec3(0.035, 0.026, 0.02) : s == 8 ? coat : s == 9 ? gear : s == 10 ? mix(coat, vec3(0.17, 0.18, 0.19), 0.72) : s == 12 ? vec3(0.62, 0.57, 0.46) : s == 13 ? mix(coat, vec3(0.34, 0.32, 0.28), 0.8) : s == 11 || s == 15 ? vec3(0.13) : s == 14 ? coat : s == 16 ? gear * 0.8 : s == 7 ? mix(vec3(0.02, 0.014, 0.01), vec3(0.16, 0.13, 0.11), pow(h1(r + 7.7), 3.0)) : vec3(0.0);
-    vCol = mix(c * (0.88 + 0.24 * h1(r + 1.3)) * aSlot.y / 255.0, vec3(0.45, 0.62, 0.78), fx.b * 0.7); vGlow = (s == 6 ? vec3(9.0, 4.6, 1.5) : vec3(fx.g * 1.5)) ; vCut = fx.r; vAt = position; vSl = aSlot.x; vShade = aSlot.y / 255.0; vIce = fx.b * 0.7; }`;
+    vCol = mix(c * (0.88 + 0.24 * h1(r + 1.3)) * aSlot.y / 255.0, vec3(0.45, 0.62, 0.78), fx.b * 0.7); vGlow = (s == 6 ? vec3(9.0, 4.6, 1.5) : vec3(fx.g * 1.5)) ; vCut = fx.r; vAt = position; vSl = aSlot.x; vShade = aSlot.y / 255.0; vIce = fx.b * 0.7; }
+#ifdef FOLD
+  { float t = floor(mod(i2.w / 512.0, 4.0)); vTone = t < 0.5 ? vec3(1.0) : t < 1.5 ? vec3(0.80, 0.75, 0.70) : t < 2.5 ? vec3(1.02, 0.91, 0.82) : vec3(0.90, 0.88, 0.88); }
+#endif
+`;
 
 // what only shows close to: folds, belt, straps, buttons, a split at the back, a worn hem. Fades out before it can shimmer
 const CLOSE = /* glsl */ `
@@ -91,13 +108,17 @@ const FOLDS = /* glsl */ `
 const WEAVE = /* glsl */ `
 #ifdef FOLD
   if (texture2D(uSkin, vSkin).a < 0.42) discard; /* between the hairs */
-  if (vSl > 14.5) diffuseColor.rgb *= 1.0 - 0.36 * smoothstep(0.12, 0.5, dot(diffuseColor.rgb, vec3(0.4, 0.5, 0.1))); /* skin and pale cloth keep their colour in the low sun */
+  if (vSl > 14.5) diffuseColor.rgb *= vTone; if (vSl > 14.5) diffuseColor.rgb *= 1.0 - 0.36 * smoothstep(0.12, 0.5, dot(diffuseColor.rgb, vec3(0.4, 0.5, 0.1))); /* skin and pale cloth keep their colour in the low sun */
   { float cloth = vSl > 7.5 && vSl < 8.5 ? 1.0 : 0.0, q = (vSkin.x + vSkin.y) * 460.0, near = cloth * (1.0 - smoothstep(0.18, 0.42, fwidth(q))); diffuseColor.rgb *= 1.0 + near * (0.20 * sin(q * 6.2832) + 0.22 * (cutN(vec3(floor(vSkin * 1900.0) / 28.0, 0.5) + 0.01) - 0.5)); }
 #endif
 `;
 const WORN = /* glsl */ `{ vec3 k = texture2D(uSkin, vSkin).rgb; float mx = max(k.r, max(k.g, k.b)), mn = min(k.r, min(k.g, k.b)), grey = vSl > 15.5 ? 1.0 : vSl > 13.5 ? (vSl < 14.5 ? 1.0 - smoothstep(0.20, 0.28, mx) : 0.0) : vSl > 10.5 ? 0.0 : 1.0 - smoothstep(0.36, 0.50, (mx - mn) / max(mx, 0.02)), sh = vSl > 10.5 && vSl < 13.5 ? 1.0 : vShade; if (vSl > 11.5 && vSl < 12.5) { grey = 1.0; mx = 0.127; } if (vSl > 15.5) mx *= 0.7; /* faces and hands must read from thirty metres */ vec3 dye = vCol; if (uSuit > 0.5 && vSl < 10.5) { float sat = (mx - mn) / max(mx, 0.02); grey = min(grey, 1.0 - smoothstep(0.14, 0.26, sat)); /* a uniform, not one dyed suit: dark trousers, wound cloth below the knee, dark cuffs and collar, and folds that keep their shade */ float red = step(vCol.b * 1.6, vCol.r), ax = abs(vAt.x), top = uSuit > 1.5 ? 0.425 : 0.79 /* a greatcoat hangs over the knee */, leg = smoothstep(top + 0.01, top - 0.01, vAt.y) * step(ax, 0.42), shin = smoothstep(0.475, 0.455, vAt.y), cuff = max(smoothstep(0.585, 0.60, ax), step(1.47, vAt.y) * step(ax, 0.10)); vec3 tr = mix(vec3(0.030, 0.036, 0.055), vec3(0.075, 0.062, 0.050), red), pt = vec3(0.20, 0.155, 0.095); dye = mix(dye, tr, leg); dye = mix(dye, pt * (0.8 + 0.35 * step(0.45, fract(vAt.y * 26.0 + ax * 3.0))), shin * leg); dye = mix(dye, dye * 0.28, cuff); mx = 0.127 * pow(mx / 0.127, 1.9); /* wool dyed with madder and indigo, worn, faded on the shoulders, muddy at the hem: never the clean bright colour of a toy */ vec3 q = vAt * 19.0, qf = fract(q), qi = floor(q); qf = qf * qf * (3.0 - 2.0 * qf); float n0 = mix(mix(mix(cutN((qi + 0.5) / 28.0), cutN((qi + vec3(1.5, 0.5, 0.5)) / 28.0), qf.x), mix(cutN((qi + vec3(0.5, 1.5, 0.5)) / 28.0), cutN((qi + vec3(1.5, 1.5, 0.5)) / 28.0), qf.x), qf.y), mix(mix(cutN((qi + vec3(0.5, 0.5, 1.5)) / 28.0), cutN((qi + vec3(1.5, 0.5, 1.5)) / 28.0), qf.x), mix(cutN((qi + vec3(0.5, 1.5, 1.5)) / 28.0), cutN((qi + 1.5) / 28.0), qf.x), qf.y), qf.z), coat = (1.0 - leg) * (1.0 - cuff), lum = max(vCol.r, max(vCol.g, vCol.b)); vec3 wool = mix(vec3(0.030, 0.046, 0.085), vec3(0.115, 0.0115, 0.011), red) * (0.72 + 0.5 * clamp(lum, 0.0, 1.0)); dye = mix(dye, wool, 0.82 * coat); dye *= (0.62 + 0.76 * n0) * mix(0.62, 1.0, smoothstep(0.1, 1.15, vAt.y)); dye = mix(dye, vec3(0.115, 0.085, 0.056), smoothstep(0.80, 0.05, vAt.y) * smoothstep(0.35, 0.75, n0) * 0.75); } if (uSuit < -0.5 && (vSl < 10.5 || vSl > 13.5 && vSl < 14.5)) { /* a neighbour's plain clothes: washed-out dye, uneven, dusty at the hem */ vec3 q = vAt * 15.0, qf = fract(q), qi = floor(q); qf = qf * qf * (3.0 - 2.0 * qf); float n1 = mix(mix(cutN((qi + 0.5) / 28.0), cutN((qi + vec3(1.5, 0.5, 0.5)) / 28.0), qf.x), mix(cutN((qi + vec3(0.5, 1.5, 0.5)) / 28.0), cutN((qi + vec3(1.5, 1.5, 0.5)) / 28.0), qf.x), qf.y); float dl = dot(dye, vec3(0.3, 0.6, 0.1)); dye = mix(vec3(dl) * vec3(1.06, 1.0, 0.9), dye, 0.62) * 0.40 * (0.72 + 0.5 * n1); dye = mix(dye, vec3(0.085, 0.066, 0.046), smoothstep(0.75, 0.1, vAt.y) * (0.35 + 0.4 * n1)); mx = 0.127 * pow(mx / 0.127, 1.35); } float skin = (1.0 - grey) * step(0.22, k.r) * (vSl > 10.5 && vSl < 13.5 ? 0.0 : 1.0); diffuseColor.rgb = mix(mix(k * sh * (1.0 + (uSuit < -0.5 || uSuit > 0.1 && uSuit < 0.5 ? 0.0 : 0.55) * skin), dye * mx / 0.127, grey), vCol, vIce); }`;
 
 interface Loaded { d: ArrayBuffer; map: THREE.Texture; normal?: THREE.Texture; kin: Kin }
+
+/** one boot: how far it is held away from the pose (x, y, z, turned by a about his own spot), and where heel and ball were drawn last */
+interface Boot { x: number; y: number; z: number; a: number; on: boolean; /** 1 to 0 while he steps, from sx, sz, sa */ step: number; sx: number; sz: number; sa: number; way: number; px: number; pz: number; hx: number; hy: number; hz: number; bx: number; by: number; bz: number }
+const boot = (): Boot => ({ x: 0, y: 0, z: 0, a: 0, on: false, step: 0, sx: 0, sz: 0, sa: 0, way: 0, px: 1e9, pz: 0, hx: 0, hy: 0, hz: 0, bx: 0, by: 0, bz: 0 }), turn = (a: number, b: number) => { const d = (b - a) % (2 * Math.PI); return d > Math.PI ? d - 2 * Math.PI : d < -Math.PI ? d + 2 * Math.PI : d; };
 
 export class Crowd {
   group = new THREE.Group();
@@ -130,7 +151,7 @@ export class Crowd {
     this.poses = poses; this.width = h.bones * 12;
     const pose = new THREE.DataTexture(poses, w, h.rows, THREE.RGBAFormat, THREE.HalfFloatType); pose.minFilter = pose.magFilter = THREE.LinearFilter; pose.generateMipmaps = false; pose.needsUpdate = true;
     for (const [k, c] of Object.entries(h.clips)) { this.ids[k] = this.infos.length; this.infos.push(c); this.stride[k] = c.stride; }
-    const f = (k: number) => new Float32Array(m * k); this.P = f(3); this.Q = f(4); this.look = f(1); this.row = f(1); this.from = f(1); this.fade = f(1); this.kit = f(1); this.size = f(1); this.fxv = f(1); this.col = f(2); this.kind = new Uint8Array(m).fill(255); this.clip = new Uint8Array(m); this.wait = new Uint8Array(m); this.slow = f(1).fill(1); this.who = new Int8Array(m).fill(-1); this.lean = f(1);
+    const f = (k: number) => new Float32Array(m * k); this.P = f(3); this.Q = f(4); this.look = f(1); this.row = f(1); this.from = f(1); this.fade = f(1); this.kit = f(1); this.size = f(1); this.fxv = f(1); this.slack = f(1); this.col = f(2); this.kind = new Uint8Array(m).fill(255); this.clip = new Uint8Array(m); this.wait = new Uint8Array(m); this.slow = f(1).fill(1); this.who = new Int8Array(m).fill(-1); this.lean = f(1);
     this.fine = opt.near === MEN_FINE; const u = { uPose: { value: pose }, uSize: { value: new THREE.Vector2(1 / w, 1 / h.rows) }, uGlow: this.glow, uRim: this.rim, uEdge: this.edge }, mat = this.material(u), depth = this.depth(u), none = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
     for (const k of KINDS) { const lods = h.folk[k].map((L) => { const g = new THREE.BufferGeometry(), at = (T: any, off: number, len: number) => new T(data.slice(o + off, o + off + len * T.BYTES_PER_ELEMENT));
         g.setIndex(new THREE.BufferAttribute(at(Uint16Array, L.F, L.index), 1)); g.setAttribute('position', new THREE.BufferAttribute(at(Float32Array, L.P, L.verts * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(at(Int8Array, L.N, L.verts * 4), 4, true));
@@ -138,12 +159,12 @@ export class Crowd {
       for (const g of lods) this.draws.push(this.draw(g, mat)); if (this.shadowFar) this.casts.push(this.draw(lods[2], none, depth)); }
     this.army = soldiers.length; this.kin = folk.map((f) => f.kin); const skins = new Map<string, THREE.Material>(); for (const { d, map, kin, normal } of [...soldiers, ...folk]) { this.first.push(this.hero.length); const k = new DataView(d).getUint32(0, true), a = 4 + k, at = (T: any, off: number, len: number) => new T(d, a + off, len); map.colorSpace = THREE.SRGBColorSpace; map.flipY = false; map.anisotropy = 4; const suit = opt.suit && this.first.length <= this.army ? (this.first.length === 1 ? 2 : 1) : opt.folk === NEIGHBOURS ? -1 : normal ? 0.3 : 0, key = (kin as unknown as Near).map + suit, skin = skins.get(key) ?? this.material({ ...u, uSkin: { value: map }, uSuit: { value: suit }, ...(normal ? { uFold: { value: normal } } : {}) }, true, !!normal); skins.set(key, skin);
       for (const L of JSON.parse(new TextDecoder().decode(new Uint8Array(d, 4, k))) as NearLod[]) { const g = new THREE.BufferGeometry(); g.setIndex(new THREE.BufferAttribute(at(Uint16Array, L.F, L.index), 1)); g.setAttribute('position', new THREE.BufferAttribute(at(Float32Array, L.P, L.verts * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(at(Int8Array, L.N, L.verts * 4), 4, true));
-        g.setAttribute('aBone', new THREE.BufferAttribute(at(Uint8Array, L.B, L.verts * 4), 4)); g.setAttribute('aSlot', new THREE.BufferAttribute(at(Uint8Array, L.S, L.verts * 4), 4)); g.setAttribute('aUv', new THREE.BufferAttribute(at(Uint16Array, L.U, L.verts * 2), 2, true)); this.hero.push(this.draw(g, skin)); } this.levels.push(this.hero.length - this.first.at(-1)!); }
+        g.setAttribute('aBone', new THREE.BufferAttribute(at(Uint8Array, L.B, L.verts * 4), 4)); g.setAttribute('aSlot', new THREE.BufferAttribute(at(Uint8Array, L.S, L.verts * 4), 4)); g.setAttribute('aSlack', new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(at(Int8Array, L.N, L.verts * 4), 4), 1, 3, true)); g.setAttribute('aUv', new THREE.BufferAttribute(at(Uint16Array, L.U, L.verts * 2), 2, true)); this.hero.push(this.draw(g, skin)); } this.levels.push(this.hero.length - this.first.at(-1)!); }
   }
 
   private draw(src: THREE.BufferGeometry, mat: THREE.Material, depth?: THREE.Material): Draw {
     const geo = new THREE.InstancedBufferGeometry(); geo.setIndex(src.index); for (const [n, a] of Object.entries(src.attributes)) geo.setAttribute(n, a);
-    const buf = new THREE.InstancedInterleavedBuffer(new Float32Array(this.max * STRIDE), STRIDE, 1); buf.setUsage(THREE.DynamicDrawUsage); for (let i = 0; i < 4; i++) geo.setAttribute('i' + i, new THREE.InterleavedBufferAttribute(buf, 4, i * 4)); geo.instanceCount = 0;
+    const buf = new THREE.InstancedInterleavedBuffer(new Float32Array(this.max * STRIDE), STRIDE, 1); buf.setUsage(THREE.DynamicDrawUsage); for (let i = 0; i < 6; i++) geo.setAttribute('i' + i, new THREE.InterleavedBufferAttribute(buf, 4, i * 4)); geo.instanceCount = 0;
     const mesh = new THREE.Mesh(geo, mat), d: Draw = { mesh, geo, buf, n: 0, tris: src.index!.count / 3 }; mesh.frustumCulled = false; mesh.receiveShadow = !depth; mesh.castShadow = !!depth;
     if (depth) { mesh.customDepthMaterial = depth; mesh.onBeforeShadow = () => { geo.instanceCount = d.n; }; mesh.onAfterShadow = () => { geo.instanceCount = 0; }; }   // in the shadow maps only
     this.group.add(mesh); return d;
@@ -152,8 +173,8 @@ export class Crowd {
     const m = new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0, side: THREE.DoubleSide }); if (skin) m.defines = { ...m.defines, SKIN: 1, ...(fold ? { FOLD: 1 } : {}) };
     m.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, u);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n#ifdef SKIN\nattribute vec2 aUv; varying vec2 vSkin;\n#endif\n' + HEAD).replace('#include <beginnormal_vertex>', 'crowdPose(); vec3 objectNormal = crowdN;').replace('#include <begin_vertex>', 'vec3 transformed = crowdP;' + DRESS + '\n#ifdef SKIN\nvSkin = aUv;\n#endif\n');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n#ifdef SKIN\nuniform sampler2D uSkin; uniform float uSuit; varying vec2 vSkin;\n#endif\n#ifdef FOLD\nuniform sampler2D uFold;\n#endif\nvarying vec3 vCol, vGlow, vAt; varying float vCut, vSl, vShade, vIce; uniform float uGlow, uEdge; uniform vec3 uRim; float cutN(vec3 p){ p = fract(floor(p * 28.0) * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }')
-        .replace('#include <map_fragment>', 'if (vCut > 0.004 && cutN(vAt) < vCut * 1.02) discard; \n#ifdef SKIN\n' + WORN + WEAVE + '\ndiffuseColor.rgb *= diffuse; /* the page may tint the whole crowd */\n#else\ndiffuseColor.rgb *= vCol;' + CLOSE + '\n#endif\n').replace('#include <normal_fragment_maps>', FOLDS).replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vGlow * uGlow; { vec3 rn = vNormal / max(length(vNormal), 1e-3), rv = normalize(vViewPosition), rs = normalize((viewMatrix * vec4(uRim, 0.0)).xyz); float rf = pow(clamp(1.0 - abs(dot(rn, rv)), 0.0, 1.0), ' + (skin ? '5.0' : '2.5') + ') * smoothstep(-0.1, 0.7, dot(rn, rs) + 0.35 * rn.y); totalEmissiveRadiance += ' + (DIR ? 'vec3(3.0, 1.15, 0.30) * rf' : 'vec3(1.5, 0.82, 0.4)') + ' * rf * (' + (skin ? '0.06' : '0.25') + ' + diffuseColor.rgb) * 1.6; float ed = 1.0 - abs(dot(rn, rv)); totalEmissiveRadiance += vec3(1.0, 0.93, 0.8) * ed * ed * ed * uEdge * smoothstep(7.0, 18.0, length(vViewPosition)) * smoothstep(0.45, 0.9, dot(viewMatrix[1].xyz, -vViewPosition - viewMatrix[3].xyz)) /* only who stands or kneels: not the fallen */; }'); };
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n#ifdef SKIN\nuniform sampler2D uSkin; uniform float uSuit; varying vec2 vSkin;\n#endif\n#ifdef FOLD\nuniform sampler2D uFold; varying vec3 vTone;\n#endif\nvarying vec3 vCol, vGlow, vAt; varying float vCut, vSl, vShade, vIce; uniform float uGlow, uEdge; uniform vec3 uRim; float cutN(vec3 p){ p = fract(floor(p * 28.0) * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }')
+        .replace('#include <map_fragment>', 'if (vCut > 0.004 && cutN(vAt) < vCut * 1.02) discard; \n#ifdef SKIN\n' + WORN + WEAVE + '\ndiffuseColor.rgb *= diffuse; /* the page may tint the whole crowd */\n#else\ndiffuseColor.rgb *= vCol;' + CLOSE + '\n#endif\n').replace('#include <normal_fragment_maps>', FOLDS).replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vGlow * uGlow; { vec3 rn = vNormal / max(length(vNormal), 1e-3), rv = normalize(vViewPosition), rs = normalize((viewMatrix * vec4(uRim, 0.0)).xyz); float rf = pow(1.0 - max(abs(dot(rn, rv)), ' + (skin ? '0.2' : '0.0') + ' /* at the very outline the normal is guessed past the edge: it glittered */), ' + (skin ? '5.0' : '2.5') + ') * smoothstep(-0.1, 0.7, dot(rn, rs) + 0.35 * rn.y); totalEmissiveRadiance += ' + (DIR ? 'vec3(3.0, 1.15, 0.30) * rf' : 'vec3(1.5, 0.82, 0.4)') + ' * rf * (' + (skin ? '0.06' : '0.25') + ' + diffuseColor.rgb) * 1.6; float ed = 1.0 - abs(dot(rn, rv)); totalEmissiveRadiance += vec3(1.0, 0.93, 0.8) * ed * ed * ed * uEdge * smoothstep(7.0, 18.0, length(vViewPosition)) * smoothstep(0.45, 0.9, dot(viewMatrix[1].xyz, -vViewPosition - viewMatrix[3].xyz)) /* only who stands or kneels: not the fallen */; }'); };
     m.customProgramCacheKey = () => 'army' + skin + fold; return m;
   }
   private depth(u: Record<string, THREE.IUniform>) {
@@ -169,7 +190,7 @@ export class Crowd {
     this.col[i * 2] = pack(dress.coat ?? (civ ? COATS[Math.floor(r(2) * COATS.length)] : 0xd9cba6)); this.col[i * 2 + 1] = pack(dress.gear ?? (civ ? CLOTH[Math.floor(r(3) * CLOTH.length)] : 0x7d6a48));
     const head = r(4), load = r(5); this.kit[i] = civ ? (head < 0.36 ? 2 : head < 0.7 ? 4 : 8) + (load < 0.34 ? 16 : load < 0.62 ? 32 : load < 0.8 ? 64 : 0) : 0;
     this.size[i] = dress.scale ?? (civ ? (r(6) < 0.14 ? 0.62 + r(7) * 0.2 : 0.92 + r(7) * 0.12) : 0.97 + r(7) * 0.07);
-    this.who[i] = civ || !this.army ? -1 : Math.min(this.army - 1, dress.man ?? (r(8) < 0.55 ? 0 : 1)); this.lean[i] = 0; if (!civ) { this.c.set(dress.coat ?? 0xd9cba6); this.kit[i] = (dress.hat ?? (this.c.r > this.c.b * 2.5 ? 'slouch' : 'cap')) === 'cap' ? 2 : 4; this.kit[i] += dress.beard === 2 ? 24 : dress.beard === 1 ? 8 : 0; }
+    this.who[i] = civ || !this.army ? -1 : Math.min(this.army - 1, dress.man ?? (r(8) < 0.55 ? 0 : 1)); this.lean[i] = 0; if (!civ) { this.c.set(dress.coat ?? 0xd9cba6); this.kit[i] = (dress.hat ?? (this.c.r > this.c.b * 2.5 ? 'slouch' : 'cap')) === 'cap' ? 2 : 4; this.kit[i] += dress.beard === 2 ? 24 : dress.beard === 1 ? 8 : 0; this.kit[i] += (dress.tone ?? 0) * 512 + (dress.only ? 2048 : 0); }
     if (civ && this.kin.length) { /* a child is one of the two that still look right small */ const child = this.size[i] < 0.9, kin = this.kin.map((k, n) => [k, n] as const), young = kin.filter(([k]) => k.small), K = child && young.length ? young : kin, all = K.reduce((a, [k]) => a + k.share, 0); let x = r(8) * all; const [k, n] = kin[dress.kin ?? -1] ?? K.find(([q]) => (x -= q.share) <= 0) ?? K[0];
       this.who[i] = n + this.army; this.kit[i] = k.kit; this.size[i] *= k.size ?? 1; this.lean[i] = k.old ? 0.15 + r(9) * 0.07 : (r(9) - 0.35) * 0.11; }
     this.fxv[i] = 0; this.clip[i] = 255; this.fade[i] = 1; this.P.fill(0, i * 3, i * 3 + 3); this.Q.set([0, 0, 0, 1], i * 4); this.alive++; this.set(i, 0, 0, 0, 0, civ ? 'Stand' : 'Ready', 0); return i;
@@ -178,13 +199,43 @@ export class Crowd {
   /** where a point of one of his bones is now, in the group's own space. 23 is the rifle: +z to the muzzle */
   spot(id: number, bone: number, p: THREE.Vector3): THREE.Vector3 {
     const k = Math.round(this.row[id]) * this.width + bone * 12, F = THREE.DataUtils.fromHalfFloat, v = [0, 1, 2].map((r) => F(this.poses[k + r * 4]) * p.x + F(this.poses[k + r * 4 + 1]) * p.y + F(this.poses[k + r * 4 + 2]) * p.z + F(this.poses[k + r * 4 + 3])), q = id * 4;
-    return new THREE.Vector3(v[0], v[1], v[2]).multiplyScalar(this.size[id]).applyQuaternion(new THREE.Quaternion(this.Q[q], this.Q[q + 1], this.Q[q + 2], this.Q[q + 3])).add(new THREE.Vector3(this.P[id * 3], this.P[id * 3 + 1], this.P[id * 3 + 2]));
+    return new THREE.Vector3(v[0], v[1], v[2]).multiplyScalar(this.size[id]).applyQuaternion(new THREE.Quaternion(this.Q[q], this.Q[q + 1], this.Q[q + 2], this.Q[q + 3])).add(this.shift(id, bone, new THREE.Vector3(this.P[id * 3], this.P[id * 3 + 1], this.P[id * 3 + 2])));
   }
+  private shift(id: number, bone: number, o: THREE.Vector3) { const l = this.feet[id]?.[bone > 18 ? 1 : 0]; if (l && (bone === 17 || bone === 18 || bone === 21 || bone === 22)) { o.x += l.x; o.y += l.y; o.z += l.z; } return o; }
+
+  /** boots hold the ground: only men this near, 0 = off */ planted = 0; /** time stands still: nothing moves, boots neither */ still = false;
+  private feet: (Boot[] | undefined)[] = [];
+  /** heel (0, 1) and ball (2, 3) of the left and right boot as they are drawn, in the group's own space, for the tests */
+  boots(id: number) { return this.feet[id]?.map((l) => [l.hx, l.hy, l.hz, l.bx, l.by, l.bz, l.on ? 1 : 0]); }
+  private bone(id: number, bone: number, x: number, y: number, z: number, out: number[]) {
+    const F = THREE.DataUtils.fromHalfFloat, D = this.poses, r = this.row[id], r0 = Math.floor(r), u = r - r0, f = this.fade[id], k = f * f * (3 - 2 * f), g = this.from[id], g0 = Math.floor(g), w = g - g0, n = this.size[id], v = [0, 0, 0];
+    const add = (row: number, m: number) => { if (m < 1e-4) return; const o = row * this.width + bone * 12; for (let i = 0; i < 3; i++) v[i] += m * (F(D[o + i * 4]) * x + F(D[o + i * 4 + 1]) * y + F(D[o + i * 4 + 2]) * z + F(D[o + i * 4 + 3])); };
+    add(r0, k * (1 - u)); add(r0 + 1, k * u); if (k < 0.999) { add(g0, (1 - k) * (1 - w)); add(g0 + 1, (1 - k) * w); }
+    const q = id * 4, a = this.Q[q], b = this.Q[q + 1], c = this.Q[q + 2], d = this.Q[q + 3], X = v[0] * n, Y = v[1] * n, Z = v[2] * n, tx = b * Z - c * Y + d * X, ty = c * X - a * Z + d * Y, tz = a * Y - b * X + d * Z; out[0] = X + 2 * (b * tz - c * ty); out[1] = Y + 2 * (c * tx - a * tz); out[2] = Z + 2 * (a * ty - b * tx);
+  }
+  /** Each boot that bears him stays where it came down, however he turns or changes his movement above it. When it has been left too far behind he takes a small step. All in metres from his own spot */
+  private plant(id: number, dt: number) {
+    const P = this.P, x0 = P[id * 3], z0 = P[id * 3 + 2]; let F = this.feet[id]; if (!F) F = this.feet[id] = [boot(), boot()];
+    const jump = Math.hypot(x0 - F[0].px, z0 - F[0].pz) > 0.6, down = this.slack[id] > 0 || this.infos[this.clip[id]] === this.infos[this.ids.Hat ?? -1];
+    F.forEach((l, s) => { const m = s ? -1 : 1, b = s ? 21 : 17, H = this.h_, B = this.b_; this.bone(id, b, 0.1 * m, 0, -0.05, H); this.bone(id, b + 1, 0.1 * m, 0, 0.13, B); const way = Math.atan2(B[0] - H[0], B[2] - H[2]), low = Math.min(H[1], B[1]), heel = H[1] < B[1], other = F![1 - s];
+      if (jump || down && !l.x && !l.z) { l.x = l.y = l.z = l.a = 0; l.on = false; l.step = 0; }
+      else { const bears = !down && low < (l.on ? 0.055 : 0.035);
+        if (l.step > 0) { l.step = Math.max(0, l.step - dt / 0.20); const k = l.step * l.step * (3 - 2 * l.step); l.x = l.sx * k; l.z = l.sz * k; l.a = l.sa * k; l.y = 0.07 * Math.sin(Math.PI * l.step) * Math.min(1, Math.hypot(l.sx, l.sz) * 8 + Math.abs(l.sa)); l.on = false; }
+        else if (bears) { const wx = (heel ? l.hx : l.bx) - x0, wz = (heel ? l.hz : l.bz) - z0, R = heel ? H : B; if (l.on) { l.a = turn(way, l.way); const c = Math.cos(l.a), n = Math.sin(l.a); l.x = wx - (c * R[0] + n * R[2]); l.z = wz - (c * R[2] - n * R[0]); } l.y *= Math.exp(-dt * 18); l.on = true;
+          /* too far behind: what a man does then is step */ const c = Math.cos(l.a), n = Math.sin(l.a), ex = c * R[0] + n * R[2] + l.x - R[0], ez = c * R[2] - n * R[0] + l.z - R[2], far = Math.max(Math.hypot(ex, ez) / 0.20, Math.abs(l.a) / 0.75); if (far > 1 && (other.step === 0 || far > 1.5)) { l.sx = l.x; l.sz = l.z; l.sa = l.a; l.step = 1; } }
+        else { l.on = false; const k = Math.exp(-dt * 11); l.x *= k; l.y *= k; l.z *= k; l.a *= k; } }
+      const c = Math.cos(l.a), n = Math.sin(l.a); l.way = way + l.a; l.px = x0; l.pz = z0; l.hx = x0 + c * H[0] + n * H[2] + l.x; l.hy = H[1] + l.y; l.hz = z0 + c * H[2] - n * H[0] + l.z; l.bx = x0 + c * B[0] + n * B[2] + l.x; l.by = B[1] + l.y; l.bz = z0 + c * B[2] - n * B[0] + l.z; });
+  }
+  private h_ = [0, 0, 0]; private b_ = [0, 0, 0];
+  /** how tall he is, 1 = as recorded: a taller man covers more ground with a step */
+  tall(id: number) { return this.size[id]; }
+  /** his hat is on, or gone */
+  bare(id: number, off: boolean) { const k = this.kit[id] & ~((6 << 12) | 32), hat = (k & 6) | ((this.kit[id] >> 12) & 6); this.kit[id] = off ? (k & ~6) | (hat << 12) | 32 /* the hair that was under it */ : (k & ~6) | hat; }
   /** years have slowed this one */
   old(id: number) { return !!this.kin[this.who[id] - this.army]?.old; }
   /** the same body for somebody new: his first pose does not melt out of the last man's */
   fresh(id: number) { this.clip[id] = 255; this.fade[id] = 1; }
-  remove(id: number) { if (this.kind[id] === 255 || id >= this.top) return; this.kind[id] = 255; this.free.push(id); this.alive--; }
+  remove(id: number) { if (this.kind[id] === 255 || id >= this.top) return; this.feet[id] = undefined; this.kind[id] = 255; this.free.push(id); this.alive--; }
 
   /** feet at x, y, z; facing +z at yaw 0. Loops wrap, the rest hold their ends, a change of clip melts over */
   set(id: number, x: number, y: number, z: number, yaw: number, clip: Clip, time: number) {
@@ -195,11 +246,13 @@ export class Crowd {
     const h = HIP * this.size[id], p = id * 3, q = id * 4; this.P[p] = x - 2 * (qx * qy - qw * qz) * h; this.P[p + 1] = y - (1 - 2 * (qx * qx + qz * qz)) * h; this.P[p + 2] = z - 2 * (qy * qz + qw * qx) * h;
     this.Q[q] = qx; this.Q[q + 1] = qy; this.Q[q + 2] = qz; this.Q[q + 3] = qw; this.play(id, clip, time);
   }
-  /** one change of clip ends before the next begins */ soft = false; /** the next movement is waiting: the change under way hurries */ private wait: Uint8Array; /** a man takes longer to sit down behind a wall than to flinch */ private slow: Float32Array;
+  /** a thing laid at p, turned about p */
+  lay(id: number, p: THREE.Vector3, x: number, y: number, z: number, w: number, clip: Clip) { this.P.set([p.x, p.y, p.z], id * 3); this.Q.set([x, y, z, w], id * 4); this.play(id, clip, 0); this.fade[id] = 1; }
+  /** one change of clip ends before the next begins */ soft = false; /** the next movement is waiting: the change under way hurries */ private wait: Uint8Array; /** a man takes longer to sit down behind a wall than to flinch */ private slow: Float32Array; /** how far his hands have let go, 0 to 1 */ private slack: Float32Array;
   private play(id: number, clip: Clip, time: number) {
     const k = this.ids[clip === 'Fall' && this.kind[id] === 1 ? 'Drop' : clip]; if (k === undefined) throw new Error(`crowd: no clip ${clip}`); const c = this.infos[k], n = c.n - 1; let s = (time / c.dur) * n; if (c.loop) { s %= n; if (s < 0) s += n; } else s = s < 0 ? 0 : s > n ? n : s;
     if (this.clip[id] !== k && this.clip[id] !== 255 && this.fade[id] < 1 && this.soft) { this.wait[id] = 1; return; } /* first he ends the turn he is in: cut short, he would jump to a pose he had not reached */
-    if (this.clip[id] !== k) { if (this.clip[id] !== 255) { this.from[id] = this.row[id]; this.fade[id] = 0; this.wait[id] = 0; this.slow[id] = this.soft && !/^(Fire|Hit|Down|Throw|Stab)/.test(clip) ? 0.5 : 1; } this.clip[id] = k; } this.row[id] = c.at + s;
+    if (this.clip[id] !== k) { if (this.clip[id] !== 255) { this.from[id] = this.row[id]; this.fade[id] = 0; this.wait[id] = 0; this.slow[id] = this.soft && !/^(Fire|Hit|Down|Throw|Stab)/.test(clip) ? 0.5 : 1; } this.clip[id] = k; } this.row[id] = c.at + s; this.slack[id] = clip.startsWith('Down') ? Math.min(1, Math.max(0, (time - 0.12) / 0.6)) : 0;
   }
   /** 0 to 1: cut dissolves a body, flash whitens it, ice frosts it. Sticky */
   fx(id: number, o: { cut?: number; flash?: number; ice?: number }) {
@@ -215,6 +268,7 @@ export class Crowd {
     for (let i = 0; i < this.top; i++) {
       const k = this.kind[i]; if (k === 255 || this.fxv[i] >= 254 * 65536) continue; if (this.fade[i] < 1) this.fade[i] = Math.min(1, this.fade[i] + step * (this.wait[i] ? 1 : this.slow[i]));
       const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], z0 = this.size[i], dist = Math.hypot(x - cx, y + 0.9 - cy, z - cz) / z0; this.ball.center.set(x, y + 0.9 * z0, z); this.ball.radius = 1.5 * z0;
+      if (this.planted && k === 0 && this.who[i] >= 0 && !this.still) { if (dist < this.planted) this.plant(i, dt); else this.feet[i] = undefined; }
       const seen = dist > this.clear && this.frustum.intersectsSphere(this.ball);
       if (seen) { const L = dist < d0 ? 0 : dist < d1 ? 1 : 2, w = this.who[i], v = w < 0 ? -1 : this.first[w]; let d = this.draws[k * 3 + L]; if (v >= 0) { if (L === 0 || (k === 1 && dist < d0 * 1.7)) { const best = dist < dh && (k ? this.hero[v].n < this.heroes >> 2 : men < this.heroes); if (best && !k) men++; d = this.hero[best ? v : v + 1]; } else if (this.levels[w] > 2) d = this.hero[v + 2]; } this.put(d, i); S.lods[L]++; S.drawn++; S.tris += d.tris; }
       if (dist < sf) { this.put(this.casts[k], i); S.shadows++; }
@@ -225,7 +279,7 @@ export class Crowd {
   private put(d: Draw, i: number) {
     const a = d.buf.array as Float32Array, P = this.P, Q = this.Q, p = i * 3, q = i * 4; let o = d.n++ * STRIDE; const f = this.fade[i];
     a[o++] = P[p]; a[o++] = P[p + 1]; a[o++] = P[p + 2]; a[o++] = this.size[i]; a[o++] = Q[q]; a[o++] = Q[q + 1]; a[o++] = Q[q + 2]; a[o++] = Q[q + 3];
-    a[o++] = this.row[i]; a[o++] = this.from[i]; a[o++] = f * f * (3 - 2 * f); a[o++] = this.kit[i]; a[o++] = this.col[i * 2]; a[o++] = this.col[i * 2 + 1]; a[o++] = this.look[i]; a[o] = this.fxv[i];
+    a[o++] = this.row[i]; a[o++] = this.from[i]; a[o++] = f * f * (3 - 2 * f); a[o++] = this.kit[i] + this.slack[i] * 0.499; a[o++] = this.col[i * 2]; a[o++] = this.col[i * 2 + 1]; a[o++] = this.look[i]; a[o++] = this.fxv[i]; const F = this.feet[i]; for (let s = 0; s < 2; s++) { const l = F?.[s]; a[o++] = l ? l.x : 0; a[o++] = l ? l.y : 0; a[o++] = l ? l.z : 0; a[o++] = l ? l.a : 0; }
   }
   private send(d: Draw) { if (!d.n) return; d.buf.clearUpdateRanges(); d.buf.addUpdateRange(0, d.n * STRIDE); d.buf.needsUpdate = true; }
   /** where a man touches the ground it is dark, whatever the sun does: one soft spot under each */

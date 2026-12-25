@@ -6,3 +6,40 @@ Three men (a: older, broad jaw; b: lean and young; c: round face), two hats, mou
 4. `fitfilm.py army.bin out film_a.bin` puts him on the crowd's bones, so every clip fits. `film.sh a` runs 2 to 4 (4 minutes a man). `peek.py` draws a blend file from any side.
 `face.py` (used by `sbake.py`, fourth word a, b or c): lays a drawn front portrait on his head by paired points (MARK) and paints lighter irises. Without a portrait he keeps his own skin.
 Movements: `moves/` (README there). `moves/jerk.py` measures every clip for joints that go out and back.
+
+## The sculpted bodies (now in the game)
+`sculpt/graft.py dressed.blend sculpt.glb older|young|round out.blend` puts a sculpted, dressed man (project files turnwater/people/factory/inbox/soldiers_film/sculpts) on our skeleton: it pulls every limb to our bones, cuts off the sculpt's own head, neck and hands and keeps ours, closes the holes, ends the sleeve before the wrist with its middle on the wrist. `sculpt/all.sh` does the three and draws them (40 s). Then `B=s4 film3.sh a bake` bakes one man (about 4 minutes, all three at once is fine): `sbake.py` sees that there is no 'kit' and cuts the coat into about 30 big pieces, turns red leather brown and mustard trousers drab, and greys man a's hair. The scripts expect the work folder they were made in (/home/user/sol: k3 = this folder, k4 = sculpt); change the paths at the top.
+After a change of the bodies: `moves/torso.py` (how thick they are), then `moves/moves.py`, which holds the rifle clear of the coat (`free`) and turns the right hand round the stock until the wrist is easy (`ease`). Check with `moves/wrist.py m.bin` (no wrist past about 90 degrees) and `moves/sink.py m.bin` (how deep anybody goes into the ground).
+
+## v5 (25 Dec): what is new
+After `sbake.py` run `touch.py out_x` (dull metal; second word `b` = grey-green stockings) once, then make the webp. `fitfilm.py` adds `crown()`, hair for a man who lost his hat: always look under the hat before you take it off.
+Clips: Raise A to D (gun up from standing), Rise A to D (up from the knee), LowA/B (one-knee kneel), IdleA to C (9 s), Hat (one row, for a hat that lies about). In the game `crowd.bare(id, true)` hides the hat on his head and `Dress.only: 'hat'` with `lay()` draws it alone; `hatOf` in fight.ts throws it.
+Falls: `moves/search.py seconds [best.json]` looks for better ones, `moves/see.py best.json out.png n` draws them, the picks go into BEST in `falls.py`. A push on the head (`fh`) above about half throws the head back past what a neck can do. LYING in `moves.py` raises each fall until `sink.py` is content. After any change of the falls the FALLS table in fight.ts must be made again from the last row of each clip.
+
+## v6 (25 Dec): what came after v5
+
+Order of the steps: `touch.py`, then `look.py out_x a|b|c` (larger eyes with a catchlight, matt skin, beard strands and stubble), then `fitfilm.py`, then webp.
+
+- `moves/moves.py`: `held()` locks each boot to the ground while it bears the man, in every run. `runs()` carries the rifle across the chest. `supple()` limits the wrists in the falls. `LYING` is the height at which each fall ends.
+- `moves/feet.py`: measures how fast a boot slides while it stands. Run it after every change of a run: it must say about 0 m/s in mid stance.
+- `moves/limp.py`: `kick` is the blow that opens a fall, `coat()` gives thick shapes that only the rifle feels, so that it does not go through a leg.
+- After any change of the falls, write the FALLS table in `src/foot/fight.ts` again (ends of the joints, hat and rifle), and the same joints into `T` in `lab/footwalk/down.cjs`, or that check measures the old falls.
+- The head has four shapes of jaw and nose, by the man's tone: `crowdPose` in `src/next/crowd.ts`, under FOLD.
+- Film the men with `canvas.toDataURL` in the same call as the step. Screenshots of a running page catch old frames, and then sound boots seem to skate.
+
+## v7 (25 Dec)
+
+- `open.py s1a.blend out_a/open.npz`: the same hands closed and slack. `fitfilm.py` stores the way from one to the other in spare bytes, `crowd.ts` opens them in every clip whose name begins with Down.
+- `held()` now begins at the first touch of the heel. `feet.py` prints heel or ball for each frame.
+- Six falls (`falls.py`), two of a kind. `search.py` keeps hands and elbows off the head. Look at candidates with `view.py` before you choose: a good score can still look wrong. After a change: FALLS in `fight.ts`, T in `lab/footwalk/down.cjs`.
+- A test film must move a clip by metres / `crowd.stride` / `crowd.tall(id)` seconds, never times its length: v6 failed for that.
+
+## v8 (25 Dec)
+
+- No man wears a moustache by itself (`dressOf` in `fight.ts`): the short dark one under a peaked cap looked like a well-known dictator. `look.py` also makes it wide and drooping, which shows only as the upper part of a full beard. Do not give anybody `beard: 1`.
+- `look.py` paints lids over the eyeball (UP, LO), gives the hands the colour of the face with redder joints and folds, and turns a beard that came out of the bake inside out (it shone like skin).
+- `rules.ts` `walk()`: a man brakes into a corner and gathers speed out of it (`go` = what he does now, `pace` = what he means to do). `lab/footfight/slide.cjs` + `slide.py` measure the boots in a real fight, `turn.cjs` films a corner with a camera that stands still.
+
+## Boots that hold the ground (25 Dec)
+
+`Crowd.plant()` in `crowd.ts`, on when `planted` (metres from the eye) is set. Each frame it works out where heel and ball are in the pose, and holds the one that bears him where it was drawn last. The rest goes to the shader as one shift and turn for each leg (i4, i5): the foot takes all of it, the leg less and less up to the hip. More than 0.20 m or 0.75 rad behind, he takes a step of 0.2 s. `still` = time stands still. The fallen are left alone. `boots(id)` gives heels and balls as drawn, for `lab/footfight/slide.cjs` (SEED=n) and `slide.py`.

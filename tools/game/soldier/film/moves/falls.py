@@ -1,18 +1,22 @@
-"""four ways to go down"""
+"""six ways to go down"""
 from limp import *
 def tones(**k):
     def f(g, t): d, a, b = k.get(g, k.get(g[:-2], k.get('all', (.05, .3, .03)))); return b + (1 - b) * (1 - sm(d, d + a, t))
     return f
 # the best of about 2,000 dropped men, by where they come to lie, how long it takes and how little they curl up (search.py):
-# a = the aiming stance he falls from; for each part (when it starts to let go, how long that takes); calf, thigh, sp, sz = degrees his muscles pull knees, hips, back forward and sideways
+# fx, fy, fh = how far his back arches, twists and his head is thrown when he is struck. a = the aiming stance he falls from; for each part (when it starts to let go, how long that takes); calf, thigh, sp, sz = degrees his muscles pull knees, hips, back forward and sideways
 BEST = dict(
-    DownFront={'a': 'B', 'leg_r': (0.051, 0.316), 'leg_l': (0.113, 0.218), 'back': (0.111, 0.273), 'head': (0.019, 0.196), 'arm': (0.05, 0.282), 'calf': 44.229, 'thigh': -1.154, 'sp': -6.496, 'sz': -0.581, 'push': (-0.143, -0.0, 0.69), 'spin': 81.816, 'blow': 13.722, 'rl': 0.448, 'rr': 0.446},
-    DownTurn={'a': 'B', 'leg_r': (0.02, 0.3), 'leg_l': (0.06, 0.35), 'back': (0.051, 0.182), 'head': (0.01, 0.277), 'arm': (0.049, 0.149), 'calf': 40.517, 'thigh': -17.3, 'sp': 1.255, 'sz': 8.551, 'push': (-0.06, 0.0, 0.192), 'spin': 158.77, 'blow': -24.439, 'rl': 0.445, 'rr': 0.487},
-    DownSit={'a': 'A', 'leg_r': (0.02, 0.3), 'leg_l': (0.06, 0.35), 'back': (0.098, 0.569), 'head': (0.18, 0.349), 'arm': (0.049, 0.279), 'calf': 16.745, 'thigh': -17.162, 'sp': -5.465, 'sz': -27.909, 'push': (-0.65, 0.0, 0.255), 'spin': 86.348, 'blow': -14.523, 'rl': 0.447, 'rr': 0.43},
-    DownBack={'a': 'A', 'leg_r': (0.092, 0.488), 'leg_l': (0.052, 0.388), 'back': (0.308, 0.405), 'head': (0.125, 0.518), 'arm': (0.062, 0.258), 'calf': 29.612, 'thigh': -15.465, 'sp': -3.75, 'sz': 5.545, 'push': (0.28, 0.0, -1.293), 'spin': 126.324, 'blow': -47.756, 'rl': 0.553, 'rr': 0.583},
+    DownFront={'a': 'B', 'leg_r': (0.01, 0.1), 'leg_l': (0.01, 0.662), 'back': (0.156, 0.246), 'head': (0.128, 0.383), 'arm': (0.01, 0.181), 'calf': 23.827, 'thigh': -41.924, 'sz': -0.51, 'spin': 46.6, 'rl': 0.063, 'rr': 0.137, 'blow': -14.247, 'fx': -28.255, 'fy': 25.071, 'fh': -17.096, 'sp': -1.342, 'push': (-0.298, -0.0, 0.421), 'kick': (5.724, 2.209, -3.231), 'hot': 0.2},
+    DownFrontB={'a': 'B', 'leg_r': (0.074, 0.102), 'leg_l': (0.01, 0.481), 'back': (0.205, 0.197), 'head': (0.063, 0.475), 'arm': (0.039, 0.226), 'calf': 44.074, 'thigh': -38.686, 'sz': -20.971, 'spin': 47.774, 'rl': 0.051, 'rr': 0.177, 'blow': -4.945, 'fx': -22.335, 'fy': 41.372, 'fh': -19.406, 'sp': -15.052, 'push': (-0.364, 0.0, 0.617), 'kick': (4.77, -2.398, 1.721), 'hot': 0.193},
+    DownTurn={'a': 'B', 'leg_r': (0.12, 0.275), 'leg_l': (0.089, 0.442), 'back': (0.339, 0.552), 'head': (0.371, 0.115), 'arm': (0.015, 0.127), 'calf': 14.296, 'thigh': 24.716, 'sz': -1.184, 'spin': 170.196, 'rl': 0.03, 'rr': 0.184, 'blow': -54.902, 'fx': -3.198, 'fy': 23.733, 'fh': -8.833, 'sp': -13.197, 'push': (0.484, 0.0, -0.599), 'kick': (7.0, 5.88, 1.316), 'hot': 0.08},
+    DownTurnB={'a': 'B', 'leg_r': (0.01, 0.8), 'leg_l': (0.097, 0.417), 'back': (0.362, 0.484), 'head': (0.398, 0.155), 'arm': (0.07, 0.262), 'calf': 41.416, 'thigh': -17.557, 'sz': 3.582, 'spin': 178.193, 'rl': 0.075, 'rr': 0.247, 'blow': -67.706, 'fx': -17.067, 'fy': 12.628, 'fh': -16.431, 'sp': -6.024, 'push': (0.519, 0.0, -0.838), 'kick': (-0.346, 3.595, -5.41), 'hot': 0.141},
+    DownBack={'a': 'B', 'leg_r': (0.14, 0.303), 'leg_l': (0.23, 0.238), 'back': (0.268, 0.643), 'head': (0.319, 0.566), 'arm': (0.01, 0.134), 'calf': 26.736, 'thigh': -25.467, 'sz': 7.279, 'spin': 93.922, 'rl': 0.08, 'rr': 0.232, 'blow': -89.224, 'fx': -25.305, 'fy': -11.326, 'fh': -14.871, 'sp': -7.321, 'push': (-0.133, 0.0, -0.266), 'kick': (7.0, 4.069, 1.519), 'hot': 0.08},
+    DownBackB={'a': 'B', 'leg_r': (0.213, 0.286), 'leg_l': (0.244, 0.192), 'back': (0.292, 0.72), 'head': (0.169, 0.8), 'arm': (0.01, 0.1), 'calf': 23.632, 'thigh': -19.325, 'sz': -0.226, 'spin': 33.554, 'rl': 0.058, 'rr': 0.242, 'blow': -78.733, 'fx': -21.702, 'fy': 0.664, 'fh': -16.679, 'sp': 2.04, 'push': (-0.213, -0.0, -0.612), 'kick': (7.0, 5.8, 1.082), 'hot': 0.132},
 )
 def best(S, c, dur=2.2):
-    return drop_man(S[c['a']], dur, tones(**{k: (*c[k], .02) for k in ('leg_r', 'leg_l', 'back', 'head', 'arm')}), dict(calf=(c['calf'], 0, 0), thigh=(c['thigh'], 0, 0), spine_01=(c['sp'], 0, c['sz']), spine_02=(c['sp'] * .8, 0, c['sz'])), push=c['push'], spin=c['spin'], blow=(0, 0, c['blow']), rl=c['rl'], rr=c['rr'])
+    """he is struck: for a sixth of a second his back arches or twists and his head is thrown, his hands open, and then his legs go"""
+    fl = dict(spine_01=(c['fx'], c['fy'], 0), spine_02=(c['fx'], c['fy'], 0), spine_03=(c['fx'] * .6, c['fy'] * .6, 0), neck_01=(c['fh'], 0, 0), Head=(c['fh'], 0, 0))
+    return drop_man(S[c['a']], dur, tones(**{k: (*c[k], .02) for k in ('leg_r', 'leg_l', 'back', 'head', 'arm')}), dict(calf=(c['calf'], 0, 0), thigh=(c['thigh'], 0, 0), spine_01=(c['sp'], 0, c['sz']), spine_02=(c['sp'] * .8, 0, c['sz'])), push=c['push'], spin=c['spin'], blow=(0, 0, c['blow']), rl=c['rl'], rr=c['rr'], flinch=fl, kick=c.get('kick', (0, 0, 0)), hot=c.get('hot', .15))
 def FALLS(A):
     s = lambda n: A[n]['still']; S = {n: s(n) for n in 'ABC'}
     return dict({n: (lambda c=c: best(S, c)) for n, c in BEST.items()})

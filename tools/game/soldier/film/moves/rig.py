@@ -124,3 +124,34 @@ def straight(p, k=.8):
     a, c = p.R['pelvis'], p.R['spine_03']
     for q, t in (('spine_01', .4), ('spine_02', .72)): p.R[q] = mix(p.R[q], mix(a, c, t), k)
     p.fk()
+
+# ---- nothing goes through his coat
+_t = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'torso.npy'); TORSO = np.load(_t) if os.path.exists(_t) else np.zeros((36, 36)); ALONG = np.r_[np.arange(-.34, .75, .03), 0, .30]; ROOM = np.r_[np.full(len(ALONG) - 2, .022), .055, .055]
+def inside(p, L):
+    """how deep the rifle and the two fists on it lie in the coat"""
+    q = L[:, :3] @ np.stack([0 * ALONG, 0 * ALONG - .01, ALONG]) + L[:, 3:]; deep = np.full(len(ALONG), 9.)
+    for b, lo, hi in ('pelvis', .70, 1.06), ('spine_01', .98, 1.2), ('spine_03', 1.12, 1.41):
+        C = p.C[b]; r = C[:, :3].T @ (q - C[:, 3:]); y = r[1]; i = np.clip(((y - .70) / .02).astype(int), 0, 35); j = ((np.arctan2(r[0], r[2]) + np.pi) / (2 * np.pi) * 36).astype(int) % 36; ok = (y > lo) & (y < hi); deep = np.where(ok, np.minimum(deep, TORSO[i, j] + ROOM - np.hypot(r[0], r[2])), deep)
+    return max(0., float(np.where(deep == 9., 0, deep).max()))
+def free(P, loop=False, most=.2):
+    """the rifle held far enough before him, the same way for the pictures around, so that nothing jumps"""
+    n = len(P); D = np.zeros(n); f = []
+    for i, p in enumerate(P):
+        p.fk(); a = np.cross(p.R['pelvis'] @ X, Y) + np.cross(p.R['spine_03'] @ X, Y); a[1] = 0; f.append(nrm(a)); L = p.rifle.copy()
+        while D[i] < most and inside(p, L) > .004: D[i] += .006; L[:, 3] = p.rifle[:, 3] + f[i] * D[i]
+    m = 'wrap' if loop else 'edge'; E = np.max([np.pad(D, 3, m)[k:n + k] for k in range(7)], 0); w = np.array([1, 2, 3, 2, 1]) / 9; E = np.convolve(np.pad(E, 2, m), w, 'valid')
+    for p, e, a in zip(P, E, f): p.rifle[:, 3] += a * e
+    return D
+
+def bend(p, s): q = P0['hand' + s] - P0['lowerarm' + s]; a, b = p.R['lowerarm' + s] @ q, p.R['hand' + s] @ q; return np.degrees(np.arccos(np.clip(a @ b / (a @ a), -1, 1)))
+def ease(P, L, pole, s='_r', at=None, away=True):
+    """how a hand lies round the rifle so that the wrist hardly bends: one way for the whole movement"""
+    best = (9e9,); some = P[::max(1, len(P) // 5)]; k = 1 if s == '_r' else -1; to = {} if at is None else dict(at=at)
+    for w in np.arange(-180, 180, 20):
+        for z in (-.3, .2, .7):
+            for pr in (pole, (-.9 * k, -.1, -.8), (-.4 * k, .1, -1), (-k, .3, -.2), (-.5 * k, -1, -.2)):
+                m = [np.cos(np.radians(w)), np.sin(np.radians(w)), z]; c = 0; G = dict(m=m, t=(0, 0, 1), **to)
+                for p in some:
+                    q = p.copy().fk(); hold(q, R=G, left=0, pr=pr) if k > 0 else hold(q, L=G, right=0, pl=pr); e = q.fk().at('lowerarm' + s); b = bend(q, s); body = q.R['spine_03'].T @ (e - q.at('spine_03')); c = max(c, b + 200 * max(0, .2 + k * body[0]) + 60 * max(0, body[1] + .12))   # the elbow stays out of his ribs and below the shoulder
+                if c < best[0]: best = c, G, pr, w, z
+    print('   wrist', s, round(best[0]), 'way', best[3:], 'elbow', best[2]); return best[1], best[2]

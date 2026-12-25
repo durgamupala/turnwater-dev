@@ -3,6 +3,8 @@ import bpy,sys,os,math,json,numpy as np
 from mathutils import Vector
 bpy.ops.wm.open_mainfile(filepath=sys.argv[1]);OUT=sys.argv[2];SZ=int(sys.argv[3]);O=bpy.data.objects;sc=bpy.context.scene;vl=bpy.context.view_layer
 G={'Human':1.9,'tash':.8,'beard':.7,'Human.eyebrow':1.2,'Human.high-poly':1.0,'Human.short02':.8,'Human.male_casualsuit02':1,'Human.shoes03':.6,'kit':.8,'slouch':1.1,'cap':.9,'rifle':.8};TR={'tash':70,'beard':240,'Human':2100,'Human.eyebrow':90,'Human.high-poly':240,'Human.short02':420,'Human.male_casualsuit02':2900,'Human.shoes03':420,'kit':1150,'slouch':480,'cap':420,'rifle':396}
+SC='kit' not in O # a sculpted coat, belt, trousers and boots in one piece (graft.py)
+if SC: [d.pop(k) for d in(G,TR) for k in('kit','Human.shoes03')];TR['Human.male_casualsuit02']=4700;TR['Human']=1700;G['Human']=2.6;G['Human.male_casualsuit02']=1.05
 if 'Human.eyebrow' in O:
     V=[v.co for v in O['Human.eyebrow'].data.vertices];M=[(abs(c.x),c.z) for c in V] # finer brows: at this size the painted hairs would close into a bar
     for c in V: q=[z for x,z in M if abs(x-abs(c.x))<.006];m=(min(q)+max(q))/2;c.z=m+(c.z-m)*.5;c.y-=.0009
@@ -39,6 +41,38 @@ for o in P: # drop the inside of eyes: the clear shell in front of the iris
     src=o.data.uv_layers[0].name;q=o.data.uv_layers.new(name='B',do_init=True)
     o.data.uv_layers.active=q
     if o.name in('kit','slouch','cap','rifle','Human.male_casualsuit02'): sel([o]);bpy.ops.object.mode_set(mode='EDIT');bpy.ops.mesh.select_all(action='SELECT');bpy.ops.uv.smart_project(angle_limit=math.radians(70),island_margin=.0,area_weight=.4);bpy.ops.object.mode_set(mode='OBJECT')
+def charts(o): # few big pieces, cut where a tailor would: by limb, front from back; a sculpt's small bumps would tear it into slivers
+    import collections;me=o.data;g={x.index:x.name for x in o.vertex_groups};dom=[g[max(v.groups,key=lambda e:e.weight).group] if v.groups else '' for v in me.vertices];n=np.array([p.normal[:] for p in me.polygons]);ar=np.array([p.area for p in me.polygons]);E={}
+    for p in me.polygons:
+        for k in p.edge_keys: E.setdefault(k,[]).append(p.index)
+    NB=[[] for _ in me.polygons]
+    for q in E.values():
+        if len(q)==2: NB[q[0]].append(q[1]);NB[q[1]].append(q[0])
+    m=n*ar[:,None]
+    for _ in range(6): m=np.array([m[i]+m[NB[i]].sum(0) if NB[i] else m[i] for i in range(len(m))]);m/=np.linalg.norm(m,axis=1,keepdims=True)+1e-12;m*=ar[:,None]**.5
+    R_=lambda b:b if b.startswith(('upperarm','lowerarm','thigh','calf','foot')) else 'foot'+b[4:] if b.startswith('ball') else 'lowerarm'+b[4:] if b.startswith('hand') else 'trunk'
+    L=[]
+    for p in me.polygons:
+        t=collections.Counter(R_(dom[v]) for v in p.vertices).most_common(1)[0][0];a=m[p.index];x=abs(a[2])>1.1*max(abs(a[0]),abs(a[1]));up=t.startswith(('upperarm','lowerarm'))
+        L.append((t,('u' if a[2]>0 else 'd') if up else ('U' if a[2]>0 else 'D') if x else ('f' if a[1]<0 else 'b')))
+    for need in(8,25,60): # small islands join the neighbour they touch most
+        seen=[-1]*len(L);C_=[]
+        for i in range(len(L)):
+            if seen[i]>=0: continue
+            st=[i];seen[i]=len(C_);c=[i]
+            while st:
+                for j in NB[st.pop()]:
+                    if seen[j]<0 and L[j]==L[i]: seen[j]=seen[i];st.append(j);c.append(j)
+            C_.append(c)
+        for c in C_:
+            if len(c)<need:
+                k=collections.Counter(L[j] for i in c for j in NB[i] if L[j]!=L[c[0]])
+                if k:
+                    w_=k.most_common(1)[0][0]
+                    for i in c: L[i]=w_
+    for e in me.edges: q=E.get(tuple(sorted(e.vertices)),[]);e.use_seam=len(q)!=2 or L[q[0]]!=L[q[1]]
+    sel([o]);bpy.ops.object.mode_set(mode='EDIT');bpy.ops.mesh.select_all(action='SELECT');bpy.ops.uv.unwrap(method='MINIMUM_STRETCH',iterations=30,margin=0);bpy.ops.uv.select_all(action='SELECT');bpy.ops.uv.average_islands_scale();bpy.ops.object.mode_set(mode='OBJECT');print('charts',len(C_),'seams',sum(e.use_seam for e in me.edges))
+if SC: charts(O['Human.male_casualsuit02'])
 # same density for all, times a wish
 for o in P:
     me=o.data;u=np.empty(len(me.loops)*2,'f4');me.uv_layers['B'].data.foreach_get('uv',u);u=u.reshape(-1,2);a=0;A=0
@@ -53,7 +87,7 @@ for o in P:
         t.select=True;n.nodes.active=t
         for x in list(n.nodes): # the old layer is what the old pictures use
             if x.type=='TEX_IMAGE' and x is not t and not x.inputs[0].links: uvn=n.nodes.new('ShaderNodeUVMap');uvn.uv_map='UVMap';n.links.new(uvn.outputs[0],x.inputs[0])
-            if x.type=='BSDF_PRINCIPLED': x.inputs['Metallic'].default_value=0
+            if x.type=='BSDF_PRINCIPLED': [n.links.remove(l) for l in list(x.inputs['Metallic'].links)];x.inputs['Metallic'].default_value=0
 for nm,lo in(('Human.short02',(.05,.028,.016)),('Human.eyebrow',(.075,.043,.026))): # where a hair card is see-through its picture is black: at least brown
     for m in O[nm].data.materials:
         n=m.node_tree;b_=next(x for x in n.nodes if x.type=='BSDF_PRINCIPLED')
@@ -80,13 +114,26 @@ def two(kind,spp,**k): # each part from its own fine shape; what stands round it
         o.hide_render=False;h=HI[n];h.hide_render=False;soft=n in('Human.short02','Human.eyebrow')
         if soft: h.hide_render=True;sel([o]);bpy.ops.object.bake(type=kind,use_clear=i==0,**k) # cards: from themselves
         else:
-            bpy.ops.object.select_all(action='DESELECT');h.select_set(True);o.select_set(True);vl.objects.active=o;b.cage_extrusion=.018 if n=='Human.male_casualsuit02' else .006;b.max_ray_distance=.04 if n=='Human.male_casualsuit02' else .014
+            bpy.ops.object.select_all(action='DESELECT');h.select_set(True);o.select_set(True);vl.objects.active=o;b.cage_extrusion=(.007 if SC else .018) if n=='Human.male_casualsuit02' else .006;b.max_ray_distance=(.016 if SC else .04) if n=='Human.male_casualsuit02' else .014
             bpy.ops.object.bake(type=kind,use_clear=i==0,use_selected_to_active=True,cage_extrusion=b.cage_extrusion,max_ray_distance=b.max_ray_distance,**k)
     a=np.empty(SZ*SZ*4,'f4');I.pixels.foreach_get(a);return a.reshape(SZ,SZ,4)[...,:3].copy()
 C=bake('DIFFUSE',8,[([*P],P)],pass_filter={'COLOR'});print('colour',C.mean((0,1)))
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));import face
 MAN=sys.argv[4] if len(sys.argv)>4 else '';W_=os.environ.get('PORTRAITS','/mnt/project-files/turnwater/people/factory/inbox/soldiers_film/portraits/')
 if MAN: C=face.eyes(face.portrait(C,O['Human'],MAN,W_),O['Human.high-poly'],MAN)
+def where(*nn,w=6):
+    from PIL import ImageDraw,Image as Im
+    h=Im.new('L',(SZ,SZ));d=ImageDraw.Draw(h)
+    for n in nn:
+        U=O[n].data.uv_layers['B'].data
+        for p in O[n].data.polygons: q=[(U[i].uv.x*SZ,U[i].uv.y*SZ) for i in p.loop_indices];d.polygon(q,fill=255);d.line(q+q[:1],fill=255,width=w)
+    return np.asarray(h)>0
+if SC: # leather brown, not red; the trousers a worn drab, not mustard (linear colours)
+    k=where('Human.male_casualsuit02',w=14)&~where('Human','rifle','slouch','cap',w=2);q=C[k];l=q@np.array([.3,.6,.1]);sm=lambda a,b,x:np.clip((x-a)/(b-a),0,1);R_,G_,B_=q.T
+    le=sm(1.35,1.9,R_/(G_+1e-4))[:,None];mu=(sm(1.35,1.8,G_/(B_+1e-4))*sm(1.7,1.35,R_/(G_+1e-4)))[:,None]
+    q=q*(1-le)+l[:,None]*np.array([1.42,.93,.56])*.95*le;q=q*(1-mu)+l[:,None]*(np.array([.95,1.02,.86])*.40 if MAN=='b' else np.array([1.05,1.0,.70])*.62)*mu;wh=(sm(.38,.55,l)*sm(1.5,1.25,R_/(B_+1e-4)))[:,None];q=q*(1-wh)+l[:,None]*np.array([.42,.35,.22])*wh;C[k]=q # buttons and buckle: dull metal, not white
+if MAN=='a': # his hair has gone grey
+    k=where('Human.short02','Human.eyebrow','tash','beard',w=3);q=C[k];l=q.mean(1,keepdims=True);C[k]=(l*1.9+.05)*np.array([1.0,.97,.93])
 AL=np.ones((SZ,SZ),'f4')
 for n in('Human.short02','Human.eyebrow','tash','beard'): # where hair is see-through
     for m in O[n].data.materials:
@@ -102,7 +149,7 @@ for n in('Human.short02','Human.eyebrow','tash','beard'):
     me=O[n].data;U=me.uv_layers['B'].data
     for p in me.polygons: q=[(U[i].uv.x*SZ,U[i].uv.y*SZ) for i in p.loop_indices];dr.polygon(q,fill=255);dr.line(q+q[:1],fill=255,width=4)
 hm=np.asarray(hm)>0;AL[hm]=Q[hm];print('hair seen',AL[hm].mean())
-w.light_settings.distance=.25;A=two('AO',48);w.light_settings.distance=.035;A2=two('AO',24)
+w.light_settings.distance=.25;A=two('AO',24);w.light_settings.distance=.035;A2=two('AO',12)
 N=two('NORMAL',4,normal_space='TANGENT')
 c=C*np.maximum((.40+.60*np.clip(A,0,1))*(.55+.45*np.clip(A2,0,1)),.5);c=np.clip(c,0,1);s=np.where(c<=.0031308,c*12.92,1.055*np.maximum(c,1e-6)**(1/2.4)-.055)
 from PIL import Image
