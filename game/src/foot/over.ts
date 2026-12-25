@@ -17,7 +17,7 @@ function along(K: Key[], t: number): [number, number] {
 }
 export class Over {
   /** may he climb now? walk.ts says */ may = false; on = false; now: Climb = { feet: [V(), V()], tip: [0, 0], k: 0 }; /** 0..1 how far over he is */ at = 0;
-  private plan: Plan | null = null; private look = 0; private pushed = 0; private T = 1; private p0 = V(); private hip: Key[] = []; private foot: [Key[], Key[]] = [[], []]; private side: [number, number] = [0, 0]; private palm = V(); private hand = 0; private deep = [0, 0, 0, 0, 0]; private yaw = 0;
+  private plan: Plan | null = null; private look = 0; private pushed = 0; private T = 1; private p0 = V(); private hip: Key[] = []; private foot: [Key[], Key[]] = [[], []]; private side: [number, number] = [0, 0]; private palm = [V(), V()]; private hand = 0; private deep = [[0, 0, 0, 0, 0], [0, 0, 0, 0, 0]]; private yaw = 0;
   constructor(private hero: Hero) {}
   /** what lies that way within a step, if he can get over it */
   private seek(ax: number, az: number): Plan | null {
@@ -34,29 +34,29 @@ export class Over {
   /** (ax, az): where he wants to go. True: that way is over something, he goes straight at it */
   want(dt: number, ax: number, az: number, speed: number): boolean {
     if (!this.may || speed < 0.9) { this.pushed = 0; this.plan = null; return false; } this.look -= dt; if (this.look <= 0) { this.look = 0.12; this.plan = this.seek(ax, az); } const P = this.plan; if (!P) { this.pushed = 0; return false; }
-    if (P.near < 0.62) this.pushed += dt; if (this.pushed > 0.22) { const q = this.seek(ax, az); if (q && q.near < 0.62) this.begin(q); else this.plan = null; this.pushed = 0; } return true;
+    if (P.near < 0.62) this.pushed += dt; if (this.pushed > (speed > 2 ? 0.1 : 0.22)) { const q = this.seek(ax, az); if (q && q.near < 0.62) this.begin(q); else this.plan = null; this.pushed = 0; } return true;
   }
   private world(u: number, w: number, y: number) { const P = this.plan!; return V(this.p0.x + P.dx * (P.near + u) + P.dz * w, y, this.p0.z + P.dz * (P.near + u) - P.dx * w); }
   /** the drawn top there, above his ground */ private crown(u: number, w: number, high: number) { const a = this.world(u, w, this.p0.y + high + 0.3), t = this.hero.skin?.cut(a, a.clone().setY(this.p0.y + 0.05)) ?? null; return t === null ? high : Math.max(0.1, Math.min(high + 0.1, high + 0.3 - t)); }
   private begin(P: Plan) {
     const H = this.hero, D = P.deep, h = P.high, g = P.far; this.plan = P; this.p0.copy(H.pos); this.on = true; this.at = 0; this.yaw = Math.atan2(P.dx, P.dz); this.T = 1.15 + 0.72 * h;
     const foot = (n: string): [number, number, number] => { const b = V().setFromMatrixPosition(H.bones[n].matrixWorld).sub(this.p0); return [b.x * P.dx + b.z * P.dz - P.near, b.x * P.dz - b.z * P.dx, b.y]; }, l = foot('foot_l'), r = foot('foot_r'); this.side = [Math.max(0.09, l[1]), Math.min(-0.09, r[1])];
-    const thin = D < 0.42, on = thin ? D / 2 : Math.min(0.24, D * 0.4), off = thin ? D / 2 : Math.max(on + 0.12, D - 0.13), y1 = this.crown(on, -0.11, h) + ANKLE, y2 = this.crown(off, 0.11, h) + ANKLE, c = Math.max(0, h - 0.4);
-    /* right */ this.foot[1] = [[0, r[0], r[2]], [0.05, r[0], r[2]], [0.15, Math.min(-0.2, r[0] + 0.05), y1 * 0.62], [0.21, -0.08, y1 + 0.05], [0.29, on, y1], [0.6, on, y1], [0.68, Math.max(on + 0.1, D * 0.75), Math.max(y1, y2) + 0.13], [0.77, D + 0.2, y2 * 0.72], [0.87, D + 0.4, g + ANKLE], [1, D + 0.4, g + ANKLE]];
+    const thin = D < 0.42, on = thin ? D / 2 : Math.min(0.24, D * 0.4), off = thin ? D / 2 : Math.max(on + 0.12, D - 0.13), sole = (u: number, w: number) => Math.max(...[-0.05, 0.03, 0.11, 0.17].map((d) => this.crown(u + d, w, h))) + ANKLE, y1 = sole(on, -0.11), y2 = sole(off, 0.11), c = Math.max(0, h - 0.4);
+    /* right */ this.foot[1] = [[0, r[0], r[2]], [0.05, r[0], r[2]], [0.12, Math.min(-0.26, r[0] + 0.08), y1 * 0.4], [0.17, -0.2, y1 * 0.8], [0.215, -0.06, y1 + 0.05], [0.29, on, y1], [0.6, on, y1], [0.68, Math.max(on + 0.1, D * 0.75), Math.max(y1, y2) + 0.13], [0.77, D + 0.2, y2 * 0.72], [0.87, D + 0.4, g + ANKLE], [1, D + 0.4, g + ANKLE]];
     /* left */ this.foot[0] = thin ? [[0, l[0], l[2]], [0.34, l[0], l[2] + 0.05], [0.46, -0.16, y2 * 0.85], [0.55, D / 2, y2 + 0.13], [0.66, D + 0.2, y2 * 0.7], [0.76, D + 0.36, g + ANKLE], [1, D + 0.36, g + ANKLE]]
-      : [[0, l[0], l[2]], [0.32, l[0], l[2] + 0.05], [0.42, -0.2, y2 * 0.7], [0.48, -0.02, y2 + 0.1], [0.57, off, y2], [0.83, off, y2], [0.92, D + 0.32, y2 * 0.5 + 0.1], [1, D + 0.74, g + ANKLE]];
+      : [[0, l[0], l[2]], [0.32, l[0], l[2] + 0.05], [0.42, -0.2, y2 * 0.7], [0.48, -0.02, y2 + 0.1], [0.57, off, y2], [0.735, off, y2], [0.81, D + 0.02, y2 * 0.78 + 0.06], [0.9, D + 0.2, g + 0.32], [1, D + 0.72, g + ANKLE]];
     if (thin) this.foot[1] = [...this.foot[1].slice(0, 5), [0.72, on, y1], [0.82, D + 0.12, y1 + 0.08], [0.92, D + 0.42, y1 * 0.5], [1, D + 0.7, g + ANKLE]];
     this.hip = thin ? [[0, -P.near, 0], [0.24, -0.24, -0.03], [0.42, D * 0.3, c * 0.8], [0.56, D * 0.6 + 0.08, c], [0.76, D + 0.26, g - 0.06], [1, D + 0.56, g]]
-      : [[0, -P.near, 0], [0.22, -0.26, -0.03], [0.38, 0.0, c * 0.62], [0.5, on + 0.06, c], [0.64, off - 0.04, c * 1.02], [0.87, D + 0.28, g - 0.1], [1, D + 0.6, g]];
-    this.hand = 0; if (h > 0.74) { const u = Math.min(0.17, D * 0.4), top = this.crown(u, 0.3, h); this.palm = this.world(u, 0.3, this.p0.y + top + 0.004); this.deep = [[0.1, 0.03], [0.11, 0.01], [0.1, -0.012], [0.08, -0.034], [0.02, -0.07]].map(([a, b]) => Math.max(-0.015, Math.min(0.02, top - this.crown(u + a, 0.3 + b, h)))); this.hand = 1; }
+      : [[0, -P.near, 0], [0.16, Math.min(-P.near, -0.52), 0.03], [0.22, -0.46, 0.05], [0.29, -0.32, 0.1], [0.39, -0.03, c * 0.62], [0.5, on + 0.06, c], [0.64, off - 0.04, c * 1.02], [0.75, off + 0.2, c * 0.66 + g * 0.3], [0.86, D + 0.3, g - 0.12], [1, D + 0.6, g]];
+    this.hand = 0; if (h > 0.74) { this.hand = H.tuck > 0.05 ? 1 : 2; for (let i = 0; i < this.hand; i++) { const u = Math.min(i ? 0.13 : 0.17, D * 0.4), m = i ? -1.15 : 1, top = this.crown(u, 0.32 * m, h); this.palm[i] = this.world(u, 0.32 * m, this.p0.y + top + 0.004); this.deep[i] = [[0.1, 0.03], [0.11, 0.01], [0.1, -0.012], [0.08, -0.034], [0.02, -0.07]].map(([a, b]) => Math.max(-0.015, Math.min(0.02, top - this.crown(u + a, (0.32 + b) * m, h)))); } }
   }
   /** one step over it; false when he is down on the other side */
   go(dt: number): boolean {
     const H = this.hero, P = this.plan!; this.at = Math.min(1, this.at + dt / this.T); const t = this.at, [u, y] = along(this.hip, t), at = this.world(u, 0, this.p0.y + y), v = dt > 0 ? Math.hypot(at.x - H.pos.x, at.z - H.pos.z) / dt : 0; H.vx = P.dx * v; H.vz = P.dz * v; H.pos.copy(at); const a = Math.atan2(Math.sin(this.yaw - H.yaw), Math.cos(this.yaw - H.yaw)); H.yaw += a * Math.min(1, dt * 9);
     for (const h of [0, 1] as const) { const [fu, fy] = along(this.foot[h], t), b = along(this.foot[h], Math.min(1, t + 0.02)), w = this.side[h] + ((h ? -0.11 : 0.11) - this.side[h]) * ss(t * 4); this.now.feet[h].copy(this.world(fu, w, this.p0.y + fy)); /* toes hang while the shoe is lifted, and come up before it lands */ const rise = (b[1] - fy) / 0.02; this.now.tip[h] = Math.max(-0.25, Math.min(0.6, rise * 0.16)); }
-    this.now.k = Math.min(ss(t / 0.07), ss((1 - t) / 0.09)); const c = Math.max(0, Math.min(1, P.high / 1.1)); H.heave = c * (0.62 * Math.min(ss(t / 0.24), ss((0.72 - t) / 0.3)) + 0.3 * Math.min(ss((t - 0.55) / 0.25), ss((1 - t) / 0.13)));
-    if (this.hand) { const k = Math.min(ss((t - 0.04) / 0.14), ss((0.5 - t) / 0.1)); H.lay(0, this.palm.clone().setY(this.palm.y + 0.06 * (1 - k)), V(0, -1, 0), V(P.dx, 0, P.dz).applyAxisAngle(V(0, 1, 0), -0.25), k, this.deep); if (t > 0.5) this.hand = 0; }
+    this.now.k = Math.min(ss(t / 0.07), ss((1 - t) / 0.09)); const c = Math.max(0, Math.min(1, P.high / 1.1)); H.heave = c * (0.62 * Math.min(ss((t - 0.08) / 0.24), ss((0.72 - t) / 0.3)) + 0.3 * Math.min(ss((t - 0.55) / 0.25), ss((1 - t) / 0.13)));
+    if (this.hand) { for (let i = 0; i < this.hand; i++) { const k = i ? Math.min(ss((t - 0.2) / 0.1), ss((0.48 - t) / 0.09)) : Math.min(ss((t - 0.04) / 0.14), ss((0.5 - t) / 0.1)); H.lay(i as 0 | 1, this.palm[i].clone().setY(this.palm[i].y + 0.06 * (1 - k)), V(0, -1, 0), V(P.dx, 0, P.dz).applyAxisAngle(V(0, 1, 0), i ? 0.25 : -0.25), k, this.deep[i]); } if (t > 0.5) this.hand = 0; }
     if (t < 1) return true; this.stop(); H.speed = 1.1; return false;
   }
-  stop() { if (this.on) { this.hero.heave = 0; this.hero.reach(0, this.hero.pos, 0); } this.on = false; this.now.k = 0; this.plan = null; this.pushed = 0; }
+  stop() { if (this.on) { this.hero.heave = 0; for (const h of [0, 1] as const) this.hero.reach(h, this.hero.pos, 0); } this.on = false; this.now.k = 0; this.plan = null; this.pushed = 0; }
 }
