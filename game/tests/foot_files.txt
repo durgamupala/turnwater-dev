@@ -258,3 +258,13 @@ street_deep/rear_lamp.ktx2
 street_deep/rear_light.ktx2
 street_deep/rear_tint.ktx2
 street_deep/road.bin
+street_deep/letters_arkwell.woff2
+street_deep/letters_ashdown.woff2
+street_deep/letters_bram.woff2
+street_deep/letters_dunne.woff2
+street_deep/letters_fenwick.woff2
+street_deep/letters_ferryman.woff2
+street_deep/letters_hollis.woff2
+street_deep/letters_marlowe.woff2
+street_deep/letters_orrin.woff2
+street_deep/letters_pellow.woff2
