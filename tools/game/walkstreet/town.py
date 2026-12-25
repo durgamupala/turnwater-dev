@@ -159,6 +159,16 @@ for e in eyes:
     for _ in range(700):
         h = _tree.ray_cast(e, Vector((rr.gauss(0, 1), rr.gauss(0, 1), rr.gauss(0, .5))))
         if h[2] is not None and _of[h[2]][0]: MUST[_of[h[2]][0]].add(_of[h[2]][1])
+# and once more on the empty plot, where the bakery stood: from day 5 on you walk there between the neighbours' bare side walls
+_v, _t, _of = [], [], []
+for k, v in [q for q in F.items() if q[0] not in LOOSE and q[0] != 'bram']:
+    for i, q in enumerate(v): b = len(_v); _v += q[0]; _t.append(tuple(range(b, b + len(q[0])))); _of.append((k, i))
+_tree = BVHTree.FromPolygons(_v, _t); PLOT = 0
+for e in [W(x, y, z) for x in (4.5, 7.4, 9.5, 12, 14.5, 17, 19.5) for z in (9.9, 11.5, 13, 14.5, 15.8) for y in (.5, 1.65, 3.)]:
+    for _ in range(1500):
+        h = _tree.ray_cast(e, Vector((rr.gauss(0, 1), rr.gauss(0, 1), rr.gauss(0, .6))))
+        if h[2] is not None and _of[h[2]][1] not in MUST[_of[h[2]][0]]: MUST[_of[h[2]][0]].add(_of[h[2]][1]); PLOT += 1
+print('kept for the empty plot', PLOT)
 for i, q in enumerate(F['ground']):
     if q[1] == 'mud' or (q[1].startswith('slab') and newell(q[0]).normalized().z > .9 and all(8 < -p.y < 17.5 and 5 < p.x < 7.8 for p in q[0])): MUST['ground'].add(i)  # the pavement before the bakery is bare once the bakery is gone
 for k in LOOSE: MUST[k] = set(range(len(F[k])))

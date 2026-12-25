@@ -1,3 +1,4 @@
+import { IVY } from './sprigs';
 import { DEEP } from './deeper';
 import { slices } from './slices';
 import { far, fewer, pair } from './weigh';
@@ -39,7 +40,7 @@ function advert(): THREE.CanvasTexture {
 const FAR = DEEP.far; // the far row in real depth: its first door is where the trough stood
 export const STAND: [number, number, number, number, number][] = [[FAR ? -0.2 : -2.2, 4.55, 0.82, 0.3, 0.55], [-7.35, 3.75, 0.85, 0.85, 0.8]];
 export function litter(wx: Map1, wz: Map1, Y: number, rise?: Rise): THREE.Group {
-  const o = new THREE.Group(), r = dice(5081), bits: G[] = [], solid: G[] = [], ivy = new Leaves(dice(71)), rr = (a: number, b: number) => a + r() * (b - a); o.name = 'litter'; o.add(stains(wx, wz, Y, rise));
+  const o = new THREE.Group(), r = dice(5081), bits: G[] = [], solid: G[] = [], ivy = new Leaves(dice(71), IVY), rr = (a: number, b: number) => a + r() * (b - a); o.name = 'litter'; o.add(stains(wx, wz, Y, rise));
   let foot: number | null = null; // things of several parts stand on one place
   const up = (w: number) => Y + (Math.abs(w) > KERB ? STEP : 0), lay = (g: G, c: THREE.Color, out = solid) => { const q = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(q.attributes)) if (k !== 'position' && k !== 'normal') q.deleteAttribute(k); const n = q.getAttribute('position').count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) c.toArray(a, i * 3); q.setAttribute('color', new THREE.BufferAttribute(a, 3)); if (rise) { /* whole things keep their shape: each goes up or down with the stones under its middle */ q.computeBoundingBox(); const m = q.boundingBox!.getCenter(new THREE.Vector3()); q.translate(0, foot ?? rise(m.x, m.z), 0); } out.push(q); };
   const P: number[] = [], N: number[] = [], K: number[] = [], tri = (v: number[][], c: THREE.Color) => { for (const p of v) { P.push(...p); N.push(0, 1, 0); K.push(c.r, c.g, c.b); } };

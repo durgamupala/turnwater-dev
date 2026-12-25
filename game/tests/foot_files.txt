@@ -13,7 +13,7 @@ foot/hero5.glb
 foot/bram1.glb
 foot/masonry.webp
 foot/p_barrel.glb
-foot/p_basket.glb
+foot/lawn.webp
 foot/p_bench.glb
 foot/p_board.glb
 foot/p_bucket.glb
