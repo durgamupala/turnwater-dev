@@ -1,3 +1,4 @@
+import { IVY } from './sprigs';
 import { slices } from './slices';
 import { fewer, pair } from './weigh';
 import * as THREE from 'three';
@@ -33,6 +34,6 @@ export function churchwork(wx: (s: number) => number, wz: (w: number) => number,
   for (const w of [-6.1, -0.9]) { const g = new THREE.CylinderGeometry(0.10, 0.15, 0.95, 8).rotateZ(Math.PI / 2 + 0.22); g.translate(wx(73.95), Y + 21.6, wz(w)); lay(g, stone()); }
   const m = new THREE.Mesh(mergeGeometries(gs)!, earthy()); m.name = 'churchstone'; m.castShadow = m.receiveShadow = true; o.add(m);
   // ivy up the corner between tower and nave, and at the foot of the far pier
-  const ivy = new Leaves(dice(77)), n = new THREE.Vector3(), q = new THREE.Vector3(); for (const [W, H, wide, count, side] of [[-0.35, 8.2, 1.2, 4200, 1], [7.1, 5.0, 0.9, 2200, -1]] as const) for (let i = 0; i < count; i++) { const h = Math.pow(r(), 0.8), u = Math.pow(r(), 1.5), w = W + side * u * wide * (0.5 + 0.8 * Math.sin(h * 3.0 + 0.3)) * (1 + 0.3 * Math.sin(h * 13)), y = h * H * (1 - 0.45 * u); if (Math.sin(w * 4.1 + y * 1.3) * Math.sin(y * 2.1 - w * 2) > 0.62 - 0.4 * u) continue; n.set(-1, 0.4 + 0.4 * r(), (r() - 0.5) * 0.9).normalize(); q.set(wx(NAVE - 0.04 - 0.16 * r()), Y + 0.1 + y, wz(w)); ivy.leaf(q, n, rr(0.07, 0.115), r() < 0.08 ? [0.085, 0.055, 0.022] : [0.034, 0.050, 0.019], rr(0.4, 1.1), 0.7); }
+  const ivy = new Leaves(dice(77), IVY), n = new THREE.Vector3(), q = new THREE.Vector3(); for (const [W, H, wide, count, side] of [[-0.35, 8.2, 1.2, 4200, 1], [7.1, 5.0, 0.9, 2200, -1]] as const) for (let i = 0; i < count; i++) { const h = Math.pow(r(), 0.8), u = Math.pow(r(), 1.5), w = W + side * u * wide * (0.5 + 0.8 * Math.sin(h * 3.0 + 0.3)) * (1 + 0.3 * Math.sin(h * 13)), y = h * H * (1 - 0.45 * u); if (Math.sin(w * 4.1 + y * 1.3) * Math.sin(y * 2.1 - w * 2) > 0.62 - 0.4 * u) continue; n.set(-1, 0.4 + 0.4 * r(), (r() - 0.5) * 0.9).normalize(); q.set(wx(NAVE - 0.04 - 0.16 * r()), Y + 0.1 + y, wz(w)); ivy.leaf(q, n, rr(0.07, 0.115), r() < 0.08 ? [0.085, 0.055, 0.022] : [0.034, 0.050, 0.019], rr(0.4, 1.1), 0.7); }
   const l = ivy.mesh('churchivy'), l2 = fewer(l, 2), l4 = fewer(l, 4); pair([l, l2, l4].map((q) => slices(q, 1e3)), [16, 36]); o.add(l, l2, l4); return o;
 }

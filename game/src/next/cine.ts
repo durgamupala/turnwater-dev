@@ -127,7 +127,7 @@ export function installAir() {
   for (const s of Object.values(THREE.ShaderLib)) if ((s as { uniforms?: object }).uniforms) Object.assign((s as { uniforms: Record<string, THREE.IUniform> }).uniforms, AIR);
 }
 /** things that may stand between the camera and you: whatever covers you is left out. Before airOn(), and only for what needs it, because phones draw such materials more slowly */
-export function seeThrough(root: THREE.Object3D) { root.traverse((o) => { const m = (o as THREE.Mesh).material; for (const x of Array.isArray(m) ? m : m ? [m] : []) x.defines = { ...x.defines, SEE_THROUGH: '' }; }); }
+export function seeThrough(root: THREE.Object3D) { root.traverse((o) => { const m = (o as THREE.Mesh).material; for (const x of Array.isArray(m) ? m : m ? [m] : []) if (!x.userData.whole) x.defines = { ...x.defines, SEE_THROUGH: '' }; }); }
 /** three clones ShaderLib uniforms per material, so each built-in material is pointed back at the shared ones */
 export function airOn(root: THREE.Object3D) {
   root.traverse((o) => { const m = (o as THREE.Mesh).material; for (const x of Array.isArray(m) ? m : m ? [m] : []) hookAir(x); });

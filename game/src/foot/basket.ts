@@ -1,0 +1,14 @@
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+
+/** a willow basket: woven sides that open upward, a plaited rim, a bow to carry it by. Made here; the weave is a small drawn picture. Stands on y = 0, 0.42 m long */
+export function basket(): THREE.Mesh {
+  const W = 256, H = 128, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d')!; let seed = 91; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  x.fillStyle = '#1d140c'; x.fillRect(0, 0, W, H); const rows = 13, posts = 16;
+  for (let j = 0; j < rows; j++) for (let i = 0; i < posts; i++) { const over = (i + j) % 2 === 0, a = i * W / posts, w = W / posts, y = j * H / rows, h = H / rows, t = (over ? 0.95 : 0.52) * (0.82 + 0.3 * r()), g = x.createLinearGradient(0, y, 0, y + h); const col = (k: number) => `rgb(${168 * t * k},${126 * t * k},${78 * t * k})`; g.addColorStop(0, col(0.45)); g.addColorStop(0.4, col(1.12)); g.addColorStop(1, col(0.4)); x.fillStyle = g; x.fillRect(a, y + 0.6, w + 0.5, h - 1.2); if (over) { const s = x.createLinearGradient(a, 0, a + w, 0); s.addColorStop(0, 'rgba(10,6,2,.55)'); s.addColorStop(0.3, 'rgba(10,6,2,0)'); s.addColorStop(0.7, 'rgba(10,6,2,0)'); s.addColorStop(1, 'rgba(10,6,2,.55)'); x.fillStyle = s; x.fillRect(a, y, w + 0.5, h); } }
+  const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.wrapS = map.wrapT = THREE.RepeatWrapping; map.anisotropy = 4;
+  const uv = (g: THREE.BufferGeometry, u: number, v: number, dv = 0) => { const q = g.getAttribute('uv') as THREE.BufferAttribute; for (let i = 0; i < q.count; i++) q.setXY(i, q.getX(i) * u, q.getY(i) * v + dv); return g; };
+  const side = uv(new THREE.CylinderGeometry(0.21, 0.165, 0.19, 28, 3, true).translate(0, 0.1, 0), 3, 1), inner = uv(new THREE.CylinderGeometry(0.20, 0.155, 0.18, 28, 1, true).translate(0, 0.105, 0), 3, 1), floor = uv(new THREE.CircleGeometry(0.16, 24).rotateX(-Math.PI / 2).translate(0, 0.022, 0), 1, 1); { /* the inside looks inward */ const I = inner.index!; for (let i = 0; i < I.count; i += 3) { const a = I.getX(i); I.setX(i, I.getX(i + 1)); I.setX(i + 1, a); } const n = inner.getAttribute('normal'); for (let i = 0; i < n.count; i++) n.setXYZ(i, -n.getX(i), -n.getY(i), -n.getZ(i)); }
+  const ring = (R: number, y: number, k: number) => { const g = new THREE.TorusGeometry(R, k, 6, 40).rotateX(Math.PI / 2).translate(0, y, 0); return uv(g, 1 / 13, 9); }, bow = uv(new THREE.TorusGeometry(0.205, 0.011, 6, 22, Math.PI).translate(0, 0.19, 0), 5, 1 / 13);
+  const g = mergeGeometries([side, inner, floor, ring(0.207, 0.196, 0.014), ring(0.168, 0.012, 0.011), bow])!.scale(1, 1, 0.72); return new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map, roughness: 0.85 }));
+}
