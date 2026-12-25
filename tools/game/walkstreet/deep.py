@@ -126,6 +126,7 @@ def house(K, h, sign):
             hh = r.uniform(.33, .47); long = .56 if i % 2 else .34; long += r.uniform(-.05, .05); out = .075 + r.uniform(-.02, .03)
             if not (e == 1 and v < G): g.box((e * L + (.5 - e) * long, out / 2 - .06, v + hh / 2), (long, out + .12, hh - .014), cm)
             v += hh; i += 1
+    q([(.02, -.47, G + .1), (L - .02, -.47, G + .1), (L - .02, -.47, top + .05), (.02, -.47, top + .05)], 'dark', (0, 1, 0)); q([(.02, -1.2, .1), (L - .02, -1.2, .1), (L - .02, -1.2, G + .1), (.02, -1.2, G + .1)], 'dark', (0, 1, 0)) if not h.get('ground') else None  # darkness behind the whole front: a hair's gap between two stones never shows the sky
     # ---- the band over the shop, the band between the floors, the great cornice
     moulding([(.03, G - .02), (.07, G), (.11, G + .07), (.18, G + .09), (.19, G + .15), (.0, G + .22)], 0, L, 'ashlar')
     b2 = G + fh; moulding([(.03, b2 + .0), (.09, b2 + .03), (.10, b2 + .15), (.14, b2 + .17), (.0, b2 + .22)], 0, L, 'ashlar', .95, miss=(6,)) if N > 2 else None
@@ -158,6 +159,9 @@ def house(K, h, sign):
         for i in range(nb + 1): u = a + w * i / nb; g.box((u, -.13, (HB + HT) / 2 + .03), (.055 if i in (0, nb) else .035, .07, HT - HB), 'frame')
         for y in (HB + .10, HB + 1.35, HT - .02): g.box(((a + b) / 2, -.13, y), (w, .07, .045), 'frame')
         for i in range(nt): g.box((a + w * (i + .5) / nt, -.13, HB + 1.63), (.02, .04, .56), 'frame')
+    for a, b in ([(.26, p1 - .17)] if p1 <= 1.4 else []) + ([(p2 + .17, L - .26)] if L - p2 <= 1.4 else []):  # where no window fits beside the door: a boarded wall with two sunk panels
+        if b - a < .03: continue
+        g.box(((a + b) / 2, -.06, 1.40), (b - a, .10, 2.8), paint); joiner(((a + b) / 2, .0, .40), (b - a - .10, .05, .50), paint, bare=.3) if b - a > .25 else None; joiner(((a + b) / 2, .0, 1.66), (b - a - .10, .05, 1.78), paint, bare=.3) if b - a > .25 else None
     a, b = p1 + .15, p2 - .15; D = 1.05; cu = (a + b) / 2; w = b - a; ia, ib = a + .18, b - .18
     for u0, u1, n in ((a, ia, 1), (b, ib, -1)):  # the way in narrows
         q([(u0, -.05, .08), (u1, -D, .08), (u1, -D, .76), (u0, -.05, .76)], paint, (n, .2, 0)); q([(u0, -.05, .76), (u1, -D, .76), (u1, -D, 2.72), (u0, -.05, 2.72)], ware, (n, .2, 0))
@@ -212,13 +216,18 @@ def roofed(K, h, g, o):
     ry = -depth / 2
     nr = max(4, round((L + .5) / .36)); us = [-.25 + (L + .5) * i / nr for i in range(nr + 1)]; zr = lambda u: on(u, 1.)[2]
     arc = lambda u, R1: [(u, ry + R1 * 1.15 * math.cos(PI * a / 4), zr(u) - .05 + R1 * 1.1 * math.sin(PI * a / 4)) for a in range(5)]
+    arc_ = arc; arc = lambda u, R1: [(u, ry + R1 * 1.15, zr(u) - .24), *arc_(u, R1), (u, ry - R1 * 1.15, zr(u) - .24)]  # its sides go down into the tiles
     for i, (u, w) in enumerate(zip(us, us[1:])):  # ridge tiles as one closed roll that swells at every joint, so that a plainer version keeps its line
         A, B = arc(u, .150), arc(w, .125)
-        for a in range(4): f0 = PI * (a + .5) / 4; q([A[a], B[a], B[a + 1], A[a + 1]], mat, (0, math.cos(f0), math.sin(f0)), [(u, a * .1), (w, a * .1), (w, a * .1 + .1), (u, a * .1 + .1)])
-        if i: C_ = arc(u, .125); [q([C_[a], A[a], A[a + 1], C_[a + 1]], mat, (-1, 0, 0)) for a in range(4)]
+        for a in range(6): f0 = PI * max(0, min(4, a - .5)) / 4; q([A[a], B[a], B[a + 1], A[a + 1]], mat, (0, math.cos(f0), math.sin(f0)), [(u, a * .1), (w, a * .1), (w, a * .1 + .1), (u, a * .1 + .1)])
+        if i: C_ = arc(u, .125); [q([C_[a], A[a], A[a + 1], C_[a + 1]], mat, (-1, 0, 0)) for a in range(6)]
         c, d = max(u, .02), min(w, L - .02); q([(c, ry - .02, zr(c) - 1.1), (d, ry - .02, zr(d) - 1.1), (d, ry - .02, zr(d)), (c, ry - .02, zr(c))], 'dark', (0, 1, 0))  # no sky between the last rows, however low one stands
         q([(u, ry, zr(u)), (w, ry, zr(w)), (w, -depth - .5, top - .2), (u, -depth - .5, top - .2)], mat, (0, -.6, .8), [(u, 0), (w, 0), (w, 6), (u, 6)])
-    for u, e in ((-.25, -1), (L + .25, 1)): E_ = arc(u, .150 if e < 0 else .125); q([(u, ry, zr(u) - .06)] + E_, mat, (e, 0, 0))
+    for u, e in ((-.25, -1), (L + .25, 1)): E_ = arc(u, .150 if e < 0 else .125); q(E_, mat, (e, 0, 0))
+    for u, w, e in ((-.25, .0, -1), (L + .25, L, 1)):  # a board under the ends of the tiles, down both slopes: no light between them and the wall
+        ln = [on(u, t / 6, -.01) for t in range(7)]; bk = [(u, ry + (-depth - .5 - ry) * t / 3, zr(u) + (top - .2 - zr(u)) * t / 3) for t in range(4)]
+        for P in (ln, bk):
+            for a, b in zip(P, P[1:]): lo = lambda p: (p[0], p[1], p[2] - .20); in_ = lambda p: (w, p[1], p[2] - .20); q([a, b, lo(b), lo(a)], 'wood', (e, 0, 0)); q([lo(a), lo(b), in_(b), in_(a)], 'wood', (0, 0, -1))
     for u, e in ((0, -1), (L, 1)):  # side walls with a coping of stones up the slope
         for i in range(6): y0, y1 = -depth * i / 6, -depth * (i + 1) / 6; tp = lambda y: on(u, min(1, (ov - y) / (depth / 2 + ov)))[2] - .02 if y > ry - .01 else zr(u) - (zr(u) - top + .2) * (ry - y) / (depth / 2 + .5) - .02; [q([(u, y0, v), (u, y1, v), (u, y1, v + top / 5), (u, y0, v + top / 5)], 'wall5', (e, 0, 0)) for v in [top * x / 5 for x in range(5)]]; q([(u, y0, top), (u, y1, top), (u, y1, tp(y1)), (u, y0, tp(y0))], 'wall5', (e, 0, 0))
     for du, dt in DO:

@@ -24,11 +24,11 @@ def tiles(t, at, u0, u1, k, mat, n, skip=lambda u, a, b: False, w=.27, cut=None)
                 if not skip((c + d) / 2, j / N, (j + 1) / N): t.q([at(c, j / N, -.03), at(d, j / N, -.03), at(d, (j + 1) / N, -.03), at(c, (j + 1) / N, -.03)], 'dark', n)
 def roll(t, a, b, mat, R0=.125, R1=.150, step=.4):
     """ridge tiles between two points, as one closed roll that swells at every joint"""
-    a, b = Vector(a), Vector(b); n = max(1, round((b - a).length / step)); d = (b - a).normalized(); side = Vector((-d.y, d.x, 0)).normalized(); up = Vector((0, 0, 1)); arc = lambda c, R: [c + side * (R * 1.15 * math.cos(PI * i / 4)) + up * (R * 1.1 * math.sin(PI * i / 4) - .05) for i in range(5)]
+    a, b = Vector(a), Vector(b); n = max(1, round((b - a).length / step)); d = (b - a).normalized(); side = Vector((-d.y, d.x, 0)).normalized(); up = Vector((0, 0, 1)); arc = lambda c, R: [c + side * (R * 1.15 * math.cos(PI * i / 4)) + up * (R * 1.1 * math.sin(PI * i / 4) - .05) for i in range(5)]; arc_ = arc; arc = lambda c, R: [c + side * (R * 1.15) - up * .22, *arc_(c, R), c - side * (R * 1.15) - up * .22]
     for k in range(n):
         p, q = a.lerp(b, k / n), a.lerp(b, (k + 1) / n); A, B = arc(p, R1), arc(q, R0); l = (q - p).length
-        for i in range(4): f = PI * (i + .5) / 4; t.q([A[i], B[i], B[i + 1], A[i + 1]], mat, side * math.cos(f) + up * math.sin(f), [(k * l, i * .1), (k * l + l, i * .1), (k * l + l, i * .1 + .1), (k * l, i * .1 + .1)])
-        if k: C = arc(p, R0); [t.q([C[i], A[i], A[i + 1], C[i + 1]], mat, -d) for i in range(4)]
+        for i in range(6): f = PI * max(0, min(4, i - .5)) / 4; t.q([A[i], B[i], B[i + 1], A[i + 1]], mat, side * math.cos(f) + up * math.sin(f), [(k * l, i * .1), (k * l + l, i * .1), (k * l + l, i * .1 + .1), (k * l, i * .1 + .1)])
+        if k: C = arc(p, R0); [t.q([C[i], A[i], A[i + 1], C[i + 1]], mat, -d) for i in range(6)]
         else: t.q(A, mat, -d)
 def gable(t, L, top, depth, rise, roof, wall, paint, keep=.78, loft=(1.0, 1.5), seed=0., side='wall5'):
     """a stepped gable over the whole front; behind it the ridge runs away from the street. Returns the height of its top"""

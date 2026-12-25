@@ -142,6 +142,6 @@ if __name__ == '__main__':
     other = []
     for o in kit.O:
         if o.type == 'MESH' and o.name not in ('goods', 'home', 'inside_home', 'yard', 'fallen', 'gate', 'shut', 'inside_shut'): other += [([o.matrix_world @ o.data.vertices[i].co for i in p.vertices], '', None, 0) for p in o.data.polygons]
-    must = {i for i, q in enumerate(F) if min(p.z for p in q[0]) > TOP - .5 and newell(q[0]).length > .012 and newell(q[0]).normalized().x > -.25} if os.environ.get('DEEP') else ()  # the roof is seen from far away, wherever one stands
+    must = {i for i, q in enumerate(F) if min(p.z for p in q[0]) > TOP - .5 and newell(q[0]).length > .012 and newell(q[0]).normalized().x > -.25 or q[1] == 'dark' and newell(q[0]).length > 16} if os.environ.get('DEEP') else ()  # the roof is seen from far away, wherever one stands
     if os.environ.get('DEEP'): import deep; j = json.load(open(WORK + 'deep_marks.json')); json.dump([m for m in j if m['piece'] != 'home'] + deep.MARKS, open(WORK + 'deep_marks.json', 'w'))
     S_ = 1024; f = tidy(F, eyes(), other, must=must); o = mesh('home', f); o['fine'] = pack(o, S_, dens); o['pic'] = S_; bpy.ops.wm.save_as_mainfile(filepath=WORK + 'town.blend', compress=False)
