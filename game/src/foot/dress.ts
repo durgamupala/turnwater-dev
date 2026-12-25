@@ -130,5 +130,8 @@ function mortar(wx: (s: number) => number, wz: (w: number) => number) {
   for (const [s, w, long, deep, h] of HOUSES) { if (w < 10 && (w > 0 ? DEEP.far : DEEP.near)) continue; /* the new houses are closed there */ const e = Math.sign(w), front = w - e * 0.014, back = w + e * (deep + 0.014); for (const u of [s + 0.106, s + long - 0.106]) { post(u, front + e * 0.1, h); if (e > 0 && w < 10) post(u, back - e * 0.1, h); } }
   /* the new shops: a dark board behind the joint of name board and moulding, where the sky showed as a white line */
   for (const [s, w, long] of HOUSES) if (Math.abs(w) < 10 && (w > 0 ? (DEEP.far ? [1, 16.3, 38.6, 53.2] : []) : DEEP.near ? [22.6, 38.8, 56.2, 65] : []).includes(s)) { const g = new THREE.BoxGeometry(long - 0.5, 0.30, 0.02); g.translate(wx(s + long / 2), Y + 3.32, wz(w - Math.sign(w) * 0.05)); parts.push(g); }
-  const m = new THREE.MeshLambertMaterial({ color: 0x2a231c }); const o = new THREE.Mesh(mergeGeometries(parts)!, m); airOn(o); return o;
+  /* and inside every new house, unseen, a dark sheet along each party wall and one behind the front: looking along the street through a hair's breadth between two of its pieces you meet them, not the sky */
+  const sheet = (long: number, h: number, s: number, w: number, across: boolean) => { const g = new THREE.PlaneGeometry(long, h); if (across) g.rotateY(Math.PI / 2); g.translate(wx(s), Y + h / 2, wz(w)); parts.push(g); };
+  for (const [s, w, long, deep, h] of HOUSES) if (Math.abs(w) < 10 && (w > 0 ? DEEP.far : DEEP.near)) { const e = Math.sign(w), d = deep - 0.5; for (const u of [s + 0.15, s + long - 0.15]) sheet(d, h - 0.1, u, w + e * (0.18 + d / 2), true); sheet(long - 0.3, h - 0.1, s + long / 2, w + e * 1.6, false); }
+  const m = new THREE.MeshLambertMaterial({ color: 0x2a231c, side: THREE.DoubleSide }); const o = new THREE.Mesh(mergeGeometries(parts)!, m); airOn(o); return o;
 }
