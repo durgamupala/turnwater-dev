@@ -6,6 +6,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import type { Solids } from './solids';
 import type { Skin } from './skin';
 import { shadeOnly } from './town';
+import { lining } from './lining';
 /* You, seen from behind: a body on recorded moves. The feet decide the speed of the clip, so they do not slide: how far each
    recorded step carries is measured from the clip itself, on this body, when it loads. */
 export const PACE = { walk: 1.5, jog: 3.1, run: 4.7 };
@@ -112,6 +113,7 @@ export class Hero {
     const s = h ? 'r' : 'l', at = (n: string) => new THREE.Vector3().setFromMatrixPosition(this.bones[n].matrixWorld), H = this.bones['hand_' + s]; if (!H || !this.bones['middle_01_' + s]) return; const w = at('hand_' + s), D = at('middle_01_' + s).sub(w).normalize(), I = at('index_01_' + s).sub(w), P = at('pinky_01_' + s).sub(w), M = h ? I.cross(P) : P.cross(I); M.addScaledVector(D, -M.dot(D)).normalize();
     const N = into.clone().normalize(), d = new THREE.Vector3(0, 1, 0).addScaledVector(N, -N.y).normalize(), a = new THREE.Matrix4().makeBasis(D, M, D.clone().cross(M)), b = new THREE.Matrix4().makeBasis(d, N, d.clone().cross(N)), q = new THREE.Quaternion().setFromRotationMatrix(b.multiply(a.transpose())), W = H.getWorldQuaternion(new THREE.Quaternion()), T = q.multiply(W.clone()); H.quaternion.copy(H.parent!.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(W.slerp(T, k))); H.updateMatrixWorld(true);
   }
+  /** the band between collar and coat */ line() { let c: THREE.SkinnedMesh | null = null; this.body.traverse((o) => { const m = o as THREE.SkinnedMesh; if (m.isSkinnedMesh && m.visible && !m.name.startsWith('shade') && !/lod1/.test(m.name + (m.parent?.name ?? '')) && (m.material as THREE.Material).name === 'hero_body') c = m; }); return c && this.bones.neck_01 ? lining(c, this.bones.neck_01, this.o) : null; }
   /** a hand never goes into a wall: where something stands between chest and hand, the arm bends in front of it */
   guard(h: 0 | 1, keep: Map<THREE.Object3D, THREE.Quaternion>) {
     const s = h ? 'r' : 'l', c = this.bones.spine_03, e = this.bones['hand_' + s], at = (o: THREE.Object3D) => new THREE.Vector3().setFromMatrixPosition(o.matrixWorld); if (!c || !e) return;
