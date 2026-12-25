@@ -17,6 +17,7 @@ if which == 'all':
     ps = [subprocess.Popen([sys.executable, os.path.abspath(__file__), src, out, g, str(px), str(spp)]) for g in GROUPS]; sys.exit(any(p.wait() for p in ps))
 bpy.ops.wm.open_mainfile(filepath=src); sc = bpy.context.scene; say = lambda *a: print('LIGHT', which, round(time.time() - t0), *a, flush=True)
 SUN = Vector((-.777, .314, .545)); SUNC = (4.4, 3.34, 2.29)          # toSun(158, 33) of the street, in Blender axes
+SUN = Vector(json.loads(sc['tw_sun'])) if 'tw_sun' in sc else SUN          # a house that looks the other way has the sun from its other side
 home = json.loads(sc.get('tw_movers', '{}'))
 def group_of(o):
     if o.name.startswith(('col_', 'glass', 'flame', 'water')) or o.type != 'MESH' or o.name == 'gr': return None
@@ -103,6 +104,15 @@ bpy.ops.object.select_all(action='DESELECT'); j.select_set(True); bpy.context.vi
 def fetch(): a = np.zeros(px * px * 4, 'f4'); im.pixels.foreach_get(a); return a.reshape(px, px, 4)[..., :3].copy()
 sun.hide_render = True; bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT'}, use_clear=True); tot = fetch(); say('sky and lamps done', tot.mean())
 sun.hide_render = False; bpy.ops.object.bake(type='DIFFUSE', pass_filter={'INDIRECT'}, use_clear=True); tot = tot + fetch(); say('bounced light done', tot.mean())
+if which == 'ground' and sc.get('tw_sunmap'):          # rooms only looked into: their patches of sun are baked as well, the page's sun stays out
+    bg.inputs[1].default_value = 0
+    for o in sc.objects:
+        if o.type == 'LIGHT' and o is not sun: o.hide_render = True
+    bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT'}, use_clear=True); tot = tot + fetch()
+if which == 'outside' and sc.get('tw_sunmap'):          # how much of the sun arrives, 0..1: for a house whose shadows must also stand when the page's own shadow picture is elsewhere
+    bg.inputs[1].default_value = 0; own = [o for o in sc.objects if o.type == 'LIGHT' and o is not sun]
+    for o in own: o.hide_render = True
+    c.samples = max(16, spp // 3); bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT'}, use_clear=True); a_ = fetch().max(2); sun.data.use_shadow = False; sun.data.cycles.cast_shadow = False if hasattr(sun.data, 'cycles') else None; bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT'}, use_clear=True); b_ = fetch().max(2); np.save(f'{out}/sun_{which}.npy', np.where(b_ > .02, np.clip(a_ / np.maximum(b_, 1e-6), 0, 1), 0).astype('f2')); say('sun', float((a_ > 0).mean()), float((b_ > 0).mean()))
 np.save(f'{out}/light_{which}.npy', tot.astype('f2')); me.uv_layers['light'].data.foreach_get('uv', uv.reshape(-1)); say('pixels without light', float((tot.max(2) <= 0).mean())); t_ = uv.reshape(-1, 3, 2); a_ = float(np.abs(np.cross(t_[:, 1] - t_[:, 0], t_[:, 2] - t_[:, 0])).sum() / 2); say('laid over each other (must be about 0):', round(a_ - float(cover(t_, px).mean()), 3))
 np.save(f'{out}/clean_{which}.npy', finish(tot, uv.reshape(-1, 3, 2), sc.get('tw_black', 0), tri)); say('denoised')
 for g2 in J:

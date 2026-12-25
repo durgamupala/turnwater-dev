@@ -67,3 +67,6 @@
 - `torn()` makes a torn wall: long and short cut stones at the skins, field stones in mortar between them, none past the curve the arch had.
 - A solver run can throw one stone far away: look at `still high at the end` and `widest` it prints, and change `N` when they are odd.
 - Film pages only after the loading bar is gone (`.ld`), or the page walks you back to the kitchen in mid-film.
+
+## A plain street house (trial, 25 Dec)
+`house.py` with `house_street.patch` (against vhd14y 5caf16d5, `foot.html?deep&deep2`). It lost the blind comparison to the street's own way: `HOUSE_TRIAL.md`. New and usable for other buildings: scene `tw_sun` (sun direction), `tw_sunmap` (baked sun shadows, `light_sun`), a recipe's `stain(co, no, mat)` (weather picture, `light_stain`). Buildings without them stay as they were.

@@ -1,0 +1,128 @@
+diff --git a/game/src/foot/house2.ts b/game/src/foot/house2.ts
+new file mode 100644
+index 00000000..1ec76485
+--- /dev/null
++++ b/game/src/foot/house2.ts
+@@ -0,0 +1,20 @@
++import * as THREE from 'three';
++import type { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
++import type { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
++import { loadRoom, type Room } from './litroom';
++/* A trial, only with ?deep&deep2: the house at s 31.2 to 38.8 of your own row, built the way the bakery was (tools/pipes/explore/house.py). */
++const A = 31.2, B = 38.8, FRONT = 6.54, TOP = 10.55;
++/** the old house comes out of the row's one mesh; the walls of the two neighbours that touch it stay */
++export function without(g: THREE.BufferGeometry): void {
++  const P = g.getAttribute('position'), I = g.index!, keep: number[] = [], v = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], flat = (x: number) => v.every((q) => Math.abs(q.x - x) < 0.003);
++  for (let i = 0; i < I.count; i += 3) {
++    v.forEach((q, k) => q.fromBufferAttribute(P, I.getX(i + k))); const x = (v[0].x + v[1].x + v[2].x) / 3, y = Math.max(v[0].y, v[1].y, v[2].y), z = Math.min(v[0].z, v[1].z, v[2].z), lo = Math.min(v[0].x, v[1].x, v[2].x), hi = Math.max(v[0].x, v[1].x, v[2].x);
++    const theirs = flat(B) && z > 6.6, roof = lo > A - 0.3 && hi < B + 0.3 && z > 5.9 && y < 12.6 && x > A - 0.02 && x < B + 0.02;
++    const end = lo > A - 0.4 && hi < A + 0.5 && y > 6.2 && y < 7.2 && z > 5.8 && z < 6.8; // the ends of its gutter and lowest tiles
++    if (theirs || !end && !(roof || (x > A - 0.02 && x < B + 0.02 && y < 7.1))) keep.push(I.getX(i), I.getX(i + 1), I.getX(i + 2));
++  }
++  g.setIndex(keep); g.clearGroups();
++}
++export async function house2(gl: GLTFLoader, kt: KTX2Loader): Promise<Room> { const r = await loadRoom('foot/house/', 'house', gl, kt); r.root.rotation.y = Math.PI; r.root.position.set((A + B) / 2, 0, FRONT); hour2(r, 0); return r; }
++/** the baked light follows the hour: k = 0 day, 1 dusk with the lamps lit */
++export function hour2(r: Room, k: number): void { r.inside.value = 3.2 + 0.6 * k; r.outside.value = 1.0 - 0.52 * k; r.tintOut.value.setRGB(1 - 0.08 * k, 1 - 0.06 * k, 1 + 0.1 * k); r.tint.value.setRGB(1, 0.98 - 0.3 * k, 0.92 - 0.6 * k); }
+diff --git a/game/src/foot/litroom.ts b/game/src/foot/litroom.ts
+index e3e36871..36d91556 100644
+--- a/game/src/foot/litroom.ts
++++ b/game/src/foot/litroom.ts
+@@ -4,7 +4,7 @@ import type { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
+ /* A building whose sky light, bounced light and lamps are baked, and whose sun is the page's own. Walls and floors share one stack of
+    tiled pictures (the layer number rides in the vertex colour's alpha), all loose things share one picture. So a whole floor is two draws.
+    The baked light replaces what the sky picture (scene.environment) would add; its mirror light stays, dimmed where the room is dark. */
+-export interface Room { root: THREE.Group; /** how bright the baked light is indoors and out, and its colour (evening) */ inside: { value: number }; outside: { value: number }; tint: { value: THREE.Color }; tintOut: { value: THREE.Color } }
++export interface Room { root: THREE.Group; /** 1 = the sun stands where the shadows were baked, 0 = trust the page's own shadows alone */ noon?: { value: number }; /** how bright the baked light is indoors and out, and its colour (evening) */ inside: { value: number }; outside: { value: number }; tint: { value: THREE.Color }; tintOut: { value: THREE.Color } }
+ const GL = /* glsl */ `
+   uniform sampler2D uLight; uniform float uTop, uGain, uLift, uCurve; uniform vec3 uTint; varying vec2 vLight;
+   vec3 baked() { vec3 l = texture2D(uLight, vLight).rgb; l = pow(l, vec3(uCurve)) * uTop + vec3(0.006, 0.0063, 0.007) * step(uLift, 0.99); float k = max(max(l.r, l.g), l.b) + 1e-5; return l * (pow(k, uLift) / k) * uGain * uTint; }`;
+@@ -18,13 +18,15 @@ function lit(kind: 'shell' | 'thing', col: THREE.Texture, nr: THREE.Texture, lig
+     Object.assign(s.uniforms, { uCol: { value: col }, uNr: { value: nr }, uLight: { value: light } }, u);
+     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec2 uv1; varying vec2 vPic, vLight; varying vec3 vStand; ${a ? 'flat varying float vLay, vMet;' : ''}`).replace('#include <uv_vertex>', `#include <uv_vertex>\nvStand = position; vPic = uv; vLight = uv1; ${a ? 'vLay = floor(color.a * 255.0 + 0.5); vMet = step(63.5, vLay); vLay -= 64.0 * vMet;' : ''}`);
+     const S = (n: string) => a ? `(jumps ? mix(textureGrad(${n}, vec3(vPic + jA, vLay), gX, gY), textureGrad(${n}, vec3(vPic + jB, vLay), gX, gY), jW) : texture(${n}, vec3(vPic, vLay)))` : `texture2D(${n}, vPic)`;
+-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vPic; varying vec3 vStand; uniform float uRelief, uFoot, uJump; float dice(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float soft2(vec2 p) { vec2 i = floor(p), f = fract(p); f *= f * (3.0 - 2.0 * f); return mix(mix(dice(i), dice(i + vec2(1, 0)), f.x), mix(dice(i + vec2(0, 1)), dice(i + 1.0), f.x), f.y); }\n${a ? 'flat varying float vLay, vMet; precision highp sampler2DArray; uniform sampler2DArray uCol, uNr;' : 'uniform sampler2D uCol, uNr;'}\n${GL}`)
++    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vPic; varying vec3 vStand; uniform float uRelief, uFoot, uJump, uLeaf, uStained, uSunned, uNoon; uniform sampler2D uStain, uSunny; float dice(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float soft2(vec2 p) { vec2 i = floor(p), f = fract(p); f *= f * (3.0 - 2.0 * f); return mix(mix(dice(i), dice(i + vec2(1, 0)), f.x), mix(dice(i + vec2(0, 1)), dice(i + 1.0), f.x), f.y); }\n${a ? 'flat varying float vLay, vMet; precision highp sampler2DArray; uniform sampler2DArray uCol, uNr;' : 'uniform sampler2D uCol, uNr;'}\n${GL}`)
+       .replace('#include <map_fragment>', `${a ? `bool jumps = abs(vLay - uJump) < 0.5; vec2 gX = dFdx(vPic), gY = dFdy(vPic), jA = vec2(0.0), jB = vec2(0.0); float jW = 0.0; if (jumps) { float k = soft2(vPic * 1.3) * 6.0, i = floor(k); jA = fract(sin(i * vec2(12.9898, 78.233)) * 437.585); jB = fract(sin((i + 1.0) * vec2(12.9898, 78.233)) * 437.585); jW = smoothstep(0.35, 0.65, k - i); } // broken plaster: slow noise picks another place of the photo, or the same scars come back every three metres
+         ` : ''}diffuseColor.rgb *= ${S('uCol')}.rgb; vec3 nr = ${S('uNr')}.rgb; vec3 bk = baked();`)
+-      .replace('#include <color_fragment>', a ? `vec3 vc = vColor.rgb; diffuseColor.rgb *= pow(vc, vec3(2.2));
++      .replace('#include <color_fragment>', a ? `vec3 vc = vColor.rgb; diffuseColor.rgb *= pow(vc, vec3(2.2)); if (uStained > 0.0) diffuseColor.rgb *= texture2D(uStain, vLight).rgb * uStained; // soot, damp and running water, painted for this one building
+         if (uFoot > 0.0) { vec2 at = vec2(vStand.x + vStand.z, vStand.y); float n = soft2(at * 2.1) * 0.6 + soft2(at * 7.0) * 0.4, k = smoothstep(0.75, 0.05, vStand.y + (n - 0.5) * 0.7) * uFoot; diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.62, 0.65, 0.52), k); } // the foot of an old wall is damp and a little green` : '')
+       .replace('#include <roughnessmap_fragment>', a ? 'float roughnessFactor = clamp(nr.b * (1.0 - 0.4 * vMet), 0.2, 1.0);' : 'float roughnessFactor = clamp(nr.b, 0.2, 1.0);')
+       .replace('#include <metalnessmap_fragment>', a ? 'float metalnessFactor = 0.75 * vMet;' : 'float metalnessFactor = 0.0;')
++      .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>\n${a ? 'if (abs(vLay - uLeaf) < 0.5) { material.specularF90 = 0.04; } // leaves scatter the light: no pale glare on a crown seen at a slant' : ''}`)
++      .replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replaceAll('RE_Direct( directLight', 'directLight.color *= arrives; RE_Direct( directLight').replace('IncidentLight directLight;', 'IncidentLight directLight; float arrives = uSunned > 0.0 ? mix(1.0, texture2D(uSunny, vLight).r, uNoon) : 1.0 + uSunned; // the sun as it was baked: shadows stand even where the page draws none'))
+       .replace('#include <normal_fragment_maps>', BUMP.replace('FLIP', '-1.0'))
+       .replace('#include <lights_fragment_maps>', `{ vec3 up = normalize((viewMatrix * vec4(-0.45, 0.8, 0.4, 0.0)).xyz); bk *= clamp(1.0 + uRelief * (dot(normal, up) - dot(normalize(vNormal) * (gl_FrontFacing ? 1.0 : -1.0), up)), 0.4, 1.8); } // baked light knows no relief: joints and grain turn toward the sky or away from it
+         irradiance += bk * PI;
+@@ -85,12 +87,12 @@ function water(tint: { value: THREE.Color }): THREE.Material {
+   m.customProgramCacheKey = () => 'litroom_water'; m.onBeforeRender = () => { u.value = (performance.now() / 1000) % 3600; }; return m;
+ }
+ export async function loadRoom(dir: string, name: string, gl: GLTFLoader, kt: KTX2Loader): Promise<Room> {
+-  const J = await (await fetch(dir + 'room.json')).json() as { light: Record<string, number>; groups: string[]; curve?: number; layers?: string[]; lift?: number; foot?: number }, tl = new THREE.TextureLoader();
++  const J = await (await fetch(dir + 'room.json')).json() as { light: Record<string, number>; groups: string[]; curve?: number; layers?: string[]; lift?: number; foot?: number; stain?: number; sun?: number }, tl = new THREE.TextureLoader();
+   const K = async (f: string, srgb: boolean) => { const t = await kt.loadAsync(dir + f); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = f.startsWith('tiles') ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; t.anisotropy = 4; t.needsUpdate = true; return t; };
+   const L = async (f: string) => { const t = await tl.loadAsync(dir + f); t.colorSpace = THREE.NoColorSpace; t.flipY = false; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; return t; };
+-  const [g, tc, tn, oc, on, dust, ...ls] = await Promise.all([gl.loadAsync(dir + name + '.glb'), K('tiles_col.ktx2', true), K('tiles_nr.ktx2', false), K('thing_col.ktx2', true), K('thing_nr.ktx2', false), L('dust.webp'), ...J.groups.map((x) => L(`light_${x}.webp`))]);
+-  const inside = { value: 1 }, outside = { value: 1 }, tint = { value: new THREE.Color(1, 1, 1) }, /** the walls outside, apart from the rooms */ tintOut = { value: new THREE.Color(1, 1, 1) }, mats: Record<string, THREE.Material> = {};
+-  J.groups.forEach((x, i) => { const out = x === 'outside', u = { uTop: { value: J.light[x] }, uCurve: { value: J.curve ?? 2 }, uGain: out ? outside : inside, uLift: { value: out ? 1 : J.lift ?? 0.64 }, uTint: out ? tintOut : tint, uRelief: { value: out ? 1.5 : 1.0 }, uFoot: { value: out ? J.foot ?? 1 : 0 }, uJump: { value: J.layers?.indexOf('render') ?? -1 } }; mats['shell_' + x] = lit('shell', tc, tn, ls[i], u); mats['thing_' + x] = lit('thing', oc, on, ls[i], u); });
++  const [g, tc, tn, oc, on, dust, stain, sunny, ...ls] = await Promise.all([gl.loadAsync(dir + name + '.glb'), K('tiles_col.ktx2', true), K('tiles_nr.ktx2', false), K('thing_col.ktx2', true), K('thing_nr.ktx2', false), L('dust.webp'), L(J.stain ? 'light_stain.webp' : 'dust.webp'), L(J.sun ? 'light_sun.webp' : 'dust.webp'), ...J.groups.map((x) => L(`light_${x}.webp`))]);
++  const noon = { value: 1 }, inside = { value: 1 }, outside = { value: 1 }, tint = { value: new THREE.Color(1, 1, 1) }, /** the walls outside, apart from the rooms */ tintOut = { value: new THREE.Color(1, 1, 1) }, mats: Record<string, THREE.Material> = {};
++  J.groups.forEach((x, i) => { const out = x === 'outside', u = { uTop: { value: J.light[x] }, uCurve: { value: J.curve ?? 2 }, uGain: out ? outside : inside, uLift: { value: out ? 1 : J.lift ?? 0.64 }, uTint: out ? tintOut : tint, uRelief: { value: out ? 1.5 : 1.0 }, uFoot: { value: out ? J.foot ?? 1 : 0 }, uStain: { value: stain }, uStained: { value: out ? J.stain ?? 0 : 0 }, uSunny: { value: sunny }, uNoon: noon, uSunned: { value: J.sun ? (out ? 1 : -1) : 0 }, uJump: { value: J.layers?.indexOf('render') ?? -1 }, uLeaf: { value: J.layers?.indexOf('tree') ?? -1 } }; mats['shell_' + x] = lit('shell', tc, tn, ls[i], u); mats['thing_' + x] = lit('thing', oc, on, ls[i], u); });
+   mats.glass = pane(tint); mats.flame = fire(); mats.water = water(tintOut);
+   dust.colorSpace = THREE.SRGBColorSpace; mats.dust = new THREE.MeshLambertMaterial({ map: dust, transparent: true, depthWrite: false, opacity: 0.8, polygonOffset: true, polygonOffsetFactor: -2 });
+   g.scene.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; const n = (m.material as THREE.Material).name; if (mats[n]) m.material = mats[n]; const see = n === 'glass' || n === 'dust' || n === 'flame' || n === 'water'; m.castShadow = !see; m.receiveShadow = !see; if (n === 'col') m.visible = false; });
+@@ -98,5 +100,5 @@ export async function loadRoom(dir: string, name: string, gl: GLTFLoader, kt: KT
+   g.scene.updateMatrixWorld(true); const own: [THREE.Object3D, THREE.Object3D][] = [];
+   g.scene.traverse((o) => { const t = o.userData.tw, w = (typeof t === 'string' ? JSON.parse(t) : t) as { parent?: string; hidden?: number } | undefined; if (!w) return; const p = w.parent && g.scene.getObjectByName(w.parent); if (p) own.push([p, o]); if (w.hidden) o.visible = false; });
+   for (const [p, o] of own) p.attach(o);
+-  return { root: g.scene, inside, outside, tint, tintOut };
++  return { root: g.scene, noon, inside, outside, tint, tintOut };
+ }
+diff --git a/game/src/foot/town.ts b/game/src/foot/town.ts
+index 75bca342..ec65da52 100644
+--- a/game/src/foot/town.ts
++++ b/game/src/foot/town.ts
+@@ -1,5 +1,7 @@
+ import { slices } from './slices';
+ import * as THREE from 'three';
++import { hour2, house2, without } from './house2';
++import type { Room } from './litroom';
+ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+@@ -52,9 +54,10 @@ export class Town {
+   /** the light on the walls once houses 7 and 8, or the bakery, are gone */ private light: (pair: boolean, baker: boolean) => void = () => { /* not painted */ };
+   private standin: { o: THREE.Object3D; solid: Solid } | null = null; private standShade: THREE.Object3D | null = null;
+   /** what stands on this morning */ stands(pair: boolean, baker: boolean) { this.light(!pair, !baker); if (this.standin) { this.standin.o.visible = baker; this.standin.solid.off = !baker; } if (this.baked && this.standShade) this.standShade.visible = baker; }
+-  baked: Baked | null = null; /** the church clock */ clock: ReturnType<Baked['hands']> | null = null;
++  /** the second trial house, with ?deep&deep2 */ second: Room | null = null; baked: Baked | null = null; /** the church clock */ clock: ReturnType<Baked['hands']> | null = null;
+   /** the painted street: walls, church, lane and ground, with the light they were painted in */
+-  /** a trial, only with ?deep: one house of your row and its road modelled in real depth (tools/game/walkstreet/deep.py) */ private async paint() { const deep = new URLSearchParams(location.search).has('deep'), kt = new KTX2Loader().setTranscoderPath('basis/').detectSupport(this.gl!), b = this.baked = new Baked(L, kt, 'street/'); if (deep) b.from = (n) => (/^(near|ground|deep)$/.test(n) ? 'street_deep/' : 'street/'); const got = await Promise.all(['ground', 'church', 'far', 'near', 'back', 'walls', 'shut', 'yard', 'gate', 'home', ...(deep ? ['deep'] : [])].map((n) => b.load(n))); for (const m of got) { m.position.set(S0, Y, WC); if (m.name === 'ground') { breaks(m.material as THREE.Material); m.castShadow = false; } if (m.name === 'deep') { (m.material as THREE.Material).userData.u.uShop.value = 1; this.root.add(await board(m.position)); } if (m.name === 'back' || m.name === 'shut' || m.name === 'gate') this.back.push(m); m.updateMatrixWorld(true); if (m.name === 'far' || m.name === 'near' || m.name === 'back') slices(m, 14); if (m.name !== 'shut') this.root.add(m); } { /* the same row once more behind the gardens on your side, so that the kitchen window looks at the town you are about to walk in */ const row = b.pieces.get('back')!, o = new THREE.Mesh(row.geometry, row.material); o.rotation.y = Math.PI; o.position.set(S0 + 60, Y, WC + 37.3); o.receiveShadow = false; o.castShadow = false; this.root.add(o); }
++  /** a trial, only with ?deep: one house of your row and its road modelled in real depth (tools/game/walkstreet/deep.py) */ private async paint() { const deep = new URLSearchParams(location.search).has('deep'), deep2 = new URLSearchParams(location.search).has('deep2'), kt = new KTX2Loader().setTranscoderPath('basis/').detectSupport(this.gl!), b = this.baked = new Baked(L, kt, 'street/'); if (deep) b.from = (n) => (/^(near|ground|deep)$/.test(n) ? 'street_deep/' : 'street/'); const got = await Promise.all(['ground', 'church', 'far', 'near', 'back', 'walls', 'shut', 'yard', 'gate', 'home', ...(deep ? ['deep'] : [])].map((n) => b.load(n))); for (const m of got) { m.position.set(S0, Y, WC); if (m.name === 'ground') { breaks(m.material as THREE.Material); m.castShadow = false; } if (m.name === 'deep') { (m.material as THREE.Material).userData.u.uShop.value = 1; this.root.add(await board(m.position)); } if (m.name === 'back' || m.name === 'shut' || m.name === 'gate') this.back.push(m); m.updateMatrixWorld(true); if (m.name === 'near' && deep2) without(m.geometry); if (m.name === 'far' || m.name === 'near' || m.name === 'back') slices(m, 14); if (m.name !== 'shut') this.root.add(m); } { /* the same row once more behind the gardens on your side, so that the kitchen window looks at the town you are about to walk in */ const row = b.pieces.get('back')!, o = new THREE.Mesh(row.geometry, row.material); o.rotation.y = Math.PI; o.position.set(S0 + 60, Y, WC + 37.3); o.receiveShadow = false; o.castShadow = false; this.root.add(o); }
++    if (deep2) { const h = this.second = await house2(L, kt), at = h.root.position; at.set(S0 + at.x, Y + at.y, WC + at.z); this.root.add(h.root); }
+     this.clock = b.hands(); this.clock.group.position.set(S0, Y, WC); this.root.add(this.clock.group); const lit = await Promise.all((['back', 'far', 'ground', 'walls'] as const).map(async (n) => { const info = async (f: string) => (await (await fetch('street/' + f + '.json')).json() as { light: number }).light, [k0, k1, light] = await Promise.all([info(n), info(n + '_gone'), kt.loadAsync(`street/${n}_gone_light.ktx2`)]), was = (b.pieces.get(n)!.material as THREE.Material).userData.u.tLight.value as THREE.Texture; return { n, k0, k1, light, was }; })); this.light = (pair, baker) => { for (const q of lit) { const gone = q.n === 'back' ? pair || baker : baker; b.relight(q.n, gone ? q.light : q.was, gone ? q.k1 : q.k0, gone); } }; kt.dispose(); }
+   private box(s: number, w: number, ds: number, dw: number, y0: number, y1: number, more: Partial<Solid> = {}) { return this.solids.add({ x: wx(s), z: wz(w), turn: 0, hx: ds / 2, hz: dw / 2, y0: Y + y0, y1: Y + y1, ...more }); }
+   async load(tl: THREE.TextureLoader, step: (k: number) => void) {
+@@ -72,7 +75,7 @@ export class Town {
+   }
+   private panes: THREE.MeshStandardMaterial[] = []; private dark = -1;
+   /** lamplight behind the windows of every other house */
+-  night(k: number) { if (k === this.dark) return; this.dark = k; if (this.baked) this.baked.hour.lamps.value = k * 1.1; for (const m of this.panes) { m.emissive.setRGB(1, 0.5, 0.17); m.emissiveIntensity = k * 1.6; } }
++  night(k: number) { if (k === this.dark) return; this.dark = k; if (this.baked) this.baked.hour.lamps.value = k * 1.1; if (this.second) hour2(this.second, k); for (const m of this.panes) { m.emissive.setRGB(1, 0.5, 0.17); m.emissiveIntensity = k * 1.6; } }
+   private cast: [string, THREE.Matrix4][] = []; private shades!: Float32Array;
+   /** throws a shadow and is never seen */
+   private caster(g: THREE.BufferGeometry) { const o = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide })); this.root.add(shadeOnly(o)); return o; }
+diff --git a/game/src/foot/walk.ts b/game/src/foot/walk.ts
+index f1ac004b..b579bc60 100644
+--- a/game/src/foot/walk.ts
++++ b/game/src/foot/walk.ts
+@@ -68,7 +68,7 @@ const MOOD: Record<'morning' | 'evening' | 'mist', Mood> = { mist: null as unkno
+ for (const k of ['morning', 'evening'] as const) { const { sky, ...more } = FILM[k]; Object.assign(MOOD[k], more); Object.assign(MOOD[k].sky, sky); } /* misty light through the window must not burn out: a calmer eye indoors, brighter rooms */ MOOD.morning.in = 1.32; MOOD.morning.inK = 2.7; { const { sky, from, film: _, ...more } = FILM.mist; void from; void _; MOOD.mist = { ...MOOD.morning, ...more, sky: { ...MOOD.morning.sky, ...sky } }; }
+ /** tufts at the feet of the walls; hills behind the roofs, for each hour */ const behind: THREE.Object3D[] = [], lawns: Grass[] = []; const ridge: Partial<Record<'morning' | 'evening', THREE.Group>> = {};
+ let endLamps: THREE.Object3D | null = null; let mood = MOOD.morning, skyTex: THREE.Texture | null = null; const lit = V();
+-function setMood(m: Mood) { mood = m; if (town.baked) { const h = town.baked.hour; h.noon.value = m.dusk ? 0 : 1; const k = m.dusk ? 'evening' : m === MOOD.mist ? 'mist' : 'morning', H = HOUR[k]; AIR.uAirFrom.value = k === 'mist' ? FILM.mist.from : 0; town.baked.film.value.set(...(k === 'mist' ? FILM.mist.film : FILM.film)); h.sky.value.copy(H.walls); h.lamps.value = H.lamps; for (const g of lawns) g.sky.value.copy(H.grass); for (const n of ['morning', 'evening'] as const) { if (n === k && !ridge[n]) scene.add(ridge[n] = hills(HOUR[n].hills[0], HOUR[n].hills[1], V(wx(34), Y, wz(0)))); if (ridge[n]) ridge[n]!.visible = n === k; } } const old = scene.environment, s = paintSky(cine.renderer, { sun: m.dir, ...m.sky }); scene.background = s.back; scene.environment = s.env; scene.environmentIntensity = m.env; skyTex?.dispose(); old?.dispose(); skyTex = s.back; cine.sun.copy(m.dir); AIR.uAirSun.value.copy(m.dir); AIR.uAirCool.value.copy(m.cool); AIR.uAirWarm.value.copy(m.warm); AIR.uAirD.value.set(m.haze, 0.02, 0, 9); sun.color.copy(m.sunC); sun.intensity = m.sunK; lit.copy(m.dir); home.dusk = m.dusk; if (endLamps) endLamps.visible = !!m.dusk;
++function setMood(m: Mood) { mood = m; if (town.baked) { const h = town.baked.hour; h.noon.value = m.dusk ? 0 : 1; if (town.second?.noon) town.second.noon.value = h.noon.value; const k = m.dusk ? 'evening' : m === MOOD.mist ? 'mist' : 'morning', H = HOUR[k]; AIR.uAirFrom.value = k === 'mist' ? FILM.mist.from : 0; town.baked.film.value.set(...(k === 'mist' ? FILM.mist.film : FILM.film)); h.sky.value.copy(H.walls); h.lamps.value = H.lamps; for (const g of lawns) g.sky.value.copy(H.grass); for (const n of ['morning', 'evening'] as const) { if (n === k && !ridge[n]) scene.add(ridge[n] = hills(HOUR[n].hills[0], HOUR[n].hills[1], V(wx(34), Y, wz(0)))); if (ridge[n]) ridge[n]!.visible = n === k; } } const old = scene.environment, s = paintSky(cine.renderer, { sun: m.dir, ...m.sky }); scene.background = s.back; scene.environment = s.env; scene.environmentIntensity = m.env; skyTex?.dispose(); old?.dispose(); skyTex = s.back; cine.sun.copy(m.dir); AIR.uAirSun.value.copy(m.dir); AIR.uAirCool.value.copy(m.cool); AIR.uAirWarm.value.copy(m.warm); AIR.uAirD.value.set(m.haze, 0.02, 0, 9); sun.color.copy(m.sunC); sun.intensity = m.sunK; lit.copy(m.dir); home.dusk = m.dusk; if (endLamps) endLamps.visible = !!m.dusk;
+   home.light((n) => { const up = m.sky.low.clone().lerp(m.sky.mid, 0.55), g = m.sky.ground!.clone().multiplyScalar(1.6), f = Math.max(0, n.dot(m.dir)); return up.multiplyScalar(0.62).add(g.multiplyScalar(0.38)).add(m.sky.glow.clone().multiplyScalar(f * 0.55)).multiplyScalar(m.inK * 1.5); }, 1, m.amb); cine.grade = GRADE({ ...FINISH }); bakery?.hour(!!m.dusk); }
+ /** in your rooms the morning sun stands lower and looks straight in at the front windows; it slides there while you walk in from the door, so nobody sees it move */
+ const roomSun = toSun(110, 19); let sunIn = 0; function sunRoom(room: boolean) { const d = hero.pos.z - (HOME.z - OUT.z), k = room && !mood.dusk && mood !== MOOD.mist ? THREE.MathUtils.smoothstep(d, 0.4, 2.6) : 0; sunIn = k; lit.copy(mood.dir).lerp(roomSun, k).normalize(); sun.intensity = mood.sunK * (1 + 0.45 * k); home.beams(k, roomSun); }

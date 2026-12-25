@@ -114,6 +114,16 @@ for g in GROUPS:
         if k >= 0: m0, m1 = (paint(g, J[g]['part'] == 2 + j) for j in (i, k)); f = a[m1].mean(0) / a[m0].mean(0); a[m0] *= f; print('LAYERS', p['name'], 'lit like', like, f.round(3))
     top = float(np.percentile(a.max(2)[a.max(2) > 1e-5], 99.7)); top = top if g != 'ground' else max(top, .45); room['light'][g] = round(top, 4); room['curve'] = 3; room['lift'] = .8
     im8(np.cbrt(np.clip(a / top, 0, 1))).save(f'{out}/light_{g}.png', compress_level=1)
+# ---- weather: a recipe with stain(co, normal, material) paints one small picture that follows the light's own layout; it multiplies the colour, so sun and shade both show it
+if hasattr(R, 'stain') and 'outside' in J:
+    q = J['outside']; n = int(os.environ.get('SN', 1024)); A = np.ones((n, n, 3), 'f4'); W = np.full((n, n), -9., 'f4'); s = np.flatnonzero(q['part'][::3] == 0); T3, N3, U3 = (a.reshape(-1, 3, a.shape[1])[s].astype('f8') for a in (q['co'], q['no'], q['uv']['light'])); M3 = np.array(q['mats'])[q['mat'][::3][s]]; at, co_, no_, ma_, w_ = [], [], [], [], []
+    for t, c, nn, m in zip(U3 * n - .5, T3, N3, M3):
+        x0, y0 = np.maximum(0, np.floor(t.min(0) - 2)).astype(int); x1, y1 = np.minimum(n - 1, np.ceil(t.max(0) + 2)).astype(int); X, Y = np.meshgrid(np.arange(x0, x1 + 1), np.arange(y0, y1 + 1)); d = np.cross(t[1] - t[0], t[2] - t[0])
+        if abs(d) < 1e-9: continue
+        b = ((X - t[0, 0]) * (t[2, 1] - t[0, 1]) - (t[2, 0] - t[0, 0]) * (Y - t[0, 1])) / d; c2 = ((t[1, 0] - t[0, 0]) * (Y - t[0, 1]) - (X - t[0, 0]) * (t[1, 1] - t[0, 1])) / d; w = np.stack([1 - b - c2, b, c2], -1); e = np.array([np.linalg.norm(t[(j + 1) % 3] - t[(j + 2) % 3]) for j in range(3)]) / abs(d); inn = (w / e).min(-1); k = inn > -2.2          # how far inside, in dots
+        at.append(np.stack([Y[k], X[k]], 1)); co_.append(w[k] @ c); no_.append(w[k] @ nn); ma_.append(np.full(int(k.sum()), m)); w_.append(np.minimum(inn[k], 0))
+    at, co_, no_, ma_, w_ = (np.concatenate(a) for a in (at, co_, no_, ma_, w_)); o = np.argsort(w_, kind='stable'); at = at[o]; A[at[:, 0], at[:, 1]] = R.stain(co_, no_, ma_)[o]; room['stain'] = getattr(R, 'STAIN_TOP', 1.6); im8(A[::-1] / room['stain']).save(f'{out}/light_stain.png', compress_level=1); print('LAYERS weather', len(at), A.mean((0, 1)).round(3))
+if os.path.exists(f'{lit}/sun_outside.npy'): room['sun'] = 1; im8(np.load(f'{lit}/sun_outside.npy').astype('f4')[::-1]).save(f'{out}/light_sun.png', compress_level=1)
 # ---- geometry
 class Glb:
     def __init__(self): self.b = b''; self.j = dict(asset=dict(version='2.0', generator='explore/pack.py'), scene=0, scenes=[dict(nodes=[0])], nodes=[dict(name='building', children=[])], meshes=[], accessors=[], bufferViews=[], materials=[], extensionsUsed=[])
