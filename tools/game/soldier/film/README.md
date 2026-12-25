@@ -62,3 +62,7 @@ Fourth step (25 Dec, v12), the rifle and the body:
 - `moves/gun.py DownBackB 240` tries ways of letting go of the rifle for one fall (`kick`, `toss`, `rl`, `rr` in `falls.py`) and prints the best: clear of him, flat at the end, his legs not knocked up.
 - After a change to a fall, the table `FALLS` in `fight.ts` (where he and his rifle come to lie) and the one in `lab/footwalk/down.cjs` must follow.
 - `hatOf()` in `fight.ts`: a hat slides off the rifle if it comes down on it.
+
+Fifth step (25 Dec, v14), falls that begin where he is:
+- `DownRunL`, `DownRunR` (out of a run, the left or right boot in front), `DownKnee` (from his knee) and `LowHit` (hit on his knee, he stays on it). `moves/from.py R1|R2|K seconds` searches such falls and writes `out/from_*.json`; `lie()` in `fight.ts` picks by what he was doing.
+- `lie()` also keeps the dropped rifle clear of men who stand or run near and of those who lie there. `lab/footfight/others.cjs [seed]` measures it.

@@ -175,6 +175,10 @@ def hits():
     for i, p in enumerate(P):   # hit in the arm: he folds over it and comes up again
         t = i / 24; q = blend(S, p, .8 * sm(0, .12, t) * (1 - sm(.5, .88, t))); z = np.exp(-((t - .22) / .17) ** 2); q.turn(rot(X, .5 * z) @ rot(Y, -.35 * z), below('spine_01')); q.p[1] -= .1 * z; floor([q]); H = q.R['spine_03'] @ S.R['spine_03'].T; D = nrm(H @ S.rifle[:, 2] + np.array([.2, -.35, 0]) * z); q.rifle = gun(D, Y, q.at('spine_03') + H @ (S.rifle[:, 3] - S.at('spine_03')) + np.array([.02, -.1, 0]) * z); F.append(hold(q))
     put('HitFold', F, (len(P) - 1) / 24, smooth=1)
+    F = []; S = LowA[0].copy(); S.fk()
+    for i in range(22):   # hit on his knee: his chest is knocked round and down, and he has it up again
+        t = i / 24; q = LowA[i].copy(); q.fk(); z = sm(0, .09, t) * (1 - sm(.3, .85, t)); q.turn(rot(X, .38 * z) @ rot(Y, -.42 * z), below('spine_01')); q.fk(); face(q, q.R['spine_03'] @ np.array([.1, .15, 1.]), .15, .8 * z); H = q.R['spine_03'] @ LowA[i].R['spine_03'].T; q.rifle = np.c_[H @ LowA[i].rifle[:, :3], q.at('spine_03') + H @ (LowA[i].rifle[:, 3] - LowA[i].at('spine_03'))]; g, w, gl, wl = LowA[0].grip; F.append(hold(q, L=gl, R=g, pr=tuple(H @ np.array(w)), pl=tuple(H @ np.array(wl))))
+    put('LowHit', F, 21 / 24, smooth=1)
 def throws():
     P = take('113_24', T(2.2, 3.4, 24), False, -.25); floor(P)
     for i, p in enumerate(P):

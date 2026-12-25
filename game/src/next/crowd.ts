@@ -14,7 +14,7 @@ export type Folk = 'soldier' | 'civilian';
 export type SoldierClip = 'Ready' | 'March' | 'Charge' | 'Aim' | 'Fire' | 'Climb' | 'Fall' | 'Tumble' | Pose | Move;
 /** the people factory's poses, baked in by tools/game/soldier/clips.py. The three deaths end lying still and may be held */
 type Four<T extends string> = `${T}${'A' | 'B' | 'C' | 'D'}`;
-/** the film man's, each from a recording of a real person. The six falls end lying still */ export type Move = Four<'Aim'> | Four<'Fire'> | Four<'Rise'> | Four<'Raise'> | Four<'Run'> | 'LowA' | 'LowB' | 'LowLoad' | 'StandLoad' | 'DownBack' | 'DownFront' | 'DownTurn' | 'DownBackB' | 'DownFrontB' | 'DownTurnB' | 'DownRunL' | 'DownRunR' | 'DownKnee' | 'HitBack' | 'HitFold' | 'Throw' | 'Stab' | 'IdleA' | 'IdleB' | 'IdleC' | /* his hat by itself */ 'Hat';
+/** the film man's, each from a recording of a real person. The six falls end lying still */ export type Move = Four<'Aim'> | Four<'Fire'> | Four<'Rise'> | Four<'Raise'> | Four<'Run'> | 'LowA' | 'LowB' | 'LowLoad' | 'LowHit' | 'StandLoad' | 'DownBack' | 'DownFront' | 'DownTurn' | 'DownBackB' | 'DownFrontB' | 'DownTurnB' | 'DownRunL' | 'DownRunR' | 'DownKnee' | 'HitBack' | 'HitFold' | 'Throw' | 'Stab' | 'IdleA' | 'IdleB' | 'IdleC' | /* his hat by itself */ 'Hat';
 export type Pose = 'Kneel' | 'KneelLoad' | 'Load' | 'Stagger' | 'Duck' | 'Peek' | 'Wave' | 'Advance' | 'Crawl' | 'DieBack' | 'DieFront' | 'DieSide' | /* recorded from real people (lab/gunfights/soldier_moves) */ 'Sprint' | 'Dash' | 'Jog' | 'Blown' | 'GetUp' | 'Roll' | 'Reel';
 export type CivilianClip = 'Stand' | 'Walk' | 'Run' | 'Cower' | 'Fall' | 'Tumble';
 export type Clip = SoldierClip | CivilianClip;

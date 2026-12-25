@@ -205,7 +205,7 @@ export class Fight {
     if (f.state === 'dead') { const l = this.lie(f, now); f.a += turnTo(f.a, l.a) * Math.min(1, dt * 9); f.x += (l.x - f.x) * Math.min(1, dt * 7); f.z += (l.z - f.z) * Math.min(1, dt * 7); return [l.k, Math.min(2.6, f.dead)]; }
     if (f.state === 'stab') return ['Stab', Math.max(0, 0.5 - f.t)];
     if (f.v > 0.3) { const from = now - (this.ran.get(f.id) ?? -9) > 0.12; this.ran.set(f.id, now); const k = f.pace > 3.6 ? (['RunA', 'RunB', 'RunD'] as const)[f.id % 3] : f.id % 2 ? 'RunC' as const : 'RunD' as const, g = ((from && f.path[0] ? this.crowd.begin(this.ids.get(f.id)!, k, Math.atan2(f.path[0].x - f.x, f.path[0].z - f.z), f.go, f.pace, 9) : null) ?? this.gait.get(f.id) ?? f.seed * 3) + (S.stopped > 0 ? 0 : (dt * f.v) / Math.max(0.3, (st[k] ?? 1) * this.crowd.tall(this.ids.get(f.id)!))); this.gait.set(f.id, g); return [k, g]; }
-    if (hurt < 0.9) return [f.id % 2 ? 'HitFold' : 'HitBack', hurt];
+    if (hurt < 0.9) return [this.low_.has(f.id) ? 'LowHit' /* he does not jump up to be hit */ : f.id % 2 ? 'HitFold' : 'HitBack', hurt];
     if (f.state === 'throw') return ['Throw', 0.7 - f.t]; if (now - q.threw < 0.5) return ['Throw', 0.7 + now - q.threw];
     if (shot < 0.6) return [`Fire${v}`, shot];
     if (f.state === 'aim') return t < 0.55 ? [q.low ? `Rise${v}` : `Raise${v}`, t * 1.1] : [`Aim${v}`, w];
