@@ -1,3 +1,4 @@
+import { DEEP } from './deeper';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { seeded } from '../next/cine';
@@ -30,6 +31,6 @@ function sheet(): THREE.CanvasTexture {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 export function signs(wx: (s: number) => number, wz: (w: number) => number, y: number): THREE.Mesh {
-  const gs: THREE.BufferGeometry[] = []; const far = new URLSearchParams(location.search).has('deepfar'); const deep = new URLSearchParams(location.search).has('deep'); AT.forEach(([s0, w], n) => { const s = deep && n === 6 ? 47.25 : s0 /* clear of the rain pipe */; if (far && n === 1) return; /* the tailor has his name on the front and no board */ const i = far && n < 4 ? [1, 2, 0, 3][n] /* key, shears, tankard, clock: what these shops sell */ : n % TRADES.length; for (const e of [-1, 1]) { const p = new THREE.PlaneGeometry(0.455, 0.615), uv = p.getAttribute('uv') as THREE.BufferAttribute; for (let k = 0; k < uv.count; k++) uv.setXY(k, ((i % 4) + uv.getX(k)) / 4, 1 - ((i >> 2) + 1 - uv.getY(k)) / 2); p.rotateY(e * Math.PI / 2); p.translate(wx(s) + e * 0.0425, y + UP, wz(w)); gs.push(p); } });
+  const gs: THREE.BufferGeometry[] = []; const far = DEEP.far, deep = DEEP.near; AT.forEach(([s0, w], n) => { const s = deep && n === 6 ? 47.25 : s0 /* clear of the rain pipe */; if (far && n === 1) return; /* the tailor has his name on the front and no board */ const i = far && n < 4 ? [1, 2, 0, 3][n] /* key, shears, tankard, clock: what these shops sell */ : n % TRADES.length; for (const e of [-1, 1]) { const p = new THREE.PlaneGeometry(0.455, 0.615), uv = p.getAttribute('uv') as THREE.BufferAttribute; for (let k = 0; k < uv.count; k++) uv.setXY(k, ((i % 4) + uv.getX(k)) / 4, 1 - ((i >> 2) + 1 - uv.getY(k)) / 2); p.rotateY(e * Math.PI / 2); p.translate(wx(s) + e * 0.0425, y + UP, wz(w)); gs.push(p); } });
   const m = new THREE.Mesh(mergeGeometries(gs)!, new THREE.MeshStandardMaterial({ map: sheet(), roughness: 0.62, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })); m.name = 'signs'; m.receiveShadow = true; return m;
 }

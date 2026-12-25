@@ -13,9 +13,9 @@ if [ "$KIND" = sample ]; then sed -i "s/<html lang=\"en\">/<html lang=\"en\" dat
 python3 - "$OUT" <<'P'
 import base64, glob, json, os, sys
 o = sys.argv[1]; b = lambda f: base64.b64encode(open(f, 'rb').read()).decode()
-packs = {'home': [], 'props': [], 'town': [], 'people': [], 'men': [], 'street': [], 'stones': [], 'rooms': []}; where = {}
-for f in sorted(set(glob.glob(o + '/**/*.glb', recursive=True) + glob.glob(o + '/**/*.bin', recursive=True) + glob.glob(o + '/foot/**/*.ktx2', recursive=True) + glob.glob(o + '/audio/steps/*.json') + glob.glob(o + '/street/*') + glob.glob(o + '/basis/*'))):
-    r = os.path.relpath(f, o); k = 'rooms' if r.startswith(('foot/bakery/', 'foot/train/', 'foot/bridge/')) else 'stones' if r.endswith('detail.ktx2') else 'street' if r.startswith('street/') or r.startswith('basis/') else 'men' if r.startswith('next/man_') or r.startswith('next/sol_') else 'home' if r.startswith('next/home') else 'props' if r.startswith('foot/p_') else 'town' if r.startswith('foot/town') or r.endswith('shade.bin') else 'people'; packs[k].append(f); where[r] = k
+packs = {'home': [], 'props': [], 'town': [], 'people': [], 'men': [], 'street': [], 'stones': [], 'rooms': [], 'houses': []}; where = {}
+for f in sorted(set(glob.glob(o + '/**/*.glb', recursive=True) + glob.glob(o + '/**/*.bin', recursive=True) + glob.glob(o + '/foot/**/*.ktx2', recursive=True) + glob.glob(o + '/audio/steps/*.json') + glob.glob(o + '/street/*') + [f for f in glob.glob(o + '/street_deep/*') if not f.endswith('.webp')] + glob.glob(o + '/basis/*'))):
+    r = os.path.relpath(f, o); k = 'rooms' if r.startswith(('foot/bakery/', 'foot/train/', 'foot/bridge/')) else 'stones' if r.endswith('detail.ktx2') else 'houses' if r.startswith('street_deep/') else 'street' if r.startswith('street/') or r.startswith('basis/') else 'men' if r.startswith('next/man_') or r.startswith('next/sol_') else 'home' if r.startswith('next/home') else 'props' if r.startswith('foot/p_') else 'town' if r.startswith('foot/town') or r.endswith('shade.bin') else 'people'; packs[k].append(f); where[r] = k
 for k, fs in packs.items(): json.dump([{'name': os.path.relpath(f, o), 'b64': b(f)} for f in fs], open(f'{o}/{k}.json', 'w')); [os.remove(f) for f in fs]
 for d, _, x in os.walk(o, topdown=False):
     if not os.listdir(d): os.rmdir(d)

@@ -1,3 +1,4 @@
+import { DEEP } from './deeper';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -35,7 +36,7 @@ const KINDS: Kind[] = [
 ];
 /* The houses in real depth (?deep = your row, ?deepfar = the far one) have their doors and shop windows elsewhere, and a foot of stones that stands out a hand: what stood before a door or a shop window moves along the same wall.
    A shop's window starts 0.72 m up, a home's 1.2 m: what is lower may stay. [kind, s it had, s, w, turn in degrees] */
-const Q = new URLSearchParams(location.search), DEEP = { near: Q.has('deep'), far: Q.has('deepfar') };
+
 const MOVED: [row: 'near' | 'far', file: string, from: number, s: number, w: number, turn?: number][] = [
   ['near', 'barrel', 4.2, -3.8, near + 0.12], ['near', 'barrel', 5.0, -3.05, near + 0.17], /* between the first house's window and its door */
   ['near', 'barrel', 52.2, 52.2, near + 0.12], ['near', 'barrel', 53.0, 53.0, near + 0.12], ['near', 'basket', 52.4, 52.4, near + 0.14],

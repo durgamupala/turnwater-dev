@@ -1,3 +1,4 @@
+import { DEEP } from './deeper';
 import { slices } from './slices';
 import { far, fewer, pair } from './weigh';
 import * as THREE from 'three';
@@ -30,7 +31,7 @@ function advert(): THREE.CanvasTexture {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 /** things that stop you: s, w, half sizes, height */
-const FAR = new URLSearchParams(location.search).has('deepfar'); // the far row in real depth: its first door is where the trough stood
+const FAR = DEEP.far; // the far row in real depth: its first door is where the trough stood
 export const STAND: [number, number, number, number, number][] = [[FAR ? -0.2 : -2.2, 4.55, 0.82, 0.3, 0.55], [-7.35, 3.75, 0.85, 0.85, 0.8]];
 export function litter(wx: Map1, wz: Map1, Y: number): THREE.Group {
   const o = new THREE.Group(), r = dice(5081), bits: G[] = [], solid: G[] = [], ivy = new Leaves(dice(71)), rr = (a: number, b: number) => a + r() * (b - a); o.name = 'litter'; o.add(stains(wx, wz, Y));
