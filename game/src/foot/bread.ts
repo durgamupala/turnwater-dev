@@ -1,21 +1,16 @@
 import * as THREE from 'three';
+import { made } from '../next/hearth';
 import type { Hero } from './hero';
 import type { Bram } from './bram';
 /* The loaf after it is yours, handled as people handle bread: taken from the baker with both hands, then under the right arm against
    the ribs, flat faces to the sides, wrapped in paper; laid on the bed beside you at night. It is always held by something or lies on
    something, never in the air. */
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), soft = (k: number) => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); };
-/** wrapping paper that has been pressed into shape by hand: many small flat faces with sharp edges between them */
-function crumple(bump: boolean) {
-  const N = 256, c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d')!, d = x.createImageData(N, N); let sd = 77; const R = () => (sd = sd * 16807 % 2147483647) / 2147483647, P = Array.from({ length: 90 }, () => [R() * N, R() * N, (R() - 0.5) * 2, (R() - 0.5) * 2, R()]);
-  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { let a = 1e9, b = 1e9, q = P[0]; for (const p of P) { const u = Math.abs(p[0] - i), w = Math.abs(p[1] - j), e = Math.min(u, N - u) ** 2 + Math.min(w, N - w) ** 2; if (e < a) { b = a; a = e; q = p; } else if (e < b) b = e; } const edge = Math.min(1, (Math.sqrt(b) - Math.sqrt(a)) / 5), fibre = ((i * 7919 + j * 104729) % 97) / 97, v = bump ? 128 + q[2] * (i - q[0]) * 3 + q[3] * (j - q[1]) * 3 + 26 * edge : 176 + 34 * q[4] + 30 * edge + 14 * fibre, o = (j * N + i) * 4; d.data[o] = d.data[o + 1] = d.data[o + 2] = Math.max(0, Math.min(255, v)); d.data[o + 3] = 255; }
-  x.putImageData(d, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 1); if (!bump) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
-}
 /** brown paper round the lower part of the loaf, its edge torn and crumpled */
 export function paper() {
   const g = new THREE.SphereGeometry(1, 72, 40, 0, Math.PI * 2, Math.PI * 0.33, Math.PI * 0.67), p = g.getAttribute('position'), c = new Float32Array(p.count * 3), v = V(), k = new THREE.Color();
-  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const a = Math.atan2(v.z, v.x), rim = soft((v.y - 0.1) / 0.45), fold = Math.sin(a * 9 + 2 * Math.sin(a * 3 + v.y * 4)) * 0.5 + 0.5 * Math.sin(a * 17 + v.y * 9 + 1.7), crease = Math.abs(Math.sin(a * 5 + v.y * 6 + 2 * Math.sin(v.y * 5 + a * 2))), out = 1.045 + 0.02 * fold * (0.35 + rim) + 0.075 * rim * (0.6 + 0.4 * Math.sin(a * 6 + 1)); p.setXYZ(i, v.x * 0.127 * out, (v.y > 0 ? v.y * (0.098 + 0.02 * rim * Math.sin(a * 7)) : v.y * 0.036) + 0.034, v.z * 0.12 * out); k.setRGB(0.21, 0.152, 0.1).multiplyScalar(0.86 + 0.16 * crease + 0.08 * fold); k.toArray(c, i * 3); }
-  g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.computeVertexNormals(); const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.96, side: THREE.DoubleSide, map: crumple(false), bumpMap: crumple(true), bumpScale: 2.2 })); m.castShadow = true; m.name = 'paper'; return m;
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const a = Math.atan2(v.z, v.x), rim = soft((v.y - 0.1) / 0.45), fold = Math.sin(a * 9 + 2 * Math.sin(a * 3 + v.y * 4)) * 0.5 + 0.5 * Math.sin(a * 17 + v.y * 9 + 1.7), crease = Math.abs(Math.sin(a * 5 + v.y * 6 + 2 * Math.sin(v.y * 5 + a * 2))), out = 1.045 + 0.02 * fold * (0.35 + rim) + 0.075 * rim * (0.6 + 0.4 * Math.sin(a * 6 + 1)); p.setXYZ(i, v.x * 0.127 * out, (v.y > 0 ? v.y * (0.098 + 0.02 * rim * Math.sin(a * 7)) : v.y * 0.036) + 0.034, v.z * 0.12 * out); k.setRGB(0.21, 0.148, 0.092).multiplyScalar(0.86 + 0.16 * crease + 0.08 * fold); k.toArray(c, i * 3); }
+  g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.computeVertexNormals(); const m = new THREE.Mesh(g, made({ vertexColors: true, roughness: 0.94, side: THREE.DoubleSide }, 'kraft', `float a = n3(p * 60.0), b = n3(p * vec3(700.0, 90.0, 700.0)), f = abs(n3(p * 34.0 + 5.0) - 0.5); diffuseColor.rgb *= 0.86 + 0.16 * a + 0.12 * b; diffuseColor.rgb *= 1.0 + 0.22 * smoothstep(0.035, 0.0, f); roughnessFactor = 0.93;`, 'abs(n3(p * 34.0 + 5.0) - 0.5) * 0.007 + abs(n3(p * 75.0) - 0.5) * 0.003', 1)); m.castShadow = true; m.name = 'paper'; return m;
 }
 export class Bread {
   /** seconds since he began to hand it over; < 0 = nobody is handing anything over */ t = -1; private from = V(); private mid = V(); private done: (() => void) | null = null; private got = false; private onGot: (() => void) | null = null;

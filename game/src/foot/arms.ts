@@ -50,7 +50,7 @@ export class Arms {
     if (s.bare) { this.gun.rifle.visible = this.gun.pistol.visible = false; this.set = false; this.muzzle.copy(this.pos('hand_r')); if (s.blow >= 0) { const u = s.blow, hit = u < 0.28 ? -0.4 * ease(u / 0.28) : u < 0.42 ? -0.4 + 1.4 * ease((u - 0.28) / 0.14) : 1 - ease((u - 0.42) / 0.58); this.grip('r', this.pos('upperarm_r').addScaledVector(F, 0.3 + 0.34 * hit).addScaledVector(R, -0.12), F, UP.clone().negate(), V(0, -1, 0).addScaledVector(R, 0.6), 1.1); } } else this.hold(s, aim, F, R);
     for (const h of [0, 1] as const) this.lift[h] += clamp((s.palm?.h === h ? Math.min(1, s.palm.k) : 0) - this.lift[h], -dt * 6, dt * 9);
     if (s.palm) for (const h of [0, 1] as const) { if (this.lift[h] < 0.01) continue; const e = h ? 'r' : 'l', S = this.pos('upperarm_' + e), d = s.palm.to.clone().sub(S).normalize(), at = this.pos('hand_' + e).lerp(S.addScaledVector(d, Math.min(0.62, Math.max(0.3, this.hero.solids.ray(S, d, 0.7, 0, true).t - 0.1))), ease(this.lift[h])); this.grip(e, at, UP.clone().addScaledVector(d, 0.35).normalize(), d, V(0, -1, 0).addScaledVector(R, e === 'r' ? 0.6 : -0.6), 0.12); }
-    this.settle(dt, s.blow >= 0 || s.shot < 0.2 ? 18 : 12); this.hero.plant(dt, this.was); for (const h of [0, 1] as const) if (s.bare || this.lift[h] > 0.05) this.hero.guard(h, this.was); this.tumble(s, R);
+    this.settle(dt, s.blow >= 0 || s.shot < 0.2 ? 20 : 16); this.hero.plant(dt, this.was); for (const h of [0, 1] as const) if (s.bare || this.lift[h] > 0.05) this.hero.guard(h, this.was); this.tumble(s, R);
   }
   /** how narrow it is before him, 0 to 1 */ private tight = 0;
   /** the gun in both hands */
