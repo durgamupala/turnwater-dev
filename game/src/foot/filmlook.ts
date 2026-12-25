@@ -14,12 +14,13 @@ export const FILM = {
 };
 /** baked walls: hour.sky, hour.lamps; grass: Grass.sky; hills(near, far, at) */
 export const HOUR = {
-  morning: { walls: C(0.66, 0.67, 0.68), lamps: 0.22, grass: C(0.55, 0.55, 0.53), hills: [C(0.15, 0.17, 0.18), C(0.66, 0.56, 0.45)] },
+  morning: { walls: C(0.84, 0.79, 0.72), lamps: 0.22, grass: C(0.55, 0.55, 0.53), hills: [C(0.15, 0.17, 0.18), C(0.66, 0.56, 0.45)] },
   evening: { walls: C(0.33, 0.315, 0.295), lamps: 0.85, grass: C(0.30, 0.28, 0.26), hills: [C(0.085, 0.088, 0.095), C(0.36, 0.285, 0.23)] },
   mist: { walls: C(0.80, 0.81, 0.79), lamps: 0.12, grass: C(0.50, 0.52, 0.50), hills: null },
 };
 /** for GRADE() of cine.ts, outdoors */
-export const FINISH = { exposure: 1, bloom: 0.55, threshold: 1.25, shafts: 0.28, shadow: C(0.98, 1.0, 1.02), light: C(1.03, 1.0, 0.95), sat: 1, contrast: 1.3, vignette: 0.22, grain: 0.008 };
+export const FINISH = { exposure: 1, bloom: 0.62, threshold: 1.15, shafts: 0.3, shadow: C(1.05, 0.99, 0.95), light: C(1.03, 1.0, 0.95), sat: 1.14, contrast: 1.27, vignette: 0.12, grain: 0.006 };
+/** the lens: from how many metres things go soft, where it is full, how much; out of doors and in a room */ export const LENS: Record<'out' | 'in' | 'aim', [number, number, number]> = { out: [14, 80, 0.8], in: [6, 16, 0.9], aim: [40, 120, 0.4] };
 /** things with their own photo (crates, sandbags, barrels, the car): less colour, a little darker. Safe to call twice, and with a material that already has a shader of its own */
 export function calm(root: THREE.Object3D, colour = 0.68, bright = 0.86) {
   root.traverse((o) => { const l = (o as THREE.Mesh).material; for (const m of Array.isArray(l) ? l : l ? [l] : []) { const s = m as THREE.MeshStandardMaterial; if (!s.isMeshStandardMaterial || s.userData.u || s.userData.calm) continue; s.userData.calm = true; const was = s.onBeforeCompile.bind(s), key = s.customProgramCacheKey.bind(s);

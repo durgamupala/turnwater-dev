@@ -16,7 +16,8 @@ export class Cine {
   hit = new THREE.Vector4(0, 0, 0, 0); focus = new THREE.Vector2(0.5, 0.5); /** streak: direction, strength; and what stays sharp */ mv = new THREE.Vector3(); at = new THREE.Vector2(0.5, 0.5); at2 = new THREE.Vector2(9, 9);
   private rt: THREE.WebGLRenderTarget; private mips: THREE.WebGLRenderTarget[] = []; private ups: THREE.WebGLRenderTarget[] = []; private shaft: THREE.WebGLRenderTarget;
   private quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); private qs = new THREE.Scene(); private qc = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-  private mBright: THREE.ShaderMaterial; private mDown: THREE.ShaderMaterial; private mUp: THREE.ShaderMaterial; private mShaft: THREE.ShaderMaterial; private mOut: THREE.ShaderMaterial; private t = 0; private real?: RealCam;
+  private mBright: THREE.ShaderMaterial; private mDown: THREE.ShaderMaterial; private mUp: THREE.ShaderMaterial; private mShaft: THREE.ShaderMaterial; private mOut: THREE.ShaderMaterial; private t = 0; private real?: RealCam; private mSoft?: THREE.ShaderMaterial; private mClean?: THREE.ShaderMaterial; private soft?: THREE.WebGLRenderTarget; private flat?: THREE.WebGLRenderTarget; private crisp = 0;
+  /** what lies far behind goes a little soft, as through a lens: from, to (metres), how much. Only after clean() */ far = new THREE.Vector3(12, 60, 0);
   constructor(public dpr = Math.min(devicePixelRatio, 1.6), /** the size of the picture, for a page that does not fill the window */ private size: () => [number, number] = () => [innerWidth, innerHeight]) {
     this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: new URLSearchParams(location.search).has('shot') });
     const r = this.renderer; r.toneMapping = THREE.NoToneMapping; r.outputColorSpace = THREE.LinearSRGBColorSpace; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.info.autoReset = false;
@@ -34,20 +35,21 @@ export class Cine {
       gl_FragColor = vec4(texture2D(b, vUv).rgb + c / 12.0 * k, 1.0); }`, { t: { value: null }, b: { value: null }, px: { value: new THREE.Vector2() }, k: { value: 0.9 } });
     this.mShaft = pass(`uniform sampler2D t; uniform vec2 s; varying vec2 vUv; float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
       void main(){ vec2 d = (s - vUv) * 0.85 / 20.0; vec2 u = vUv + d * h(gl_FragCoord.xy); vec3 c = vec3(0.0); float w = 1.0, W = 0.0; for (int i = 0; i < 20; i++) { vec2 e = (u - s) * vec2(1.0, 1.6); c += texture2D(t, u).rgb * w * exp(-dot(e, e) * 14.0); W += w; w *= 0.94; u += d; } gl_FragColor = vec4(c / W, 1.0); }`, { t: { value: null }, s: { value: new THREE.Vector2() } });
-    this.mOut = pass(`uniform sampler2D t, b, sh; uniform float ex, bl, sk, sat, con, vig, gr, tm; uniform vec3 lift, gain, cS, cL; uniform vec4 hit; uniform vec2 foc, res, at, at2; uniform vec3 mv; varying vec2 vUv;
+    this.mOut = pass(`uniform sampler2D t, b, sh; uniform float ex, bl, sk, sat, con, vig, gr, tm, rim; uniform sampler2D so, dp; uniform vec3 far; uniform vec2 nf; uniform vec3 lift, gain, cS, cL; uniform vec4 hit; uniform vec2 foc, res, at, at2; uniform vec3 mv; varying vec2 vUv;
       float h(vec2 p){ p = fract(p * vec2(443.897, 441.423)); p += dot(p, p.yx + 19.19); return fract((p.x + p.y) * p.x); }
       vec3 film(vec3 x){ x = max(x, 0.0); return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
-      void main(){ vec2 d = vUv - foc; float ca = 0.0012 + hit.x * 0.012; vec3 c;
+      void main(){ vec2 d = vUv - foc; float ca = rim + hit.x * 0.012; vec3 c;
         if (hit.y > 0.001 && (mv.z < 0.02 || hit.y > 0.3)) { c = vec3(0.0); for (int i = 0; i < 9; i++) { float k = 1.0 - hit.y * 0.16 * float(i) / 8.0 * smoothstep(0.08, 0.6, length(d)); c += texture2D(t, foc + d * k).rgb; } c /= 9.0; }
         else if (mv.z > 0.003) { vec2 as = vec2(res.x / res.y, 1.0), q = (vUv - at) * as, q2 = (vUv - at2) * as; float w = smoothstep(0.15, 0.42, length(q)) * smoothstep(0.10, 0.30, length(q2)) * mv.z; vec2 s = vec2(mv.x, mv.y * res.x / res.y) * w; c = vec3(0.0); float ws = 0.0; for (int i = 0; i < 15; i++) { vec3 e = texture2D(t, vUv + s * (float(i) / 7.0 - 1.0)).rgb; float g = 1.0 / (1.0 + dot(e, vec3(0.33))); c += e * g; ws += g; } c /= ws; }
         else c = vec3(texture2D(t, foc + d * (1.0 + ca)).r, texture2D(t, vUv).g, texture2D(t, foc + d * (1.0 - ca)).b);
+        if (far.z > 0.0 && hit.y < 0.001 && mv.z < 0.003) { float z = nf.x * nf.y / (nf.y - texture2D(dp, vUv).r * (nf.y - nf.x)); c = mix(c, texture2D(so, vUv).rgb, smoothstep(far.x, far.y, z) * far.z); }
         c = c * ex + texture2D(b, vUv).rgb * bl + texture2D(sh, vUv).rgb * sk;
         c = c * gain + lift; float l0 = dot(c, vec3(0.2126, 0.7152, 0.0722)); c = mix(c, vec3(l0) * vec3(0.72, 0.95, 1.3), hit.z * 0.8); c += hit.w * vec3(1.0, 0.97, 0.9);
         { /* fire keeps its colour on the way to white: orange must not clip to yellow */ float m = max(c.r, max(c.g, c.b)); c = mix(film(c), c / max(m, 1e-4) * film(vec3(m)), 0.5 * smoothstep(1.0, 2.2, m)); } float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); c *= mix(cS, cL, smoothstep(0.08, 0.7, l)); c = mix(vec3(l), c, sat);
         c = pow(max(c, 0.0), vec3(1.0 / 2.2)); c = mix(vec3(0.5), c, con) ; c = clamp(c, 0.0, 1.0);
         vec2 v = (vUv - 0.5) * vec2(0.8, 1.0); c *= 1.0 - vig * smoothstep(0.15, 0.85, dot(v, v) * 2.4);
         c += (h(floor(vUv * res) + tm) - 0.5) * gr; gl_FragColor = vec4(c, 1.0); }`,
-      { t: { value: null }, b: { value: null }, sh: { value: null }, ex: { value: 1 }, bl: { value: 0 }, sk: { value: 0 }, sat: { value: 1 }, con: { value: 1 }, vig: { value: 0 }, gr: { value: 0 }, tm: { value: 0 }, lift: { value: null }, gain: { value: null }, cS: { value: null }, cL: { value: null }, hit: { value: this.hit }, foc: { value: this.focus }, at: { value: this.at }, at2: { value: this.at2 }, mv: { value: this.mv }, res: { value: new THREE.Vector2() } });
+      { t: { value: null }, b: { value: null }, sh: { value: null }, ex: { value: 1 }, bl: { value: 0 }, sk: { value: 0 }, sat: { value: 1 }, con: { value: 1 }, vig: { value: 0 }, gr: { value: 0 }, tm: { value: 0 }, rim: { value: 0.0012 }, so: { value: null }, dp: { value: null }, far: { value: this.far }, nf: { value: new THREE.Vector2(0.05, 1200) }, lift: { value: null }, gain: { value: null }, cS: { value: null }, cL: { value: null }, hit: { value: this.hit }, foc: { value: this.focus }, at: { value: this.at }, at2: { value: this.at2 }, mv: { value: this.mv }, res: { value: new THREE.Vector2() } });
     if (REAL) this.real = new RealCam(this.rt, this.mOut, pass);
     document.body.prepend(r.domElement); this.fit(); addEventListener('resize', () => this.fit());
   }
@@ -57,8 +59,27 @@ export class Cine {
     return () => { const t = performance.now(); all.push({ t, ms: t - last }); last = t; while (all.length && all[0].t < t - 2000) all.shift(); if (t - shown < 500 || all.length < 2) return; shown = t; const s = all.map((a) => a.ms).sort((a, b) => a - b), i = this.renderer.info.render;
       d.textContent = `${((all.length - 1) * 1000 / (t - all[0].t)).toFixed(0)} fps   slow ${s[Math.floor(s.length * 0.95)].toFixed(0)} ms\n${i.calls} draws  ${(i.triangles / 1000).toFixed(0)}k tris\n${this.rt.width} x ${this.rt.height}  light ${this.light}`; };
   })() : null; /** how far the picture has been lightened (pace.ts) */ light: number | string = '-';
+  /** A clean picture on a phone: the scene is drawn at `dpr`, its edges are smoothed once the colours are final (bright sky against a dark roof
+      stays jagged however many samples the scene has), and it is laid on a finer canvas. No colour fringes; far things may go soft (far). */
+  clean(crisp = Math.min(devicePixelRatio, 2.5)) {
+    this.crisp = crisp; this.mOut.uniforms.rim.value = 0; this.rt.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType);
+    this.soft = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false }); this.flat = new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false });
+    // the soft picture: a small disc, and nothing near bleeds into what is far
+    this.mSoft = pass(`uniform sampler2D t, dp; uniform vec2 px, nf; uniform vec3 far; varying vec2 vUv; float z(vec2 u){ return nf.x * nf.y / (nf.y - texture2D(dp, u).r * (nf.y - nf.x)); }
+      void main(){ vec3 c = vec3(0.0); float W = 0.0; for (int i = 0; i < 16; i++) { float f = float(i), r = sqrt((f + 0.5) / 16.0), a = f * 2.3999632; vec2 u = vUv + vec2(cos(a), sin(a)) * r * px; vec3 e = min(texture2D(t, u).rgb, vec3(12.0)); float w = 0.02 + smoothstep(far.x * 0.6, far.x * 1.5, z(u)); c += e * w; W += w; } gl_FragColor = vec4(c / W, 1.0); }`, { t: { value: null }, dp: { value: null }, px: { value: new THREE.Vector2() }, nf: this.mOut.uniforms.nf, far: { value: this.far } });
+    // edge smoothing along the edge, then a little sharpening that never leaves the range of its neighbours
+    this.mClean = pass(`uniform sampler2D t; uniform vec2 px; varying vec2 vUv; float l(vec3 c){ return dot(c, vec3(0.299, 0.587, 0.114)); }
+      void main(){ vec3 m = texture2D(t, vUv).rgb, a = texture2D(t, vUv + px * vec2(-0.5, -0.5)).rgb, b = texture2D(t, vUv + px * vec2(0.5, -0.5)).rgb, c = texture2D(t, vUv + px * vec2(-0.5, 0.5)).rgb, d = texture2D(t, vUv + px * vec2(0.5, 0.5)).rgb;
+        vec3 n = texture2D(t, vUv + vec2(0.0, px.y)).rgb, s = texture2D(t, vUv - vec2(0.0, px.y)).rgb, e = texture2D(t, vUv + vec2(px.x, 0.0)).rgb, w = texture2D(t, vUv - vec2(px.x, 0.0)).rgb;
+        float la = l(a), lb = l(b), lc = l(c), ld = l(d), lm = l(m), lo = min(lm, min(min(l(n), l(s)), min(l(e), l(w)))), hi = max(lm, max(max(l(n), l(s)), max(l(e), l(w)))), R = hi - lo; vec3 o = m;
+        float edge = smoothstep(max(0.035, hi * 0.10), max(0.08, hi * 0.24), R);
+        if (edge > 0.0) { vec2 g = vec2(-((la + lb) - (lc + ld)), (la + lc) - (lb + ld)); float k = 1.0 / (min(abs(g.x), abs(g.y)) + max((la + lb + lc + ld) * 0.03, 0.008)); g = clamp(g * k, -6.0, 6.0) * px;
+          vec3 A = 0.5 * (texture2D(t, vUv - g / 6.0).rgb + texture2D(t, vUv + g / 6.0).rgb), B = A * 0.5 + 0.25 * (texture2D(t, vUv - g * 0.5).rgb + texture2D(t, vUv + g * 0.5).rgb); float lB = l(B); o = mix(m, lB < lo || lB > hi ? A : B, edge); }
+        vec3 av = (n + s + e + w) * 0.25, mn = min(m, min(min(n, s), min(e, w))), mx = max(m, max(max(n, s), max(e, w))); o = mix(clamp(o + (m - av) * 0.45, mn, mx), o, edge); gl_FragColor = vec4(o, 1.0); }`, { t: { value: null }, px: { value: new THREE.Vector2() } });
+    this.fit();
+  }
   fit() {
-    const r = this.renderer; r.setPixelRatio(this.dpr); r.setSize(...this.size()); const s = r.getDrawingBufferSize(new THREE.Vector2()); this.rt.setSize(s.x, s.y);
+    const r = this.renderer; r.setPixelRatio(Math.max(this.dpr, this.crisp)); r.setSize(...this.size()); const s = r.getDrawingBufferSize(new THREE.Vector2()); if (this.crisp) { const z = this.size(); s.set(Math.round(z[0] * this.dpr), Math.round(z[1] * this.dpr)); this.flat!.setSize(s.x, s.y); this.soft!.setSize(s.x >> 2, s.y >> 2); } this.rt.setSize(s.x, s.y);
     for (let i = 0; i < 5; i++) { const w = Math.max(2, s.x >> (i + 2)), h = Math.max(2, s.y >> (i + 2)); this.mips[i].setSize(w, h); this.ups[i].setSize(w, h); } this.shaft.setSize(s.x >> 3, s.y >> 3); (this.mOut.uniforms.res.value as THREE.Vector2).copy(s);
   }
   private run(m: THREE.ShaderMaterial, to: THREE.WebGLRenderTarget | null) { this.quad.material = m; this.renderer.setRenderTarget(to); this.renderer.render(this.qs, this.qc); }
@@ -71,7 +92,9 @@ export class Cine {
     const p = this.sun.clone().multiplyScalar(1e4).add(camera.position).project(camera), f = camera.getWorldDirection(new THREE.Vector3()).dot(this.sun); const k = f > 0 ? THREE.MathUtils.smoothstep(f, 0.3, 0.8) * g.shafts : 0;
     if (k > 0) { this.mShaft.uniforms.t.value = this.mips[1].texture; this.mShaft.uniforms.s.value.set(p.x * 0.5 + 0.5, p.y * 0.5 + 0.5); this.run(this.mShaft, this.shaft); }
     const o = this.mOut.uniforms; o.t.value = this.rt.texture; o.b.value = this.ups[0].texture; o.sh.value = this.shaft.texture; o.ex.value = g.exposure; o.bl.value = g.bloom * 0.35; o.sk.value = k; o.sat.value = g.sat; o.con.value = g.contrast; o.vig.value = g.vignette; o.gr.value = g.grain; o.tm.value = (this.t = (this.t + 0.137) % 7); o.lift.value = g.lift; o.gain.value = g.gain; o.cS.value = g.shadow; o.cL.value = g.light; this.real?.grade(o);
-    this.run(this.mOut, null);
+    if (!this.crisp) { this.run(this.mOut, null); return; }
+    const u = o.nf.value as THREE.Vector2; u.set(camera.near, camera.far); if (this.far.z > 0) { const v = this.mSoft!.uniforms; v.t.value = this.rt.texture; v.dp.value = o.dp.value = this.rt.depthTexture; v.px.value.set(0.0042 * camera.projectionMatrix.elements[5] / camera.aspect, 0.0042 * camera.projectionMatrix.elements[5]); this.run(this.mSoft!, this.soft!); o.so.value = this.soft!.texture; }
+    this.run(this.mOut, this.flat!); const c = this.mClean!.uniforms; c.t.value = this.flat!.texture; c.px.value.set(1 / this.flat!.width, 1 / this.flat!.height); this.run(this.mClean!, null);
   }
 }
 
@@ -169,3 +192,10 @@ export class Puffs {
 }
 export const rnd = (a = 0, b = 1) => a + Math.random() * (b - a);
 export const seeded = (s: number) => () => ((s = Math.imul(s ^ (s >>> 15), 2246822519) ^ Math.imul(s ^ (s >>> 13), 3266489917)), ((s ^= s >>> 16) >>> 0) / 4294967296);
+/** Shadow edges without the woven pattern: three turns five samples by a different angle in every pixel, which a phone shows as cross-hatching. Here nine
+    samples stand still in a soft tent. Before the first material is made. */
+export function calmShadows() {
+  const C = THREE.ShaderChunk as Record<string, string>, k = 'shadowmap_pars_fragment', a = 'float phi = interleavedGradientNoise( gl_FragCoord.xy ) * PI2;', i = C[k].indexOf(a), end = ') * 0.2;', j = C[k].indexOf(end, i); if (i < 0 || j < 0) { console.warn('calmShadows: three has changed'); return; }
+  const at = (x: number, y: number, w: number) => `texture( shadowMap, vec3( shadowCoord.xy + vec2( ${x.toFixed(1)}, ${y.toFixed(1)} ) * radius, shadowCoord.z ) ) * ${w.toFixed(1)}`;
+  C[k] = C[k].slice(0, i) + `shadow = ( ${[-1, 0, 1].flatMap((x) => [-1, 0, 1].map((y) => at(x * 1.3, y * 1.3, (2 - Math.abs(x)) * (2 - Math.abs(y))))).join(' + ')} ) / 16.0;` + C[k].slice(j + end.length);
+}
