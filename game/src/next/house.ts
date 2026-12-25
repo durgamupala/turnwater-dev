@@ -1,3 +1,4 @@
+import { DEEP } from '../foot/deeper';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { hookAir } from './cine';
@@ -71,7 +72,7 @@ export function house(tl: THREE.TextureLoader): House {
   // doors on hinges
   const leaf = (W: number, HH: number, m: THREE.Material, brassM: THREE.Material) => { const g: G[] = [], t = 0.044, st = 0.11, o = new THREE.Group(); g.push(bx(0, st, 0, HH, -t / 2, t / 2), bx(W - st, W, 0, HH, -t / 2, t / 2)); for (const [a, b] of [[0, 0.2], [0.86, 1.02], [HH - 0.12, HH]]) g.push(bx(st, W - st, a, b, -t / 2, t / 2)); g.push(bx(W / 2 - 0.045, W / 2 + 0.045, 0.2, HH - 0.12, -t / 2, t / 2), bx(st, W - st, 0.2, HH - 0.12, -0.009, 0.009)); for (const x of [[st, W / 2 - 0.045], [W / 2 + 0.045, W - st]]) for (const y of [[0.2, 0.86], [1.02, HH - 0.12]]) g.push(bx(x[0] + 0.05, x[1] - 0.05, y[0] + 0.05, y[1] - 0.05, -0.016, 0.016));
     const me = new THREE.Mesh(mergeGeometries(g.map((q) => q.toNonIndexed()))!, m); me.castShadow = me.receiveShadow = true; o.add(me); const kn: G[] = []; for (const s of [-1, 1]) { const k = new THREE.SphereGeometry(0.028, 20, 14); k.scale(1, 1, 0.75); k.translate(W - 0.06, 0.98, s * 0.066); const n = new THREE.CylinderGeometry(0.01, 0.01, 0.05, 10); n.rotateX(Math.PI / 2); n.translate(W - 0.06, 0.98, s * 0.04); const pl2 = new THREE.CylinderGeometry(0.026, 0.026, 0.006, 20); pl2.rotateX(Math.PI / 2); pl2.translate(W - 0.06, 0.98, s * 0.025); kn.push(k, n, pl2); } const kb = new THREE.Mesh(mergeGeometries(kn.map((q) => q.toNonIndexed()))!, brassM); o.add(kb); return o; };
-  const brass = indoor(std({ color: 0xc9983e, metalness: 1, roughness: 0.24 })); const front = leaf(DOOR.w - 0.02, DOOR.h - 0.015, indoor(std({ color: 0x4f8378, roughness: 0.74 })), brass), bed = leaf(ARCH.w - 0.06, ARCH.h - 0.035, indoor(std({ color: 0xe9e2d2, roughness: 0.74 })), brass);
+  const brass = indoor(std({ color: 0xc9983e, metalness: 1, roughness: 0.24 })); const front = leaf(DOOR.w - 0.02, DOOR.h - 0.015, indoor(DEEP.near ? coated(std({ map: wt, normalMap: wn, color: 0x47695d, roughness: 0.72 })) : std({ color: 0x4f8378, roughness: 0.74 })), brass), bed = leaf(ARCH.w - 0.06, ARCH.h - 0.035, indoor(std({ color: 0xe9e2d2, roughness: 0.74 })), brass);
   front.position.set(DOOR.x - DOOR.w / 2 + 0.01, 0.005, IN.z0 - 0.06); bed.position.set(WALL_X + 0.05, 0.005, ARCH.z + ARCH.w / 2 - 0.03); bed.rotation.y = Math.PI / 2 - 1.62 ; root.add(front, bed);
   // the roof, gutters and step
   const rf: G[] = [], A = Math.atan2(RISE, OUT.z), L = Math.hypot(RISE, OUT.z) + 0.55; for (const s of [-1, 1]) { const g = new THREE.BoxGeometry(OUT.x * 2 + 0.9, 0.07, L), p = g.getAttribute('position'), u2 = g.getAttribute('uv'); for (let i = 0; i < p.count; i++) u2.setXY(i, p.getX(i) / 2.2, -s * p.getZ(i) / 2.2); g.translate(0, 0.04, s * L / 2); g.rotateX(s * A); g.translate(0, EAVE + RISE, 0); rf.push(g); }
@@ -80,5 +81,6 @@ export function house(tl: THREE.TextureLoader): House {
   return { root, doors: { front, bed }, curtains, glass };
 }
 /** takes some colour out of a scan that was shot too red */
+/** many coats of paint on wood: the grain shows through as light and dark, not as brown */ const coated = (m: THREE.MeshStandardMaterial) => { m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', `{ float l = dot(texture2D(map, vMapUv).rgb, vec3(0.33)), n = dot(texture2D(map, vMapUv * 0.23).rgb, vec3(0.33)); diffuseColor.rgb *= mix(0.62, 1.16, smoothstep(0.05, 0.42, l)) * mix(0.82, 1.12, smoothstep(0.08, 0.36, n)); }`); }; m.customProgramCacheKey = () => 'coated'; return m; };
 const grey = (m: THREE.MeshStandardMaterial, k: number, gain = 1) => { m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15))), ${k.toFixed(2)}) * ${gain.toFixed(2)};`); }; m.customProgramCacheKey = () => 'grey' + k + gain; return m; };
 const hookM = <T extends THREE.Material>(m: T) => { hookAir(m); return m; };
