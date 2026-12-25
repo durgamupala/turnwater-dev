@@ -37,3 +37,9 @@
 - `ONE_SIDE` in a recipe drops the hidden sheet of a two-sheet cloth (dark flecks otherwise).
 - A light node of a child (`arches_*`) may have its own `light` share; `parent` keeps it on the piece that falls.
 - `view/view.ts` takes `&also=NAME` to show two sets together (bridge and train).
+- `tw_black` in the scene: narrow faces darker than this (half buried, or too thin for the bake) take the light of the nearest faces that look the same way (`lend` in denoise.py). Black table legs, kerbs and rods came from this.
+- Two pieces of land or rock must share their edge points. Overlaps leave cracks or show a part that was lit while hidden.
+- Dark holes (a tunnel) need a black material (`soot`): the page's own sun does not know they are dark.
+- Polished metal in the shade draws black: use `worn` for parts that sit between others.
+- The test page's shadow box is small; `"box": 100` in shoot.mjs options for wide views, else shadows look cut.
+- pk.sh style packing: higher Q = better pictures and bigger files; TP must be a multiple of 32.
