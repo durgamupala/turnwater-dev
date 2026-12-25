@@ -65,7 +65,7 @@ def aims():
         P = [shoulder(p, (.012 * np.sin(i / (len(P) - 1) * 2 * np.pi), -.012 + .008 * np.sin(i / (len(P) - 1) * 4 * np.pi), 1), a['chest'], a['lean']) for i, p in enumerate(P)]; a['still'] = P[0]; put('Aim' + n, P, dur, True)
         F = []; b = base(a, [t0])[0]; floor([b])
         for t in T(0, .9, 24):
-            p = b.copy(); k, s = kick(p, t); floor([p]); g = shoulder(p, (.02 * k, -.012 + .10 * k, 1), a['chest'] - .1 * k, a['lean'], look=1, roll=.2 - .12 * k, off=(0, .012 * k, -.02 * k)); F.append(g)
+            p = b.copy(); k, s = kick(p, t); floor([p]); g = shoulder(p, (.03 * k, -.012 + .15 * k, 1), a['chest'] - .15 * k, a['lean'], look=1, roll=.2 - .12 * k, off=(0, .015 * k, -.035 * k)); F.append(g)
         put('Fire' + n, F, .9)
 # ---------------------------------------------------------------- the rifle carried
 def port(P, d=(.62, .66, .42), at=(-.13, 1.09, .19), drag=.5, late=1.5, left=.31, bob=.35, turn=.5, R=None):
