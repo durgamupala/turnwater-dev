@@ -161,7 +161,7 @@ export class FootFight {
       if (f.state === 'aim') { f.crouch = false; face(); if (!g.sees(f, 1.5, y, this.height + 0.05) && f.t < 0.35) { /* you are down: he waits a moment, then gives it up or shoots at your bags */ f.t = 0.35; f.wait += dt; if (f.wait > 1.3) { f.wait = 0; f.state = 'hide'; f.t = 0.6 + this.R(); f.shots++; } continue; }
         if (f.t <= 0) { f.wait = 0; f.shots++; f.fired = this.t; f.state = 'hide'; f.t = 1.1 + this.R() * 1.2; this.shotAt(f, F.hurt, 0.5, 0.045); } }
     }
-    /* they do not stand inside each other */ for (const a of this.foes) for (const b of this.foes) if (a.id < b.id && a.state !== 'dead' && b.state !== 'dead') { const d = dist(a, b); if (d < 0.6 && d > 1e-4) { const k = (0.6 - d) / 2 / d; a.x -= (b.x - a.x) * k; a.z -= (b.z - a.z) * k; b.x += (b.x - a.x) * k; b.z += (b.z - a.z) * k; } }
+    /* they do not stand inside each other */ for (const a of this.foes) for (const b of this.foes) if (a.id < b.id && a.state !== 'dead' && b.state !== 'dead') { const d = dist(a, b); if (d < 0.9 && d > 1e-4) { const k = (0.9 - d) / 2 / d * (d < 0.6 ? 1 : Math.min(1, dt * 6)); a.x -= (b.x - a.x) * k; a.z -= (b.z - a.z) * k; b.x += (b.x - a.x) * k; b.z += (b.z - a.z) * k; } }
     for (const f of this.foes) if (f.state !== 'dead' && f.state !== 'idle') { const d = dist(f, y); if (d < 0.95 && d > 1e-3 && y.roll <= 0) { f.x = y.x + (f.x - y.x) / d * 0.95; f.z = y.z + (f.z - y.z) / d * 0.95; } g.push(f, 0.3); }
   }
   /** a bullet you can see coming: it is meant for where you will be, half way */
