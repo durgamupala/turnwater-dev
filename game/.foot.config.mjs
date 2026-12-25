@@ -1,0 +1,1 @@
+export default { base: './', publicDir: false, build: { target: 'es2022', assetsInlineLimit: 0, outDir: '/home/user/sample_new', emptyOutDir: false, modulePreload: { polyfill: false }, rollupOptions: { input: 'foot.html', output: { entryFileNames: 'assets/foot.js', chunkFileNames: 'assets/[name].js' } } } }

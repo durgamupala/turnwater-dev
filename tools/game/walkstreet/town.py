@@ -3,8 +3,10 @@ import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import *
 from plan import *
 import home
+DEEP = os.environ.get('DEEP')  # the trial: one house and its piece of road in real depth (deep.py), a piece of its own
 FONT = '/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf'
 PIC = dict(church=1024, far=2048, near=2048, back=1024, shut=512, ground=2048, walls=512, yard=512, fallen=512, gate=1024, home=1024); LOOSE = ('yard', 'fallen')  # these two take each other's place
+if DEEP: import kit, deep; PIC['deep'] = 1536
 def back_frame(s, x, z0): return Matrix(((0, s, 0, x), (-1, 0, 0, -z0), (0, 0, 1, 0), (0, 0, 0, 1)))  # a wall that looks the other way: out is away from the street
 def sign(g, u, k):
     """a painted board on two hangers, with the trade cut out of thin metal: key, boot, mug, clock"""
@@ -37,7 +39,11 @@ def dwelling(h, backside):
     return out
 INSIDE = {'': MB(), '_shut': MB()}  # what nobody sees is left out, back walls and all: without something solid in every house the sun would shine through it from behind and out of its windows
 P_ = {k: [] for k in PIC}; P_['church'] = [church(.2, END)]
-for h in rows(): P_[h['row']  if h['row'] != 'shop' else 'back'] += dwelling(h, h['row'] == 'far'); INSIDE['_shut' if h['row'] == 'shut' else ''].box(W(h['x'] + h['s'] * (.34 + h['deep'] - .34) / 2 + h['s'] * .17, (h['floors'] * h['fh'] + .3) / 2, h['z'] + h['L'] / 2), (h['deep'] - .68, h['L'] - .1, h['floors'] * h['fh'] + .3), 'dark')
+for h in rows():
+    if DEEP and h['row'] == 'near' and abs(h['z'] - 22.6) < .1: P_['deep'] = deep.house(kit, h, sign)
+    else: P_[h['row']  if h['row'] != 'shop' else 'back'] += dwelling(h, h['row'] == 'far')
+    if DEEP and h['row'] == 'near' and abs(h['z'] - 22.6) < .1: INSIDE[''].box(W(-(abs(h['x']) + 1.3 + (h['deep'] - 1.7) / 2), 5., h['z'] + h['L'] / 2), (h['deep'] - 1.7, h['L'] - .5, 9.4), 'dark'); continue
+    INSIDE['_shut' if h['row'] == 'shut' else ''].box(W(h['x'] + h['s'] * (.34 + h['deep'] - .34) / 2 + h['s'] * .17, (h['floors'] * h['fh'] + .3) / 2, h['z'] + h['L'] / 2), (h['deep'] - .68, h['L'] - .1, h['floors'] * h['fh'] + .3), 'dark')
 INSIDE[''].box(W(3.4, 5.5, END + 9.5), (10.2, 16.5, 11), 'dark'); [v.done('inside' + k) for k, v in INSIDE.items()]
 # the ground: stones on road and lanes, laid flat; slabs and kerbs along the houses, broken where a lane or the player's path goes out
 def flat(x0, x1, z0, z1, y, m, n=6.):
@@ -127,6 +133,15 @@ for q in [q for q in O if q not in _b]: bpy.data.objects.remove(q)
 print('bakery', len(bak.f), [round(min(v[i] for v in bak.v), 1) for i in range(3)], [round(max(v[i] for v in bak.v), 1) for i in range(3)]); bak = bak.done('bakery'); P_['home'] = home.build(); home.solid(); far = MB(); far.box(W(0, -.6, 40), (300, 300, .9), 'mud'); far = far.done('beyond')
 F = {k: gather(v) for k, v in P_.items()}; F['church'] = [([Vector((p.x, p.y, max(p.z, 0))) for p in P], *r) for P, *r in F['church'] if max(p.z for p in P) > .001]; rest = gather([bak, far]); [bpy.data.objects.remove(o) for v in P_.values() for o in v]
 for k in ('ground', 'yard', 'fallen'): F[k] = [(P[::-1] if m in ('mud', 'ground') and newell(P).z < 0 else P, m, uv, 1 if m in ('mud', 'ground') else sure) for P, m, uv, sure in F[k]]  # earth looks up, also where a slab lies on it
+if DEEP:  # the road before it: a crown, gutters, hollows
+    out = []
+    for q in F['ground']:
+        P, m = q[0], q[1]; x0, x1, z0, z1 = min(p.x for p in P), max(p.x for p in P), min(-p.y for p in P), max(-p.y for p in P)
+        if m != 'ground' or x0 < -5.7 or x1 > 5.7 or z1 < 10 or z0 > 46: out.append(q); continue
+        nx, nz = round((x1 - x0) / .28), round((z1 - z0) / .5); up = lambda x, z: deep.road(x, z) * deep.smooth(10, 14, z) * deep.smooth(46, 41, z) if abs(x) < 5.59 else -.04
+        for i in range(nx):
+            for j in range(nz): a, b, c, d = x0 + (x1 - x0) * i / nx, x0 + (x1 - x0) * (i + 1) / nx, z0 + (z1 - z0) * j / nz, z0 + (z1 - z0) * (j + 1) / nz; out.append(([W(a, up(a, c), c), W(b, up(b, c), c), W(b, up(b, d), d), W(a, up(a, d), d)], m, None, 1))
+    F['ground'] = [(P[::-1] if q[0] == 'ground' and newell(P).z < 0 else P, *q) for P, *q in out]
 # looking round from every such place: whatever a look meets first must stay, however little of it shows
 _v, _t, _of = [], [], []
 for k, v in [q for q in F.items() if q[0] not in LOOSE] + [('', rest)]:
@@ -139,6 +154,7 @@ for e in eyes:
 for i, q in enumerate(F['ground']):
     if q[1] == 'mud' or (q[1].startswith('slab') and newell(q[0]).normalized().z > .9 and all(8 < -p.y < 17.5 and 5 < p.x < 7.8 for p in q[0])): MUST['ground'].add(i)  # the pavement before the bakery is bare once the bakery is gone
 for k in LOOSE: MUST[k] = set(range(len(F[k])))
+if DEEP: MUST['deep'] |= {i for i, q in enumerate(F['deep']) if q[1] == 'wall5' and newell(q[0]).length > .6 and abs(newell(q[0]).normalized().y) > .7 and -q[0][0].y < 26}
 only = sys.argv[1:] or list(PIC); tot = 0
 door = W(-3.7, 1.5, 74)
 def dens(k):
@@ -151,4 +167,4 @@ for k in PIC:
     print('---', k); f = tidy(F[k], eyes, [q for j, v in F.items() if j != k and j not in LOOSE for q in v] + rest, must=MUST[k]) if k in only else [(P, m, uv, newell(P).normalized()) for P, m, uv, _ in F[k] if newell(P).length > 1e-6]
     o = mesh(k, f); tot += sum(len(q[0]) - 2 for q in f)
     if k in only: o['fine'] = pack(o, PIC[k], dens(k)); o['pic'] = PIC[k]
-json.dump([[round(-p[1], 2), round(p[0], 2), round(p[2], 2), round(p[3], 2)] for p in BOXES], open(WORK + 'boxes.json', 'w')); print('all triangles', tot); plain_photos(); so, to = sun(); sky(); so['to'] = list(to); bpy.ops.wm.save_as_mainfile(filepath=WORK + 'town.blend', compress=False)
+json.dump([[round(-p[1], 2), round(p[0], 2), round(p[2], 2), round(p[3], 2)] for p in BOXES], open(WORK + 'boxes.json', 'w')); print('all triangles', tot); bpy.ops.wm.save_as_mainfile(filepath=WORK + 'town_photo.blend', compress=False) if DEEP else None; plain_photos(); so, to = sun(); sky(); so['to'] = list(to); bpy.ops.wm.save_as_mainfile(filepath=WORK + 'town.blend', compress=False)

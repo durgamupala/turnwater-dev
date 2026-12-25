@@ -1,3 +1,5 @@
+import { slices } from './slices';
+import { far, fewer, pair } from './weigh';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Tuft } from './grass';
@@ -33,6 +35,6 @@ export function end(wx: (s: number) => number, wz: (w: number) => number, Y: num
     for (const f of [0.9, 3.7]) for (let i = 0; i < 3; i++) { const o = w + (i - 1) * L * 0.29; if (f > 1 && (i * 5 + Math.round(L * 10)) % 3 === 0) { const g = new THREE.PlaneGeometry(0.93, 1.30).rotateY(Math.PI / 2), p = at(q + 0.045, o, f + 0.66); g.translate(p.x, p.y, p.z); lit.push(g); } box(q + 0.02, o, f, 0.04, 1.5, 0.95, C(0.022, 0.026, 0.030), 0.3); for (const e of [-1, 1]) if (r() < 0.8) box(q + 0.05, o + e * 0.73, f, 0.05, 1.5, 0.48, C(0.060, 0.074, 0.066).multiplyScalar(0.8 + 0.4 * r()), 0.06); box(q + 0.05, o, f + 0.02, 0.05, 1.46, 0.05, C(0.19, 0.175, 0.145)); box(q + 0.05, o, f + 0.95, 0.05, 0.05, 0.95, C(0.19, 0.175, 0.145)); box(q + 0.08, o, f - 0.12, 0.2, 0.1, 1.2, stone); }
     box(q - D / 2 - 0.4, w + L * 0.3, h + up - 0.9, 0.7, 2.2, 1.0, C(0.095, 0.060, 0.050), 0.06); for (const e of [-0.25, 0.25]) { const g = new THREE.CylinderGeometry(0.12, 0.15, 0.5, 9), p = at(q - D / 2 - 0.4, w + L * 0.3 + e, h + up + 1.5); g.translate(p.x, p.y, p.z); lay(g, C(0.20, 0.105, 0.075), 0.1); } }
   for (let i = 0; i < 420; i++) { const w = (r() < 0.5 ? 1 : -1) * (G0 + 0.15 + r() * 4.8); tufts.push({ x: wx(S + 0.06 + 0.22 * r() * r()), y: Y, z: wz(w), size: 0.07 + 0.16 * r() * r() }); }
-  const m = new THREE.Mesh(mergeGeometries(solid)!, earthy()), l = leaves.mesh('endleaves'); m.name = 'endwall'; m.receiveShadow = true; m.castShadow = true; root.add(m, l);
+  const m = new THREE.Mesh(mergeGeometries(solid)!, earthy()), l = leaves.mesh('endleaves'); m.name = 'endwall'; m.receiveShadow = true; m.castShadow = true; for (const o of slices(m, 7, 7).values()) { const c = o.geometry.boundingBox!; /* the barns' shadow never reaches the street */ if (c.max.x < wx(S - 9)) o.castShadow = false; else far(o, { cast: 30 }); } const l2 = fewer(l, 2), l4 = fewer(l, 4); pair([l, l2, l4].map((q) => slices(q, 6, 6)), [24, 62]); root.add(m, l, l2, l4);
   const lamps = new THREE.Mesh(mergeGeometries(lit)!, new THREE.MeshBasicMaterial({ color: new THREE.Color(0.17, 0.095, 0.042) })); lamps.name = 'endlamps'; lamps.visible = false; root.add(lamps); return { root, /** lamps behind some of the windows */ lamps, tufts, boxes: [-1, 1].map((e) => [F + 0.2, e * (G0 + 0.32), 0.36, 0.36, 3.2] as [number, number, number, number, number]) };
 }

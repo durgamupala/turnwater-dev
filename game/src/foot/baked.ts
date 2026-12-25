@@ -17,15 +17,16 @@ interface Info { light: number }
 
 export class Baked {
   private detail: Promise<THREE.Texture> | null = null; pieces = new Map<string, THREE.Mesh>();
+  /** the folder a piece comes from */ from: (name: string) => string = () => this.dir;
   constructor(private gltf: GLTFLoader, /** a fresh one is needed for pieces that come late */ public ktx: KTX2Loader, private dir = 'street/', /** how strongly the light from all round counts; 1 = as in nature, more = what an eye used to shade would see */ public gain = { value: 2.4 }) { }
   /** the hour: `sky` colours the light from all round, `noon` = 1 while the sun stands where it was baked, `lamps` = light behind some windows */ hour = { sky: { value: new THREE.Color(1, 1, 1) }, noon: { value: 1 }, lamps: { value: 0 } };
   /** the animated-film look: x = how far paint and dirt are evened out, y = how much colour stays, z = light that gets into dark corners, w = damp in the joints of the paving. (0, 1, 0, 0) = the photos as they are */ film = { value: new THREE.Vector4(0.2, 0.55, -0.08, 1) }; /** 1 = stones stand out and have grain when you are close; 0 = without, for slow phones (about a third less work on paving) */ fine = { value: 1 };
   /** one piece, standing where the page puts it: at (S0, Y, WC) of town.ts */
   async load(name: string): Promise<THREE.Mesh> {
     this.detail ??= this.ktx.loadAsync(this.dir + 'detail.ktx2').then((t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; });
-    const [g, light, tint, info, detail] = await Promise.all([this.gltf.loadAsync(`${this.dir}${name}.glb`), this.ktx.loadAsync(`${this.dir}${name}_light.ktx2`), this.ktx.loadAsync(`${this.dir}${name}_tint.ktx2`), fetch(`${this.dir}${name}.json`).then((r) => r.json() as Promise<Info>), this.detail]);
+    const [g, light, tint, info, detail] = await Promise.all([this.gltf.loadAsync(`${this.from(name)}${name}.glb`), this.ktx.loadAsync(`${this.from(name)}${name}_light.ktx2`), this.ktx.loadAsync(`${this.from(name)}${name}_tint.ktx2`), fetch(`${this.from(name)}${name}.json`).then((r) => r.json() as Promise<Info>), this.detail]);
     let o: THREE.Mesh | null = null; g.scene.traverse((q) => { if ((q as THREE.Mesh).isMesh) o = q as THREE.Mesh; }); const m = o! as THREE.Mesh; for (const t of [light, tint]) t.anisotropy = 4;
-    m.material = this.material(detail, light, tint, info.light); void this.ktx.loadAsync(`${this.dir}${name}_lamp.ktx2`).then((t) => { (m.material as THREE.Material).userData.u.tLamp.value = t; }).catch(() => { /* a piece without lamps near it */ }); m.receiveShadow = m.castShadow = true; if (name === 'church') (m.material as THREE.Material).userData.u.uAge.value = 1; m.removeFromParent(); m.name = name; this.pieces.set(name, m); return m;
+    m.material = this.material(detail, light, tint, info.light); void this.ktx.loadAsync(`${this.from(name)}${name}_lamp.ktx2`).then((t) => { (m.material as THREE.Material).userData.u.tLamp.value = t; }).catch(() => { /* a piece without lamps near it */ }); m.receiveShadow = m.castShadow = true; if (name === 'church') (m.material as THREE.Material).userData.u.uAge.value = 1; m.removeFromParent(); m.name = name; this.pieces.set(name, m); return m;
   }
   /** the same walls in another light, for example the street without the bakery */
   relight(name: string, light: THREE.Texture, scale: number, gone = true) { const m = this.pieces.get(name)!, u = (m.material as THREE.Material).userData.u as Record<string, THREE.IUniform>; u.tLight.value = light; u.uScale.value = scale; u.uGone.value = gone && m.geometry.hasAttribute('_litgone') ? 1 : 0; }
