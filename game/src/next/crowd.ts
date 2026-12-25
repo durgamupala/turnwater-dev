@@ -44,11 +44,11 @@ interface Header { bones: number; rows: number; pose: number; clips: Record<stri
 interface NearLod extends LodInfo { U: number }
 interface Draw { mesh: THREE.Mesh; geo: THREE.InstancedBufferGeometry; buf: THREE.InstancedInterleavedBuffer; n: number; tris: number }
 
-const STRIDE = 16, FADE = 0.14, HIP = 0.95, KINDS: Folk[] = ['soldier', 'civilian'];
+const STRIDE = 24, FADE = 0.14, HIP = 0.95, KINDS: Folk[] = ['soldier', 'civilian'];
 const COATS = [0x5b4a3a, 0x3f4650, 0x6b5a48, 0x4a5340, 0x70503f, 0x2f343c, 0x7a6d5a, 0x54424c, 0x8a7a63, 0x39443f], CLOTH = [0x8b7355, 0x5a5146, 0x9a8a6c, 0x4c4a55, 0x77604a, 0x6a6f5c, 0xa39478];
 
 const HEAD = /* glsl */ `
-  attribute vec4 aBone, aSlot, i0, i1, i2, i3; uniform highp sampler2D uPose; uniform vec2 uSize; varying vec3 vCol, vGlow, vAt; varying float vCut, vSl, vShade, vIce;
+  attribute vec4 aBone, aSlot, i0, i1, i2, i3, i4, i5; uniform highp sampler2D uPose; uniform vec2 uSize; varying vec3 vCol, vGlow, vAt; varying float vCut, vSl, vShade, vIce;
 #ifdef FOLD
   attribute float aSlack; varying vec3 vTone;
 #endif
@@ -71,7 +71,10 @@ const HEAD = /* glsl */ `
 #ifdef FOLD
     /* the hands of a man who is down hold nothing any more: the last bytes of the normal and the slot say which way each point of a finger opens (fitfilm.py) */ q.xyz += vec3(aSlack * 127.0, aSlot.z - 128.0, aSlot.w - 128.0) / 127.0 * 0.12 * fract(i2.w) * 2.0;
 #endif
-    crowdP = qrot(i1, vec3(dot(a, q), dot(b, q), dot(c, q)) * i0.w) + i0.xyz; crowdN = qrot(i1, vec3(dot(a.xyz, normal), dot(b.xyz, normal), dot(c.xyz, normal)));
+    crowdP = qrot(i1, vec3(dot(a, q), dot(b, q), dot(c, q)) * i0.w); crowdN = qrot(i1, vec3(dot(a.xyz, normal), dot(b.xyz, normal), dot(c.xyz, normal)));
+    /* a planted boot stays on its stone while he turns above it (plant()): the foot goes all the way, the leg less and less up to the hip */
+    if (aBone.x > 14.5 && aBone.x < 22.5) { vec4 f = aBone.x < 18.5 ? i4 : i5; float up = aBone.x > 16.5 && aBone.x < 18.5 || aBone.x > 20.5 ? 1.0 : clamp((0.90 - position.y) / 0.78, 0.0, 1.0), s = sin(f.w * up), o = cos(f.w * up); crowdP = vec3(o * crowdP.x + s * crowdP.z, crowdP.y, o * crowdP.z - s * crowdP.x) + f.xyz * up; }
+    crowdP += i0.xyz;
   }`;
 const DRESS = /* glsl */ `
   { int s = int(aSlot.x + 0.5); vec3 coat = un(i3.x), gear = un(i3.y), fx = un(i3.w); coat *= coat; gear *= gear; float r = i3.z;
@@ -112,6 +115,10 @@ const WEAVE = /* glsl */ `
 const WORN = /* glsl */ `{ vec3 k = texture2D(uSkin, vSkin).rgb; float mx = max(k.r, max(k.g, k.b)), mn = min(k.r, min(k.g, k.b)), grey = vSl > 15.5 ? 1.0 : vSl > 13.5 ? (vSl < 14.5 ? 1.0 - smoothstep(0.20, 0.28, mx) : 0.0) : vSl > 10.5 ? 0.0 : 1.0 - smoothstep(0.36, 0.50, (mx - mn) / max(mx, 0.02)), sh = vSl > 10.5 && vSl < 13.5 ? 1.0 : vShade; if (vSl > 11.5 && vSl < 12.5) { grey = 1.0; mx = 0.127; } if (vSl > 15.5) mx *= 0.7; /* faces and hands must read from thirty metres */ vec3 dye = vCol; if (uSuit > 0.5 && vSl < 10.5) { float sat = (mx - mn) / max(mx, 0.02); grey = min(grey, 1.0 - smoothstep(0.14, 0.26, sat)); /* a uniform, not one dyed suit: dark trousers, wound cloth below the knee, dark cuffs and collar, and folds that keep their shade */ float red = step(vCol.b * 1.6, vCol.r), ax = abs(vAt.x), top = uSuit > 1.5 ? 0.425 : 0.79 /* a greatcoat hangs over the knee */, leg = smoothstep(top + 0.01, top - 0.01, vAt.y) * step(ax, 0.42), shin = smoothstep(0.475, 0.455, vAt.y), cuff = max(smoothstep(0.585, 0.60, ax), step(1.47, vAt.y) * step(ax, 0.10)); vec3 tr = mix(vec3(0.030, 0.036, 0.055), vec3(0.075, 0.062, 0.050), red), pt = vec3(0.20, 0.155, 0.095); dye = mix(dye, tr, leg); dye = mix(dye, pt * (0.8 + 0.35 * step(0.45, fract(vAt.y * 26.0 + ax * 3.0))), shin * leg); dye = mix(dye, dye * 0.28, cuff); mx = 0.127 * pow(mx / 0.127, 1.9); /* wool dyed with madder and indigo, worn, faded on the shoulders, muddy at the hem: never the clean bright colour of a toy */ vec3 q = vAt * 19.0, qf = fract(q), qi = floor(q); qf = qf * qf * (3.0 - 2.0 * qf); float n0 = mix(mix(mix(cutN((qi + 0.5) / 28.0), cutN((qi + vec3(1.5, 0.5, 0.5)) / 28.0), qf.x), mix(cutN((qi + vec3(0.5, 1.5, 0.5)) / 28.0), cutN((qi + vec3(1.5, 1.5, 0.5)) / 28.0), qf.x), qf.y), mix(mix(cutN((qi + vec3(0.5, 0.5, 1.5)) / 28.0), cutN((qi + vec3(1.5, 0.5, 1.5)) / 28.0), qf.x), mix(cutN((qi + vec3(0.5, 1.5, 1.5)) / 28.0), cutN((qi + 1.5) / 28.0), qf.x), qf.y), qf.z), coat = (1.0 - leg) * (1.0 - cuff), lum = max(vCol.r, max(vCol.g, vCol.b)); vec3 wool = mix(vec3(0.030, 0.046, 0.085), vec3(0.115, 0.0115, 0.011), red) * (0.72 + 0.5 * clamp(lum, 0.0, 1.0)); dye = mix(dye, wool, 0.82 * coat); dye *= (0.62 + 0.76 * n0) * mix(0.62, 1.0, smoothstep(0.1, 1.15, vAt.y)); dye = mix(dye, vec3(0.115, 0.085, 0.056), smoothstep(0.80, 0.05, vAt.y) * smoothstep(0.35, 0.75, n0) * 0.75); } if (uSuit < -0.5 && (vSl < 10.5 || vSl > 13.5 && vSl < 14.5)) { /* a neighbour's plain clothes: washed-out dye, uneven, dusty at the hem */ vec3 q = vAt * 15.0, qf = fract(q), qi = floor(q); qf = qf * qf * (3.0 - 2.0 * qf); float n1 = mix(mix(cutN((qi + 0.5) / 28.0), cutN((qi + vec3(1.5, 0.5, 0.5)) / 28.0), qf.x), mix(cutN((qi + vec3(0.5, 1.5, 0.5)) / 28.0), cutN((qi + vec3(1.5, 1.5, 0.5)) / 28.0), qf.x), qf.y); float dl = dot(dye, vec3(0.3, 0.6, 0.1)); dye = mix(vec3(dl) * vec3(1.06, 1.0, 0.9), dye, 0.62) * 0.40 * (0.72 + 0.5 * n1); dye = mix(dye, vec3(0.085, 0.066, 0.046), smoothstep(0.75, 0.1, vAt.y) * (0.35 + 0.4 * n1)); mx = 0.127 * pow(mx / 0.127, 1.35); } float skin = (1.0 - grey) * step(0.22, k.r) * (vSl > 10.5 && vSl < 13.5 ? 0.0 : 1.0); diffuseColor.rgb = mix(mix(k * sh * (1.0 + (uSuit < -0.5 || uSuit > 0.1 && uSuit < 0.5 ? 0.0 : 0.55) * skin), dye * mx / 0.127, grey), vCol, vIce); }`;
 
 interface Loaded { d: ArrayBuffer; map: THREE.Texture; normal?: THREE.Texture; kin: Kin }
+
+/** one boot: how far it is held away from the pose (x, y, z, turned by a about his own spot), and where heel and ball were drawn last */
+interface Boot { x: number; y: number; z: number; a: number; on: boolean; /** 1 to 0 while he steps, from sx, sz, sa */ step: number; sx: number; sz: number; sa: number; way: number; px: number; pz: number; hx: number; hy: number; hz: number; bx: number; by: number; bz: number }
+const boot = (): Boot => ({ x: 0, y: 0, z: 0, a: 0, on: false, step: 0, sx: 0, sz: 0, sa: 0, way: 0, px: 1e9, pz: 0, hx: 0, hy: 0, hz: 0, bx: 0, by: 0, bz: 0 }), turn = (a: number, b: number) => { const d = (b - a) % (2 * Math.PI); return d > Math.PI ? d - 2 * Math.PI : d < -Math.PI ? d + 2 * Math.PI : d; };
 
 export class Crowd {
   group = new THREE.Group();
@@ -157,7 +164,7 @@ export class Crowd {
 
   private draw(src: THREE.BufferGeometry, mat: THREE.Material, depth?: THREE.Material): Draw {
     const geo = new THREE.InstancedBufferGeometry(); geo.setIndex(src.index); for (const [n, a] of Object.entries(src.attributes)) geo.setAttribute(n, a);
-    const buf = new THREE.InstancedInterleavedBuffer(new Float32Array(this.max * STRIDE), STRIDE, 1); buf.setUsage(THREE.DynamicDrawUsage); for (let i = 0; i < 4; i++) geo.setAttribute('i' + i, new THREE.InterleavedBufferAttribute(buf, 4, i * 4)); geo.instanceCount = 0;
+    const buf = new THREE.InstancedInterleavedBuffer(new Float32Array(this.max * STRIDE), STRIDE, 1); buf.setUsage(THREE.DynamicDrawUsage); for (let i = 0; i < 6; i++) geo.setAttribute('i' + i, new THREE.InterleavedBufferAttribute(buf, 4, i * 4)); geo.instanceCount = 0;
     const mesh = new THREE.Mesh(geo, mat), d: Draw = { mesh, geo, buf, n: 0, tris: src.index!.count / 3 }; mesh.frustumCulled = false; mesh.receiveShadow = !depth; mesh.castShadow = !!depth;
     if (depth) { mesh.customDepthMaterial = depth; mesh.onBeforeShadow = () => { geo.instanceCount = d.n; }; mesh.onAfterShadow = () => { geo.instanceCount = 0; }; }   // in the shadow maps only
     this.group.add(mesh); return d;
@@ -192,8 +199,34 @@ export class Crowd {
   /** where a point of one of his bones is now, in the group's own space. 23 is the rifle: +z to the muzzle */
   spot(id: number, bone: number, p: THREE.Vector3): THREE.Vector3 {
     const k = Math.round(this.row[id]) * this.width + bone * 12, F = THREE.DataUtils.fromHalfFloat, v = [0, 1, 2].map((r) => F(this.poses[k + r * 4]) * p.x + F(this.poses[k + r * 4 + 1]) * p.y + F(this.poses[k + r * 4 + 2]) * p.z + F(this.poses[k + r * 4 + 3])), q = id * 4;
-    return new THREE.Vector3(v[0], v[1], v[2]).multiplyScalar(this.size[id]).applyQuaternion(new THREE.Quaternion(this.Q[q], this.Q[q + 1], this.Q[q + 2], this.Q[q + 3])).add(new THREE.Vector3(this.P[id * 3], this.P[id * 3 + 1], this.P[id * 3 + 2]));
+    return new THREE.Vector3(v[0], v[1], v[2]).multiplyScalar(this.size[id]).applyQuaternion(new THREE.Quaternion(this.Q[q], this.Q[q + 1], this.Q[q + 2], this.Q[q + 3])).add(this.shift(id, bone, new THREE.Vector3(this.P[id * 3], this.P[id * 3 + 1], this.P[id * 3 + 2])));
   }
+  private shift(id: number, bone: number, o: THREE.Vector3) { const l = this.feet[id]?.[bone > 18 ? 1 : 0]; if (l && (bone === 17 || bone === 18 || bone === 21 || bone === 22)) { o.x += l.x; o.y += l.y; o.z += l.z; } return o; }
+
+  /** boots hold the ground: only men this near, 0 = off */ planted = 0; /** time stands still: nothing moves, boots neither */ still = false;
+  private feet: (Boot[] | undefined)[] = [];
+  /** heel (0, 1) and ball (2, 3) of the left and right boot as they are drawn, in the group's own space, for the tests */
+  boots(id: number) { return this.feet[id]?.map((l) => [l.hx, l.hy, l.hz, l.bx, l.by, l.bz, l.on ? 1 : 0]); }
+  private bone(id: number, bone: number, x: number, y: number, z: number, out: number[]) {
+    const F = THREE.DataUtils.fromHalfFloat, D = this.poses, r = this.row[id], r0 = Math.floor(r), u = r - r0, f = this.fade[id], k = f * f * (3 - 2 * f), g = this.from[id], g0 = Math.floor(g), w = g - g0, n = this.size[id], v = [0, 0, 0];
+    const add = (row: number, m: number) => { if (m < 1e-4) return; const o = row * this.width + bone * 12; for (let i = 0; i < 3; i++) v[i] += m * (F(D[o + i * 4]) * x + F(D[o + i * 4 + 1]) * y + F(D[o + i * 4 + 2]) * z + F(D[o + i * 4 + 3])); };
+    add(r0, k * (1 - u)); add(r0 + 1, k * u); if (k < 0.999) { add(g0, (1 - k) * (1 - w)); add(g0 + 1, (1 - k) * w); }
+    const q = id * 4, a = this.Q[q], b = this.Q[q + 1], c = this.Q[q + 2], d = this.Q[q + 3], X = v[0] * n, Y = v[1] * n, Z = v[2] * n, tx = b * Z - c * Y + d * X, ty = c * X - a * Z + d * Y, tz = a * Y - b * X + d * Z; out[0] = X + 2 * (b * tz - c * ty); out[1] = Y + 2 * (c * tx - a * tz); out[2] = Z + 2 * (a * ty - b * tx);
+  }
+  /** Each boot that bears him stays where it came down, however he turns or changes his movement above it. When it has been left too far behind he takes a small step. All in metres from his own spot */
+  private plant(id: number, dt: number) {
+    const P = this.P, x0 = P[id * 3], z0 = P[id * 3 + 2]; let F = this.feet[id]; if (!F) F = this.feet[id] = [boot(), boot()];
+    const jump = Math.hypot(x0 - F[0].px, z0 - F[0].pz) > 0.6, down = this.slack[id] > 0 || this.infos[this.clip[id]] === this.infos[this.ids.Hat ?? -1];
+    F.forEach((l, s) => { const m = s ? -1 : 1, b = s ? 21 : 17, H = this.h_, B = this.b_; this.bone(id, b, 0.1 * m, 0, -0.05, H); this.bone(id, b + 1, 0.1 * m, 0, 0.13, B); const way = Math.atan2(B[0] - H[0], B[2] - H[2]), low = Math.min(H[1], B[1]), heel = H[1] < B[1], other = F![1 - s];
+      if (jump || down && !l.x && !l.z) { l.x = l.y = l.z = l.a = 0; l.on = false; l.step = 0; }
+      else { const bears = !down && low < (l.on ? 0.055 : 0.035);
+        if (l.step > 0) { l.step = Math.max(0, l.step - dt / 0.20); const k = l.step * l.step * (3 - 2 * l.step); l.x = l.sx * k; l.z = l.sz * k; l.a = l.sa * k; l.y = 0.07 * Math.sin(Math.PI * l.step) * Math.min(1, Math.hypot(l.sx, l.sz) * 8 + Math.abs(l.sa)); l.on = false; }
+        else if (bears) { const wx = (heel ? l.hx : l.bx) - x0, wz = (heel ? l.hz : l.bz) - z0, R = heel ? H : B; if (l.on) { l.a = turn(way, l.way); const c = Math.cos(l.a), n = Math.sin(l.a); l.x = wx - (c * R[0] + n * R[2]); l.z = wz - (c * R[2] - n * R[0]); } l.y *= Math.exp(-dt * 18); l.on = true;
+          /* too far behind: what a man does then is step */ const c = Math.cos(l.a), n = Math.sin(l.a), ex = c * R[0] + n * R[2] + l.x - R[0], ez = c * R[2] - n * R[0] + l.z - R[2], far = Math.max(Math.hypot(ex, ez) / 0.20, Math.abs(l.a) / 0.75); if (far > 1 && (other.step === 0 || far > 1.5)) { l.sx = l.x; l.sz = l.z; l.sa = l.a; l.step = 1; } }
+        else { l.on = false; const k = Math.exp(-dt * 11); l.x *= k; l.y *= k; l.z *= k; l.a *= k; } }
+      const c = Math.cos(l.a), n = Math.sin(l.a); l.way = way + l.a; l.px = x0; l.pz = z0; l.hx = x0 + c * H[0] + n * H[2] + l.x; l.hy = H[1] + l.y; l.hz = z0 + c * H[2] - n * H[0] + l.z; l.bx = x0 + c * B[0] + n * B[2] + l.x; l.by = B[1] + l.y; l.bz = z0 + c * B[2] - n * B[0] + l.z; });
+  }
+  private h_ = [0, 0, 0]; private b_ = [0, 0, 0];
   /** how tall he is, 1 = as recorded: a taller man covers more ground with a step */
   tall(id: number) { return this.size[id]; }
   /** his hat is on, or gone */
@@ -202,7 +235,7 @@ export class Crowd {
   old(id: number) { return !!this.kin[this.who[id] - this.army]?.old; }
   /** the same body for somebody new: his first pose does not melt out of the last man's */
   fresh(id: number) { this.clip[id] = 255; this.fade[id] = 1; }
-  remove(id: number) { if (this.kind[id] === 255 || id >= this.top) return; this.kind[id] = 255; this.free.push(id); this.alive--; }
+  remove(id: number) { if (this.kind[id] === 255 || id >= this.top) return; this.feet[id] = undefined; this.kind[id] = 255; this.free.push(id); this.alive--; }
 
   /** feet at x, y, z; facing +z at yaw 0. Loops wrap, the rest hold their ends, a change of clip melts over */
   set(id: number, x: number, y: number, z: number, yaw: number, clip: Clip, time: number) {
@@ -235,6 +268,7 @@ export class Crowd {
     for (let i = 0; i < this.top; i++) {
       const k = this.kind[i]; if (k === 255 || this.fxv[i] >= 254 * 65536) continue; if (this.fade[i] < 1) this.fade[i] = Math.min(1, this.fade[i] + step * (this.wait[i] ? 1 : this.slow[i]));
       const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], z0 = this.size[i], dist = Math.hypot(x - cx, y + 0.9 - cy, z - cz) / z0; this.ball.center.set(x, y + 0.9 * z0, z); this.ball.radius = 1.5 * z0;
+      if (this.planted && k === 0 && this.who[i] >= 0 && !this.still) { if (dist < this.planted) this.plant(i, dt); else this.feet[i] = undefined; }
       const seen = dist > this.clear && this.frustum.intersectsSphere(this.ball);
       if (seen) { const L = dist < d0 ? 0 : dist < d1 ? 1 : 2, w = this.who[i], v = w < 0 ? -1 : this.first[w]; let d = this.draws[k * 3 + L]; if (v >= 0) { if (L === 0 || (k === 1 && dist < d0 * 1.7)) { const best = dist < dh && (k ? this.hero[v].n < this.heroes >> 2 : men < this.heroes); if (best && !k) men++; d = this.hero[best ? v : v + 1]; } else if (this.levels[w] > 2) d = this.hero[v + 2]; } this.put(d, i); S.lods[L]++; S.drawn++; S.tris += d.tris; }
       if (dist < sf) { this.put(this.casts[k], i); S.shadows++; }
@@ -245,7 +279,7 @@ export class Crowd {
   private put(d: Draw, i: number) {
     const a = d.buf.array as Float32Array, P = this.P, Q = this.Q, p = i * 3, q = i * 4; let o = d.n++ * STRIDE; const f = this.fade[i];
     a[o++] = P[p]; a[o++] = P[p + 1]; a[o++] = P[p + 2]; a[o++] = this.size[i]; a[o++] = Q[q]; a[o++] = Q[q + 1]; a[o++] = Q[q + 2]; a[o++] = Q[q + 3];
-    a[o++] = this.row[i]; a[o++] = this.from[i]; a[o++] = f * f * (3 - 2 * f); a[o++] = this.kit[i] + this.slack[i] * 0.499; a[o++] = this.col[i * 2]; a[o++] = this.col[i * 2 + 1]; a[o++] = this.look[i]; a[o] = this.fxv[i];
+    a[o++] = this.row[i]; a[o++] = this.from[i]; a[o++] = f * f * (3 - 2 * f); a[o++] = this.kit[i] + this.slack[i] * 0.499; a[o++] = this.col[i * 2]; a[o++] = this.col[i * 2 + 1]; a[o++] = this.look[i]; a[o++] = this.fxv[i]; const F = this.feet[i]; for (let s = 0; s < 2; s++) { const l = F?.[s]; a[o++] = l ? l.x : 0; a[o++] = l ? l.y : 0; a[o++] = l ? l.z : 0; a[o++] = l ? l.a : 0; }
   }
   private send(d: Draw) { if (!d.n) return; d.buf.clearUpdateRanges(); d.buf.addUpdateRange(0, d.n * STRIDE); d.buf.needsUpdate = true; }
   /** where a man touches the ground it is dark, whatever the sun does: one soft spot under each */

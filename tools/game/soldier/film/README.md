@@ -39,3 +39,7 @@ Order of the steps: `touch.py`, then `look.py out_x a|b|c` (larger eyes with a c
 - No man wears a moustache by itself (`dressOf` in `fight.ts`): the short dark one under a peaked cap looked like a well-known dictator. `look.py` also makes it wide and drooping, which shows only as the upper part of a full beard. Do not give anybody `beard: 1`.
 - `look.py` paints lids over the eyeball (UP, LO), gives the hands the colour of the face with redder joints and folds, and turns a beard that came out of the bake inside out (it shone like skin).
 - `rules.ts` `walk()`: a man brakes into a corner and gathers speed out of it (`go` = what he does now, `pace` = what he means to do). `lab/footfight/slide.cjs` + `slide.py` measure the boots in a real fight, `turn.cjs` films a corner with a camera that stands still.
+
+## Boots that hold the ground (25 Dec)
+
+`Crowd.plant()` in `crowd.ts`, on when `planted` (metres from the eye) is set. Each frame it works out where heel and ball are in the pose, and holds the one that bears him where it was drawn last. The rest goes to the shader as one shift and turn for each leg (i4, i5): the foot takes all of it, the leg less and less up to the hip. More than 0.20 m or 0.75 rad behind, he takes a step of 0.2 s. `still` = time stands still. The fallen are left alone. `boots(id)` gives heels and balls as drawn, for `lab/footfight/slide.cjs` (SEED=n) and `slide.py`.
