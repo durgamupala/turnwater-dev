@@ -71,6 +71,7 @@ export class Bram {
     this.mine.position.lerpVectors(this.loaf, this.hand!.getWorldPosition(V()).sub(up), ss(t, 0.42, 0.75));
   }
   private joints = new Map<string, THREE.Object3D>(); private joint(k: string) { if (!this.joints.has(k)) this.joints.set(k, this.man.getObjectByName(k)!); return this.joints.get(k)!; }
+  private eyes = V(); /** where his face is, while he is there (nothing may be drawn over it) */ face() { return this.up && this.mix ? this.joint('Head').getWorldPosition(this.eyes) : null; }
   private turn(k: string, axis: THREE.Vector3, a: number) { if (Math.abs(a) < 1e-4) return; const o = this.joint(k), P = o.parent!.getWorldQuaternion(new THREE.Quaternion()), q = new THREE.Quaternion().setFromAxisAngle(axis, a); o.quaternion.premultiply(P.clone().invert().multiply(q).multiply(P)); o.updateWorldMatrix(false, true); }
   /** shoulder and elbow turn so that the hand lands `d` further on, the way it was turned before */
   private arm(e: 'l' | 'r', d: THREE.Vector3) {

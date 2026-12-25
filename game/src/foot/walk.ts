@@ -215,6 +215,7 @@ const goals = new Goals(SAMPLE ? [
   { day: LAST, name: 'The brothers', at: () => V(game.bros[1].x, Y + 2.6, game.bros[1].z), when: () => !late(), done: () => game.done || toveSaid },
   { day: LAST, name: 'Bed', out: 'Home', at: usePoint('bed'), inside: true, when: () => toveSaid, done: () => false },
 ], () => { const o = home.root.position; return V(o.x - 1.2, Y + 1.9, o.z - 4.5); });
+goals.face = () => bram.face();
 /** the other place for a shell, shown at the same time */ const other = new Goals([{ day: 1, name: 'The stone yard', at: () => shells.places.yard(), when: () => shells.state === 'carry', done: () => false }], () => V()); other.beside = goals;
 const ways = goals.ways = other.ways = new Ways(solids); town.changed = () => ways.again(); const trail = new Trail(solids, ways); trail.eye = cam.position; scene.add(trail.root);
 function begin() { if (q.has('fight')) return; if (today === 1 && !q.has('calm')) { void fight.load(); fight.sound.wake(); place(...home.stand(-1.86, 2.16), 0); eye.pitch = 0.02; start1.begin(); } else place(...START); }
