@@ -5,7 +5,7 @@ import { STEP_UP, local, type Solid } from './solids';
    steps down on the other side. The right arm is not needed, so he can carry his loaf over. Everything is measured before he begins: how high,
    how deep, whether there is room to stand behind it and nothing above it. `u` = metres from its near side, the way he goes. */
 type Key = [t: number, u: number, y: number];
-export interface Climb { /** ankles, in the world */ feet: [THREE.Vector3, THREE.Vector3]; /** how far each shoe is tipped, toes down, rad */ tip: [number, number]; /** 0..1 how much of all this */ k: number }
+export interface Climb { /** ankles, in the world */ feet: [THREE.Vector3, THREE.Vector3]; /** how far each shoe is tipped, toes down, rad */ tip: [number, number]; /** 0..1 how firmly each stands on something */ on: [number, number]; /** 0..1 how much of all this */ k: number }
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), ss = (x: number) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }, ANKLE = 0.095;
 const HIGHEST = 1.22, DEEPEST = 1.12;
 interface Plan { dx: number; dz: number; /** from him to its near side */ near: number; deep: number; high: number; /** the ground behind it, against his own */ far: number }
@@ -16,7 +16,7 @@ function along(K: Key[], t: number): [number, number] {
   return [f(1), f(2)];
 }
 export class Over {
-  /** may he climb now? walk.ts says */ may = false; on = false; now: Climb = { feet: [V(), V()], tip: [0, 0], k: 0 }; /** 0..1 how far over he is */ at = 0;
+  /** may he climb now? walk.ts says */ may = false; on = false; now: Climb = { feet: [V(), V()], tip: [0, 0], on: [0, 0], k: 0 }; /** 0..1 how far over he is */ at = 0;
   private plan: Plan | null = null; private look = 0; private pushed = 0; private T = 1; private p0 = V(); private hip: Key[] = []; private foot: [Key[], Key[]] = [[], []]; private side: [number, number] = [0, 0]; private palm = [V(), V()]; private hand = 0; private hands = 0; private deep = [[0, 0, 0, 0, 0], [0, 0, 0, 0, 0]]; private yaw = 0;
   constructor(private hero: Hero) {}
   /** what lies that way within a step, if he can get over it */
@@ -41,7 +41,7 @@ export class Over {
   private begin(P: Plan) {
     const H = this.hero, D = P.deep, h = P.high, g = P.far; this.plan = P; this.p0.copy(H.pos); this.on = true; this.at = 0; this.yaw = Math.atan2(P.dx, P.dz); this.T = 1.15 + 0.72 * h;
     const foot = (n: string): [number, number, number] => { const b = V().setFromMatrixPosition(H.bones[n].matrixWorld).sub(this.p0); return [b.x * P.dx + b.z * P.dz - P.near, b.x * P.dz - b.z * P.dx, b.y]; }, l = foot('foot_l'), r = foot('foot_r'); this.side = [Math.max(0.09, l[1]), Math.min(-0.09, r[1])];
-    const thin = D < 0.42, on = thin ? D / 2 : Math.min(0.24, D * 0.4), off = thin ? D / 2 : Math.max(on + 0.12, D - 0.13), sole = (u: number, w: number) => Math.max(...[-0.05, 0.03, 0.11, 0.17].map((d) => this.crown(u + d, w, h))) + ANKLE, y1 = sole(on, -0.11), y2 = sole(off, 0.11), c = Math.max(0, h - 0.4);
+    const thin = D < 0.42, on = thin ? D / 2 : Math.min(0.24, D * 0.4), off = thin ? D / 2 : Math.max(on + 0.12, D - 0.13), sole = (u: number, w: number) => Math.max(...[-0.05, 0.03, 0.11, 0.17].map((d) => this.crown(u + d, w, h))) + ANKLE, y1 = sole(on, -0.11), y2 = sole(off, 0.11), c = Math.max(0, h - 0.27);
     /* right */ this.foot[1] = [[0, r[0], r[2]], [0.05, r[0], r[2]], [0.12, Math.min(-0.26, r[0] + 0.08), y1 * 0.4], [0.17, -0.2, y1 * 0.8], [0.215, -0.06, y1 + 0.05], [0.29, on, y1], [0.6, on, y1], [0.68, Math.max(on + 0.1, D * 0.75), Math.max(y1, y2) + 0.13], [0.75, D + 0.25, y2 * 0.5], [0.83, D + 0.4, g + ANKLE], [1, D + 0.4, g + ANKLE]];
     /* left */ this.foot[0] = thin ? [[0, l[0], l[2]], [0.34, l[0], l[2] + 0.05], [0.46, -0.16, y2 * 0.85], [0.55, D / 2, y2 + 0.13], [0.66, D + 0.2, y2 * 0.7], [0.76, D + 0.36, g + ANKLE], [1, D + 0.36, g + ANKLE]]
       : [[0, l[0], l[2]], [0.32, l[0], l[2] + 0.05], [0.42, -0.2, y2 * 0.7], [0.48, -0.02, y2 + 0.1], [0.57, off, y2], [0.735, off, y2], [0.81, D + 0.02, y2 * 0.78 + 0.06], [0.9, D + 0.2, g + 0.32], [1, D + 0.72, g + ANKLE]];
@@ -53,7 +53,7 @@ export class Over {
   /** one step over it; false when he is down on the other side */
   go(dt: number): boolean {
     const H = this.hero, P = this.plan!; this.at = Math.min(1, this.at + dt / this.T); const t = this.at, [u, y] = along(this.hip, t), at = this.world(u, 0, this.p0.y + y), v = dt > 0 ? Math.hypot(at.x - H.pos.x, at.z - H.pos.z) / dt : 0; H.vx = P.dx * v; H.vz = P.dz * v; H.pos.copy(at); const a = Math.atan2(Math.sin(this.yaw - H.yaw), Math.cos(this.yaw - H.yaw)); H.yaw += a * Math.min(1, dt * 9);
-    for (const h of [0, 1] as const) { const [fu, fy] = along(this.foot[h], t), b = along(this.foot[h], Math.min(1, t + 0.02)), w = this.side[h] + ((h ? -0.11 : 0.11) - this.side[h]) * ss(t * 4); this.now.feet[h].copy(this.world(fu, w, this.p0.y + fy)); /* toes hang while the shoe is lifted, and come up before it lands */ const rise = (b[1] - fy) / 0.02; this.now.tip[h] = Math.max(-0.25, Math.min(0.6, rise * 0.16)); }
+    for (const h of [0, 1] as const) { const [fu, fy] = along(this.foot[h], t), b = along(this.foot[h], Math.min(1, t + 0.02)), w = this.side[h] + ((h ? -0.11 : 0.11) - this.side[h]) * ss(t * 4); this.now.feet[h].copy(this.world(fu, w, this.p0.y + fy)); /* toes hang while the shoe is lifted, and come up before it lands */ const rise = (b[1] - fy) / 0.02; this.now.on[h] = Math.max(0, 1 - Math.hypot(b[0] - fu, rise * 0.02) / 0.03); this.now.tip[h] = Math.max(-0.25, Math.min(0.6, rise * 0.16)); }
     this.now.k = Math.min(ss(t / 0.07), ss((1 - t) / 0.09)); const c = Math.max(0, Math.min(1, P.high / 1.1)); H.heave = c * (0.62 * Math.min(ss((t - 0.08) / 0.24), ss((0.72 - t) / 0.3)) + 0.3 * Math.min(ss((t - 0.55) / 0.25), ss((1 - t) / 0.13)));
     if (this.hand) { for (let i = 0; i < this.hand; i++) { const k = i ? Math.min(ss((t - 0.2) / 0.1), ss((0.48 - t) / 0.09)) : Math.min(ss((t - 0.04) / 0.14), ss((0.5 - t) / 0.1)); H.lay(i as 0 | 1, this.palm[i].clone().setY(this.palm[i].y + 0.06 * (1 - k)), V(0, -1, 0), V(P.dx, 0, P.dz).applyAxisAngle(V(0, 1, 0), i ? 0.25 : -0.25), k, this.deep[i]); } if (t > 0.5) this.hand = 0; }
     /* free arms go out a little for balance, clear of the coat that swings up with his knees */ for (const h of [0, 1] as const) { if (h && H.tuck > 0.05) continue; const from = this.hands > h ? (h ? 0.42 : 0.46) : 0.1, k = 0.85 * Math.min(ss((t - from) / 0.12), ss((0.99 - t) / 0.13)); if (k > 0.001 && t > from) H.reach(h, V(h ? -0.44 : 0.44, 1.02, 0.24), k, true); }
