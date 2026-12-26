@@ -8,7 +8,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import type { Body, Nav } from './body';
 import { NOISE, seeded, type Puffs, rnd } from './cine';
-import { ARCH, DOOR, house, OUT, PANES, WIN, type House } from './house';
+import { ARCH, DOOR, GLARE, house, OUT, PANES, WIN, type House } from './house';
 import type { HouseSound } from './housesound';
 import { contact, IN, indoor, INDOOR, indoorAll, setPanes, WALL_X } from './indoor';
 import { groundAt, padY, scan } from './place';
@@ -128,7 +128,7 @@ export class Home {
   /** from the lane you see the big things through the glass; from further off only the house */
   /** furniture throws shadows only while you are in the room with it */
   private casters: THREE.Mesh[] = []; private lit = true;
-  indoorsSeen(d: number, inn = false) { /* from the street at night a lit room glows like any other window */ { const k = d < 2.5 || inn; HUE.setRGB(...(this.dusk ? (k ? [1, 1, 1] : [0.95, 0.6, 0.27]) : k ? [1.03, 1, 0.95] : [0.36, 0.35, 0.34]) as [number, number, number]); INDOOR.uHue.value.lerp(HUE, 0.07); } /* by day the rooms are darker than the street, and the eye needs a moment */ if (inn !== this.lit) { this.lit = inn; for (const m of this.casters) m.castShadow = inn; } const k = d < 9 ? 2 : d < 26 ? 1 : 0; if (k === this.seen2) return; this.seen2 = k; const big = /table$|sofa|armchair|fireplace|bed$|dresser|lamp|chair/; for (const [n, o] of Object.entries(this.I)) o.visible = k === 2 || (k === 1 && big.test(n)); this.sub.visible = k > 0; for (const o of this.small) o.visible = k > 0; }
+  indoorsSeen(d: number, inn = false) { /* from the street at night a lit room glows like any other window */ { const k = d < 2.5 || inn; HUE.setRGB(...(this.dusk ? (k ? [1, 1, 1] : [0.95, 0.6, 0.27]) : k ? [1.03, 1, 0.95] : [0.36, 0.35, 0.34]) as [number, number, number]); INDOOR.uHue.value.lerp(HUE, 0.07); } /* by day the rooms are darker than the street, and the eye needs a moment */ GLARE.value = this.dusk > 0.5 ? 0.2 : 1.2; if (inn !== this.lit) { this.lit = inn; for (const m of this.casters) m.castShadow = inn; } const k = d < 9 ? 2 : d < 26 ? 1 : 0; if (k === this.seen2) return; this.seen2 = k; const big = /table$|sofa|armchair|fireplace|bed$|dresser|lamp|chair/; for (const [n, o] of Object.entries(this.I)) o.visible = k === 2 || (k === 1 && big.test(n)); this.sub.visible = k > 0; for (const o of this.small) o.visible = k > 0; }
   private shaft?: THREE.Mesh; /** sun in the dust of the room, under each front window */
   beams(k: number, sun: THREE.Vector3) {
     { /* the sun's patch on the boards is a lamp of its own: it lights the ceiling and the near side of the furniture */ const d = sun.clone().negate(), W = [WIN.living, WIN.south, WIN.bedS]; INDOOR.uSc.value.setRGB(1.0, 0.80, 0.60).multiplyScalar(k * 0.9); W.forEach((h, i) => { const y = (h.y0 + h.y1) / 2, L = y / Math.max(0.05, -d.y); let x = h.c + d.x * L, z = -4.2 + d.z * L; x = THREE.MathUtils.clamp(x, i === 2 ? 1.9 : -5.5, i === 2 ? 5.5 : 1.5); z = Math.min(z, 3.9); INDOOR.uSb.value[i].set(HOME.x + x, FLOOR + 0.05, HOME.z + z, h.w * (h.y1 - h.y0) * 0.5); }); }

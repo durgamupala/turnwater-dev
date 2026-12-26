@@ -11,7 +11,7 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), lathe = (p: [numb
 /** where it stands: x, z, width, depth along x and z. The house keeps you out of these */
 export const STANDS: [number, number, number, number][] = [[5.42, 2.5, 0.54, 1.24], [3.7, 3.96, 0.92, 0.46], [3.75, -3.93, 1.1, 0.5], [2.06, -2.75, 0.42, 0.42]];
 /** pine boards whose grain runs upright, waxed for sixty years: darker in the corners of each panel, rubbed pale where hands go */
-const pineOf = (key: string, axis: string) => made({ vertexColors: true, roughness: 0.55 }, key, `int g = ${axis}; vec3 t = shotAt(p, faceOf(p), g, vec2(0.80, 0.62), fract(vColor.r * 91.0)); float a = n3(p * 9.0), hand = n3(p * vec3(31.0, 11.0, 31.0)); diffuseColor.rgb *= t * (0.78 + 0.44 * a); /* wax is rubbed off where hands go, and dents show as dull spots */ roughnessFactor = 0.42 + 0.22 * hand + 0.10 * a;`, '', 1, { tShot: SHOT.pine }, GRAIN);
+const pineOf = (key: string, axis: string) => made({ vertexColors: true, roughness: 0.55 }, key, `int g = ${axis}; vec3 t = shotAt(p, faceOf(p), g, vec2(0.80, 0.62), fract(vColor.r * 91.0)); float a = n3(p * 9.0), hand = n3(p * vec3(31.0, 11.0, 31.0)); diffuseColor.rgb *= t * (0.92 + 0.16 * a); /* wax is rubbed off where hands go, and dents show as dull spots */ roughnessFactor = 0.42 + 0.22 * hand + 0.10 * a;`, '', 1, { tShot: SHOT.pine }, GRAIN);
 const upright = () => pineOf('upright', '1');
 /** boards that lie: along the room, but the wardrobe, the chair and the picture by the wall are turned a quarter */
 const lying = () => pineOf('lying', 'p.x > 5.1 || (p.x < 2.42 && p.z < -2.3) ? 2 : 0');
