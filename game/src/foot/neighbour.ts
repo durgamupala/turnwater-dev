@@ -13,7 +13,7 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 /** His way, street metres: up the gutter side, a wide turn at each end. It ends before your door: there he stood between you and the picture. */
 const WAY = [[34, -4.75], [30, -4.75], [25, -4.75], [22, -4.8], [20.3, -4.7], [18.8, -4.3], [17.5, -3.5], [17.1, -2.5], [17.9, -1.9], [18.9, -2.3], [19.6, -3.6], [20.6, -4.65], [22, -4.8], [25, -4.75], [29, -4.7], [31.5, -4.1], [33.2, -3], [34.8, -2.4], [36, -3.1], [35.6, -4.3]];
 /** the speed that fits his recorded steps, m/s */ const PACE = 1.08;
-/** his far figure has flecks of shirt in the cardigan, so the near one is drawn as far as they can be seen, m */ const NEAR = 14;
+/** the near figure is drawn up to here, m */ const NEAR = 9;
 /** a sole is down below this height, m, and up above the second */ const DOWN = 0.03, UP = 0.045; /** the ankle's height when the heel meets the ground */ const HEEL = 0.1;
 interface Foot { side: 'l' | 'r'; /** which part of the shoe is held */ on: 'heel' | 'ball'; /** and where */ pin: THREE.Vector3 | null; /** what is left of the way back from there to the recorded step */ off: THREE.Vector3; /** seconds since it was let go */ t: number; lift: number }
 /** dark wool is not a hole in the picture */

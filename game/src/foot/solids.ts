@@ -1,6 +1,6 @@
 /* Everything you can bump into: turned boxes standing on the ground. Walking, the camera, shots and enemies all read this one list. */
 import type { Shell } from './shell';
-export interface Solid { x: number; z: number; /** turn about y, as three.js rotation.y */ turn: number; hx: number; hz: number; y0: number; y1: number; /** what it is, for a door or a crate that goes away */ id?: string; /** the camera and shots pass (a chair, a fence rail) */ thin?: boolean; /** only keeps your feet away from something drawn: a gun and a hand ask the drawn thing itself (skin.ts) */ fill?: boolean; /** the camera passes: small enough to be cut away in front of you (cine.ts, seeThrough) */ small?: boolean; /** only the camera stops here: a canopy */ eye?: boolean; off?: boolean }
+export interface Solid { x: number; z: number; /** turn about y, as three.js rotation.y */ turn: number; hx: number; hz: number; y0: number; y1: number; /** what it is, for a door or a crate that goes away */ id?: string; /** the camera and shots pass (a chair, a fence rail) */ thin?: boolean; /** only keeps your feet away from something drawn: a gun and a hand ask the drawn thing itself (skin.ts) */ fill?: boolean; /** the camera passes: small enough to be cut away in front of you (cine.ts, seeThrough) */ small?: boolean; /** only the camera stops here: a canopy */ eye?: boolean; /** a barrel: feet go round its belly (radius, m) and do not catch on corners it has not got */ round?: number; off?: boolean }
 interface P2 { x: number; z: number }
 export interface P3 { x: number; y: number; z: number }
 /** how high you step up without climbing */
@@ -31,8 +31,8 @@ export class Solids {
   /** would a body of radius r standing here touch anything? */
   touches(x: number, z: number, y: number, r: number) { for (const s of this.near(x, z, r)) { if (s.eye || s.y1 <= y + STEP_UP || s.y0 >= y + TALL) continue; const [a, b] = local(s, x, z); if (Math.hypot(Math.max(0, Math.abs(a) - s.hx), Math.max(0, Math.abs(b) - s.hz)) < r) return true; } return this.bodies.some((b) => Math.hypot(b.x - x, b.z - z) < b.r + r - (b.give ?? 0)); }
   private out(p: P3, r: number, tall: number) {
-    let any = false; for (const s of this.near(p.x, p.z, r)) {
-      if (s.y1 <= p.y + STEP_UP || s.y0 >= p.y + tall) continue; const [a, b] = local(s, p.x, p.z), qa = Math.max(-s.hx, Math.min(s.hx, a)), qb = Math.max(-s.hz, Math.min(s.hz, b)); let ea = a - qa, eb = b - qb, d = Math.hypot(ea, eb);
+    let any = false; for (const s of this.near(p.x, p.z, r + 0.1)) {
+      if (s.y1 <= p.y + STEP_UP || s.y0 >= p.y + tall) continue; const [a, b] = local(s, p.x, p.z), o = s.round ? Math.min(1, s.round / (Math.hypot(a, b) || 1)) : 0, qa = s.round ? a * o : Math.max(-s.hx, Math.min(s.hx, a)), qb = s.round ? b * o : Math.max(-s.hz, Math.min(s.hz, b)); let ea = a - qa, eb = b - qb, d = Math.hypot(ea, eb);
       if (d >= r) continue; if (d < 1e-6) { const ga = s.hx - Math.abs(a), gb = s.hz - Math.abs(b); if (ga < gb) { ea = Math.sign(a) || 1; eb = 0; d = -ga; } else { ea = 0; eb = Math.sign(b) || 1; d = -gb; } } else { ea /= d; eb /= d; }
       const k = r - d + 1e-4, c = Math.cos(s.turn), n = Math.sin(s.turn); p.x += (ea * c + eb * n) * k; p.z += (-ea * n + eb * c) * k; any = true;
     }

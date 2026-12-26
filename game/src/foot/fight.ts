@@ -96,7 +96,7 @@ function pile(s: Flat, i: number): THREE.BufferGeometry[] {
   const m = new THREE.Matrix4().makeRotationY(s.turn ?? 0).setPosition(s.x, 0, s.z); for (const g of wd) g.applyMatrix4(m); return wd;
 }
 /** less colour in a photo, for good: solid() has a shader of its own that calm() leaves alone */
-function quiet(t: THREE.Texture, colour: number) {
+function quiet(t: THREE.Texture, colour: number) { if ((t as THREE.CompressedTexture).isCompressedTexture) return t; /* done when it was packed */
   const i = t.image as HTMLImageElement, c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const x = c.getContext('2d')!; x.drawImage(i, 0, 0); const d = x.getImageData(0, 0, c.width, c.height), p = d.data;
   for (let k = 0; k < p.length; k += 4) { const l = p[k] * 0.3 + p[k + 1] * 0.6 + p[k + 2] * 0.1; for (let j = 0; j < 3; j++) p[k + j] = l + (p[k + j] - l) * colour; } x.putImageData(d, 0, 0); t.image = c; t.needsUpdate = true; return t;
 }

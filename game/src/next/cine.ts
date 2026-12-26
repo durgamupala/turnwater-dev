@@ -162,8 +162,17 @@ export function paintSky(renderer: THREE.WebGLRenderer, L: SkyLook, w = 2048) {
         c = mix(c, k, a * smoothstep(0.005, 0.1, V.y) * 0.96); }
       if (V.y < 0.0) c = mix(${REAL ? 'c' : 'low + glow * pow(m, 8.0) * 0.4'}, gnd, smoothstep(0.0, -0.18, V.y));
       gl_FragColor = vec4(c, 1.0); }`, { sun: { value: L.sun }, zen: { value: L.zenith }, mid: { value: L.mid }, low: { value: L.low }, glow: { value: L.glow }, disc: { value: L.disc }, lit: { value: L.cloudLit }, dark: { value: L.cloudDark }, gnd: { value: L.ground ?? L.low }, cover: { value: L.cover }, seed: { value: L.seed }, sc: { value: L.scale ?? 1 } });
-  const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m); q.frustumCulled = false; const s = new THREE.Scene(); s.add(q); renderer.setRenderTarget(rt); renderer.render(s, new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)); renderer.setRenderTarget(null);
-  const pm = new THREE.PMREMGenerator(renderer), env = pm.fromEquirectangular(rt.texture).texture; pm.dispose(); m.dispose(); return { back: rt.texture, env };
+  const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m); q.frustumCulled = false; const s = new THREE.Scene(), flat = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); s.add(q); const draw = (to: THREE.WebGLRenderTarget) => { renderer.setRenderTarget(to); renderer.render(s, flat); renderer.setRenderTarget(null); }; draw(rt);
+  /* what things reflect needs a quarter of the points */ const half = Math.min(w, 1024), sm = half === w ? rt : new THREE.WebGLRenderTarget(half, half / 2, { type: THREE.HalfFloatType, depthBuffer: false, generateMipmaps: false }); if (sm !== rt) { sm.texture.mapping = THREE.EquirectangularReflectionMapping; sm.texture.wrapS = THREE.RepeatWrapping; draw(sm); }
+  const pm = new THREE.PMREMGenerator(renderer), er = pm.fromEquirectangular(sm.texture); pm.dispose(); m.dispose(); q.geometry.dispose(); if (sm !== rt) sm.dispose(); return { back: rt.texture, env: er.texture, /** gives the memory back: throwing away a texture that was painted here does not */ free() { rt.dispose(); er.dispose(); } };
+}
+
+/** the painted sky behind everything. As scene.background three.js keeps it a second time, as a cube of 48 MB */
+export function skyDome() {
+  const m = new THREE.ShaderMaterial({ uniforms: { t: { value: null as THREE.Texture | null } }, side: THREE.BackSide, depthTest: false, depthWrite: false, toneMapped: false,
+    vertexShader: 'varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0); gl_Position = p.xyww; }',
+    fragmentShader: 'uniform sampler2D t; varying vec3 vD; void main(){ vec3 d = normalize(vD); vec2 u = vec2(atan(d.z, d.x) * 0.15915494 + 0.5, asin(clamp(d.y, -1.0, 1.0)) * 0.31830989 + 0.5); gl_FragColor = vec4(textureLod(t, u, 0.0).rgb, 1.0); }' });
+  const o = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), m); o.name = 'sky'; o.frustumCulled = false; o.renderOrder = -1e6; o.raycast = () => { /* nothing to hit */ }; return { o, set: (x: THREE.Texture) => { m.uniforms.t.value = x; } };
 }
 
 // ---------- particles ----------
