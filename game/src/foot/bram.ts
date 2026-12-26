@@ -73,7 +73,7 @@ export class Bram {
   give() { if (!this.gives) return; this.giving = 0; this.life.serve = 0; this.gives.reset().play(); this.gives.crossFadeFrom(this.idle!, 0.2, false); }
   /** he stands at his counter with free hands (called while you wait for the loaf: he comes) */ ready(dt: number) { if (!this.inShop || !this.mix) return true; this.life.serve = 0.5; this.waits += dt; return this.life.ready() || this.waits > 6; } private waits = 0;
   /** he, his house and his bread are here, or never were */
-  set(up: boolean) { this.up = up; this.waits = 0; if (!up) this.life.silence(); this.root.visible = up; this.box.off = !up || this.inShop; /* behind his counter he stands close to it, so that you can pass between him and his shelves */ this.body.r = up ? (this.inShop ? 0.22 : 0.3) : -9; }
+  set(up: boolean) { this.up = up; this.waits = 0; if (!up) this.life.silence(); this.root.visible = up; this.box.off = !up || this.inShop; /* behind his counter he stands close to it, so that you can pass between him and his shelves */ this.body.r = up ? (this.inShop ? 0.26 : 0.3) : -9; }
   /** a warm loaf smokes a little in the cold morning */
   warm(dt: number, hand: THREE.Object3D, puffs: Puffs) { this.steam -= dt; if (this.steam > 0) return; this.steam = 0.06; const p = this.mine.getWorldPosition(V()); void hand; puffs.add({ p: p.add(V((Math.random() - 0.5) * 0.1, 0.09, (Math.random() - 0.5) * 0.1)), v: V(0, 0.12, 0), life: 1.3, size: 0.05, grow: 1.1, drag: 0.6, up: 0.1, col: new THREE.Color(0.75, 0.74, 0.72), a: 0.025 }); }
   /** The bone of the clip is the middle of the loaf on every frame, but his recorded counter is another one. So his arms go on to where the loaf
