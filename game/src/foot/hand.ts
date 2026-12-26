@@ -23,6 +23,8 @@ export class Hand {
     if (y.clip[y.gun] === 0 && mark && dist(mark, y) < 8 && y.gun === 'rifle') i.swap = true; if (!mark && y.clip[y.gun] < T.guns[y.gun].clip * 0.6) i.reload = true; if (!busy && y.gun === 'pistol') i.swap = true; 
     /* what flies at you: lift a hand, if he sees it in time; send it when somebody is there */ const w = S.word; if (w !== 'STOP') { this.comeT = S.t; this.dare = R() < H.stop; } else if (this.dare && S.t - this.comeT > H.late * 0.55) { i.hand = true; this.comeT = S.t - H.late * 0.3; this.dare = R() < H.stop; }
     if (w === 'SEND' && S.t - this.sentT > H.late + 0.3) { const N = Math.abs(turnTo(S.yaw, S.to(NEST)[0])), iron = S.awake[S.last] && !S.nest.broke && dist(y, NEST) < 36 && S.ground.sees(y, 1.5, NEST, 1.5); if (S.stopped > 0 || (know && Math.abs(turnTo(S.yaw, S.to(mark)[0])) < 0.25)) { i.hand = true; this.sentT = S.t; } else if (iron && !know) { i.yaw = Math.max(-H.turn * this.DT, Math.min(H.turn * this.DT, turnTo(S.yaw, S.to(NEST)[0]) * 0.4)); if (N < 0.08) { i.hand = true; this.sentT = S.t; } } }
+    /* he goes down himself where there is something to get behind, and gets up when he has somewhere to go */ if (S.manual && S.t - this.duckT > H.late + 0.4 && y.roll <= 0) { const far = len > 0.1 && !!to && dist(y, to) > 2.5, want = y.low ? !(far || !busy) : busy && !far && live.some((f) => f.state === 'aim') && !!S.ground.beside(y, 1.1) && R() < H.cover * 0.3; if (want !== y.low) { i.duck = true; this.duckT = S.t; } }
     return i;
   }
+  private duckT = -9;
 }
