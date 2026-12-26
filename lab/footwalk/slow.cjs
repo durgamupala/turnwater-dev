@@ -1,0 +1,10 @@
+// Which reckoning takes long in the fight's first seconds? node slow.cjs [URL]: every step over 30 ms without drawing, and what the profiler saw most in it
+const { chromium } = require('playwright'), fs = require('fs');
+(async () => { const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 390, height: 844 } }); p.on('pageerror', (e) => console.log('ERR', e.message));
+  await p.goto(process.argv[2] || 'http://127.0.0.1:5179/foot.html?sample&manual&shot&dpr=.3'); await p.waitForFunction(() => window.__ok, null, { timeout: 120000 });
+  const cs = await p.context().newCDPSession(p); await p.evaluate(async () => { const F = __foot; F.start1.beat = 'none'; F.place(F.wx(12.8), F.wz(-6), 0); F.step(0.03, true); await F.shoot({ site: F.SIX, bot: 'new' }); });
+  await cs.send('Profiler.enable'); await cs.send('Profiler.setSamplingInterval', { interval: 1000 });
+  for (let k = 0; k < 24; k++) { await cs.send('Profiler.start'); const r = await p.evaluate(() => { const F = __foot, out = []; for (let i = 0; i < 15; i++) { const t = performance.now(); F.step(1 / 30, false); const ms = performance.now() - t; if (ms > 30) out.push([+(F.fight.S?.t ?? 0).toFixed(2), Math.round(ms), F.fight.S?.stat.shots, F.fight.S?.stopped]); } return out; }); const { profile: q } = await cs.send('Profiler.stop');
+    if (!r.length) continue; console.log(JSON.stringify(r)); const self = {}, id = new Map(q.nodes.map((n) => [n.id, n])), par = new Map(); for (const n of q.nodes) for (const c of n.children ?? []) par.set(c, n.id); const tot = {}; q.samples.forEach((s, i) => { const d = q.timeDeltas[i] / 1000; let n = s; const seen = new Set(); while (n) { const f = id.get(n).callFrame, k = f.functionName + ' ' + f.url.split('/').pop().split('?')[0] + ':' + f.lineNumber; if (!seen.has(k)) tot[k] = (tot[k] ?? 0) + d; seen.add(k); n = par.get(n); } });
+    console.log(Object.entries(tot).sort((a, b) => b[1] - a[1]).slice(0, 26).map(([k, v]) => Math.round(v) + ' ' + k).join('\n')); }
+  await b.close(); })();

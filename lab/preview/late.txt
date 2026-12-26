@@ -1,4 +1,5 @@
-street/detail.ktx2 2
+street/detail.ktx2 1
+foot/hills/hills.ktx2 1
 street_deep/far_light.ktx2 1
 street_deep/far2_light.ktx2 1
 street_deep/far_tint.ktx2 1
