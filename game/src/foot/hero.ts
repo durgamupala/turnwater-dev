@@ -209,8 +209,8 @@ export class Hero {
   private shade(i: number, x: number, y: number, z: number, wide: number, long: number, yaw: number, k: number) { const m = this.spots.children[i] as THREE.Mesh; m.visible = k > 0.02; m.position.set(x, y + 0.006, z); m.rotation.y = yaw; m.scale.set(wide, 1, long); (m.material as THREE.MeshBasicMaterial).opacity = k; }
   /** A leap to one side, back or ahead: `dir` the way, `u` how far it has come (past 1 the knees still give), `rest` the metres still to go. The foot that lies behind pushes and stands until it leaves
       the ground; the other comes down where he will stand; then the first follows. The feet end where the standing body wants them */
-  jump: { dir: THREE.Vector3; u: number; rest: number; lead: number; from: THREE.Vector3[]; put: (THREE.Vector3 | null)[]; down: boolean[] } | null = null;
-  leap(dir: THREE.Vector3) { if (!this.bones.foot_l || !this.skel) return; const feet = ['l', 'r'].map((s) => new THREE.Vector3().setFromMatrixPosition(this.bones['foot_' + s].matrixWorld)); this.jump = { dir: dir.clone(), u: 0, rest: 9, lead: feet[0].dot(dir) > feet[1].dot(dir) ? 0 : 1, from: feet, put: [null, null], down: [false, false] }; }
+  jump: { dir: THREE.Vector3; u: number; rest: number; lead: number; from: THREE.Vector3[]; put: (THREE.Vector3 | null)[]; down: boolean[]; /** how far each foot is drawn in, off a wall or a crate */ off: THREE.Vector3[] } | null = null;
+  leap(dir: THREE.Vector3) { if (!this.bones.foot_l || !this.skel) return; const feet = ['l', 'r'].map((s) => new THREE.Vector3().setFromMatrixPosition(this.bones['foot_' + s].matrixWorld)); this.jump = { dir: dir.clone(), u: 0, rest: 9, lead: feet[0].dot(dir) > feet[1].dot(dir) ? 0 : 1, from: feet, put: [null, null], down: [false, false], off: [new THREE.Vector3(), new THREE.Vector3()] }; }
   /** he is down again, or something else moves him now: the feet go over into what the body does without a jump */
   landed() { const J = this.jump; if (!J) return; this.jump = null; this.feet.forEach((f, i) => { const a = new THREE.Vector3().setFromMatrixPosition(this.bones['ball_' + f.s].matrixWorld); f.seen = true; f.on = true; f.at.copy(a); f.was.copy(a); f.off.set(0, 0, 0); f.w = J.u > 0.9 ? 1 : 0; f.y = 0; f.back.set(0, 0, 0); }); }
   private flight(keep: Map<THREE.Object3D, THREE.Quaternion>) {
@@ -220,12 +220,20 @@ export class Hero {
       const home = at('foot_' + f.s).addScaledVector(J.dir, J.rest), [a, b] = first ? [0.07, 0.7] : [0.27, 0.95], k = first ? S(a, b) * 0.6 + 0.4 * S(0.3, b) : S(a, b - 0.05), up = Math.sin(Math.PI * Math.max(0, Math.min(1, (J.u - a) / (b - a)))); home.y = this.pos.y + 0.09;
       const to = J.put[i] ? J.put[i]!.clone() : J.from[i].clone().lerp(home, k); if (!J.put[i]) { const base = this.pos.y + 0.09; if (J.u <= a) to.y += (base - to.y) * S(0, 0.1); else to.y = base + up ** 0.8 * (first ? 0.13 : 0.2); if (J.u >= b) J.put[i] = to.clone(); }
       /* the heel leaves first; in the air the toes hang a little; it comes down level */ const heel = first ? 0 : S(0.1, 0.27) * (1 - S(0.34, 0.8)), tip = 0.62 * heel + 0.28 * up * (1 - S(b - 0.2, b)); if (heel > 0) to.y += 0.075 * heel * (1 - S(0.28, 0.36));
-      this.leg(f.s, to, 0.25 * up); if (tip > 0.01) this.turnBy(F, new THREE.Quaternion().setFromAxisAngle(ax, tip), keep);
+      const off = J.off[i].multiplyScalar(0.86); this.leg(f.s, to.clone().add(off), 0.25 * up); for (let n = 0; n < 3; n++) { const more = this.squeezed(f); if (!more) break; off.add(more); this.leg(f.s, to.clone().add(off), 0.25 * up); } if (tip > 0.01) this.turnBy(F, new THREE.Quaternion().setFromAxisAngle(ax, tip), keep);
       /* no sole goes into the stones, and one that stands lies on them */ const low = () => { const t = B.localToWorld(f.toe.clone()), h = F.localToWorld(f.heel.clone()); return [t, h, Math.min(t.y - this.under0(t.x, t.z), h.y - this.under0(h.x, h.z))] as const; }; let [t, h, gap] = low(); if (gap < 0 || J.put[i] || (!first && J.u < 0.26)) { this.leg(f.s, at('foot_' + f.s).setY(at('foot_' + f.s).y - gap), 0); [t, h, gap] = low(); }
       this.shade(i, (t.x + h.x) / 2, Math.min(t.y, h.y) - gap, (t.z + h.z) / 2, 0.34 + 0.8 * Math.max(0, gap), 0.56 + 0.8 * Math.max(0, gap), Math.atan2(t.x - h.x, t.z - h.z), Math.max(0, 1 - gap / 0.16));
       if (J.u >= b && !J.down[i]) { J.down[i] = true; this.onStep?.(i === 0, first ? 4.5 : 2); }
     });
     this.shade(2, this.pos.x, this.pos.y + 0.002, this.pos.z, 1.3, 1.3, 0, 0.4); this.spots.visible = this.body.visible;
+  }
+  /** a leg of his that goes into a wall, a crate or a kerb: how far the foot must come back to him, or null */
+  private squeezed(f: Hero['feet'][number]) {
+    if (!this.skin) return null; const at = (n: string) => new THREE.Vector3().setFromMatrixPosition(this.bones[n].matrixWorld), A = at('foot_' + f.s), K = at('calf_' + f.s), toe = this.bones['ball_' + f.s].localToWorld(f.toe.clone()), heel = this.bones['foot_' + f.s].localToWorld(f.heel.clone()), on = toe.clone().sub(heel).setY(0).normalize(), C = new THREE.Vector3(), aim = new THREE.Vector3(), low = Math.max(this.pos.y, this.under0(A.x, A.z)) + 0.07; toe.addScaledVector(on, 0.075); heel.addScaledVector(on, -0.03);
+    const from = (p: THREE.Vector3, more: number) => { C.set(this.pos.x, p.y, this.pos.z); const w = p.clone().sub(C), L = w.length(); if (L < 0.04) return; w.divideScalar(L); const t = this.skin!.cut(C, p.clone().addScaledVector(w, more)), over = t === null ? 0 : L + more - t; if (over > 0.004 && over > -aim.dot(w)) aim.addScaledVector(w, -over - aim.dot(w)); };
+    from(toe.clone().setY(Math.max(toe.y + 0.03, low)), 0.02); from(heel.clone().setY(Math.max(heel.y + 0.03, low)), 0.02); from(A.clone().setY(Math.max(A.y, low + 0.05)), 0.06); from(A.clone().lerp(K, 0.5), 0.07); from(K, 0.08);
+    /* the edge of a kerb */ for (const [p, way] of [[toe, 1], [heel, -1]] as const) { C.copy(A).setY(p.y + 0.05); const q = p.clone().setY(p.y + 0.05), t = this.skin.cut(C, q); if (t !== null) aim.addScaledVector(on, -way * Math.min(0.16, C.distanceTo(q) - t + 0.01)); }
+    return aim.lengthSq() > 1e-5 ? aim : null;
   }
   private turnBy(b: THREE.Object3D, q: THREE.Quaternion, keep: Map<THREE.Object3D, THREE.Quaternion>) { if (!keep.has(b)) keep.set(b, b.quaternion.clone()); const P = b.parent!.getWorldQuaternion(new THREE.Quaternion()); b.quaternion.premultiply(P.clone().invert().multiply(q).multiply(P)); b.updateMatrixWorld(true); }
   /** finds the soles in the mesh itself, once */

@@ -26,6 +26,10 @@ export class Ground {
     for (const side of [-1, 1]) for (let i = 0; i < n; i++) { const u = n === 1 ? 0 : -L + 0.45 + ((L * 2 - 0.9) * i) / (n - 1), p = long ? this.world(s, u, side * D) : this.world(s, side * D, u), q = long ? this.world(s, u, 0) : this.world(s, 0, u); if (this.free(p.x, p.z, 0.3)) this.nooks.push({ ...p, a: Math.atan2(q.x - p.x, q.z - p.z), s }); }
   }
   free(x: number, z: number, r: number) { for (const s of this.solids) { const [u, v] = this.local(s, x, z); if (Math.abs(u) < s.hx + r && Math.abs(v) < s.hz + r) return false; } const b = this.box; return x > b[0] + r && z > b[1] + r && x < b[2] - r && z < b[3] - r; }
+  /** how far a body of radius r gets from p along the angle a, up to max */
+  room(p: P, a: number, max: number, r: number) { for (let d = 0.12; d <= max; d += 0.12) if (!this.free(p.x + Math.sin(a) * d, p.z + Math.cos(a) * d, r)) return d - 0.12; return max; }
+  /** nobody leaps at a wall: the way nearest to a that is free for `far` metres, or else the freest one */
+  open(p: P, a: number, far: number, r: number) { let best = a, most = -1; for (let k = 0; k < 16; k++) { const q = a + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * (Math.PI / 8), m = this.room(p, q, far, r); if (m >= far) return q; if (m > most + 0.05) { most = m; best = q; } } return best; }
   /** pushes a round body out of whatever it stands in; returns the solid it touched */
   push(p: P, r: number, skip?: Solid): Solid | null {
     let hit: Solid | null = null; const b = this.box;
