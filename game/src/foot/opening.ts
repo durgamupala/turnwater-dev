@@ -56,7 +56,7 @@ export class Opening {
   blast(h = this.hill) { const knoll = h === this.hill; blasts.add(h, { size: 27, clods: 80, floor: (x, z) => h.y - 0.1 - (knoll ? Math.max(0, Math.hypot(x - h.x, z - h.z) - 11) ** 1.18 * 0.24 : 0) }); }
   private shaken = false; private sift = new Sift();
   /** the blast reaches the house: old plaster dust sifts out of the ceiling's joints, all of it before you: nearer, it would lie on the coat like a stain */
-  private shake() { for (let c = 0; c < 16; c++) this.sift.add(at(-4.4 + Math.random() * 6.3, 2.74, -4.4 + ((c + Math.random()) / 16) * 3.3), 0.1 + Math.random() * 0.22, 0.35 + Math.random() * 0.4, Math.random() ** 2 * 1.6); }
+  private shake() { /* the hill is far away: a breath of dust, never bright streaks */ for (let c = 0; c < 6; c++) this.sift.add(at(-4.4 + Math.random() * 6.3, 2.74, -4.4 + ((c + Math.random()) / 6) * 3.3), 0.1 + Math.random() * 0.22, 0.09 + Math.random() * 0.08, Math.random() ** 2 * 1.6); }
   /** the first place on the hill you can see from the kitchen, over the roofs */
   private spot(eye: THREE.Vector3) { const ray = new THREE.Raycaster(), hills: THREE.Object3D[] = []; this.w.scene.traverse((o) => { if (o.name === 'hill' || o.name === 'roofs') hills.push(o); }); let best = eye.clone().add(V(0, 52, 320)); for (let up = 0.24; up > 0.08; up -= 0.01) for (const side of [0, 0.05, -0.05, 0.1, -0.1, 0.15]) { const d = V(side, up, 1).normalize(); ray.set(eye, d); ray.far = 900; const h = ray.intersectObjects(hills, true)[0]; if (h && h.object.name === 'hill') { best = h.point; return best; } } return best; }
   /** steel, a copper band that the rifling has cut, a brass nose */
