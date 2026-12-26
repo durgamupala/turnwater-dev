@@ -20,3 +20,4 @@ Every one starts from a recording of a real person. `next/film_moves.bin` is lai
 - The very last step is **stand.py IN OUT**: every recording stood 2 to 6 cm too low; each picture is lifted until skin and rifle touch the ground. After regrip.py, always.
 - In the game foot/feel.ts keeps each man as far from cover as his movement needs, fight.ts `bed` lays the fallen on the drawn stones, crowd.ts `ground` puts each boot on its own stone. The proof is lab/solid (gate.cjs, men1..3 and fight8..12, ONLY=clip names the movement).
 - Known and left: man c carries a cloth pack; when he falls on his back it is pressed 3 to 5 cm flat on the stones (lab/solid/known.json). Lifting him instead would leave his legs in the air.
+- And after stand.py: **lie.py IN OUT**. The falls left arms, legs and rifle 5 to 15 cm over the stones; every limb sinks from its joint until it touches the street or his own body.
