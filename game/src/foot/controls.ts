@@ -23,6 +23,7 @@ export const FACES = {
   /** a hand that closes round a barrel */ grab: icon((c) => { c.save(); c.strokeStyle = '#d9b48a'; c.lineWidth = 9; c.beginPath(); c.moveTo(-34, 24); c.lineTo(36, -22); c.stroke(); c.restore(); c.save(); c.translate(0, 2); hand(c, 1); c.restore(); }),
   /** one long thing knocks another aside */ parry: icon((c) => { c.lineWidth = 8; c.beginPath(); c.moveTo(-24, 30); c.lineTo(14, -32); c.stroke(); c.strokeStyle = '#d9b48a'; c.beginPath(); c.moveTo(-30, -20); c.lineTo(30, 22); c.stroke(); c.strokeStyle = '#ffc84a'; c.lineWidth = 4; for (const [a, b, d, e] of [[8, -8, 20, -14], [6, -1, 20, 0], [-12, -14, -16, -25]]) { c.beginPath(); c.moveTo(a, b); c.lineTo(d, e); c.stroke(); } }),
   /** down on one knee behind something */ duck: icon((c) => { c.beginPath(); c.arc(-8, -17, 8.5, 0, 7); c.fill(); c.lineWidth = 11; c.beginPath(); c.moveTo(-9, -3); c.lineTo(-13, 13); c.stroke(); c.lineWidth = 8.5; c.beginPath(); c.moveTo(-13, 13); c.lineTo(3, 10); c.lineTo(5, 27); c.lineTo(12, 27); c.moveTo(-13, 14); c.lineTo(-15, 27); c.lineTo(-29, 27); c.stroke(); arrow(c, 1); }),
+  /** round to where he stands open */ flank: icon((c) => { c.beginPath(); c.arc(8, -14, 8, 0, 7); c.fill(); c.lineWidth = 11; c.beginPath(); c.moveTo(8, -1); c.lineTo(8, 8); c.stroke(); c.lineWidth = 6; c.beginPath(); c.arc(4, 2, 27, Math.PI * 0.42, Math.PI * 1.32); c.stroke(); c.beginPath(); c.moveTo(-24, -21); c.lineTo(-10, -24); c.lineTo(-11, -10); c.stroke(); }),
   /** and up again */ rise: icon((c) => { c.beginPath(); c.arc(-8, -29, 8, 0, 7); c.fill(); c.lineWidth = 13; c.beginPath(); c.moveTo(-8, -13); c.lineTo(-8, 5); c.stroke(); c.lineWidth = 8.5; c.beginPath(); c.moveTo(-10, 7); c.lineTo(-14, 31); c.moveTo(-6, 7); c.lineTo(-1, 31); c.stroke(); arrow(c, -1); }),
 };
 export class Controls {
@@ -40,4 +41,5 @@ export class Controls {
     /* its word, until he has used it three times, and always while its moment is there */ const known = this.seen.get(f.word) ?? 0; if (f.word && !f.off && (known < 3 || f.now > 0.5)) { text(f.word, x, y + h.r[N / 4] * R + 10, f.now > 0.5 ? 15 : 13, f.now > 0.5 ? f.tint ?? '#ffdf9e' : '#f7eedb'); } if (f.count) text(f.count, x + R * 0.72, y - R * 0.72, 16, '#f3e8d2');
   }
 }
-/** only with ?hands until it has been tried enough */ export const HANDS_ON = new URLSearchParams(location.search).has('hands');
+/** ducking, close fighting, taking a dead man's gun: on for everybody; ?simple = the few buttons of before, to compare */ export const HANDS_ON = !new URLSearchParams(location.search).has('simple');
+/** stopping the street to plan a move: only with ?hands until it has been tried enough */ export const PLAN_ON = new URLSearchParams(location.search).has('hands');
