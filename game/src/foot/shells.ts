@@ -31,7 +31,7 @@ export class TwoShells {
   }
   /** not at a person, and not in the kitchen */
   private may(dir: THREE.Vector3) {
-    const { hands, folk, inside, say } = this.W, h = hands.hero.pos, o = hands.cam.position; let no = inside(h.x, h.z) ? 'Pia: \u201cNot in here!\u201d' : ''; for (const a of [...folk.all, ...this.others]) { const x = a.x - o.x, z = a.z - o.z, on = x * dir.x + z * dir.z; if (on > 0 && on < 40 && Math.hypot(x, z) ** 2 - on * on < 1.4 && dir.y < 0.12) no = 'Not at them.'; } if (no && this.t - this.refused > 1) { this.refused = this.t; say(no, 2.5); } return !no;
+    const { hands, folk, inside, say } = this.W, h = hands.hero.pos, o = hands.cam.position; let no = inside(h.x, h.z) ? 'You: \u201cNot in here.\u201d' : ''; for (const a of [...folk.all, ...this.others]) { const x = a.x - o.x, z = a.z - o.z, on = x * dir.x + z * dir.z; if (on > 0 && on < 40 && Math.hypot(x, z) ** 2 - on * on < 1.4 && dir.y < 0.12) no = 'Not at them.'; } if (no && this.t - this.refused > 1) { this.refused = this.t; say(no, 2.5); } return !no;
   }
   /** people who do not walk about: the brothers, the baker */ others: { x: number; z: number }[] = [];
   private at(where: 'guns' | 'yard', t: Thing) {
