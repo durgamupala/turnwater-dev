@@ -281,5 +281,13 @@ street_deep/letters_hollis.woff2
 street_deep/letters_marlowe.woff2
 street_deep/letters_orrin.woff2
 street_deep/letters_pellow.woff2
+foot/bags/burlap.webp
+foot/bags/burlap_n.webp
+foot/bags/folds.webp
+foot/bags/w1.bin
+foot/bags/more/w2.bin
+foot/bags/w3.bin
+foot/bags/w4.bin
+foot/bags/more/w5.bin
 foot/blast_1.webp
 foot/blast_2.webp
