@@ -204,9 +204,9 @@ export class Fight {
       [height at his feet, rise along x, rise along z, how far the lowest stone stays under it] */
   private bed(k: (typeof FALLS)[number][0], a: number, x: number, z: number): [number, number, number, number] {
     const [, his, gun] = FALLS.find((q) => q[0] === k)!, c = Math.cos(a), s = Math.sin(a), [g0, g1] = gun, mid = (t: number) => [g0[0] + (g1[0] - g0[0]) * t, g0[1] + (g1[1] - g0[1]) * t] as const;
-    const P = [...his, ...[-0.05, 0.1, 0.25, 0.4, 0.55, 0.7, 0.85, 1].map(mid)].map(([u, v]) => { const dx = c * u + s * v, dz = c * v - s * u; return [dx, dz, this.w.solids.floor(x + dx, z + dz, this.low + 0.2)]; }), n = P.length;
+    const P = [...his, ...Array.from({ length: 16 }, (_, i) => mid(-0.05 + i * 0.07))].map(([u, v]) => { const dx = c * u + s * v, dz = c * v - s * u; return [dx, dz, this.w.solids.floor(x + dx, z + dz, this.low + 0.2)]; }), n = P.length;
     const [mx, mz, my] = [0, 1, 2].map((i) => P.reduce((m, q) => m + q[i], 0) / n); let xx = 1e-3, zz = 1e-3, xz = 0, xy = 0, zy = 0; for (const [u, v, y] of P) { const p = u - mx, q = v - mz, h = y - my; xx += p * p; zz += q * q; xz += p * q; xy += p * h; zy += q * h; }
-    const d = xx * zz - xz * xz, gx = clamp((xy * zz - zy * xz) / d, -0.12, 0.12), gz = clamp((zy * xx - xy * xz) / d, -0.12, 0.12), gap = P.map(([u, v, y]) => y - my - gx * (u - mx) - gz * (v - mz)), top = Math.max(...gap); return [my - gx * mx - gz * mz + top, gx, gz, top - Math.min(...gap)];
+    const d = xx * zz - xz * xz, gx = clamp((xy * zz - zy * xz) / d, -0.12, 0.12), gz = clamp((zy * xx - xy * xz) / d, -0.12, 0.12), gap = P.map(([u, v, y]) => y - my - gx * (u - mx) - gz * (v - mz)), top = Math.max(...gap, /* the thin rifle may not sink as he may */ ...gap.slice(his.length).map((q) => q + 0.01)); return [my - gx * mx - gz * mz + Math.max(0, top - 0.014), gx, gz, top - Math.min(...gap)];
   }
   /** the stones under him: how high at his middle, and how they rise a metre along x and z. A fallen man lies along what is under the whole of him */
   private stones(f: Foe, x: number, z: number): [number, number, number] {
