@@ -11,7 +11,7 @@ const DECK: [number, number, number, number, number, boolean?][] = [[18, 29, -0.
 const DT = 1 / 30, [, , N = '100', ONLY, PLACE = 'street'] = process.argv, F = { x: (s: number) => s, z: (w: number) => -w }, TRAIN = PLACE === 'train', AREA = TRAIN ? trainfight({ x: F.x, z: (b) => b }, DECK.map(([a0, a1, b0, b1, y1, thin]) => ({ x: (a0 + a1) / 2, z: (b0 + b1) / 2, hx: (a1 - a0) / 2, hz: (b1 - b0) / 2, y1, thin }))) : (PLACE === 'six' ? sixmen : battlefield)(F, WALLS.map(([s, w, hx, hz, turn, y1, thin]) => ({ x: s, z: -w, hx, hz, turn, y1, thin: !!thin })));
 const WITH = process.argv.find((a) => a.startsWith('with='))?.slice(5) as Long | undefined, took: Record<string, number> = {};
 export function play(skill: Skill, seed: number, hard = 1) {
-  const S = new FootFight(AREA, seed, hard, !TRAIN), hand = new Hand(skill, DT); hand.plans = process.argv.includes('noplan') ? 0 : 1; S.manual = process.argv.includes('duck'); if (GIFTS_ON) S.wear(GIFTS_ON); let tries = 0;
+  const S = new FootFight(AREA, seed, hard, !TRAIN), hand = new Hand(skill, DT); hand.plans = process.argv.includes('noplan') ? 0 : 1; S.manual = process.argv.includes('duck'); S.plans = !process.argv.includes('noplan'); if (GIFTS_ON) S.wear(GIFTS_ON); let tries = 0;
   while (S.t < 420 && S.over !== 'won') { if (S.over === 'lost') { if (++tries >= 6) break; S.again(); hand.reset(); } S.step(DT, hand.next(S)); for (const e of S.ev) if (e.k === 'took') took[e.how!] = (took[e.how!] ?? 0) + 1; if (WITH && S.you.long !== WITH) { S.you.long = WITH; S.you.clip.rifle = S.arms.clip; } S.ev.length = 0; }
   return { won: S.over === 'won', tries, t: S.t, S };
 }

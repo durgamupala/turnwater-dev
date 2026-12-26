@@ -41,4 +41,5 @@ export class Controls {
     /* its word, until he has used it three times, and always while its moment is there */ const known = this.seen.get(f.word) ?? 0; if (f.word && !f.off && (known < 3 || f.now > 0.5)) { text(f.word, x, y + h.r[N / 4] * R + 10, f.now > 0.5 ? 15 : 13, f.now > 0.5 ? f.tint ?? '#ffdf9e' : '#f7eedb'); } if (f.count) text(f.count, x + R * 0.72, y - R * 0.72, 16, '#f3e8d2');
   }
 }
-/** only with ?hands until it has been tried enough */ export const HANDS_ON = new URLSearchParams(location.search).has('hands');
+/** ducking, close fighting, taking a dead man's gun: on for everybody; ?simple = the few buttons of before, to compare */ export const HANDS_ON = !new URLSearchParams(location.search).has('simple');
+/** stopping the street to plan a move, and choosing what he holds at night: only with ?hands until it has been tried enough */ export const PLAN_ON = new URLSearchParams(location.search).has('hands');

@@ -329,6 +329,10 @@ foot/things/wicker_nor.ktx2
 foot/things/wrap.glb
 foot/hills/hills.ktx2
 foot/leaf/twig.webp
+foot/leaf/ivyfall.webp
+foot/leaf/ivymat.webp
+foot/leaf/bough2.webp
+foot/leaf/bough.webp
 foot/wash/wash.bin
 foot/wash/wash.json
 foot/wash/wash.webp
