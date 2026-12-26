@@ -22,3 +22,5 @@ Every one starts from a recording of a real person. `next/film_moves.bin` is lai
 - Known and left: man c carries a cloth pack; when he falls on his back it is pressed 3 to 5 cm flat on the stones (lab/solid/known.json). Lifting him instead would leave his legs in the air.
 - And after stand.py: **lie.py IN OUT**. The falls left arms, legs and rifle 5 to 15 cm over the stones; every limb sinks from its joint until it touches the street or his own body.
 - lie.py lays chest, hips and head too (about 6 minutes, 4 processes). `../elbow.py film_*.bin` spreads the bend of the elbow over 16 cm of sleeve, once, on the finished men.
+- After lie.py: **freehand.py MOVES.bin DownBack:r** (half a minute): the smallest turn of an arm that takes the open hand out of his coat, for all three men at once. Print of all falls: covered must stay under .5.
+- Hands: `../finehand.py` after `../regrip.py hands` puts 1150 even faces a hand and their own skin picture on the men (`../handuv.py` makes its input from s1a.blend).
