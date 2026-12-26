@@ -28,7 +28,7 @@ import { blasts } from './blast';
 import { Bram } from './bram';
 import { Neighbour, PIA } from './neighbour';
 import { crashed, doing as atWork, stoppedAt } from './opened';
-import { freed, packed, sharpen, waiting } from './late';
+import { freed, packed, sharpen, waiting, warm } from './late';
 import { Dress } from './dress';
 import { Eye } from './eye';
 import { Fight, SIX, TRAIN } from './fight';
@@ -240,9 +240,9 @@ async function start() {
 /** what the first minute does not need comes while you play: the men, the baker, the neighbour, the full pictures. A test (?manual) waits for all of it, but with ?steps */
 let menIn = false, allIn = false, /** nothing goes on meanwhile */ halted = false;
 async function later() {
-  const again = async (f: () => Promise<unknown>) => { for (let i = 0; ; i++) try { return await f(); } catch (e) { if (i > 4) throw e; console.warn('once more', e); await new Promise((y) => setTimeout(y, 1500 * (i + 1))); } };
-  await again(() => fight.load()); await cine.renderer.compileAsync(scene, cam).catch(() => { /* compiles as it draws */ }); menIn = true;
-  await again(() => bram.come(cine.renderer)); if (old) await again(() => old.load(cine.renderer)); if (pia) await again(() => pia.load(cine.renderer)); await cine.renderer.compileAsync(scene, cam).catch(() => { /* the same */ }); allIn = true;
+  const street = warm(cine.renderer, scene), again = async (f: () => Promise<unknown>) => { for (let i = 0; ; i++) try { return await f(); } catch (e) { if (i > 4) throw e; console.warn('once more', e); await new Promise((y) => setTimeout(y, 1500 * (i + 1))); } };
+  await again(() => fight.load()); await cine.renderer.compileAsync(scene, cam).catch(() => { /* compiles as it draws */ }); await fight.thinReady(cine.renderer, scene).catch(() => { /* the same */ }); await street; await warm(cine.renderer, scene); menIn = true;
+  await again(() => bram.come(cine.renderer)); if (old) await again(() => old.load(cine.renderer)); if (pia) await again(() => pia.load(cine.renderer)); await cine.renderer.compileAsync(scene, cam).catch(() => { /* the same */ }); await warm(cine.renderer, scene); allIn = true;
   atWork('everything is here', true); if (!crashed) await sharpen(cine.renderer, () => !fight.on);
 }
 let START: [number, number, number] = [0, 0, 0];

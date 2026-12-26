@@ -162,6 +162,9 @@ export class Fight {
   draw(dt: number) { const { cam, hero } = this.w, S = this.S, R = V(-Math.cos(S.yaw), 0, Math.sin(S.yaw)); S.side = clamp(cam.position.clone().sub(hero.pos).dot(R), -0.8, 0.8); this.fade(dt); this.people(dt); this.smoke(); this.signs(); }
 
   /** too close to the lens your body turns thin, or it would hide everything */
+  /** in a tight place he is drawn thinner, with other programs: they are built before the fight, not in its first moment */
+  async thinReady(r: THREE.WebGLRenderer, scene: THREE.Scene) { const g = new THREE.Group(); this.w.hero.o.traverse((o) => { const m = o as THREE.SkinnedMesh; if (!m.isMesh) return; const like = (q: THREE.Material) => { const c = q.clone(); c.onBeforeCompile = q.onBeforeCompile; c.customProgramCacheKey = q.customProgramCacheKey; c.alphaHash = true; return c; }, c = m.isSkinnedMesh ? new THREE.SkinnedMesh(m.geometry) : new THREE.Mesh(m.geometry); if (m.isSkinnedMesh) (c as THREE.SkinnedMesh).bind(m.skeleton, m.bindMatrix); c.receiveShadow = m.receiveShadow; c.morphTargetInfluences = m.morphTargetInfluences; c.material = Array.isArray(m.material) ? m.material.map(like) : like(m.material); g.add(c); }); await r.compileAsync(g, this.w.eye.cam, scene); this.kin = g; }
+  /** keeps those programs alive */ private kin: THREE.Object3D | null = null;
   private fade(dt: number) {
     const { hero, eye } = this.w; if (!this.cloth.length) hero.o.traverse((o) => { const m = (o as THREE.Mesh).material; if (m) for (const q of Array.isArray(m) ? m : [m]) if (!this.cloth.includes(q)) { q.alphaHash = true; q.needsUpdate = true; this.cloth.push(q); } });
     const k = clamp((eye.far - 0.3) / 0.45, 0.2, 1); this.thin += (k - this.thin) * Math.min(1, dt * 9); for (const m of this.cloth) m.opacity = this.thin;
