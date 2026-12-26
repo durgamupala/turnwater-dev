@@ -9,4 +9,10 @@ Picture first, then 3D, then made light. Nine things: round, long and tin loaf, 
 
 In the game: `loaves.ts` (loaves, many at once, three versions by distance), `cloths.ts` (coats, hat, cushion in the kitchen), `bread.ts` paper(), `bakery.ts` (what goes, what comes). `?oldbread` shows the plain loaves.
 Loaves keep the old places; old loaves are cut out of thing_ground by their boxes (bakery_places.json).
-Left: the board under the cut loaf and the counter's wood are coarse close by; loaves of one kind share one shape (mirrored, turned, sized).
+Left: loaves of one kind share one shape (mirrored, turned, sized).
+
+## The counter (26 Dec, second part; no rented machine)
+- `counter.py <work> <out>`: walnut boards from pictures (`LIST=counter_pictures.json pictures.py`), the scanned board "wooden_cutting_board" (Poly Haven, CC0), paper, string, turned brass scales with weights, cash box. Heights and outlines are the old ones; every piece keeps the old piece's place in light_ground.webp (`dump_near.cjs` writes near.json). `litroom.ts` own(): pictures of one's own in the room's baked light; metal shows an imagined shop (window, walls, floor).
+- `wicker.py`: the scanned basket "wicker_basket_01" (Poly Haven, CC0), same size as the box that stood there. `rolls.py wicker.glb rolls_wicker.json 17 .150 .098`.
+- `wrap.py`: a stiff sheet falls over the turned loaf and folds itself: the paper round the loaf he gives.
+- `finish.sh` with Q=255 for all three. `?oldcounter` shows the plain counter.
