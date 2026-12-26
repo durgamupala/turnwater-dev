@@ -12,8 +12,11 @@ import { wx, wz } from './town';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 /** His way, street metres: up the gutter side, a wide turn at each end. It ends before your door: there he stood between you and the picture. */
 const WAY = [[34, -4.75], [30, -4.75], [25, -4.75], [22, -4.8], [20.3, -4.7], [18.8, -4.3], [17.5, -3.5], [17.1, -2.5], [17.9, -1.9], [18.9, -2.3], [19.6, -3.6], [20.6, -4.65], [22, -4.8], [25, -4.75], [29, -4.7], [31.5, -4.1], [33.2, -3], [34.8, -2.4], [36, -3.1], [35.6, -4.3]];
-/** the speed that fits his recorded steps, m/s */ const PACE = 1.08;
-/** the near figure is drawn up to here, m */ const NEAR = 9;
+/** who it is: the file, the way there and back, the speed that fits the recorded steps, m/s, and up to where the near figure is drawn, m */
+interface Who { file: string; way: number[][]; pace: number; near: number; /** the way is a round, or goes there and back with a rest at both ends, s */ rest?: number; /** a shy one: comes no nearer than this, m, and runs home along this way, at this speed */ shy?: number; home?: number[][]; run?: number }
+export const ENGINEER: Who = { file: 'foot/senior.glb', way: WAY, pace: 1.08, near: 9 };
+/** Pia, ten: she walks up and down at the quiet end of the street, stands and looks, and when you come close she runs home, between the last house and the garden wall */
+export const PIA: Who = { file: 'foot/pia.glb', way: [[6.8, 3.1], [5, 2.7], [2.6, 2.3], [0.4, 2.7]], pace: 0.95, near: 7, rest: 5, shy: 6.2, home: [[-0.6, 3.4], [-3, 4.8], [-5.6, 4.9], [-7.5, 5], [-8.15, 6], [-8.05, 9], [-8, 16], [-7.7, 17.9], [-6.6, 18.3]], run: 2.9 };
 /** a sole is down below this height, m, and up above the second */ const DOWN = 0.03, UP = 0.045; /** the ankle's height when the heel meets the ground */ const HEEL = 0.1;
 interface Foot { side: 'l' | 'r'; /** which part of the shoe is held */ on: 'heel' | 'ball'; /** and where */ pin: THREE.Vector3 | null; /** what is left of the way back from there to the recorded step */ off: THREE.Vector3; /** seconds since it was let go */ t: number; lift: number }
 /** dark wool is not a hole in the picture */
@@ -23,35 +26,41 @@ function wool(m: THREE.MeshStandardMaterial) {
   m.customProgramCacheKey = () => key + 'wool';
 }
 export class Neighbour {
-  root = new THREE.Group(); private man = new THREE.Group(); private mix: THREE.AnimationMixer | null = null; private walk!: THREE.AnimationAction; private idle!: THREE.AnimationAction;
+  root = new THREE.Group(); private man = new THREE.Group(); private mix: THREE.AnimationMixer | null = null; private walk!: THREE.AnimationAction; private run: THREE.AnimationAction | null = null; private idle!: THREE.AnimationAction;
   private fine: THREE.Mesh[] = []; private light: THREE.Mesh[] = []; private shut: [THREE.Mesh, number][] = []; private bones = new Map<string, THREE.Object3D>(); private keep = new Map<THREE.Object3D, THREE.Quaternion>();
-  private way = new THREE.CatmullRomCurve3(WAY.map(([s, w]) => V(wx(s), 0, wz(w))), true, 'centripetal'); private long = 0; /** metres along his way */ along = 0; private dir = 1;
+  private way!: THREE.CatmullRomCurve3; private long = 0; /** 0 up and down, 1 running home, 2 indoors */ private off = 0; private rest = 0; /** metres along his way */ along = 0; private dir = 1;
   private body = { x: 0, z: 0, r: -9 }; private v = 0; private yaw = 0; private wait = 0; private gaze = 0; private lid = 2; private here = false; private seen = { value: 1 }; private covers = 0;
   private feet: Foot[] = (['l', 'r'] as const).map((side) => ({ side, on: 'ball', pin: null, off: V(), t: 9, lift: 0 }));
-  constructor(private solids: Solids) { this.root.visible = false; this.root.add(this.man); this.way.arcLengthDivisions = 600; this.long = this.way.getLength(); solids.bodies.push(this.body); }
+  constructor(private solids: Solids, private who: Who = ENGINEER) { this.root.visible = false; this.root.add(this.man); this.go(who.way.map(([s, w]) => V(wx(s), 0, wz(w))), !who.rest); solids.bodies.push(this.body); }
+  private go(p: THREE.Vector3[], round: boolean) { this.way = new THREE.CatmullRomCurve3(p, round, 'centripetal'); this.way.arcLengthDivisions = 600; this.long = this.way.getLength(); this.along = 0; this.dir = 1; }
+  /** 0 to 1 along the way: a round begins again, a way there and back ends */
+  private part() { const u = this.along / this.long; return this.way.closed ? (u % 1 + 1) % 1 : Math.max(0, Math.min(1, u)); }
   async load(gl: THREE.WebGLRenderer) {
-    const kt = new KTX2Loader().setTranscoderPath('basis/').detectSupport(gl), g = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).setKTX2Loader(kt).loadAsync('foot/senior.glb'); kt.dispose();
+    const kt = new KTX2Loader().setTranscoderPath('basis/').detectSupport(gl), g = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).setKTX2Loader(kt).loadAsync(this.who.file); kt.dispose();
     g.scene.traverse((o) => {
       this.bones.set(o.name, o); const m = o as THREE.SkinnedMesh; if (!m.isMesh) return; const a = m.material as THREE.MeshStandardMaterial; stillShade(a, true, this.seen); a.userData.calm = true; /* the grade would take his skin for the kite's red */ a.metalness = 0; a.roughness = 1; if (/body/.test(a.name)) wool(a);
       m.frustumCulled = false; m.castShadow = m.receiveShadow = true; if (/lod1/.test(m.name + (m.parent?.name ?? ''))) { this.light.push(m); return; } this.fine.push(m); for (const b of ['blink_L', 'blink_R']) { const i = m.morphTargetDictionary?.[b]; if (i !== undefined) this.shut.push([m, i]); }
     });
     this.man.add(g.scene); this.mix = new THREE.AnimationMixer(g.scene); const clip = (n: string) => g.animations.find((a) => a.name === n)!;
-    this.walk = this.mix.clipAction(calmClip(clip('Walk'), 0.02)); this.idle = this.mix.clipAction(calmClip(clip('Idle'), 0.12)); this.walk.play(); this.idle.play(); airOn(this.root);
+    this.walk = this.mix.clipAction(calmClip(clip('Walk'), 0.02)); this.idle = this.mix.clipAction(calmClip(clip('Idle'), 0.12)); this.walk.play(); this.idle.play(); if (this.who.run) { this.run = this.mix.clipAction(calmClip(clip('Run'), 0.02)); this.run.play(); this.run.setEffectiveWeight(0); } airOn(this.root);
   }
   /** he is out for his walk, or at home; he comes at the end of the street that is further from you */
-  private come(on: boolean, you: { x: number }) { if (on === this.here) return; this.here = this.root.visible = on; this.body.r = on ? 0.3 : -9; if (!on) return; const far = Math.abs(you.x - wx(33)) > Math.abs(you.x - wx(18)); this.along = far ? 0 : this.long * 0.46; this.dir = 1; this.v = PACE; this.wait = 0; const t = this.way.getTangentAt(this.along / this.long); this.yaw = Math.atan2(t.x, t.z); for (const f of this.feet) { f.pin = null; f.off.set(0, 0, 0); f.t = 9; } }
+  private come(on: boolean, you: { x: number }) { if (on === this.here) return; this.here = this.root.visible = on; this.body.r = on ? 0.3 : -9; if (!on) return; const far = Math.abs(you.x - wx(33)) > Math.abs(you.x - wx(18)); if (this.who.rest) { this.go(this.who.way.map(([s, w]) => V(wx(s), 0, wz(w))), false); this.off = 0; this.rest = 0; } this.along = far ? 0 : this.long * 0.46; this.dir = 1; this.v = this.who.pace; this.wait = 0; const t = this.way.getTangentAt(this.along / this.long); this.yaw = Math.atan2(t.x, t.z); for (const f of this.feet) { f.pin = null; f.off.set(0, 0, 0); f.t = 9; } }
   private bone(k: string) { return this.bones.get(k)!; }
   private at(k: string) { return V().setFromMatrixPosition(this.bone(k).matrixWorld); }
   update(dt: number, on: boolean, you: { x: number; y: number; z: number }, cam: THREE.Vector3, /** you look out from a room */ room = false) {
-    if (!this.mix) return; this.come(on, you); if (!this.here) return;
-    const u = ((this.along / this.long) % 1 + 1) % 1, p = this.way.getPointAt(u), t = this.way.getTangentAt(u).multiplyScalar(this.dir), dx = you.x - p.x, dz = you.z - p.z, d = Math.hypot(dx, dz), front = (dx * t.x + dz * t.z) / Math.max(d, 1e-3), aside = Math.abs(dx * t.z - dz * t.x);
+    if (!this.mix) return; if (!on) this.off = 0; this.come(on && this.off < 2, you); if (!this.here) return; const { pace, near: close, shy, run } = this.who;
+    const u = this.part(), p = this.way.getPointAt(u), t = this.way.getTangentAt(u).multiplyScalar(this.dir), dx = you.x - p.x, dz = you.z - p.z, d = Math.hypot(dx, dz), front = (dx * t.x + dz * t.z) / Math.max(d, 1e-3), aside = Math.abs(dx * t.z - dz * t.x);
     /* you stand in his way: he stops short of you, waits, and at last goes back the way he came */
-    const stop = d < 0.85 || front > 0 && aside < 0.7 && d < 1.75, want = Math.atan2(t.x, t.z), turn = Math.atan2(Math.sin(want - this.yaw), Math.cos(want - this.yaw)); this.wait = stop ? this.wait + dt : 0; if (this.wait > 5 && front > 0) { this.dir *= -1; this.wait = 0; }
-    this.yaw += Math.sign(turn) * Math.min(Math.abs(turn), dt * 1.9); const to = stop || Math.abs(turn) > 0.7 ? 0 : PACE; this.v += Math.max(-dt * 2.6, Math.min(dt * 1.5, to - this.v)); this.along += this.v * dt * this.dir;
-    const q = this.way.getPointAt(((this.along / this.long) % 1 + 1) % 1); this.body.x = q.x; this.body.z = q.z; const y = this.solids.ground(q.x, q.z); this.man.position.set(q.x, y, q.z); this.man.rotation.y = this.yaw;
-    const far = cam.distanceTo(V(q.x, y + 1.2, q.z)), near = far < (room ? 5 : NEAR); for (const m of this.fine) m.visible = near; for (const m of this.light) m.visible = !near && far < 60; this.melt(dt, you, cam, q); if (far > 60) return;
-    for (const [o, r] of this.keep) o.quaternion.copy(r); this.keep.clear(); const w = this.v / PACE; this.walk.setEffectiveWeight(w); this.idle.setEffectiveWeight(1 - w); this.walk.timeScale = Math.max(0.35, w); this.mix.update(dt); this.man.updateWorldMatrix(true, true);
-    if (far < 25) { for (const f of this.feet) this.hold(f, dt, w, y); this.look(dt, you); } else for (const f of this.feet) f.pin = null; /* too far off to see a shoe slide */
+    if (shy && !this.off && d < shy) { /* off she goes: from where she stands into the lane */ this.off = 1; this.go([p.clone(), ...this.who.home!.map(([s, w]) => V(wx(s), 0, wz(w)))], false); this.rest = 0; return; }
+    if (this.off && u >= 1) { this.off = 2; return; }
+    if (this.who.rest && !this.off) { if (this.rest > 0) { this.rest -= dt; if (this.rest <= 0) this.dir = u > 0.5 ? -1 : 1; } else if (this.dir > 0 ? u > 0.97 : u < 0.03) this.rest = this.who.rest; }
+    const stop = this.rest > 0 || !this.off && (d < 0.85 || front > 0 && aside < 0.7 && d < 1.75), top = this.off ? run! : pace, want = Math.atan2(t.x, t.z), turn = Math.atan2(Math.sin(want - this.yaw), Math.cos(want - this.yaw)); this.wait = stop && this.rest <= 0 ? this.wait + dt : 0; if (this.wait > 5 && front > 0) { this.dir *= -1; this.wait = 0; }
+    this.yaw += Math.sign(turn) * Math.min(Math.abs(turn), dt * (this.off ? 7 : 1.9)) * (this.rest > 0 ? 0 : 1); const to = stop || Math.abs(turn) > 0.7 ? 0 : top; this.v += Math.max(-dt * 2.6, Math.min(dt * (this.off ? 5 : 1.5), to - this.v)); this.along += this.v * dt * this.dir;
+    const q = this.way.getPointAt(this.part()); this.body.x = q.x; this.body.z = q.z; const y = this.solids.ground(q.x, q.z); this.man.position.set(q.x, y, q.z); this.man.rotation.y = this.yaw;
+    const far = cam.distanceTo(V(q.x, y + 1.2, q.z)), near = far < (room ? 5 : close); for (const m of this.fine) m.visible = near; for (const m of this.light) m.visible = !near && far < 60; this.melt(dt, you, cam, q); if (far > 60) return;
+    for (const [o, r] of this.keep) o.quaternion.copy(r); this.keep.clear(); const w = Math.min(1, this.v / pace), r = run ? Math.max(0, Math.min(1, (this.v - pace * 1.1) / (run * 0.75 - pace * 1.1))) : 0; this.walk.setEffectiveWeight(w * (1 - r)); this.run?.setEffectiveWeight(r); this.idle.setEffectiveWeight(1 - w); this.walk.timeScale = Math.max(0.35, this.v / pace > 1.4 ? 1.4 : this.v / pace); if (this.run) this.run.timeScale = Math.max(0.7, this.v / run!); this.mix.update(dt); this.man.updateWorldMatrix(true, true);
+    if (far < 25 && r < 0.3) { for (const f of this.feet) this.hold(f, dt, w, y); this.look(dt, you); } else for (const f of this.feet) f.pin = null; /* too far off to see a shoe slide */
     this.lid -= dt; if (this.lid < -0.17) this.lid = 1.6 + Math.random() * 3.6; const k = this.lid < 0 ? Math.max(0, 1 - Math.abs(this.lid + 0.075) / 0.075) : 0; if (near) for (const [m, i] of this.shut) m.morphTargetInfluences![i] = k;
   }
   /** he melts away when the picture looks through him at you, as Bram does */
