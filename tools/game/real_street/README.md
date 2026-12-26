@@ -80,3 +80,23 @@ Contact gate, same runs with and without this work: `shop` 3 faults (4 without):
 Fresh reviewer, unmarked pairs, new against old: shop 5 to 4, oven 4 to 3, bakehouse 5 to 4, all clearly; bedroom 6 and 6, slightly better; street 5 and 5 level, 4 and 4 slightly worse (a greenish crate); kitchen 6 and 6, slightly worse (floor too pale). The crate and the floor were mended after that and not shown to a reviewer again.
 
 Left: loaves in even rows of copies, the view through the kitchen window hazy with even rows of vines, sandbag stacks alike, the bedside lamp's glow too wide, sacks like cushions.
+
+## Round eight: loaves and the kitchen window (27 December, night)
+
+`loaves.bundle`, branch `loaves-handover` (cd93bdf9), on z0k7n3 cd84b5ef. HOLDS ROUND SEVEN TOO (bakery, wallpaper, street stones): take this one instead of bakery.bundle.
+
+    git fetch tools/game/real_street/loaves.bundle loaves-handover && git merge FETCH_HEAD
+
+- Loaves on the shelves laid by `shelf.py` (`now` and `sold` in `breads.json`; the old place still cuts the plain loaf out of the room): some touch, some are turned, five are sold, crusts lighter and darker.
+- Kitchen window: less glare by day (`GLARE` 1.2 to 0.42) and far less blur in rooms (`LENS.in`), which had made the garden a watercolour; bean poles of different height, lean and growth.
+- The wide floorboards of round seven are OUT again: two fresh reviewers preferred the older scanned floor in three of four views. The files in game/small are the old ones.
+- The finest grass starts at 3.9 m, not 4.5 m: a camera a few centimetres off could lift the yard to 665k triangles.
+- Soft and solid: nothing new.
+
+Checked on this version: whole story to the end, 0 errors, 914 MB (limit 950). Yard 613k, dusk 660k triangles (limit 658k; 661k without this). No loaf crosses another or the wall (`loaves_cross.js`, 59 loaves, columns 3 mm apart). Opening memory 688 and 701 MB (aim 730).
+
+Contact gate `shop`, three runs with and one without this work: Bram's hip 6.4 cm in the counter and Pia 6.1 cm in the ground in all four; the hero up to 3.5 cm in the counter as he takes the loaf in three of four. In ONE of the three runs with this work his right foot went 5.6 cm into the ground at the kerb outside (14.5, 5.6) as he left with the loaf. Not seen in the one run without it; nothing at the kerb was changed.
+
+Fresh reviewer, unmarked pairs, new against old: window 4 and 4 but clearly better; shop 4 and 4, shelves 5 and 5, slightly better; kitchen and front door worse because of the floor, since put back. The loaves were laid once more after that (none on its side) and not shown again.
+
+Left: tin loaves are still one shape, scale pans look flat, contact of chair legs weak, stovepipe collar stops short of the ceiling, boots like cut-outs.
