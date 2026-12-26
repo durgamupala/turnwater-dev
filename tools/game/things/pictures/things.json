@@ -1,0 +1,50 @@
+{
+ "style": "",
+ "props": [
+  {
+   "id": "round_loaf",
+   "name": "round loaf",
+   "prompt": "A round country loaf of bread, hearth baked, with a cross cut deep into the top that burst open in the oven, thick blistered dark golden brown crust, dusting of flour in the cuts."
+  },
+  {
+   "id": "long_loaf",
+   "name": "long loaf",
+   "prompt": "A plump oval bloomer loaf of bread, hearth baked, five slanting cuts across the top that opened in the oven, crackled golden brown crust, pale rough dough in the cuts, a little flour."
+  },
+  {
+   "id": "tin_loaf",
+   "name": "tin loaf",
+   "prompt": "One rectangular white tin loaf of bread, twice as long as it is wide, golden brown sides with fine wrinkles, domed dark brown top bulging over the edges with one split along its length, a little flour, lying directly on the ground."
+  },
+  {
+   "id": "plait",
+   "name": "plait",
+   "prompt": "A plaited loaf of bread, three thick strands braided, shiny egg glazed deep golden crust, paler where the strands pull apart, poppy seeds."
+  },
+  {
+   "id": "bun",
+   "name": "bun",
+   "prompt": "One single round bread bun, matt golden brown top dusted with flour, pale torn side where it was pulled away from its neighbour."
+  },
+  {
+   "id": "coats_b",
+   "name": "coats b",
+   "prompt": "Rumpled heavy dark brown wool overcoat slung on one wooden peg of a coat stand, bunched up at the collar, cloth gathered in many deep hanging pleats, one sleeve in front, narrow and heavy like wet cloth, about 1905."
+  },
+  {
+   "id": "coats_c",
+   "name": "coats c",
+   "prompt": "Worn navy blue wool work jacket and a long grey knitted scarf slung together on one wooden wall peg, bunched up at the collar, cloth gathered in deep hanging pleats, sleeves dangling, about 1905."
+  },
+  {
+   "id": "bread_basket",
+   "name": "bread basket",
+   "prompt": "An old oval willow basket without a handle, hand woven, some broken and darkened rods, thick plaited rim, lined with a crumpled unbleached linen cloth hanging over the rim, empty."
+  },
+  {
+   "id": "cushion",
+   "name": "cushion",
+   "prompt": "An old square feather cushion in faded green and cream striped cotton ticking, plump but dented in the middle by use, soft creases at the corners, piped edge, slightly frayed."
+  }
+ ]
+}
