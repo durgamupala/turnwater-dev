@@ -59,6 +59,6 @@ export class Bread {
       return;
     }
     h.tuck = mine && !bed ? 1 : 0; if (this.lies) this.lies.visible = false; if (!mine) return; if (m.parent !== this.scene) this.scene.attach(m);
-    if (!this.lies) { this.lies = darkSpots(2); this.scene.add(this.lies); } this.lies.visible = !!bed; if (bed) { /* it is dark under it */ this.lies.children.forEach((d, i) => { d.position.set(bed.x, bed.y + 0.002, bed.z); d.scale.set([0.27, 0.19][i], 1, [0.25, 0.18][i]); }); m.position.copy(bed);  m.quaternion.setFromAxisAngle(V(0, 1, 0), Bread.TURN); m.visible = true; } else { m.visible = seen; this.tucked(m, this.at(V()), 1); }
+    if (!this.lies) { this.lies = darkSpots(2); this.scene.add(this.lies); } this.lies.visible = !!bed; if (bed) { /* it is dark under it */ this.lies.children.forEach((d, i) => { d.position.set(bed.x, bed.y + 0.008, bed.z); d.scale.set([0.8, 0.62][i], 1, [0.76, 0.6][i]); }); m.position.copy(bed);  m.quaternion.setFromAxisAngle(V(0, 1, 0), Bread.TURN); m.visible = true; } else { m.visible = seen; this.tucked(m, this.at(V()), 1); }
   }
 }
