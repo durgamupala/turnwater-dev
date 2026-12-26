@@ -41,7 +41,7 @@ export interface Options {
 interface ClipInfo { at: number; n: number; dur: number; loop: boolean; stride: number }
 interface LodInfo { verts: number; index: number; P: number; N: number; B: number; S: number; F: number }
 interface Header { bones: number; rows: number; pose: number; clips: Record<string, ClipInfo>; kits: Record<string, number>; folk: Record<Folk, LodInfo[]> }
-interface NearLod extends LodInfo { U: number }
+interface NearLod extends LodInfo { U: number; /** the hands' second way of holding the rifle (regrip.py) */ H?: number }
 interface Draw { mesh: THREE.Mesh; geo: THREE.InstancedBufferGeometry; buf: THREE.InstancedInterleavedBuffer; n: number; tris: number }
 
 const STRIDE = 28, FADE = 0.14, HIP = 0.95, KINDS: Folk[] = ['soldier', 'civilian'];
@@ -50,7 +50,7 @@ const COATS = [0x5b4a3a, 0x3f4650, 0x6b5a48, 0x4a5340, 0x70503f, 0x2f343c, 0x7a6
 const HEAD = /* glsl */ `
   attribute vec4 aBone, aSlot, i0, i1, i2, i3, i4, i5, i6; uniform highp sampler2D uPose; uniform vec2 uSize; varying vec3 vCol, vGlow, vAt; varying float vCut, vSl, vShade, vIce;
 #ifdef FOLD
-  attribute float aSlack; varying vec3 vTone;
+  attribute float aSlack; attribute vec3 aHand; varying vec3 vTone;
 #endif
   vec3 crowdP, crowdN;
   vec3 un(float f) { return vec3(floor(f / 65536.0), mod(floor(f / 256.0), 256.0), mod(f, 256.0)) / 255.0; }
@@ -69,7 +69,8 @@ const HEAD = /* glsl */ `
     /* the same three heads, but no two jaws, noses and brows alike */ if (aBone.x > 13.5 && aBone.x < 14.5 && q.y < 1.72) { float t = floor(mod(i2.w / 512.0, 4.0)), u = t < 0.5 ? 0.0 : t < 1.5 ? 1.0 : t < 2.5 ? -1.0 : 0.6, jaw = smoothstep(1.665, 1.60, q.y), nose = exp(-q.x * q.x / 0.0003) * smoothstep(0.125, 0.16, q.z); q.x *= 1.0 + 0.12 * u * jaw; q.y -= (t > 2.5 ? 0.010 : -0.005 * u) * jaw; q.z += nose * 0.009 * (t > 2.5 ? -1.0 : u); }
 #endif
 #ifdef FOLD
-    /* the hands of a man who is down hold nothing any more: the last bytes of the normal and the slot say which way each point of a finger opens (fitfilm.py) */ q.xyz += vec3(aSlack * 127.0, aSlot.z - 128.0, aSlot.w - 128.0) / 127.0 * 0.12 * fract(i2.w) * 2.0;
+    /* the hands of a man who is down hold nothing any more: the last bytes of the normal and the slot say which way each point of a finger opens (fitfilm.py) */ { float slack = fract(i2.w) * 2.0, l = step(aBone.x, 10.0), other = 0.0, open = 0.0; if (dot(abs(aHand), vec3(1.0)) + abs(aSlack) > 0.0) { /* every movement says how each hand holds: the root bone's row carries the second way of holding and how far the hand is open (regrip.py) */ vec4 ra = vec4(0.0), rb = ra, rc = ra; row(0.0, i2.x, k, ra, rb, rc); if (k < 0.999) row(0.0, i2.y, 1.0 - k, ra, rb, rc); other = mix(ra.y, rb.x, l); open = mix(ra.w, rb.w, l); }
+      open = max(open, slack); q.xyz += aHand * (0.16 * other * (1.0 - open)) + vec3(aSlack * 127.0, aSlot.z - 128.0, aSlot.w - 128.0) / 127.0 * 0.12 * open; }
 #endif
     crowdP = qrot(i1, vec3(dot(a, q), dot(b, q), dot(c, q)) * i0.w); crowdN = qrot(i1, vec3(dot(a.xyz, normal), dot(b.xyz, normal), dot(c.xyz, normal)));
     /* a planted boot stays on its stone while he turns above it (plant()): the foot goes all the way, the leg less and less up to the hip */
@@ -159,7 +160,7 @@ export class Crowd {
       for (const g of lods) this.draws.push(this.draw(g, mat)); if (this.shadowFar) this.casts.push(this.draw(lods[2], none, depth)); }
     this.army = soldiers.length; this.kin = folk.map((f) => f.kin); const skins = new Map<string, THREE.Material>(); for (const { d, map, kin, normal } of [...soldiers, ...folk]) { this.first.push(this.hero.length); const k = new DataView(d).getUint32(0, true), a = 4 + k, at = (T: any, off: number, len: number) => new T(d, a + off, len); map.colorSpace = THREE.SRGBColorSpace; map.flipY = false; map.anisotropy = 4; const suit = opt.suit && this.first.length <= this.army ? (this.first.length === 1 ? 2 : 1) : opt.folk === NEIGHBOURS ? -1 : normal ? 0.3 : 0, key = (kin as unknown as Near).map + suit, skin = skins.get(key) ?? this.material({ ...u, uSkin: { value: map }, uSuit: { value: suit }, ...(normal ? { uFold: { value: normal } } : {}) }, true, !!normal); skins.set(key, skin);
       for (const L of JSON.parse(new TextDecoder().decode(new Uint8Array(d, 4, k))) as NearLod[]) { const g = new THREE.BufferGeometry(); g.setIndex(new THREE.BufferAttribute(at(Uint16Array, L.F, L.index), 1)); g.setAttribute('position', new THREE.BufferAttribute(at(Float32Array, L.P, L.verts * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(at(Int8Array, L.N, L.verts * 4), 4, true));
-        g.setAttribute('aBone', new THREE.BufferAttribute(at(Uint8Array, L.B, L.verts * 4), 4)); g.setAttribute('aSlot', new THREE.BufferAttribute(at(Uint8Array, L.S, L.verts * 4), 4)); g.setAttribute('aSlack', new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(at(Int8Array, L.N, L.verts * 4), 4), 1, 3, true)); g.setAttribute('aUv', new THREE.BufferAttribute(at(Uint16Array, L.U, L.verts * 2), 2, true)); this.hero.push(this.draw(g, skin)); } this.levels.push(this.hero.length - this.first.at(-1)!); }
+        g.setAttribute('aBone', new THREE.BufferAttribute(at(Uint8Array, L.B, L.verts * 4), 4)); g.setAttribute('aSlot', new THREE.BufferAttribute(at(Uint8Array, L.S, L.verts * 4), 4)); g.setAttribute('aSlack', new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(at(Int8Array, L.N, L.verts * 4), 4), 1, 3, true)); if (L.H !== undefined) g.setAttribute('aHand', new THREE.BufferAttribute(at(Int16Array, L.H, L.verts * 4), 4, true)); g.setAttribute('aUv', new THREE.BufferAttribute(at(Uint16Array, L.U, L.verts * 2), 2, true)); this.hero.push(this.draw(g, skin)); } this.levels.push(this.hero.length - this.first.at(-1)!); }
   }
 
   private draw(src: THREE.BufferGeometry, mat: THREE.Material, depth?: THREE.Material): Draw {

@@ -12,3 +12,7 @@ Every one starts from a recording of a real person. `next/film_moves.bin` is lai
 - fight.ts `act()` picks one for each man, so that neighbours never do the same thing in the same way.
 
 - limp.py, falls.py: the four falls are not recordings. MuJoCo drops a body of 17 parts (80 kg, joint limits, friction) from the aiming pose; `tone` says how fast each group of muscles lets go, `bend` where they draw him first, `rl` / `rr` when each hand opens. The rifle is a body of its own. Needs `pip install mujoco scipy`; two seconds for all four.
+
+- The last step after moves.py and blows.py: **the grips**. `../handflat.py` opens the hands of the workshop's men (Blender), `../grips.py` bends every finger joint until its skin touches this rifle (two holds: A aiming, S carrying and thrusting; result `../grips.npz`), `../regrip.py hands film_X.bin OUT ../grips.npz X` puts them into a man's file (second shape = attribute aHand) and `../regrip.py moves IN OUT ../grips.npz` makes hands, wrists and elbows of every movement follow. IN is always the file as it comes from moves.py / blows.py, never one that was already regripped.
+- push.py finds how far the rifle has to come out of his coat in every picture (push.npz, read by regrip.py). Where a free way out looks wrong (Aside, Pulled, Throw, LowLoad) one fixed step for the whole movement was better. pocket.py: where the butt sits against the shoulder.
+- Check: `node lab/solid/gate.cjs OUT URL men1` (men2, men3; ONLY='Aim|Raise' for some), look: `node lab/solid/menlook.cjs`.
