@@ -10,6 +10,7 @@ if(r.end){await S('end');say('END CARD',await p.evaluate(()=>document.querySelec
 if(r.film){films++;await p.waitForTimeout(1500);await p.screenshot({path:`${out}${String(n++).padStart(2,'0')}_film.jpg`,type:'jpeg'});await p.evaluate(()=>__foot.film.skip());for(let j=0;j<14;j++){await p.waitForTimeout(j<2?250:30);if(!(await p.evaluate(()=>__foot.film.on)))await tick(.5,false);await S('after')}continue}
 if(r.word==='Send'){await S('send');await tap();continue}
 if(r.fight&&!bot){bot=true;await S('fight');await p.evaluate(()=>__foot.shoot({site:__foot.SIX,bot:'new'}));continue}
+/* at night he holds one of three things: the first is taken */{const q=await p.locator('.ngt.may button').first().boundingBox({timeout:300}).catch(()=>null);if(q){await S('night');await p.touchscreen.tap(q.x+q.width/2,q.y+q.height/3);say('holds tonight',await p.evaluate(()=>localStorage.getItem('hearthlow.nights')));await tick(1,false);continue}}
 if((r.off==='loaf'||r.off==='bed')&&!r.act){await S(r.off);say('tap',r.off,await tap());await tick(1,false);continue}
 if(r.goal3&&/woman|bakery\?/.test(r.goal3)||r.goal3==='Bed')await S('day')
 else if(i%12===11)await S('walk')}

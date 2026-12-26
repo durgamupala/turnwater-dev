@@ -343,3 +343,13 @@ foot/leaf/bough.webp
 foot/wash/wash.bin
 foot/wash/wash.json
 foot/wash/wash.webp
+foot/nights/bullet.webp
+foot/nights/button.webp
+foot/nights/clip.webp
+foot/nights/lace.webp
+foot/nights/lens.webp
+foot/nights/magazine.webp
+foot/nights/rounds.webp
+foot/nights/shoe.webp
+foot/nights/shot.webp
+foot/nights/watch.webp
