@@ -10,7 +10,7 @@ import { scan } from '../next/place';
 import { slices } from './slices';
 import { far as thin } from './weigh';
 import { churchwork, PIERS } from './church';
-import { litter, STAND } from './litter';
+import { litter, PIPES, STAND } from './litter';
 import { signs } from './signs';
 import { NOISE } from '../next/cine';
 import type { Solid, Solids } from './solids';
@@ -75,7 +75,7 @@ export class Dress {
       if (k.shade && k.box && !/car/.test(k.file)) for (const a of at) { const [hx, hz, h] = k.box, pole = k.file === 'lamp', q = k.file === 'barrel' ? new THREE.CylinderGeometry(hx * 0.92, hx * 0.92, h, 10) : pole ? new THREE.CylinderGeometry(0.05, 0.08, h, 6) : new THREE.BoxGeometry(hx * 2, h, hz * (k.file === 'bench' ? 1 : 2)); if (pole) this.plain.push(new THREE.BoxGeometry(0.3, 0.55, 0.3).translate(a.x, a.y + 3.45, a.z)); q.translate(0, h / 2, 0); q.applyMatrix4(a.m); this.plain.push(q); }
       if (k.file === 'lamp') this.lamps = at.map((a) => new THREE.Vector3(a.x, a.y + 3.45, a.z)); step(++n / all.length);
     }));
-    this.root.add(shadeOnly(new THREE.Mesh(mergeGeometries(this.plain)!, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })))); this.plain = []; this.root.add(mortar(wx, wz)); { this.root.add(sideGate(wx, wz, Y)); const g = SIDE_GATE; /* its open leaves */ for (const s of [g.s0 + 0.2, g.s1 - 0.2]) this.solids.add({ x: wx(s), z: wz(g.w - 0.5), turn: 0, hx: 0.07, hz: 0.6, y0: Y, y1: Y + g.h, thin: true }); } this.washing(tl); this.root.add(signs(wx, wz, Y), litter(wx, wz, Y, DEEP.near ? (x, z) => (Math.abs(z - wz(0)) < 5.2 ? this.top?.(x, z) ?? this.solids.ground(x, z) - Y : 0) : undefined), churchwork(wx, wz, Y)); for (const [s, w, hx, hz, h] of [...STAND, ...PIERS]) this.solids.add({ x: wx(s), z: wz(w), turn: 0, hx, hz, y0: Y, y1: Y + h, small: true }); for (const o of [...this.root.children]) if (!poles.includes(o)) seeThrough(o); airOn(this.root); this.contact(); 
+    this.root.add(shadeOnly(new THREE.Mesh(mergeGeometries(this.plain)!, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })))); this.plain = []; this.root.add(mortar(wx, wz)); { this.root.add(sideGate(wx, wz, Y)); const g = SIDE_GATE; /* its open leaves */ for (const s of [g.s0 + 0.2, g.s1 - 0.2]) this.solids.add({ x: wx(s), z: wz(g.w - 0.5), turn: 0, hx: 0.07, hz: 0.6, y0: Y, y1: Y + g.h, thin: true }); } this.washing(tl); this.root.add(signs(wx, wz, Y), litter(wx, wz, Y, DEEP.near ? (x, z) => (Math.abs(z - wz(0)) < 5.2 ? this.top?.(x, z) ?? this.solids.ground(x, z) - Y : 0) : undefined), churchwork(wx, wz, Y)); for (const [s, w, hx, hz, h] of [...STAND, ...PIERS]) this.solids.add({ x: wx(s), z: wz(w), turn: 0, hx, hz, y0: Y, y1: Y + h, small: true }); for (const [s, w, hx, hz, h] of PIPES) this.solids.add({ x: wx(s), z: wz(w), turn: 0, hx, hz, y0: Y, y1: Y + h, thin: true }); for (const o of [...this.root.children]) if (!poles.includes(o)) seeThrough(o); airOn(this.root); this.contact(); 
   }
   /** washing across the back lane and in your yard: it hangs from its line and moves in the wind */
   private washing(tl: THREE.TextureLoader) {

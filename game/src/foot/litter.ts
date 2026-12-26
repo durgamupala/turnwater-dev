@@ -39,6 +39,8 @@ function advert(): THREE.CanvasTexture {
 /** things that stop you: s, w, half sizes, height */
 const FAR = DEEP.far; // the far row in real depth: its first door is where the trough stood
 export const STAND: [number, number, number, number, number][] = [[FAR ? -0.2 : -2.2, 4.55, 0.82, 0.3, 0.55], [-7.35, 3.75, 0.85, 0.85, 0.8]];
+/** the rain pipes on the side walls of the lanes, as solids: s, w, half sizes, height (a hand went into them) */
+export const PIPES: [number, number, number, number, number][] = ([[31.2, -1], [27, 1], [64.4, -1], [60.4, 1]] as const).filter(([, e]) => !FAR || e < 0).map(([S, e]) => [S + e * 0.09, 7.25, 0.09, 0.1, 8]);
 export function litter(wx: Map1, wz: Map1, Y: number, rise?: Rise): THREE.Group {
   const o = new THREE.Group(), r = dice(5081), bits: G[] = [], solid: G[] = [], ivy = new Leaves(dice(71), IVY), rr = (a: number, b: number) => a + r() * (b - a); o.name = 'litter'; o.add(stains(wx, wz, Y, rise));
   let foot: number | null = null; // things of several parts stand on one place
