@@ -1,27 +1,26 @@
 import * as THREE from 'three';
 import { SAID, type Line } from './pialines';
+import { Limbs, type Rig } from './limbs';
 import { Speaker, type Mood } from './speaker';
 /* Pia, ten, on the morning without a bakery. She stands on the stones in front of the grass and writes his name into her notebook, looks up at
    the grass and writes on. He comes; she looks round, lets the pencil rest, turns to him and asks. At last she sees the loaf in his hands,
    and runs home to write that down.
    neighbour.ts owns her body, her feet and her way; this file owns her arms, her head, her face, her book and her words. */
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), UP = V(0, 1, 0), ss = THREE.MathUtils.smoothstep, clamp = THREE.MathUtils.clamp, wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
-type Side = 'l' | 'r';
-export interface PiaRig { man: THREE.Group; root: THREE.Group; yaw: number; face: THREE.Mesh[]; bone(k: string): THREE.Object3D; save(o: THREE.Object3D): void }
 const MOOD: Partial<Record<Line, Mood>> = { grass: [0, 0.35, 0.1, 0.3], what: [0, 0.35, 0.15, 0.7], who: [0, 0.65, 0.1, 0.6], forty: [0, 0.8, 0.15, 0.25], look: [0.1, 0.6, 0, 0.45], still: [0.25, 0, 0, 1], magic: [0.75, 0, 0, 0.9], write: [0.95, 0, 0, 0.8] };
-/** half a page: width, height; the thickness of half the closed book */ const PW = 0.078, PH = 0.118, TH = 0.0065; /** a child's finger, half as thick as here, m: at the tip, at the middle, at the root */ const TIP = 0.0055, MID = 0.0065, ROOT = 0.0085; const PEN = 0.0034, PENLONG = 0.092;
+/** half a page: width, height; the thickness of half the closed book */ const PW = 0.078, PH = 0.118, TH = 0.0065; /** a child's finger, half as thick as here, m: at the tip, at the middle, at the root */ const TIP = 0.0055, ROOT = 0.0085; const PEN = 0.0034, PENLONG = 0.092;
 /** what is said, by whom, and how long he waits after it; `loaf`: only when he has it in his hands */
 type Beat = { who: 'pia'; id: Line; wait: number; loaf?: boolean } | { who: 'you'; say: string; d: number; loaf?: boolean };
 const TALK: Beat[] = [{ who: 'pia', id: 'what', wait: 0.5 }, { who: 'you', say: 'Bram\u2019s. It stood right here.', d: 2.4 }, { who: 'pia', id: 'who', wait: 0.7 }, { who: 'pia', id: 'forty', wait: 0.5 }, { who: 'pia', id: 'look', wait: 0.9 }, { who: 'pia', id: 'still', wait: 0.6, loaf: true }, { who: 'you', say: 'I was holding it.', d: 2.2, loaf: true }, { who: 'pia', id: 'magic', wait: 0.7, loaf: true }, { who: 'pia', id: 'write', wait: 0.1 }];
-export class PiaLife {
+export class PiaLife extends Limbs {
   voice = new Speaker<Line>('Pia', 'pia', SAID, MOOD); /** the loaf, when he has it with him */ loaf: () => THREE.Vector3 | null = () => null; /** he says something: shown as words */ you: (s: string, d: number) => void = () => undefined;
   /** which way she wants to stand */ want: number; /** she has said all of it and wants to go */ gone = false; /** he has come up to her */ met = false;
   book = new THREE.Group(); private left = new THREE.Group(); private right = new THREE.Group(); private pen = new THREE.Group(); private ink: CanvasRenderingContext2D | null = null; private page: THREE.CanvasTexture | null = null;
   private beat = -1; private wait = 0; private t = 0; private written = 0; private called = false; private k = { write: 1, show: 0, hug: 0, up: 0 }; private look = { yaw: 0, pitch: 0.5 }; private upT = 3; private pace = 0; private stroke = 0; private you0 = V();
   /** for the tests */ readonly tip = V();
-  constructor(private r: PiaRig, private grass: number) { this.want = grass; this.make(); }
+  constructor(r: Rig, private grass: number) { super(r); this.want = grass; this.make(); }
   private make() {
-    const cloth = new THREE.MeshStandardMaterial({ color: 0x2f3a33, roughness: 0.92 }), paper = new THREE.MeshStandardMaterial({ color: 0xd8ccb0, roughness: 0.95 }), c = document.createElement('canvas'); c.width = 512; c.height = 384; this.ink = c.getContext('2d'); this.page = new THREE.CanvasTexture(c); this.page.colorSpace = THREE.SRGBColorSpace; this.page.anisotropy = 4; const lined = new THREE.MeshStandardMaterial({ map: this.page, roughness: 0.95 });
+    const cloth = new THREE.MeshStandardMaterial({ color: 0x5b6d62, roughness: 0.92 }), paper = new THREE.MeshStandardMaterial({ color: 0xd8ccb0, roughness: 0.95 }), c = document.createElement('canvas'); c.width = 512; c.height = 384; this.ink = c.getContext('2d'); this.page = new THREE.CanvasTexture(c); this.page.colorSpace = THREE.SRGBColorSpace; this.page.anisotropy = 4; const lined = new THREE.MeshStandardMaterial({ map: this.page, roughness: 0.95 });
     for (const [g, s] of [[this.left, -1], [this.right, 1]] as const) {
       const cover = new THREE.Mesh(new THREE.BoxGeometry(PW + 0.004, 0.0022, PH + 0.007), cloth); cover.position.set(s * (PW + 0.004) / 2, -TH + 0.0011, 0); const block = new THREE.Mesh(new THREE.BoxGeometry(PW, TH - 0.0022, PH), paper); block.position.set(s * PW / 2, -(TH - 0.0022) / 2 - 0.0001, 0);
       const top = new THREE.PlaneGeometry(PW, PH).rotateX(-Math.PI / 2), uv = top.getAttribute('uv'); for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * 0.5 + (s > 0 ? 0.5 : 0)); const leaf = new THREE.Mesh(top, lined); leaf.position.set(s * PW / 2, 0.0002, 0); for (const m of [cover, block, leaf]) { m.castShadow = m !== leaf; m.receiveShadow = true; g.add(m); } this.book.add(g);
@@ -71,26 +70,5 @@ export class PiaLife {
     let to = writes ? this.book.position.clone() : this.met ? this.you0.clone() : H.clone().addScaledVector(f, 5).add(V(Math.sin(this.t * 0.4) * 1.5, -0.7, 0)); if (this.id === 'forty' && this.voice.now!.t < 1.3 || this.id === 'look' && this.voice.now!.t > 0.5) to = this.book.position.clone(); if (sees) to = loaf!; if (this.called && !this.met && this.id === 'grass') to = this.voice.now!.t < 0.9 ? to : this.you0.clone(); if (run > 0.3 || this.gone) to = H.clone().addScaledVector(f, 4); void him;
     const d = to.sub(H), y = clamp(wrap(Math.atan2(d.x, d.z) - r.yaw), -1.25, 1.25), p = clamp(-Math.atan2(d.y, Math.hypot(d.x, d.z)), -0.5, 0.8), k = Math.min(1, dt * 6), ey = y - this.look.yaw, ep = p - this.look.pitch; this.look.yaw += ey * k; this.look.pitch += (p * 0.8 - this.look.pitch) * k; /* the eyes are there first */ const E = this.voice.eyes; E.side += (clamp(ey / 0.32, -1, 1) - E.side) * Math.min(1, dt * 18); E.up += (clamp(-(ep * 0.8) / 0.32, -0.9, 0.5) - E.up) * Math.min(1, dt * 18);
     const side = V(Math.cos(r.yaw), 0, -Math.sin(r.yaw)), L = this.look; for (const [n, a] of [['spine_03', 0.12], ['neck_01', 0.38], ['Head', 0.5]] as const) { const o = r.bone(n); r.save(o); this.turn(o, UP, L.yaw * a); } const s2 = side.applyAxisAngle(UP, L.yaw); for (const [n, a] of [['neck_01', 0.42], ['Head', 0.5]] as const) this.turn(r.bone(n), s2, L.pitch * a);
-  }
-  // ---------- limbs ----------
-  private pos(k: string) { return V().setFromMatrixPosition(this.r.bone(k).matrixWorld); }
-  private basis(x: THREE.Vector3, y: THREE.Vector3) { const a = x.clone().normalize(), c = y.clone().addScaledVector(a, -y.dot(a)).normalize(); return Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(a, c, a.clone().cross(c))); }
-  private turn(o: THREE.Object3D, axis: THREE.Vector3, a: number) { const P = o.parent!.getWorldQuaternion(Q()), q = Q().setFromAxisAngle(axis, a); o.quaternion.premultiply(P.clone().invert().multiply(q).multiply(P)); o.updateWorldMatrix(false, true); }
-  private spin(o: THREE.Object3D, from: THREE.Vector3, to: THREE.Vector3) { this.r.save(o); const P = o.parent!.getWorldQuaternion(Q()), q = Q().setFromUnitVectors(from.normalize(), to.normalize()); o.quaternion.premultiply(P.clone().invert().multiply(q).multiply(P)); o.updateWorldMatrix(false, true); }
-  /** the hand with the root of a finger at `at`, fingers along `d`, thumb side towards `t`; arm and shoulder follow */
-  private hand(e: Side, at: THREE.Vector3, d: THREE.Vector3, t: THREE.Vector3, k: number, by = 'middle') {
-    const r = this.r, h = r.bone('hand_' + e), names = ['upperarm_', 'lowerarm_', 'hand_'].map((n) => r.bone(n + e)); for (const o of names) r.save(o); const was = names.map((o) => o.quaternion.clone());
-    const W = this.pos('hand_' + e), have = this.basis(this.pos('middle_01_' + e).sub(W), this.pos('index_01_' + e).sub(this.pos('pinky_01_' + e))), hq = h.getWorldQuaternion(Q()), goal = this.basis(d, t).multiply(have.invert()).multiply(hq), root = this.pos(`${by}_01_${e}`).sub(W).applyQuaternion(hq.clone().invert()).applyQuaternion(goal), T = at.clone().sub(root);
-    const yaw = r.yaw, A = this.pos('upperarm_' + e), B = this.pos('lowerarm_' + e), l1 = A.distanceTo(B), l2 = B.distanceTo(W), v = T.clone().sub(A), L = Math.min(v.length(), (l1 + l2) * 0.995); v.normalize(); const x = (l1 * l1 + L * L - l2 * l2) / (2 * L), s = e === 'r' ? 1 : -1, pole = V(-Math.cos(yaw), 0, Math.sin(yaw)).multiplyScalar(0.55 * s).add(V(-Math.sin(yaw) * 0.35, -1, -Math.cos(yaw) * 0.35)); pole.addScaledVector(v, -pole.dot(v)).normalize(); const E = A.clone().addScaledVector(v, x).addScaledVector(pole, Math.sqrt(Math.max(0, l1 * l1 - x * x))); this.short[e] = T.distanceTo(A) - L;
-    this.spin(names[0], B.sub(A), E.sub(A)); const B2 = this.pos('lowerarm_' + e); this.spin(names[1], this.pos('hand_' + e).sub(B2), T.clone().sub(B2)); h.quaternion.copy(h.parent!.getWorldQuaternion(Q()).invert().multiply(goal)); if (k < 1) names.forEach((o, i) => o.quaternion.copy(was[i].slerp(o.quaternion, k))); names[0].updateWorldMatrix(false, true);
-  }
-  /** what each arm lacks (for the tests) */ short = { l: 0, r: 0 };
-  /** a finger lies stretched against a board: `n` out of it, `on` a point of its face */
-  private flat(f: string, e: Side, d: THREE.Vector3, n: THREE.Vector3, on: THREE.Vector3) { for (const [a, b, h] of [['01', '02', MID], ['02', '03', MID - 0.0005], ['03', '04_leaf', TIP]] as const) { const A = this.pos(`${f}_${a}_${e}`), z = this.pos(`${f}_${b}_${e}`).sub(A), l = z.length(), up = clamp((on.clone().sub(A).dot(n) - h) / l, -0.6, 0.6), t = d.clone().addScaledVector(n, -d.dot(n)).normalize().multiplyScalar(Math.sqrt(1 - up * up)).addScaledVector(n, up); this.spin(this.r.bone(`${f}_${a}_${e}`), z, t); } }
-  /** a finger reaches for a point, bent towards `pole` */
-  private chain(b: string[], T: THREE.Vector3, pole: THREE.Vector3) {
-    const P = b.map((n) => this.pos(n)), l = [0, 1, 2].map((i) => P[i].distanceTo(P[i + 1])), O = P[0].clone(), v = T.clone().sub(O), L = v.length(), all = l[0] + l[1] + l[2]; if (L > all * 0.995) { T = O.clone().addScaledVector(v, all * 0.995 / L); v.copy(T).sub(O); } const u = v.clone().normalize(), q = pole.clone().addScaledVector(u, -pole.dot(u)).normalize(), bow = Math.sqrt(Math.max(0, all * all - v.lengthSq())) * 0.42; P[1].copy(O).addScaledVector(v, 0.36).addScaledVector(q, bow); P[2].copy(O).addScaledVector(v, 0.74).addScaledVector(q, bow * 0.85);
-    for (let i = 0; i < 14; i++) { P[3].copy(T); for (let j = 2; j >= 0; j--) P[j].sub(P[j + 1]).normalize().multiplyScalar(l[j]).add(P[j + 1]); P[0].copy(O); for (let j = 1; j < 4; j++) P[j].sub(P[j - 1]).normalize().multiplyScalar(l[j - 1]).add(P[j - 1]); }
-    for (let j = 0; j < 3; j++) { const a = this.pos(b[j]), c = this.pos(b[j + 1]).sub(a); this.spin(this.r.bone(b[j]), c, P[j + 1].clone().sub(P[j])); }
   }
 }
