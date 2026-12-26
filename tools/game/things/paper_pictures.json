@@ -1,0 +1,16 @@
+{
+ "model": "z-image-turbo",
+ "price_each": 0.005,
+ "size": "1536*1536",
+ "common": "Photographed from directly overhead, soft light from the upper left that makes every crease readable, no glare, everything sharp from edge to edge, macro material photograph. No text, no hands, nothing else in view.",
+ "things": {
+  "kraft_1": {
+   "seed": 5131,
+   "prompt": "Full frame texture of thoroughly crumpled brown kraft paper, wrinkled and creased everywhere with hundreds of sharp random folds and small flat facets, matt warm brown, paper fibres visible, running beyond every edge of the picture."
+  },
+  "kraft_2": {
+   "seed": 5132,
+   "prompt": "Extreme close background texture: wrinkled brown packing paper, crushed by hand and opened again, dense irregular net of crisp creases, tiny ridges and facets, matt, no straight fold lines, fills everything."
+  }
+ }
+}

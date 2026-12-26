@@ -1,0 +1,28 @@
+{
+ "model": "z-image-turbo",
+ "price_each": 0.005,
+ "size": "1536*1536",
+ "common": "Photographed from directly overhead, camera looking straight down, orthographic top view, soft even overcast light from all sides, no harsh shadow, no glare, plain flat black background, everything sharp from edge to edge, real food photograph, natural colours. No text, no hands, no board, no cloth.",
+ "things": {
+  "loaf_1": {
+   "seed": 5101,
+   "prompt": "One single round rustic country sourdough loaf, perfectly centred, filling most of the picture. Deep golden brown crust with fine blisters, thin dusting of flour with faint rings from the proofing basket, one simple cross cut in the top that has opened in the oven, showing paler torn crust inside the cuts."
+  },
+  "loaf_2": {
+   "seed": 5102,
+   "prompt": "One single round farmhouse bread loaf, perfectly centred, filling most of the picture. Matt chestnut brown crackled crust, light flour dust, three parallel knife slashes opened in baking with paler golden bread between, crisp ridges along the cuts."
+  },
+  "loaf_3": {
+   "seed": 5103,
+   "prompt": "One single round village loaf, perfectly centred, filling most of the picture. Golden brown matt crust, floured, a square of four cuts on top, raised centre, fine cracks and small bubbles in the crust."
+  },
+  "rolls_1": {
+   "seed": 5111,
+   "prompt": "Nine small crusty bread rolls laid out in three rows of three, well apart from each other, not touching. Each roll is different, round or slightly oval, golden to chestnut brown matt crust, one opened slash on top, a little flour, fine blisters and cracks."
+  },
+  "rolls_2": {
+   "seed": 5112,
+   "prompt": "Nine small rustic French crusty rolls laid out in three rows of three, wide gaps between them, not touching. Each differently shaped, round, golden brown, some darker, split along the top with a torn pale ridge, faint flour dust."
+  }
+ }
+}
