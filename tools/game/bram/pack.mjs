@@ -1,0 +1,3 @@
+import { encodeToKTX2 } from 'ktx2-encoder'; import sharp from 'sharp'; import fs from 'node:fs'; const L=console.log; console.log=()=>{};
+const dec = async (b) => { const { data, info } = await sharp(b).ensureAlpha().raw().toBuffer({ resolveWithObject: true }); return { data: new Uint8Array(data), width: info.width, height: info.height }; }; const b = fs.readFileSync(process.argv[2]);
+for (const [n, o] of [['e', { isUASTC: false, qualityLevel: 255, compressionLevel: 4 }]]) { const k = await encodeToKTX2(b, { generateMipmap: true, isPerceptual: true, isSetKTX2SRGBTransferFunc: true, isYFlip: false, imageDecoder: dec, ...o }); fs.writeFileSync('/tmp/k/calm_' + n + '.ktx2', k); L(n, k.length); }
