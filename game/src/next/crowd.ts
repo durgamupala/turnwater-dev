@@ -14,7 +14,7 @@ export type Folk = 'soldier' | 'civilian';
 export type SoldierClip = 'Ready' | 'March' | 'Charge' | 'Aim' | 'Fire' | 'Climb' | 'Fall' | 'Tumble' | Pose | Move;
 /** the people factory's poses, baked in by tools/game/soldier/clips.py. The three deaths end lying still and may be held */
 type Four<T extends string> = `${T}${'A' | 'B' | 'C' | 'D'}`;
-/** the film man's, each from a recording of a real person. The six falls end lying still */ export type Move = Four<'Aim'> | Four<'Fire'> | Four<'Rise'> | Four<'Raise'> | Four<'Run'> | 'LowA' | 'LowB' | 'LowLoad' | 'LowHit' | 'StandLoad' | 'DownBack' | 'DownFront' | 'DownTurn' | 'DownBackB' | 'DownFrontB' | 'DownTurnB' | 'DownRunL' | 'DownRunR' | 'DownKnee' | 'HitBack' | 'HitFold' | 'Throw' | 'Stab' | 'IdleA' | 'IdleB' | 'IdleC' | /* his hat by itself */ 'Hat';
+/** the film man's, each from a recording of a real person. The six falls end lying still */ export type Move = Four<'Aim'> | Four<'Fire'> | Four<'Rise'> | Four<'Raise'> | Four<'Run'> | 'LowA' | 'LowB' | 'LowLoad' | 'LowHit' | 'StandLoad' | 'DownBack' | 'DownFront' | 'DownTurn' | 'DownBackB' | 'DownFrontB' | 'DownTurnB' | 'DownRunL' | 'DownRunR' | 'DownKnee' | 'HitBack' | 'HitFold' | /* hand to hand (blows.py) */ 'Guard' | 'HeadL' | 'HeadR' | 'Folded' | 'Shoved' | 'Aside' | 'Pulled' | 'DownPull' | 'Throw' | 'Stab' | 'IdleA' | 'IdleB' | 'IdleC' | /* his hat by itself */ 'Hat';
 export type Pose = 'Kneel' | 'KneelLoad' | 'Load' | 'Stagger' | 'Duck' | 'Peek' | 'Wave' | 'Advance' | 'Crawl' | 'DieBack' | 'DieFront' | 'DieSide' | /* recorded from real people (lab/gunfights/soldier_moves) */ 'Sprint' | 'Dash' | 'Jog' | 'Blown' | 'GetUp' | 'Roll' | 'Reel';
 export type CivilianClip = 'Stand' | 'Walk' | 'Run' | 'Cower' | 'Fall' | 'Tumble';
 export type Clip = SoldierClip | CivilianClip;
@@ -60,7 +60,7 @@ const HEAD = /* glsl */ `
     float x = bone * 3.0 + 0.5, v = (y + 0.5) * uSize.y;
     a += w * textureLod(uPose, vec2(x * uSize.x, v), 0.0); b += w * textureLod(uPose, vec2((x + 1.0) * uSize.x, v), 0.0); c += w * textureLod(uPose, vec2((x + 2.0) * uSize.x, v), 0.0); }
   void crowdPose() {
-    float kit = floor(aBone.w + 0.5), only = floor(mod(i2.w / 2048.0, 2.0)); if (only > 0.5 && (kit < 0.5 || kit > 2.5) || kit > 0.5 && mod(floor(i2.w / exp2(kit)), 2.0) < 0.5) { crowdP = i0.xyz; crowdN = vec3(0.0, 1.0, 0.0); return; }   // not this person's hat or bundle: folded to a point
+    float kit = floor(aBone.w + 0.5), only = floor(mod(i2.w / 2048.0, 2.0)); if (aBone.x > 22.5 && aBone.x < 23.5 && mod(floor(i2.w / 32768.0), 2.0) > 0.5 || only > 0.5 && (kit < 0.5 || kit > 2.5) || kit > 0.5 && mod(floor(i2.w / exp2(kit)), 2.0) < 0.5) { crowdP = i0.xyz; crowdN = vec3(0.0, 1.0, 0.0); return; }   // not this person's hat or bundle: folded to a point
     vec4 a = vec4(0.0), b = a, c = a; float w = aBone.z / 255.0, k = i2.z;
     row(aBone.x, i2.x, w * k, a, b, c); if (w < 0.996) row(aBone.y, i2.x, (1.0 - w) * k, a, b, c);
     if (k < 0.999) { row(aBone.x, i2.y, w * (1.0 - k), a, b, c); if (w < 0.996) row(aBone.y, i2.y, (1.0 - w) * (1.0 - k), a, b, c); }
@@ -246,6 +246,7 @@ export class Crowd {
   /** how tall he is, 1 = as recorded: a taller man covers more ground with a step */
   tall(id: number) { return this.size[id]; }
   /** his hat is on, or gone */
+  /** his rifle is gone: somebody took it out of his hands */ unarm(id: number) { this.kit[id] |= 32768; }
   bare(id: number, off: boolean) { const k = this.kit[id] & ~((6 << 12) | 32), hat = (k & 6) | ((this.kit[id] >> 12) & 6); this.kit[id] = off ? (k & ~6) | (hat << 12) | 32 /* the hair that was under it */ : (k & ~6) | hat; }
   /** years have slowed this one */
   old(id: number) { return !!this.kin[this.who[id] - this.army]?.old; }

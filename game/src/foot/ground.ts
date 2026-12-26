@@ -29,7 +29,7 @@ export class Ground {
   /** how far a body of radius r gets from p along the angle a, up to max */
   room(p: P, a: number, max: number, r: number) { for (let d = 0.12; d <= max; d += 0.12) if (!this.free(p.x + Math.sin(a) * d, p.z + Math.cos(a) * d, r)) return d - 0.12; return max; }
   /** nobody leaps at a wall: the way nearest to a that is free for `far` metres, or else the freest one */
-  open(p: P, a: number, far: number, r: number) { let best = a, most = -1; for (let k = 0; k < 16; k++) { const q = a + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * (Math.PI / 8), m = this.room(p, q, far, r); if (m >= far) return q; if (m > most + 0.05) { most = m; best = q; } } return best; }
+  open(p: P, a: number, far: number, r: number, /** 16 looks all round, 9 only to the half of the circle asked for */ n = 16) { let best = a, most = -1; for (let k = 0; k < n; k++) { const q = a + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * (Math.PI / 8), m = this.room(p, q, far, r); if (m >= far) return q; if (m > most + 0.05) { most = m; best = q; } } return best; }
   /** pushes a round body out of whatever it stands in; returns the solid it touched */
   push(p: P, r: number, skip?: Solid): Solid | null {
     let hit: Solid | null = null; const b = this.box;
