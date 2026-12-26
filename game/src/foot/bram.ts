@@ -22,7 +22,6 @@ export function loafGeo(seed = 1, fine = false) {
   for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const up = v.y, x = v.x * Math.cos(a) - v.z * Math.sin(a), z = v.x * Math.sin(a) + v.z * Math.cos(a), cut = up > 0.25 ? Math.max(Math.exp(-((x / 0.09) ** 2)) * (Math.abs(z) < 0.72 ? 1 : 0), Math.exp(-((z / 0.09) ** 2)) * (Math.abs(x) < 0.72 ? 1 : 0)) : 0, lump = 1 + 0.025 * Math.sin(v.x * 7 + seed) * Math.cos(v.z * 6 + seed * 2) + 0.006 * Math.sin(v.x * 19 + 3 * Math.sin(v.z * 7)) * Math.sin(v.z * 23); p.setXYZ(i, v.x * 0.125 * lump, (up > 0 ? up * 0.092 : up * 0.034) * lump - cut * 0.013 + 0.034, v.z * 0.118 * lump); k.copy(crust).lerp(dark, Math.max(0, up - 0.5) * 0.7 + 0.35 * Math.max(0, Math.sin(v.x * 4 + 3 * Math.sin(v.z * 3 + seed)) * Math.sin(v.z * 5 + 2 * Math.sin(v.x * 6)))).lerp(pale, Math.max(cut * 0.9, up < 0.15 && up > -0.5 ? 0.35 : 0, 0.6 * THREE.MathUtils.smoothstep(up, 0.35, 0.9) * (0.5 + 0.5 * Math.sin(v.x * 13 + 2 * Math.sin(v.z * 9)) * Math.sin(v.z * 11 + 2 * Math.sin(v.x * 7))))); if (fine) k.setRGB(Math.min(1, cut * 1.1), Math.max(0, Math.min(1, up * 0.5 + 0.5)), 0); k.toArray(c, i * 3); }
   g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.computeVertexNormals(); return g;
 }
-/** Neck, chest and hands are painted redder than his face: here they get the face's skin colour. And his waistcoat is dark wool, not a hole. */
 /** His eyes were painted nearly black all over: a brown ring round the pupil, darker at its rim. */
 function brownEyes(m: THREE.MeshStandardMaterial) {
   if (!/head/.test(m.name) || m.userData.even) return; const was = m.onBeforeCompile.bind(m), key = m.customProgramCacheKey(); m.userData.even = true;
@@ -30,11 +29,12 @@ function brownEyes(m: THREE.MeshStandardMaterial) {
 { float e = min(distance(vMapUv, vec2(.5256, .0358)), distance(vMapUv, vec2(.9565, .6906))) / .0134; if (e < 1.) diffuseColor.rgb = mix(mix(vec3(.004), mix(vec3(.115, .055, .023), vec3(.03, .014, .007), smoothstep(.55, .95, e)), smoothstep(.40, .48, e)), diffuseColor.rgb, smoothstep(.92, 1., e)); }`); };
   m.customProgramCacheKey = () => key + 'eyes';
 }
-function evenSkin(m: THREE.MeshStandardMaterial) {
+/** His waistcoat is dark wool, not a hole. (The colour of his skin is in the pictures: tools/game/bram/oneskin.py) */
+function darkWool(m: THREE.MeshStandardMaterial) {
   if (!/body/.test(m.name)) return; const was = m.onBeforeCompile.bind(m), key = m.customProgramCacheKey();
   if (m.userData.even) return; m.userData.even = true; m.onBeforeCompile = (s, r) => { was(s, r); s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
-{ vec3 c = diffuseColor.rgb; float skin = smoothstep(2.1, 2.7, c.r / max(c.b, .002)) * smoothstep(1.7, 2.05, c.r / max(c.g, .002)) * smoothstep(.05, .1, c.r); diffuseColor.rgb = mix(c + vec3(.034, .027, .022) * (1. - smoothstep(.015, .06, c.g)), c * vec3(1.489, 1.762, 1.891), skin); }`); };
-  m.customProgramCacheKey = () => key + 'skin';
+{ vec3 c = diffuseColor.rgb; diffuseColor.rgb = c + vec3(.034, .027, .022) * (1. - smoothstep(.015, .06, c.g)); }`); };
+  m.customProgramCacheKey = () => key + 'wool';
 }
 export class Bram {
   /** what he does with his day, and what he says (bramlife.ts); only behind his own counter */ life = new BramLife(this as unknown as Rig);
@@ -60,7 +60,7 @@ export class Bram {
   async come(gl: THREE.WebGLRenderer) {
     const kt = new KTX2Loader().setTranscoderPath('basis/').detectSupport(gl), g = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).setKTX2Loader(kt).loadAsync('foot/bram3.glb'); kt.dispose(); this.man.add(g.scene); this.root.add(this.man);
     g.scene.traverse((o) => { if (o.name === 'hand_l_attach') this.hand = o; const m = o as THREE.SkinnedMesh; if (!m.isMesh) return; stillShade(m.material as THREE.Material, true, this.seen); (m.material as THREE.Material).userData.calm = true; /* no taming of colours on skin: it takes red for the kite's and made him grey */ m.frustumCulled = false; if (/lod1/.test(m.name + (m.parent?.name ?? ''))) { this.light.push(m); return; } this.fine.push(m); m.receiveShadow = true; m.castShadow = false; for (const b of ['blink_L', 'blink_R']) { const i = m.morphTargetDictionary?.[b]; if (i !== undefined) this.shut.push([m, i]); } });
-    this.mix = new THREE.AnimationMixer(g.scene); const clip = (n: string) => g.animations.find((a) => a.name === n)!; this.idle = this.mix.clipAction(calmClip(clip('Idle'), 0.12)); this.idle.play(); this.gives = this.mix.clipAction(/* untouched: the loaf is keyed to his palms */ clip('Give_Loaf')); this.gives.setLoop(THREE.LoopOnce, 1); this.gives.timeScale = Bram.PACE; this.gives.clampWhenFinished = true; airOn(this.man); for (const m of [...this.fine, ...this.light]) { evenSkin(m.material as THREE.MeshStandardMaterial); brownEyes(m.material as THREE.MeshStandardMaterial); }
+    this.mix = new THREE.AnimationMixer(g.scene); const clip = (n: string) => g.animations.find((a) => a.name === n)!; this.idle = this.mix.clipAction(calmClip(clip('Idle'), 0.12)); this.idle.play(); this.gives = this.mix.clipAction(/* untouched: the loaf is keyed to his palms */ clip('Give_Loaf')); this.gives.setLoop(THREE.LoopOnce, 1); this.gives.timeScale = Bram.PACE; this.gives.clampWhenFinished = true; airOn(this.man); for (const m of [...this.fine, ...this.light]) { darkWool(m.material as THREE.MeshStandardMaterial); brownEyes(m.material as THREE.MeshStandardMaterial); }
     { /* the dark where he meets the floor */ const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d')!, r = x.createRadialGradient(32, 32, 2, 32, 32, 31); r.addColorStop(0, 'rgba(0,0,0,.85)'); r.addColorStop(0.55, 'rgba(0,0,0,.5)'); r.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = r; x.fillRect(0, 0, 64, 64); const mat = new THREE.MeshBasicMaterial({ color: 0, map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -12 }), geo = new THREE.PlaneGeometry(0.3, 0.46).rotateX(-Math.PI / 2); g.scene.traverse((o) => { if (o.name === 'foot_l' || o.name === 'foot_r') { const ball = g.scene.getObjectByName(o.name.replace('foot', 'ball'))!, m = new THREE.Mesh(geo, mat); m.renderOrder = 1; this.root.add(m); this.soles.push([o, ball, m]); } }); }
   }
   /** each foot, its ball, and the dark under it */ private soles: [THREE.Object3D, THREE.Object3D, THREE.Mesh][] = [];
