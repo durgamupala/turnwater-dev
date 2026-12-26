@@ -13,11 +13,14 @@ const mats = Object.fromEntries(R.listMaterials().map((m) => [m.getName().replac
 mats.head.setBaseColorTexture(await tex('skin')).setRoughnessFactor(0.6).setDoubleSided(true); mats.body.setBaseColorTexture(await tex('body_warm'));mats.hair.setBaseColorTexture(await tex('hair')).setAlphaMode('MASK').setAlphaCutoff(0.45).setRoughnessFactor(0.55).setDoubleSided(true); mats.fuzz = doc.createMaterial('pia_fuzz').setRoughnessFactor(0.7).setMetallicFactor(0).setDoubleSided(true); for (const t of R.listTextures()) if (!t.listParents().some((p) => p.propertyType === 'Material')) t.dispose();
 { /* the pencil on its cord is a thing of its own: she takes it off to write */ const g = G.body0, pen = [], rest = [], is = (v) => Math.abs(g.p[3 * v]) < 0.007 && g.p[3 * v + 1] > 0.36 && g.p[3 * v + 1] < 0.465 && g.p[3 * v + 2] > 0.118; for (let i = 0; i < g.i.length; i += 3) (g.i.slice(i, i + 3).every(is) ? pen : rest).push(...g.i.slice(i, i + 3)); g.i = rest;
   const ids = [...new Set(pen)], pick = (a, n) => ids.flatMap((v) => a.slice(v * n, v * n + n)); G.pencil0 = { p: pick(g.p, 3), n: pick(g.n, 3), u: pick(g.u, 2), j: pick(g.j, 4), w: pick(g.w, 4), i: pen.map((v) => ids.indexOf(v)) }; console.log('pencil', pen.length / 3); }
-{ const g = G.body0, r = MeshoptSimplifier.simplify(new Uint32Array(g.i), new Float32Array(g.p), 3, 3 * 11200, 0.0016, ['LockBorder']); console.log('body', g.i.length / 3, '->', r[0].length / 3, r[1]); g.i = Array.from(r[0]); }
+{ const g = G.body0, r = MeshoptSimplifier.simplify(new Uint32Array(g.i), new Float32Array(g.p), 3, 3 * 8600, 0.0016, ['LockBorder']); console.log('body', g.i.length / 3, '->', r[0].length / 3, r[1]); g.i = Array.from(r[0]); }
+/* skirt, stockings and boot tops join the body after it was made lighter: they must stay as even as they are */
+for (const l of '01') { const g = G['body' + l], d = G['dress' + l], n = g.p.length / 3; g.s = [...new Array(n).fill(0), ...d.s]; g.i = [...g.i, ...d.i.map((v) => v + n)]; for (const k of 'pnujw') g[k] = [...g[k], ...d[k]]; }
 function prim(k, targets) {
   const g = G[k], p = doc.createPrimitive().setMaterial(mats[k.slice(0, -1).replace('pencil', 'body')]);
   p.setIndices(acc('SCALAR', new Uint16Array(g.i))).setAttribute('POSITION', acc('VEC3', q(g.p, 32767, Int16Array), true)).setAttribute('NORMAL', acc('VEC3', q(g.n, 127, Int8Array), true)).setAttribute('JOINTS_0', acc('VEC4', new Uint8Array(g.j))).setAttribute('WEIGHTS_0', acc('VEC4', wt(g.w), true));
   if (k[0] !== 'f') p.setAttribute('TEXCOORD_0', acc('VEC2', q(g.u, 65535, Uint16Array), true)); if (g.col) p.setAttribute('COLOR_0', acc('VEC3', q(g.col, 65535, Uint16Array), true));
+  if (g.s) p.setAttribute('_SKIRT', acc('SCALAR', new Uint8Array(g.s.map((v) => Math.round(v * 255))), true));
   for (const n of targets) p.addTarget(doc.createPrimitiveTarget(n).setAttribute('POSITION', acc('VEC3', q(g.t[n][0], 32767, Int16Array), true)).setAttribute('NORMAL', acc('VEC3', q(g.t[n][1], 127, Int8Array), true))); return p;
 }
 const S = {}; for (const n of R.listNodes()) if (n.getMesh()) S[/lod1/.test(n.getName()) ? 1 : 0] = n;
