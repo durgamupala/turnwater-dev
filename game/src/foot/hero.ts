@@ -5,6 +5,7 @@ import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import type { Solids } from './solids';
+import { Holding, type Grip } from './fingers';
 import { Over } from './over';
 import type { Skin } from './skin';
 import { shadeOnly } from './town';
@@ -156,7 +157,8 @@ export class Hero {
   /** where the loaf lies in his arm: the middle of its flat side, and how it is turned */ bread = { p: new THREE.Vector3(), q: new THREE.Quaternion() };
   /** What he carries lies on his right forearm and in his open hand, and leans on his chest: the arm goes under it, wherever the chest is in this step */
   private cradle() {
-    const k = this.tuckNow, c = this.bones.spine_03; if (!c) return; const Y = new THREE.Vector3(0, 1, 0), out = (v: THREE.Vector3) => v.applyAxisAngle(Y, this.yaw), C = new THREE.Vector3().setFromMatrixPosition(c.matrixWorld); this.bread.q.setFromAxisAngle(Y, this.yaw).multiply(new THREE.Quaternion().setFromEuler(CRADLE.turn)); this.bread.p.copy(C).add(out(CRADLE.at.clone())); if (k < 0.01) return;
+    const k = this.tuckNow, c = this.bones.spine_03; if (!c) return; const Y = new THREE.Vector3(0, 1, 0), out = (v: THREE.Vector3) => v.applyAxisAngle(Y, this.yaw), C = new THREE.Vector3().setFromMatrixPosition(c.matrixWorld); this.bread.q.setFromAxisAngle(Y, this.yaw).multiply(new THREE.Quaternion().setFromEuler(CRADLE.turn)); this.bread.p.copy(C).add(out(CRADLE.at.clone())); if (k < 0.01 || this.given) return;
+    if (this.grips) { const M = new THREE.Matrix4().compose(this.bread.p, this.bread.q, new THREE.Vector3(1, 1, 1)), g = this.second, w = g * g * (3 - 2 * g); this.clasp(1, this.grips.r, M, k); this.clasp(0, this.grips.l, M, w, 0.06 * (1 - w), Math.max(0, w * 2 - 1)); return; }
     for (const n of ['upperarm_r', 'lowerarm_r', 'hand_r']) { const b = this.bones[n]; if (b && !this.rest.has(b)) this.rest.set(b, b.quaternion.clone()); }
     const up = Y.clone().applyQuaternion(this.bread.q), along = CRADLE.along.clone().applyQuaternion(this.bread.q).normalize(), at = CRADLE.palm.clone().applyQuaternion(this.bread.q).add(this.bread.p); this.bend(1, { p: at.clone().addScaledVector(along, -0.082).addScaledVector(up, -0.034), k }); this.flat(1, up, k, along); this.spread(1, { at, along, deep: CRADLE.deep }, up, k);
     /* the left hand holds it from the other side, unless he runs or needs that hand for a door */ const g = this.second; if (g < 0.01) return; for (const n of ['upperarm_l', 'lowerarm_l', 'hand_l']) { const b = this.bones[n]; if (b && !this.rest.has(b)) this.rest.set(b, b.quaternion.clone()); }
@@ -195,6 +197,12 @@ export class Hero {
     const s = h ? 'r' : 'l', U = this.bones['upperarm_' + s], F = this.bones['lowerarm_' + s], at = (o: THREE.Object3D) => new THREE.Vector3().setFromMatrixPosition(o.matrixWorld), H = at(this.bones['hand_' + s]);
     for (let pass = 0; pass < 2; pass++) { const C = at(this.bones.spine_03), E = at(F), d = E.clone().sub(C), L = d.length() + 0.05; d.normalize(); const t = this.skin?.cut(C, C.clone().addScaledVector(d, L)) ?? null; if (t === null || L - t < 0.004) return; for (const b of [U, F]) if (!keep.has(b)) keep.set(b, b.quaternion.clone()); const turn = (o: THREE.Object3D, u: THREE.Vector3, w: THREE.Vector3) => { const P = o.parent!.getWorldQuaternion(new THREE.Quaternion()); o.quaternion.premultiply(P.clone().invert().multiply(new THREE.Quaternion().setFromUnitVectors(u.normalize(), w.normalize())).multiply(P)); o.updateMatrixWorld(true); }; const A = at(U); turn(U, E.clone().sub(A), E.addScaledVector(d, t - L).sub(A)); const e = at(F); turn(F, at(this.bones['hand_' + s]).sub(e), H.clone().sub(e)); }
   }
+  /** his hands on a loaf (fingers.ts): under it and on its left side, as he carries it */ grips: { r: Grip; l: Grip } | null = null; /** somebody else moves his hands just now: he is being given something */ given = false;
+  /** a hand on what he holds, which lies as M says. `off`: metres it is still away from it, `kf`: how far the fingers have closed */
+  clasp(h: 0 | 1, g: Grip, M: THREE.Matrix4, k: number, off = 0, kf = k) { if (k < 0.001) return; const s = h ? 'r' : 'l'; for (const n of ['upperarm_', 'lowerarm_', 'hand_']) { const b = this.bones[n + s]; if (b && !this.rest.has(b)) this.rest.set(b, b.quaternion.clone()); } this.bend(h, { p: Holding.wrist(g, M, off), k }); Holding.close(this.bones['hand_' + s], g, M, k, kf, this.rest); }
+  /** metres his arm is too short for it, from where his shoulder is now */ lack(h: 0 | 1, g: Grip, M: THREE.Matrix4) { const s = h ? 'r' : 'l', at = (n: string) => new THREE.Vector3().setFromMatrixPosition(this.bones[n + s].matrixWorld), S = at('upperarm_'), E = at('lowerarm_'); return S.distanceTo(Holding.wrist(g, M)) - (S.distanceTo(E) + E.distanceTo(at('hand_'))) * 0.97; }
+  /** he has it: both hands stay on it */ keeps() { this.given = false; this.second = this.tuckNow = 1; }
+  /** the skin of his body, for his hands */ palmskin(s: 'l' | 'r') { let m: THREE.SkinnedMesh | null = null; this.body.traverse((o) => { if (o.name === 'hero_lod0_1') m = o as THREE.SkinnedMesh; }); return m && this.bones['pinky_03_' + s] ? new Holding((n) => this.bones[n], s, m) : null; }
   private bend(h: 0 | 1, w: { p: THREE.Vector3; k: number; own?: boolean }) {
     const A = new THREE.Vector3(), B = new THREE.Vector3(), q = new THREE.Quaternion(), P = new THREE.Quaternion(), W = new THREE.Quaternion();
     /* shoulder, elbow, hand: the elbow bends as far as the reach needs it, and points down and a little outwards */ const C = new THREE.Vector3(), E = new THREE.Vector3(), n = new THREE.Vector3(), pole = new THREE.Vector3(), aim = (u: THREE.Object3D, from: THREE.Vector3, now: THREE.Vector3, to: THREE.Vector3, k: number) => { q.setFromUnitVectors(now.sub(from).normalize(), n.copy(to).sub(from).normalize()); u.getWorldQuaternion(W); u.parent!.getWorldQuaternion(P); u.quaternion.slerp(P.invert().multiply(q.multiply(W)), k); u.updateMatrixWorld(true); };
