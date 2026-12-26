@@ -24,6 +24,7 @@ basis/basis_transcoder.js
 basis/basis_transcoder.wasm
 foot/hero10.glb
 foot/bram3.glb
+foot/senior.glb
 foot/cover.webp
 foot/masonry.webp
 foot/p_barrel.glb
