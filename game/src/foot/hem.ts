@@ -7,7 +7,7 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), N = 34;
 /** shares of the way hip to knee, and knee to ankle, where a leg is felt */ const THIGH = [0.18, 0.35, 0.55, 0.75, 0.92], CALF = [0.04, 0.18, 0.32, 0.46, 0.6, 0.74, 0.88, 1];
 /** how much further the cloth is laid, m: its own thickness and the skin of the wool */ const CLEAR = 0.012;
 const GLSL = `
-attribute float _skirt; uniform vec4 uLeg[${N}]; uniform vec3 uHip; uniform vec2 uCloth; uniform vec4 uRest; uniform vec4 uTurn;
+attribute float _skirt; varying float vFold; uniform vec4 uLeg[${N}]; uniform vec3 uHip; uniform vec2 uCloth; uniform vec4 uRest; uniform vec4 uTurn;
 /* the cloth hangs straight down from the band, however the hips are tilted: only the band goes with them */
 vec3 hang(vec3 rest, vec3 worn, out float k) { vec3 d = (rest - uRest.xyz) * uRest.w; k = smoothstep(-.01, -.07, d.y); return mix(worn, uHip + vec3(uTurn.x * d.x + uTurn.y * d.z - uTurn.z * d.y, d.y, uTurn.x * d.z - uTurn.y * d.x - uTurn.w * d.y), k); }
 /* where the cloth lies: angle from straight down, seen from the waistband, in the direction h */
@@ -35,8 +35,9 @@ if (_skirt > .5) { vec4 q0 = bindMatrix * vec4(position, 1.); vec3 q = (bindMatr
       .replace('#include <skinnormal_vertex>', `#include <skinnormal_vertex>
 if (_skirt > .5) { vec3 n0 = normalize(normal); objectNormal = normalize(mix(objectNormal, vec3(uTurn.x * n0.x + uTurn.y * n0.z, n0.y, uTurn.x * n0.z - uTurn.y * n0.x), hemK)); float ca = cos(hemA), sa = sin(hemA), no = dot(objectNormal.xz, hemH), nu = objectNormal.y; objectNormal += vec3(hemH.x, 0., hemH.y) * (no * ca - nu * sa - no) + vec3(0., 1., 0.) * (nu * ca + no * sa - nu); }`)
       .replace('#include <skinning_vertex>', `#include <skinning_vertex>
-if (_skirt > .5) transformed = hemP;
-if (hemA > 0.) { float t = hemT + hemA, r = uCloth.x + hemL * sin(t); transformed = vec3(uHip.x + hemH.x * r, uHip.y - hemL * cos(t), uHip.z + hemH.y * r); }`); };
+if (_skirt > .5) transformed = hemP; vFold = _skirt > .5 ? (_skirt - .56) / .44 : -1.;
+if (hemA > 0.) { float t = hemT + hemA, r = uCloth.x + hemL * sin(t); transformed = vec3(uHip.x + hemH.x * r, uHip.y - hemL * cos(t), uHip.z + hemH.y * r); }`);
+      /* folds shade each other, more than so few corners can show; the inside is dark; heavy wool, not paint */ s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFold;').replace('#include <map_fragment>', '#include <map_fragment>\nif (vFold > -.5) diffuseColor.rgb *= vec3(.84, .86, .94) * mix(.52, 1.04, smoothstep(.0, .85, vFold)) * (gl_FrontFacing ? 1. : .45);'); };
     m.customProgramCacheKey = () => key + 'hem'; m.needsUpdate = true;
   }
   /** and her shadow is the shadow of the cloth where it lies */ shade(m: THREE.SkinnedMesh) { const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); this.dress(m, d); m.customDepthMaterial = d; }

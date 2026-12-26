@@ -292,7 +292,7 @@ def loft(rows,U,close=True):
   """rows: list of (n,3) rings from above; U(k,a) picture place"""
   P=np.concatenate([np.r_[r,r[:1]] for r in rows]);n=len(rows[0])+1;I=[]
   for k in range(len(rows)-1):
-    for a in range(n-1): q=k*n+a;I+=[[q,q+1,q+n],[q+1,q+n+1,q+n]]
+    for a in range(n-1): q=k*n+a;I+=[[q,q+n,q+1],[q+1,q+n,q+n+1]]
   uv=np.array([U(k/(len(rows)-1),a/(n-1)) for k in range(len(rows)) for a in range(n)]);return P,np.array(I),uv
 def sew(o,ref):
   far=o is not ref;sk,lg,tp=ref['parts'];bones=ref['bones'];pel=bones.index('pelvis');out=[];p=ref['p'];nx=22 if far else 60;ny=6 if far else 14
@@ -301,16 +301,16 @@ def sew(o,ref):
   for i,y in enumerate(Y):
     d=((q[:,1]-y)/.06)**2;e=(ang[:,None]-A[None]+np.pi)%(2*np.pi)-np.pi;k=np.exp(-d[:,None]-(e/.16)**2);D[i]=(k*r[:,None]**8).sum(0)/np.maximum(k.sum(0),1e-9)
   D=D**(1/8);D=gaussian_filter1d(gaussian_filter1d(D,2.2,axis=1,mode='wrap'),2.0,axis=0,mode='nearest')
-  rows=[];T=np.linspace(0,1,ny)
+  rows=[];GG=[];T=np.linspace(0,1,ny)
   for t in T:
     y=.214-.770*t;f=t*39;i=min(int(f),38);d=D[i]*(1-f+i)+D[i+1]*(f-i);th=np.arange(nx)/nx*2*np.pi-np.pi;x=(th+np.pi)/(2*np.pi)*72;j=x.astype(int)%72;rr=d[j]*(1-x%1)+d[(j+1)%72]*(x%1)
     # folds, gathered at the band, wider and deeper below
-    g=np.sin(9*th+.7*np.sin(2*th+1))*.55+np.sin(14*th+1.3+.9*np.sin(3*th))*.45;rr=rr*(1+.05*sm(.02,.9,t)*g*(0 if far else 1))+.004*g*sm(.0,.08,t)*sm(.5,.1,t)*(0 if far else 1);rows.append(np.stack([np.sin(th)*rr,np.full(nx,y)-.006*g*sm(.8,1,t),np.cos(th)*rr],1))
+    g=np.sin(9*th+.7*np.sin(2*th+1))*.55+np.sin(14*th+1.3+.9*np.sin(3*th))*.45;rr=rr*(1+.05*sm(.02,.9,t)*g*(0 if far else 1))+.004*g*sm(.0,.08,t)*sm(.5,.1,t)*(0 if far else 1);GG.append(np.clip(.5+.5*g*(sm(0,.12,t)*.45+.55*t)-.18*sm(.10,.0,t),0,1));rows.append(np.stack([np.sin(th)*rr,np.full(nx,y)-.006*g*sm(.8,1,t),np.cos(th)*rr],1))
   # the band is turned in, so nobody looks into it
   top=rows[0].copy();top[:,[0,2]]*=.80;top[:,1]-=.02;rows=[top]+rows;P,I,uv=loft(rows,lambda k,a:(.325+.20*abs((a*4)%2-1),.485+.09*k));W=[]
   for yy in P[:,1]:
     b=ringw(ref,sk,yy) if yy>.0 else np.eye(len(bones))[pel];k=sm(.02,.14,yy);W.append(b*k+np.eye(len(bones))[pel]*(1-k))
-  out.append((P,I,uv,np.array(W),1.))
+  GG=[GG[0]*0]+GG;out.append((P,I,uv,np.array(W),.56+.44*np.concatenate([np.r_[x,x[:1]] for x in GG])))  # how high on a fold: 0.56 in the valley, 1 on its back
   # legs: the middle and the roundness of the old ones, by height
   for s in (-1,1):
     m=lg&(p[:,0]*s>.004);ys=np.linspace(-.14,-.865,8 if far else 17);n=7 if far else 14;q=p[m];mid=[];rad=[]
@@ -333,7 +333,7 @@ for k in ('body0','body1'):
   for x in ('p','n','u','j','w','c','wd'):
     if x in o: o[x]=o[x][v]
   P=[];I=[];U_=[];W_=[];S1=[];b=0
-  for (p,i,u,w,s) in DR['dress'+k[-1]]: P.append(p);I.append(i+b);U_.append(u);W_.append(w);S1.append(np.full(len(p),s));b+=len(p)
+  for (p,i,u,w,s) in DR['dress'+k[-1]]: P.append(p);I.append(i+b);U_.append(u);W_.append(w);S1.append(np.ones(len(p))*s);b+=len(p)
   w=np.concatenate(W_);j=np.argsort(-w,1)[:,:4];w=np.take_along_axis(w,j,1);w/=w.sum(1,keepdims=True);d=dict(p=np.concatenate(P),i=np.concatenate(I),u=np.concatenate(U_),j=np.where(w>0,j,0),w=w,s=np.concatenate(S1),t={},bones=o['bones']);d['n']=nrm(d);G['dress'+k[-1]]=d;print('dress'+k[-1],len(d['i']))
 J={}
 for k in ('body0','body1','dress0','dress1','head0','head1','hair0','hair1','fuzz0'):

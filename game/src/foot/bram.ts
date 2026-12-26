@@ -46,7 +46,7 @@ export class Bram {
   wear(m: THREE.Mesh) { this.mine.geometry = m.geometry; this.mine.material = m.material; const p = this.mine.getObjectByName('paper') as THREE.Mesh | undefined; if (p && m.userData.wrap) { p.geometry = m.userData.wrap as THREE.BufferGeometry; p.material = m.userData.kraft as THREE.Material; } if (this.inShop) { this.life.cloth.geometry = m.userData.towel as THREE.BufferGeometry; this.life.cloth.material = m.userData.kraft as THREE.Material; } airOn(this.mine); }
   private inShop = false;
   /** his furnished house stands: he is behind the counter, and the loaf for you lies on it */
-  shop(top: number) { this.inShop = true; this.top = top; this.at = { x: wx(13.1), z: wz(9.34) }; this.loaf.set(wx(13.035), top, wz(8.91)); /* clear of the till's corner, the side that will lie on your chest towards you */ if (this.mine) this.mine.rotation.y = Math.PI; this.stand = [wx(13.1), wz(8.08)]; }
+  shop(top: number) { this.inShop = true; this.top = top; this.at = { x: wx(13.1), z: wz(9.34) }; this.loaf.set(wx(13.022), top, wz(8.91)); /* clear of the till's corner, the side that will lie on your chest towards you */ if (this.mine) this.mine.rotation.y = Math.PI; this.stand = [wx(13.1), wz(8.08)]; }
   load(tl: THREE.TextureLoader) {
     const wood = new THREE.MeshStandardMaterial({ map: scan(tl, 'next/home/wood_d', true, 1), color: 0x9c8468, roughness: 0.85 }), y = Y + PAVE, boards: THREE.BufferGeometry[] = [], B = (w: number, h: number, d: number, x: number, u: number, z: number, r = 0) => { const g = new THREE.BoxGeometry(w, h, d); g.rotateZ(r); g.translate(x, u, z); boards.push(g); };
     for (let i = 0; i < 4; i++) B(1.7, 0.035, 0.168, 0, 0.83, -0.27 + i * 0.18); for (const x of [-0.62, 0.62]) { for (const z of [-0.26, 0.26]) { B(0.05, 0.86, 0.05, x - 0.14, 0.41, z, 0.24); B(0.05, 0.86, 0.05, x + 0.14, 0.41, z, -0.24); } B(0.06, 0.05, 0.6, x, 0.79, 0); }
@@ -88,7 +88,7 @@ export class Bram {
   }
   /** over the edge of his counter, not through it: whatever of the hand is past the edge must be above the wood */
   private over(e: 'l' | 'r') {
-    for (let n = 0; n < 2; n++) { let up = 0; const p = V(); for (const [k, r] of Bram.HAND) { p.setFromMatrixPosition(this.joint(k + e).matrixWorld); const ss = THREE.MathUtils.smoothstep; up = Math.max(up, (this.loaf.y + r - p.y) * ss(p.z, wz(9.17), wz(9.095)), /* and over the cash box */ (this.loaf.y + 0.12 + r - p.y) * ss(p.x, wx(13.225), wx(13.262)) * ss(p.z, wz(9.065), wz(9.005))); } if (up < 0.0004) return; this.arm(e, V(0, up, 0)); }
+    for (let n = 0; n < 2; n++) { let up = 0; const p = V(); for (const [k, r] of Bram.HAND) { p.setFromMatrixPosition(this.joint(k + e).matrixWorld); const ss = THREE.MathUtils.smoothstep; up = Math.max(up, (this.loaf.y + r - p.y) * ss(p.z, wz(9.17), wz(9.095)), /* and over the cash box */ (this.loaf.y + 0.12 + r - p.y) * ss(p.x, wx(13.219), wx(13.236)) * ss(p.z, wz(9.065), wz(9.005))); } if (up < 0.0004) return; this.arm(e, V(0, up, 0)); }
   }
   /** joints of a hand and how thick it is there, m */ private static readonly HAND: [string, number][] = [['hand_', 0.03], ['thumb_02_', 0.014], ['thumb_03_', 0.011], ['thumb_04_leaf_', 0.008], ...['index', 'middle', 'ring', 'pinky'].flatMap((f) => [[f + '_01_', 0.016], [f + '_02_', 0.011], [f + '_03_', 0.0095], [f + '_04_leaf_', 0.008]] as [string, number][])];
   private joints = new Map<string, THREE.Object3D>(); private joint(k: string) { if (!this.joints.has(k)) this.joints.set(k, this.man.getObjectByName(k)!); return this.joints.get(k)!; }
