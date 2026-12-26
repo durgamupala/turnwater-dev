@@ -60,3 +60,10 @@ export function whole(coat: THREE.SkinnedMesh) {
   }
   I.needsUpdate = W.needsUpdate = true;
 }
+
+/** The piece of throat under his chin goes round as a tube, and at the back it stood out from his neck like a cardboard collar. In front it stays; at the sides and behind it goes into the neck, which is whole there. */
+export function throat(m: THREE.SkinnedMesh) {
+  const g = m.geometry, P = g.getAttribute('position'), n = P.count, T = new Float32Array(n * 3); let x0 = 0, z0 = 0; for (let i = 0; i < n; i++) { x0 += P.getX(i) / n; z0 += P.getZ(i) / n; }
+  for (let i = 0; i < n; i++) { const x = P.getX(i) - x0, z = P.getZ(i) - z0, b = THREE.MathUtils.smoothstep(0.5 - 0.5 * z / (Math.hypot(x, z) || 1), 0.32, 0.62), k = 1 - 0.5 * b; T.set([x0 + x * k, P.getY(i), z0 + z * k], i * 3); }
+  g.setAttribute('position', new THREE.BufferAttribute(T, 3)); g.computeBoundingSphere();
+}
