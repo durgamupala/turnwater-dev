@@ -55,7 +55,7 @@ HOLDS THE ROOMS TOO: take this one instead of rooms.bundle. Brings: a seamless l
 
 Checked: yard 636k triangles (was 659k), dusk 661k (663k without this work, 3k over the limit of 658k). Opening memory 662 to 675 MB in four runs, one of five reached 783 while other tests ran (aim 730, cause not found). Whole story on this version: end reached, 0 errors, peak 908 MB, last reading 915 MB (limit 950).
 
-Contact gate on this version: tree (8.0,-26.6) and cabbage bed (12.4,-22.2) 0 faults. Garden wall with ivy (8.0,-29.3): 5 faults, none at the wall or the ivy; the three I read are his leg in a nettle (`p_nettle`, up to 7 cm). Nettles are older than this work and are weeds, but the `soft` list in `lab/solid/solid.ts` does not name them. I did not change the list: whoever looks after the gate decides if nettles are soft or he walks round them.
+Contact gate on this version: tree (8.0,-26.6) and cabbage bed (12.4,-22.2) 0 faults. Garden wall with ivy (8.0,-29.3): 5 faults, none in the ivy. Four are his leg or foot in a nettle (`p_nettle`, 5 to 7 cm). One is his body or coat 3.3 cm in the brick on the lane side (hero at 9.3,-30.6, turned 225), in one look only, at 0.0 s, the moment the test sets him down there; this work does not touch the wall, and I did not check if he can get that close by walking. Nettles are older than this work and are weeds, but the `soft` list in `lab/solid/solid.ts` does not name them. I did not change the list: whoever looks after the gate decides if nettles are soft or he walks round them.
 
 Blind pairs, last round: tree 4 against 3 (new clearly better), garden 3 and 3 (new slightly better), ivy 5 and 5 (old slightly better; an earlier round had the new one ahead 5 to 4).
 
