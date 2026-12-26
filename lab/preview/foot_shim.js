@@ -2,7 +2,7 @@
    a phone has about a gigabyte for one page. Each file is let go as soon as the game has taken it. */
 window.createImageBitmap = undefined;
 (() => {
-  const real = window.fetch.bind(window), PACKS = @@, SONGS = &&, FIRST = (k) => !/^(fight|folk|full\d+)$/.test(k), T = new Uint8Array(256).fill(255), where = new Map(), N = window.__bytes = { got: 0, all: ##, /** still on their way */ open: new Set() };
+  const real = window.fetch.bind(window), /* one version of the page holds 256 MB: packs that did not change stay in the folder of the version before */ IN = (k) => (/^(full[125678]|music1|props|rooms|stones|town|men)(\.json)?$/.test(k) ? 'k2/' : /^(folk|home)(\.json)?$/.test(k) ? 'k4/' : 'k3/'), PACKS = @@, SONGS = &&, FIRST = (k) => !/^(fight|folk|full\d+)$/.test(k), T = new Uint8Array(256).fill(255), where = new Map(), N = window.__bytes = { got: 0, all: ##, /** still on their way */ open: new Set() };
   window.__late = %%; window.__small = $$; [...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'].forEach((c, i) => { T[c.charCodeAt(0)] = i; });
   for (const k in PACKS) for (const f of PACKS[k]) where.set(f[0], k);
   const wait = (ms) => new Promise((y) => setTimeout(y, ms));
@@ -12,7 +12,7 @@ window.createImageBitmap = undefined;
     for (let round = 0; ; round++) {
       let n = 0;
       try {
-        const r = await real('k3/' + k + '.json'); if (!r.ok) throw Error(k + ' ' + r.status); const d = r.body.getReader(); let i = -1, left = 0, out = null, o = 0, acc = 0, have = 0;
+        const r = await real(IN(k) + k + '.json'); if (!r.ok) throw Error(k + ' ' + r.status); const d = r.body.getReader(); let i = -1, left = 0, out = null, o = 0, acc = 0, have = 0;
         const next = () => { for (;;) { i++; const f = PACKS[k][i]; if (!f) return false; left = f[1]; o = acc = have = 0; out = given.has(f[0]) || want && want !== f[0] ? null : new Uint8Array(f[2]); if (left) return true; } }, whole = () => { if (out) { const f = PACKS[k][i]; given.add(f[0]); give(f[0], out); out = null; } };
         next();
         for (;;) {
@@ -39,7 +39,7 @@ window.createImageBitmap = undefined;
       packs[k] = read(k, (n, b) => files.get(n)?.ok(b)).catch((e) => { for (const [n] of PACKS[k]) files.get(n)?.no(e); for (const [n] of PACKS[k]) files.delete(n); delete packs[k]; }); f = files.get(name); }
     f.asked = (f.asked ?? 0) + 1; const b = await f.p; files.delete(name); if (/\.json$|army\.bin$/.test(name) && b.length < 4e5) lists.set(name, b.slice()); return b;
   };
-  const snd = {}, words = (f) => snd[f] ??= (async () => { for (let i = 0; ; i++) try { const r = await real('k3/' + f); if (!r.ok) throw Error(f); return (await r.json())[0]; } catch (e) { if (i > 5) { delete snd[f]; throw e; } await wait(800 * (i + 1)); } })();
+  const snd = {}, words = (f) => snd[f] ??= (async () => { for (let i = 0; ; i++) try { const r = await real(IN(f) + f); if (!r.ok) throw Error(f); return (await r.json())[0]; } catch (e) { if (i > 5) { delete snd[f]; throw e; } await wait(800 * (i + 1)); } })();
   const un = (s) => { if (Uint8Array.fromBase64) return Uint8Array.fromBase64(s); const x = atob(s), a = new Uint8Array(x.length); for (let i = 0; i < a.length; i++) a[i] = x.charCodeAt(i); return a; };
   const names = [...where.keys()].sort((a, b) => b.length - a.length);
   window.fetch = async (u, opt) => {

@@ -1,0 +1,16 @@
+// node oneskin.mjs IN.glb OUT.glb name=picture.ktx2 ... : swaps the named pictures, and lets the shade kept in the points of his throat fade evenly (it stood there in steps)
+// needs @gltf-transform/core extensions, meshoptimizer in a folder above
+import { NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS } from '@gltf-transform/extensions'; import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer'; import fs from 'node:fs';
+const [, , inp, out, ...pairs] = process.argv; await MeshoptDecoder.ready; await MeshoptEncoder.ready;
+const d = await new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder }).read(inp);
+for (const p of pairs) { const [n, f] = p.split('='); d.getRoot().listTextures().find((t) => t.getName() === n).setImage(fs.readFileSync(f)); }
+const node = d.getRoot().listNodes().find((n) => n.getName() === 'bram_lod0' && n.getMesh()), q = node.getMesh().listPrimitives().find((x) => /body/.test(x.getMaterial().getName())), P = q.getAttribute('POSITION'), C = q.getAttribute('COLOR_0'), I = q.getIndices().getArray(), n = P.getCount();
+const pos = Array.from({ length: n }, (_, i) => P.getElement(i, [])), at = new Map(), id = pos.map((v) => { const k = v.map((x) => Math.round(x * 5000)).join(); if (!at.has(k)) at.set(k, at.size); return at.get(k); });
+const root = Array.from({ length: at.size }, (_, i) => i), find = (i) => { while (root[i] !== i) i = root[i] = root[root[i]]; return i; }; for (let t = 0; t < I.length; t += 3) for (const k of [1, 2]) root[find(id[I[t]])] = find(id[I[t + k]]);
+const box = new Map(); pos.forEach((v, i) => { const r = find(id[i]), b = box.get(r) ?? { x: 0, lo: 9, hi: -9, n: 0 }; b.x = Math.max(b.x, Math.abs(v[0])); b.lo = Math.min(b.lo, v[1]); b.hi = Math.max(b.hi, v[1]); b.n++; box.set(r, b); });
+const neck = new Set([...box].filter(([, b]) => b.x < 0.21 && b.lo > 0.38 && b.hi > 0.74 && b.n > 200).map(([r]) => r)), near = new Map(), val = new Map(); console.log('throat pieces', neck.size);
+for (let i = 0; i < n; i++) if (neck.has(find(id[i]))) val.set(id[i], C.getElement(i, [])); for (let t = 0; t < I.length; t += 3) for (let k = 0; k < 3; k++) { const a = id[I[t + k]], b = id[I[t + (k + 1) % 3]]; if (!val.has(a)) continue; for (const [x, y] of [[a, b], [b, a]]) { if (!near.has(x)) near.set(x, new Set()); near.get(x).add(y); } }
+let v = val; console.log('shade', Math.min(...[...v.values()].map((c) => c[0])).toFixed(2), 'to', Math.max(...[...v.values()].map((c) => c[0])).toFixed(2));
+for (let r = 0; r < 14; r++) v = new Map([...v].map(([k, c]) => { const e = [...(near.get(k) ?? [])].map((j) => v.get(j)); return [k, e.length ? c.map((x, m) => x * 0.4 + 0.6 * e.reduce((s, y) => s + y[m], 0) / e.length) : c]; }));
+for (let i = 0; i < n; i++) if (v.has(id[i])) C.setElement(i, v.get(id[i])); console.log('now', Math.min(...[...v.values()].map((c) => c[0])).toFixed(2), 'to', Math.max(...[...v.values()].map((c) => c[0])).toFixed(2));
+await d.getRoot(); await new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder }).write(out, d); console.log(out, fs.statSync(out).size);

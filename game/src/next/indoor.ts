@@ -9,12 +9,12 @@ export const WALL_X = 1.67, IN = { x0: -5.7, x1: 5.7, z0: -4.2, z1: 4.2, h: 2.75
 const MAX = 7, LAMPS = 3;
 export const INDOOR = {
   uPp: { value: Array.from({ length: MAX }, () => new THREE.Vector4()) }, /** xyz normal */ uPn: { value: Array.from({ length: MAX }, () => new THREE.Vector4()) }, uPc: { value: Array.from({ length: MAX }, () => new THREE.Color()) },
-  uLp: { value: Array.from({ length: LAMPS }, () => new THREE.Vector4(0, -99, 0, 1)) }, uLc: { value: Array.from({ length: LAMPS }, () => new THREE.Color(0, 0, 0)) }, uHm: { value: new THREE.Vector3() }, uAmb: { value: new THREE.Color(0.1, 0.1, 0.1) }, uDay: { value: 1 }, /** the colour of the air in the rooms */ uHue: { value: new THREE.Color(1, 1, 1) },
+  uLp: { value: Array.from({ length: LAMPS }, () => new THREE.Vector4(0, -99, 0, 1)) }, uLc: { value: Array.from({ length: LAMPS }, () => new THREE.Color(0, 0, 0)) }, uHm: { value: new THREE.Vector3() }, uAmb: { value: new THREE.Color(0.1, 0.1, 0.1) }, uDay: { value: 1 }, /** where the sun lies on the floor, and the light it throws back into the room */ uSb: { value: Array.from({ length: 3 }, () => new THREE.Vector4(0, -99, 0, 0)) }, uSc: { value: new THREE.Color(0, 0, 0) }, /** the colour of the air in the rooms */ uHue: { value: new THREE.Color(1, 1, 1) },
 };
 export function setPanes(P: Pane[], floor: number, sky: (n: THREE.Vector3) => THREE.Color) {
   INDOOR.uHm.value.set(HOME.x, floor, HOME.z); P.forEach((q, i) => { INDOOR.uPp.value[i].set(HOME.x + q.p[0], floor + q.p[1], HOME.z + q.p[2], q.w / 2); INDOOR.uPn.value[i].set(q.n[0], q.n[1], q.n[2], q.h / 2); INDOOR.uPc.value[i].copy(sky(new THREE.Vector3(...q.n).negate())); });
 }
-const GL = /* glsl */ `uniform vec4 uPp[${MAX}], uPn[${MAX}], uLp[${LAMPS}]; uniform vec3 uPc[${MAX}], uLc[${LAMPS}], uHm, uAmb; uniform vec3 uHue; uniform float uDay; varying vec3 vIn;
+const GL = /* glsl */ `uniform vec4 uPp[${MAX}], uPn[${MAX}], uLp[${LAMPS}]; uniform vec3 uPc[${MAX}], uLc[${LAMPS}], uHm, uAmb; uniform vec3 uHue, uSc; uniform vec4 uSb[3]; uniform float uDay; varying vec3 vIn;
   float inH(vec3 p){ p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
   float inN(vec3 x){ vec3 i = floor(x), f = fract(x); f *= f * (3.0 - 2.0 * f); return mix(mix(mix(inH(i), inH(i + vec3(1,0,0)), f.x), mix(inH(i + vec3(0,1,0)), inH(i + vec3(1,1,0)), f.x), f.y), mix(mix(inH(i + vec3(0,0,1)), inH(i + vec3(1,0,1)), f.x), mix(inH(i + vec3(0,1,1)), inH(i + vec3(1,1,1)), f.x), f.y), f.z); }
   float inRoom(vec3 p, vec3 q){ return step(0.0, (p.x - uHm.x - ${WALL_X.toFixed(2)}) * (q.x - uHm.x - ${WALL_X.toFixed(2)})); }
@@ -24,6 +24,7 @@ const GL = /* glsl */ `uniform vec4 uPp[${MAX}], uPn[${MAX}], uLp[${LAMPS}]; uni
   vec3 roomLight(vec3 p, vec3 n){ vec3 e = uAmb * uDay * (0.62 + 0.3 * n.y);
     for (int i = 0; i < ${MAX}; i++) { vec3 d = uPp[i].xyz - p; float w = uPn[i].w * uPp[i].w * 4.0, L2 = dot(d, d) + 0.02; vec3 u = d / sqrt(L2); float cs = max((dot(n, u) + 0.12) / 1.12, 0.0), cw = max(dot(-u, uPn[i].xyz), 0.0); float k = mix(0.10, 1.0, inRoom(p, uPp[i].xyz)); e += uPc[i] * uDay * (w * cs * cw / (3.1416 * L2 + w) * k * 3.7 + 0.03 * w * k); }
     for (int i = 0; i < ${LAMPS}; i++) { vec3 d = uLp[i].xyz - p; float L2 = dot(d, d); vec3 u = d / sqrt(L2 + 1e-4); e += uLc[i] * (max((dot(n, u) + 0.35) / 1.35, 0.0) / (L2 + 0.22) + 0.05) * mix(0.04, 1.0, inRoom(p, uLp[i].xyz)); }
+    for (int i = 0; i < 3; i++) { vec3 d = uSb[i].xyz - p; float L2 = dot(d, d); vec3 u = d / sqrt(L2 + 1e-4); e += uSc * uSb[i].w * max((dot(n, u) + 0.25) / 1.25, 0.0) * (0.25 + 0.75 * max(-u.y, 0.0)) / (L2 + 0.7) * inRoom(p, uSb[i].xyz); }
     return e; }
   vec3 roomMirror(vec3 p, vec3 r, float rough){ vec3 c = uAmb * uDay * 0.45; float s = 0.03 + rough * 0.9; for (int i = 0; i < ${MAX}; i++) { vec3 N = uPn[i].xyz; float dn = dot(r, -N); if (dn < 0.02) continue; float t = dot(uPp[i].xyz - p, -N) / dn; if (t < 0.0) continue; vec3 h = p + r * t - uPp[i].xyz; float a = abs(N.x) > 0.5 ? h.z : h.x; float b = s * t * 0.5 + 0.01; float k = smoothstep(b, -b, abs(a) - uPp[i].w) * smoothstep(b, -b, abs(h.y) - uPn[i].w); float area = min(1.0, uPp[i].w * uPn[i].w / (b * b)); c += uPc[i] * uDay * k * mix(1.0, area, step(1.0, rough * 2.0)) * inRoom(p, uPp[i].xyz); } return c; }`;
 /** light this material by the room it stands in. `open` things (window frames, the front door) take half their light from outside */
