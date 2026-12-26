@@ -60,3 +60,23 @@ Contact gate on this version: tree (8.0,-26.6) and cabbage bed (12.4,-22.2) 0 fa
 Blind pairs, last round: tree 4 against 3 (new clearly better), garden 3 and 3 (new slightly better), ivy 5 and 5 (old slightly better; an earlier round had the new one ahead 5 to 4).
 
 Left: small leaf clumps at the left edge of the crown, ivy leaves too even and without stems, cabbages all alike, bean vines thinner than before.
+
+## Round seven: the bakery, floors, street stones (26 December, late)
+
+`bakery.bundle`, branch `bakery-handover` (8bc21b40), on z0k7n3 52b82219.
+
+    git fetch tools/game/real_street/bakery.bundle bakery-handover && git merge FETCH_HEAD
+
+- Bakery: the baked light was far too bright, yellow and flat. Now neutral by day and warm at dusk; smoke on the oven, dirt at the foot of the walls, worn flags, shade measured under things (`SHOPPLANS` in `next/contact.ts`, 15 s after loading), folded dough, browner crusts. All of it is in `WEAR` in `foot/bakery.ts`; `litroom.ts` takes it as an optional last argument, the bridge is unchanged.
+- The baker's shovel stood upright with nothing holding it: it now leans on the oven's shelf, its outline in `gaps.json` moved with it.
+- House: a floor of wide boards cut from three generated photographs (`boards.py`; the two new KTX2 are in game/small), wallpaper aged by lamp smoke, damp and sun.
+- Street: stones of many greys, trodden earth, less gloss; crates of different wood.
+- Soft and solid: nothing new.
+
+Checked on this version: whole story to the end, 0 errors, peak 913 MB, last reading 916 (limit 950). Opening 657 and 671 MB (aim 730). The version WITHOUT this work gave 661 and 778, so the odd high opening is older than this. Heaviest view: dusk 661k triangles, as before, 3k over the limit of 658k.
+
+Contact gate, same runs with and without this work: `shop` 3 faults (4 without): Bram's hip in the counter 6.4 cm, Pia in the ground 6.1 cm, the hero's hand on the counter 2.2 cm. `thing` at the shovel 6 faults (7 without), none at the shovel: four because the test sets him down inside the oven, two are his foot in the firewood (6.7 cm; 3.5 cm without this work). The house and the street were not run again: no solid changed there.
+
+Fresh reviewer, unmarked pairs, new against old: shop 5 to 4, oven 4 to 3, bakehouse 5 to 4, all clearly; bedroom 6 and 6, slightly better; street 5 and 5 level, 4 and 4 slightly worse (a greenish crate); kitchen 6 and 6, slightly worse (floor too pale). The crate and the floor were mended after that and not shown to a reviewer again.
+
+Left: loaves in even rows of copies, the view through the kitchen window hazy with even rows of vines, sandbag stacks alike, the bedside lamp's glow too wide, sacks like cushions.
