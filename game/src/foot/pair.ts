@@ -22,7 +22,7 @@ function plate(n: number) { const map = canvas(128, 96, (x) => { x.fillStyle = '
 
 export class Pair {
   root = new THREE.Group(); /** the two houses and what goes with them */ private there = new THREE.Group(); /** what is left */ private gone = new THREE.Group(); private boots!: THREE.Group; private solids2: Solid[] = []; private wind = { value: 0 }; up = true;
-  /** Tove's step: where she sits and which way she looks */ step = new THREE.Vector3();
+  /** Tove's step: where she sits and which way she looks */ step = new THREE.Vector3(); /** the lowest of its stones: middle of its top, and how high the worn top is there */ get low() { return new THREE.Vector3(this.step.x - 0.16, Y + 0.24, this.step.z + 0.26); } worn = (x: number) => Y + 0.26 - 0.022 * Math.exp(-(((x - this.step.x) / 0.5) ** 2));
   constructor(private solids: Solids, private town: Town, private dress: Dress) { this.root.add(this.there, this.gone); }
   load(tl: THREE.TextureLoader) {
     const [p0, p1] = PLACE.plot, front = LANES.back[1] + 0.3, f = (p1 - p0) / (HOUSE.b.wide + HOUSE.e.wide), paint = (c: number) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.72 }), leaf: Record<Kind, THREE.Material> = { b: paint(0x3d4b40), e: paint(0x4b4f4c) }; let s = p0;
