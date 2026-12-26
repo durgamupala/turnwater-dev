@@ -23,14 +23,14 @@ function crust(col: THREE.Texture, nor: THREE.Texture, gain: { value: number }, 
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 la, lb, lc, ld; varying vec3 vL0, vLx, vLy, vLz; varying float vOwn;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvec3 lh = vec3(lc.w, ld.xy); vL0 = la.xyz + lh * clamp(position.y / 0.13, 0.0, 1.0); vLx = vec3(la.w, lb.xy); vLy = vec3(lb.zw, lc.x); vLz = vec3(lc.yz, ld.z); vOwn = ld.w; vL0 *= 0.45 + 0.55 * smoothstep(0.0, 0.03, position.y); // the last bit above the board hardly sees the room');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vL0, vLx, vLy, vLz; varying float vOwn; uniform float uGain; uniform vec3 uTint;')
-      .replace('#include <map_fragment>', '#include <map_fragment>\n' + (baked ? 'diffuseColor.rgb *= mix(vec3(0.80, 0.74, 0.68), vec3(1.10, 1.08, 1.05), vOwn); // some baked darker' : ''))
+      .replace('#include <map_fragment>', '#include <map_fragment>\n' + (baked ? 'diffuseColor.rgb *= mix(vec3(0.80, 0.74, 0.68), vec3(1.10, 1.08, 1.05), vOwn); // some baked darker\ndiffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1))), diffuseColor.rgb, 0.80) * 0.88; // crust is brown, not orange' : ''))
       .replace('#include <lights_fragment_maps>', `{ vec3 wn = inverseTransformDirection(normal, viewMatrix), bk = max(vL0 + vLx * wn.x + vLy * wn.y + vLz * wn.z, 0.12 * vL0) * uGain * uTint; irradiance += bk * PI;
         #if defined(USE_ENVMAP) && defined(RE_IndirectSpecular)
           radiance += getIBLRadiance(geometryViewDir, geometryNormal, material.roughness) * min(1.0, dot(bk, vec3(0.5)));
         #endif
       }`);
   };
-  m.customProgramCacheKey = () => 'loaves' + baked; return m;
+  m.customProgramCacheKey = () => 'loaves2' + baked; return m;
 }
 function mirrored(g: THREE.BufferGeometry): THREE.BufferGeometry {
   const q = new THREE.BufferGeometry(), I = Array.from(g.index!.array); for (let i = 0; i < I.length; i += 3) [I[i + 1], I[i + 2]] = [I[i + 2], I[i + 1]]; q.setIndex(I); q.setAttribute('uv', g.getAttribute('uv'));
