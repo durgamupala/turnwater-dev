@@ -11,7 +11,7 @@ export type Gun = 'rifle' | 'pistol';
 export const T = {
   walk: 1.6, jog: 3.6, run: 5.5, crouch: 1.9, r: 0.32, roll: 0.68, rollGo: 2.0, rollSafe: 0.4, rollCool: 0.9, up: 0.16, stand: 1.55, down: 0.72, hp: 100, healWait: 3.2, heal: 30,
   guns: { rifle: { clip: 6, hurt: 100, gap: 0.95, load: 1.7, far: 70 }, pistol: { clip: 9, hurt: 50, gap: 0.24, load: 1.15, far: 24 } } as Record<Gun, { clip: number; hurt: number; gap: number; load: number; far: number }>,
-  near: 0.05, /** the ring finds a man this far from the middle, and the view is drawn to him from this far (rad) */ cone: 0.5, pull: 0.22, turn: 8, letGo: 0.35, blow: 2.0, blowT: 0.5, around: 9, bombs: 2, bombFuse: 1.5, bombR: 3.6, hand: { reach: 3.1, late: 1.45, open: 0.42, wait: 0.5, thick: 0.6, from: 4.2, quick: 38, sent: 28 },
+  near: 0.05, /** the ring finds a man this far from the middle, and the view is drawn to him from this far (rad) */ cone: 0.5, pull: 0.22, turn: 8, letGo: 0.35, blow: 2.0, blowT: 0.5, around: 9, bombs: 2, bombFuse: 1.5, bombR: 3.6, hand: { reach: 3.1, late: 1.45, open: 0.42, wait: 0.5, thick: 0.6, from: 4.2, quick: 38, sent: 28, /** the first one: how long the world waits for you to send it back yourself */ wonder: 3.2 },
   foe: { hp: 100, jog: 2.9, run: 5.0, aim: 1.05, shot: 38, hurt: 24, stab: 28, stabAt: 1.5, stabWarn: 0.5, throwAt: 5, fuse: 2.1 },
   nest: { sweep: 2.0, rest: 2.3, gap: 0.13, hurt: 7, reach: 32 }, atOnce: 2,
 };
@@ -46,7 +46,7 @@ export class FootFight {
   // ---------- you ----------
   step(dt: number, i: Input) {
     this.t += dt; const y = this.you; if (this.over) { this.move(dt * 0.4, { ...i, x: 0, y: 0, fire: false }); this.enemies(dt); this.fly(dt); return; }
-    if (this.stopped > 0) this.stopped = Math.max(0, this.stopped - dt);
+    /* the world never waits for a button for long: after a moment his hand sends it back by itself */ if (this.stopped > 0) { this.stopped = Math.max(0, this.stopped - dt); if (this.stopped <= 0 && this.word === 'SEND') this.send(); }
     this.look(dt, i); this.move(dt, i); this.power(dt, i); this.shooting(dt, i); const w = this.stopped > 0 ? 0 : dt; this.enemies(w); this.iron(w); this.fly(w); this.story();
     if (this.fighting) { this.stat.fightT += dt; if (y.cover) this.stat.coverT += dt; }
     if (this.t - y.hurtT > T.healWait && y.hp < T.hp) y.hp = Math.min(T.hp, y.hp + T.heal * dt);
@@ -72,10 +72,16 @@ export class FootFight {
         if (line && this.let <= 0 && i.fire && Math.abs(off) < T.pull) { this.yaw += clamp(off, -1, 1) * Math.min(1, dt * 14); this.pitch += (p - this.pitch) * Math.min(1, dt * 12); if (Math.abs(off) > w * 0.8) this.pulling = 0.05; } else if (line && Math.abs(off) < w * 1.6) { slow = 0.55; if (i.yaw || i.x || i.y) this.yaw += off * Math.min(1, dt * 3); this.pitch += (p - this.pitch) * Math.min(1, dt * 3); } } }
     this.yaw += i.yaw * slow; this.pitch = clamp(this.pitch + i.pitch * slow, -0.7, 0.6);
   }
+  /** Which way a dodge goes: where the stick points, else to the side, out of the line he is being shot at along. Only between two walls does he go back. */
+  private aside(a: number | null) {
+    const y = this.you, g = this.ground, r = T.r - 0.01; if (a !== null) { const q = g.open(y, a, 1.6, r, 9); if (g.room(y, q, 1.6, r) > 0.9) return q; return g.open(y, a, 1.6, r); }
+    /* what flies at him, else who aims at him */ let from: P | null = null, near = 1e9; for (const b of this.bullets) if (!b.mine && dist(b, y) < near && (y.x - b.x) * b.vx + (y.z - b.z) * b.vz > 0) { near = dist(b, y); from = { x: y.x - b.vx, z: y.z - b.vz }; } if (!from) for (const f of this.foes) if (f.state === 'aim' && dist(f, y) < near) { near = dist(f, y); from = f; }
+    /* somebody outside the picture: to the side as you see it */ const line = from && Math.abs(turnTo(this.yaw, this.to(from)[0])) < 0.7 ? this.to(from)[0] : this.yaw, side = (s: number) => { const q = g.open(y, line + s * Math.PI / 2, T.rollGo, r, 5); return { q, m: g.room(y, q, T.rollGo, r) }; }, L = side(1), R = side(-1), B = Math.abs(L.m - R.m) < 0.3 ? (this.stat.rolls % 2 ? L : R) : L.m > R.m ? L : R; return B.m > 0.9 ? B.q : g.open(y, line + Math.PI, 1.6, r);
+  }
   private move(dt: number, i: Input) {
     const y = this.you, g = this.ground, len = Math.min(1, Math.hypot(i.x, i.y)), hot = this.fighting; y.cool = Math.max(0, y.cool - dt); y.rollCool = Math.max(0, y.rollCool - dt); const a = len > 0.05 ? this.yaw + Math.atan2(-i.x, i.y) : y.face, x0 = y.x, z0 = y.z;
     if (y.climb > 0) { y.climb -= dt / 0.55; const u = 1 - Math.max(0, y.climb); y.x = y.climbFrom.x + (y.climbTo.x - y.climbFrom.x) * u; y.z = y.climbFrom.z + (y.climbTo.z - y.climbFrom.z) * u; this.stat.metres += Math.hypot(y.x - x0, y.z - z0); return; }
-    if (i.dodge && y.roll <= 0 && y.rollCool <= 0) { y.roll = T.roll; y.rollCool = T.rollCool; y.rollA = g.open(y, len > 0.15 ? a : this.yaw + Math.PI, 1.6, T.r - 0.01); y.rollV = clamp(y.v * Math.cos(turnTo(y.go, y.rollA)), 0, 4.5); y.cover = null; y.load = 0; this.stat.rolls++; this.ev.push({ k: 'roll' }); }
+    if (i.dodge && y.roll <= 0 && y.rollCool <= 0) { y.roll = T.roll; y.rollCool = T.rollCool; y.rollA = this.aside(len > 0.15 ? a : null); y.rollV = clamp(y.v * Math.cos(turnTo(y.go, y.rollA)), 0, 4.5); y.cover = null; y.load = 0; this.stat.rolls++; this.ev.push({ k: 'roll' }); }
     if (y.roll > 0) { y.roll -= dt; const u = 1 - Math.max(0, y.roll) / T.roll, v = Math.max(T.rollGo / T.roll * LEAP.v(u), y.rollV * Math.max(0, 1 - u / 0.3)); y.x += Math.sin(y.rollA) * v * dt; y.z += Math.cos(y.rollA) * v * dt; /* his eyes stay on them */ y.face += clamp(turnTo(y.face, this.yaw), -8 * dt, 8 * dt); /* arms and legs are wide in a leap: a little more off the walls */ g.push(y, T.r + 0.12 * Math.min(1, u * 3.5)); g.push(y, T.r); y.v = v; y.go = y.rollA; this.stat.metres += Math.hypot(y.x - x0, y.z - z0); return; }
     /* cover: still, or slow, beside something low while there is a fight */
     const near = hot ? g.beside(y, y.cover ? 1.2 : 1.1) : null, away = near && len > 0.3 && Math.cos(turnTo(near.a, a)) < -0.35, run = !!i.run && len > 0.6 && !i.fire; y.still = len < 0.15 ? y.still + dt : 0;
@@ -94,7 +100,7 @@ export class FootFight {
   /** the word on the second big button now */ get word(): 'STOP' | 'SEND' | '' { return this.coming && !this.full && this.stopped <= 0 ? 'STOP' : this.you.held[0] || this.you.held[1] ? 'SEND' : ''; }
   private power(dt: number, i: Input) {
     const y = this.you; y.lift -= dt; /* whoever lifts his hand while STOP is lit keeps it up until the thing is there: a press in time never comes to nothing */ if (y.open > 0 && this.coming && !this.full) y.open = Math.max(y.open - dt, 0.05); else y.open -= dt; if (i.hand && y.climb <= 0) { if ((!this.coming || this.stopped > 0) && this.word === 'SEND') this.send(); else if (y.lift <= 0 && !this.full) { y.open = T.hand.open; y.lift = T.hand.wait; } }
-    /* the very first one stops by itself, an arm's length off, and everything with it */ if (this.bare && !this.stat.caught) { const b = this.bullets.find((q) => !q.mine && Math.hypot(q.x - y.x, q.z - y.z) < 2.2); if (b) { this.take(b); this.stopped = 9; this.target = b.by; this.snap = 0.9; } return; }
+    /* the very first one stops by itself, an arm's length off, and everything with it */ if (this.bare && !this.stat.caught) { const b = this.bullets.find((q) => !q.mine && Math.hypot(q.x - y.x, q.z - y.z) < 2.2); if (b) { this.take(b); this.stopped = T.hand.wonder; this.target = b.by; this.snap = 0.9; } return; }
     if (y.open <= 0 || this.full) return; const d = (b: { x: number; y: number; z: number }) => Math.hypot(b.x - y.x, b.y - 1.2, b.z - y.z), b = this.bullets.filter((q) => this.due(q) < 1.2 && d(q) < T.hand.reach).sort((p, q) => d(p) - d(q))[0], m = this.bombs.find((q) => this.within(q) && d(q) < T.hand.reach); if (b || m) this.take(b ?? m!);
   }
   private take(b: Bullet | Bomb) { const y = this.you, side = (b.x - y.x) * -Math.cos(this.yaw) + (b.z - y.z) * Math.sin(this.yaw) > 0 ? 1 : 0, h = y.held[side] ? 1 - side : side, bomb = 'fuse' in b, hot = Math.hypot(b.x - y.x, b.z - y.z) < T.hand.late; y.held[h] = { bomb, by: bomb ? 0 : b.by, hot, t: this.t, x: b.x, y: b.y, z: b.z }; if (bomb) this.bombs = this.bombs.filter((q) => q !== b); else { /* one burst of the iron gun counts as one thing */ this.bullets = this.bullets.filter((q) => q !== b && !(q.by === 0 && b.by === 0 && !q.mine && Math.hypot(q.x - y.x, q.z - y.z) < 5)); } y.open = 0; y.lift = 0.12; this.stat.caught++; this.ev.push({ k: 'stop', x: b.x, y: b.y, z: b.z, n: h, how: hot ? 'late' : '' }); }
