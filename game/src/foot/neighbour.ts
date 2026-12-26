@@ -10,8 +10,8 @@ import { wx, wz } from './town';
    when you come near, and turns round when you stay in his way. His shoes hold the stones: a foot that is down stays where it is while the
    body goes on over it, and when he stands still he puts his feet right with small steps. */
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
-/** his way, street metres: up the gutter side, a wide turn at each end */
-const WAY = [[34, -4.75], [30, -4.75], [24, -4.75], [18, -4.72], [12, -4.72], [7, -4.75], [4, -4.7], [2.2, -4.1], [1.6, -3.1], [2.6, -2.3], [4.2, -2.6], [6, -3.7], [8.5, -4.6], [12, -4.72], [18, -4.72], [24, -4.75], [29, -4.7], [31.5, -4.1], [33.2, -3], [34.8, -2.4], [36, -3.1], [35.6, -4.3]];
+/** His way, street metres: up the gutter side, a wide turn at each end. It ends before your door: there he stood between you and the picture. */
+const WAY = [[34, -4.75], [30, -4.75], [25, -4.75], [22, -4.8], [20.3, -4.7], [18.8, -4.3], [17.5, -3.5], [17.1, -2.5], [17.9, -1.9], [18.9, -2.3], [19.6, -3.6], [20.6, -4.65], [22, -4.8], [25, -4.75], [29, -4.7], [31.5, -4.1], [33.2, -3], [34.8, -2.4], [36, -3.1], [35.6, -4.3]];
 /** the speed that fits his recorded steps, m/s */ const PACE = 1.08;
 /** his far figure has flecks of shirt in the cardigan, so the near one is drawn as far as they can be seen, m */ const NEAR = 14;
 /** a sole is down below this height, m, and up above the second */ const DOWN = 0.03, UP = 0.045; /** the ankle's height when the heel meets the ground */ const HEEL = 0.1;
@@ -39,23 +39,23 @@ export class Neighbour {
     this.walk = this.mix.clipAction(calmClip(clip('Walk'), 0.02)); this.idle = this.mix.clipAction(calmClip(clip('Idle'), 0.12)); this.walk.play(); this.idle.play(); airOn(this.root);
   }
   /** he is out for his walk, or at home; he comes at the end of the street that is further from you */
-  private come(on: boolean, you: { x: number }) { if (on === this.here) return; this.here = this.root.visible = on; this.body.r = on ? 0.3 : -9; if (!on) return; const far = Math.abs(you.x - wx(33)) > Math.abs(you.x - wx(5)); this.along = far ? 0 : this.long * 0.52; this.dir = 1; this.v = PACE; this.wait = 0; const t = this.way.getTangentAt(this.along / this.long); this.yaw = Math.atan2(t.x, t.z); for (const f of this.feet) { f.pin = null; f.off.set(0, 0, 0); f.t = 9; } }
+  private come(on: boolean, you: { x: number }) { if (on === this.here) return; this.here = this.root.visible = on; this.body.r = on ? 0.3 : -9; if (!on) return; const far = Math.abs(you.x - wx(33)) > Math.abs(you.x - wx(18)); this.along = far ? 0 : this.long * 0.46; this.dir = 1; this.v = PACE; this.wait = 0; const t = this.way.getTangentAt(this.along / this.long); this.yaw = Math.atan2(t.x, t.z); for (const f of this.feet) { f.pin = null; f.off.set(0, 0, 0); f.t = 9; } }
   private bone(k: string) { return this.bones.get(k)!; }
   private at(k: string) { return V().setFromMatrixPosition(this.bone(k).matrixWorld); }
-  update(dt: number, on: boolean, you: { x: number; y: number; z: number }, cam: THREE.Vector3) {
+  update(dt: number, on: boolean, you: { x: number; y: number; z: number }, cam: THREE.Vector3, /** you look out from a room */ room = false) {
     if (!this.mix) return; this.come(on, you); if (!this.here) return;
     const u = ((this.along / this.long) % 1 + 1) % 1, p = this.way.getPointAt(u), t = this.way.getTangentAt(u).multiplyScalar(this.dir), dx = you.x - p.x, dz = you.z - p.z, d = Math.hypot(dx, dz), front = (dx * t.x + dz * t.z) / Math.max(d, 1e-3), aside = Math.abs(dx * t.z - dz * t.x);
     /* you stand in his way: he stops short of you, waits, and at last goes back the way he came */
     const stop = d < 0.85 || front > 0 && aside < 0.7 && d < 1.75, want = Math.atan2(t.x, t.z), turn = Math.atan2(Math.sin(want - this.yaw), Math.cos(want - this.yaw)); this.wait = stop ? this.wait + dt : 0; if (this.wait > 5 && front > 0) { this.dir *= -1; this.wait = 0; }
     this.yaw += Math.sign(turn) * Math.min(Math.abs(turn), dt * 1.9); const to = stop || Math.abs(turn) > 0.7 ? 0 : PACE; this.v += Math.max(-dt * 2.6, Math.min(dt * 1.5, to - this.v)); this.along += this.v * dt * this.dir;
     const q = this.way.getPointAt(((this.along / this.long) % 1 + 1) % 1); this.body.x = q.x; this.body.z = q.z; const y = this.solids.ground(q.x, q.z); this.man.position.set(q.x, y, q.z); this.man.rotation.y = this.yaw;
-    const far = cam.distanceTo(V(q.x, y + 1.2, q.z)), near = far < NEAR; for (const m of this.fine) m.visible = near; for (const m of this.light) m.visible = !near && far < 60; this.melt(dt, you, cam, q); if (far > 60) return;
+    const far = cam.distanceTo(V(q.x, y + 1.2, q.z)), near = far < (room ? 5 : NEAR); for (const m of this.fine) m.visible = near; for (const m of this.light) m.visible = !near && far < 60; this.melt(dt, you, cam, q); if (far > 60) return;
     for (const [o, r] of this.keep) o.quaternion.copy(r); this.keep.clear(); const w = this.v / PACE; this.walk.setEffectiveWeight(w); this.idle.setEffectiveWeight(1 - w); this.walk.timeScale = Math.max(0.35, w); this.mix.update(dt); this.man.updateWorldMatrix(true, true);
-    if (far < 25) { for (const f of this.feet) this.hold(f, dt, w, y); this.look(dt, you); }
+    if (far < 25) { for (const f of this.feet) this.hold(f, dt, w, y); this.look(dt, you); } else for (const f of this.feet) f.pin = null; /* too far off to see a shoe slide */
     this.lid -= dt; if (this.lid < -0.17) this.lid = 1.6 + Math.random() * 3.6; const k = this.lid < 0 ? Math.max(0, 1 - Math.abs(this.lid + 0.075) / 0.075) : 0; if (near) for (const [m, i] of this.shut) m.morphTargetInfluences![i] = k;
   }
   /** he melts away when the picture looks through him at you, as Bram does */
-  private melt(dt: number, you: { x: number; z: number }, cam: THREE.Vector3, p: THREE.Vector3) { const ux = you.x - cam.x, uz = you.z - cam.z, s = ((p.x - cam.x) * ux + (p.z - cam.z) * uz) / Math.max(ux * ux + uz * uz, 1e-3), off = s > 0.02 && s < 1.02 ? Math.hypot(cam.x + ux * s - p.x, cam.z + uz * s - p.z) : 9; this.covers = off < 0.2 ? this.covers + dt : 0; const to = this.covers > 0.6 || Math.hypot(p.x - cam.x, p.z - cam.z) < 0.45 ? 0 : 1; this.seen.value += Math.max(-dt * 20, Math.min(dt * 12, to - this.seen.value)); }
+  private melt(dt: number, you: { x: number; z: number }, cam: THREE.Vector3, p: THREE.Vector3) { const ux = you.x - cam.x, uz = you.z - cam.z, s = ((p.x - cam.x) * ux + (p.z - cam.z) * uz) / Math.max(ux * ux + uz * uz, 1e-3), off = s > 0.02 && s < 1.02 ? Math.hypot(cam.x + ux * s - p.x, cam.z + uz * s - p.z) : 9; this.covers = off < 0.2 ? this.covers + dt : 0; const to = this.covers > 0.6 || Math.hypot(p.x - cam.x, p.z - cam.z) < 0.9 ? 0 : 1; this.seen.value += Math.max(-dt * 20, Math.min(dt * 12, to - this.seen.value)); }
   /** One foot: held while it is down, brought back softly when it lifts. First the heel holds, then the ball, over which the shoe rolls up. */
   private hold(f: Foot, dt: number, w: number, y: number) {
     const heel = this.at('foot_' + f.side), ball = this.at('ball_' + f.side), other = this.feet[f.side === 'l' ? 1 : 0], still = w < 0.05, on = f.on === 'heel' ? heel : ball; f.t += dt;
