@@ -23,7 +23,7 @@ sample = os.path.isdir(sys.argv[1] + '/full'); late = [l.split()[0] for l in ope
 o = sys.argv[1]; b = lambda f: base64.b64encode(open(f, 'rb').read()).decode()
 packs = {'home': [], 'props': [], 'town': [], 'people': [], 'men': [], 'street': [], 'stones': [], 'rooms': [], 'houses': []}; where = {}
 # packs that come while you play: the men, the two people, the full pictures in the order of late.txt, about 2 MB each
-FIGHT = ('next/film_a.bin', 'next/film_b.bin', 'next/film_c.bin', 'next/film_moves.bin'); PEOPLE = ('foot/bram3.glb', 'foot/senior.glb'); after = {}; size = 0; no = 0
+FIGHT = ('next/film_a.bin', 'next/film_b.bin', 'next/film_c.bin', 'next/film_moves.bin'); PEOPLE = ('foot/bram3.glb', 'foot/senior.glb', 'foot/pia.glb'); after = {}; size = 0; no = 0
 if sample:
     packs.update({'fight': [], 'folk': []})
     for n in late:
