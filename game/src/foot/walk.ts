@@ -248,7 +248,7 @@ const goals = new Goals(SAMPLE ? [
   { day: 1, name: 'Bed', icon: 'bed', out: 'Home', at: usePoint('bed'), inside: true, when: late, done: () => false },
   { day: LAST, name: 'The bakery?', icon: 'loaf', at: () => V(wx(12.8), Y + 2.4, wz(7.5)), done: () => asked > 0 },
   { day: LAST, name: 'Pia', at: () => V(wx(PIA_AT[0]), Y + 1.9, wz(PIA_AT[1])), close: 3, when: () => asked > 3.4 && piaT < 0 && !film.on, done: () => piaT >= 0 },
-  { day: LAST, name: 'The old woman\u2019s house', at: () => V(pair.step.x - 0.4, Y + 1.9, pair.step.z + 0.4), when: () => piaT > 3, done: () => stepT >= 0 },
+  { day: LAST, name: 'The old woman\u2019s house', at: () => (toveL && tove?.ready ? V(tove.rig.man.position.x, Y + 1.9, tove.rig.man.position.z) : V(pair.step.x - 0.4, Y + 1.9, pair.step.z + 0.4)), close: 3, when: () => piaT > 3, done: () => stepT >= 0 || !!toveL?.met },
   { day: LAST, name: 'Bed', icon: 'bed', out: 'Home', at: usePoint('bed'), inside: true, when: late, done: () => false },
 ] : [
   { day: 1, name: 'The brothers', at: () => V((game.bros[0].x + game.bros[1].x) / 2, Y + 2.6, (game.bros[0].z + game.bros[1].z) / 2), when: () => !late() && shells.state !== 'carry', done: () => game.stops > 0 || rooms.knows('boots') },
