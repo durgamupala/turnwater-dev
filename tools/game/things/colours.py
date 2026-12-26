@@ -11,6 +11,8 @@ for it in J['items']:
         ok = (on & ~bad).astype(np.float32); W = blur(ok, r) + 1e-4; m = blur(bad.astype(np.float32), 1.5 if r > 5 else 1)[..., None].clip(0, 1); f = np.stack([blur(c[..., k] * ok, r) / W for k in range(3)], 2); c = np.where((on)[..., None], c * (1 - m) + f * m, c)
     if it['name'] == 'long':
         ok = on.astype(np.float32); W = blur(ok, 14) + 1e-4; far = blur(lum * ok, 14) / W; line = (lum - far > .13) & on & (c.min(2) > .60); Q = np.load(f'{D}/{N}_pos.npy')[Y, X]; line &= abs(Q[..., 0]) > .06; grow = blur(line.astype(np.float32), 3) > .12; print('line', grow.mean()); fill(grow & on, 12)
+    if it['name'] == 'basket':  # daylight seen through the weave was painted on as white dots
+        z = np.load(f'{D}/{N}_pos.npy')[Y, X][..., 2]; ok = on.astype(np.float32); near = blur(lum * ok, 16) / (blur(ok, 16) + 1e-4); dot = on & (z < .165) & ((lum > near * 1.55) | (lum > .55)); dot = blur(dot.astype(np.float32), 1.5) > .15; print('dots', round(float(dot.mean()), 4)); fill(dot, 7); lum = c.mean(2)
     if it.get('holes'):  # where the sculpt has a hole the picture is black: closed from the cloth round it
         Q = np.load(f'{D}/{N}_pos.npy')[Y, X]; set_in = np.zeros(on.shape, bool)  # the pieces set in have no colour of their own
         for x0, x1, z0, z1 in it.get('patch', []): box = (Q[..., 0] > x0) & (Q[..., 0] < x1) & (Q[..., 2] > z0) & (Q[..., 2] < z1) & on; set_in |= box & (Q[..., 1] > Q[..., 1][box].max() - .06)
