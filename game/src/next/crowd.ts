@@ -102,7 +102,7 @@ const CLOSE = /* glsl */ `
 /** folds, seams and wound leg cloths from the fine shape, and the diagonal weave of heavy wool when he is near */
 const FOLDS = /* glsl */ `
 #ifdef FOLD
-  { vec3 mn = texture2D(uFold, vSkin).xyz * 2.0 - 1.0; mn.y = -mn.y; mn.xy *= 1.25; vec3 a0 = dFdx(-vViewPosition), a1 = dFdy(-vViewPosition); vec2 s0 = dFdx(vSkin), s1 = dFdy(vSkin); vec3 p1 = cross(a1, normal), p0 = cross(normal, a0), T = p1 * s0.x + p0 * s1.x, B = p1 * s0.y + p0 * s1.y; float dt = max(dot(T, T), dot(B, B)), k = dt == 0.0 ? 0.0 : inversesqrt(dt); normal = normalize(T * (mn.x * k) + B * (mn.y * k) + normal * mn.z); }
+  { vec3 mn = texture2D(uFold, vSkin).xyz * 2.0 - 1.0; mn.y = -mn.y; mn.xy *= 1.25; vec3 a0 = dFdx(-vViewPosition), a1 = dFdy(-vViewPosition); vec2 s0 = dFdx(vSkin), s1 = dFdy(vSkin); vec3 p1 = cross(a1, normal), p0 = cross(normal, a0), T = p1 * s0.x + p0 * s1.x, B = p1 * s0.y + p0 * s1.y; float dt = max(dot(T, T), dot(B, B)), k = dt > 1e-20 && dt < 1e20 ? inversesqrt(dt) : 0.0; vec3 q = T * (mn.x * k) + B * (mn.y * k) + normal * mn.z; float l = dot(q, q); if (l > 1e-6 && l < 1e6) normal = q * inversesqrt(l); /* a point of no direction keeps the plain one: a phone shows it as a white dot */ }
 #endif
 `;
 const WEAVE = /* glsl */ `
