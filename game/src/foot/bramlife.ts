@@ -14,7 +14,7 @@ type Side = 'l' | 'r';
 export interface Rig { at: { x: number; z: number }; body: { x: number; z: number }; stand: [number, number]; loaf: THREE.Vector3; yaw: number; giving: number; man: THREE.Group; root: THREE.Group; fine: THREE.Mesh[]; joint(k: string): THREE.Object3D; turn(k: string, axis: THREE.Vector3, a: number): void }
 interface Foot { x: number; z: number; yaw: number; /** 0..1 on its way, 1 = it stands */ k: number; from: [number, number, number]; to: [number, number, number]; still: number }
 type Work = 'rest' | 'wipe' | 'shelf' | 'look';
-const HOME: [number, number] = [13.1, 9.34], SHELF: [number, number] = [12.05, 9.92], /** clear wood between the scales and the loaf */ CLOTH: [number, number] = [12.77, 8.925], /** where it lies when he is done; he leans on it too */ REST: [number, number] = [12.785, 8.995];
+/** his apron touches the counter here */ const HOME: [number, number] = [13.1, 9.395], SHELF: [number, number] = [12.05, 9.92], /** clear wood between the scales and the loaf */ CLOTH: [number, number] = [12.77, 8.925], /** where it lies when he is done; he leans on it too */ REST: [number, number] = [12.785, 8.995];
 /** the hand that goes with a line: out over the counter, to the loaf, or back to the bakehouse */ const HAND: Partial<Record<Line, 'open' | 'loaf' | 'back'>> = { take: 'loaf', tray: 'open', four: 'open', boys: 'open', through: 'back', sister: 'loaf', flour: 'open' };
 /** how long a step takes */ const STEP = 0.42;
 
@@ -70,7 +70,7 @@ export class BramLife {
   }
   /** where he goes and which way he turns; instead of turning on the spot like a figure on a plate */
   drive(dt: number, you: THREE.Vector3 | { x: number; y?: number; z: number }) {
-    const b = this.b; this.you.set(you.x, you.y ?? b.man.position.y, you.z); this.plan(dt); const [gs, gw] = this.work === 'shelf' ? SHELF : HOME, gx = wx(gs), gz = wz(gw), dx = gx - b.at.x, dz = gz - b.at.z, L = Math.hypot(dx, dz);
+    const b = this.b; this.you.set(you.x, you.y ?? b.man.position.y, you.z); this.plan(dt); const [gs, gw] = this.work === 'shelf' ? SHELF : HOME, gx = wx(gs), /* with his back to the counter he needs more room behind him */ gz = wz(gw + (this.work === 'shelf' ? 0 : 0.075 * ss(-Math.cos(b.yaw), -0.2, 0.7))), dx = gx - b.at.x, dz = gz - b.at.z, L = Math.hypot(dx, dz);
     const face = L > 0.3 ? Math.atan2(dx, dz) : this.work === 'shelf' ? Math.PI : b.giving >= 0 || this.serve > 0 ? Math.atan2(b.stand[0] - b.at.x, b.stand[1] - b.at.z) : this.near ? Math.atan2(this.you.x - b.at.x, this.you.z - b.at.z) : 0;
     const e = wrap(face - b.yaw), must = L > 0.3 || this.work === 'shelf' || !this.near || b.giving >= 0 || this.serve > 0; if (must || Math.abs(e) > 0.8) this.turning = true; if (Math.abs(e) < (must ? 0.02 : 0.2)) this.turning = false; const w0 = this.turning ? clamp(e * 3.2, -2.3, 2.3) : 0; this.vy += clamp(w0 - this.vy, -9 * dt, 9 * dt); b.yaw = wrap(b.yaw + this.vy * dt);
     /* first he turns, then he goes */ const go = L < 0.004 ? 0 : Math.min(0.72, L * 2.6, Math.sqrt(2 * 1.1 * L)) * (L > 0.3 ? ss(Math.cos(e), 0.2, 0.8) : 1), tx = L ? dx / L * go : 0, tz = L ? dz / L * go : 0, k = Math.min(1, dt * 7); this.vx += (tx - this.vx) * k; this.vz += (tz - this.vz) * k; b.at.x += this.vx * dt; b.at.z += this.vz * dt; if (L < 0.004) { b.at.x = gx; b.at.z = gz; this.vx = this.vz = 0; } b.body.x = b.at.x; b.body.z = b.at.z;
