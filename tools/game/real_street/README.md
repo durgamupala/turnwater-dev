@@ -40,3 +40,23 @@ HOLDS THE ROOMS TOO: take this one instead of rooms.bundle. Brings: a seamless l
 - Whole story on this version: end reached, 0 errors, 901 MB (limit 950). Opening 647, 651, 665, 689 MB (aim 730): the 850 MB peak named under round four came from measuring while the game loads; the yard is now measured 15 s after.
 - Heaviest view 647k triangles (limit 658k), counted before the last join.
 - Fresh reviewer, old and new pictures unmarked: new better in 3 of 3 pairs, 3 to 4, 3.5 to 4.5, 3 to 5. Still named: crowns and ivy read as cards, crates all alike, shed too clean, far hill washed out.
+
+## Round six: tree leaves and ivy (26 December, night)
+
+`leaves.bundle`, branch `leaves-handover` (81abc5bc), on z0k7n3 0ec49c9c. Holds the rooms and the yard too.
+
+    git fetch tools/game/real_street/leaves.bundle leaves-handover && git merge FETCH_HEAD
+
+- Trees carry whole boughs cut from our own generated photographs (`boughs.py`), close to their wood. A bough seen nearly flat fades out.
+- Leaves stay separate from a distance (sharper texture choice), bushes behind the wall have leaves, bean and bush greens are calmer.
+- Ivy has depth and dark places under it. Shade patches alone, and bright photo patches, both looked worse and are out.
+- Solid: trunks, wall, beds, shed, pole, basket. Soft: leaves, ivy, grass.
+- Files: `foot/yard.ts`, `foot/grass.ts`, `foot/sprigs.ts`, four new webp in `foot/leaf/`, `tests/foot_files.txt`.
+
+Checked: yard 636k triangles (was 659k), dusk 661k (663k without this work, 3k over the limit of 658k). Opening memory 662 to 675 MB in four runs, one of five reached 783 while other tests ran (aim 730, cause not found). Whole story on this version: end reached, 0 errors, peak 908 MB, last reading 915 MB (limit 950).
+
+Contact gate on this version: tree (8.0,-26.6) and cabbage bed (12.4,-22.2) 0 faults. Garden wall with ivy (8.0,-29.3): 5 faults, none at the wall or the ivy; the three I read are his leg in a nettle (`p_nettle`, up to 7 cm). Nettles are older than this work and are weeds, but the `soft` list in `lab/solid/solid.ts` does not name them. I did not change the list: whoever looks after the gate decides if nettles are soft or he walks round them.
+
+Blind pairs, last round: tree 4 against 3 (new clearly better), garden 3 and 3 (new slightly better), ivy 5 and 5 (old slightly better; an earlier round had the new one ahead 5 to 4).
+
+Left: small leaf clumps at the left edge of the crown, ivy leaves too even and without stems, cabbages all alike, bean vines thinner than before.
