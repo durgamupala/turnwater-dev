@@ -29,7 +29,7 @@ function glass() {
         vec3 r = reflect(-e, n); if (dot(r, e) < -0.999) r = e;
         float sun = pow(clamp(dot(r, normalize(vec3(0.45, 0.62, 0.64))), 0.0, 1.0), 40.0), sky = smoothstep(0.1, 0.9, r.y) * 0.5;
         float f = 0.04 + 0.96 * pow(1.0 - c, 5.0), w = fwidth(vMid) * 1.3, edge = 1.0 - smoothstep(0.03, 0.03 + max(w, 0.05), vMid);
-        vec3 col = mix(vec3(0.20, 0.27, 0.25), vec3(0.62, 0.68, 0.66), clamp(f + sky, 0.0, 1.0)); col = mix(col, vec3(0.34, 0.50, 0.44), edge * 0.7) + vec3(1.0, 0.9, 0.72) * sun;
+        edge *= 0.25 + 0.75 * abs(sin(vP.x * 60.0 + vP.y * 45.0 + n.x * 7.0)); /* broken glass catches light on some of its edges, never all round */ vec3 col = mix(vec3(0.20, 0.27, 0.25), vec3(0.62, 0.68, 0.66), clamp(f + sky, 0.0, 1.0)); col = mix(col, vec3(0.34, 0.50, 0.44), edge * 0.7) + vec3(1.0, 0.9, 0.72) * sun;
         gl_FragColor = vec4(col, clamp(0.07 + f * 0.45 + edge * 0.36 + sun * 0.6, 0.0, 0.85));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
