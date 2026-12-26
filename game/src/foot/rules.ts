@@ -138,7 +138,8 @@ export class FootFight {
     const reach = 60, bx = e.x + Math.sin(this.yaw) * reach, bz = e.z + Math.cos(this.yaw) * reach, by = T.stand + Math.tan(this.pitch) * reach, u = this.ground.ray(e.x, T.stand, e.z, bx, by, bz); this.ev.push({ k: 'shot', x0: e.x, y0: this.height - 0.15, z0: e.z, x: e.x + (bx - e.x) * u, y: T.stand + (by - T.stand) * u, z: e.z + (bz - e.z) * u, how: y.gun }); if (u < 1) this.ev.push({ k: 'wall', x: e.x + (bx - e.x) * u, y: T.stand + (by - T.stand) * u, z: e.z + (bz - e.z) * u });
   }
   /** the man your hands and feet can reach: the nearest before you */
-  get close(): Foe | null { const y = this.you; let n: Foe | null = null; for (const f of this.foes) if (f.state !== 'dead' && dist(f, y) < (n ? dist(n, y) : NEAR) && Math.abs(turnTo(this.yaw, Math.atan2(f.x - y.x, f.z - y.z))) < (f.state === 'idle' ? 0.9 : 1.9) && /* over a wall of bags only the long guns reach */ this.ground.sees(y, f.state === 'stab' ? 1.2 : 0.5, f, f.state === 'stab' ? 1.2 : 0.5)) n = f; return n; }
+  private out = { id: -1, until: -9 };
+  get close(): Foe | null { const y = this.you; let n: Foe | null = null; for (const f of this.foes) if (f.state !== 'dead' && !(f.id === this.out.id && this.t < this.out.until && f.state !== 'stab') && dist(f, y) < (n ? dist(n, y) : NEAR) && Math.abs(turnTo(this.yaw, Math.atan2(f.x - y.x, f.z - y.z))) < (f.state === 'idle' ? 0.9 : 1.9) && /* over a wall of bags only the long guns reach */ this.ground.sees(y, f.state === 'stab' ? 1.2 : 0.5, f, f.state === 'stab' ? 1.2 : 0.5)) n = f; return n; }
   /** what the open hand does to him: he thrusts at you, so turn it aside or take the rifle; he is open, so throw him; else push */
   seizes(f: Foe): Move { const gun = this.you.has[this.you.gun] && this.you.gun === 'rifle'; return f.state === 'stab' ? gun ? 'parry' : 'grab' : f.state === 'reel' && !gun ? 'grab' : 'push'; }
   private begin(w: 'strike' | 'kick' | 'seize', f: Foe) {
@@ -149,7 +150,7 @@ export class FootFight {
   private brawl(dt: number) {
     const y = this.you, A = y.act!, M = MOVES[A.k], f = this.foe(A.at); A.t += dt; y.up = Math.min(1, y.up + dt / T.up); y.v *= Math.exp(-dt * 10);
     if (f) { A.a = Math.atan2(f.x - y.x, f.z - y.z); if (!A.done) { const d = dist(f, y), go = clamp(d - M.gap, -2 * dt, 5.2 * dt); y.x += Math.sin(A.a) * go; y.z += Math.cos(A.a) * go; if (A.k === 'grab' || A.k === 'parry') { /* half a step out of the way of the blade: past his left side, the long gun goes by */ const c = Math.cos(f.a), s = Math.sin(f.a), off = (y.x - f.x) * c - (y.z - f.z) * s, w = clamp(ASIDE - off, 0, 2.6 * dt); y.x += c * w; y.z -= s * w; } y.v = go / dt; y.go = A.a; this.ground.push(y, T.r); } } y.face += clamp(turnTo(y.face, A.a), -14 * dt, 14 * dt); this.yaw += clamp(turnTo(this.yaw, A.a), -3 * dt, 3 * dt);
-    if (!A.done && A.t >= M.hit) { A.done = true; if (f && dist(f, y) < M.gap + (A.k === 'parry' ? 1.4 : 0.6)) this.land(f, A.k, M); }
+    if (!A.done && A.t >= M.hit) { A.done = true; if (f && dist(f, y) < M.gap + (A.k === 'parry' ? 1.4 : 0.6)) this.land(f, A.k, M); else if (f) { /* something stands between them: he is no longer called close for a moment, and gets up */ this.out = { id: f.id, until: this.t + 2.5 }; if (A.k === 'grab') { f.how = ''; f.t = Math.min(f.t, 0.25); } } }
     if (A.t >= M.d || (A.done && y.next && A.t > M.hit + 0.16)) { const w = y.next, n = this.close; y.act = null; y.next = null; y.cool = Math.max(y.cool, 0.15); if (w && n) this.begin(w, n); }
   }
   private land(f: Foe, k: Move, M: typeof MOVES[Move]) {
