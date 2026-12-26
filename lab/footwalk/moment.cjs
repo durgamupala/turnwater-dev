@@ -1,0 +1,11 @@
+/* The gate's fight played again, photographed as the player sees it (and from the side) at given seconds:
+   node moment.cjs OUT/ SEED from-to[,from-to] [URL] [every seconds] ; pictures NN.N_eye.jpg and NN.N_side.jpg */
+const { chromium } = require('playwright'), fs = require('fs'); const [, , OUT, SEED = '7', WHEN = '3-4', URL = 'http://127.0.0.1:5195/', EV = '0.1'] = process.argv; fs.mkdirSync(OUT, { recursive: true });
+(async () => { const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await (await b.newContext({ viewport: { width: 640, height: 296 } })).newPage(); p.on('pageerror', (e) => console.log('ERR', e.message));
+  await p.goto(URL + '?sample&manual&shot&dpr=1'); await p.waitForFunction(() => window.__ok, null, { timeout: 200000 });
+  await p.exposeFunction('__save', (n, d) => fs.writeFileSync(`${OUT}/${n}.jpg`, Buffer.from(d.split(',')[1], 'base64')));
+  await p.evaluate(async ([seed, W, ev]) => { const F = __foot, T = F.THREE, draw = F.cine.render, cv = document.querySelector('canvas'); let side = 0, on = false; F.cine.render = function (s, c) { if (!on) return; if (side) { const h = F.hero.pos; const d = new T.Vector3(1, 0, 0).applyQuaternion(c.quaternion).setY(0).normalize(); c.position.copy(h).addScaledVector(d, 2.2 * side).add(new T.Vector3(0, 1.1, 0)); c.lookAt(h.x, h.y + 0.75, h.z); c.updateMatrixWorld(); } return draw.call(this, s, c); };
+    const shot = async (n) => { on = true; for (const [k, l] of [[0, 'eye'], [1, 'side']]) { side = k; F.step(1e-5, true); await __save(n + '_' + l, cv.toDataURL('image/jpeg', 0.85)); } on = false; };
+    F.start1.beat = 'none'; F.place(F.wx(16.4), F.wz(-4.6), Math.PI / 2); await F.shoot({ site: F.SIX, bot: 'new', seed, armed: seed % 2 === 1 }); const end = Math.max(...W.map((w) => w[1])), n = Math.round(ev * 30);
+    for (let i = 0; i / 30 <= end && F.fight.on; i++) { F.step(1 / 30, true); const t = i / 30; if (W.some((w) => t >= w[0] && t <= w[1]) && i % n === 0) await shot(t.toFixed(1).padStart(4, '0')); if (i % 20 === 0) await new Promise((r) => setTimeout(r)); } }, [+SEED, WHEN.split(',').map((w) => w.split('-').map(Number)), +EV]);
+  await b.close(); })();
