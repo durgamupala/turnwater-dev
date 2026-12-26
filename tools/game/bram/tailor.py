@@ -129,14 +129,14 @@ def tailor(g2,g3,ids,h,off,small):
   rim_=np.where((x>.10)&(s['p'][:,1]>.30),.30,.03);hide=(under&(inside>rim_))[s['i']].all(1);shirt=take(s,~hide);print('shirt cut away',hide.sum(),'of',len(hide))
   # apron, band and bow on his chest: the same field, and outside the waistcoat
   # so does the skin of his neck and shoulders
-  q=rest;r=np.minimum.reduce([q['p'][:,1]-.40,arm_cut(q['p']),neck_cut(q['p'])]);nk=(np.abs(q['p'][:,0])<.2)&(q['p'][:,1]>.40)&(KD(bib['p']).query(q['p'])[0]>.02);print('skin nobody sees',((r>.012)&nk)[q['i']].all(1).sum());q=rest=take(q,~((r>.012)&nk)[q['i']].all(1))
+  q=rest;r=np.minimum.reduce([q['p'][:,1]-.40,arm_cut(q['p']),neck_cut(q['p'])]);nk=(np.abs(q['p'][:,0])<.2)&((np.abs(q['p'][:,0])>.118)|(q['p'][:,1]<.60))&(q['p'][:,1]>.40)&(KD(bib['p']).query(q['p'])[0]>.02);print('skin nobody sees',((r>.012)&nk)[q['i']].all(1).sum());q=rest=take(q,~((r>.012)&nk)[q['i']].all(1))
   sp,st,_,_=sample(shirt['p'],shirt['i'],.006);sd,sj=KD(sp).query(q['p']);isn=(np.abs(q['p'][:,0])<.2)&(q['p'][:,1]>.40)&(KD(bib['p']).query(q['p'])[0]>.02);cov=isn&(q['p'][:,1]<.69)&(sd<.035)&(((sp[sj]-q['p'])*q['n']).sum(1)>-.004)
-  open_=KD(q['p'][isn&~cov]).query(q['p'])[0];q['p']-=q['n']*(sm(.0,.02,open_)*cov*.010)[:,None];gone=(cov&(open_>np.where(np.abs(q["p"][:,0])>.105,.018,.05)))[q['i']].all(1);print('skin under the shirt',gone.sum());q=rest=take(q,~gone)
+  open_=KD(q['p'][isn&~cov]).query(q['p'])[0];q['p']-=q['n']*(sm(.0,.02,open_)*cov*.010)[:,None];gone=(cov&(open_>np.where(np.abs(q["p"][:,0])>.125,.018,9)))[q['i']].all(1);print('skin under the shirt',gone.sum());q=rest=take(q,~gone)
   v=KD(bib['p']).query(q['p'])[0]<.02;v&=(q['p'][:,1]>-.12)
   bow=(q['p'][:,1]>.10)&(q['p'][:,2]<-.12)&(np.abs(q['p'][:,0])<.14);v=v|bow
-  t=sm(.02,.12,q['p'][:,1])*v;d0=G(q['p']);gr=np.stack([G(q['p']+np.eye(3)[k]*.004)-G(q['p']-np.eye(3)[k]*.004) for k in range(3)],1);gr/=np.linalg.norm(gr,axis=1,keepdims=True)+1e-9
+  t=sm(-.08,.20,q['p'][:,1])*v;d0=G(q['p']);gr=np.stack([G(q['p']+np.eye(3)[k]*.004)-G(q['p']-np.eye(3)[k]*.004) for k in range(3)],1);gr/=np.linalg.norm(gr,axis=1,keepdims=True)+1e-9
   wool_there=(q['p'][:,1]>HEM-.02)&v&(np.minimum(arm_cut(q['p']),neck_cut(q['p']))>-.02);print('apron points that lay under the waistcoat',(d0[wool_there]<.003).sum(),'of',wool_there.sum());push=np.where(wool_there,np.clip(.0055-d0,0,.03),0);tp=KD(q['p']);dn,jn=tp.query(q['p'],24);push=np.where((dn<.022)&v[jn],push[jn],0).max(1)*v;q['p']+=gr*push[:,None]
-  X=dense(q)*(1-t)[:,None]+give(q['p'],.045)*t[:,None];j,w=four(X);q['j']=np.where(v[:,None],j,q['j']);q['w']=np.where(v[:,None],w,q['w'])
+  X=dense(q)*(1-t)[:,None]+give(q['p'],.075)*t[:,None];j,w=four(X);q['j']=np.where(v[:,None],j,q['j']);q['w']=np.where(v[:,None],w,q['w'])
   parts=[q,shirt,new]+([] if small else [strap(G,give,bib,sg,b) for sg in (1,-1)]);out={k:np.concatenate([o[k] for o in parts]) for k in KEYS};n0=0;I=[]
   for o in parts: I.append(o['i']+n0);n0+=len(o['p'])
   out['i']=np.concatenate(I);print('all',len(out['i']),'triangles',len(out['p']),'points');return out
