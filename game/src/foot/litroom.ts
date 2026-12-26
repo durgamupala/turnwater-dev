@@ -62,17 +62,18 @@ export function chimney(mid: THREE.Vector3, tall: number): THREE.Material {
   };
   m.customProgramCacheKey = () => 'litroom_chimney'; return m;
 }
-/** a fire that moves: sheets of flame one behind the other, and between dark coals (uv.x over 2) the glowing bed */
+/** a fire that moves: sheets of filmed flames one behind the other (the same film as in the fireplace at home), and between dark coals (uv.x over 2) the glowing bed */
 function fire(): THREE.Material {
-  const u = { uTime: { value: 0 } }, m = new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
-    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `varying vec2 vUv; uniform float uTime;
-      float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float n(vec2 p) { vec2 i = floor(p), f = fract(p); f *= f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + 1.0), f.x), f.y); }
-      float t3(vec2 p) { return n(p) * 0.55 + n(p * 2.1 + 5.0) * 0.3 + n(p * 4.3 + 9.0) * 0.15; }
-      vec3 heat(float k) { return vec3(1.7, 0.34, 0.03) * smoothstep(0.0, 0.45, k) + vec3(0.6, 0.75, 0.10) * smoothstep(0.35, 0.8, k) + vec3(0.2, 0.5, 0.45) * smoothstep(0.75, 1.0, k); }
+  const film = new THREE.TextureLoader().load('next/home/fire.webp'); film.colorSpace = THREE.SRGBColorSpace;
+  const u = { uTime: { value: 0 }, t: { value: film } }, m = new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+    vertexShader: 'varying vec2 vUv; varying float vOwn; void main() { vUv = uv; vOwn = fract(position.z * 7.31) * 48.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `varying vec2 vUv; varying float vOwn; uniform float uTime; uniform sampler2D t;
+      vec2 h2(vec2 p) { return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453); }
+      vec3 fr(float n, vec2 v) { n = mod(floor(n), 48.0); vec2 c = vec2(mod(n, 8.0), 5.0 - floor(n / 8.0)); return texture2D(t, (c + clamp(v, 0.012, 0.988)) / vec2(8.0, 6.0)).rgb; }
       void main() {
-        if (vUv.x > 1.5) { vec2 p = (vUv - vec2(2.0, 0.0)) * vec2(9.0, 11.0); float k = t3(p + 0.06 * uTime) * (0.8 + 0.2 * sin(uTime * 1.7 + 6.0 * n(p * 0.5))); vec2 e = min(vUv - vec2(2.0, 0.0), vec2(3.0, 0.55) - vUv); gl_FragColor = vec4(heat(k * 1.05 - 0.12) * smoothstep(0.0, 0.06, min(e.x, e.y)), smoothstep(0.0, 0.05, min(e.x, e.y))); }
-        else { float x = vUv.x - 0.5, y = vUv.y; x += (t3(vec2(y * 2.2 - uTime * 1.1, 3.0 + vUv.x)) - 0.5) * 0.34 * y; float tongues = 0.35 + 0.65 * n(vec2(x * 7.0 + 2.0, uTime * 0.7)), wide = 1.0 - smoothstep(0.22, 0.47, abs(x)); float k = tongues * wide * 1.25 - y * 1.15 + (t3(vec2(x * 6.0, y * 3.0 - uTime * 1.9)) - 0.5) * 0.75; k *= smoothstep(0.0, 0.10, y + 0.03) * smoothstep(1.0, 0.8, y); float a = smoothstep(0.02, 0.30, k); gl_FragColor = vec4(heat(clamp(k * 1.25, 0.0, 1.0)) * a, a * 0.55); }
+        if (vUv.x > 1.5) { /* coals: lumps with grey ash on their backs, and the glow between them, breathing slowly */ vec2 p = (vUv - vec2(2.0, 0.0)) * vec2(23.0, 26.0), g = floor(p), f = fract(p); float a = 9.0, b = 9.0; vec2 own = vec2(0.0); for (int i = -1; i < 2; i++) for (int j = -1; j < 2; j++) { vec2 o = vec2(i, j), r = o + 0.15 + 0.7 * h2(g + o) - f; float d = dot(r, r); if (d < a) { b = a; a = d; own = h2(g + o + 7.0); } else if (d < b) b = d; }
+          float gap = (sqrt(b) - sqrt(a)) * (0.7 + 1.5 * own.y), breathe = 0.72 + 0.28 * sin(uTime * (0.7 + own.x) + own.y * 6.3), glow = exp(-gap * 7.5) * breathe + 0.30 * smoothstep(0.55, 1.0, own.x) * breathe; vec2 e = min(vUv - vec2(2.0, 0.0), vec2(3.0, 0.55) - vUv); float in_ = smoothstep(0.0, 0.07, min(e.x, e.y)); vec3 c = vec3(0.022, 0.018, 0.016) * (0.6 + own.y) + vec3(1.55, 0.27, 0.022) * glow * glow * 1.5 + vec3(0.9, 0.62, 0.16) * pow(glow, 5.0); gl_FragColor = vec4(c * in_, in_); }
+        else { vec2 v = vUv; vec3 c = mix(fr(uTime * 24.0 + vOwn, v), fr(uTime * 24.0 + vOwn + 1.0, v), fract(uTime * 24.0 + vOwn)); float e = smoothstep(0.0, 0.14, v.x) * smoothstep(1.0, 0.86, v.x) * smoothstep(1.0, 0.72, v.y) * smoothstep(0.0, 0.08, v.y), h = dot(c, vec3(0.42, 0.50, 0.08)); vec3 q = vec3(1.9, 0.56, 0.075) * smoothstep(0.02, 0.35, h) * h * 1.35 + vec3(2.6, 1.75, 0.62) * pow(h, 2.6) * 1.5; gl_FragColor = vec4(q * e * 0.9, 0.0); }
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }` });

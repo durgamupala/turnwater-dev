@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { AIR, airGLSL, NOISE } from '../next/cine';
 import { RA } from '../next/realair';
-/* Every blast in the walked world. One blast in the ground was worked out once as moving air, soot and thrown earth (tools/pipes/effects/blast.py)
+/* Every blast in the walked world. One blast in the ground was worked out once as moving air, soot and thrown earth (tools/game/blast/blast.py)
    and photographed 64 times, with the light that reaches it from each side, its heat and how much of it is earth. Here it stands in the scene as one
    upright picture that takes the light of the day, plus dust along the ground and clods that fly and come down as things do.
    How fast it goes follows from how big it is: earth thrown twice as high takes 1.4 times as long. */
