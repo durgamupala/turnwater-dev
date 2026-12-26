@@ -133,7 +133,7 @@ def run(seed, HL, steps=2600, say=print):
         side = np.c_[-ax[:, 1], ax[:, 0]]; a = (dx[:, :2] * ax[own]).sum(1); b = (dx[:, :2] * side[own]).sum(1); tw = N(a * b, vs) / N(a * a, vs); mv = -hold * tw[own][:, None] * a[:, None] * side[own] + hold * (home - co[:, :2])[own]; X[:, :2] += mv; O[:, :2] += mv
         # a board beaten on top, and on both faces: the men dress the wall with the back of a spade
         if k > steps * .4: X[:, 2] = np.minimum(X[:, 2], H + .015)
-        X[:, 1] = np.clip(X[:, 1], -HD - .012, HD + .012); X[:, 0] = np.clip(X[:, 0], -HL - .01, HL + .01)
+        X[:, 1] = np.clip(X[:, 1], -HD - .045, HD + .045); X[:, 0] = np.clip(X[:, 0], -HL - .045, HL + .045)
         if k % 400 == 0 or k == steps - 1: say(k, 'top %.3f' % X[:, 2].max(), 'fill %.2f' % (vol / V0).mean(), 'moves %.2f mm' % (np.abs(X - O).max() * 1e3), '%.0f s' % (time.time() - t0), flush=True)
     return dict(X=X, T=T, C=C, own=own, meta=np.array(meta, float), HL=HL, vs=vs, vc=vc)
 if __name__ == '__main__': np.savez_compressed(sys.argv[3], **run(int(sys.argv[1]), float(sys.argv[2]), int(sys.argv[4]) if len(sys.argv) > 4 else 2600))

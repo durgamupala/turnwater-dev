@@ -27,9 +27,13 @@ def string(p):
     for i in range(n):
         for j in range(m): A, B = i * m + j, i * m + (j + 1) % m; T += [(A, B, A + m), (B, B + m, A + m)]
     return np.array(P), np.array(T)
+TALL = 1.02
+def tops(X):
+    """how high the wall's top lies in the middle: his hands rest there, at the height of the solid"""
+    X = X[np.abs(X[:, 1]) < .3]; i = np.floor(X[:, 0] / .06) * 1000 + np.floor(X[:, 1] / .06); return np.median([X[i == k][:, 2].max() for k in np.unique(i)])
 def pack(src, dst):
-    d = np.load(src); X, T, C, own, meta = d['X'].astype(float), d['T'], d['C'], d['own'], d['meta']; X = X.copy(); X[:, 2] = np.maximum(X[:, 2], .001); N, fn = normals(X, T); scene = trimesh.Trimesh(X, T, process=False); g = trimesh.Trimesh([[-9, -9, 0], [9, -9, 0], [9, 9, 0], [-9, 9, 0]], [[0, 1, 2], [0, 2, 3]], process=False)
-    sky, sun = light(X, N, trimesh.util.concatenate([scene, g])); keep = sky[T].max(1) > .015; area = np.linalg.norm(fn, axis=1) / 2; total = area[keep].sum(); out = []; STEP = float(np.diff(np.unique(np.round(C[own == 0][:, 0], 6)))[0])
+    d = np.load(src); X, T, C, own, meta = d['X'].astype(float), d['T'], d['C'], d['own'], d['meta']; X = X.copy(); X[:, 2] = np.maximum(X[:, 2], .001) * TALL / tops(X); N, fn = normals(X, T); scene = trimesh.Trimesh(X, T, process=False); g = trimesh.Trimesh([[-9, -9, 0], [9, -9, 0], [9, 9, 0], [-9, 9, 0]], [[0, 1, 2], [0, 2, 3]], process=False)
+    sky, sun = light(X, N, trimesh.util.concatenate([scene, g])); keep = sky[T].max(1) > .015; area = np.linalg.norm(fn, axis=1) / 2; total = area[keep].sum(); back = np.concatenate([np.arange((own[T[:, 0]] == b).sum()) >= (own[T[:, 0]] == b).sum() / 2 for b in range(own.max() + 1)]); out = []; STEP = float(np.diff(np.unique(np.round(C[own == 0][:, 0], 6)))[0])
     for want, name in LOD:
         P, NN, CC, HF, LI, ID, TT = [], [], [], [], [], [], []; n = 0
         for b in range(own.max() + 1):
@@ -41,7 +45,11 @@ def pack(src, dst):
             tm = trimesh.Trimesh(p, f2, process=False); q, dist, tri = trimesh.proximity.closest_point(tm, p2); bc = np.clip(trimesh.triangles.points_to_barycentric(tm.triangles[tri], q), 0, 1); bc = np.nan_to_num(bc / (bc.sum(1, keepdims=True) + 1e-9), nan=1 / 3); vi = used[f2[tri]]; mix = lambda A: (A[vi] * bc[..., None]).sum(1)
             nn = mix(N); bad = np.linalg.norm(nn, axis=1) < .3; n2, _ = normals(np.asarray(p2, float), t2); nn[bad] = n2[bad]; nn /= np.linalg.norm(nn, axis=1, keepdims=True) + 1e-9
             if name == 'far': nn = n2 * .5 + nn * .5; nn /= np.linalg.norm(nn, axis=1, keepdims=True) + 1e-9
-            P.append(p2); NN.append(nn); CC.append(mix(C)); HF.append(np.tile(meta[b, 3:5] / 2, (len(p2), 1))); LI.append(np.c_[mix(np.c_[sky, sun]), np.ones(len(p2))]); ID.append(np.full(len(p2), b)); TT.append(t2 + n); n += len(p2)
+            # the cloth's own place: a triangle that reaches round the sewn rim goes on in the same direction there, as if the other sheet were folded out
+            half = meta[b, 3:5] / 2; c2 = mix(C); side = back[np.where((own[T[:, 0]] == b) & keep)[0]][tri]; c3 = c2[t2].copy(); s3 = side[t2]; e3 = (half - np.abs(c3)); rim = e3.min(2) < STEP * .4; votes = np.where(rim, 0, np.where(s3, 1, -1)).sum(1); flip = ~rim & ((votes[:, None] > 0) != s3); k3 = e3.argmin(2)
+            for q3 in (0, 1): m3 = flip & (k3 == q3); c3[..., q3] = np.where(m3, np.sign(c3[..., q3]) * (2 * half[q3] - np.abs(c3[..., q3])), c3[..., q3])
+            key = np.c_[t2.reshape(-1), np.round(c3.reshape(-1, 2) * 1e4).astype(int)]; _, first, inv3 = np.unique(key, axis=0, return_index=True, return_inverse=True); v3 = t2.reshape(-1)[first]; c2 = c3.reshape(-1, 2)[first]; li = np.c_[mix(np.c_[sky, sun]), np.ones(len(p2))][v3]; p2 = p2[v3]; nn = nn[v3]; t2 = inv3.reshape(-1, 3)
+            P.append(p2); NN.append(nn); CC.append(c2); HF.append(np.tile(half, (len(p2), 1))); LI.append(li); ID.append(np.full(len(p2), b)); TT.append(t2 + n); n += len(p2)
             if name == 'near' and meta[b, 5]:
                 L = meta[b, 3]; nx = int(round(L / STEP)); c = np.where(own == b)[0]; x0 = ((nx - 4) / nx - .5) * L; ring = c[np.abs(C[c, 0] - x0) < 1e-4]
                 if len(ring) and sky[ring].max() > .05: sp, st = string(X[ring]); sn, _ = normals(sp, st); P.append(sp); NN.append(sn); CC.append(np.zeros((len(sp), 2))); HF.append(np.full((len(sp), 2), .3)); k_ = np.median(sky[ring]); LI.append(np.tile([max(.3, k_), np.median(sun[ring, 0]), np.median(sun[ring, 1]), 0], (len(sp), 1))); ID.append(np.full(len(sp), b)); TT.append(st + n); n += len(sp)
@@ -51,6 +59,6 @@ def pack(src, dst):
     with open(dst, 'wb') as f:
         f.write(b'SBAG' + struct.pack('<I', len(out))); [f.write(struct.pack('<II', len(o[0]), len(o[6]))) for o in out]
         for P, NN, CC, HF, LI, ID, t in out:
-            q = lambda a, s, ty, lo, hi: np.clip(np.round(a * s), lo, hi).astype(ty); f.write(np.c_[q(P / 2, 32767, '<i2', -32767, 32767), np.zeros(len(P), '<i2')].astype('<i2').tobytes()); f.write(np.c_[q(NN, 127, 'i1', -127, 127), (ID % 127).astype('i1')].tobytes()); f.write(q(CC, 32767, '<i2', -32767, 32767).tobytes()); f.write(np.c_[q(HF / .6, 255, 'u1', 0, 255), np.zeros((len(P), 2), 'u1')].tobytes()); f.write(q(LI, 255, 'u1', 0, 255).tobytes()); b = t.astype('<u2').tobytes(); f.write(b + b'\0' * (-len(b) % 4))
+            q = lambda a, s, ty, lo, hi: np.clip(np.round(a * s), lo, hi).astype(ty); f.write(np.c_[q(P / 2, 32767, '<i2', -32767, 32767), np.zeros(len(P), '<i2')].astype('<i2').tobytes()); f.write(np.c_[q(NN, 127, 'i1', -127, 127), (ID % 127).astype('i1')].tobytes()); f.write(q(CC, 32767, '<i2', -32767, 32767).tobytes()); f.write(np.c_[q(HF / .6, 255, 'u1', 0, 255), (meta[ID, 5] > 0).astype('u1') * 255, np.zeros(len(P), 'u1')].tobytes()); f.write(q(LI, 255, 'u1', 0, 255).tobytes()); b = t.astype('<u2').tobytes(); f.write(b + b'\0' * (-len(b) % 4))
 if __name__ == '__main__':
     for a in sys.argv[2:]: n, s = a.split('='); pack(s, f'{sys.argv[1]}/{n}.bin'); 
