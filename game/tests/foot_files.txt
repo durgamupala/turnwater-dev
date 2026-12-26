@@ -111,6 +111,8 @@ next/home/painting.glb
 next/home/path_d.webp
 next/home/path_n.webp
 next/home/plaster_d.webp
+next/home/paper_d.webp
+next/home/beads_d.webp
 next/home/plaster_n.webp
 next/home/rocker.glb
 next/home/potted_plant_04.glb

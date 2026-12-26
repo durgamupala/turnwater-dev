@@ -103,7 +103,7 @@ export class Hero {
   }
   /** seconds he has been walking without getting anywhere */ held = 0; private heldAt = new THREE.Vector3();
   private lift = 0; private back = false;
-  /** the dye of the coat's wool he wears now */ readonly wool = { value: new THREE.Vector3(0.62, 0.9, 1.75) }; private fold = { value: new THREE.Vector4(0, 1, 0, 0) }; private foldAt = { value: new THREE.Vector4() }; private hem: { m: THREE.SkinnedMesh; i: number[] } | null = null;
+  /** the dye of the coat's wool he wears now */ readonly wool = { value: new THREE.Vector3(0.72, 0.90, 1.24) }; private fold = { value: new THREE.Vector4(0, 1, 0, 0) }; private foldAt = { value: new THREE.Vector4() }; private hem: { m: THREE.SkinnedMesh; i: number[] } | null = null;
   /** the lowest points of the coat all round, and how much of its length there is room for */
   private gather() {
     if (!this.hem) { let c: THREE.SkinnedMesh | null = null; this.body.traverse((o) => { const m = o as THREE.SkinnedMesh; if (m.isSkinnedMesh && m.name !== 'lining' && m.geometry.getAttribute('aSkirt') && (!this.coat || m === this.coat)) c = m; }); if (!c) return; const m = c as THREE.SkinnedMesh, P = m.geometry.getAttribute('position'), S = m.geometry.getAttribute('aSkirt'), v = new THREE.Vector3(), best = new Map<number, [number, number]>(); for (let i = 0; i < P.count; i++) { if (S.getX(i) < 1.5) continue; v.fromBufferAttribute(P, i).applyMatrix4(m.bindMatrix); const k = Math.round(Math.atan2(v.x, v.z) * 2.5), b = best.get(k); if (!b || v.y < b[1]) best.set(k, [i, v.y]); } this.hem = { m, i: [...best.values()].map((b) => b[0]) }; }
