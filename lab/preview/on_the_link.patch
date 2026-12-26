@@ -1,0 +1,26 @@
+# The build on the link since 26 Dec 13:28 Dubai (version 1798277324-955f) = commit ade4ac59, then: git revert -m 1 20ebbb86 (hands on the loaf), then this patch (no neighbour), packs moved to k/
+diff --git a/game/src/foot/walk.ts b/game/src/foot/walk.ts
+index bc38ce7e..d18d20ba 100644
+--- a/game/src/foot/walk.ts
++++ b/game/src/foot/walk.ts
+@@ -92,7 +92,7 @@ class Grid extends Nav { quiet = false; override rect(cx: number, cz: number, w:
+ const nav = new Grid(HOME.x - 9, HOME.z - 7, HOME.x + 9, HOME.z + 7), me = new Body(cam, nav, snd), puffs = new Puffs(400, 400, C(0.5, 0.42, 0.34)); scene.add(puffs.group, blasts.group);
+ me.floor = (x, z) => solids.ground(x, z); me.indoors = Home.inside; const home = new Home(me, snd, puffs), bakery = q.has('brick') ? null : new Bakery(cine.renderer), town = new Town(solids, !!bakery, q.has('old') ? undefined : cine.renderer), stick = new Stick(cine.renderer.domElement), eye = new Eye(cam, solids), hero = new Hero(solids), steps = new Steps(), folk = new Folk(SAMPLE), fight = new Fight({ scene, cam, el: cine.renderer.domElement, solids, hero, eye, stick, puffs }), dress = new Dress(solids, (x, z) => solids.ground(x, z)); const hands = new Hands(hero, eye, solids, cam), game = new ThreeBall(hands, folk), pair = new Pair(solids, town, dress), marks = new Marks(solids, tl), rooms = new Rooms(home, folk, pair, eye, hero), start1 = new Opening({ scene, cam, home, hero, eye, hands, solids, puffs, snd, start: () => START }); scene.add(hero.o, hands.root);
+ /** boxes to lift, open and throw: s, w, turn, what is in them */ const CRATES: [number, number, number, 'apples' | 'potatoes'][] = [[12.2, 5.52, 0.1, 'apples'], [14.4, -5.6, 2.98, 'apples'], [10.5, -5.6, 3.3, 'potatoes'], [8.5, 5.5, -0.15, 'potatoes']];
+-const crates = new Boxes(hero, solids, puffs), wallHand = new WallHand(hero, scene); hud.clocked = true; const bram = new Bram(solids), /** somebody out for his walk */ old = SAMPLE ? new Neighbour(solids) : null, shells = new TwoShells({ hands, folk, marks, solids, round: () => start1.round(), blast: (p, size, clods) => fight.blast(p, size, clods), far: (p) => start1.blast(p), puffs, bang: (v, d) => fight.sound.play('cannon', 1, v, { d }), say: (s, d) => hud.say(s, d), inside: Home.inside, breach: () => void town.breach(), soon: () => void town.ready() });
++const crates = new Boxes(hero, solids, puffs), wallHand = new WallHand(hero, scene); hud.clocked = true; const bram = new Bram(solids), /** somebody out for his walk */ old = (q.has('neighbour') ? new Neighbour(solids) : null), shells = new TwoShells({ hands, folk, marks, solids, round: () => start1.round(), blast: (p, size, clods) => fight.blast(p, size, clods), far: (p) => start1.blast(p), puffs, bang: (v, d) => fight.sound.play('cannon', 1, v, { d }), say: (s, d) => hud.say(s, d), inside: Home.inside, breach: () => void town.breach(), soon: () => void town.ready() });
+ /** day 2: the way to the railway bridge, and all that happens on it */
+ const sights: [THREE.Object3D, boolean][] = [], bridge = new Bridge({ solids, folk, hero, hands, eye, cam, puffs, say: (s, d) => hud.say(s, d), fade: (k) => hud.fade(k), place: (x, z, y) => place(x, z, y), bang: (v, d) => fight.sound.play('cannon', 1, v, { d }), blast: (p) => fight.blast(p), far: (p) => start1.blast(p), audio: () => ac, muted: () => steps.muted, step: () => pair.step, away: (on) => { if (on) { sights.length = 0; for (const o of [town.root, dress.root, pair.root, marks.root, shells.root, bram.root, home.root, home.sub, hands.root]) { sights.push([o, o.visible]); if (o !== hands.root) o.visible = false; } } else for (const [o, v] of sights) o.visible = v; }, dusk: () => nightfall(), plain: SAMPLE, gl: cine.renderer, painted: () => !!town.baked, inside: Home.inside });
+ const talk = new Talk({ face: (p) => { facing = { ...p, t: 5 }; }, folk, bram, game, bridge, pair, hero, say: (s, d) => hud.say(s, d), dusk: () => evening(), free: () => !here(hero.pos.x) && !fight.on && !game.on && !hands.any && !shells.carrying && (start1.beat === 'none' || start1.beat === 'free' && !start1.talking) });
+diff --git a/game/tests/foot_files.txt b/game/tests/foot_files.txt
+index ac5d35c4..273b24d7 100644
+--- a/game/tests/foot_files.txt
++++ b/game/tests/foot_files.txt
+@@ -24,7 +24,6 @@ basis/basis_transcoder.js
+ basis/basis_transcoder.wasm
+ foot/hero10.glb
+ foot/bram3.glb
+-foot/senior.glb
+ foot/cover.webp
+ foot/masonry.webp
+ foot/p_barrel.glb
