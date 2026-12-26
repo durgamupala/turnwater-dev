@@ -45,7 +45,7 @@ def house(K, h, sign):
     # ---- openings of the upper floors
     bays = at_('bays', 3); H = []  # u0, u1, v0, v1
     for f in range(1, N):
-        for b in range(bays): cu = L * (b + .5) / bays + r.uniform(-.05, .05); w = at_('w', 1.02); hh = (1.78 if f == 1 else 1.42) * at_('tall', 1.); v = G + (f - 1) * fh + (.72 if f == 1 else .82); H.append((cu - w / 2, cu + w / 2, v, v + hh, f, b))
+        for b in range(bays): cu = L * (b + .5) / bays + r.uniform(-.05, .05); w = at_('w', 1.02); hh = (1.78 if f == 1 else 1.42) * at_('tall', 1.); v = G + (f - 1) * fh + (.72 if f == 1 else .82); up_ = v + hh; v = G + .27 if (f, b) in at_('tallwin', ()) else v; w = 1.56 if (f, b) == at_('oriel') else w; H.append((cu - w / 2, cu + w / 2, v, up_, f, b))
     # ---- bricks, then plaster on them
     us = sorted({0., L, *[round(x, 4) for o in H for x in o[:2]]}); vs = sorted({G, top, *[round(x, 4) for o in H for x in o[2:4]]})
     for a, b in zip(us, us[1:]):
@@ -86,22 +86,27 @@ def house(K, h, sign):
             if len(cut) == 2:  # the broken edge, a finger thick
                 (a, b), (c_, d) = cut; mid = (sum(p[0] for p in P) / len(P), sum(p[1] for p in P) / len(P)); n = Vector(((a + c_) / 2 - mid[0], 0, (b + d) / 2 - mid[1])); n = n if n.length > 1e-5 else Vector((0, 0, 1)); (a1, b1), (c1, d1) = coat((a, b)), coat((c_, d)); (a, b), (c_, d) = lip((a, b)), lip((c_, d)); q([(a, .017, b), (c_, .017, d), (c_, T - .010, d), (a, T - .010, b)], coat_, n); q([(a1, .0015, b1), (c1, .0015, d1), (c_, .017, d), (a, .017, b)], 'wall4', n * .3 + Vector((0, 1, 0)))
     # ---- windows: jambs of single stones, a sill that throws the rain off, a hood on brackets
+    if at_('timbered'): more.timbered(tl, L, G + .20, top - .50, [o for o in H if o[4] == 1])
+    if at_('balcony'): bh = [o for o in H if (o[4], o[5]) in at_('tallwin')]; more.balcony(tl, min(o[0] for o in bh) - .42, max(o[1] for o in bh) + .42, bh[0][2] - .03)
     for a, b, v0, v1, f, bay in H:
         D = .40; cu, w, hh = (a + b) / 2, b - a, v1 - v0
+        if (f, bay) == at_('oriel'): more.oriel(tl, cu, v0, v1, paint2); q([(a, .02, v0), (b, .02, v0), (b, -D, v0), (a, -D, v0)], 'ashlar', (0, .1, 1)); g.box((cu, -D - .02, v0 + hh / 2), (w, .03, hh), 'dark'); continue
         for u, n in ((a, 1), (b, -1)): q([(u, .0, v0), (u, -D, v0), (u, -D, v1), (u, .0, v1)], 'ashlar', (n, 0, 0))
         q([(a, 0, v1), (b, 0, v1), (b, -D, v1), (a, -D, v1)], 'ashlar', (0, 0, -1)); q([(a, .02, v0), (b, .02, v0), (b, -D, v0 + .05), (a, -D, v0 + .05)], 'ashlar', (0, .1, 1))
         n = 5 if hh > 1.5 else 4; w_ = w + .62; jamb, crown = at_('jamb', 'stone'), at_('top', 'hood')  # stones that carry: long and short in turn, all in one face, closed behind, under one lintel with its keystone
         for e, u in ((-1, a), (1, b)):
+            if jamb == 'post': continue
             if jamb == 'plain': g.box((u + e * .09, .012, v0 + hh / 2), (.18, .11, hh), 'ashlar'); g.box((u + e * .155, .03, v0 + hh / 2), (.05, .11, hh), 'ashlar'); continue
             g.box((u + e * .085, -.02, v0 + hh / 2), (.17, .10, hh), 'ashlar' if jamb == 'stone' else 'wall5')
             if jamb == 'brick': [g.box((u + e * (.28 if i % 2 else .19) / 2, .010, v0 + hh * (i + .5) / 7), (.28 if i % 2 else .19, .10, hh / 7 - .003), 'wall5') for i in range(7)]
             for i in range(n if jamb == 'stone' else 0): L_ = .30 if (i + 1) % 2 else .19; g.box((u + e * L_ / 2, .012, v0 + hh * (i + .5) / n), (L_, .10 + r.uniform(-.004, .006), hh / n - .007), 'ashlar')
-        if crown == 'timber': more.timber(tl, a, b, v1)
+        if crown == 'timber': None if at_('timbered') else more.timber(tl, a, b, v1)
         elif crown == 'arch':
             g.box((cu, -.03, v1 + .16), (w_ - .1, .10, .30), 'wall5')
             for i in range(9): t = (i - 4) / 4; g.box((cu + t * (w / 2 + .13), .014 + (.016 if i == 4 else 0), v1 + .175 - .03 * t * t), ((w + .40) / 9 - .006, .11, .34 + (.05 if i == 4 else 0)), 'ashlar' if i == 4 else 'wall5', Matrix.Rotation(t * .20, 3, 'Y'))
         else: g.box((cu, .012, v1 + .15), (w_ if jamb != 'plain' else w + .36, .11, .30), 'ashlar'); g.box((cu, .03, v1 + .165), (.22, .13, .345), 'ashlar') if jamb != 'plain' else None
-        moulding([(.02, v0 - .17), (.10, v0 - .15), (.17, v0 - .09), (.19, v0 - .085), (.19, v0 - .02), (-.05, v0 + .015)], a - .22, b + .22, 'ashlar', 3)
+        moulding([(.02, v0 - .17), (.10, v0 - .15), (.17, v0 - .09), (.19, v0 - .085), (.19, v0 - .02), (-.05, v0 + .015)], a - .22, b + .22, 'ashlar', 3) if (f, bay) not in at_('tallwin', ()) and jamb != 'post' else None
+        if jamb == 'post': g.box((cu, .07, v0 - .02), (w + .10, .16, .05), 'wood')
         if f == 1 and crown == 'hood':
             moulding([(.06, v1 + .36), (.12, v1 + .38), (.16, v1 + .44), (.26, v1 + .47), (.27, v1 + .52), (.0, v1 + .60)], a - .32, b + .32, 'ashlar', 3); [(g.box((u, .10, v1 + .26), (.11, .15, .20), 'ashlar'), g.box((u, .075, v1 + .12), (.09, .09, .12), 'ashlar')) for u in (a - .20, b + .20)]
         if (f, bay) in at_('blind', ()): more.walled(tl, a, b, v0, v1); continue
@@ -113,6 +118,8 @@ def house(K, h, sign):
         g.box((cu, -D + .055, v0 + hh / 2), (.085, .10, hh), 'frame')
         for y in {'many': (.30, .53, .76), 'two': (.36, .68), 'sash': (.25, .52, .76)}[sash]: g.box((cu, -D + .035, v0 + hh * y), (w, .04, .028), 'frame')
         if at_('box') and (f, bay) in at_('box'): g.box((cu, .24, v0 + .04), (w * .92, .2, .17), 'wood'); K.BOXES.append([*(g.X @ Vector((cu, .24, v0 + .12))), w * .8])
+        if at_('shut') == 'panels' and (f, bay) not in at_('bare', ()): more.panels(tl, a, b, v0, v1, paint2, [e for e in (-1, 1) if (f, bay, e) == at_('lost', (1, 2, 1))]); continue
+        if at_('shut') == 'panels': continue
         if at_('shut') == 'boards': more.boards(tl, a, b, v0, v1, paint2, [e for e in (-1, 1) if (f, bay, e) == at_('lost', (1, 2, 1))]); continue
         if at_('shut', True) and not (f == 2 and bay == 1):
             for e, u in ((-1, a), (1, b)):  # shutters hung on pins, none open quite as far as the next
@@ -180,6 +187,7 @@ def house(K, h, sign):
         for (r0, h0), (r1, h1) in zip(prof, prof[1:]):
             for i in range(n):
                 a0, a1 = 2 * PI * i / n, 2 * PI * (i + 1) / n; pt_ = lambda a, R_, h_: Vector(c) + M @ Vector((math.cos(a) * R_, math.sin(a) * R_, h_)); am = (a0 + a1) / 2; q([pt_(a0, r0, h0), pt_(a1, r0, h0), pt_(a1, r1, h1), pt_(a0, r1, h1)], mat, M @ Vector((math.cos(am) * (h1 - h0), math.sin(am) * (h1 - h0), r0 - r1 + 1e-5)))
+    for i, (a, b, col) in enumerate(at_('awn', ())): more.awning(tl, a, b, 2.74, col, seed=int(z0 * 10) + i)
     for u, kind in at_('hang', ()):
         z = 2.66 - r.uniform(.16, .26); g.cyl((u, .20, z), (u, .20, 2.70), .006, .006, 'iron', 4)
         if kind == 2:  # a carriage lantern
@@ -268,7 +276,7 @@ def finish(K, h, g, sign, o):
     if h.get('ground'): straight = bend; bend = lambda u, y, v: straight(u, y, v).lerp(g.X @ Vector((u, y, v)), 1 - .6 * smooth(2.9, top, v))  # it stands straight, or door and windows would leave the rooms behind them
     out = [bend(*(I @ p)) for p in g.v]
     if shop: ends = lambda v: (bend(.25, .176, v), bend(L - .25, .176, v)); board = lambda i, v: ends(v)[0].lerp(ends(v)[1], (.3 + (L - 1.1) * i / 24) / (L - .5)); page = lambda p: [round(-p.y, 4), round(p.z, 4), round(-p.x, 4)]; n = 24; w_ = range(n + 1)[::-s]; BOARDS.append({'top': [page(board(i, 3.165)) for i in w_], 'low': [page(board(i, 2.875)) for i in w_], 'words': at_('words') or [w for w in ((at_('left', ''), .15, 46), (at_('name', ''), .5, 72), (at_('right', ''), .85, 46)) if w[0]]})
-    MARKS.append({'to': [list(x) for x in I], 'L': L, 'G': G, 'top': top, 'fh': fh, 'z': [z0, z0 + L], 'shop': bool(shop), 'sills': [[a, b, v0] for a, b, v0, *_ in H], 'pipe': pipe_at(o), 'paint': at_('paint', (.62, 1.12, .74)), 'trim': at_('trim', (1, 1, 1)), 'coat': [at_('coat', 'wall2') or 'wall5', at_('tone', (1, 1, 1))]})
+    MARKS.append({'to': [list(x) for x in I], 'L': L, 'G': G, 'top': top, 'fh': fh, 'z': [z0, z0 + L], 'shop': bool(shop), 'sills': [[a, b, v0] for a, b, v0, *_ in H], 'pipe': pipe_at(o), 'paint': at_('paint', (.62, 1.12, .74)), 'frame': at_('frame', (.42, .38, .31)), 'trim': at_('trim', (1, 1, 1)), 'coat': [at_('coat', 'wall2') or 'wall5', at_('tone', (1, 1, 1))]})
     g.v = out; print('deep house at', round(z0, 1), 'faces', len(g.f), 'triangles', sum(len(f) - 2 for f in g.f)); 
     out = [g.done('deep')]
     if sign and shop and at_('sign', 0) is not None:  # the board hangs where the game paints its picture: not bent with the house

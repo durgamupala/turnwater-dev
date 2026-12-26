@@ -116,3 +116,90 @@ def brick_eaves(t, L, top):
 def ties(t, us, v):
     """iron plates that hold the floor beams to the wall"""
     for u in us: c = Matrix.Rotation(t.r.uniform(-.12, .12), 3, 'Y'); t.g.box((u, .055, v), (.045, .03, .52), 'iron', c); t.g.box((u, .075, v), (.09, .03, .09), 'iron', c)
+def timbered(t, L, v0, v1, H):
+    """an upper storey of oak: posts beside every window, a sill beam, a rail and a head beam, braces in the corners, the plaster lying between them. H = the windows (u0, u1, v0, v1, ...) of this floor"""
+    g, r = t.g, t.r; W = .17
+    def beam(a, b, w=W, d=.115, y=.030):  # from a to b (u, v), never quite straight
+        (u0, w0), (u1, w1) = a, b; l = math.hypot(u1 - u0, w1 - w0); k = max(1, round(l / 1.6))
+        for i in range(k): p, q_ = i / k, (i + 1) / k; g.box((u0 + (u1 - u0) * (p + q_) / 2, y + r.uniform(-.003, .003), w0 + (w1 - w0) * (p + q_) / 2), (l / k + .004, d, w), 'wood', Matrix.Rotation(-math.atan2(w1 - w0, u1 - u0) + r.uniform(-.004, .004), 3, 'Y'))
+    H = sorted(H); s, h = H[0][2], H[0][3]; beam((.0, v0 + .10), (L, v0 + .10), .20, .14, .036); beam((.0, v1 - .09), (L, v1 - .09), .18, .14, .036)
+    posts = [.09, L - .09] + [u for a, b, *_ in H for u in (a - .085, b + .085)]
+    for u in posts: beam((u, v0 + .19), (u, v1 - .17))
+    edges = [.18] + [x for a, b, *_ in H for x in (a - .17, b + .17)] + [L - .18]
+    for i in range(0, len(edges), 2):  # the fields between the windows: a rail halfway, and a brace that keeps the frame from leaning
+        a, b = edges[i], edges[i + 1]
+        if b - a < .22: continue
+        m = (s + h) / 2 - .05; beam((a, m), (b, m), .13, .10, .024)
+        if b - a > .45: e = 1 if i < len(edges) / 2 else -1; x0, x1 = (a + .03, b - .03)[::e], None; beam((x0[0], v0 + .24), (x0[1], m - .10), .12, .095, .020)
+    for a, b, c, d, *_ in H:
+        beam((a - .0, c - .085), (b + .0, c - .085), .15, .13, .036); beam((a, d + .085), (b, d + .085), .16, .12, .032)
+        for u in (a + (b - a) * .33, a + (b - a) * .67): beam((u, v0 + .19), (u, c - .15), .11, .095, .020)
+def oriel(t, cu, v0, v1, paint, w=1.0, side=.42, out=.56):
+    """a bay window that stands out over the street on a stepped foot, under a small roof of lead. w = its front, side = how far its slanting ends reach along the wall"""
+    g = t.g; P = [(cu - w / 2 - side, .0), (cu - w / 2, out), (cu + w / 2, out), (cu + w / 2 + side, .0)]; ap = .52; head = v1 + .05
+    grow = lambda k: [(cu + (u - cu) * (1 + k / 1.0), y + (k if y > 0 else 0)) for u, y in P]
+    def band(a, b, va, vb, mat):  # one ring round the three sides, from outline a at height va to outline b at height vb
+        for i in range(3): p, q_, p1, q1 = a[i], a[i + 1], b[i], b[i + 1]; n = (-(q_[1] - p[1]), q_[0] - p[0]); lean = 1 if sum(x[1] for x in a) > sum(x[1] for x in b) else -1; t.q([(*p, va), (*q_, va), (*q1, vb), (*p1, vb)], mat, (n[0], n[1], .001) if abs(vb - va) > .02 else (0, 0, lean))
+    foot = [(-.44, .14), (-.30, .16), (-.28, .30), (-.13, .34), (-.10, .60)]  # the foot: courses, each further out: (height below the apron, how much of the outline)
+    lines = [(v0 - ap + a, [(cu + (u - cu) * (.35 + .65 * min(1, k / .60)), y * min(1, k / .60)) for u, y in P]) for a, k in foot] + [(v0 - ap, P)]
+    for (va, a), (vb, b) in zip(lines, lines[1:]): band(a, b, va, vb, 'ashlar')
+    t.q([(u, y, lines[0][0]) for u, y in lines[0][1]], 'ashlar', (0, 0, -1))
+    band(grow(.035), grow(.035), v0 - ap, v0 - ap + .09, paint); band(P, grow(.035), v0 - ap + .0, v0 - ap, paint); band(grow(.035), P, v0 - ap + .09, v0 - ap + .10, paint); band(P, P, v0 - ap + .10, v0 - .06, paint)
+    band(P, grow(.06), v0 - .06, v0 - .06, paint); band(grow(.06), grow(.06), v0 - .06, v0 - .005, paint); band(grow(.06), P, v0 - .005, v0 + .01, paint)
+    for i in range(3):  # a sunk panel's frame on every side, then the window over it
+        (a0, y0), (a1, y1) = P[i], P[i + 1]; l = math.hypot(a1 - a0, y1 - y0); f = math.atan2(y1 - y0, a1 - a0); R = Matrix.Rotation(f, 3, 'Z'); c = Vector(((a0 + a1) / 2, (y0 + y1) / 2, 0)); at = lambda x, y, v, R=R, c=c: c + R @ Vector((x, y, 0)) + Vector((0, 0, v)); hh = v1 - v0; k = 2 if i == 1 else 1
+        for x in range(k):
+            pw = (l - .10) / k; m = -l / 2 + .05 + pw * (x + .5)
+            for e in (-1, 1): g.box(at(m + e * (pw / 2 - .045), .010, v0 - .275), (.045, .03, .28), paint, R); g.box(at(m, .010, v0 - .275 + e * .13), (pw - .05, .03, .045), paint, R)
+        g.box(at(0, -.13, v0 + hh / 2), (l - .04, .02, hh), 'glass', R)
+        for e in (-1, 1): g.box(at(e * (l / 2 - .055), -.055, v0 + hh / 2), (.10, .11, hh), paint, R)
+        for v in (v0 + .045, v0 + hh * .66, v1 - .03): g.box(at(0, -.065, v), (l - .12, .08, .07), 'frame', R)
+        for x in ([0] if k == 2 else []): g.box(at(x, -.065, v0 + hh / 2), (.08, .09, hh), 'frame', R)
+        for x in ((-.25, .25) if k == 2 else (0,)): g.box(at(x * (l - .1), -.075, v0 + hh / 2), (.026, .045, hh), 'frame', R)
+        g.box(at(0, -.075, v0 + hh * .33), (l - .12, .045, .026), 'frame', R)
+    band(P, P, v1 - .01, head, paint); prof = [(0., head), (.05, head + .01), (.06, head + .07), (.13, head + .09), (.14, head + .14)]
+    for (ka, va), (kb, vb) in zip(prof, prof[1:]): band(grow(ka), grow(kb), va, vb, paint)
+    top = grow(.15); band(top, top, head + .13, head + .165, 'roof3'); peak = [(cu - w * .36, .0), (cu - w * .30, .05), (cu + w * .30, .05), (cu + w * .36, .0)]; steps = [(1 - (1 - math.cos(PI / 2 * i / 4)) * 1., math.sin(PI / 2 * i / 4) * .34) for i in range(5)]; ring = lambda k: [(p[0] + (q_[0] - p[0]) * k, p[1] + (q_[1] - p[1]) * k) for q_, p in zip(top, peak)]
+    for (ka, za), (kb, zb) in zip(steps, steps[1:]):
+        A, B = ring(ka), ring(kb)
+        for i in range(3): n = (-(A[i + 1][1] - A[i][1]), A[i + 1][0] - A[i][0]); t.q([(*A[i], head + .165 + za), (*A[i + 1], head + .165 + za), (*B[i + 1], head + .165 + zb), (*B[i], head + .165 + zb)], 'roof3', (n[0], n[1], .8), [(A[i][0], za * 2), (A[i + 1][0], za * 2), (B[i + 1][0], zb * 2), (B[i][0], zb * 2)])
+    for i in (1, 2): a, b = P[i], (P[i][0] + (1 if i == 1 else -1) * .02, P[i][1]); g.box((a[0], a[1] - .02, (v0 + v1) / 2), (.07, .07, v1 - v0 + .1), paint)
+def balcony(t, a, b, v, out=.78):
+    """a stone floor on brackets with a railing of wrought iron before two tall windows; v = its floor"""
+    g = t.g; n = max(2, round((b - a) / 1.3) + 1)
+    t.moulding([(.0, v - .20), (out - .10, v - .19), (out - .08, v - .13), (out, v - .11), (out, v - .02), (.0, v)], a, b, 'ashlar', 1.3)
+    for i in range(n):  # brackets like a snail's shell seen from the side: three stones, each shorter
+        u = a + .20 + (b - a - .40) * i / (n - 1)
+        for y, h, z in ((out * .74, .10, .24), (out * .52, .13, .345), (out * .28, .16, .48)): g.box((u, y / 2, v - z), (.17, y, h), 'ashlar')
+    top = v + .98; y = out - .07; ps = [((a + .06, .03), (a + .06, y)), ((a + .06, y), (b - .06, y)), ((b - .06, y), (b - .06, .03))]
+    for (u0, y0), (u1, y1) in ps:
+        l = math.hypot(u1 - u0, y1 - y0); R = Matrix.Rotation(math.atan2(y1 - y0, u1 - u0), 3, 'Z'); c = lambda k, z: (u0 + (u1 - u0) * k, y0 + (y1 - y0) * k, z)
+        g.box(c(.5, top), (l + .04, .05, .028), 'iron', R); g.box(c(.5, top - .13), (l, .018, .018), 'iron', R); g.box(c(.5, v + .08), (l, .018, .018), 'iron', R); m = max(2, round(l / .145))
+        for i in range(m + 1): g.box(c(i / m, (v + top) / 2 + .01), (.014, .014, top - v - .02), 'iron', R)
+        for i in range(m):  # rings between the two upper rails
+            k = (i + .5) / m
+            for j in range(6): f0, f1 = PI * j / 3, PI * (j + 1) / 3; p = [Vector(c(k, top - .067)) + R @ Vector((math.cos(f) * .048, 0, math.sin(f) * .048)) for f in (f0, f1)]; g.cyl(p[0], p[1], .006, .006, 'iron', 3)
+    for u in (a + .06, b - .06): g.box((u, y, (v + top) / 2 + .02), (.035, .035, top - v + .06), 'iron'); g.cyl((u, y, top + .04), (u, y, top + .10), .030, .012, 'brass', 8)
+def awning(t, a, b, top, col, out=1.05, drop=.34, seed=1):
+    """canvas on two iron arms over a shop's window: it sags between its ribs and hangs over in front with a cut edge. Above everybody's head: its lowest edge stays 2.2 m over the pavement"""
+    g = t.g; r = random.Random(seed); n = round((b - a) / .30); m = 4; y0 = .30; sag = [(.0 if i % 4 == 0 else .022 + .014 * r.random()) for i in range(n + 1)]; lip = [r.uniform(-.012, .012) for _ in range(n + 1)]
+    def at(i, k): f = k / m; return (a + (b - a) * i / n, y0 + out * f, top - drop * f - math.sin(PI * f) * (.030 + sag[i]))
+    def edge(i, k): x, y, z = at(i, m); return (x, y + .010 + lip[i] * k, z - (.15 + (.035 if i % 2 else 0)) * k)
+    def both(ps, off, mat): ps = [Vector(p) for p in ps]; o = Vector(off); t.q(ps, mat, -o); t.q([p + o for p in ps], mat, o)
+    for i in range(n):
+        c = col if i % 2 else 'cloth1'
+        for k in range(m): both([at(i, k), at(i + 1, k), at(i + 1, k + 1), at(i, k + 1)], (0, .002, -.012), c)
+        both([edge(i, 0), edge(i + 1, 0), edge(i + 1, 1), edge(i, 1)], (0, -.012, 0), c)
+    g.box(((a + b) / 2, y0 - .02, top + .01), (b - a + .06, .09, .09), 'pale'); g.cyl((a, y0 + out, top - drop - .02), (b, y0 + out, top - drop - .02), .014, .014, 'iron', 6)
+    for u in (a + .05, b - .05): g.cyl((u, .14, top - drop - .02), (u, y0 + out, top - drop - .025), .011, .011, 'iron', 6); g.box((u, .15, top - drop - .02), (.05, .03, .14), 'iron')
+def panels(t, a, b, v0, v1, paint, lost=()):
+    """a pair of shutters like doors: a frame with two sunk panels in each"""
+    g, r = t.g, t.r; hh = v1 - v0; sw = (b - a) / 2 - .01
+    for e, u in ((-1, a), (1, b)):
+        if e in lost: [g.box((u + e * .03, .11, v0 + hh * y), (.05, .06, .05), 'iron') for y in (.2, .8)]; continue
+        c = Matrix.Rotation(r.choice((.03, .06, .12)) * e, 3, 'Z') @ Matrix.Rotation(r.uniform(-.008, .008), 3, 'Y'); at = lambda x, y, z: Vector((u + e * .03, .135, (v0 + v1) / 2)) + c @ Vector((e * x, y, z)); k = .075
+        g.box(at(sw / 2, -.006, 0), (sw - .02, .022, hh - .03), paint, c)
+        for x in (k / 2, sw - k / 2): g.box(at(x, .008, 0), (k, .042, hh - .01), paint, c)
+        for z, w in ((hh / 2 - .055, .10), (-hh / 2 + .065, .12), (.10 * hh, .085)): g.box(at(sw / 2, .008, z), (sw - 2 * k, .040, w), paint, c)
+        for z, w in ((.31 * hh, .27 * hh), (-.18 * hh, .36 * hh)): g.box(at(sw / 2, .006, z), (sw - 2 * k - .07, .022, w), paint, c)
+        for y in (-.33, .33): g.box(at(.09, .034, hh * y), (.20, .012, .032), 'iron', c)

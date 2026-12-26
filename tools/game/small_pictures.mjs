@@ -4,7 +4,7 @@
 import { NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS, KHRTextureBasisu, EXTTextureWebP } from '@gltf-transform/extensions'; import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer'; import { encodeToKTX2 } from 'ktx2-encoder'; import sharp from 'sharp'; import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node:crypto';
 const [pub, out, only = ''] = process.argv.slice(2); await MeshoptDecoder.ready; await MeshoptEncoder.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder }), log = console.log; console.log = () => {}; // the packer talks a lot
-/** light and data need the finer packing (8 bits a point), everything else 4 */ const FINE = /light_|blast_|dust|fire\.webp/, /** read without turning it over */ ASIS = /foot\/bakery\/|film_[abc]/;
+/** light and data need the finer packing (8 bits a point), everything else 4 */ const FINE = /light_|blast_|dust|fire\.webp/, /** read without turning it over */ ASIS = /foot\/bakery\/|foot\/wash\/|film_[abc]/;
 const done = new Map();
 async function pack(img, { fine = false, data = false, flip = false, mips = true, name = '' }) {
   const id = crypto.createHash('md5').update(img).update([fine, data, flip, mips].join()).digest('hex'); if (done.has(id)) return done.get(id);
