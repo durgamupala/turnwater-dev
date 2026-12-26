@@ -1,0 +1,16 @@
+{
+ "model": "z-image-turbo",
+ "price_each": 0.005,
+ "size": "1536*1536",
+ "common": "Photographed from directly overhead, camera looking straight down, soft even overcast light, no harsh shadow, plain flat black background, everything sharp from edge to edge, visible coarse weave. No text, no logo, no hands, nothing else in view.",
+ "things": {
+  "towel_1": {
+   "seed": 5141,
+   "prompt": "One well used baker's linen cloth, off-white natural flax with two thin faded blue stripes near its ends, folded in half to a loose square and dropped flat on a table, soft real wrinkles and creases, slightly uneven outline, stitched hem, perfectly centred, filling most of the picture."
+  },
+  "towel_2": {
+   "seed": 5142,
+   "prompt": "One old kitchen towel of washed natural linen, cream, a few thin dull blue stripes, folded twice into a small uneven rectangle and laid flat, gentle rumples and pressed fold lines, frayed hem, a little flour dust, centred, filling most of the picture."
+  }
+ }
+}
