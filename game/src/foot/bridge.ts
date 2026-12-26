@@ -1,3 +1,4 @@
+import { blasts } from './blast';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { airOn, type Puffs, seeded } from '../next/cine';
@@ -187,7 +188,7 @@ export class Bridge {
     this.smoke = 1; this.goal = { name: 'Get back', at: V(bx(24), Y + 2.2, bz(WALK)) }; bang(0.3, 0); this.W.eye.jolt(0.5); say('Smoke! The wagon with the shells! Run!', 5); berrit.go([[bx(30), bz(WALK)], [bx(-6), bz(-2.2)]], 4.6); pia.face = null; pia.go([[bx(-6.2), bz(-2.9)]], 4.4); for (const m of this.menA) if (!m.there) m.pace = 5; const t1 = this.t; await this.until(() => this.t - t1 > 11 || this.a < 32 && this.t - t1 > 5); await this.boom();
   }
   private async boom() {
-    const { say, bang, hero, eye, hands } = this.W, B = BRIDGE, at = V(bx(mid(B.shells)), Y + 2, bz(B.rail)); this.goal = null; this.loud = 0; this.still = true; for (const p of [V(), V(-5, 1, -1), V(5, 2, 1), V(0, 5, 0)]) this.W.blast(at.clone().add(p)); this.burst(at); bang(1, 0); eye.jolt(2.2); hero.play('hurt', 1); this.fall = 0; this.smoke = 0; if (this.stub) this.stub.visible = true; this.fire = 1; for (const m of this.menA) m.hidden = true;
+    const { say, bang, hero, eye, hands } = this.W, B = BRIDGE, at = V(bx(mid(B.shells)), Y + 2, bz(B.rail)); this.goal = null; this.loud = 0; this.still = true; blasts.add(at, { size: 13, clods: 60, floor: () => at.y - 22 }); bang(1, 0); eye.jolt(2.2); hero.play('hurt', 1); this.fall = 0; this.smoke = 0; if (this.stub) this.stub.visible = true; this.fire = 1; for (const m of this.menA) m.hidden = true;
     this.shot = { p: V(bx(24), Y + 7, bz(-46)), to: V(bx(62), Y - 5, bz(0)), fov: 52, tall: 74 }; await this.wait(0.3); bang(1, 0.2); await this.wait(2.3); say('The far half of the bridge is falling.', 3); bang(0.8, 10); await this.wait(2.7);
     await this.dark(() => { this.hang(); this.shot = { p: V(bx(40.2), Y + 4.3, bz(-0.5)), to: V(bx(55), Y + 0.7, bz(-0.2)), fov: 48, tall: 72 }; for (const [i, m] of this.menC.slice(0, 2).entries()) { m.at(bx(49.0 + i * 0.25), bz(1.2 + i * 0.85), -Math.PI / 2); m.lift = 2.75; }  }); this.hold = 0.001; hands.sound('late', 1); await this.wait(0.8); say('Two wagons, over the edge. One hand on each.', 4); await this.wait(4.2); say('The radio, in Pia\u2019s arms: \u201cTheir Colonel Osk brings everybody on the fourth day. You\u2019ll want that gun.\u201d', 7); await this.wait(6.4); say('A man, from the other wagon: \u201cPlease.\u201d', 30); this.choice.classList.add('on'); await this.until(() => !!this.kept); say('', 0); hands.sound('send', 1); await this.after();
   }
@@ -207,7 +208,6 @@ export class Bridge {
   /** the picture of two wagons hanging: the gun left, the men right */
   private hang() { this.fallen(); const { G, C: M } = this.wag; G.o.position.set(53.2, -0.75, -2.0); G.o.rotation.set(0.05, 0.1, -0.2); M.o.position.set(54.4, -0.9, 1.75); M.o.rotation.set(-0.06, -0.07, -0.46); G.solid.off = M.solid.off = true; this.W.place(bx(44.2), bz(-0.35), Math.PI / 2); this.who.berrit.at(bx(2), bz(-2.6), Math.PI / 2); }
   private fallen() { this.farHalf.visible = false; this.broken.visible = true; this.fall = -1; for (const s of this.farSolids) s.off = true; this.edge.off = false; }
-  private burst(at: THREE.Vector3) { const P = this.W.puffs, R = (k: number) => (Math.random() - 0.5) * 2 * k; for (let i = 0; i < 34; i++) P.add({ kind: 1, p: V(at.x + R(4), at.y + Math.random() * 3, at.z + R(2)), v: V(R(11), 6 + Math.random() * 13, R(9)), life: 1 + Math.random(), size: 3 + Math.random() * 3.5, grow: 1.3, up: 2, drag: 1.8, col: C(3.6, 1.5, 0.4).multiplyScalar(0.7 + Math.random() * 0.6), a: 1 }); for (let i = 0; i < 70; i++) { const g = 0.012 + Math.random() * 0.03; P.add({ p: V(at.x + R(5), at.y + Math.random() * 3, at.z + R(3)), v: V(R(9), 4 + Math.random() * 20, R(7)), life: 4 + Math.random() * 5, size: 3 + Math.random() * 3, grow: 2, up: 1.2, drag: 1.1, col: C(g * 1.1, g, g * 0.92), a: 0.9 }); } for (let i = 0; i < 40; i++) P.add({ kind: 2, p: at.clone(), v: V(R(16), 8 + Math.random() * 18, R(14)), life: 1.6 + Math.random() * 1.4, size: 0.35, grow: 0, up: -11, drag: 0.3, stretch: 0.08, col: i % 3 ? C(0.02, 0.016, 0.012) : C(5, 2.2, 0.6), a: 1 }); }
 
   // ---------- each moment ----------
   /** one steam whistle: three notes that beat against each other, and breath */

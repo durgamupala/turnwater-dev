@@ -281,3 +281,5 @@ street_deep/letters_hollis.woff2
 street_deep/letters_marlowe.woff2
 street_deep/letters_orrin.woff2
 street_deep/letters_pellow.woff2
+foot/blast_1.webp
+foot/blast_2.webp
