@@ -31,6 +31,8 @@ def copy(to, frm, shift): a, c = C[frm], C[to]; n = c['n'] - 1; i = (np.arange(c
 copy('IdleB', 'IdleA', .37); copy('IdleC', 'IdleA', .71)
 def palm(s, G, H): k = 1 if s == '_l' else -1; W = H[:, :3] @ (J['hand' + s] + [k * .078, -.022, 0]) + H[:, 3]; return G[:, :3].T @ (W - G[:, 3])
 PUSH = np.load(os.environ['PUSH']) if os.environ.get('PUSH') else np.load(HERE + '/moves/push.npz')['push'].astype(float)   # push.py: out of his coat
+STEEP = np.radians(26)
+RISE, LATE = .12, .6   # rising from behind cover: how far the rifle swings out before him (m), when the hands change their hold
 AIM = json.loads(os.environ.get('AIM', '[0.01, 0, 0.115]'))   # the butt in the hollow of the shoulder, not in the shoulder: to his right, up, forward (m)
 rep = []
 for name, c in C.items():
@@ -43,6 +45,13 @@ for name, c in C.items():
     if loose: far = np.array([np.linalg.norm(palm('_l', G[i], O[i, 8]) - palm('_l', G[0], O[0, 8])) for i in range(n)]); far2 = np.array([np.linalg.norm(palm('_r', G[i], O[i, 12]) - palm('_r', G[0], O[0, 12])) for i in range(n)])
     turn_ = CARRY * turned * (1 - sm(u / .2) if loose else 1) + (np.pi / 2 if name == 'Throw' else 0)
     for i in range(n): G[i, :, :3] = G[i, :, :3] @ rz(turn_[i]); G[i, :, 3] += PUSH[r[i]] + G[i, :, :3] @ (np.array([-AIM[0], AIM[1], AIM[2]]) * aim[i] * (1 - sm(u[i] / .25) if loose else 1))
+    if starts(name, 'Rise'):   # up from behind cover with the muzzle high; only when he looks over it does the rifle come down on it
+        way = sm((u - .45) / .55); at, to = G[0].copy(), G[-1].copy(); w3 = np.stack([way, sm(u / .75), sm((u - .4) / .6)], 1); aim = sm((u - LATE) / .4)
+        for i in range(n): G[i, :, :3] = slerp(at[:, :3], to[:, :3], way[i]); G[i, :, 3] = at[:, 3] * (1 - w3[i]) + to[:, 3] * w3[i] + [0, 0, RISE * np.sin(np.pi * u[i] ** 1.4) ** .7]
+        between = np.sqrt(np.clip(4 * aim * (1 - aim), 0, 1))
+    if name == 'LowLoad':   # behind cover he holds it steeper, or the barrel would lie across the bags; the hand at the bolt goes with it
+        c_, s_ = np.cos(STEEP), np.sin(STEEP); X = np.array([[1, 0, 0], [0, c_, s_], [0, -s_, c_]])
+        for i in range(n): at = G[i, :, 3].copy(); G[i, :, :3] = X @ G[i, :, :3]; O[i, 12, :, 3] = X @ (O[i, 12, :, 3] - at) + at; O[i, 12, :, :3] = X @ O[i, 12, :, :3]
     O[:, 23] = G
     for s, bh in ('_r', 12), ('_l', 8):
         k = 1 if s == '_l' else -1; a, bb = LEN[s]; A_, S_ = lies(s, 'A'), lies(s, 'S'); hold = np.ones(n)
