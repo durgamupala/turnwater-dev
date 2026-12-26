@@ -23,8 +23,8 @@ export function pair(kinds: Map<number, THREE.Mesh>[], at: number[]) {
 /** leaves (yard.ts Leaves, six points each) for further off: one in `every`, larger, so that the bush stays as thick */
 export function fewer(m: THREE.Mesh, every: number): THREE.Mesh {
   const g = m.geometry, q = new THREE.BufferGeometry(), n = Math.floor(g.getAttribute('position').count / 6), take = Math.floor(n / every), grow = Math.sqrt(every), /* not every second one in a row: they were made bunch by bunch */ pick = (i: number) => i * every + Math.floor(Math.abs(Math.sin(i * 12.9898) * 43758.5453) % every);
-  for (const [k, a] of Object.entries(g.attributes)) { const w = a.itemSize, A = new Float32Array(take * 6 * w), S = a.array; for (let i = 0; i < take; i++) A.set(S.subarray(pick(i) * 6 * w, (pick(i) + 1) * 6 * w) as Float32Array, i * 6 * w);
+  for (const [k, a] of Object.entries(g.attributes)) { const w = a.itemSize, S = a.array as Float32Array, A = new (S.constructor as Float32ArrayConstructor)(take * 6 * w); for (let i = 0; i < take; i++) A.set(S.subarray(pick(i) * 6 * w, (pick(i) + 1) * 6 * w), i * 6 * w);
     if (k === 'position') for (let i = 0; i < take; i++) for (let x = 0; x < 3; x++) { /* its two tips */ const c = (A[i * 18 + x] + A[i * 18 + 6 + x]) / 2; for (let j = 0; j < 6; j++) A[i * 18 + j * 3 + x] = c + (A[i * 18 + j * 3 + x] - c) * grow; }
-    q.setAttribute(k, new THREE.BufferAttribute(A, w)); }
+    q.setAttribute(k, new THREE.BufferAttribute(A, w, a.normalized)); }
   const o = new THREE.Mesh(q, m.material); o.name = m.name; o.castShadow = m.castShadow; o.receiveShadow = m.receiveShadow; o.renderOrder = m.renderOrder; return o;
 }

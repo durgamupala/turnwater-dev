@@ -27,3 +27,21 @@ The outside of the player's house is a piece like the others (`home`). Its holes
 
 ## Slow phones
 `baked.fine.value = 0` leaves out the relief and the fine grain on close stones.
+
+## Real walls and real hills (26 Dec)
+
+Why the houses looked painted: `film.py` smoothed the wall photos and squeezed their colours on purpose, `baked.ts` then pulled stone, brick and
+plaster toward one brown, and phones kept the first, 256-point copy of the photos (`lab/preview/late.txt`).
+
+- `real_layers.py` puts unsmoothed photos into the same stack (`street/detail.ktx2`): layers 1 to 5 new, 19 = yellow brick, 20 = sandstone for trims.
+  Nothing is baked again: shapes, light and tint files are the same; the tint is only used as dirt.
+- `game/src/foot/baked.ts`: `FRONTS` = each house's own paint and kind of brick, by its place along the street. Change a house's colour there.
+- `hills.py` cuts the sky out of a photographed panorama: `foot/hills/hills.ktx2`, hung on a ring of 900 m by `view()` in `grass.ts`.
+  The modelled land (`land`) only shows while the first shell flies home.
+- Phones get `detail.ktx2` packed as ETC1S: 6.8 MB instead of 18.6 with no difference to be seen; the memory on the phone is the same.
+- Sources, all CC0, Poly Haven: panorama autumn_hill_view; the wall photos are named in `real_layers.py`.
+- A phone picture of every place: `node places.cjs OUT 'name:s,y,w,ts,ty,tw,fov;…' [evening|mist]` (lab/footwalk/places.cjs).
+
+## The church, second building (26 Dec)
+`church.py` puts a new church into WORK/town.blend (walls with real openings, tracery, stepped door arch, buttresses): `DEEP=1 python3 church.py; python3 bake.py church 64; python3 pack.py church game/public/street; python3 lamps.py game/public/street church; node squeeze.mjs game/public/street/church.glb`. About three minutes in all.
+Its glass (layer 13) and the colour of its cut stones are in `baked.ts`; `game/src/foot/church.ts` only grows the ivy. Every joint between arch stones needs darkness behind it (`behind`), or the sky shines through as white lines.
