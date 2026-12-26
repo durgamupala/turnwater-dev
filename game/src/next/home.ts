@@ -66,6 +66,7 @@ export class Home {
   on = { tap: false, radio: false, lamp: false, fire: true, fridge: false }; seat: string | null = null; cookT = 0; boil = 0; private was: Was[] = []; private eggs = new Eggs(); private fork!: THREE.Mesh; /** something still looks through the front door: do not shut it */ wedge = false; private doorK = { front: 0, bed: 1 }; doorV = { front: 0, bed: 1 }; private t = 0; private puffT = 0; private bits: THREE.Mesh[] = []; private shells: THREE.Mesh[] = []; dusk = 0;
   constructor(public me: Body, public snd: HouseSound, public puffs: Puffs) { }
   /** a world point of a thing in the house */
+  /** a piece of furniture by its name */ piece(name: string): THREE.Object3D | null { return this.N[name] ?? this.I[name] ?? null; }
   pt(name: string, x = 0, y = 0, z = 0) { return (this.N[name] ?? this.I[name]).localToWorld(V(x, y, z)); }
 
   async load(tl: THREE.TextureLoader, step: (k: number) => void) {
