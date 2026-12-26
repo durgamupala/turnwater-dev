@@ -45,3 +45,12 @@ plaster toward one brown, and phones kept the first, 256-point copy of the photo
 ## The church, second building (26 Dec)
 `church.py` puts a new church into WORK/town.blend (walls with real openings, tracery, stepped door arch, buttresses): `DEEP=1 python3 church.py; python3 bake.py church 64; python3 pack.py church game/public/street; python3 lamps.py game/public/street church; node squeeze.mjs game/public/street/church.glb`. About three minutes in all.
 Its glass (layer 13) and the colour of its cut stones are in `baked.ts`; `game/src/foot/church.ts` only grows the ivy. Every joint between arch stones needs darkness behind it (`behind`), or the sky shines through as white lines.
+
+## Neutral light, one film grade (26 Dec)
+Measured against 48 photos of streets and 56 of rooms (Lab medians, `lab/footwalk/lookmeasure.py name=glob …`): the old look was yellow in sun AND in shade (b 13, photos 4), hazy, and the rooms less than half as bright.
+- Every thing arrives in the colour it has in neutral light: no warmth, no lifted blacks, no softening in a material, a texture or baked light.
+- Light: `FILM` (sun, sky, air), `HOUR` (sky light on baked walls, grass, hills), `MOOD` in walk.ts (how wide the eye opens indoors), `HUE` in next/home.ts, `hour()` in bakery.ts.
+- The film look is ONE last step: `FINISH` in foot/filmlook.ts. `?plain` in the address switches it off. Tune it there and nowhere else.
+- Tests: `node lab/footwalk/looktest.cjs OUT/ VARIANTS.js` (same place, one thing changed at a time; `U=` page), `node lab/footwalk/faces.cjs OUT/` (hero, Bram, neighbours up close in sun, kitchen, bakery), `python3 lab/footwalk/skinmeasure.py OUT/` (skin; real skin in photos: hue 20 to 55, chroma 10 to 27).
+- Wallpaper and wall boards (`next/home/paper_d`, `beads_d`) are our own generated pictures (z-image-turbo, $0.005 each), evened out so that no light is left in them. For house fronts the scanned walls looked more real than generated ones.
+- `washing.py OUT` makes the washing (real cloth simulation), `twig.py` the leaf twig.
