@@ -7,6 +7,8 @@ import { airOn } from '../next/cine';
 import { calmClip, stillShade } from './calmclip';
 import type { Skin } from './skin';
 import type { Solids } from './solids';
+import { Hem } from './hem';
+import { Stops } from './stops';
 import { wx, wz } from './town';
 /* Somebody else who lives here: an old engineer who takes his walk along your side of the street and back. He lets you pass, looks at you
    when you come near, and turns round when you stay in his way. His shoes hold the stones: a foot that is down stays where it is while the
@@ -28,6 +30,7 @@ function wool(m: THREE.MeshStandardMaterial) {
   m.customProgramCacheKey = () => key + 'wool';
 }
 export class Neighbour {
+  /** her skirt lies on her legs (hem.ts); his arms stop at his own clothes (stops.ts) */ hem: Hem | null = null; stops: Stops | null = null;
   /** dark under his shoes and under him: in the evening he looked pasted on the street */ private spots = darkSpots(3);
   root = new THREE.Group(); private man = new THREE.Group(); private mix: THREE.AnimationMixer | null = null; private walk!: THREE.AnimationAction; private run: THREE.AnimationAction | null = null; private idle!: THREE.AnimationAction;
   private fine: THREE.Mesh[] = []; private light: THREE.Mesh[] = []; private shut: [THREE.Mesh, number][] = []; private bones = new Map<string, THREE.Object3D>(); private keep = new Map<THREE.Object3D, THREE.Quaternion>();
@@ -49,7 +52,9 @@ export class Neighbour {
       this.bones.set(o.name, o); const m = o as THREE.SkinnedMesh; if (!m.isMesh) return; const a = m.material as THREE.MeshStandardMaterial; stillShade(a, true, this.seen); a.userData.calm = true; /* the grade would take his skin for the kite's red */ a.metalness = 0; a.roughness = 1; if (/body/.test(a.name)) wool(a);
       m.frustumCulled = false; m.castShadow = m.receiveShadow = true; if (/lod1/.test(m.name + (m.parent?.name ?? ''))) { this.light.push(m); return; } this.fine.push(m); { const i = m.morphTargetDictionary?.smile; if (i !== undefined && this.who.shy) m.morphTargetInfluences![i] = 0.3; } for (const b of ['blink_L', 'blink_R']) { const i = m.morphTargetDictionary?.[b]; if (i !== undefined) this.shut.push([m, i]); }
     });
-    this.man.add(g.scene); this.mix = new THREE.AnimationMixer(g.scene); const clip = (n: string) => g.animations.find((a) => a.name === n)!;
+    this.man.add(g.scene); const worn = [...this.fine, ...this.light].filter((m) => m.geometry.getAttribute('_skirt')); if (worn.length) { this.hem = new Hem((k) => this.bone(k)); this.man.updateWorldMatrix(true, true); for (const m of worn as THREE.SkinnedMesh[]) { this.hem.dress(m, undefined, this.fine.includes(m)); this.hem.shade(m); } }
+    { const body = this.fine.find((m) => /body/.test((m.material as THREE.Material).name) && !/pencil/.test(m.name)) as THREE.SkinnedMesh | undefined; this.man.updateWorldMatrix(true, true); if (body) this.stops = new Stops((k) => this.bone(k), (o) => this.save(o), body, this.hem, this.who.shy ? 1 : 1.35); }
+    this.mix = new THREE.AnimationMixer(g.scene); const clip = (n: string) => g.animations.find((a) => a.name === n)!;
     this.walk = this.mix.clipAction(calmClip(clip('Walk'), 0.02)); this.idle = this.mix.clipAction(calmClip(clip('Idle'), 0.12)); this.walk.play(); this.idle.play(); if (this.who.run) { this.run = this.mix.clipAction(calmClip(clip('Run'), 0.02)); this.run.play(); this.run.setEffectiveWeight(0); } airOn(this.root);
   }
   /** he is out for his walk, or at home; he comes at the end of the street that is further from you */
@@ -75,6 +80,7 @@ export class Neighbour {
     for (const [o, r] of this.keep) o.quaternion.copy(r); this.keep.clear(); const w = Math.min(1, this.v / pace), r = run ? Math.max(0, Math.min(1, (this.v - pace * 1.1) / (run * 0.75 - pace * 1.1))) : 0; this.walk.setEffectiveWeight(w * (1 - r)); this.run?.setEffectiveWeight(r); this.idle.setEffectiveWeight(1 - w); this.walk.timeScale = Math.max(0.35, this.v / pace > 1.4 ? 1.4 : this.v / pace); if (this.run) this.run.timeScale = Math.max(0.7, this.v / run!); this.mix.update(dt); this.man.updateWorldMatrix(true, true); if (this.who.wide && w > 0.01) { const a = w * (this.who.wide[0] * (1 - r) + this.who.wide[1] * r), f = V(Math.sin(this.yaw), 0, Math.cos(this.yaw)); for (const [e, s] of [['l', 1], ['r', -1]] as const) { const o = this.bone('upperarm_' + e); this.save(o); const P = o.parent!.getWorldQuaternion(new THREE.Quaternion()), q = new THREE.Quaternion().setFromAxisAngle(f, a * s); o.quaternion.premultiply(P.clone().invert().multiply(q).multiply(P)); o.updateWorldMatrix(false, true); } }
     if (far < 30 && r < 0.3) { for (const f of this.feet) this.hold(f, dt, w, y); if (!this.life) this.look(dt, you); } else for (const f of this.feet) f.pin = null; this.dark(far < 30, y); /* too far off to see a shoe slide */
     this.lid -= dt; if (this.lid < -0.17) this.lid = 1.6 + Math.random() * 3.6; const k = this.lid < 0 ? Math.max(0, 1 - Math.abs(this.lid + 0.075) / 0.075) : 0; if (near) for (const [m, i] of this.shut) m.morphTargetInfluences![i] = k; if (this.life && far < 40) this.life.pose(dt, r, cam, this.camYaw, far < 24);
+    if (this.hem || this.stops) { this.man.updateWorldMatrix(true, true); this.hem?.sway.lerp(V(-Math.sin(this.yaw), 0, -Math.cos(this.yaw)).multiplyScalar(Math.min(0.16, this.v * 0.055)), Math.min(1, dt * 4)); this.hem?.set((near ? this.fine : this.light)[0]); if (far < 25) this.stops?.apply(); }
   }
   /** he melts away when the picture looks through him at you, as Bram does */
   private melt(dt: number, you: { x: number; z: number }, cam: THREE.Vector3, p: THREE.Vector3) { const ux = you.x - cam.x, uz = you.z - cam.z, s = ((p.x - cam.x) * ux + (p.z - cam.z) * uz) / Math.max(ux * ux + uz * uz, 1e-3), off = s > 0.02 && s < 1.02 ? Math.hypot(cam.x + ux * s - p.x, cam.z + uz * s - p.z) : 9; this.covers = off < 0.2 ? this.covers + dt : 0; const to = this.covers > 0.6 || Math.hypot(p.x - cam.x, p.z - cam.z) < 0.9 ? 0 : 1; this.seen.value += Math.max(-dt * 20, Math.min(dt * 12, to - this.seen.value)); }
