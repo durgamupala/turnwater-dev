@@ -7,7 +7,7 @@ cat > "$G/.foot.config.mjs" <<C
 export default { base: './', publicDir: false, build: { target: 'es2022', assetsInlineLimit: 0, outDir: '$OUT', emptyOutDir: false, modulePreload: { polyfill: false }, rollupOptions: { input: 'foot.html', output: { entryFileNames: 'assets/foot.js', chunkFileNames: 'assets/[name].js' } } } }
 C
 (cd "$G" && npx vite build --config .foot.config.mjs --logLevel error); rm "$G/.foot.config.mjs"; mv "$OUT/foot.html" "$OUT/index.html"; rm -f "${OUT:?}"/assets/basis_transcoder-*
-while read -r f; do mkdir -p "$OUT/$(dirname "$f")"; cp "$G/public/$f" "$OUT/$f"; done < <(if [ "$KIND" = sample ]; then grep -v "^foot/\(train\|bridge\)/" "$LIST"; else cat "$LIST"; fi)
+while read -r f; do mkdir -p "$OUT/$(dirname "$f")"; cp "$G/public/$f" "$OUT/$f"; done < <(if [ "$KIND" = sample ]; then grep -v "^foot/\(train\|bridge\|bags/more\)/" "$LIST"; else cat "$LIST"; fi)
 if [ "$KIND" = sample ]; then sed -i "s/<html lang=\"en\">/<html lang=\"en\" data-sample>/" "$OUT/index.html"; fi
 # the page host refuses .glb and .bin: they travel as text, sounds as one file; the lines below turn them back
 python3 - "$OUT" <<'P'
