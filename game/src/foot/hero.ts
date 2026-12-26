@@ -94,7 +94,7 @@ export class Hero {
   }
   /** someone else moves you (a fight): stand here, chest that way, `lift` off the floor. The legs follow the ground covered, backwards too */
   glide(dt: number, x: number, z: number, yaw: number, lift = 0, /** his own feet carry him, as when he walks */ own = false) {
-    this.over.stop(); const p = this.pos; if (dt > 0) { this.vx = (x - p.x) / dt; this.vz = (z - p.z) / dt; const v = Math.min(6.5, Math.hypot(this.vx, this.vz)); this.speed += (v - this.speed) * Math.min(1, dt * 14); if (this.speed < 0.05) this.speed = 0; } p.x = x; p.z = z; this.yaw = wrap(yaw); this.lean *= Math.exp(-dt * 7); const h = this.solids.floor(x, z, p.y - this.lift), y = p.y - this.lift; this.lift = lift; p.y = lift + (h > y ? Math.min(h, y + dt * 2.6) : Math.max(h, y - dt * 3.4));
+    this.over.stop(); const p = this.pos; if (dt > 0) { this.vx = (x - p.x) / dt; this.vz = (z - p.z) / dt; const v = this.jump ? 0 : Math.min(6.5, Math.hypot(this.vx, this.vz)); this.speed += (v - this.speed) * Math.min(1, dt * 14); if (this.speed < 0.05) this.speed = 0; } p.x = x; p.z = z; this.yaw = wrap(yaw); this.lean *= Math.exp(-dt * 7); const h = this.solids.floor(x, z, p.y - this.lift), y = p.y - this.lift; this.lift = lift; p.y = lift + (h > y ? Math.min(h, y + dt * 2.6) : Math.max(h, y - dt * 3.4));
     this.led = !own; this.back = this.speed > 0.3 && Math.cos(wrap(Math.atan2(this.vx, this.vz) - this.yaw)) < -0.25; this.pose(dt); this.back = this.led = false;
   }
   /** seconds he has been walking without getting anywhere */ held = 0; private heldAt = new THREE.Vector3();
@@ -207,6 +207,27 @@ export class Hero {
   /** the dark place where a shoe meets the stone: without it he seems to hover wherever the sun does not reach. Lies in the scene, not on him */
   spots = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d')!, r = x.createRadialGradient(32, 32, 3, 32, 32, 31); r.addColorStop(0, 'rgba(10,8,8,.72)'); r.addColorStop(0.5, 'rgba(10,8,8,.4)'); r.addColorStop(1, 'rgba(10,8,8,0)'); x.fillStyle = r; x.fillRect(0, 0, 64, 64); const map = new THREE.CanvasTexture(c), g = new THREE.Group(), geo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2); g.name = 'spots'; for (let i = 0; i < 3; i++) { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0, map, transparent: true, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -12 })); m.renderOrder = 1; g.add(m); } return g; })();
   private shade(i: number, x: number, y: number, z: number, wide: number, long: number, yaw: number, k: number) { const m = this.spots.children[i] as THREE.Mesh; m.visible = k > 0.02; m.position.set(x, y + 0.006, z); m.rotation.y = yaw; m.scale.set(wide, 1, long); (m.material as THREE.MeshBasicMaterial).opacity = k; }
+  /** A leap to one side, back or ahead: `dir` the way, `u` how far it has come (past 1 the knees still give), `rest` the metres still to go. The foot that lies behind pushes and stands until it leaves
+      the ground; the other comes down where he will stand; then the first follows. The feet end where the standing body wants them */
+  jump: { dir: THREE.Vector3; u: number; rest: number; lead: number; from: THREE.Vector3[]; put: (THREE.Vector3 | null)[]; down: boolean[] } | null = null;
+  leap(dir: THREE.Vector3) { if (!this.bones.foot_l || !this.skel) return; const feet = ['l', 'r'].map((s) => new THREE.Vector3().setFromMatrixPosition(this.bones['foot_' + s].matrixWorld)); this.jump = { dir: dir.clone(), u: 0, rest: 9, lead: feet[0].dot(dir) > feet[1].dot(dir) ? 0 : 1, from: feet, put: [null, null], down: [false, false] }; }
+  /** he is down again, or something else moves him now: the feet go over into what the body does without a jump */
+  landed() { const J = this.jump; if (!J) return; this.jump = null; this.feet.forEach((f, i) => { const a = new THREE.Vector3().setFromMatrixPosition(this.bones['ball_' + f.s].matrixWorld); f.seen = true; f.on = true; f.at.copy(a); f.was.copy(a); f.off.set(0, 0, 0); f.w = J.u > 0.9 ? 1 : 0; f.y = 0; f.back.set(0, 0, 0); }); }
+  private flight(keep: Map<THREE.Object3D, THREE.Quaternion>) {
+    const J = this.jump!, at = (n: string) => new THREE.Vector3().setFromMatrixPosition(this.bones[n].matrixWorld), S = (a: number, b: number) => { const k = Math.max(0, Math.min(1, (J.u - a) / (b - a))); return k * k * (3 - 2 * k); }, ax = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw)); this.o.rotation.y = this.yaw; this.o.updateMatrixWorld(true);
+    this.feet.forEach((f, i) => {
+      const first = i === J.lead, F = this.bones['foot_' + f.s], B = this.bones['ball_' + f.s]; for (const n of ['thigh_', 'calf_', 'foot_', 'ball_']) { const b = this.bones[n + f.s]; if (!keep.has(b)) keep.set(b, b.quaternion.clone()); } B.quaternion.slerp(f.flat, 0.85);
+      const home = at('foot_' + f.s).addScaledVector(J.dir, J.rest), [a, b] = first ? [0.07, 0.7] : [0.27, 0.95], k = first ? S(a, b) * 0.6 + 0.4 * S(0.3, b) : S(a, b - 0.05), up = Math.sin(Math.PI * Math.max(0, Math.min(1, (J.u - a) / (b - a)))); home.y = this.pos.y + 0.09;
+      const to = J.put[i] ? J.put[i]!.clone() : J.from[i].clone().lerp(home, k); if (!J.put[i]) { const base = this.pos.y + 0.09; if (J.u <= a) to.y += (base - to.y) * S(0, 0.1); else to.y = base + up ** 0.8 * (first ? 0.13 : 0.2); if (J.u >= b) J.put[i] = to.clone(); }
+      /* the heel leaves first; in the air the toes hang a little; it comes down level */ const heel = first ? 0 : S(0.1, 0.27) * (1 - S(0.34, 0.8)), tip = 0.62 * heel + 0.28 * up * (1 - S(b - 0.2, b)); if (heel > 0) to.y += 0.075 * heel * (1 - S(0.28, 0.36));
+      this.leg(f.s, to, 0.25 * up); if (tip > 0.01) this.turnBy(F, new THREE.Quaternion().setFromAxisAngle(ax, tip), keep);
+      /* no sole goes into the stones, and one that stands lies on them */ const low = () => { const t = B.localToWorld(f.toe.clone()), h = F.localToWorld(f.heel.clone()); return [t, h, Math.min(t.y - this.under0(t.x, t.z), h.y - this.under0(h.x, h.z))] as const; }; let [t, h, gap] = low(); if (gap < 0 || J.put[i] || (!first && J.u < 0.26)) { this.leg(f.s, at('foot_' + f.s).setY(at('foot_' + f.s).y - gap), 0); [t, h, gap] = low(); }
+      this.shade(i, (t.x + h.x) / 2, Math.min(t.y, h.y) - gap, (t.z + h.z) / 2, 0.34 + 0.8 * Math.max(0, gap), 0.56 + 0.8 * Math.max(0, gap), Math.atan2(t.x - h.x, t.z - h.z), Math.max(0, 1 - gap / 0.16));
+      if (J.u >= b && !J.down[i]) { J.down[i] = true; this.onStep?.(i === 0, first ? 4.5 : 2); }
+    });
+    this.shade(2, this.pos.x, this.pos.y + 0.002, this.pos.z, 1.3, 1.3, 0, 0.4); this.spots.visible = this.body.visible;
+  }
+  private turnBy(b: THREE.Object3D, q: THREE.Quaternion, keep: Map<THREE.Object3D, THREE.Quaternion>) { if (!keep.has(b)) keep.set(b, b.quaternion.clone()); const P = b.parent!.getWorldQuaternion(new THREE.Quaternion()); b.quaternion.premultiply(P.clone().invert().multiply(q).multiply(P)); b.updateMatrixWorld(true); }
   /** finds the soles in the mesh itself, once */
   private shoes(root: THREE.Object3D) {
     this.skel = root; root.updateMatrixWorld(true); let big: THREE.SkinnedMesh | null = null; root.traverse((o) => { const m = o as THREE.SkinnedMesh; if (m.isSkinnedMesh && (!big || m.geometry.getAttribute('position').count > big.geometry.getAttribute('position').count)) big = m; }); if (!big || !this.bones.ball_l) return; const m = big as THREE.SkinnedMesh, v = new THREE.Vector3(), P = m.geometry.getAttribute('position');
@@ -215,6 +236,7 @@ export class Hero {
   /** the drawn ground under a point */ private under0(x: number, z: number) { const y = this.pos.y, t = this.skin?.cut(this.g0.set(x, y + 0.45, z), this.g1.set(x, y - 0.4, z)) ?? null; return t === null ? y : y + 0.45 - t; } private g0 = new THREE.Vector3(); private g1 = new THREE.Vector3();
   /** the foot that carries him stays where it came down until the step lifts it, and its sole lies on the ground that is drawn: cobbles, kerb or stair */
   plant(dt: number, keep: Map<THREE.Object3D, THREE.Quaternion>) {
+    if (this.jump) { this.flight(keep); return; }
     if (!this.bones.ball_l || !this.skel) return; const at = (n: string) => new THREE.Vector3().setFromMatrixPosition(this.bones[n].matrixWorld); this.o.rotation.y = this.yaw; this.o.updateMatrixWorld(true); const jump = dt >= 0.2 || dt <= 0; let low = 0;
     for (const f of this.feet) {
       const B0 = this.bones['ball_' + f.s], F = this.bones['foot_' + f.s], ball = at('ball_' + f.s), v = f.seen && !jump ? Math.hypot(ball.x - f.was.x, ball.z - f.was.z) / dt : 0, h = ball.y - this.pos.y - this.skel.position.y; f.was.copy(ball);
