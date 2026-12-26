@@ -5,7 +5,9 @@ import * as THREE from 'three';
 interface Thing { o: THREE.Mesh; /** drawn from so many metres away */ from: number; /** up to so many */ to: number; /** throws a shadow up to so many; not touched when left out */ cast?: number; /** it can be carried about */ moves?: boolean; c?: THREE.Vector3; r: number }
 const things: Thing[] = [];
 export function far(o: THREE.Mesh, by: { from?: number; to?: number; cast?: number; moves?: boolean }) { if (o.layers.mask === 0) return; /* the whole of something cut in slices draws nothing */ things.push({ o, from: by.from ?? -1, to: by.to ?? 1e9, cast: by.cast, moves: by.moves, r: 0 }); }
+/** others that choose by distance themselves */ export const also: ((eye: THREE.Vector3) => void)[] = [];
 export function weigh(eye: THREE.Vector3) {
+  for (const f of also) f(eye);
   for (const t of things) {
     if (!t.c) { const g = t.o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); t.o.updateWorldMatrix(true, false); const s = g.boundingSphere!.clone().applyMatrix4(t.o.matrixWorld); t.c = s.center; t.r = s.radius; } else if (t.moves) t.c.setFromMatrixPosition(t.o.matrixWorld);
     const d = Math.max(0, t.c.distanceTo(eye) - t.r); if (d > t.from && d <= t.to) t.o.layers.set(0); else t.o.layers.disableAll(); if (t.cast !== undefined) t.o.castShadow = d <= t.cast;

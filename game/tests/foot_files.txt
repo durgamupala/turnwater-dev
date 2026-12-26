@@ -292,3 +292,9 @@ foot/bags/w4.bin
 foot/bags/more/w5.bin
 foot/blast_1.webp
 foot/blast_2.webp
+foot/things/breads.glb
+foot/things/breads_col.ktx2
+foot/things/breads_nor.ktx2
+foot/things/cloths.glb
+foot/things/cloths_col.ktx2
+foot/things/cloths_nor.ktx2

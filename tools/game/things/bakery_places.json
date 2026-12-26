@@ -1,0 +1,762 @@
+[
+{
+"kind": "round_loaf",
+"s": 10.299,
+"bottom": 2.501,
+"w": 10.415,
+"long": 0.25,
+"wide": 0.248,
+"high": 0.116,
+"along": "s"
+},
+{
+"kind": "round_loaf",
+"s": 10.565,
+"bottom": 2.501,
+"w": 10.42,
+"long": 0.25,
+"wide": 0.241,
+"high": 0.111,
+"along": "s"
+},
+{
+"kind": "round_loaf",
+"s": 11.084,
+"bottom": 2.501,
+"w": 10.415,
+"long": 0.261,
+"wide": 0.239,
+"high": 0.107,
+"along": "w"
+},
+{
+"kind": "round_loaf",
+"s": 13.165,
+"bottom": 2.501,
+"w": 10.409,
+"long": 0.262,
+"wide": 0.232,
+"high": 0.116,
+"along": "s"
+},
+{
+"kind": "round_loaf",
+"s": 13.43,
+"bottom": 2.501,
+"w": 10.406,
+"long": 0.254,
+"wide": 0.25,
+"high": 0.104,
+"along": "w"
+},
+{
+"kind": "round_loaf",
+"s": 13.683,
+"bottom": 2.501,
+"w": 10.421,
+"long": 0.245,
+"wide": 0.235,
+"high": 0.118,
+"along": "w"
+},
+{
+"kind": "long_loaf",
+"s": 10.263,
+"bottom": 2.081,
+"w": 10.417,
+"long": 0.357,
+"wide": 0.17,
+"high": 0.087,
+"along": "w"
+},
+{
+"kind": "long_loaf",
+"s": 10.459,
+"bottom": 2.081,
+"w": 10.41,
+"long": 0.35,
+"wide": 0.173,
+"high": 0.087,
+"along": "w"
+},
+{
+"kind": "long_loaf",
+"s": 10.84,
+"bottom": 2.081,
+"w": 10.405,
+"long": 0.355,
+"wide": 0.163,
+"high": 0.093,
+"along": "w"
+},
+{
+"kind": "long_loaf",
+"s": 11.024,
+"bottom": 2.081,
+"w": 10.414,
+"long": 0.369,
+"wide": 0.156,
+"high": 0.091,
+"along": "w"
+},
+{
+"kind": "long_loaf",
+"s": 11.213,
+"bottom": 2.081,
+"w": 10.407,
+"long": 0.361,
+"wide": 0.158,
+"high": 0.099,
+"along": "w"
+},
+{
+"kind": "round_loaf",
+"s": 11.597,
+"bottom": 2.081,
+"w": 10.421,
+"long": 0.249,
+"wide": 0.246,
+"high": 0.114,
+"along": "w"
+},
+{
+"kind": "round_loaf",
+"s": 11.862,
+"bottom": 2.081,
+"w": 10.416,
+"long": 0.254,
+"wide": 0.239,
+"high": 0.112,
+"along": "s"
+},
+{
+"kind": "round_loaf",
+"s": 12.382,
+"bottom": 2.081,
+"w": 10.415,
+"long": 0.236,
+"wide": 0.23,
+"high": 0.119,
+"along": "s"
+},
+{
+"kind": "long_loaf",
+"s": 12.86,
+"bottom": 2.081,
+"w": 10.416,
+"long": 0.342,
+"wide": 0.171,
+"high": 0.089,
+"along": "w"
+},
+{
+"kind": "long_loaf",
+"s": 13.049,
+"bottom": 2.081,
+"w": 10.412,
+"long": 0.338,
+"wide": 0.174,
+"high": 0.101,
+"along": "w"
+},
+{
+"kind": "long_loaf",
+"s": 13.25,
+"bottom": 2.081,
+"w": 10.41,
+"long": 0.348,
+"wide": 0.16,
+"high": 0.092,
+"along": "w"
+},
+{
+"kind": "long_loaf",
+"s": 13.434,
+"bottom": 2.081,
+"w": 10.421,
+"long": 0.368,
+"wide": 0.171,
+"high": 0.095,
+"along": "w"
+},
+{
+"kind": "long_loaf",
+"s": 13.813,
+"bottom": 2.081,
+"w": 10.407,
+"long": 0.368,
+"wide": 0.156,
+"high": 0.099,
+"along": "w"
+},
+{
+"kind": "round_loaf",
+"s": 10.306,
+"bottom": 1.661,
+"w": 10.413,
+"long": 0.243,
+"wide": 0.234,
+"high": 0.105,
+"along": "s"
+},
+{
+"kind": "round_loaf",
+"s": 10.567,
+"bottom": 1.661,
+"w": 10.407,
+"long": 0.254,
+"wide": 0.253,
+"high": 0.112,
+"along": "w"
+},
+{
+"kind": "round_loaf",
+"s": 10.825,
+"bottom": 1.661,
+"w": 10.416,
+"long": 0.256,
+"wide": 0.251,
+"high": 0.11,
+"along": "w"
+},
+{
+"kind": "round_loaf",
+"s": 11.094,
+"bottom": 1.661,
+"w": 10.407,
+"long": 0.259,
+"wide": 0.245,
+"high": 0.112,
+"along": "s"
+},
+{
+"kind": "tin_loaf",
+"s": 11.546,
+"bottom": 1.661,
+"w": 10.408,
+"long": 0.292,
+"wide": 0.156,
+"high": 0.132,
+"along": "w"
+},
+{
+"kind": "tin_loaf",
+"s": 11.693,
+"bottom": 1.661,
+"w": 10.421,
+"long": 0.297,
+"wide": 0.13,
+"high": 0.143,
+"along": "w"
+},
+{
+"kind": "tin_loaf",
+"s": 11.85,
+"bottom": 1.661,
+"w": 10.421,
+"long": 0.287,
+"wide": 0.129,
+"high": 0.144,
+"along": "w"
+},
+{
+"kind": "tin_loaf",
+"s": 11.992,
+"bottom": 1.661,
+"w": 10.399,
+"long": 0.283,
+"wide": 0.144,
+"high": 0.147,
+"along": "w"
+},
+{
+"kind": "tin_loaf",
+"s": 12.147,
+"bottom": 1.661,
+"w": 10.408,
+"long": 0.293,
+"wide": 0.14,
+"high": 0.14,
+"along": "w"
+},
+{
+"kind": "tin_loaf",
+"s": 12.291,
+"bottom": 1.661,
+"w": 10.411,
+"long": 0.276,
+"wide": 0.141,
+"high": 0.127,
+"along": "w"
+},
+{
+"kind": "tin_loaf",
+"s": 12.44,
+"bottom": 1.661,
+"w": 10.41,
+"long": 0.272,
+"wide": 0.139,
+"high": 0.13,
+"along": "w"
+},
+{
+"kind": "tin_loaf",
+"s": 12.594,
+"bottom": 1.661,
+"w": 10.41,
+"long": 0.281,
+"wide": 0.137,
+"high": 0.124,
+"along": "w"
+},
+{
+"kind": "long_loaf",
+"s": 12.86,
+"bottom": 1.661,
+"w": 10.419,
+"long": 0.346,
+"wide": 0.173,
+"high": 0.093,
+"along": "w"
+},
+{
+"kind": "long_loaf",
+"s": 13.057,
+"bottom": 1.661,
+"w": 10.41,
+"long": 0.352,
+"wide": 0.173,
+"high": 0.091,
+"along": "w"
+},
+{
+"kind": "long_loaf",
+"s": 13.243,
+"bottom": 1.661,
+"w": 10.414,
+"long": 0.361,
+"wide": 0.173,
+"high": 0.098,
+"along": "w"
+},
+{
+"kind": "long_loaf",
+"s": 13.436,
+"bottom": 1.661,
+"w": 10.411,
+"long": 0.348,
+"wide": 0.171,
+"high": 0.088,
+"along": "w"
+},
+{
+"kind": "long_loaf",
+"s": 13.627,
+"bottom": 1.661,
+"w": 10.405,
+"long": 0.333,
+"wide": 0.164,
+"high": 0.096,
+"along": "w"
+},
+{
+"kind": "long_loaf",
+"s": 13.815,
+"bottom": 1.661,
+"w": 10.408,
+"long": 0.353,
+"wide": 0.17,
+"high": 0.101,
+"along": "w"
+},
+{
+"kind": "tin_loaf",
+"s": 10.245,
+"bottom": 1.241,
+"w": 10.415,
+"long": 0.295,
+"wide": 0.133,
+"high": 0.139,
+"along": "w"
+},
+{
+"kind": "tin_loaf",
+"s": 10.401,
+"bottom": 1.241,
+"w": 10.41,
+"long": 0.28,
+"wide": 0.144,
+"high": 0.135,
+"along": "w"
+},
+{
+"kind": "tin_loaf",
+"s": 10.54,
+"bottom": 1.241,
+"w": 10.398,
+"long": 0.298,
+"wide": 0.137,
+"high": 0.125,
+"along": "w"
+},
+{
+"kind": "tin_loaf",
+"s": 10.698,
+"bottom": 1.241,
+"w": 10.397,
+"long": 0.279,
+"wide": 0.142,
+"high": 0.141,
+"along": "w"
+},
+{
+"kind": "tin_loaf",
+"s": 10.844,
+"bottom": 1.241,
+"w": 10.417,
+"long": 0.279,
+"wide": 0.141,
+"high": 0.147,
+"along": "w"
+},
+{
+"kind": "tin_loaf",
+"s": 10.997,
+"bottom": 1.241,
+"w": 10.413,
+"long": 0.273,
+"wide": 0.148,
+"high": 0.13,
+"along": "w"
+},
+{
+"kind": "tin_loaf",
+"s": 11.148,
+"bottom": 1.241,
+"w": 10.413,
+"long": 0.271,
+"wide": 0.14,
+"high": 0.139,
+"along": "w"
+},
+{
+"kind": "long_loaf",
+"s": 11.559,
+"bottom": 1.241,
+"w": 10.403,
+"long": 0.368,
+"wide": 0.174,
+"high": 0.096,
+"along": "w"
+},
+{
+"kind": "long_loaf",
+"s": 11.754,
+"bottom": 1.241,
+"w": 10.416,
+"long": 0.36,
+"wide": 0.175,
+"high": 0.098,
+"along": "w"
+},
+{
+"kind": "long_loaf",
+"s": 11.944,
+"bottom": 1.241,
+"w": 10.415,
+"long": 0.364,
+"wide": 0.168,
+"high": 0.099,
+"along": "w"
+},
+{
+"kind": "long_loaf",
+"s": 12.14,
+"bottom": 1.241,
+"w": 10.415,
+"long": 0.344,
+"wide": 0.174,
+"high": 0.102,
+"along": "w"
+},
+{
+"kind": "long_loaf",
+"s": 12.511,
+"bottom": 1.241,
+"w": 10.413,
+"long": 0.368,
+"wide": 0.175,
+"high": 0.094,
+"along": "w"
+},
+{
+"kind": "tin_loaf",
+"s": 12.839,
+"bottom": 1.241,
+"w": 10.402,
+"long": 0.293,
+"wide": 0.151,
+"high": 0.124,
+"along": "w"
+},
+{
+"kind": "tin_loaf",
+"s": 12.994,
+"bottom": 1.241,
+"w": 10.4,
+"long": 0.284,
+"wide": 0.129,
+"high": 0.125,
+"along": "w"
+},
+{
+"kind": "tin_loaf",
+"s": 13.147,
+"bottom": 1.241,
+"w": 10.421,
+"long": 0.274,
+"wide": 0.138,
+"high": 0.145,
+"along": "w"
+},
+{
+"kind": "tin_loaf",
+"s": 13.291,
+"bottom": 1.241,
+"w": 10.402,
+"long": 0.272,
+"wide": 0.14,
+"high": 0.136,
+"along": "w"
+},
+{
+"kind": "tin_loaf",
+"s": 13.594,
+"bottom": 1.241,
+"w": 10.4,
+"long": 0.288,
+"wide": 0.159,
+"high": 0.144,
+"along": "w"
+},
+{
+"kind": "tin_loaf",
+"s": 13.738,
+"bottom": 1.241,
+"w": 10.399,
+"long": 0.285,
+"wide": 0.137,
+"high": 0.139,
+"along": "w"
+},
+{
+"kind": "tin_loaf",
+"s": 11.697,
+"bottom": 0.821,
+"w": 10.4,
+"long": 0.285,
+"wide": 0.144,
+"high": 0.136,
+"along": "w"
+},
+{
+"kind": "tin_loaf",
+"s": 11.842,
+"bottom": 0.821,
+"w": 10.4,
+"long": 0.293,
+"wide": 0.142,
+"high": 0.146,
+"along": "w"
+},
+{
+"kind": "tin_loaf",
+"s": 12.0,
+"bottom": 0.821,
+"w": 10.408,
+"long": 0.275,
+"wide": 0.126,
+"high": 0.131,
+"along": "w"
+},
+{
+"kind": "tin_loaf",
+"s": 12.148,
+"bottom": 0.821,
+"w": 10.4,
+"long": 0.287,
+"wide": 0.147,
+"high": 0.144,
+"along": "w"
+},
+{
+"kind": "tin_loaf",
+"s": 12.3,
+"bottom": 0.821,
+"w": 10.4,
+"long": 0.287,
+"wide": 0.133,
+"high": 0.144,
+"along": "w"
+},
+{
+"kind": "tin_loaf",
+"s": 12.448,
+"bottom": 0.821,
+"w": 10.404,
+"long": 0.3,
+"wide": 0.158,
+"high": 0.144,
+"along": "w"
+},
+{
+"kind": "tin_loaf",
+"s": 12.597,
+"bottom": 0.821,
+"w": 10.406,
+"long": 0.279,
+"wide": 0.156,
+"high": 0.14,
+"along": "w"
+},
+{
+"kind": "long_loaf",
+"s": 11.58,
+"bottom": 1.275,
+"w": 8.75,
+"long": 0.35,
+"wide": 0.173,
+"high": 0.094,
+"along": "s"
+},
+{
+"kind": "tin_loaf",
+"s": 10.44,
+"bottom": 0.932,
+"w": 7.197,
+"long": 0.551,
+"wide": 0.076,
+"high": 0.16,
+"along": "w"
+},
+{
+"kind": "tin_loaf",
+"s": 10.498,
+"bottom": 0.954,
+"w": 7.212,
+"long": 0.544,
+"wide": 0.087,
+"high": 0.155,
+"along": "w"
+},
+{
+"kind": "tin_loaf",
+"s": 10.614,
+"bottom": 0.952,
+"w": 7.197,
+"long": 0.548,
+"wide": 0.107,
+"high": 0.16,
+"along": "w"
+},
+{
+"kind": "round_loaf",
+"s": 11.101,
+"bottom": 0.895,
+"w": 7.234,
+"long": 0.251,
+"wide": 0.25,
+"high": 0.11,
+"along": "s"
+},
+{
+"kind": "round_loaf",
+"s": 11.401,
+"bottom": 0.895,
+"w": 7.232,
+"long": 0.249,
+"wide": 0.244,
+"high": 0.106,
+"along": "s"
+},
+{
+"kind": "long_loaf",
+"s": 11.752,
+"bottom": 0.895,
+"w": 7.218,
+"long": 0.351,
+"wide": 0.171,
+"high": 0.093,
+"along": "s"
+},
+{
+"kind": "tin_loaf",
+"s": 12.081,
+"bottom": 0.895,
+"w": 7.237,
+"long": 0.286,
+"wide": 0.158,
+"high": 0.135,
+"along": "w"
+},
+{
+"kind": "tin_loaf",
+"s": 12.249,
+"bottom": 0.895,
+"w": 7.228,
+"long": 0.285,
+"wide": 0.137,
+"high": 0.136,
+"along": "w"
+},
+{
+"kind": "round_loaf",
+"s": 13.078,
+"bottom": 0.895,
+"w": 7.227,
+"long": 0.246,
+"wide": 0.245,
+"high": 0.109,
+"along": "s"
+},
+{
+"kind": "long_loaf",
+"s": 13.419,
+"bottom": 0.895,
+"w": 7.236,
+"long": 0.34,
+"wide": 0.193,
+"high": 0.095,
+"along": "s"
+},
+{
+"kind": "round_loaf",
+"s": 13.751,
+"bottom": 0.895,
+"w": 7.228,
+"long": 0.251,
+"wide": 0.246,
+"high": 0.106,
+"along": "s"
+},
+{
+"kind": "round_loaf",
+"s": 11.248,
+"bottom": 1.013,
+"w": 7.242,
+"long": 0.249,
+"wide": 0.247,
+"high": 0.109,
+"along": "w"
+},
+{
+"kind": "long_loaf",
+"s": 13.42,
+"bottom": 1.175,
+"w": 13.999,
+"long": 0.352,
+"wide": 0.169,
+"high": 0.095,
+"along": "w"
+}
+]

@@ -39,6 +39,8 @@ export class Bram {
   /** what he does with his day, and what he says (bramlife.ts); only behind his own counter */ life = new BramLife(this as unknown as Rig);
   root = new THREE.Group(); at = { x: wx(S + 1.35), z: wz(W + 0.42) }; /** where the loaf for you lies */ loaf = V(wx(S - 0.15), Y + PAVE + 0.86, wz(W - 0.12)); stand: [number, number] = [wx(S - 0.15), wz(W - 0.95)]; mine!: THREE.Mesh; private crust!: THREE.MeshStandardMaterial; private box!: Solid; private body: { x: number; z: number; r: number; give?: number } = { x: 0, z: 0, r: 0.3 }; private yaw = Math.PI; private steam = 0; up = true;
   constructor(private solids: Solids) { }
+  /** the loaf for you gets a real loaf's shape and crust; its paper stays */
+  wear(m: THREE.Mesh) { this.mine.geometry = m.geometry; this.mine.material = m.material; airOn(this.mine); }
   private inShop = false;
   /** his furnished house stands: he is behind the counter, and the loaf for you lies on it */
   shop(top: number) { this.inShop = true; this.top = top; this.at = { x: wx(13.1), z: wz(9.34) }; this.loaf.set(wx(13.035), top, wz(8.91)); /* clear of the till's corner */ this.stand = [wx(13.1), wz(8.08)]; }
