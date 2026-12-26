@@ -10,6 +10,11 @@ import type { Pair } from './pair';
    back, windows look dark from the street by day, the lane answers when you come near, and the kitchen has nothing newer than 1905. */
 /* the edge of a body, seen almost along its skin, now and then computes to no number at all and lights up as a white dot */
 { const C = THREE.ShaderChunk as Record<string, string>; if (!C.opaque_fragment.includes('sane')) C.opaque_fragment = `{ /* sane */ float s = outgoingLight.r + outgoingLight.g + outgoingLight.b; /* by its bits: a phone's chip drops the plain test */ if ((floatBitsToUint(s) & 0x7f800000u) == 0x7f800000u || !(s >= 0.0 && s < 60.0)) outgoingLight = diffuseColor.rgb * 0.2; }\n` + C.opaque_fragment; }
+{ // thin splinters of a barrel or a roof tile carry no direction at all (0, 0, 0): dividing by that length gave black triangles. They take the direction of their own face
+  const C = THREE.ShaderChunk as Record<string, string>, v = 'vNormal = normalize( transformedNormal );', f = 'vec3 normal = normalize( vNormal );';
+  C.normal_vertex = C.normal_vertex.replace(v, 'vNormal = transformedNormal * inversesqrt( max( dot( transformedNormal, transformedNormal ), 1e-12 ) );');
+  C.normal_fragment_begin = C.normal_fragment_begin.replace(f, 'vec3 normal = dot( vNormal, vNormal ) > 1e-4 ? normalize( vNormal ) : normalize( cross( dFdx( vViewPosition ), dFdy( vViewPosition ) ) + vec3( 0.0, 0.0, 1e-9 ) ) * faceDirection;');
+}
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 export class Rooms {
   day = 1; /** something bigger is being said */ hush = false; say: (s: string, d?: number) => void = () => { /* page */ }; private glass: THREE.MeshStandardMaterial[] = []; private heard = new Set<string>(); private t = 0; private quiet = 0; private left = 1; private late = false;
