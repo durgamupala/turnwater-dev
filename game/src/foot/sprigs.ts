@@ -2,7 +2,7 @@ import * as THREE from 'three';
 
 /* Leaves drawn once on a sheet of four squares, at start: a twig of a fruit tree, a spray of ivy, bean leaves in threes, one cabbage leaf.
    Every leaf has its own outline, ribs, light and dark half. The sheet carries only light and dark and a little hue; the plant's own colour
-   comes from its corners (Leaves in yard.ts). Nothing is downloaded. */
+   comes from its corners (Leaves in yard.ts). Only the twig is a picture: real leaves, photographed (Poly Haven, CC0). */
 export const TWIG = 0, IVY = 1, BEAN = 2, CABBAGE = 3;
 const N = 512, dice = (seed: number) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 type P = [number, number];
@@ -26,7 +26,9 @@ export function sprigs(): THREE.DataTexture {
     const vein = (X: number, Y: number, a: number, L: number, w: number, d: number) => { let u = X, v = Y, b = a; const turn = (r() - 0.5) * 0.05 - Math.sign(Math.cos(a)) * (d < 2 ? 0.035 : 0); for (let i = 0; i < 12; i++) { const n = u + Math.cos(b) * L / 12, m = v + Math.sin(b) * L / 12, k = w * (1 - i / 13); x.strokeStyle = 'rgba(58,84,44,.30)'; x.lineWidth = k * 2.6; x.beginPath(); x.moveTo(u + 2, v + 2); x.lineTo(n + 2, m + 2); x.stroke(); x.strokeStyle = `rgba(222,232,190,${d < 2 ? 0.95 : 0.6})`; x.lineWidth = k; x.beginPath(); x.moveTo(u, v); x.lineTo(n, m); x.stroke(); u = n; v = m; b += turn; if (d < 3 && i > 0 && i < 11 && (d || i % 1 === 0)) { const e = i % 2 ? 1 : -1; vein(u, v, b + e * (0.75 + 0.2 * r()), L * (d ? 0.34 : 0.52) * (1 - i / 16), k * 0.45, d + 1); } } }; vein(256, 505, -Math.PI / 2, 470, 17, 0); x.restore(); });
   // the empty places take the colour of a leaf, or a dark rim creeps in when the sheet is seen small
   const d = x.getImageData(0, 0, N * 2, N * 2).data, A = new Uint8Array(d.length); A.set(d); for (let i = 0; i < A.length; i += 4) if (A[i + 3] < 255) { const k = A[i + 3] / 255; A[i] = A[i] * k + 120 * (1 - k); A[i + 1] = A[i + 1] * k + 142 * (1 - k); A[i + 2] = A[i + 2] * k + 90 * (1 - k); }
-  sheet = new THREE.DataTexture(A, N * 2, N * 2, THREE.RGBAFormat); sheet.colorSpace = THREE.SRGBColorSpace; sheet.generateMipmaps = true; sheet.minFilter = THREE.LinearMipmapLinearFilter; sheet.magFilter = THREE.LinearFilter; sheet.anisotropy = 4; sheet.needsUpdate = true; return sheet;
+  sheet = new THREE.DataTexture(A, N * 2, N * 2, THREE.RGBAFormat); sheet.colorSpace = THREE.SRGBColorSpace; sheet.generateMipmaps = true; sheet.minFilter = THREE.LinearMipmapLinearFilter; sheet.magFilter = THREE.LinearFilter; sheet.anisotropy = 4; sheet.needsUpdate = true;
+  /* the twig is a photograph of real leaves (tools/game/walkstreet/twig.py); the drawn one stands in until it is here */ const all = sheet, im = new Image(); im.onload = () => { const t = document.createElement('canvas'); t.width = t.height = N; const y = t.getContext('2d', { willReadFrequently: true })!; y.drawImage(im, 0, 0, N, N); const q = y.getImageData(0, 0, N, N).data; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const k = (j * N + i) * 4, o = (j * N * 2 + i) * 4, on = q[k + 3] > 8; A[o] = on ? q[k] : 104; A[o + 1] = on ? q[k + 1] : 118; A[o + 2] = on ? q[k + 2] : 62; A[o + 3] = q[k + 3]; } all.needsUpdate = true; }; im.src = 'foot/leaf/twig.webp';
+  return sheet;
 }
 /** where a point (0..1, 0..1) of one square lies on the sheet; a little is kept free at the rim */
 export const on = (cell: number, u: number, v: number): P => [((cell % 2) + 0.008 + 0.984 * u) / 2, (Math.floor(cell / 2) + 0.008 + 0.984 * v) / 2];
