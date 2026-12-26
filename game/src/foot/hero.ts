@@ -1,3 +1,4 @@
+import { darkSpots } from './spots';
 import { Scarf } from './scarf';
 import { calmClip, stillShade } from './calmclip';
 import * as THREE from 'three';
@@ -215,7 +216,7 @@ export class Hero {
   feet = ['l', 'r'].map((s) => ({ s, on: false, at: new THREE.Vector3(), off: new THREE.Vector3(), was: new THREE.Vector3(), seen: false, /** how far the sole is lifted or lowered to lie on what is drawn */ y: 0, w: 0, need: 0, level: 0, /** drawn back from what stands before the shoe */ back: new THREE.Vector3(), /** the lowest points of the shoe, in the ball's and the ankle's own space */ toe: new THREE.Vector3(), heel: new THREE.Vector3(), /** the toes as they lie in a shoe that stands */ flat: new THREE.Quaternion() }));
   /** the figure stands this much higher than it was recorded: a shoe has a sole */ private raise = 0; private skel: THREE.Object3D | null = null;
   /** the dark place where a shoe meets the stone: without it he seems to hover wherever the sun does not reach. Lies in the scene, not on him */
-  spots = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d')!, r = x.createRadialGradient(32, 32, 3, 32, 32, 31); r.addColorStop(0, 'rgba(10,8,8,.72)'); r.addColorStop(0.5, 'rgba(10,8,8,.4)'); r.addColorStop(1, 'rgba(10,8,8,0)'); x.fillStyle = r; x.fillRect(0, 0, 64, 64); const map = new THREE.CanvasTexture(c), g = new THREE.Group(), geo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2); g.name = 'spots'; for (let i = 0; i < 3; i++) { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0, map, transparent: true, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -12 })); m.renderOrder = 1; g.add(m); } return g; })();
+  spots = darkSpots(3);
   private shade(i: number, x: number, y: number, z: number, wide: number, long: number, yaw: number, k: number) { const m = this.spots.children[i] as THREE.Mesh; m.visible = k > 0.02; m.position.set(x, y + 0.006, z); m.rotation.y = yaw; m.scale.set(wide, 1, long); (m.material as THREE.MeshBasicMaterial).opacity = k; }
   /** A leap to one side, back or ahead: `dir` the way, `u` how far it has come (past 1 the knees still give), `rest` the metres still to go. The foot that lies behind pushes and stands until it leaves
       the ground; the other comes down where he will stand; then the first follows. The feet end where the standing body wants them */

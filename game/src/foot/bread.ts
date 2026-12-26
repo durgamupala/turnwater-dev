@@ -1,3 +1,4 @@
+import { darkSpots } from './spots';
 import * as THREE from 'three';
 import { made } from '../next/hearth';
 import { seeded } from '../next/cine';
@@ -45,6 +46,7 @@ export class Bread {
   private at(out: THREE.Vector3) { return out.copy(this.hero.bread.p); }
   /** in the crook of his arm: the flat side on forearm and palm, its rim against his chest */
   private tucked(m: THREE.Object3D, p: THREE.Vector3, k: number) { m.quaternion.setFromAxisAngle(V(0, 1, 0), this.hero.yaw).slerp(this.hero.bread.q, k); m.position.copy(p); }
+  private lies: THREE.Group | null = null;
   /** after everybody is posed. `bed` = the place on the quilt while you sleep; `seen` = he is in the picture */
   update(dt: number, mine: boolean, bed: THREE.Vector3 | null, seen: boolean) {
     const h = this.hero, m = this.bram.mine; if (!this.grips) this.fit(this.t >= 0);
@@ -55,7 +57,7 @@ export class Bread {
       else { /* he draws it to him, and lets it down into the crook of his arm; both hands stay on it */ const c = V(0.02, 1.1, 0.33).applyAxisAngle(V(0, 1, 0), h.yaw).add(h.pos), a = soft((u - 0.12) / 0.6), b = soft((u - 0.7) / 0.65); h.tuck = b; this.mid.lerpVectors(this.from, c, a); this.tucked(m, this.mid.lerp(this.at(V()), b), b); m.quaternion.copy(this.fromQ.clone().slerp(m.quaternion, a)); m.updateMatrixWorld(true); if (G) { h.clasp(1, Holding.between(G.r, b), m.matrixWorld, 1); /* his left hand goes round to the side while there is still room between him and it */ h.clasp(0, Holding.between(G.l, soft((u - 0.22) / 0.5)), m.matrixWorld, 1); } m.visible = seen; if (u > 1.45) { this.t = -1; h.heave = 0; h.keeps(); this.done?.(); } }
       return;
     }
-    h.tuck = mine && !bed ? 1 : 0; if (!mine) return; if (m.parent !== this.scene) this.scene.attach(m);
-    if (bed) { m.position.copy(bed); m.quaternion.setFromAxisAngle(V(0, 1, 0), 0.7); m.visible = true; } else { m.visible = seen; this.tucked(m, this.at(V()), 1); }
+    h.tuck = mine && !bed ? 1 : 0; if (this.lies) this.lies.visible = false; if (!mine) return; if (m.parent !== this.scene) this.scene.attach(m);
+    if (!this.lies) { this.lies = darkSpots(1); this.scene.add(this.lies); } this.lies.visible = !!bed; if (bed) { /* it lies in the quilt, and it is dark under it: it seemed to hover */ const d = this.lies.children[0]; d.position.set(bed.x, bed.y + 0.004, bed.z); d.scale.set(0.74, 1, 0.66); m.position.copy(bed); m.position.y -= 0.014; m.quaternion.setFromAxisAngle(V(0, 1, 0), 0.7); m.visible = true; } else { m.visible = seen; this.tucked(m, this.at(V()), 1); }
   }
 }
