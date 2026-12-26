@@ -4,9 +4,10 @@ import * as THREE from 'three';
 const G = 0.5; const key = (i: number, j: number, k: number) => ((i + 512) * 1024 + (j + 512)) * 1024 + (k + 512);
 /** `at`: where a box's list starts in `tri` (how many, then the first corner of each triangle). The corners are read from the thing itself: a copy of all of them was 100 MB */
 interface Grid { at: Map<number, number>; tri: Uint32Array; size: number }
-interface Part { o: THREE.Mesh; i: number; box: THREE.Box3; still: boolean; m: THREE.Matrix4; inv: THREE.Matrix4 }
+interface Part { o: THREE.Mesh; i: number; box: THREE.Box3; still: boolean; m: THREE.Matrix4; inv: THREE.Matrix4; /** the step in which it was last placed */ t?: number }
 const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), H = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), ray = new THREE.Ray(), M = new THREE.Matrix4(), I3 = new THREE.Matrix4();
 export class Skin {
+  /** counts the steps of the game: what moves is placed once in each */ static now = 0;
   /** what the last cut met */ hit: THREE.Mesh | null = null; private parts: Part[] = []; private close: Part[] = []; private at0 = new THREE.Vector3(1e6, 0, 0); private grids = new Map<THREE.BufferGeometry, Grid>();
   /** takes in everything under `root` that is drawn and hard. `turns`: it moves (a door) */
   add(root: THREE.Object3D, skip: (o: THREE.Object3D) => boolean = () => false, turns = false) {
@@ -27,7 +28,7 @@ export class Skin {
   cut(from: THREE.Vector3, to: THREE.Vector3, n?: THREE.Vector3): number | null {
     this.around(from); let best: number | null = null; const L = from.distanceTo(to); if (L < 1e-4) return null;
     for (const p of this.close) {
-      if (!p.still) { p.o.updateWorldMatrix(true, false); this.place(p); } const q = p.box; if (Math.max(from.x, to.x) < q.min.x || Math.min(from.x, to.x) > q.max.x || Math.max(from.y, to.y) < q.min.y || Math.min(from.y, to.y) > q.max.y || Math.max(from.z, to.z) < q.min.z || Math.min(from.z, to.z) > q.max.z) continue; let seen = true; for (let o: THREE.Object3D | null = p.o; o; o = o.parent) if (!o.visible) { seen = false; break; } if (!seen) continue;
+      if (!p.still && p.t !== Skin.now) { p.t = Skin.now; p.o.updateWorldMatrix(true, false); this.place(p); } const q = p.box; if (Math.max(from.x, to.x) < q.min.x || Math.min(from.x, to.x) > q.max.x || Math.max(from.y, to.y) < q.min.y || Math.min(from.y, to.y) > q.max.y || Math.max(from.z, to.z) < q.min.z || Math.min(from.z, to.z) > q.max.z) continue; let seen = true; for (let o: THREE.Object3D | null = p.o; o; o = o.parent) if (!o.visible) { seen = false; break; } if (!seen) continue;
       const g = this.grid(p.o.geometry); a.copy(from).applyMatrix4(p.inv); b.copy(to).applyMatrix4(p.inv); const l = a.distanceTo(b), N = Math.max(1, Math.ceil(l / g.size * 2.5)), done = new Set<number>(); ray.origin.copy(a); ray.direction.copy(b).sub(a).normalize();
       for (let s = 0; s <= N; s++) { const f = s / N, k = key(Math.floor((a.x + (b.x - a.x) * f) / g.size), Math.floor((a.y + (b.y - a.y) * f) / g.size), Math.floor((a.z + (b.z - a.z) * f) / g.size)); if (done.has(k)) continue; done.add(k); const o0 = g.at.get(k); if (o0 === undefined) continue; const G3 = p.o.geometry, ps = G3.getAttribute('position'), ix = G3.index; for (let e = o0 + 1, e1 = o0 + g.tri[o0]; e <= e1; e++) { const o = g.tri[e]; A.fromBufferAttribute(ps, ix ? ix.getX(o) : o); B.fromBufferAttribute(ps, ix ? ix.getX(o + 1) : o + 1); C.fromBufferAttribute(ps, ix ? ix.getX(o + 2) : o + 2); if (!ray.intersectTriangle(A, B, C, false, H)) continue; const d = H.distanceTo(a) / l * L; if (d <= L && (best === null || d < best)) { best = d; this.hit = p.o; if (n) n.copy(B).sub(A).cross(C.sub(A)).applyMatrix3(new THREE.Matrix3().getNormalMatrix(M.copy(p.m))).normalize(); } } }
     } return best;

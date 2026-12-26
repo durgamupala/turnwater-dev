@@ -1,6 +1,6 @@
 /* The gate: nothing of the sample goes out while something goes through something. It plays scenes of the game, looks at the drawn shapes many times a second
    (solid.ts) and ends with 1 when anything is worse than allowed. node gate.cjs OUT/ [URL] [scene,scene] ; PICS=0 without pictures
-   First: bash build.sh. The page must be the game (dev server or a built folder). scenes: see below. */
+   First: bash build.sh. The page must be the game (dev server or a built folder). scenes: see scenes.cjs (fight7,fight8,house1,house2,house3,shop1,walls1,walls2). */
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path'); const [, , OUT = '/tmp/solid/', URL = 'http://127.0.0.1:5179/foot.html', WHAT = 'fight7,fight5'] = process.argv; fs.mkdirSync(OUT, { recursive: true });
 const known = (() => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'known.json'))); } catch { return {}; } })();
 const scenes = require('./scenes.cjs');
