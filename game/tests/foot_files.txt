@@ -120,6 +120,10 @@ next/home/path_d.webp
 next/home/path_n.webp
 next/home/plaster_d.webp
 next/home/paper_d.webp
+next/home/pine_d.webp
+next/home/beam_d.webp
+next/home/gloss_d.webp
+next/home/crease_d.webp
 next/home/beads_d.webp
 next/home/plaster_n.webp
 next/home/rocker.glb
@@ -134,8 +138,6 @@ next/home/stove.glb
 next/home/stove_pan.glb
 next/home/table_lamp.glb
 next/home/tea_set_01.glb
-next/home/tile_d.webp
-next/home/tile_n.webp
 next/home/toy_horse.glb
 next/home/wicker.glb
 next/home/toaster.glb

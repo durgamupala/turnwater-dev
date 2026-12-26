@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Home } from '../next/home';
+import { measure } from '../next/contact';
 import { indoorAll } from '../next/indoor';
 import { scan } from '../next/place';
 import type { Eye } from './eye';
@@ -22,6 +23,7 @@ export class Rooms {
   load(tl: THREE.TextureLoader) {
     const r = this.home.root, stand = r.getObjectByName('coat_stand'); r.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; const q = m.material as THREE.MeshStandardMaterial; if (/sponge|scourer/.test(q.name)) o.visible = false; if (q.transparent && q.opacity > 0.129 && q.opacity < 0.131 && !this.glass.includes(q)) this.glass.push(q); });
     if (stand) { for (const n of ['coat_stand_c_coat0', 'coat_stand_c_coat1']) { const o = stand.getObjectByName(n); if (!o) continue; const b = new THREE.Box3().setFromObject(o); if (b.isEmpty()) continue; /* already changed for the new coats */ const c = b.getCenter(V()), s = b.getSize(V()), top = b.max.y, g = this.coat(s.y, n.endsWith('0') ? 1 : 2), m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: n.endsWith('0') ? 0x3a332b : 0x3b4650, normalMap: scan(tl, 'next/home/linen_n', false, 1), roughness: 0.96, side: THREE.DoubleSide })); m.castShadow = m.receiveShadow = true; const k = new THREE.Group(), w = stand.getWorldPosition(V()), out = Math.atan2(c.x - w.x, c.z - w.z); m.position.set(0, 0, 0); k.add(m); k.position.set(w.x + Math.sin(out) * 0.17, top, w.z + Math.cos(out) * 0.17); k.rotation.y = out; indoorAll(k); r.attach(k); o.visible = false; } }
+    /* once the title stands and the loading is over: while the game opens, memory is tightest */ setTimeout(() => measure(r, /^outer$|loaf|bread|door|tablecloth|egg/i), 2500);
   }
   /** a coat on its peg: gathered at the collar, sleeves hanging, the cloth falling in folds */
   private coat(h: number, seed: number) {
