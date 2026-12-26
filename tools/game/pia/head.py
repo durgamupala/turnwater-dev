@@ -256,6 +256,22 @@ for k,(na,nt,rg,sd,nw,wr) in (('0',(56,16,40,6,110,6)),('1',(20,8,20,4,0,3))):
   G['hair'+k]=dict(p=np.concatenate(o['P']),i=np.concatenate(o['I']),u=np.clip(np.concatenate(o['U']),0,1),col=np.clip(np.concatenate(o['C']),0,1.0),j=np.concatenate(o['J']),w=np.concatenate(o['W']),n=np.concatenate(o['N']),t={},bones=old['bones'])
 h['n']=nrm(h);G['head1']['n']=nrm(G['head1'])
 def tn(o): return {n:[np.clip(t,-.99,.99),np.clip(nrm(o,o['p']+t)-nrm(o),-1,1)*(np.linalg.norm(t,axis=1,keepdims=True)>1e-7)] for n,t in o['t'].items()}
+# small leftovers of blouse and stockings under the skirt: they came through at the hips
+def scraps(o):
+  wd=np.unique(np.round(o['p']*20000).astype(int),axis=0,return_inverse=True)[1].ravel();a=wd[o['i']];n=wd.max()+1;_,l=cc(coo_matrix((np.ones(len(a)*2),(np.r_[a[:,0],a[:,1]],np.r_[a[:,1],a[:,2]])),(n,n)),False);l=l[wd];p=o['p'];bad=np.zeros(len(p),bool)
+  for k in np.unique(l):
+    m=l==k
+    if m.sum()<60 and p[m][:,1].min()>-.45 and not (np.abs(p[m][:,0]).max()<.008 and p[m][:,2].min()>.115): bad|=m
+  k=~bad[o['i']].any(1);print('scraps',(~k).sum());o['i']=o['i'][k]
+scraps(G['body0'])
+# the hems of blouse and bodice lie inside the waistband of the skirt, the blouse inside the bodice
+def tuck(o):
+  wd=np.unique(np.round(o['p']*20000).astype(int),axis=0,return_inverse=True)[1].ravel();a=wd[o['i']];n=wd.max()+1;_,l=cc(coo_matrix((np.ones(len(a)*2),(np.r_[a[:,0],a[:,1]],np.r_[a[:,1],a[:,2]])),(n,n)),False);l=l[wd];p=o['p'];tr=np.isin([o['bones'][j] for j in o['j'][:,0]],['pelvis','spine_01','spine_02','spine_03'])
+  for k in np.unique(l):
+    m=l==k;lo,hi=p[m][:,1].min(),p[m][:,1].max()
+    if m.sum()<1500 or hi<.6 or lo<.1: continue
+    blouse=hi>.70;v=m&tr&(p[:,1]<.36);q=1-(.11*sm(.222,.196,p[v][:,1])+(.045*sm(.35,.29,p[v][:,1]) if blouse else 0));c=np.array([0,-.005]);p[v]=np.c_[c[0]+(p[v][:,0]-c[0])*q,p[v][:,1],c[1]+(p[v][:,2]-c[1])*q];print('tucked','blouse' if blouse else 'bodice',v.sum())
+tuck(G['body0'])
 J={}
 for k in ('body0','body1','head0','head1','hair0','hair1','fuzz0'):
   o=G[k];f=lambda a:np.asarray(a).ravel().round(6).tolist();tt=tn(o) if k in ('head0','fuzz0') else {}
