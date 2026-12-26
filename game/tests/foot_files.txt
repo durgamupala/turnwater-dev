@@ -38,6 +38,11 @@ foot/cover.webp
 foot/masonry.webp
 foot/p_barrel.glb
 foot/lawn.webp
+foot/leaf/bean.webp
+foot/leaf/ivy.webp
+foot/leaf/cabbage.webp
+foot/grass_b.webp
+foot/grass_a.webp
 foot/p_bench.glb
 foot/p_board.glb
 foot/p_bucket.glb
