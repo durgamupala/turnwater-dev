@@ -1,3 +1,4 @@
+import { darkSpots } from './spots';
 import * as THREE from 'three';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -26,12 +27,13 @@ function wool(m: THREE.MeshStandardMaterial) {
   m.customProgramCacheKey = () => key + 'wool';
 }
 export class Neighbour {
+  /** dark under his shoes and under him: in the evening he looked pasted on the street */ private spots = darkSpots(3);
   root = new THREE.Group(); private man = new THREE.Group(); private mix: THREE.AnimationMixer | null = null; private walk!: THREE.AnimationAction; private run: THREE.AnimationAction | null = null; private idle!: THREE.AnimationAction;
   private fine: THREE.Mesh[] = []; private light: THREE.Mesh[] = []; private shut: [THREE.Mesh, number][] = []; private bones = new Map<string, THREE.Object3D>(); private keep = new Map<THREE.Object3D, THREE.Quaternion>();
   private way!: THREE.CatmullRomCurve3; private long = 0; /** 0 up and down, 1 running home, 2 indoors */ private off = 0; private rest = 0; /** metres along his way */ along = 0; private dir = 1;
   private body = { x: 0, z: 0, r: -9 }; private v = 0; private yaw = 0; private wait = 0; private gaze = 0; private lid = 2; private here = false; private seen = { value: 1 }; private covers = 0;
   private feet: Foot[] = (['l', 'r'] as const).map((side) => ({ side, on: 'ball', pin: null, off: V(), t: 9, lift: 0 }));
-  constructor(private solids: Solids, private who: Who = ENGINEER) { this.root.visible = false; this.root.add(this.man); this.go(who.way.map(([s, w]) => V(wx(s), 0, wz(w))), !who.rest); solids.bodies.push(this.body); }
+  constructor(private solids: Solids, private who: Who = ENGINEER) { this.root.visible = false; this.root.add(this.man, this.spots); this.spots.visible = false; this.go(who.way.map(([s, w]) => V(wx(s), 0, wz(w))), !who.rest); solids.bodies.push(this.body); }
   private go(p: THREE.Vector3[], round: boolean) { this.way = new THREE.CatmullRomCurve3(p, round, 'centripetal'); this.way.arcLengthDivisions = 600; this.long = this.way.getLength(); this.along = 0; this.dir = 1; }
   /** 0 to 1 along the way: a round begins again, a way there and back ends */
   private part() { const u = this.along / this.long; return this.way.closed ? (u % 1 + 1) % 1 : Math.max(0, Math.min(1, u)); }
@@ -58,9 +60,9 @@ export class Neighbour {
     const face = this.rest > 0 && u < 0.5 ? this.who.face : undefined, stop = this.rest > 0 || !this.off && (d < 0.85 || front > 0 && aside < 0.7 && d < 1.75), top = this.off ? run! : pace, want = face ? Math.atan2(wx(face[0]) - p.x, wz(face[1]) - p.z) : Math.atan2(t.x, t.z), turn = Math.atan2(Math.sin(want - this.yaw), Math.cos(want - this.yaw)); this.wait = stop && this.rest <= 0 ? this.wait + dt : 0; if (this.wait > 5 && front > 0) { this.dir *= -1; this.wait = 0; }
     this.yaw += Math.sign(turn) * Math.min(Math.abs(turn), dt * (this.off ? 7 : 1.9)) * (this.rest > 0 && !face ? 0 : 1); const to = stop || Math.abs(turn) > 0.7 ? 0 : top; this.v += Math.max(-dt * 2.6, Math.min(dt * (this.off ? 5 : 1.5), to - this.v)); this.along += this.v * dt * this.dir;
     const q = this.way.getPointAt(this.part()); this.body.x = q.x; this.body.z = q.z; const y = this.solids.ground(q.x, q.z); this.man.position.set(q.x, y, q.z); this.man.rotation.y = this.yaw;
-    const far = cam.distanceTo(V(q.x, y + 1.2, q.z)), near = far < (room ? 5 : close); for (const m of this.fine) m.visible = near; for (const m of this.light) m.visible = !near && far < 60; this.melt(dt, you, cam, q); if (far > 60) return;
+    const far = cam.distanceTo(V(q.x, y + 1.2, q.z)), near = far < (room ? 5 : close); for (const m of this.fine) m.visible = near; for (const m of this.light) m.visible = !near && far < 60; this.melt(dt, you, cam, q); if (far > 60) { this.spots.visible = false; for (const f of this.feet) { f.pin = null; f.off.set(0, 0, 0); f.t = 9; } return; }
     for (const [o, r] of this.keep) o.quaternion.copy(r); this.keep.clear(); const w = Math.min(1, this.v / pace), r = run ? Math.max(0, Math.min(1, (this.v - pace * 1.1) / (run * 0.75 - pace * 1.1))) : 0; this.walk.setEffectiveWeight(w * (1 - r)); this.run?.setEffectiveWeight(r); this.idle.setEffectiveWeight(1 - w); this.walk.timeScale = Math.max(0.35, this.v / pace > 1.4 ? 1.4 : this.v / pace); if (this.run) this.run.timeScale = Math.max(0.7, this.v / run!); this.mix.update(dt); this.man.updateWorldMatrix(true, true);
-    if (far < 25 && r < 0.3) { for (const f of this.feet) this.hold(f, dt, w, y); this.look(dt, you); } else for (const f of this.feet) f.pin = null; /* too far off to see a shoe slide */
+    if (far < 25 && r < 0.3) { for (const f of this.feet) this.hold(f, dt, w, y); this.look(dt, you); } else for (const f of this.feet) f.pin = null; this.dark(far < 30, y); /* too far off to see a shoe slide */
     this.lid -= dt; if (this.lid < -0.17) this.lid = 1.6 + Math.random() * 3.6; const k = this.lid < 0 ? Math.max(0, 1 - Math.abs(this.lid + 0.075) / 0.075) : 0; if (near) for (const [m, i] of this.shut) m.morphTargetInfluences![i] = k;
   }
   /** he melts away when the picture looks through him at you, as Bram does */
@@ -71,11 +73,15 @@ export class Neighbour {
     const flat = ball.y - y < DOWN, rise = () => this.solids.ground(ball.x + f.off.x, ball.z + f.off.z) - y; /* the stone under this very foot */
     if (f.pin) {
       f.off.copy(f.pin).sub(on).setY(0); const L = f.off.length(), up = f.on === 'ball' ? ball.y - y > UP : !flat && heel.y - y > HEEL + 0.03;
-      if (up || L > 0.24 || still && L > 0.045 && other.t > 0.4) { f.pin = null; f.t = 0; f.lift = still || !up ? 0.045 : 0; } else if (f.on === 'heel' && flat) { f.on = 'ball'; f.pin = ball.clone().add(f.off); }
+      if (L > 0.45) { /* he was out of the picture meanwhile, his shoes stayed behind and he hung over them */ f.pin = null; f.off.set(0, 0, 0); f.t = 9; f.lift = 0; } else if (up || L > (/* he sets off: both shoes stood and he fell forward over them; one of them steps at once */ w < 0.9 && other.pin ? 0.08 : 0.24) || still && L > 0.045 && other.t > 0.4) { f.pin = null; f.t = 0; f.lift = still || !up ? 0.045 : 0; } else if (f.on === 'heel' && flat) { f.on = 'ball'; f.pin = ball.clone().add(f.off); }
     } else {
       f.off.multiplyScalar(Math.exp(-dt * (f.lift ? 9 : 14))); const heelFirst = !flat && heel.y - y < HEEL && ball.y > heel.y - 0.02; if ((flat || heelFirst) && f.t > (f.lift ? 0.34 : 0.12)) { f.on = flat ? 'ball' : 'heel'; f.pin = (flat ? ball : heel).clone().add(f.off); f.lift = 0; }
     }
     const up = f.lift ? f.lift * Math.sin(Math.min(1, f.t / 0.34) * Math.PI) : 0, d = V(f.off.x, rise() + up, f.off.z); if (d.lengthSq() > 1e-7) this.leg(f.side, d);
+  }
+  private dark(on: boolean, y: number) {
+    this.spots.visible = on; if (!on) return; const put = (i: number, x: number, z: number, wide: number, long: number, yaw: number, k: number) => { const m = this.spots.children[i] as THREE.Mesh; m.visible = k > 0.02; m.position.set(x, this.solids.ground(x, z) + 0.012, z); m.rotation.y = yaw; m.scale.set(wide, 1, long); (m.material as THREE.MeshBasicMaterial).opacity = k * this.seen.value; };
+    this.feet.forEach((f, i) => { const b = this.at('ball_' + f.side), h = this.at('foot_' + f.side), up = Math.max(0, Math.min(b.y - y - 0.02, h.y - y - 0.09)); put(i, b.x * 0.62 + h.x * 0.38, b.z * 0.62 + h.z * 0.38, 0.34 + 0.8 * up, 0.56 + 0.8 * up, Math.atan2(b.x - h.x, b.z - h.z), Math.max(0, 1 - up / 0.16)); }); const p = this.man.position; put(2, p.x, p.z, 1.3, 1.3, 0, 0.5);
   }
   private save(o: THREE.Object3D) { if (!this.keep.has(o)) this.keep.set(o, o.quaternion.clone()); }
   /** hip and knee turn so that the ankle lands `d` further on, the foot turned as before */
