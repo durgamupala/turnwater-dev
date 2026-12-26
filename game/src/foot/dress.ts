@@ -13,7 +13,7 @@ import { churchwork, PIERS } from './church';
 import { litter, PIPES, STAND } from './litter';
 import { signs } from './signs';
 import { washing } from './wash';
-import { earthy } from './yard';
+import { earthy, LINE } from './yard';
 import type { Solid, Solids } from './solids';
 import { HALF, LANES, PLACE, shadeOnly, wx, wz, Y } from './town';
 
@@ -31,8 +31,8 @@ const KINDS: Kind[] = [
   { file: 'planter', box: [0.46, 0.21, 0.42], at: [[33.6, near + 0.05, 0], [34.7, near + 0.05, Math.PI], [46.2, near, 0], [35.2, far + 0.1, 0], [36.2, far + 0.1, Math.PI], [56.5, far + 0.1, 0], [69, far + 0.1, 0], [23.6, near, 0], [16.4, -28.7, 0], [15.3, -28.7, Math.PI], [14.2, -28.7, 0]] },
   { file: 'lamp', box: [0.13, 0.13, 3.8], shade: true, at: [[-3, -5.35], [24.6, -5.35], [42, -5.35], [60, -5.35], [7, 5.35, Math.PI], [25.2, 5.35, Math.PI], [51, 5.35, Math.PI], [68, 5.35, Math.PI], [17.2, b1 - 0.35, Math.PI], [57.5, b0 + 0.35]] },
   { file: 'ladder', box: [0.4, 0.22, 1.3], at: [[43.4, near + 0.2, 0.2, 1.3], [38.2, b0 + 0.5, 0, 1.3]] },
-  { file: 'bucket', at: [[-1.1, 4.5], [-3.0, 4.2], [6.0, near], [32.6, far], [45.7, b0 + 0.5], [5.2, b1 - 0.5], [3.4, -23.9], [44.6, near + 0.1]] },
-  { file: 'basket', at: [[9.0, far + 0.05, 0.3, 1.4], [52.4, near + 0.02, 0.2, 1.2, 0.87], [13.4, -20.4, 0.5, 1.25, 0.03], [21.6, b1 - 0.6, 1, 1.5]] },
+  { file: 'bucket', box: [0.175, 0.175, 0.46], at: [[-1.1, 4.5], [-3.0, 4.2], [6.0, near], [32.6, far], [45.7, b0 + 0.5], [5.2, b1 - 0.5], [3.4, -23.9], [44.6, near + 0.1]] },
+  { file: 'basket', box: [0.22, 0.158, 0.48], at: [[9.0, far + 0.05, 0.3, 1.4], [52.4, near + 0.02, 0.2, 1.2, 0.87], [13.4, -20.4, 0.5, 1.25, 0.03], [21.6, b1 - 0.6, 1, 1.5]] },
   { file: 'board', box: [0.45, 0.3, 1.4], shade: true, at: [[17.9, 5.2, -1.9, 0.86], [54.5, -5.3, 1.9, 0.86]] },
   { file: 'car', box: [1.95, 0.78, 1.5], shade: true, at: [[47.5, 3.9, 0, 1]] },
   { file: 'cart', box: [1.4, 0.85, 1.1], shade: true, at: [[56, -3.7, 0.06, 1], [-4.3, -3.5, 0.35, 1], [12, b1 - 1.1, Math.PI, 0.95]] },
@@ -66,13 +66,14 @@ export function under(size: [number, number][], place: (i: number, g: THREE.Buff
 export class Dress {
   root = new THREE.Group(); private t = { value: 0 }; /** plain shapes that throw the shadows */ private plain: THREE.BufferGeometry[] = []; /** how much of it is wanted: less from indoors */ reach = 1; /** what grows on the empty plot is there only while it is empty */ private wild: Solid[] = []; private open = true; set plot(on: boolean) { this.open = on; for (const s of this.wild) s.off = !on; } private sets: { I: THREE.InstancedMesh; at: { x: number; y: number; z: number; m: THREE.Matrix4 }[]; far: number; r: number; /** throws its own shadow */ car: boolean }[] = []; private glow: THREE.Group | null = null; /** where the street lamps burn */ lamps: THREE.Vector3[] = [];
   /** Town.top */ top: ((x: number, z: number) => number | null) | null = null;
+  /** everything at its place, seen or not, until the next picture sorts it again */ all() { for (const s of this.sets) { s.at.forEach((a, i) => s.I.setMatrixAt(i, a.m)); s.I.count = s.at.length; s.I.visible = true; s.I.instanceMatrix.needsUpdate = true; } }
   constructor(public solids: Solids, public ground: (x: number, z: number) => number) { }
   async load(tl: THREE.TextureLoader, step: (k: number) => void) {
     const L = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), all = [...KINDS, ...green()], M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), poles: THREE.Object3D[] = []; let n = 0;
     await Promise.all(all.map(async (k) => {
       const g = k.file === 'basket' ? new THREE.Group().add(basket()) : (await L.loadAsync('foot/p_' + k.file + '.glb')).scene; g.updateMatrixWorld(true); const box = new THREE.Box3().setFromObject(g, true), mid = box.getCenter(new THREE.Vector3()), at = k.at.map(([s, w, turn = 0, size = 1, h = 0]) => { const x = wx(s), z = wz(w), y = this.ground(x, z) + h; return { m: new THREE.Matrix4().compose(P.set(x, y, z).clone(), Q.setFromAxisAngle(up, turn).clone(), S.setScalar(size).clone()), x, y, z, turn, size }; });
       g.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; const mat = m.material as THREE.MeshStandardMaterial, I = new THREE.InstancedMesh(m.geometry, mat, at.length), to = new THREE.Matrix4().makeTranslation(-mid.x, -box.min.y, -mid.z).multiply(m.matrixWorld); if (/lamp.*glass/.test(mat.name)) this.panes.push(mat); if (k.file === 'crate') mat.color.setRGB(0.62, 0.66, 0.68); if (k.file === 'barrel') mat.color.multiply(new THREE.Color(0.80, 0.88, 0.96)); if (k.file === 'board') mat.color.multiply(new THREE.Color(0.62, 0.72, 0.80)); /* old wood, not orange */ if (mat.transparent) { mat.transparent = false; mat.alphaTest = 0.45; mat.depthWrite = true; } if (/weed|nettle|fern|shrub/.test(k.file)) { mat.alphaTest = 0.45; mat.side = THREE.DoubleSide; mat.color.setRGB(0.92, 0.95, 0.86); } at.forEach((a, i) => I.setMatrixAt(i, M.copy(a.m).multiply(to))); I.name = 'p_' + k.file; I.castShadow = /car/.test(k.file); I.receiveShadow = true; I.frustumCulled = false; this.root.add(I); if (k.file === 'lamp') poles.push(I); /* too thin to hide you: never cut in two */ this.sets.push({ I, at: at.map((a) => ({ x: a.x, y: a.y, z: a.z, m: a.m.clone().multiply(to) })), far: k.shade ? 80 : /bucket|basket|ladder|planter/.test(k.file) ? 45 : k.file === 'shrub3' ? 40 : 26, r: k.file === 'car' || k.file === 'cart' ? 3 : 1.2, car: /car/.test(k.file) }); });
-      if (k.box) for (const a of at) { const [hx, hz, h] = k.box, one = this.solids.add({ x: a.x, z: a.z, turn: a.turn, hx: hx * a.size, hz: hz * a.size, y0: a.y, y1: a.y + h * a.size, thin: k.file === 'lamp', round: k.file === 'barrel' ? 0.44 * a.size : undefined, /* what reaches your chest keeps the camera on your side of it */ small: !/^(car|cart)$/.test(k.file) && a.y + h * a.size - Y < 0.95 }); if (onPlot(a.x, a.z)) this.wild.push(one); }
+      if (k.box) for (const a of at) { const [hx, hz, h] = k.box, one = this.solids.add({ x: a.x, z: a.z, turn: a.turn, hx: hx * a.size, hz: hz * a.size, y0: a.y, y1: a.y + h * a.size, thin: k.file === 'lamp', round: k.file === 'barrel' ? 0.44 * a.size : k.file === 'bucket' ? 0.235 * a.size : undefined, /* what reaches your chest keeps the camera on your side of it */ small: !/^(car|cart)$/.test(k.file) && a.y + h * a.size - Y < 0.95 }); if (onPlot(a.x, a.z)) this.wild.push(one); }
       if (k.shade && k.box && !/car/.test(k.file)) for (const a of at) { const [hx, hz, h] = k.box, pole = k.file === 'lamp', q = k.file === 'barrel' ? new THREE.CylinderGeometry(hx * 0.92, hx * 0.92, h, 10) : pole ? new THREE.CylinderGeometry(0.05, 0.08, h, 6) : new THREE.BoxGeometry(hx * 2, h, hz * (k.file === 'bench' ? 1 : 2)); if (pole) this.plain.push(new THREE.BoxGeometry(0.3, 0.55, 0.3).translate(a.x, a.y + 3.45, a.z)); q.translate(0, h / 2, 0); q.applyMatrix4(a.m); this.plain.push(q); }
       if (k.file === 'lamp') this.lamps = at.map((a) => new THREE.Vector3(a.x, a.y + 3.45, a.z)); step(++n / all.length);
     }));
@@ -89,7 +90,7 @@ export class Dress {
     ], this.t);
     this.root.add(root); /* nobody walks through wet linen: he goes round it */ const y = hang[3]; this.solids.add({ x: y.x, z: y.z, turn: y.turn, hx: y.hx, hz: 0.20, y0: Y + 0.4, y1: y.top, thin: true, fill: true });
     // two poles carry the line in your yard
-    const pole = [[15.9, -21.4], [21.0, -22.0]].map(([s, w]) => { const g = new THREE.CylinderGeometry(0.035, 0.045, 2.24, 7); g.translate(wx(s), Y + 1.12, wz(w)); this.solids.add({ x: wx(s), z: wz(w), turn: 0, hx: 0.05, hz: 0.05, y0: Y, y1: Y + 2.2, thin: true }); const c = new Float32Array(g.getAttribute('position').count * 3); for (let i = 0; i < c.length; i += 3) c.set([0.20, 0.175, 0.145], i); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); return g; }); const pm = new THREE.Mesh(mergeGeometries(pole)!, earthy()); /* weathered wood */ pm.castShadow = pm.receiveShadow = true; this.root.add(pm);
+    /* the poles themselves are drawn with the yard (yard.ts) */ for (const [s, w] of LINE) this.solids.add({ x: wx(s), z: wz(w), turn: 0, hx: 0.045, hz: 0.045, y0: Y, y1: Y + 2.2, thin: true, round: 0.045 });
   }
   /** the soft dark under whatever stands on the ground: without it things float */
   private contact() {
