@@ -39,6 +39,7 @@ export class Film {
   want(n: FilmName): Promise<string | null> {
     let a = this.asked.get(n); if (!a) { a = fetch(`${this.base}${n}.mp4`).then(async (r) => { if (!r.ok) throw Error(String(r.status)); const u = URL.createObjectURL(new Blob([await r.arrayBuffer()], { type: 'video/mp4' })); this.got.set(n, u); return u; }).catch(() => { this.asked.delete(n); return null; }); this.asked.set(n, a); } return a;
   }
+  /** called while the screen is black at the end: the world may change now */ dark: (() => void) | null = null;
   /** end it now, from the button or from code */ skip() { this.end?.(); }
   /** show it. The town stands still until it is over */
   async play(n: FilmName): Promise<boolean> {
@@ -52,8 +53,8 @@ export class Film {
       const step = () => {
         const t = now(), dt = Math.min(0.1, (t - last) / 1000); last = t; const c = v.currentTime; if (c > 0.02) seen = true;
         /* never a stuck picture: three seconds without a new one is the end of it */ if (c !== at || document.hidden) { at = c; still = 0; } else if (!over) { still += dt; if (still > (seen ? 3 : 6)) { over = true; if (!seen) bad = true; } }
-        k = Math.max(0, Math.min(1, k + (over ? -dt / 0.3 : seen ? dt / 0.3 : 0))); o.style.opacity = k.toFixed(3); const w = over || !(settings().captions || v.muted) ? '' : cues.find(([a, z]) => c >= a && c < z)?.[2] ?? ''; if (p.textContent !== w) p.textContent = w;
-        if (over) v.volume = Math.min(v.volume, loud * k); if (x && seen && frame++ % 5 === 0 && o.classList.contains('wide')) try { x.drawImage(v, 0, 0, 18, 32); } catch { /* without it */ }
+        /* a cut through black, as in a film: first the street goes dark, then the face comes; a see-through giant over the houses looked like a ghost */ k = Math.max(0, Math.min(2, k + (over ? -dt / 0.28 : seen ? dt / 0.28 : 0))); o.style.opacity = Math.min(1, k).toFixed(3); v.style.opacity = soft.style.opacity = Math.max(0, k - 1).toFixed(3); if (over && k <= 1) this.dark?.(); const w = over || !(settings().captions || v.muted) ? '' : cues.find(([a, z]) => c >= a && c < z)?.[2] ?? ''; if (p.textContent !== w) p.textContent = w;
+        if (over) v.volume = Math.min(v.volume, loud * Math.max(0, k - 1)); if (x && seen && frame++ % 5 === 0 && o.classList.contains('wide')) try { x.drawImage(v, 0, 0, 18, 32); } catch { /* without it */ }
         if (over && k <= 0) done(); else raf(step);
       }; raf(step);
     });
