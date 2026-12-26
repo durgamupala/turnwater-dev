@@ -1,0 +1,13 @@
+/* The palm held with a real finger: node plantouch.cjs [URL]. Holds it, lets go, taps a place, and in a second round lets the street go on with a touch. NODE_PATH=$(npm root -g) */
+const { chromium } = require('playwright'), [, , URL = 'http://127.0.0.1:5179/foot.html'] = process.argv;
+(async () => {
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), c = await b.newContext({ viewport: { width: 390, height: 760 }, hasTouch: true, isMobile: true }), p = await c.newPage(); p.on('pageerror', (e) => console.log('ERR', e.message)); const cdp = await c.newCDPSession(p), touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }] });
+  await p.goto(`${URL}?sample&manual&shot&hands&dpr=1`); await p.waitForFunction(() => window.__ok, null, { timeout: 200000 });
+  const st = () => p.evaluate(() => { const Q = __foot.fight.S.plan; return { on: Q.on, spots: Q.spots.length, to: !!Q.to, left: +Q.left.toFixed(2), reached: __foot.fight.S.stat.planned }; }), step = (n) => p.evaluate((n) => { for (let k = 0; k < n; k++) __foot.step(1 / 60, true); }, n);
+  await p.evaluate(async () => { const F = __foot; F.start1.beat = 'none'; F.cine.render = () => {}; F.place(F.wx(16), F.wz(0), 1.57); await F.shoot({ site: F.SIX, seed: 5, armed: true }); for (let k = 0; k < 400 && !(F.fight.S.t > 1.5 && F.fight.S.able); k++) F.step(1 / 60, true); });
+  const palm = await p.evaluate(() => { const r = document.querySelector('[data-k=hand]').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+  await touch('touchStart', ...palm); await step(3); console.log('short touch', JSON.stringify(await st())); await p.waitForTimeout(330); await step(30); console.log('held', JSON.stringify(await st())); await touch('touchEnd'); await step(5); console.log('let go', JSON.stringify(await st()));
+  const m = await p.evaluate(() => __foot.fight.marksAt[0]); await touch('touchStart', m.x, m.y); await touch('touchEnd'); await step(6); console.log('tapped', JSON.stringify(await st())); await step(150); console.log('there', JSON.stringify(await st()));
+  await p.evaluate(() => { __foot.fight.S.plan.left = 3.6; __foot.fight.S.you.hp = 100; }); await step(40); await touch('touchStart', ...palm); await p.waitForTimeout(330); await step(12); await touch('touchEnd'); console.log('again', JSON.stringify(await st())); await touch('touchStart', ...palm); await touch('touchEnd'); await step(3); console.log('goes on', JSON.stringify(await st()));
+  await b.close();
+})();
