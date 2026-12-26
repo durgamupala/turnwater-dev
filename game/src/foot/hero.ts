@@ -110,7 +110,8 @@ export class Hero {
     const { m, i } = this.hem, v = new THREE.Vector3(), top = new THREE.Vector3().setFromMatrixPosition(this.bones.pelvis.matrixWorld); let low = 9e9; for (const k of i) { v.fromBufferAttribute(m.geometry.getAttribute('position'), k); m.applyBoneTransform(k, v); low = Math.min(low, v.applyMatrix4(m.matrixWorld).y); }
     const y0 = top.y + 0.02, room = y0 - this.pos.y - 0.27, long = y0 - low; this.fold.value.set(y0, long > 0.05 ? Math.max(0.25, Math.min(1, room / long)) : 1, 0.42, 0); this.foldAt.value.set(top.x, top.z, this.yaw, 0);
   }
-  private pose(dt: number) {
+  /** counts the pictures */ private tick = 0;
+  private pose(dt: number) { this.tick++;
     const s = this.speed, W: Record<string, number> = {}, g = GAITS.filter((k) => this.m[k]); let rate = 0;
     // between two gaits both keep the same step, so the legs never cross
     if (s < 0.12) W.idle = 1; else { const P = g.map((k) => PACE[k]); let i = 0; while (i < g.length - 1 && s > P[i + 1]) i++; const a = g[i], b = g[Math.min(i + 1, g.length - 1)]; let k = s <= P[0] || a === b ? 0 : Math.min(1, (s - P[i]) / (P[i + 1] - P[i])); k = Math.max(0, Math.min(1, (k - 0.25) / 0.5)); const f = Math.min(1, (s - 0.12) / 0.5); W[a] = (1 - k) * f; W[b] = (W[b] ?? 0) + k * f; W.idle = 1 - f; const A = this.m[a], B = this.m[b]; rate = (1 - k) * (s / A.v / A.len) + k * (s / B.v / B.len); }
@@ -171,7 +172,7 @@ export class Hero {
     const N = into.clone().normalize(), d = up.clone().addScaledVector(N, -up.dot(N)).normalize(), a = new THREE.Matrix4().makeBasis(D, M, D.clone().cross(M)), b = new THREE.Matrix4().makeBasis(d, N, d.clone().cross(N)), q = new THREE.Quaternion().setFromRotationMatrix(b.multiply(a.transpose())), W = H.getWorldQuaternion(new THREE.Quaternion()), T = q.multiply(W.clone()); H.quaternion.copy(H.parent!.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(W.slerp(T, k))); H.updateMatrixWorld(true);
   }
   /** a joint as it was modelled */ private made = new Map<THREE.Object3D, THREE.Quaternion | null>();
-  private born(o: THREE.Object3D) { let q = this.made.get(o); if (q !== undefined) return q; q = null; this.body.traverse((x) => { const k = (x as THREE.SkinnedMesh).skeleton; if (q || !k) return; const i = k.bones.indexOf(o as THREE.Bone), j = k.bones.indexOf(o.parent as THREE.Bone); if (i < 0 || j < 0) return; q = new THREE.Quaternion(); k.boneInverses[j].clone().multiply(k.boneInverses[i].clone().invert()).decompose(new THREE.Vector3(), q, new THREE.Vector3()); }); this.made.set(o, q); return q; }
+  born(o: THREE.Object3D) { let q = this.made.get(o); if (q !== undefined) return q; q = null; this.body.traverse((x) => { const k = (x as THREE.SkinnedMesh).skeleton; if (q || !k) return; const i = k.bones.indexOf(o as THREE.Bone), j = k.bones.indexOf(o.parent as THREE.Bone); if (i < 0 || j < 0) return; q = new THREE.Quaternion(); k.boneInverses[j].clone().multiply(k.boneInverses[i].clone().invert()).decompose(new THREE.Vector3(), q, new THREE.Vector3()); }); this.made.set(o, q); return q; }
   /** every finger stretches out on the stone: each joint comes as near to it as a finger is thick */
   private spread(h: 0 | 1, l: Lay, into: THREE.Vector3, k: number) {
     const s = h ? 'r' : 'l', N = into.clone().normalize(), e = l.along.clone().cross(N).normalize().multiplyScalar(h ? 1 : -1), pos = (o: THREE.Object3D) => new THREE.Vector3().setFromMatrixPosition(o.matrixWorld), P = new THREE.Quaternion(), q = new THREE.Quaternion();
@@ -186,12 +187,24 @@ export class Hero {
   /** a hand never goes into a wall: where something stands between chest and hand, the arm bends in front of it */
   guard(h: 0 | 1, keep: Map<THREE.Object3D, THREE.Quaternion>) {
     const s = h ? 'r' : 'l', c = this.bones.spine_03, e = this.bones['hand_' + s], at = (o: THREE.Object3D) => new THREE.Vector3().setFromMatrixPosition(o.matrixWorld); if (!c || !e) return;
-    this.elbow(h, keep);
+    this.offCoat(h, keep); this.elbow(h, keep);
     for (let pass = 0; pass < 3; pass++) { /* chest to every fingertip: what is drawn in between moves the hand back by just as much */
       const C = at(c), d = new THREE.Vector3(), way = new THREE.Vector3(); let over = 0; for (const n of TIPS) { const b = this.bones[n + s]; if (!b) continue; d.copy(at(b)).sub(C); const L = d.length(); d.divideScalar(L); const to = C.clone().addScaledVector(d, L + 0.012), t = this.skin ? this.skin.cut(C, to) : null, u = L + 0.012 - Math.min(t ?? 9, pass ? 9 : this.solids.ray(C, d, L + 0.012, 0, true).t); if (u > over) { over = u; way.copy(d); } } if (over < 0.002) break;
       for (const n of ['upperarm_', 'lowerarm_', 'hand_']) { const b = this.bones[n + s]; if (b && !keep.has(b)) keep.set(b, b.quaternion.clone()); } this.bend(h, { p: at(e).addScaledVector(way, -over), k: 1 });
     }
     this.elbow(h, keep);
+  }
+  /** the outermost points of the coat's body and skirt, without its sleeves: 24 ways round, in bands of 6 cm */
+  private wrapPts: { m: THREE.SkinnedMesh; i: number[] } | null = null; private roundAt: Float32Array | null = null; private roundT = -1;
+  private shell() {
+    if (!this.wrapPts) { const m = this.coat ?? this.bones.hero_lod0_1 as THREE.SkinnedMesh | undefined; if (!m) return null; const P = m.geometry.getAttribute('position'), J = m.geometry.getAttribute('skinIndex'), W = m.geometry.getAttribute('skinWeight'), arm = m.skeleton.bones.map((b) => /(clavicle|upperarm|lowerarm|hand|thumb|index|middle|ring|pinky)/.test(b.name)), v = new THREE.Vector3(), best = new Map<number, [number, number]>(), hip = new THREE.Vector3().setFromMatrixPosition(this.bones.pelvis.matrixWorld), y0 = this.o.worldToLocal(hip.clone()).y; for (let i = 0; i < P.count; i++) { let a = 0; for (let k = 0; k < 4; k++) if (arm[J.getComponent(i, k)]) a += W.getComponent(i, k); if (a > 0.03) continue; v.fromBufferAttribute(P, i); m.applyBoneTransform(i, v); this.o.worldToLocal(v.applyMatrix4(m.matrixWorld)); if (v.y > y0 + 0.36 || v.y < y0 - 0.42) continue; const k = Math.round(v.y / 0.06) * 100 + Math.round(Math.atan2(v.x, v.z) / Math.PI * 12), r = Math.hypot(v.x, v.z), b = best.get(k); if (!b || r > b[1]) best.set(k, [i, r]); } this.wrapPts = { m, i: [...best.values()].map((b) => b[0]) }; this.roundAt = new Float32Array(this.wrapPts.i.length * 3); }
+    const { m, i } = this.wrapPts, v = new THREE.Vector3(), Q = this.roundAt!; if (this.roundT !== this.tick) { this.roundT = this.tick; for (let k = 0; k < i.length; k++) { v.fromBufferAttribute(m.geometry.getAttribute('position'), i[k]); m.applyBoneTransform(i[k], v); v.applyMatrix4(m.matrixWorld).toArray(Q, k * 3); } } return Q;
+  }
+  /** His hands hang beside his coat, not in it: the clip was made for a man in a shirt, and his right hand stood inside the wool, as if the arm had no end */
+  private offCoat(h: 0 | 1, keep: Map<THREE.Object3D, THREE.Quaternion>) {
+    const Q = this.shell(); if (!Q) return; const s = h ? 'r' : 'l', e = this.bones['hand_' + s], c = new THREE.Vector3().setFromMatrixPosition(this.bones.pelvis.matrixWorld), v = new THREE.Vector3(), side = new THREE.Vector3(h ? -Math.cos(this.yaw) : Math.cos(this.yaw), 0, h ? Math.sin(this.yaw) : -Math.sin(this.yaw)), fwd = new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw)); let push = 0;
+    /* how far out the cloth reaches beside each part of the hand and the wrist */ for (const n of ['hand_', 'middle_01_', 'middle_03_', 'pinky_01_', 'index_01_', 'index_03_', 'thumb_02_', 'thumb_04_leaf_', 'middle_04_leaf_']) { const b = this.bones[n + s]; if (!b) continue; v.setFromMatrixPosition(b.matrixWorld); const a = (v.x - c.x) * side.x + (v.z - c.z) * side.z, f = (v.x - c.x) * fwd.x + (v.z - c.z) * fwd.z; if (a < -0.06) continue; for (let k = 0; k < Q.length; k += 3) { const dy = Math.abs(Q[k + 1] - v.y), x = Q[k] - c.x, z = Q[k + 2] - c.z, df = Math.abs(x * fwd.x + z * fwd.z - f); if (dy > 0.07 || df > 0.07) continue; const w = Math.min(1, 2.2 - 2.2 * Math.max(dy, df) / 0.07); push = Math.max(push, (x * side.x + z * side.z + 0.022 - a) * Math.min(1, w)); } }
+    if (push < 0.003) return; for (const n of ['upperarm_', 'lowerarm_', 'hand_']) { const b = this.bones[n + s]; if (b && !keep.has(b)) keep.set(b, b.quaternion.clone()); } const q = e.getWorldQuaternion(new THREE.Quaternion()); this.bend(h, { p: v.setFromMatrixPosition(e.matrixWorld).addScaledVector(side, Math.min(0.2, push)), k: 1 }); e.quaternion.copy(e.parent!.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(q)); e.updateMatrixWorld(true);
   }
   /** the elbow too: it comes in to the body while the hand stays */
   private elbow(h: 0 | 1, keep: Map<THREE.Object3D, THREE.Quaternion>) {
