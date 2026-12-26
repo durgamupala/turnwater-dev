@@ -4,7 +4,7 @@ import type { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 /* A building whose sky light, bounced light and lamps are baked, and whose sun is the page's own. Walls and floors share one stack of
    tiled pictures (the layer number rides in the vertex colour's alpha), all loose things share one picture. So a whole floor is two draws.
    The baked light replaces what the sky picture (scene.environment) would add; its mirror light stays, dimmed where the room is dark. */
-export interface Room { root: THREE.Group; /** how bright the baked light is indoors and out, and its colour (evening) */ inside: { value: number }; outside: { value: number }; tint: { value: THREE.Color }; tintOut: { value: THREE.Color } }
+export interface Room { root: THREE.Group; /** how bright the baked light is indoors and out, and its colour (evening) */ inside: { value: number }; outside: { value: number }; tint: { value: THREE.Color }; tintOut: { value: THREE.Color }; /** a surface with pictures of its own that keeps the baked light of one of the groups */ own: (group: string, col: THREE.Texture, nr: THREE.Texture, metal?: number) => THREE.MeshStandardMaterial }
 const GL = /* glsl */ `
   uniform sampler2D uLight; uniform float uTop, uGain, uLift, uCurve; uniform vec3 uTint; varying vec2 vLight;
   vec3 baked() { vec3 l = texture2D(uLight, vLight).rgb; l = pow(l, vec3(uCurve)) * uTop + vec3(0.006, 0.0063, 0.007) * step(uLift, 0.99); float k = max(max(l.r, l.g), l.b) + 1e-5; return l * (pow(k, uLift) / k) * uGain * uTint; }`;
@@ -12,7 +12,7 @@ const BUMP = /* glsl */ `
   vec3 dp1 = dFdx(-vViewPosition), dp2 = dFdy(-vViewPosition); vec2 du1 = dFdx(vPic), du2 = dFdy(vPic); vec3 q2 = cross(dp2, normal), q1 = cross(normal, dp1);
   vec3 T = q2 * du1.x + q1 * du2.x, B = q2 * du1.y + q1 * du2.y; float im = inversesqrt(max(max(dot(T, T), dot(B, B)), 1e-12)); vec2 nm = nr.xy * 2.0 - 1.0; nm.y *= FLIP;
   normal = normalize(T * im * nm.x + B * im * nm.y + normal * sqrt(max(0.05, 1.0 - dot(nm, nm))));`;
-function lit(kind: 'shell' | 'thing', col: THREE.Texture, nr: THREE.Texture, light: THREE.Texture, u: Record<string, THREE.IUniform>): THREE.MeshStandardMaterial {
+function lit(kind: 'shell' | 'thing', col: THREE.Texture, nr: THREE.Texture, light: THREE.Texture, u: Record<string, THREE.IUniform>, metal = 0): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ vertexColors: kind === 'shell', roughness: 1, side: kind === 'thing' ? THREE.DoubleSide : THREE.FrontSide, shadowSide: THREE.DoubleSide }), a = kind === 'shell';
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, { uCol: { value: col }, uNr: { value: nr }, uLight: { value: light } }, u);
@@ -24,15 +24,16 @@ function lit(kind: 'shell' | 'thing', col: THREE.Texture, nr: THREE.Texture, lig
       .replace('#include <color_fragment>', a ? `vec3 vc = vColor.rgb; diffuseColor.rgb *= pow(max(vc, vec3(0.0)), vec3(2.2));
         if (uFoot > 0.0) { vec2 at = vec2(vStand.x + vStand.z, vStand.y); float n = soft2(at * 2.1) * 0.6 + soft2(at * 7.0) * 0.4, k = smoothstep(0.75, 0.05, vStand.y + (n - 0.5) * 0.7) * uFoot; diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.62, 0.65, 0.52), k); } // the foot of an old wall is damp and a little green` : '')
       .replace('#include <roughnessmap_fragment>', a ? 'float roughnessFactor = clamp(nr.b * (1.0 - 0.4 * vMet), 0.2, 1.0);' : 'float roughnessFactor = clamp(nr.b, 0.2, 1.0);')
-      .replace('#include <metalnessmap_fragment>', a ? 'float metalnessFactor = 0.75 * vMet;' : 'float metalnessFactor = 0.0;')
+      .replace('#include <metalnessmap_fragment>', a ? 'float metalnessFactor = 0.75 * vMet;' : `float metalnessFactor = ${metal.toFixed(2)};`)
       .replace('#include <normal_fragment_maps>', BUMP.replace('FLIP', '-1.0'))
       .replace('#include <lights_fragment_maps>', `{ vec3 up = normalize((viewMatrix * vec4(-0.45, 0.8, 0.4, 0.0)).xyz); bk *= clamp(1.0 + uRelief * (dot(normal, up) - dot(nonPerturbedNormal, up)), 0.4, 1.8); } // baked light knows no relief: joints and grain turn toward the sky or away from it
         irradiance += bk * PI;
         #if defined(USE_ENVMAP) && defined(RE_IndirectSpecular)
-          radiance += getIBLRadiance(geometryViewDir, geometryNormal, material.roughness) * min(1.0, dot(bk, vec3(0.5)) ${a ? '* (1.0 + 2.0 * vMet)' : ''});
+          radiance += getIBLRadiance(geometryViewDir, geometryNormal, material.roughness) * min(1.0, dot(bk, vec3(0.5)) ${a ? '* (1.0 + 2.0 * vMet)' : metal ? '* 3.0' : ''});
         #endif`);
   };
-  m.customProgramCacheKey = () => 'litroom_' + kind; return m;
+  if (metal) { /* polished metal shows the shop round it: the bright window to the street with its bars, pale walls, dark wood and floor below */ const was = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { was.call(m, s, r); s.fragmentShader = s.fragmentShader.replace('radiance += getIBLRadiance(geometryViewDir, geometryNormal, material.roughness)', `vec3 mr = inverseTransformDirection(reflect(-geometryViewDir, normalize(mix(normal, geometryNormal, 0.5))), viewMatrix); float soft = 0.04 + 0.35 * material.roughness, wz = max(mr.z, 0.02); vec2 mp = mr.xy / wz; float win = smoothstep(-soft, soft, 1.25 - abs(mp.x)) * smoothstep(-soft, soft, mp.y + 0.12) * smoothstep(-soft, soft, 0.85 - mp.y) * step(0.02, mr.z) * (1.0 - 0.6 * smoothstep(0.10, 0.02, abs(fract(mp.x * 1.2) - 0.5))); vec3 shop = mix(vec3(0.07, 0.045, 0.03), vec3(0.50, 0.44, 0.35), smoothstep(-0.25, 0.20, mr.y)) * (0.75 + 0.25 * mr.z); radiance += (shop + vec3(2.6, 2.7, 2.8) * win)`); }; }
+  m.customProgramCacheKey = () => 'litroom_' + kind + metal; return m;
 }
 /** window glass: clear when you look straight at it, a mirror of sky and street at a slant, a little dust toward the corners */
 function pane(tint: { value: THREE.Color }): THREE.Material {
@@ -103,8 +104,8 @@ export async function loadRoom(dir: string, name: string, gl: GLTFLoader, kt: KT
   const K = async (f: string, srgb: boolean) => { const t = await kt.loadAsync(dir + f); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = f.startsWith('tiles') ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; t.anisotropy = 4; t.needsUpdate = true; return t; };
   const L = async (f: string) => { const t = await tl.loadAsync(dir + f); t.colorSpace = THREE.NoColorSpace; t.flipY = false; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; return t; };
   const [g, tc, tn, oc, on, dust, ...ls] = await Promise.all([gl.loadAsync(dir + name + '.glb'), K('tiles_col.ktx2', true), K('tiles_nr.ktx2', false), K('thing_col.ktx2', true), K('thing_nr.ktx2', false), L('dust.webp'), ...J.groups.map((x) => L(`light_${x}.webp`))]);
-  const inside = { value: 1 }, outside = { value: 1 }, tint = { value: new THREE.Color(1, 1, 1) }, /** the walls outside, apart from the rooms */ tintOut = { value: new THREE.Color(1, 1, 1) }, mats: Record<string, THREE.Material> = {};
-  J.groups.forEach((x, i) => { const out = x === 'outside', u = { uTop: { value: J.light[x] }, uCurve: { value: J.curve ?? 2 }, uGain: out ? outside : inside, uLift: { value: out ? 1 : J.lift ?? 0.64 }, uTint: out ? tintOut : tint, uRelief: { value: out ? 1.5 : 1.0 }, uFoot: { value: out ? J.foot ?? 1 : 0 }, uJump: { value: J.layers?.indexOf('render') ?? -1 } }; mats['shell_' + x] = lit('shell', tc, tn, ls[i], u); mats['thing_' + x] = lit('thing', oc, on, ls[i], u); });
+  const inside = { value: 1 }, outside = { value: 1 }, tint = { value: new THREE.Color(1, 1, 1) }, /** the walls outside, apart from the rooms */ tintOut = { value: new THREE.Color(1, 1, 1) }, mats: Record<string, THREE.Material> = {}, us: Record<string, Record<string, THREE.IUniform>> = {};
+  J.groups.forEach((x, i) => { const out = x === 'outside', u = { uTop: { value: J.light[x] }, uCurve: { value: J.curve ?? 2 }, uGain: out ? outside : inside, uLift: { value: out ? 1 : J.lift ?? 0.64 }, uTint: out ? tintOut : tint, uRelief: { value: out ? 1.5 : 1.0 }, uFoot: { value: out ? J.foot ?? 1 : 0 }, uJump: { value: J.layers?.indexOf('render') ?? -1 } }; us[x] = u; mats['shell_' + x] = lit('shell', tc, tn, ls[i], u); mats['thing_' + x] = lit('thing', oc, on, ls[i], u); });
   mats.glass = pane(tint); mats.flame = fire(); mats.water = water(tintOut);
   dust.colorSpace = THREE.SRGBColorSpace; mats.dust = new THREE.MeshLambertMaterial({ map: dust, transparent: true, depthWrite: false, opacity: 0.8, polygonOffset: true, polygonOffsetFactor: -2 });
   g.scene.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; const n = (m.material as THREE.Material).name; if (mats[n]) m.material = mats[n]; const see = n === 'glass' || n === 'dust' || n === 'flame' || n === 'water'; m.castShadow = !see; m.receiveShadow = !see; if (n === 'col') m.visible = false; });
@@ -112,5 +113,5 @@ export async function loadRoom(dir: string, name: string, gl: GLTFLoader, kt: KT
   g.scene.updateMatrixWorld(true); const own: [THREE.Object3D, THREE.Object3D][] = [];
   g.scene.traverse((o) => { const t = o.userData.tw, w = (typeof t === 'string' ? JSON.parse(t) : t) as { parent?: string; hidden?: number } | undefined; if (!w) return; const p = w.parent && g.scene.getObjectByName(w.parent); if (p) own.push([p, o]); if (w.hidden) o.visible = false; });
   for (const [p, o] of own) p.attach(o);
-  return { root: g.scene, inside, outside, tint, tintOut };
+  return { root: g.scene, inside, outside, tint, tintOut, own: (x, c, n, metal) => lit('thing', c, n, ls[J.groups.indexOf(x)], us[x], metal) };
 }

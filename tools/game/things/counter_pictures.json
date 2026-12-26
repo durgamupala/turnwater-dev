@@ -1,0 +1,52 @@
+{
+ "model": "z-image-turbo",
+ "price_each": 0.005,
+ "size": "1024*1536",
+ "common": "Flat lay seen straight from above, the bare wood surface fills the entire picture from edge to edge, nothing else in view, grain runs from bottom to top, flat even daylight, no glare, no shadow, everything sharp, macro material photograph. No text, no frame, no objects.",
+ "things": {
+  "plank_1": {
+   "seed": 4200,
+   "prompt": "Close view of the worn surface of a single wide old dark walnut plank, a hundred year old shop counter, deep brown, irregular flowing cathedral grain, open pores, many fine criss-cross knife scratches, small dents, dark ring stains, edges of light wear."
+  },
+  "plank_2": {
+   "seed": 4201,
+   "prompt": "Close view of an antique solid oak table top, dark brown patina, strong coarse uneven grain with dark open pores, hairline cracks, scratches going every way, rubbed paler patches, old water marks."
+  },
+  "plank_4": {
+   "seed": 4203,
+   "prompt": "Close view of an old elm butcher shop counter board, dark chocolate and honey brown swirling grain, worn smooth, knife marks, hairline splits along the grain, stains."
+  },
+  "plank_5": {
+   "seed": 4335,
+   "prompt": "Close view of the worn surface of a single wide old dark walnut plank, a hundred year old shop counter, deep brown, irregular flowing cathedral grain, open pores, many fine criss-cross knife scratches, small dents, dark ring stains, edges of light wear."
+  },
+  "plank_6": {
+   "seed": 4342,
+   "prompt": "Close view of the worn surface of a single wide old dark walnut plank, a hundred year old shop counter, deep brown, irregular flowing cathedral grain, open pores, many fine criss-cross knife scratches, small dents, dark ring stains, edges of light wear."
+  },
+  "plank_7": {
+   "seed": 4349,
+   "prompt": "Close view of the worn surface of a single wide old dark walnut plank, a hundred year old shop counter, deep brown, irregular flowing cathedral grain, open pores, many fine criss-cross knife scratches, small dents, dark ring stains, edges of light wear."
+  },
+  "plank_8": {
+   "seed": 4356,
+   "prompt": "Close view of the worn surface of a single wide old dark walnut plank, a hundred year old shop counter, deep brown, irregular flowing cathedral grain, open pores, many fine criss-cross knife scratches, small dents, dark ring stains, edges of light wear."
+  },
+  "plank_9": {
+   "seed": 4363,
+   "prompt": "Close view of the worn surface of a single wide old dark walnut plank, a hundred year old shop counter, deep brown, irregular flowing cathedral grain, open pores, many fine criss-cross knife scratches, small dents, dark ring stains, edges of light wear."
+  },
+  "plank_10": {
+   "seed": 4370,
+   "prompt": "Close view of an old elm butcher shop counter board, dark chocolate and honey brown swirling grain, worn smooth, knife marks, hairline splits along the grain, stains."
+  },
+  "plank_11": {
+   "seed": 4377,
+   "prompt": "Close view of an old elm butcher shop counter board, dark chocolate and honey brown swirling grain, worn smooth, knife marks, hairline splits along the grain, stains."
+  },
+  "plank_12": {
+   "seed": 4412,
+   "prompt": "Close view of an antique solid oak table top, dark brown patina, strong coarse uneven grain with dark open pores, hairline cracks, scratches going every way, rubbed paler patches, old water marks."
+  }
+ }
+}
