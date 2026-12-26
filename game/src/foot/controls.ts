@@ -42,4 +42,4 @@ export class Controls {
   }
 }
 /** ducking, close fighting, taking a dead man's gun: on for everybody; ?simple = the few buttons of before, to compare */ export const HANDS_ON = !new URLSearchParams(location.search).has('simple');
-/** stopping the street to plan a move, and choosing what he holds at night: only with ?hands until it has been tried enough */ export const PLAN_ON = new URLSearchParams(location.search).has('hands');
+/** stopping the street to plan a move, and choosing what he holds at night */ export const PLAN_ON = HANDS_ON;
