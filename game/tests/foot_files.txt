@@ -30,7 +30,7 @@ audio/voice/pia_who.mp3
 audio/voice/pia_write.mp3
 basis/basis_transcoder.js
 basis/basis_transcoder.wasm
-foot/hero10.glb
+foot/hero11.glb
 foot/bram3.glb
 foot/senior.glb
 foot/pia.glb

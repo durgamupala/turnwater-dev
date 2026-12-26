@@ -17,4 +17,4 @@ The rule of the whole game: every solid thing has a hard edge, what touches it s
 - The game gets its hard edges from `solids` (game/src/foot/solids.ts). Feet stand on `solids.floor(x, z, y)`, which is the drawn stones; `town.top` is 2 to 3 cm lower.
 
 ## Scenes
-`men1..3` every movement of each soldier (ONLY=clip names, ONLY=clip for one line per movement), `fight<seed>` a street fight, `doors1..3` in and out at home, bakery, bakehouse, `rooms1..3` eight ways out of the middle of each room, `house1..3` everything he can use at home, `shop` Bram's shop with the loaf, `walls1..2` along the houses, `thing`. Two scenes run at a time.
+`men1..3` every movement of each soldier (ONLY=clip names, ONLY=clip for one line per movement), `fight<seed>` a street fight, `doors1..3` in and out at home, bakery, bakehouse, `rooms1..3` eight ways out of the middle of each room, `house1..3` everything he can use at home, `shop` Bram's shop with the loaf, `fronts1..2` along the houses, `walls18` a piece of street from that metre on, `thing`. Two scenes run at a time.

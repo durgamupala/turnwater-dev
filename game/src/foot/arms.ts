@@ -48,7 +48,7 @@ export class Arms {
   private bone(n: string) { return this.hero.bones[n]; }
   private pos(n: string, o = V()) { return o.setFromMatrixPosition(this.bone(n).matrixWorld); }
   /** turns a joint by a turn given in the world */
-  private spin(n: string, d: THREE.Quaternion) { const b = this.bone(n); if (!b) return; if (!this.was.has(b)) this.was.set(b, b.quaternion.clone()); const p = b.parent!.getWorldQuaternion(this.q), i = p.clone().invert(); b.quaternion.premultiply(i.multiply(d).multiply(p)); b.updateMatrixWorld(true); }
+  private spin(n: string, d: THREE.Quaternion) { const b = this.bone(n); if (!b) return; if (!this.was.has(b)) this.was.set(b, b.quaternion.clone()); const p = b.parent!.getWorldQuaternion(this.q), i = p.clone().invert(); b.quaternion.premultiply(i.multiply(d).multiply(p)).normalize(); b.updateMatrixWorld(true); }
   private turn(n: string, axis: THREE.Vector3, a: number) { if (Math.abs(a) > 1e-4) this.spin(n, new THREE.Quaternion().setFromAxisAngle(axis, a)); }
   /** two bones and what hangs on them reach for a point, bending toward `pole` */
   private reach(a: string, b: string, c: string, to: THREE.Vector3, pole: THREE.Vector3) {
@@ -80,7 +80,7 @@ export class Arms {
   }
   private round: { [e: string]: [string, THREE.Vector3, number][] } = {};
   private wrap(e: 'l' | 'r', g: THREE.Object3D, d: THREE.Vector3, k: number) {
-    const G = g.getWorldQuaternion(new THREE.Quaternion()), J = ['01', '02', '03', '04_leaf'], names = ['index', 'middle', 'ring', 'pinky', 'thumb']; for (const f of names) for (const j of J.slice(0, 3)) { const b = this.bone(`${f}_${j}_${e}`), own = b && this.hero.born(b); if (!b || !own) continue; if (!this.was.has(b)) this.was.set(b, b.quaternion.clone()); b.quaternion.slerp(own, k); } this.bone('hand_' + e).updateMatrixWorld(true);
+    const G = g.getWorldQuaternion(new THREE.Quaternion()), J = ['01', '02', '03', '04_leaf'], names = ['index', 'middle', 'ring', 'pinky', 'thumb']; for (const f of names) for (const j of J.slice(0, 3)) { const b = this.bone(`${f}_${j}_${e}`), own = b && this.hero.born(b); if (!b || !own) continue; if (!this.was.has(b)) this.was.set(b, b.quaternion.clone()); b.quaternion.slerp(own, k).normalize(); } this.bone('hand_' + e).updateMatrixWorld(true);
     const inv = g.matrixWorld.clone().invert(), I = G.clone().invert(), out: [string, THREE.Vector3, number][] = [], p = V();
     const far = (q: THREE.Vector3) => this.away0(q, g === this.gun.pistol);
     /* every finger tries how far it bends at its root and how far beyond: it must not go in, and it wants to lie on the wood with as much of itself as it can. The first time it tries all of them, after that only what is next to how it lay */
@@ -93,7 +93,7 @@ export class Arms {
       /* fingers move, they do not jump */ if (old) { const m = 9 * this.dt; best = best.map((t, q) => old[q] + clamp(t - old[q], -m, m)); }
       [best[0], best[1], 0.7 * best[1]].forEach((t, q) => { const n = `${f}_${J[q]}_${e}`; this.turn(n, ax, t * k); out.push([n, A, t]); });
     };
-    const K = d.clone().cross(V(e === 'l' ? 0 : 1, e === 'l' ? 1 : 0, 0).applyQuaternion(G)), Z = V(0, 0, e === 'l' ? 1 : -1).applyQuaternion(G); for (const [f, r] of [['index', 0.0095], ['middle', 0.0095], ['ring', 0.009], ['pinky', 0.008]] as const) lay(f, K, r, f === 'index' && e === 'r' ? [0.68, 0.75] : [1.4, 1.5], -0.25);
+    const K = d.clone().cross(V(e === 'l' ? 0 : 1, e === 'l' ? 1 : 0, 0).applyQuaternion(G)), Z = V(0, 0, e === 'l' ? 1 : -1).applyQuaternion(G); /* side by side, each joint of them: bent as they are born they cross at the tips */ for (const f of ['index', 'middle', 'ring', 'pinky']) for (const q of [0, 1, 2]) { const D = this.pos(`${f}_${J[q + 1]}_${e}`).sub(this.pos(`${f}_${J[q]}_${e}`)).normalize(), W = K.clone().normalize(), E = D.clone().addScaledVector(W, -D.dot(W) * 0.85).normalize(), N = D.clone().cross(E), t = N.length(); if (t > 0.01) this.turn(`${f}_${J[q]}_${e}`, N.divideScalar(t), Math.asin(Math.min(1, t)) * k); } for (const [f, r] of [['index', 0.0095], ['middle', 0.0095], ['ring', 0.009], ['pinky', 0.008]] as const) lay(f, K, r, f === 'index' && e === 'r' ? [0.68, 0.75] : [1.4, 1.5], -0.25);
     lay('thumb', e === 'l' ? /* it lies along the near side, up beside the wood */ V(-1, 0, 0.35).normalize().applyQuaternion(G) : Z, e === 'l' ? 0.011 : 0.015, [0.9, 0.7], -0.6); this.round[own] = out;
   }
   /** before the body is posed again: every joint back as the clip left it */
