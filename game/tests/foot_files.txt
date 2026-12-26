@@ -20,6 +20,14 @@ audio/voice/bram_sorry.mp3
 audio/voice/bram_take.mp3
 audio/voice/bram_through.mp3
 audio/voice/bram_tray.mp3
+audio/voice/pia_forty.mp3
+audio/voice/pia_grass.mp3
+audio/voice/pia_look.mp3
+audio/voice/pia_magic.mp3
+audio/voice/pia_still.mp3
+audio/voice/pia_what.mp3
+audio/voice/pia_who.mp3
+audio/voice/pia_write.mp3
 basis/basis_transcoder.js
 basis/basis_transcoder.wasm
 foot/hero10.glb
@@ -111,6 +119,8 @@ next/home/painting.glb
 next/home/path_d.webp
 next/home/path_n.webp
 next/home/plaster_d.webp
+next/home/paper_d.webp
+next/home/beads_d.webp
 next/home/plaster_n.webp
 next/home/rocker.glb
 next/home/potted_plant_04.glb
@@ -311,3 +321,7 @@ foot/things/wicker_col.ktx2
 foot/things/wicker_nor.ktx2
 foot/things/wrap.glb
 foot/hills/hills.ktx2
+foot/leaf/twig.webp
+foot/wash/wash.bin
+foot/wash/wash.json
+foot/wash/wash.webp
