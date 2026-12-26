@@ -1,0 +1,85 @@
+import * as THREE from 'three';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
+import { airOn } from '../next/cine';
+import { calmClip, stillShade } from './calmclip';
+import type { Solids } from './solids';
+import { wx, wz } from './town';
+/* Somebody else who lives here: an old engineer who takes his walk along your side of the street and back. He lets you pass, looks at you
+   when you come near, and turns round when you stay in his way. His shoes hold the stones: a foot that is down stays where it is while the
+   body goes on over it, and when he stands still he puts his feet right with small steps. */
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+/** His way, street metres: up the gutter side, a wide turn at each end. It ends before your door: there he stood between you and the picture. */
+const WAY = [[34, -4.75], [30, -4.75], [25, -4.75], [22, -4.8], [20.3, -4.7], [18.8, -4.3], [17.5, -3.5], [17.1, -2.5], [17.9, -1.9], [18.9, -2.3], [19.6, -3.6], [20.6, -4.65], [22, -4.8], [25, -4.75], [29, -4.7], [31.5, -4.1], [33.2, -3], [34.8, -2.4], [36, -3.1], [35.6, -4.3]];
+/** the speed that fits his recorded steps, m/s */ const PACE = 1.08;
+/** his far figure has flecks of shirt in the cardigan, so the near one is drawn as far as they can be seen, m */ const NEAR = 14;
+/** a sole is down below this height, m, and up above the second */ const DOWN = 0.03, UP = 0.045; /** the ankle's height when the heel meets the ground */ const HEEL = 0.1;
+interface Foot { side: 'l' | 'r'; /** which part of the shoe is held */ on: 'heel' | 'ball'; /** and where */ pin: THREE.Vector3 | null; /** what is left of the way back from there to the recorded step */ off: THREE.Vector3; /** seconds since it was let go */ t: number; lift: number }
+/** dark wool is not a hole in the picture */
+function wool(m: THREE.MeshStandardMaterial) {
+  if (m.userData.wool) return; m.userData.wool = true; const was = m.onBeforeCompile.bind(m), key = m.customProgramCacheKey();
+  m.onBeforeCompile = (s, r) => { was(s, r); s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb += vec3(.030, .026, .022) * (1. - smoothstep(.02, .08, diffuseColor.g));'); };
+  m.customProgramCacheKey = () => key + 'wool';
+}
+export class Neighbour {
+  root = new THREE.Group(); private man = new THREE.Group(); private mix: THREE.AnimationMixer | null = null; private walk!: THREE.AnimationAction; private idle!: THREE.AnimationAction;
+  private fine: THREE.Mesh[] = []; private light: THREE.Mesh[] = []; private shut: [THREE.Mesh, number][] = []; private bones = new Map<string, THREE.Object3D>(); private keep = new Map<THREE.Object3D, THREE.Quaternion>();
+  private way = new THREE.CatmullRomCurve3(WAY.map(([s, w]) => V(wx(s), 0, wz(w))), true, 'centripetal'); private long = 0; /** metres along his way */ along = 0; private dir = 1;
+  private body = { x: 0, z: 0, r: -9 }; private v = 0; private yaw = 0; private wait = 0; private gaze = 0; private lid = 2; private here = false; private seen = { value: 1 }; private covers = 0;
+  private feet: Foot[] = (['l', 'r'] as const).map((side) => ({ side, on: 'ball', pin: null, off: V(), t: 9, lift: 0 }));
+  constructor(private solids: Solids) { this.root.visible = false; this.root.add(this.man); this.way.arcLengthDivisions = 600; this.long = this.way.getLength(); solids.bodies.push(this.body); }
+  async load(gl: THREE.WebGLRenderer) {
+    const kt = new KTX2Loader().setTranscoderPath('basis/').detectSupport(gl), g = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).setKTX2Loader(kt).loadAsync('foot/senior.glb'); kt.dispose();
+    g.scene.traverse((o) => {
+      this.bones.set(o.name, o); const m = o as THREE.SkinnedMesh; if (!m.isMesh) return; const a = m.material as THREE.MeshStandardMaterial; stillShade(a, true, this.seen); a.userData.calm = true; /* the grade would take his skin for the kite's red */ a.metalness = 0; a.roughness = 1; if (/body/.test(a.name)) wool(a);
+      m.frustumCulled = false; m.castShadow = m.receiveShadow = true; if (/lod1/.test(m.name + (m.parent?.name ?? ''))) { this.light.push(m); return; } this.fine.push(m); for (const b of ['blink_L', 'blink_R']) { const i = m.morphTargetDictionary?.[b]; if (i !== undefined) this.shut.push([m, i]); }
+    });
+    this.man.add(g.scene); this.mix = new THREE.AnimationMixer(g.scene); const clip = (n: string) => g.animations.find((a) => a.name === n)!;
+    this.walk = this.mix.clipAction(calmClip(clip('Walk'), 0.02)); this.idle = this.mix.clipAction(calmClip(clip('Idle'), 0.12)); this.walk.play(); this.idle.play(); airOn(this.root);
+  }
+  /** he is out for his walk, or at home; he comes at the end of the street that is further from you */
+  private come(on: boolean, you: { x: number }) { if (on === this.here) return; this.here = this.root.visible = on; this.body.r = on ? 0.3 : -9; if (!on) return; const far = Math.abs(you.x - wx(33)) > Math.abs(you.x - wx(18)); this.along = far ? 0 : this.long * 0.46; this.dir = 1; this.v = PACE; this.wait = 0; const t = this.way.getTangentAt(this.along / this.long); this.yaw = Math.atan2(t.x, t.z); for (const f of this.feet) { f.pin = null; f.off.set(0, 0, 0); f.t = 9; } }
+  private bone(k: string) { return this.bones.get(k)!; }
+  private at(k: string) { return V().setFromMatrixPosition(this.bone(k).matrixWorld); }
+  update(dt: number, on: boolean, you: { x: number; y: number; z: number }, cam: THREE.Vector3, /** you look out from a room */ room = false) {
+    if (!this.mix) return; this.come(on, you); if (!this.here) return;
+    const u = ((this.along / this.long) % 1 + 1) % 1, p = this.way.getPointAt(u), t = this.way.getTangentAt(u).multiplyScalar(this.dir), dx = you.x - p.x, dz = you.z - p.z, d = Math.hypot(dx, dz), front = (dx * t.x + dz * t.z) / Math.max(d, 1e-3), aside = Math.abs(dx * t.z - dz * t.x);
+    /* you stand in his way: he stops short of you, waits, and at last goes back the way he came */
+    const stop = d < 0.85 || front > 0 && aside < 0.7 && d < 1.75, want = Math.atan2(t.x, t.z), turn = Math.atan2(Math.sin(want - this.yaw), Math.cos(want - this.yaw)); this.wait = stop ? this.wait + dt : 0; if (this.wait > 5 && front > 0) { this.dir *= -1; this.wait = 0; }
+    this.yaw += Math.sign(turn) * Math.min(Math.abs(turn), dt * 1.9); const to = stop || Math.abs(turn) > 0.7 ? 0 : PACE; this.v += Math.max(-dt * 2.6, Math.min(dt * 1.5, to - this.v)); this.along += this.v * dt * this.dir;
+    const q = this.way.getPointAt(((this.along / this.long) % 1 + 1) % 1); this.body.x = q.x; this.body.z = q.z; const y = this.solids.ground(q.x, q.z); this.man.position.set(q.x, y, q.z); this.man.rotation.y = this.yaw;
+    const far = cam.distanceTo(V(q.x, y + 1.2, q.z)), near = far < (room ? 5 : NEAR); for (const m of this.fine) m.visible = near; for (const m of this.light) m.visible = !near && far < 60; this.melt(dt, you, cam, q); if (far > 60) return;
+    for (const [o, r] of this.keep) o.quaternion.copy(r); this.keep.clear(); const w = this.v / PACE; this.walk.setEffectiveWeight(w); this.idle.setEffectiveWeight(1 - w); this.walk.timeScale = Math.max(0.35, w); this.mix.update(dt); this.man.updateWorldMatrix(true, true);
+    if (far < 25) { for (const f of this.feet) this.hold(f, dt, w, y); this.look(dt, you); } else for (const f of this.feet) f.pin = null; /* too far off to see a shoe slide */
+    this.lid -= dt; if (this.lid < -0.17) this.lid = 1.6 + Math.random() * 3.6; const k = this.lid < 0 ? Math.max(0, 1 - Math.abs(this.lid + 0.075) / 0.075) : 0; if (near) for (const [m, i] of this.shut) m.morphTargetInfluences![i] = k;
+  }
+  /** he melts away when the picture looks through him at you, as Bram does */
+  private melt(dt: number, you: { x: number; z: number }, cam: THREE.Vector3, p: THREE.Vector3) { const ux = you.x - cam.x, uz = you.z - cam.z, s = ((p.x - cam.x) * ux + (p.z - cam.z) * uz) / Math.max(ux * ux + uz * uz, 1e-3), off = s > 0.02 && s < 1.02 ? Math.hypot(cam.x + ux * s - p.x, cam.z + uz * s - p.z) : 9; this.covers = off < 0.2 ? this.covers + dt : 0; const to = this.covers > 0.6 || Math.hypot(p.x - cam.x, p.z - cam.z) < 0.9 ? 0 : 1; this.seen.value += Math.max(-dt * 20, Math.min(dt * 12, to - this.seen.value)); }
+  /** One foot: held while it is down, brought back softly when it lifts. First the heel holds, then the ball, over which the shoe rolls up. */
+  private hold(f: Foot, dt: number, w: number, y: number) {
+    const heel = this.at('foot_' + f.side), ball = this.at('ball_' + f.side), other = this.feet[f.side === 'l' ? 1 : 0], still = w < 0.05, on = f.on === 'heel' ? heel : ball; f.t += dt;
+    const flat = ball.y - y < DOWN, rise = () => this.solids.ground(ball.x + f.off.x, ball.z + f.off.z) - y; /* the stone under this very foot */
+    if (f.pin) {
+      f.off.copy(f.pin).sub(on).setY(0); const L = f.off.length(), up = f.on === 'ball' ? ball.y - y > UP : !flat && heel.y - y > HEEL + 0.03;
+      if (up || L > 0.24 || still && L > 0.045 && other.t > 0.4) { f.pin = null; f.t = 0; f.lift = still || !up ? 0.045 : 0; } else if (f.on === 'heel' && flat) { f.on = 'ball'; f.pin = ball.clone().add(f.off); }
+    } else {
+      f.off.multiplyScalar(Math.exp(-dt * (f.lift ? 9 : 14))); const heelFirst = !flat && heel.y - y < HEEL && ball.y > heel.y - 0.02; if ((flat || heelFirst) && f.t > (f.lift ? 0.34 : 0.12)) { f.on = flat ? 'ball' : 'heel'; f.pin = (flat ? ball : heel).clone().add(f.off); f.lift = 0; }
+    }
+    const up = f.lift ? f.lift * Math.sin(Math.min(1, f.t / 0.34) * Math.PI) : 0, d = V(f.off.x, rise() + up, f.off.z); if (d.lengthSq() > 1e-7) this.leg(f.side, d);
+  }
+  private save(o: THREE.Object3D) { if (!this.keep.has(o)) this.keep.set(o, o.quaternion.clone()); }
+  /** hip and knee turn so that the ankle lands `d` further on, the foot turned as before */
+  private leg(e: 'l' | 'r', d: THREE.Vector3) {
+    const [a, b, c] = ['thigh_', 'calf_', 'foot_'].map((n) => this.bone(n + e)), A = this.at('thigh_' + e), B = this.at('calf_' + e), C = this.at('foot_' + e), was = c.getWorldQuaternion(new THREE.Quaternion()); for (const o of [a, b, c]) this.save(o);
+    const l1 = A.distanceTo(B), l2 = B.distanceTo(C), t = C.clone().add(d).sub(A), L = Math.min(t.length(), (l1 + l2) * 0.998); t.normalize(); const x = (l1 * l1 + L * L - l2 * l2) / (2 * L), k = B.clone().sub(A); k.addScaledVector(t, -k.dot(t)); if (k.lengthSq() < 1e-6) k.set(Math.sin(this.yaw), 0, Math.cos(this.yaw)); k.normalize();
+    const E = A.clone().addScaledVector(t, x).addScaledVector(k, Math.sqrt(Math.max(0, l1 * l1 - x * x))), T = A.clone().addScaledVector(t, L);
+    const spin = (o: THREE.Object3D, from: THREE.Vector3, to: THREE.Vector3) => { const P = o.parent!.getWorldQuaternion(new THREE.Quaternion()), q = new THREE.Quaternion().setFromUnitVectors(from.normalize(), to.normalize()); o.quaternion.premultiply(P.clone().invert().multiply(q).multiply(P)); o.updateWorldMatrix(false, true); };
+    spin(a, B.sub(A), E.sub(A)); const B2 = this.at('calf_' + e); spin(b, this.at('foot_' + e).sub(B2), T.sub(B2)); c.quaternion.copy(b.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(was)); c.updateWorldMatrix(false, true);
+  }
+  /** his head goes with you when you pass close by */
+  private look(dt: number, you: { x: number; z: number }) {
+    const p = this.man.position, d = Math.hypot(you.x - p.x, you.z - p.z), a = Math.atan2(you.x - p.x, you.z - p.z) - this.yaw, e = Math.atan2(Math.sin(a), Math.cos(a)), to = d < 3.6 && Math.abs(e) < 1.7 ? Math.max(-0.95, Math.min(0.95, e)) : 0; this.gaze += (to - this.gaze) * Math.min(1, dt * 3); if (Math.abs(this.gaze) < 0.01) return;
+    for (const [n, part] of [['neck_01', 0.4], ['Head', 0.6]] as const) { const o = this.bone(n); this.save(o); const P = o.parent!.getWorldQuaternion(new THREE.Quaternion()), q = new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), this.gaze * part); o.quaternion.premultiply(P.clone().invert().multiply(q).multiply(P)); o.updateWorldMatrix(false, true); }
+  }
+}

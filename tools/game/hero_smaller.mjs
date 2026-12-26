@@ -1,0 +1,6 @@
+// the two body pictures of the neighbour as ETC1S, like Bram's: smaller.mjs PNG.glb PACKED.glb OUT.glb
+import { NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS } from '@gltf-transform/extensions'; import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer'; import { encodeToKTX2 } from 'ktx2-encoder'; import sharp from 'sharp';
+await MeshoptDecoder.ready; await MeshoptEncoder.ready; const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder });
+const [a, b, o] = process.argv.slice(2), src = await io.read(a), d = await io.read(b), imageDecoder = async (q) => { const { data, info } = await sharp(q).ensureAlpha().raw().toBuffer({ resolveWithObject: true }); return { data: new Uint8Array(data), width: info.width, height: info.height }; };
+for (const t of d.getRoot().listTextures()) { const n = t.getName(); if (!/^body/.test(n)) continue; const s = !/nrm/.test(n), img = src.getRoot().listTextures().find((x) => x.getName() === n).getImage(); t.setImage(await encodeToKTX2(img, { isUASTC: false, generateMipmap: true, isPerceptual: s, isSetKTX2SRGBTransferFunc: s, isNormalMap: !s, qualityLevel: s ? 200 : 230, compressionLevel: 2, isYFlip: false, imageDecoder })); }
+await io.write(o, d);
