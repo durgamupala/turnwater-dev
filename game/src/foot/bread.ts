@@ -3,6 +3,7 @@ import { made } from '../next/hearth';
 import { seeded } from '../next/cine';
 import type { Hero } from './hero';
 import { Bram } from './bram';
+import { Holding, Round, type Grip } from './fingers';
 /* The loaf after it is yours, handled as people handle bread: taken from the baker with both hands, then in the crook of the right
    arm: on forearm and open hand, leaning on the chest, wrapped in paper; laid on the bed beside you at night. It is always held by something or lies on
    something, never in the air. */
@@ -31,16 +32,27 @@ export class Bread {
   take(got: () => void) { this.t = this.near = 0; this.got = false; this.onGot = got; return new Promise<void>((r) => { this.done = r; }); }
   /** where he has to stand for it, while he is still on his way there */
   way(): [number, number] | null { if (this.t !== 0 || this.near > 1.6) return null; const [x, z] = this.bram.stand, dx = x - this.hero.pos.x, dz = z - this.hero.pos.z; return Math.hypot(dx, dz) < 0.1 ? null : [dx, dz]; }
-private at(out: THREE.Vector3) { return out.copy(this.hero.bread.p); }
+  private fromQ = new THREE.Quaternion(); private grips: { r: Grip[]; l: Grip[] } | null = null; private jobs: (() => void)[] | null = null;
+  /** every hand is fitted to the loaf once, a little of it in each picture after all is loaded; `all` = the rest of it now */
+  fit(all = false) {
+    if (this.grips) return; if (!this.jobs) {
+      const m = this.bram.mine, B = this.bram, hero = [this.hero.palmskin('r'), this.hero.palmskin('l')], his = [B.grasp('l'), B.grasp('r')], p = m?.getObjectByName('paper') as THREE.Mesh | undefined; if (!p || !hero[0] || !hero[1] || !his[0] || !his[1]) return;
+      const C = V(0, 0.055, 0), r: Grip[] = [], l: Grip[] = [], b: Grip[] = []; let o: Round; /* `s` = the side of the loaf towards him, `x` = the side of that hand, a = how far round, rad */ const side = (s: number, x: number, a: number, y: number, up: number) => [V(x * Math.sin(a), (y - C.y) / 0.125, s * Math.cos(a)), V(x * Math.cos(a) * 0.8, up, -s * Math.sin(a) * 0.8)] as const;
+      this.jobs = [() => { o = new Round(m, [m, p], C); }, ...[0, 1].map((i) => () => { const [u, d] = side(1, i ? 1 : -1, 1.08, 0.072, -0.5); b.push(his[i]!.grip(o, u, d)); }), ...[0, 1, 2].map((i) => () => { const k = i / 2; r.push(hero[0]!.grip(o, V(-0.01, 0, -0.04).lerp(V(0.025, 0, 0.012), k).sub(C), V(0.3, 0, 1).normalize().lerp(V(1, 0, 0.45).normalize(), k))); }), ...[0, 1, 2, 3, 4].map((i) => () => { const k = i / 4, [u, d] = side(-1, 1, 0.7 + 1.15 * k, 0.045 + 0.005 * k, 0.12); l.push(hero[1]!.grip(o, u, d)); }), () => { B.grips = { l: b[0], r: b[1] }; this.hero.grips = { r: r[2], l: l[4] }; this.grips = { r, l }; }];
+    }
+    do this.jobs.shift()?.(); while (all && this.jobs.length); if (!this.jobs.length) this.jobs = null;
+  }
+  private at(out: THREE.Vector3) { return out.copy(this.hero.bread.p); }
   /** in the crook of his arm: the flat side on forearm and palm, its rim against his chest */
   private tucked(m: THREE.Object3D, p: THREE.Vector3, k: number) { m.quaternion.setFromAxisAngle(V(0, 1, 0), this.hero.yaw).slerp(this.hero.bread.q, k); m.position.copy(p); }
   /** after everybody is posed. `bed` = the place on the quilt while you sleep; `seen` = he is in the picture */
   update(dt: number, mine: boolean, bed: THREE.Vector3 | null, seen: boolean) {
-    const h = this.hero, m = this.bram.mine;
+    const h = this.hero, m = this.bram.mine; if (!this.grips) this.fit(this.t >= 0);
     if (this.t >= 0) {
       if (this.way()) { this.near += dt; return; } if (this.t === 0) { /* he comes to his counter first, and puts the cloth down */ if (!this.bram.ready(dt)) return; this.bram.give(); } this.t += dt; const t0 = Bram.RELEASE - 0.12, u = this.t - t0;
-      if (!this.got) { /* both hands go out to it, one on each side, while the baker still holds it */ const k = soft((this.t - t0 + 0.65) / 0.65), p = m.getWorldPosition(V()).add(V(0, 0.03, 0)), rx = -Math.cos(h.yaw), rz = Math.sin(h.yaw), fx = Math.sin(h.yaw), fz = Math.cos(h.yaw); h.reach(1, p.clone().add(V(rx * 0.12 - fx * 0.09, 0, rz * 0.12 - fz * 0.09)), k); h.reach(0, p.clone().add(V(-rx * 0.12 - fx * 0.09, 0, -rz * 0.12 - fz * 0.09)), k); if (u >= 0.12) { this.got = true; this.t = t0; m.getWorldPosition(this.from); this.scene.attach(m); this.onGot?.(); } }
-      else { const c = V(0.02, 1.1, 0.33).applyAxisAngle(V(0, 1, 0), h.yaw).add(h.pos), a = soft(u / 0.55), b = soft((u - 0.6) / 0.6), rx = -Math.cos(h.yaw), rz = Math.sin(h.yaw), fx = Math.sin(h.yaw), fz = Math.cos(h.yaw); h.tuck = b; this.mid.lerpVectors(this.from, c, a); const p = this.mid.clone().add(V(0, 0.03, 0)), k = 1 - b; h.reach(1, p.clone().add(V(rx * 0.12 - fx * 0.09, 0, rz * 0.12 - fz * 0.09)), k); h.reach(0, p.clone().add(V(-rx * 0.12 - fx * 0.09, 0, -rz * 0.12 - fz * 0.09)), 1 - soft((u - 0.95) / 0.45)); this.tucked(m, this.mid.lerp(this.at(V()), b), b); m.visible = seen; if (u > 1.45) { this.t = -1; h.reach(0, h.pos, 0); h.reach(1, h.pos, 0); this.done?.(); } }
+      const G = this.grips; h.given = !!G;
+      if (!this.got) { /* the right hand goes under it, the left to its side, while the baker still holds it */ const k = soft((u + 0.65) / 0.6), kf = soft((u + 0.2) / 0.25); if (G) { m.updateWorldMatrix(true, false); h.clasp(1, G.r[0], m.matrixWorld, k, 0.06 * (1 - soft((u + 0.3) / 0.3)), kf); h.clasp(0, G.l[0], m.matrixWorld, k, 0.06 * (1 - soft((u + 0.3) / 0.3)), kf); } if (u >= 0.12) { this.got = true; this.t = t0; m.getWorldPosition(this.from); this.scene.attach(m); this.fromQ.copy(m.quaternion); this.onGot?.(); } }
+      else { /* he draws it to him, and lets it down into the crook of his arm; both hands stay on it */ const c = V(0.02, 1.1, 0.33).applyAxisAngle(V(0, 1, 0), h.yaw).add(h.pos), a = soft((u - 0.12) / 0.6), b = soft((u - 0.7) / 0.65); h.tuck = b; this.mid.lerpVectors(this.from, c, a); this.tucked(m, this.mid.lerp(this.at(V()), b), b); m.quaternion.copy(this.fromQ.clone().slerp(m.quaternion, a)); m.updateMatrixWorld(true); if (G) { h.clasp(1, Holding.between(G.r, b), m.matrixWorld, 1); h.clasp(0, Holding.between(G.l, b), m.matrixWorld, 1); } m.visible = seen; if (u > 1.45) { this.t = -1; h.keeps(); this.done?.(); } }
       return;
     }
     h.tuck = mine && !bed ? 1 : 0; if (!mine) return; if (m.parent !== this.scene) this.scene.attach(m);
