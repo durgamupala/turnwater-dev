@@ -38,7 +38,7 @@ export function measure(root: THREE.Object3D, skip: RegExp) {
         if (hi < near) fill(tight, wide); else if (hi < mid) fill(wide, over); else if (hi < p.y + top && hi - lo < 0.5 * top) fill(over); if (lo < near && hi > near) slice(near, 1, tight, wide); if (lo < mid && hi > mid) slice(mid, floor ? 1 : 2, wide);
       }
     });
-    const soft = (l: Uint8Array, r: number) => { const f = new Float32Array(l.length); for (let i = 0; i < f.length; i++) f[i] = l[i] / 255; return soften(f, nx, nz, r); }, a = soft(tight, floor ? 1 : 2), b = soft(wide, floor ? 5 : 7), c = soft(over, floor ? 15 : 14);
-    const d = p.tex.image.data as Uint8Array; for (let i = 0; i < d.length; i++) d[i] = Math.round(255 * (1 - 0.6 * Math.min(1, a[i] * 1.4)) * (1 - 0.55 * Math.min(1, b[i] * 1.2)) * (1 - 0.42 * c[i])); p.tex.needsUpdate = true;
+    const soft = (l: Uint8Array, r: number) => { const f = new Float32Array(l.length); for (let i = 0; i < f.length; i++) f[i] = l[i] / 255; return soften(f, nx, nz, r); }, a = soft(tight, floor ? 1 : 2), b = soft(wide, floor ? 5 : 8), c = soft(over, floor ? 15 : 14);
+    const d = p.tex.image.data as Uint8Array; for (let i = 0; i < d.length; i++) d[i] = Math.round(255 * (1 - 0.62 * Math.min(1, a[i] * 1.6)) * (1 - 0.58 * Math.min(1, b[i] * (floor ? 1.6 : 1.9))) * (1 - 0.42 * c[i])); p.tex.needsUpdate = true;
   }
 }

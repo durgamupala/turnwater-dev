@@ -138,8 +138,6 @@ next/home/stove.glb
 next/home/stove_pan.glb
 next/home/table_lamp.glb
 next/home/tea_set_01.glb
-next/home/tile_d.webp
-next/home/tile_n.webp
 next/home/toy_horse.glb
 next/home/wicker.glb
 next/home/toaster.glb
