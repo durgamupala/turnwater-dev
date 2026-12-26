@@ -85,11 +85,11 @@ export class Dress {
       { a: X(18.9, b0 - 0.1, 4.1), b: X(18.0, b1 + 0.4, 4.2), wear: [['sheet', white], ['shirt_b', white, 1], ['towel', cream]] },
       { a: X(36.6, b0 - 0.1, 3.45), b: X(37.4, b1 + 0.4, 3.45), wear: [['shirt_a', cream], ['trousers', 0x5a5650], ['sheet_b', white]] },
       { a: X(48.8, b0 - 0.1, 3.5), b: X(47.9, b1 + 0.4, 3.5), wear: [['towel', white, 2], ['shirt_b', blue], ['sock', 0x6b655c], ['sock', 0x6b655c], ['sheet_b', cream]] }, /* none across the side passages: a sheet there hangs right in front of your eyes */
-      { a: X(15.9, -21.4, 2.05), b: X(21.0, -22.0, 2.05), wear: [['shirt_a', white, 1], ['trousers', 0x625e57], ['towel', white, 2], ['sock', 0x8b867f], ['sock', 0x8b867f], ['sheet_b', white]], sag: 0.14 },
+      { a: X(15.9, -21.4, 2.14), b: X(21.0, -22.0, 2.14), wear: [['shirt_a', white, 1], ['trousers', 0x625e57], ['towel', white, 2], ['sock', 0x8b867f], ['sock', 0x8b867f], ['sheet_b', white]], sag: 0.24 },
     ], this.t);
     this.root.add(root); /* nobody walks through wet linen: he goes round it */ const y = hang[3]; this.solids.add({ x: y.x, z: y.z, turn: y.turn, hx: y.hx, hz: 0.20, y0: Y + 0.4, y1: y.top, thin: true, fill: true });
     // two poles carry the line in your yard
-    const pole = [[15.9, -21.4], [21.0, -22.0]].map(([s, w]) => { const g = new THREE.CylinderGeometry(0.035, 0.045, 2.15, 7); g.translate(wx(s), Y + 1.07, wz(w)); this.solids.add({ x: wx(s), z: wz(w), turn: 0, hx: 0.05, hz: 0.05, y0: Y, y1: Y + 2.1, thin: true }); const c = new Float32Array(g.getAttribute('position').count * 3); for (let i = 0; i < c.length; i += 3) c.set([0.20, 0.175, 0.145], i); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); return g; }); const pm = new THREE.Mesh(mergeGeometries(pole)!, earthy()); /* weathered wood */ pm.castShadow = pm.receiveShadow = true; this.root.add(pm);
+    const pole = [[15.9, -21.4], [21.0, -22.0]].map(([s, w]) => { const g = new THREE.CylinderGeometry(0.035, 0.045, 2.24, 7); g.translate(wx(s), Y + 1.12, wz(w)); this.solids.add({ x: wx(s), z: wz(w), turn: 0, hx: 0.05, hz: 0.05, y0: Y, y1: Y + 2.2, thin: true }); const c = new Float32Array(g.getAttribute('position').count * 3); for (let i = 0; i < c.length; i += 3) c.set([0.20, 0.175, 0.145], i); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); return g; }); const pm = new THREE.Mesh(mergeGeometries(pole)!, earthy()); /* weathered wood */ pm.castShadow = pm.receiveShadow = true; this.root.add(pm);
   }
   /** the soft dark under whatever stands on the ground: without it things float */
   private contact() {

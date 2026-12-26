@@ -122,6 +122,22 @@ PARTS, ALL = [], []
 def keep(name, kind, P, F, Fs, pat, tris, pegs, linen=None):
     N = normals(P, F); ao = ambient(P, F, N); aob = ambient(P, F, -N); tr = cKDTree(P)
     Q, G, ss, uv = fewer(P, F, Fs, pat, tris); k = tr.query(Q)[1]
+    if not linen: # half of each panel is painted and used twice: no triangle may reach across its middle line
+        Q = list(Q); G2, S2, U2, new = [], [], [], {}
+        def cut(a, b, wa, wb):
+            t = wa[0] / (wa[0] - wb[0]); e = (min(a, b), max(a, b))
+            if e not in new: new[e] = len(Q); Q.append(Q[a] + (Q[b] - Q[a]) * t)
+            return new[e], np.array([0.0, wa[1] + (wb[1] - wa[1]) * t])
+        for f, s, w in zip(G, ss, uv):
+            if kind == 'sock' or w[:, 0].min() > -1e-6 or w[:, 0].max() < 1e-6: G2.append(f); S2.append(s); U2.append(w); continue
+            for sg in (1, -1):
+                po = []
+                for i in range(3):
+                    a, b, wa, wb = f[i], f[(i + 1) % 3], w[i], w[(i + 1) % 3]
+                    if wa[0] * sg >= 0: po.append((a, wa))
+                    if wa[0] * wb[0] < 0: po.append(cut(int(a), int(b), wa, wb))
+                for i in range(1, len(po) - 1): G2.append([po[0][0], po[i][0], po[i + 1][0]]); S2.append(s); U2.append(np.array([po[0][1], po[i][1], po[i + 1][1]]))
+        Q, G, ss, uv = np.array(Q), np.array(G2), np.array(S2), np.array(U2); k = tr.query(Q)[1]
     out, look, tri = [], {}, []
     for f, s, w in zip(G, ss, uv):
         q = linen(w) if linen else place(kind, s, w)
@@ -208,8 +224,8 @@ def paint():
 
 import os; os.makedirs(OUT, exist_ok=True); bpy.ops.wm.read_factory_settings(use_empty=True)
 only = os.environ.get('ONLY', '')
-JOBS = [('shirt_a', lambda n: hung(n, 'shirt', shirt, 2600, [(-0.235, -0.757), (0, -0.865), (0.235, -0.757)], 7, True, seed=1)),
-        ('shirt_b', lambda n: hung(n, 'shirt', shirt, 2600, [(-0.235, -0.757), (0.02, -0.865), (0.235, -0.757)], 11, True, seed=4)),
+JOBS = [('shirt_a', lambda n: hung(n, 'shirt', shirt, 2600, [(-0.175, -0.029), (0.175, -0.029)], 5, False, seed=1)),
+        ('shirt_b', lambda n: hung(n, 'shirt', shirt, 2600, [(-0.18, -0.030), (0.165, -0.027)], 9, False, seed=4)),
         ('trousers', lambda n: hung(n, 'trousers', trousers, 2400, [(-0.185, 0.0), (0.185, 0.0)], 8, False, seed=2)),
         ('sock', lambda n: hung(n, 'sock', sock, 420, [(0.046, 0.0)], 4, False, seed=3)),
         ('sheet', lambda n: folded(n, 1.25, 0.84, 0.70, 3200, 9, [-0.52, 0.02, 0.53], 1)),
