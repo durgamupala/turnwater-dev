@@ -43,7 +43,7 @@ function pane(tint: { value: THREE.Color }): THREE.Material {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vAt, vN; uniform vec3 uTint;
       float sm(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); vec4 h = fract(sin(vec4(dot(i, vec2(12.99, 78.23)), dot(i + vec2(1, 0), vec2(12.99, 78.23)), dot(i + vec2(0, 1), vec2(12.99, 78.23)), dot(i + 1.0, vec2(12.99, 78.23)))) * 43758.5); return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y); }`)
       .replace('#include <color_fragment>', `vec3 dv = normalize(vAt - cameraPosition), wn = normalize(vN); vec2 q = vec2(dot(vAt.xz, vec2(0.8, 0.6)), vAt.y); wn = normalize(wn + 0.05 * (vec3(sm(q * 2.3), sm(q * 2.3 + 7.0), sm(q * 2.3 + 13.0)) - 0.5));   // old glass is never quite flat
-      vec3 rf = reflect(dv, wn); float fr = 0.05 + 0.95 * pow(1.0 - abs(dot(dv, wn)), 5.0), roofs = 0.10 + 0.22 * floor(3.0 * sm(rf.xz * 5.0 / (abs(rf.x) + abs(rf.z)))) / 3.0;
+      vec3 rf = reflect(dv, wn); float fr = 0.05 + 0.95 * pow(max(1.0 - abs(dot(dv, wn)), 0.0), 5.0), roofs = 0.10 + 0.22 * floor(3.0 * sm(rf.xz * 5.0 / (abs(rf.x) + abs(rf.z)))) / 3.0;
       vec3 far = mix(vec3(0.16, 0.14, 0.12), mix(vec3(0.74, 0.76, 0.78), vec3(0.38, 0.52, 0.72), clamp(rf.y * 1.4, 0.0, 1.0)), smoothstep(roofs - 0.03, roofs + 0.05, rf.y));
       float dirt = 0.05 * sm(q * 6.0) * sm(q * 1.7) + 0.03; float mir = gl_FrontFacing ? fr * 1.5 + 0.13 : fr * 0.4; if (!gl_FrontFacing) far = vec3(0.30, 0.27, 0.23); diffuseColor = vec4(mix(vec3(0.42, 0.41, 0.38), far, mir / (mir + dirt)) * uTint, clamp(mir + dirt, 0.0, 0.9));`);
   };
@@ -57,7 +57,7 @@ export function chimney(mid: THREE.Vector3, tall: number): THREE.Material {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAt = (modelMatrix * vec4(position, 1.0)).xyz;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt; uniform vec4 uMid;')
       .replace('#include <color_fragment>', `vec2 gn = normalize(vAt.xz - uMid.xz), gv = normalize(cameraPosition.xz - vAt.xz); float face = abs(dot(gn, gv)), turn = gn.x * gv.y - gn.y * gv.x, h = (vAt.y - uMid.y) / uMid.w + 0.5;
-      float rim = pow(1.0 - face, 2.6) * 0.5, light = smoothstep(0.07, 0.0, abs(turn - 0.5)) * smoothstep(0.08, 0.2, h) * smoothstep(0.92, 0.8, h) * 0.34, lip = smoothstep(0.975, 1.0, h) * 0.3, soot = smoothstep(0.55, 1.0, h) * 0.05;
+      float rim = pow(max(1.0 - face, 0.0), 2.6) * 0.5, light = smoothstep(0.07, 0.0, abs(turn - 0.5)) * smoothstep(0.08, 0.2, h) * smoothstep(0.92, 0.8, h) * 0.34, lip = smoothstep(0.975, 1.0, h) * 0.3, soot = smoothstep(0.55, 1.0, h) * 0.05;
       diffuseColor = vec4(mix(vec3(0.10, 0.08, 0.06), vec3(0.95, 0.92, 0.84), (rim * 0.8 + light + lip) / (rim + light + lip + soot + 0.02)), clamp(rim + light + lip + soot + 0.02, 0.0, 0.7));`);
   };
   m.customProgramCacheKey = () => 'litroom_chimney'; return m;
@@ -89,7 +89,7 @@ function water(tint: { value: THREE.Color }): THREE.Material {
       float w3(vec2 p) { return wn(p) * 0.55 + wn(p * 2.1 + 5.0) * 0.3 + wn(p * 4.3 + 9.0) * 0.15; }`)
       .replace('#include <color_fragment>', `vec2 q = vRun; float mid = 1.0 - pow(abs(q.x / 55.0 - 1.0), 3.0), t = uTime; q.x += 5.0 * (w3(q * 0.03) - 0.5);
       float a = w3(vec2(q.x * 0.30, q.y * 0.055 - t * 0.16 * (0.4 + mid))), b = w3(vec2(q.x * 0.9 + 7.0, q.y * 0.16 - t * 0.42 * (0.4 + mid)));
-      vec3 dv = normalize(vAt - cameraPosition); vec3 up = normalize(vec3((b - 0.5) * 0.7, 1.0, (a - 0.5) * 0.5)); float fr = 0.03 + 0.97 * pow(1.0 - clamp(dot(-dv, up), 0.0, 1.0), 5.0); vec3 rf = reflect(dv, up);
+      vec3 dv = normalize(vAt - cameraPosition); vec3 up = normalize(vec3((b - 0.5) * 0.7, 1.0, (a - 0.5) * 0.5)); float fr = 0.03 + 0.97 * pow(max(1.0 - clamp(dot(-dv, up), 0.0, 1.0), 0.0), 5.0); vec3 rf = reflect(dv, up);
       vec3 deep = mix(vec3(0.045, 0.058, 0.040), vec3(0.085, 0.095, 0.060), a), sky = mix(vec3(0.62, 0.55, 0.44), vec3(0.42, 0.45, 0.46), clamp(rf.y * 1.3, 0.0, 1.0));
       vec2 pr = vec2(vRun.x - 22.0 * floor(vRun.x / 22.0 + 0.5), vRun.y); float wake = smoothstep(7.0, 2.0, abs(abs(pr.x) - 2.6 - 0.05 * max(0.0, pr.y)) + 1.5 * step(pr.y, -9.0) * (-9.0 - pr.y)) * smoothstep(60.0, 0.0, max(0.0, pr.y)); float bank = smoothstep(9.0, 0.0, min(vRun.x, 110.0 - vRun.x) - 6.0);
       float foam = smoothstep(0.60, 0.80, b * 0.65 + a * 0.35 + 0.20 * wake + 0.13 * bank);
