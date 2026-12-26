@@ -6,21 +6,21 @@ export type Gifts = Partial<Record<Gift, number>>;
 interface Kind { /** he, or one of his guns */ of: 'he' | 'gun'; name: string; does: string; /** how often it can still help */ most: number }
 export const GIFTS: Record<Gift, Kind> = {
   watch: { of: 'he', name: 'A stopped watch', does: 'You can hold the street still longer', most: 2 },
-  clip: { of: 'he', name: 'A full clip', does: 'You load faster', most: 2 },
+  clip: { of: 'he', name: 'A full clip', does: 'You load and fire faster', most: 2 },
   button: { of: 'he', name: 'A brass button', does: 'Bullets hurt you less', most: 2 },
   shoe: { of: 'he', name: 'A horseshoe', does: 'Your blows and kicks land harder', most: 2 },
   lace: { of: 'he', name: 'A shoelace', does: 'You can leap again sooner', most: 2 },
-  bullet: { of: 'he', name: 'A bullet you stopped', does: 'Your palm reaches further', most: 2 },
-  magazine: { of: 'gun', name: 'A rifle magazine', does: 'Two more shots in your rifle', most: 2 },
+  bullet: { of: 'he', name: 'A bullet you stopped', does: 'Your palm reaches further, more often', most: 2 },
+  magazine: { of: 'gun', name: 'A rifle magazine', does: 'Three more shots in your rifle', most: 2 },
   shot: { of: 'gun', name: 'A handful of shot', does: 'The scatter gun reaches further', most: 2 },
-  lens: { of: 'gun', name: 'A glass lens', does: 'The world goes slower at the glass, and longer', most: 2 },
-  rounds: { of: 'gun', name: 'Pistol rounds', does: 'Three more shots in your pistol', most: 2 },
+  lens: { of: 'gun', name: 'A glass lens', does: 'Time slows more when you aim with the glass', most: 2 },
+  rounds: { of: 'gun', name: 'Pistol rounds', does: 'Your pistol shoots more and further', most: 2 },
 };
 const n = (g: Gifts, k: Gift) => g[k] ?? 0;
 /** the numbers behind them */
 export const GAIN = {
-  /** s of stopped street more */ watch: (g: Gifts) => 1.2 * n(g, 'watch'), /** as a part of the time to load */ load: (g: Gifts) => 0.72 ** n(g, 'clip'), /** as a part of the hurt */ hurt: (g: Gifts) => 0.9 ** n(g, 'button'),
-  blow: (g: Gifts) => 1 + 0.35 * n(g, 'shoe'), leap: (g: Gifts) => 0.65 ** n(g, 'lace'), /** metres */ palm: (g: Gifts) => 0.7 * n(g, 'bullet'), rifle: (g: Gifts) => 2 * n(g, 'magazine'), shot: (g: Gifts) => 2.5 * n(g, 'shot'), breath: (g: Gifts) => 0.9 * n(g, 'lens'), /** how slow the world goes at the glass, as a part */ slow: (g: Gifts) => 0.74 ** n(g, 'lens'), pistol: (g: Gifts) => 3 * n(g, 'rounds'),
+  /** s of stopped street more */ watch: (g: Gifts) => 1.2 * n(g, 'watch'), /** how much sooner he can do it again */ back: (g: Gifts) => 1 + 0.4 * n(g, 'watch'), /** as a part of the time to load */ load: (g: Gifts) => 0.76 ** n(g, 'clip'), /** as a part of the time between two shots */ gap: (g: Gifts) => 0.95 ** n(g, 'clip'), /** as a part of the hurt */ hurt: (g: Gifts) => 0.9 ** n(g, 'button'),
+  blow: (g: Gifts) => 1 + 0.45 * n(g, 'shoe'), leap: (g: Gifts) => 0.55 ** n(g, 'lace'), /** metres */ palm: (g: Gifts) => 0.8 * n(g, 'bullet'), /** as a part of the wait until he can lift it again */ lift: (g: Gifts) => 0.6 ** n(g, 'bullet'), rifle: (g: Gifts) => 3 * n(g, 'magazine'), shot: (g: Gifts) => 3.5 * n(g, 'shot'), breath: (g: Gifts) => 0.9 * n(g, 'lens'), /** how slow the world goes at the glass, as a part */ slow: (g: Gifts) => 0.74 ** n(g, 'lens'), pistol: (g: Gifts) => 4 * n(g, 'rounds'), /** metres */ pistolFar: (g: Gifts) => 6 * n(g, 'rounds'),
 };
 /** what the day was like */ export interface Day { /** hurt by what, points */ by: Record<string, number>; loads: number; blows: number; leaps: number; caught: number; plans: number; /** shots with each gun */ shots: Record<string, number> }
 export const DAY = (): Day => ({ by: {}, loads: 0, blows: 0, leaps: 0, caught: 0, plans: 0, shots: {} });
