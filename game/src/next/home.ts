@@ -155,7 +155,7 @@ export class Home {
   private shut(n: string, v: boolean) { for (const o of this.stored) if (o.name.startsWith(n)) { let p: THREE.Object3D | null = o; while (p && p !== this.I[n === 'kitchen_dresser' ? 'dresser' : n === 'chest_of_drawers' ? 'drawers' : n]) p = p.parent; if (p) o.visible = v; } }
   private lampSet(i: number, p: V3 | null, c: [number, number, number] = [0, 0, 0], k = 0) { if (p) { INDOOR.uLp.value[i].set(p.x, p.y, p.z, 1); INDOOR.uLc.value[i].setRGB(c[0] * k, c[1] * k, c[2] * k); } else INDOOR.uLc.value[i].setRGB(0, 0, 0); }
   private lampFor = false;
-  private setLamp() { const k = this.on.lamp ? 1 : 0; glow(this.N.table_lamp_bulb, 0xffd9a0, 14 * k); glow(this.N.table_lamp_shade, 0xffb870, 1.1 * k); this.lampSet(1, k ? this.pt('lamp', 0, 0.42, 0) : null, [1.0, 0.84, 0.66], 1.45); }
+  private setLamp() { const k = this.on.lamp ? 1 : 0; glow(this.N.table_lamp_bulb, 0xffd9a0, 14 * k); glow(this.N.table_lamp_shade, 0xffb870, 1.1 * k); this.lampSet(1, k ? this.pt('lamp', 0, 0.42, 0) : null, [1.0, 0.87, 0.72], 1.6); }
   private setTap() { const s = this.N.sink_unit_water_stream; if (s) s.visible = this.on.tap; this.snd.loop('water', this.on.tap ? 0.8 : 0); }
   /** which hotplate lies under this spot */
   private zone(p: V3) { let best = 'stove_zone0', d = 9; for (let i = 0; i < 4; i++) { const m = this.N['stove_zone' + i] as THREE.Mesh; const b = new THREE.Box3().setFromObject(m), c = b.getCenter(V()); const e = Math.hypot(c.x - p.x, c.z - p.z); if (e < d) { d = e; best = 'stove_zone' + i; } } return best; }
