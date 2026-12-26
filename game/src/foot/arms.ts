@@ -130,7 +130,7 @@ export class Arms {
   }
   private rest(n: 'rifle' | 'pistol', F: THREE.Vector3, R: THREE.Vector3, p: THREE.Vector3, q: THREE.Quaternion) {
     const o = this.hero.o.position; if (n === 'pistol') { p.copy(this.pos('pelvis').sub(o)).addScaledVector(R, 0.13).addScaledVector(F, 0.04).addScaledVector(UP, 0.07); q.setFromRotationMatrix(new THREE.Matrix4().lookAt(UP.clone().multiplyScalar(-1).addScaledVector(F, 0.1).normalize(), V(), F)); return; }
-    /* the rifle lies flat on his back, its left side on the coat, the bolt outward */ const B = this.back(), c = this.pos('spine_03'), d = B.U.clone().multiplyScalar(0.86).addScaledVector(B.R, -0.5).normalize(), w = d.clone().cross(B.F).negate().normalize(), L = this.laid ??= this.lie(c, d, w, B.F), z = d.clone().addScaledVector(B.F, -L.b).normalize();
+    /* the rifle lies flat on his back, its left side on the coat, the bolt outward */ const B = this.back(), c = this.pos('spine_03'), d = B.U.clone().multiplyScalar(0.86).addScaledVector(B.R, -0.5).normalize(), w = d.clone().cross(B.F).negate().normalize(), L0 = this.laid ??= this.lie(c, d, w, B.F), /* it was measured as he runs; standing still his back is straighter and the coat comes less far out */ L = { a: L0.a - 0.028 * (1 - Math.min(1, this.hero.speed / 1.5)), b: L0.b }, z = d.clone().addScaledVector(B.F, -L.b).normalize();
     p.copy(c).sub(o).addScaledVector(d, -0.21).addScaledVector(w, 0.012).addScaledVector(B.F, -L.a - 0.027); const x = B.F.clone().addScaledVector(z, -z.dot(B.F)).normalize(); q.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, z.clone().cross(x), z));
   }
   /** how far the gun still points from where he looks, rad: he fires when it is there */ off0 = 9;
