@@ -19,3 +19,5 @@ w('bindRenderbuffer',(s,a)=>{s.r=a[1]});const rs=(s,n)=>{if(!s.r)return;M.rb+=n-
 const A=BaseAudioContext.prototype,d=A.decodeAudioData;A.decodeAudioData=function(x,ok,no){const r=d.call(this,x,q=>{M.snd+=q.length*q.numberOfChannels*4;ok&&ok(q)},no);return r};
 const cb=self.createImageBitmap;self.createImageBitmap=async(...a)=>{const i=await cb(...a);const n=i.width*i.height*4;M.img+=n;const c=i.close.bind(i);i.close=()=>{M.img-=n;c()};return i};
 })();
+/* a size that is no number spoils the whole sum: say who asked for it, and leave it out */
+(()=>{const P=WebGL2RenderingContext.prototype;let tex=0,rb=0,n=0;for(const k of ['texStorage2D','texStorage3D','texImage2D','texImage3D','compressedTexImage2D','renderbufferStorage','renderbufferStorageMultisample','generateMipmap','deleteTexture','deleteRenderbuffer']){const o=P[k];P[k]=function(...a){const r=o.apply(this,a),m=window.__mem;if(m.tex!==m.tex||m.rb!==m.rb){if(n++<4)console.error('NO NUMBER',k,a.map(String).join(),new Error().stack.split('\n').slice(2,9).join(' | '));if(m.tex!==m.tex)m.tex=tex;if(m.rb!==m.rb)m.rb=rb}tex=m.tex;rb=m.rb;return r}}})();
