@@ -145,7 +145,7 @@ export class Fight {
     this.on = true; this.crowd.group.visible = this.place.visible = true; for (const s of this.added) s.off = false; this.hud.style.display = 'block'; stick.onTap = (x, y) => { if (this.S.plan.on) { this.go = this.spotAt(x, y); return; } this.tap = this.under(x, y) || undefined; if (this.S.over && this.endT > 1.4) this.next(); else if (this.S.word === 'STOP') this.once.add('hand'); }; this.told.clear(); this.gift.t = this.palm.t = 9; this.gift.q = null; if (this.down) { this.w.scene.remove(this.down.o); this.down = null; } this.puffs = []; this.traces = []; this.endT = 0; this.drawn = this.clock; this.size(); this.tell('go', area.goal.say, 4);
   }
   /** back to walking; what they piled up stays */
-  stop() { this.on = false; this.w.eye.sides = false; this.arms.undo(); this.arms.off(); for (const m of this.cloth) m.opacity = 1; this.hud.style.display = 'none'; for (const d of this.pads.values()) d.style.display = 'none'; this.held.clear(); this.once.clear(); this.w.stick.onTap = null; this.w.eye.up = 1.6; for (const m of [this.streaks, this.balls, this.bombs, this.glints]) m.count = 0; this.shots.clear(); this.zone.visible = false; for (const h of this.halo) h.visible = false; this.flash.intensity = 0; }
+  stop() { this.on = false; this.w.eye.sides = false; this.arms.undo(); this.arms.off(); for (const m of this.cloth) m.opacity = 1.06; this.hud.style.display = 'none'; for (const d of this.pads.values()) d.style.display = 'none'; this.held.clear(); this.once.clear(); this.w.stick.onTap = null; this.w.eye.up = 1.6; for (const m of [this.streaks, this.balls, this.bombs, this.glints]) m.count = 0; this.shots.clear(); this.zone.visible = false; for (const h of this.halo) h.visible = false; this.flash.intensity = 0; }
   /** the men have run or been carried off, and the neighbours have cleared the street */
   gone() { this.spots.count = 0; this.more.scatter.count = this.more.glass.count = 0; if (this.down) { this.w.scene.remove(this.down.o); this.down = null; } if (this.crowd) this.crowd.group.visible = false; this.place.visible = false; for (const s of this.added) s.off = true; }
   private build(a: Area) {
@@ -156,7 +156,7 @@ export class Fight {
   }
   onDim: ((k: number) => void) | null = null;
   next() { const S = this.S; if (S.over === 'lost') { S.again(); this.bot?.reset(); this.endT = 0; this.w.eye.pitch = 0; } else if (S.over === 'won') { this.stop(); this.onWon?.(); } }
-  /** one plain line for each gun, the first time he has it */ private note(k: Long) { const n = `gun ${k}`; if (this.told.has(n)) return; this.told.add(n); this.say = { s: { rifle: 'A plain rifle. Six shots', scatter: 'Two barrels. Strong close to them, weak far off', glass: 'A glass on top. Aim, and the world slows down' }[k], t: -3.4, c: '#ffe08a' }; }
+  /** one plain line for each gun, the first time he has it */ private note(k: Long) { const n = `gun ${k}`; if (this.told.has(n)) return; this.told.add(n); this.say = { s: { rifle: 'A plain rifle. Six shots', scatter: 'Two barrels. Strong close to them, weak far off', glass: 'A glass on top. Aim, and the world slows down' }[k], t: -3.4, c: '#ffffff' }; }
   private tell(k: string, s: string, dur = 3.2, c = '#fff') { if (!s || !this.area.nest || this.told.has(k)) return; this.told.add(k); this.say = { s, t: -dur, c }; }
 
   /** one step, instead of walking. `r` = what the thumbs ask for (Stick.read) */
@@ -180,7 +180,7 @@ export class Fight {
   /** keeps those programs alive */ private kin: THREE.Object3D | null = null;
   private fade(dt: number) {
     const { hero, eye } = this.w; if (!this.cloth.length) hero.o.traverse((o) => { const m = (o as THREE.Mesh).material; if (m) for (const q of Array.isArray(m) ? m : [m]) if (!this.cloth.includes(q)) { q.alphaHash = true; q.needsUpdate = true; this.cloth.push(q); } });
-    const k = clamp((eye.far - 0.3) / 0.45, 0.2, 1); this.thin += (k - this.thin) * Math.min(1, dt * 9); for (const m of this.cloth) m.opacity = this.thin;
+    const k = clamp((eye.far - 0.3) / 0.45, 0.2, 1); this.thin += (k - this.thin) * Math.min(1, dt * 9); for (const m of this.cloth) m.opacity = this.thin > 0.985 ? 1.06 : this.thin; /* a little over 1: the picture of his coat is not quite opaque everywhere, and every such point became a black dot */
   }
   /** where a bomb will go off: a ring on the stones that fills up */
   private zone = (() => { const g = new THREE.Group(), m = (o: number) => new THREE.MeshBasicMaterial({ color: new THREE.Color(1.3, 0.26, 0.015), transparent: true, opacity: o, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -40 }); g.add(new THREE.Mesh(new THREE.RingGeometry(3.4, 3.6, 64).rotateX(-Math.PI / 2), m(0.8)), new THREE.Mesh(new THREE.CircleGeometry(3.45, 56).rotateX(-Math.PI / 2), m(0.28))); g.visible = false; return g; })();
