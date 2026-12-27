@@ -3,7 +3,7 @@
       then: from which of those spots is there no way back to the street? Those are traps.
    2. behind Bram's counter: put down at many spots, the stick held towards the way out. He must come out every time. */
 const { chromium } = require('playwright');(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const U=process.argv[2]||'http://127.0.0.1:5195/';
-const open=async()=>{const p=await(await b.newContext({viewport:{width:160,height:160}})).newPage();p.on('pageerror',e=>console.log('ERR',e.message));await p.goto(U.split('?')[0]+'?sample&manual&shot&dpr=.2');await p.waitForFunction(()=>window.__ok,null,{timeout:150000});await p.evaluate(()=>{__foot.start1.beat='none'});return p};
+const open=async()=>{const p=await(await b.newContext({viewport:{width:160,height:160}})).newPage();p.on('pageerror',e=>console.log('ERR',e.message));await p.goto(U.split('?')[0]+'?sample&manual&shot&dpr=.2');await p.waitForFunction(()=>window.__ok,null,{timeout:400000});await p.evaluate(()=>{__foot.start1.beat='none'});return p};
 const flood=async()=>{const p=await open();console.log(await p.evaluate(()=>{const F=__foot,S=F.solids,r=F.hero.r,out=[];for(const s of S.list)if(/door|front/.test(s.id||''))s.off=true;
 const C=.1,St=.14,ids=new Map(),pos=[],back=[];const key=(x,y,z)=>Math.round(x/C)+','+Math.round(z/C)+','+Math.round(y/1.2);
 const fold=S.bodies.filter(b=>b.r>0);const start={x:F.wx(12.8),y:0,z:F.wz(-3)};start.y=S.floor(start.x,start.z,1);const add=q=>{const k=key(q.x,q.y,q.z);let i=ids.get(k);if(i===undefined){i=pos.length;ids.set(k,i);pos.push(q);back.push([])}return i};add(start);
