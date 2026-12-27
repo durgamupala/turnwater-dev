@@ -24,8 +24,8 @@ o = sys.argv[1]; b = lambda f: base64.b64encode(open(f, 'rb').read()).decode()
 packs = {'home': [], 'props': [], 'town': [], 'people': [], 'men': [], 'street': [], 'stones': [], 'rooms': [], 'houses': []}; where = {}
 # packs that come while you play: the men, the two people, the full pictures in the order of late.txt, about 2 MB each
 FIGHT = ('next/film_a.bin', 'next/film_b.bin', 'next/film_c.bin', 'next/film_moves.bin'); PEOPLE = ('foot/bram3.glb', 'foot/senior.glb', 'foot/pia.glb', 'foot/tove.glb'); after = {}; size = 0; no = 0
-# not needed for the first picture: they come right after it (firstIn in foot_shim.js), the blasts first
-SOON = ('foot/blast_', 'foot/bags/', 'next/film_', 'foot/bakery/light_')
+# not needed for the first picture: they come right after it (firstIn in foot_shim.js), the sacks first: the last step of the start waits for them
+SOON = ('foot/bags/', 'foot/blast_', 'next/film_', 'foot/bakery/light_')
 if sample:
     packs.update({'fight': [], 'folk': [], 'soon': []})
     for n in late:
@@ -58,5 +58,5 @@ SHIM = '<script>' + open(os.environ['SHIMJS']).read() + '</script>'
 p = o + '/index.html'; s = open(p).read(); i = s.index('</title>') + 8; open(p, 'w').write(s[:i] + '<meta name="claude:search" content="Hearthlow: a playable 3D street you walk freely, with a house to enter and things to use.">' + SHIM.replace('%%', json.dumps(late)).replace('$$', json.dumps(small)).replace('&&', json.dumps(songs if fs else {}), 1).replace('@@', json.dumps(places)).replace('##', str(sum(os.path.getsize(f'{o}/{k}.json') for k in packs if k not in ('soon', 'fight', 'folk') and not k.startswith('full')))) + s[i:])
 if os.path.exists(p) and 'data-sample' in open(p).read(): s = open(p).read().replace('Hearthlow: a playable 3D street you walk freely, with a house to enter and things to use.', 'Hearthlow: a short playable 3D story in an animated-film look. Walk an old street, stop a shell, win one short fight, take a loaf from the baker and see what is still there in the morning. Played with two thumbs on a phone.'); open(p, 'w').write(s)
 P
-mkdir "$OUT/k3"; for f in "$OUT"/*.json; do mv "$f" "$OUT/k3/"; done; mkdir "$OUT/k2"; for f in full1 full2 full5 full6 full7 full8 music1 props stones town men; do mv "$OUT/k3/$f.json" "$OUT/k2/"; done; mkdir "$OUT/k4"; mv "$OUT/k3/home.json" "$OUT/k4/"; mkdir "$OUT/k7"; mv "$OUT/k3/people.json" "$OUT/k3/rooms.json" "$OUT/k3/soon.json" "$OUT/k7/"; mkdir "$OUT/k5"; mv "$OUT/k3/folk.json" "$OUT/k3/sounds.json" "$OUT/k5/" # the same list as IN in foot_shim.js; k2 and k3 must be byte for byte what the page has; in a folder of their own: a new form of the packs can lie beside the old one while the page is being changed
+mkdir "$OUT/k3"; for f in "$OUT"/*.json; do mv "$f" "$OUT/k3/"; done; mkdir "$OUT/k2"; for f in full1 full2 full5 full6 full7 full8 music1 props stones town men; do mv "$OUT/k3/$f.json" "$OUT/k2/"; done; mkdir "$OUT/k4"; mv "$OUT/k3/home.json" "$OUT/k4/"; mkdir "$OUT/k7"; mv "$OUT/k3/people.json" "$OUT/k3/rooms.json" "$OUT/k7/"; mkdir "$OUT/k8"; mv "$OUT/k3/soon.json" "$OUT/k8/"; mkdir "$OUT/k5"; mv "$OUT/k3/folk.json" "$OUT/k3/sounds.json" "$OUT/k5/" # the same list as IN in foot_shim.js; k2 and k3 must be byte for byte what the page has; in a folder of their own: a new form of the packs can lie beside the old one while the page is being changed
 du -sh "$OUT"; find "$OUT" -type f | wc -l
