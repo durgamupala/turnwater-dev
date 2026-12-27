@@ -16,6 +16,7 @@ export class Stick {
   }
   /** let go of everything: a scene takes over, the window lost the finger */
   free() { this.keys.clear(); this.walk = this.look = null; this.x = this.y = this.lx = this.ly = 0; this.run = false; this.base.style.opacity = '0'; }
+  /** the thumb that looks is down and has moved */ get looking() { return !!this.look && this.look.far > 5; }
   private push(x: number, y: number) { const w = this.walk!; let dx = x - w.x, dy = y - w.y; const R = Stick.R - 12, L = Math.hypot(dx, dy), k = Math.min(1, L / R); if (L > R * 1.7) { /* the stick follows a thumb that wanders off */ const f = (L - R * 1.7) / L; w.x += dx * f; w.y += dy * f; this.base.style.transform = `translate(${w.x}px,${w.y}px)`; } if (L > 1e-3) { dx /= L; dy /= L; } this.knob.style.transform = `translate(${dx * k * R}px,${dy * k * R}px)`; const q = k < 0.14 ? 0 : (k - 0.14) / 0.86; this.x = dx * q; this.y = -dy * q; this.run = L > R * 1.12; this.base.classList.toggle('r', this.run); if (q > 0) this.moved = true; }
   /** one step: what the thumbs ask for since the last one; look comes back in screen pixels */
   read(dt: number): { x: number; y: number; run: boolean; lx: number; ly: number } {
