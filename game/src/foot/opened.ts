@@ -8,6 +8,33 @@ let now = 'fetching the files', open = false; const pct = () => { const n = byte
 const line = (t: string) => { const w = document.getElementById('wait'); if (!w) return; let e = w.querySelector<HTMLElement>('em'); if (!e) { e = document.createElement('em'); e.style.cssText = 'display:block;font-style:normal;font-size:14px;line-height:1.35;margin-top:14px;opacity:.85'; w.querySelector('div')!.append(e); } e.textContent = t; };
 if (crashed) line(crashed.pct >= 100 ? `Last time the game stopped while you were playing (${crashed.what}). It now runs in a lighter way.` : `Last time it stopped at ${crashed.pct}% (${crashed.what}). It now starts in a lighter way.`);
 note(); addEventListener('pagehide', () => { if (!quiet) put(null); }); document.addEventListener('visibilitychange', () => { if (quiet) return; if (document.hidden) put(null); else note(); });
-/** what is being done now, in plain words */ export function doing(what: string, done = false) { now = what; open ||= done; note(); }
+/** what is being done now, in plain words */ export function doing(what: string, done = false) { now = what; open ||= done; at = performance.now(); note(); step(); }
 /** for a message when it did not work */ export const stoppedAt = () => { const n = bytes(), f = n?.failed ?? [...n?.open ?? []].join(', '); return `It stopped at ${pct()}%, ${now}${f ? ` (${f})` : ''}.`; };
-{ /* nothing comes in any more: say what is missing */ let got = -1, since = Date.now(); const t = setInterval(() => { if (open) { clearInterval(t); return; } const n = bytes(); if (!n) return; note(); if (n.got !== got) { got = n.got; since = Date.now(); } else if (Date.now() - since > 40000 && n.open.size) line(`Nothing has come in for a while. Still waiting for: ${[...n.open].join(', ')}.`); }, 2000); }
+{ /* nothing comes in any more: say what is missing */ let got = -1, since = Date.now(); const t = setInterval(() => { if (open) { clearInterval(t); return; } const n = bytes(); if (!n) return; note(); if (n.got !== got) { got = n.got; since = Date.now(); } else if (Date.now() - since > 40000 && n.open.size) out(`Nothing has come in for a while. Still waiting for: ${[...n.open].join(', ')}.`); }, 2000); }
+
+/* From the last file to the first picture a phone builds for up to a minute, and nothing on the glass moved: it stood at 97% and looked broken. Each step now has its own share and its own words. */
+const STEPS: Record<string, [number, string]> = { 'fetching the files': [0.8, 'Unpacking the town'], 'furnishing the house': [0.84, 'Furnishing the house'], 'building the street': [0.88, 'Building the street'], 'getting the first picture ready': [0.93, 'Getting the first picture ready'] };
+let at = performance.now(), full = 0;
+/** 0 to 1 for the bar: the files are four fifths of it, then each step, creeping towards the next */ export function far(got: number) { if (halt) return 0; if (got < 0.999) return got * 0.8; const all = Object.values(STEPS).map((q) => q[0]), k = STEPS[now]?.[0] ?? 0.8, to = all.find((q) => q > k) ?? 0.99; return k + (to - k) * (1 - Math.exp(-(performance.now() - at) / 12000)) * 0.95; }
+const come = () => { const n = bytes(); return !!n && n.got > 0.999 * n.all; /* an empty pack is counted but never fetched */ };
+let halt = false;
+function step() { if (halt) return; const e = document.querySelector('#wait span'); if (e && come() && !open) e.textContent = (STEPS[now]?.[1] ?? 'Nearly there') + '. This can take up to a minute.'; }
+/** the button out of a wait that does not end */
+function out(t: string) { line(t); const d = document.querySelector('#wait div'); if (!d || d.querySelector('button')) return; const b = document.createElement('button'); b.textContent = 'Try again'; b.style.cssText = 'pointer-events:auto;margin-top:14px;padding:12px 28px;border:0;border-radius:24px;background:#f2efe8;color:#15181c;font-size:18px;font-weight:600;font-family:inherit'; b.onclick = () => again(); d.append(b); }
+const TRIES = 'tw.again', tries = () => { try { return Number(sessionStorage.getItem(TRIES)); } catch { return 9; } };
+/** opened again after it broke off on this phone: start with less from the first picture on */ export const second = tries() > 0;
+function again() { try { sessionStorage.setItem(TRIES, String(tries() + 1)); localStorage.setItem('tw.lite3', '3'); } catch { /* private window */ } location.reload(); }
+/** A phone short of memory can take the drawing away without closing the page. Nothing says so: every wait for the graphics chip then lasts for ever. The first time it starts again by itself, lighter; after that he is asked */
+export function guard(c: HTMLCanvasElement) {
+  let gone = 0, back = false; c.addEventListener('webglcontextlost', () => { gone = performance.now(); back = false; }); c.addEventListener('webglcontextrestored', () => { back = true; });
+  const t = setInterval(() => {
+    if (document.hidden) { if (gone) gone = performance.now(); at += 1000; if (full) full += 1000; return; }
+    step(); if (come() && !full) full = performance.now();
+    if (gone && !open) { clearInterval(t); if (tries() < 1) again(); else { halt = true; const e = document.querySelector('#wait span'); if (e) e.textContent = ''; } if (halt) out('Your phone ran short of memory while building the town. Close other apps, then try again.'); return; }
+    if (open) { if (gone && !back && performance.now() - gone > 4000) { clearInterval(t); lost(); } else if (back) gone = 0; if (!gone && performance.now() - at > 60000) try { sessionStorage.removeItem(TRIES); } catch { /* private window */ } return; }
+    if (full && performance.now() - full > 75000) out('This is taking longer than it should. You can wait, or try again.');
+  }, 1000);
+}
+/** the drawing went while he was playing */
+function lost() { const e = document.createElement('div'); e.style.cssText = 'position:fixed;inset:0;z-index:60;background:rgba(11,13,16,.86);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 32px;font:600 18px/1.4 BC,"Arial Narrow",system-ui,sans-serif'; e.textContent = 'The picture stopped because your phone ran short of memory.'; const b = document.createElement('button'); b.textContent = 'Try again'; b.style.cssText = 'margin-top:18px;padding:12px 28px;border:0;border-radius:24px;background:#f2efe8;color:#15181c;font:inherit'; b.onclick = () => again(); e.append(b); document.body.append(e); }
+/** waits, but not for ever */ export const atMost = <T>(p: Promise<T>, sec: number) => Promise.race([p, new Promise<void>((y) => setTimeout(y, sec * 1000))]);
