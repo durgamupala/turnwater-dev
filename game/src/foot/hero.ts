@@ -50,6 +50,7 @@ export const CRADLE = { at: new THREE.Vector3(-0.115, -0.03, 0.332), turn: new T
 const TIPS = ['middle_04_leaf_', 'index_04_leaf_', 'pinky_04_leaf_', 'thumb_04_leaf_', 'hand_'];
 interface Knob { n: THREE.Vector3; side: THREE.Vector3 }
 interface Lay { at: THREE.Vector3; along: THREE.Vector3; deep: number[] }
+/** how much each joint of a hanging finger is bent beside how it was made, rad: index to little finger, root to tip */ const LOOSE = [[0.05, 0.1, 0.05], [0.08, 0.12, 0.05], [0.12, 0.14, 0.05], [0.16, 0.14, 0.05], /* how far each goes from the recorded move to how it was made */ [0.42, 0.4, 0.45, 0.4]];
 export class Hero {
   /** what is drawn around him, for his hands */ skin: Skin | null = null;
   o = new THREE.Group(); pos = this.o.position; yaw = 0; /** m/s along the ground */ speed = 0; vx = 0; vz = 0; r = 0.27; bones: Record<string, THREE.Object3D> = {}; mix!: THREE.AnimationMixer; private m: Record<string, Move> = {}; private once: { k: string; t: number; d: number; done: () => void } | null = null; private phase = 0; private lean = 0; private body = new THREE.Group(); /** told at each footfall */ onStep: ((left: boolean, speed: number) => void) | null = null; private st = 0; arms = 0;
@@ -192,7 +193,14 @@ export class Hero {
   scarf: Scarf | null = null; /** his coat, where it is a garment of its own */ private coat: THREE.SkinnedMesh | null = null;
   /** the band between collar and coat, for a coat that is one piece with the body: a coat of its own needs none of it */ line() { if (this.coat) return null; let c: THREE.SkinnedMesh | null = null; this.body.traverse((o) => { const m = o as THREE.SkinnedMesh; if (m.isSkinnedMesh && m.visible && !m.name.startsWith('shade') && !/lod1/.test(m.name + (m.parent?.name ?? '')) && (m.material as THREE.Material).name === 'hero_body') c = m; }); if (c) { whole(c); this.scarf = new Scarf(c); facing(c); } return c && this.bones.neck_01 ? lining(c, this.bones.neck_01, this.o) : null; }
   /** a hand never goes into a wall: where something stands between chest and hand, the arm bends in front of it */
-  guard(h: 0 | 1, keep: Map<THREE.Object3D, THREE.Quaternion>) {
+    /** The fingers of a hand that hangs: a little bent, more towards the little one, as they were made otherwise */
+  private loose(h: 0 | 1, keep: Map<THREE.Object3D, THREE.Quaternion>) {
+    const s = h ? 'r' : 'l', at = (n: string) => new THREE.Vector3().setFromMatrixPosition(this.bones[n + s].matrixWorld); if (!this.bones['pinky_03_' + s] || !this.bones['middle_01_' + s]) return; const w = at('hand_'), D = at('middle_01_').sub(w).normalize(), I = at('index_01_').sub(w), P = at('pinky_01_').sub(w), M = h ? I.cross(P) : P.cross(I); M.addScaledVector(D, -M.dot(D)).normalize(); const K = D.clone().cross(M), q = new THREE.Quaternion(), W = new THREE.Quaternion();
+    ['index', 'middle', 'ring', 'pinky'].forEach((f, i) => { for (const [j, a] of LOOSE[i].map((a, j) => ['0' + (j + 1), a] as const)) { const o = this.bones[`${f}_${j}_${s}`], own = this.born(o); if (!own) return; if (!keep.has(o)) keep.set(o, o.quaternion.clone()); o.quaternion.copy(keep.get(o)!).slerp(own, LOOSE[4][i]); o.updateMatrixWorld(true);
+      /* like a hinge, about the breadth of the hand: turned sideways as well the skin was pinched */ q.setFromAxisAngle(K, a); o.parent!.getWorldQuaternion(W); o.quaternion.premultiply(W.clone().invert().multiply(q).multiply(W)).normalize(); o.updateMatrixWorld(true); } });
+  }
+  guard(h: 0 | 1, keep: Map<THREE.Object3D, THREE.Quaternion>, /** the hand has nothing to do */ hangs = true) {
+    if (hangs) this.loose(h, keep);
     const s = h ? 'r' : 'l', c = this.bones.spine_03, e = this.bones['hand_' + s], at = (o: THREE.Object3D) => new THREE.Vector3().setFromMatrixPosition(o.matrixWorld); if (!c || !e) return;
     this.offCoat(h, keep); this.elbow(h, keep);
     for (let pass = 0; pass < 3; pass++) { /* chest to every fingertip: what is drawn in between moves the hand back by just as much */

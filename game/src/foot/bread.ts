@@ -49,8 +49,9 @@ export class Bread {
   private tucked(m: THREE.Object3D, p: THREE.Vector3, k: number) { m.quaternion.setFromAxisAngle(V(0, 1, 0), this.hero.yaw).slerp(this.hero.bread.q, k); m.position.copy(p); }
   private lies: THREE.Group | null = null;
   /** after everybody is posed. `bed` = the place on the quilt while you sleep; `seen` = he is in the picture */
+  /** shots fall: nothing is prepared now */ wait = false;
   update(dt: number, mine: boolean, bed: THREE.Vector3 | null, seen: boolean) {
-    const h = this.hero, m = this.bram.mine; if (!this.grips && (this.t >= 0 || ++this.turn % (h.speed > 0.1 ? 6 : 3) === 0)) this.fit(this.t >= 0);
+    const h = this.hero, m = this.bram.mine; if (!this.grips && (this.t >= 0 || !this.wait && ++this.turn % (h.speed > 0.1 ? 8 : 3) === 0)) this.fit(this.t >= 0);
     if (this.t >= 0) {
       if (this.way()) { this.near += dt; return; } if (this.t === 0) { /* he comes to his counter first, and puts the cloth down */ if (!this.bram.ready(dt)) return; this.bram.give(); } this.t += dt * (this.got ? 1 : this.bram.pace); const t0 = Bram.RELEASE - 0.12, u = this.t - t0;
       const G = this.grips; h.given = !!G; /* he bows towards it, just as far as his arms need, and is upright again with it */ if (G && !this.got && u > -0.85) { m.updateWorldMatrix(true, false); const lack = Math.max(h.lack(1, G.r[0], m.matrixWorld), h.lack(0, G.l[0], m.matrixWorld)); this.bow = Math.max(0, Math.min(0.62, this.bow + Math.max(-dt * 0.5, Math.min(dt * 1.1, (lack + 0.014) * 1.6)))); } h.heave = this.bow * (1 - soft((u - 0.15) / 0.7));
