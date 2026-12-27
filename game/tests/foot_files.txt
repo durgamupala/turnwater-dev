@@ -41,7 +41,8 @@ foot/bram3.glb
 foot/senior.glb
 foot/pia.glb
 foot/tove.glb
-foot/cover.webp
+foot/open.webp
+foot/open0.webp
 foot/masonry.webp
 foot/p_barrel.glb
 foot/lawn.webp
