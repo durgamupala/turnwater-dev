@@ -174,10 +174,13 @@ export class Arms {
   /** 0 to 1: how long both hands have been on the gun; then they go wherever it goes */ private held = 0;
   /** seconds left of changing from one gun to the other: his hands let go of the one and go to the other, no faster than hands do */ private change = 0;
   private settle(dt: number, most: number) { this.change = Math.max(0, this.change - dt); const arm = this.change > 0 ? Math.min(most, 6 + 14 * (1 - this.change / 0.45)) : most; for (const n of JOINTS) { const b = this.bone(n), l = this.shown.get(n); if (!b) continue; if (l && dt > 0 && dt < 0.2) { const a = l.angleTo(b.quaternion), m = (/^(clavicle|upperarm|lowerarm|hand)/.test(n) ? arm + 50 * this.held * (this.change > 0 ? 0.2 : 1) : most) * dt; if (a > m) { if (!this.was.has(b)) this.was.set(b, b.quaternion.clone()); b.quaternion.copy(l.clone().slerp(b.quaternion, m / a)); } l.copy(b.quaternion); } else this.shown.set(n, b.quaternion.clone()); } this.hero.o.updateMatrixWorld(true); }
-  /** No wrist folds further than a wrist can: past 66 degrees the hand comes round with the arm, whatever it was asked to hold. Else it lies back along its own sleeve and comes out through the cloth */
+  /** No wrist folds further than a wrist can: past 66 degrees the hand comes round with the arm, else it lies back along its own sleeve and comes out through the cloth.
+      The arm moves with it, so that the palm stays on what it holds */
   private wrists() {
-    for (const e of ['l', 'r'] as const) { const b = this.bone('hand_' + e), h = this.pos('hand_' + e), a = h.clone().sub(this.pos('lowerarm_' + e)).normalize(), d = this.pos('middle_01_' + e).sub(h).normalize(), over = a.angleTo(d) - 1.15; if (over <= 0) continue;
-      const x = d.clone().cross(a); if (x.lengthSq() < 1e-6) x.copy(UP).cross(a); if (!this.was.has(b)) this.was.set(b, b.quaternion.clone()); this.spin('hand_' + e, new THREE.Quaternion().setFromAxisAngle(x.normalize(), over)); b.updateMatrixWorld(true); }
+    for (const e of ['l', 'r'] as const) { const b = this.bone('hand_' + e), low = 'lowerarm_' + e, up = 'upperarm_' + e, palm = V(); let first = true;
+      for (let i = 0; i < 5; i++) { const h = this.pos('hand_' + e), a = h.clone().sub(this.pos(low)).normalize(), d = this.pos('middle_01_' + e).sub(h).normalize(), over = a.angleTo(d) - 1.15; if (over <= 0.002) break;
+        const x = d.clone().cross(a); if (x.lengthSq() < 1e-6) x.copy(UP).cross(a); if (first) { palm.copy(h).addScaledVector(d, 0.085); first = false; } this.spin('hand_' + e, new THREE.Quaternion().setFromAxisAngle(x.normalize(), over)); if (i === 4) break;
+        const h1 = this.pos('hand_' + e), off = palm.clone().sub(h1).addScaledVector(this.pos('middle_01_' + e).sub(h1).normalize(), -0.085); if (off.length() < 0.002) break; if (off.length() > 0.14) off.setLength(0.14); const q = b.getWorldQuaternion(new THREE.Quaternion()), pole = this.pos(low).sub(this.pos(up)); this.reach(up, low, 'hand_' + e, h1.add(off), pole); this.spin('hand_' + e, q.multiply(b.getWorldQuaternion(new THREE.Quaternion()).invert())); } }
   }
   /** No hand flies faster than a hand can: then its whole arm has come only part of the way. Asked last, about what is really drawn. */
   private limit(dt: number) {
