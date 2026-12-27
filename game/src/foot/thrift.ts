@@ -31,7 +31,7 @@ export class Shade {
   constructor(private gl: THREE.WebGLRenderer, private scene: THREE.Scene, private sun: THREE.DirectionalLight) {
     const sm = gl.shadowMap as unknown as { render: (l: THREE.Light[], s: THREE.Scene, c: THREE.Camera) => void; needsUpdate: boolean }, all = sm.render, clear = gl.clear, me = this, c = sun.shadow.camera;
     sm.render = function (l, s, cam) {
-      if (!sm.needsUpdate) return; if (!me.on || !l.includes(sun)) { me.sort(); c.layers.set(STILL); all.call(this, l, s, cam); return; }
+      if (!sm.needsUpdate) return; if (l.includes(sun) && !sun.shadow.map) slimShadow(sun); if (!me.on || !l.includes(sun)) { me.sort(); c.layers.set(STILL); all.call(this, l, s, cam); return; }
       const e = c.projectionMatrix.elements, p = sun.position, q = sun.target.position, key = [e[0], e[10], e[14], p.x, p.y, p.z, q.x, q.y, q.z, sun.shadow.mapSize.x].map((v) => v.toFixed(4)).join(); if (key !== me.key) { me.key = key; me.stale = true; }
       if (me.stale) { me.sort(); c.layers.set(STILL); all.call(this, l, s, cam); me.keep(); me.stale = false; me.drawn++; sm.needsUpdate = true; }
       for (const t of me.list) if (t.moves) { if (t.o.castShadow && (t.only || t.o.layers.isEnabled(0))) t.o.layers.enable(MOVES); else t.o.layers.disable(MOVES); }
@@ -51,4 +51,15 @@ export class Shade {
     else this.copy(this.fbOf(), this.fb!, was);
   }
   private lay() { const to = this.fbOf(); this.copy(this.fb!, to, to); }
+}
+/** far things that nobody touches: once the graphics chip has their points, the page's own copy of them is let go */
+export function onlyOnChip<T extends THREE.Object3D>(o: T): T {
+  const free = function (this: THREE.BufferAttribute) { this.array = new (this.array.constructor as Uint8ArrayConstructor)(0); };
+  o.traverse((x) => { const g = (x as THREE.Mesh).geometry; if (!g) return; if (!g.boundingSphere) g.computeBoundingSphere(); if (!g.boundingBox) g.computeBoundingBox(); for (const a of [...Object.values(g.attributes), g.index]) if (a && (a as THREE.BufferAttribute).isBufferAttribute && !(a as THREE.InstancedBufferAttribute).isInstancedBufferAttribute) (a as THREE.BufferAttribute).onUpload(free); });
+  return o;
+}
+/** The sun's shadow lies in a picture of depth; three.js keeps a coloured one of the same size beside it that nobody looks at. Here that one has one byte a point instead of four: 9 MB less. Made just before it is drawn for the first time: the chip complains about one that is still empty. */
+function slimShadow(sun: THREE.DirectionalLight) {
+  const s = sun.shadow.mapSize.x, m = new THREE.WebGLRenderTarget(s, s, { format: THREE.RedFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }), d = new THREE.DepthTexture(s, s, THREE.UnsignedIntType);
+  d.name = '.shadowMap'; d.format = THREE.DepthFormat; d.compareFunction = THREE.LessEqualCompare; d.minFilter = d.magFilter = THREE.LinearFilter; m.depthTexture = d; sun.shadow.map = m; sun.shadow.camera.updateProjectionMatrix();
 }
