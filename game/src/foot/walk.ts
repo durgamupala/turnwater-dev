@@ -282,9 +282,10 @@ async function start() {
 }
 /** what the first minute does not need comes while you play: the men, the baker, the neighbour, the full pictures. A test (?manual) waits for all of it, but with ?steps */
 let menIn = false, allIn = false, /** nothing goes on meanwhile */ halted = false;
+async function measured() { const m = (fight as unknown as { arms: { learn(): Generator<void, void> } }).arms.learn(); for (let i = 0; i < 40 && (hero.speed > 0.1 || acting); i++) await new Promise((y) => setTimeout(y, 150)); while (!m.next().done) await new Promise((y) => setTimeout(y, 30)); }
 async function later() {
   const street = warm(cine.renderer, scene), again = async (f: () => Promise<unknown>) => { for (let i = 0; ; i++) try { return await f(); } catch (e) { if (i > 4) throw e; console.warn('once more', e); await new Promise((y) => setTimeout(y, 1500 * (i + 1))); } };
-  await again(() => fight.load()); await cine.renderer.compileAsync(scene, cam).catch(() => { /* compiles as it draws */ }); await fight.thinReady(cine.renderer, scene).catch(() => { /* the same */ }); await street; await warm(cine.renderer, scene); menIn = true;
+  await again(() => fight.load()); void measured(); await cine.renderer.compileAsync(scene, cam).catch(() => { /* compiles as it draws */ }); await fight.thinReady(cine.renderer, scene).catch(() => { /* the same */ }); await street; await warm(cine.renderer, scene); menIn = true;
   await again(() => bram.come(cine.renderer)); if (old) await again(() => old.load(cine.renderer)); if (pia) await again(() => pia.load(cine.renderer)); if (tove) await again(() => tove.load(cine.renderer)); await cine.renderer.compileAsync(scene, cam).catch(() => { /* the same */ }); await warm(cine.renderer, scene); allIn = true;
   atWork('everything is here', true); if (!crashed) await sharpen(cine.renderer, () => !fight.on);
 }

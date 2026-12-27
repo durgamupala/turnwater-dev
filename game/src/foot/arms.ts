@@ -138,12 +138,22 @@ export class Arms {
   }
   /** the rifle's leather strap, over the left shoulder and across the chest: only while it hangs there */
   private strap: THREE.Mesh | null = null; /** its way over the coat, seen from the chest */ private loop: THREE.Vector3[] = []; private pulled = 0;
-  private strapped(on: number) { const { F, R, U } = this.back();
-    if (!this.strap) { if (on < 1) return; const y0 = U.clone().multiplyScalar(0.86).addScaledVector(R, -0.5).normalize(), mid = this.pos('spine_03'), meet = this.worn(mid), N = 32, rad: number[] = []; /* it lies on the coat he wears: measured once, all round */
-      for (let k = 0; k < N; k++) { const a = k / N * Math.PI * 2, dir = y0.clone().multiplyScalar(Math.cos(a)).addScaledVector(F, Math.sin(a)), most = 0.17 + 0.2 * Math.abs(Math.cos(a)) + 0.06 * Math.max(0, Math.sin(a)); rad.push(meet(mid, dir, most, true)); }
+  /** How the coat lies where rifle and strap will be, measured a little at a time while he stands quietly in his house (walk.ts, later). Not measured in time, it is done at once when he first needs it: half a second on a slow phone */
+  *learn(): Generator<void, void> {
+    const B = this.back(), c = this.pos('spine_03'), d = B.U.clone().multiplyScalar(0.86).addScaledVector(B.R, -0.5).normalize(), w = d.clone().cross(B.F).negate().normalize(), quick = Math.min(1, this.hero.speed / 1.5), meet = this.worn(c); yield;
+    if (!this.loop.length) { const l = yield* this.round0(c, d, B.F, meet); this.loop = l; } if (!this.laid) { const l = yield* this.lie(c, d, w, B.F, meet); l.a += 0.028 * (1 - quick); this.laid = l; }
+  }
+  private all<T>(g: Generator<void, T>): T { for (;;) { const r = g.next(); if (r.done) return r.value; } }
+  /** the strap's way: it lies on the coat he wears, measured once, all round */
+  private *round0(mid: THREE.Vector3, y0: THREE.Vector3, F: THREE.Vector3, meet: ReturnType<Arms['worn']>): Generator<void, THREE.Vector3[]> {
+      const N = 32, rad: number[] = [];
+      for (let k = 0; k < N; k++) { const a = k / N * Math.PI * 2, dir = y0.clone().multiplyScalar(Math.cos(a)).addScaledVector(F, Math.sin(a)), most = 0.17 + 0.2 * Math.abs(Math.cos(a)) + 0.06 * Math.max(0, Math.sin(a)); rad.push(meet(mid, dir, most, true)); if (k % 4 === 3) yield; }
       for (let k = 0; k < N; k++) if (!rad[k]) { let a = 1; while (a < N && !rad[(k + a) % N] && !rad[(k - a + N) % N]) a++; rad[k] = Math.max(rad[(k + a) % N], rad[(k - a + N) % N]) || 0.18; } const r1 = rad.map((r, k) => Math.max(r, (rad[(k + 1) % N] + rad[(k + N - 1) % N]) / 2, 0.9 * rad[(k + 1) % N], 0.9 * rad[(k + N - 1) % N]) + 0.009);
       /* from behind the shoulder over it, down the chest and round the hip; the ends run on to the rings of the rifle */
-      this.loop = []; for (let i = 0; i <= 26; i++) { const a = -0.42 + i / 26 * (Math.PI + 0.75), k = (a / (Math.PI * 2) * N + N) % N, j = Math.floor(k), r = r1[j] + (r1[(j + 1) % N] - r1[j]) * (k - j); this.loop.push(V(0, Math.cos(a) * r, Math.sin(a) * r)); }
+      const loop: THREE.Vector3[] = []; for (let i = 0; i <= 26; i++) { const a = -0.42 + i / 26 * (Math.PI + 0.75), k = (a / (Math.PI * 2) * N + N) % N, j = Math.floor(k), r = r1[j] + (r1[(j + 1) % N] - r1[j]) * (k - j); loop.push(V(0, Math.cos(a) * r, Math.sin(a) * r)); } return loop;
+  }
+  private strapped(on: number) { const { F, R, U } = this.back();
+    if (!this.strap) { if (on < 1) return; if (!this.loop.length) { const mid = this.pos('spine_03'); this.loop = this.all(this.round0(mid, U.clone().multiplyScalar(0.86).addScaledVector(R, -0.5).normalize(), F, this.worn(mid))); }
       const G = STRAP, I: number[] = []; for (let i = 1; i <= G; i++) for (let k = 0; k < 3; k++) { const a = (i - 1) * 4 + k; I.push(a, a + 4, a + 1, a + 1, a + 4, a + 5); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array((G + 1) * 12), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array((G + 1) * 12), 3)); g.setIndex(I); this.strap = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x33281c, roughness: 0.75, side: THREE.DoubleSide })); this.strap.name = 'strap'; this.strap.frustumCulled = false; this.strap.castShadow = true; this.gun.rifle.parent!.add(this.strap); }
     /* he pulls it on over the shoulder and down across the chest, and off again the same way */ this.pulled += clamp((on >= 1 ? 1 : 0) - this.pulled, -this.dt * 5, this.dt * 5); const all = this.strap.geometry.index!.count; this.strap.geometry.setDrawRange(0, Math.round(all / 9 * ease(this.pulled)) * 9); this.strap.visible = this.pulled > 0.02 && this.gun.rifle.visible; if (!this.strap.visible) return; const y = U.clone().multiplyScalar(0.86).addScaledVector(R, -0.5).normalize(), x = y.clone().cross(F).normalize(); this.strap.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, x.clone().cross(y))); this.strap.position.copy(this.pos('spine_03'));
     { /* fastened to the rifle: its ends go wherever the rings go as it swings */ const g = this.gun.rifle, I = this.strap.quaternion.clone().invert(), end = SWIVEL.map(([y, z]) => V(0, y - 0.014, z).applyQuaternion(g.quaternion).add(g.position).sub(this.strap!.position).applyQuaternion(I)), L = this.loop, P = [end[0], ...L, end[1]], c = new THREE.CatmullRomCurve3(P, false, 'centripetal'), at = this.strap.geometry.getAttribute('position') as THREE.BufferAttribute, no = this.strap.geometry.getAttribute('normal') as THREE.BufferAttribute;
@@ -156,15 +166,15 @@ export class Arms {
   }
   /** how the coat lies along the rifle's line, from the chest's middle backward: measured once */
   private laid: { a: number; b: number } | null = null;
-  private lie(c: THREE.Vector3, d: THREE.Vector3, w: THREE.Vector3, F: THREE.Vector3) {
-    const meet = this.worn(c), P: [number, number][] = [];
-    for (let z = -0.3; z < 0.64; z += 0.04) { let far = 0; for (const x of [-0.035, 0, 0.03]) { const h = meet(c.clone().addScaledVector(d, z - 0.21).addScaledVector(w, 0.012 + x).addScaledVector(F, -0.5), F, 0.5); if (h) far = Math.max(far, 0.5 - h); } if (far > 0.02) P.push([z, far]); }
+  private *lie(c: THREE.Vector3, d: THREE.Vector3, w: THREE.Vector3, F: THREE.Vector3, meet = this.worn(c)): Generator<void, { a: number; b: number }> {
+    const P: [number, number][] = [];
+    for (let z = -0.3; z < 0.64; z += 0.04) { let far = 0; for (const x of [-0.035, 0, 0.03]) { const h = meet(c.clone().addScaledVector(d, z - 0.21).addScaledVector(w, 0.012 + x).addScaledVector(F, -0.5), F, 0.5); if (h) far = Math.max(far, 0.5 - h); } if (far > 0.02) P.push([z, far]); yield; }
     /* it rests on two places of his back, one on each side of its middle, as a straight thing does */ let best = { a: 0.2, b: 0 }, low = 9; for (const [z1, h1] of P) for (const [z2, h2] of P) { if (z1 > 0.2 || z2 < 0.21) continue; const b = (h2 - h1) / (z2 - z1), a = h1 - b * z1; if (P.every(([z, h]) => a + b * z > h - 0.002) && a + b * 0.17 < low) { low = a + b * 0.17; best = { a, b }; } }
     /* the strap draws the stock in to his hip */ if (P.length && low < 9) { best.b += 0.09; best.a = Math.max(...P.map(([z, h]) => h - best.b * z)); } return best;
   }
   private rest(n: 'rifle' | 'pistol', F: THREE.Vector3, R: THREE.Vector3, p: THREE.Vector3, q: THREE.Quaternion) {
     const o = this.hero.o.position; if (n === 'pistol') { p.copy(this.pos('pelvis').sub(o)).addScaledVector(R, 0.13).addScaledVector(F, 0.04).addScaledVector(UP, 0.07); q.setFromRotationMatrix(new THREE.Matrix4().lookAt(UP.clone().multiplyScalar(-1).addScaledVector(F, 0.1).normalize(), V(), F)); return; }
-    /* the rifle lies flat on his back, its left side on the coat, the bolt outward */ const B = this.back(), c = this.pos('spine_03'), d = B.U.clone().multiplyScalar(0.86).addScaledVector(B.R, -0.5).normalize(), w = d.clone().cross(B.F).negate().normalize(), L0 = this.laid ??= this.lie(c, d, w, B.F), /* it was measured as he runs; standing still his back is straighter and the coat comes less far out */ L = { a: L0.a - 0.028 * (1 - Math.min(1, this.hero.speed / 1.5)), b: L0.b }, z = d.clone().addScaledVector(B.F, -L.b).normalize();
+    /* the rifle lies flat on his back, its left side on the coat, the bolt outward */ const B = this.back(), c = this.pos('spine_03'), d = B.U.clone().multiplyScalar(0.86).addScaledVector(B.R, -0.5).normalize(), w = d.clone().cross(B.F).negate().normalize(), L0 = this.laid ??= this.all(this.lie(c, d, w, B.F)), /* it was measured as he runs; standing still his back is straighter and the coat comes less far out */ L = { a: L0.a - 0.028 * (1 - Math.min(1, this.hero.speed / 1.5)), b: L0.b }, z = d.clone().addScaledVector(B.F, -L.b).normalize();
     p.copy(c).sub(o).addScaledVector(d, -0.21).addScaledVector(w, 0.012).addScaledVector(B.F, -L.a - 0.027); const x = B.F.clone().addScaledVector(z, -z.dot(B.F)).normalize(); q.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, z.clone().cross(x), z));
   }
   /** how far the gun still points from where he looks, rad: he fires when it is there */ off0 = 9;
