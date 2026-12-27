@@ -12,7 +12,7 @@ export const gaps = (solids: Solids, list: number[][], y: number, at: (s: number
 
 export class Solids {
   list: Solid[] = []; private grid = new Map<number, Solid[]>();
-  /** round things that move: people, a cart */ bodies: { x: number; z: number; r: number; /** how much room he has made for you, m */ give?: number }[] = [];
+  /** round things that move: people, a cart */ bodies: { x: number; z: number; r: number; /** how much room he has made for you, m */ give?: number; /** the most he makes, m: who stands on open ground can be walked round, never through */ most?: number }[] = [];
   /** buildings you walk through, given as triangles */ shells: Shell[] = [];
   /** a roof close over your head */ roofed(p: P3) { return this.shells.some((s) => s.above(p.x, p.z, p.y + 1.7, 3.2) < 3.2); }
   /** the ground with nothing on it */ ground: (x: number, z: number) => number = () => 0;
@@ -44,7 +44,7 @@ export class Solids {
   private shut(b: P2, dx: number, dz: number, R: number, y: number) { const q = this.probe; q.x = b.x + dx * (R + 0.02); q.z = b.z + dz * (R + 0.02); q.y = y; const x = q.x, z = q.z, r = R * 0.45; for (const s of this.near(x, z, r)) { if (s.y1 <= y + STEP_UP || s.y0 >= y + TALL) continue; const [e, f] = local(s, x, z); if (Math.hypot(Math.max(0, Math.abs(e) - s.hx), Math.max(0, Math.abs(f) - s.hz)) < r) return true; } return this.shells.some((s) => s.out(q, r, y + STEP_UP, y + TALL - 0.1)); }
   private probe: P3 = { x: 0, y: 0, z: 0 };
   /** whoever stands in your way makes room when you want to pass: he draws himself in, further the longer you wait, and nobody can ever shut you in. `way` = where you want to go, `on` = you get on */
-  yield(p: P3, r: number, dt: number, wx: number, wz: number, on: boolean) { for (const b of this.bodies) { const ex = b.x - p.x, ez = b.z - p.z, d = Math.hypot(ex, ez), g = b.give ?? 0; if (b.r > 0 && !on && d < r + b.r + 0.12 && ex * wx + ez * wz > -0.1 * d) b.give = Math.min(b.r + r * 0.4, g + dt * 0.22); else if (g && d > r + b.r) b.give = Math.max(0, g - dt * 0.6); } }
+  yield(p: P3, r: number, dt: number, wx: number, wz: number, on: boolean) { for (const b of this.bodies) { const ex = b.x - p.x, ez = b.z - p.z, d = Math.hypot(ex, ez), g = b.give ?? 0; if (b.r > 0 && !on && d < r + b.r + 0.12 && ex * wx + ez * wz > -0.1 * d) b.give = Math.min(b.most ?? b.r + r * 0.4, g + dt * 0.22); else if (g && d > r + b.r) b.give = Math.max(0, g - dt * 0.6); } }
   /** how far a ray gets before something solid, up to max. `fat` thickens every box, so the camera keeps off the walls */
   ray(o: P3, d: P3, max: number, thick = 0, all: boolean | 'eye' = false): { t: number; hit: Solid | null } {
     let t = max, hit: Solid | null = null; const seen = new Set<Solid>(), n = Math.ceil(max / 2);
