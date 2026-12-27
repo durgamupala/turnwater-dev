@@ -1,0 +1,3 @@
+import { encodeToKTX2 } from 'ktx2-encoder'; import sharp from 'sharp'; import fs from 'node:fs'; console.log2=console.log; console.log=()=>{};
+const dec=async(b)=>{const {data,info}=await sharp(b).ensureAlpha().raw().toBuffer({resolveWithObject:true});return{data:new Uint8Array(data),width:info.width,height:info.height}};
+for(const [a,o,srgb] of [['pave_c','stones',true],['pave_nh','stones_n',false]]){const r=await encodeToKTX2(fs.readFileSync(`/tmp/w15/${a}.png`),{isUASTC:!srgb,generateMipmap:true,isPerceptual:srgb,isSetKTX2SRGBTransferFunc:srgb,isYFlip:false,imageDecoder:dec,...(srgb?{qualityLevel:235,compressionLevel:2}:{needSupercompression:true,enableRDO:true,rdoQualityLevel:1.5})});fs.writeFileSync(process.argv[2]+o+'.ktx2',r);console.log2(o,r.length)}

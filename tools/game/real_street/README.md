@@ -137,3 +137,23 @@ Measured by processor work: 7 to 18 percent less by view, by the clock up to 24.
 Tried, no gain: reading the photo itself at 4 to 1, reading relief from one size only. Three readings in place of four: 6 percent more, but the grain changes; left out.
 Checks on the build: whole story 939 MB, 0 errors; contact fronts1 and fight7 the same list of faults with and without; step time not worse (the machine itself swung by half tonight, compare only runs side by side).
 Tools: speed/var.cjs (cost of each part of the recipe), speed/ab.cjs + ab.py (two builds, same places, work and picture), speed/post.cjs (each pass).
+
+## Round ten: the paving he stands on, sandbags, dusk switch (27 December, evening)
+
+`paving_bags_dusk.bundle`, tag `paving-bags-dusk`, on z0k7n3 cc14152d, with "Street speed" as its first commit (skip that one if it is in already).
+
+Paving: `foot/paving.ts` takes the road out of the big street mesh and gives it a short recipe of its own. 793 single stones cut out of five scans (Poly Haven, CC0) and laid again
+in rows (`pave/pave.py`), one picture of colour (2048) and one of slopes, noise and height (1024), `pave/pack_pave.mjs`, 2.1 MB to load. A tile is 4.7 m; every row of tiles is moved along and turned over, so nothing repeats to the eye.
+Sandbags: colours measured on a scanned real sack (ZiggyVanOnacker, CC BY; only looked at, not in the game), dirt from below, darker joints, every wall leans and sinks a little in its own way.
+Dusk: `?dusk=1` on and kept, `?dusk=0` off, `__foot.atDusk(true)` while playing. The story's clock does not know of it. Off unless asked for.
+
+Solid and soft: nothing changes. The road is level where it was, the bags' solid boxes are the old ones; bags sink at most 2.5 cm at the top and lean inwards, never out of their box.
+
+TRAP: `ground.userData.parts` holds four ranges of the index per stretch of street. Whoever takes triangles out must sort inside each range, or kerbs of another size appear.
+
+Checks on the joined build (new hero of cc14152d, 27 Dec 23:40 Dubai): whole story to the end, 0 errors, memory peak 949 MB, limit 950 (the same test on the street before: 945). The first packing gave 952: height moved from the colour picture's fourth channel into the small one.
+Contact gate: bags1, bags2, bags3, fight7, fronts1. Nothing goes into the new ground or, in the three bag scenes, into a bag; fight7: his hand 2.6 cm into a bag for one look (old 2.8). Everything else in the lists (rifle in calf and hands, a soldier's foot 4.7 cm, Bram at his counter) concerns no part of this work and was in the lists before; NOT compared one by one with the new hero on the old bags.
+Triangles 609,000 at most in the two views (limit 658,000). Dusk switch: on, kept, off, stays off.
+Fresh blind reviewer, one round, same spot, no hero: day whole 2 to 2.5, ground 2 to 3.5; dusk whole 2.5 to 3, ground 2.5 to 4; sacks 2.5 / 3, no gain (misses weave, ties, spilled sand). With the hero 1.5 (day) and 2 (dusk). Real photographs 9.5.
+Drawing, processor work per picture at dpr .7, single runs one after the other (street / back / wall / far / dusk): version on the link 1930 2458 1755 1575 1683; with "Street speed" 1510 2015 1650 1510 1565; with this work 1603 1745 1653 1345 1435 (this one has the new hero in it, the other two the old one).
+speed.cjs: NOT PASSED on this machine tonight, neither with nor without this work: house 29.8 (without 28.5), street 14.6 (23.9), fight 20.6 (24.0), drawing the fight 33.4 ms (37.6). The limits were set at 15 to 17 in the house. So it is not slower than before, but run it once more on a quiet machine before it goes out.
