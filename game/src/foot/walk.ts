@@ -301,7 +301,7 @@ const goals = new Goals(SAMPLE ? [
 goals.face = () => bram.face();
 /** what he must do now, in words (mission.ts): the sample's own thread. Null while a scene, a talk or a film has the floor */ const mission = SAMPLE ? new Mission() : null;
 function foughtSo() { const S = fight.S, c = S.stat, y = S.you; let near = 99; for (const f of S.foes) if (f.state !== 'dead') near = Math.min(near, Math.hypot(f.x - y.x, f.z - y.z)); return { did: c.shots + c.caught + c.sent + c.rolls + c.plans + S.kills, gun: y.has.rifle || y.has.pistol, near }; }
-function stepNow(room: boolean): StepId | null {
+function stepNow(room: boolean): StepId | null { /* he lies there: one thing to read at a time */ if (fight.on && fight.S?.over === 'lost') return null;
   if (titled || night || halted || film.on || start1.beat === 'sent') return null; if (start1.beat === 'hang') return start1.word ? 'shell' : null; if (fight.on) return 'fight'; if (start1.beat === 'call') return 'door'; if (start1.beat === 'fight' || start1.beat === 'free' && start1.talking || one0 || acting || bread.busy || quiet >= 0 || dusk >= 0) return null;
   if (today === 1) return late() ? 'bed' : loafTaken ? 'home' : !room && inShop(hero.pos) ? 'loaf' : 'bakery'; if (today !== LAST) return null;
   return late() ? 'bed2' : asked === 0 ? 'gone' : asked < 3.4 ? null : piaT < 0 ? (piaL?.met ? null : 'pia') : piaT > 3 && stepT < 0 && !toveL?.met ? 'tove' : null;
