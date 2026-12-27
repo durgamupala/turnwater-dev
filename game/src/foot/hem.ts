@@ -7,7 +7,7 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), N = 34;
 /** shares of the way hip to knee, and knee to ankle, where a leg is felt */ const THIGH = [0.18, 0.35, 0.55, 0.75, 0.92], CALF = [0.04, 0.18, 0.32, 0.46, 0.6, 0.74, 0.88, 1];
 /** how much further the cloth is laid, m: its own thickness and the skin of the wool */ const CLEAR = 0.012;
 const GLSL = `
-attribute float _skirt; varying float vFold; uniform vec4 uLeg[${N}]; uniform vec3 uHip; uniform vec2 uCloth; uniform vec4 uRest; uniform vec4 uTurn;
+attribute float _skirt; varying float vFold; uniform vec4 uLeg[${N}]; uniform vec3 uHip; uniform vec2 uCloth; uniform vec4 uRest; uniform vec4 uTurn; uniform float uMost;
 /* the cloth hangs straight down from the band, however the hips are tilted: only the band goes with them */
 vec3 hang(vec3 rest, vec3 worn, out float k) { vec3 d = (rest - uRest.xyz) * uRest.w; k = 1. - smoothstep(-.07, -.01, d.y); return mix(worn, uHip + vec3(uTurn.x * d.x + uTurn.y * d.z - uTurn.z * d.y, d.y, uTurn.x * d.z - uTurn.y * d.x - uTurn.w * d.y), k); }
 /* the root of a number a hair below 0 is no number, and on an iPhone min() then gives 1: every skirt stood out flat like a plate (Raju's recording, 27 Dec). Nothing under a root, an asin or a pow without its max */
@@ -15,11 +15,11 @@ vec3 hang(vec3 rest, vec3 worn, out float k) { vec3 d = (rest - uRest.xyz) * uRe
 float lies(vec2 h) { float m = -1.;
   for (int i = 0; i < ${N}; i++) { vec3 s = uLeg[i].xyz - uHip; float R = uLeg[i].w, a = dot(s.xz, h) - uCloth.x, b = abs(s.x * h.y - s.z * h.x), d = max(length(vec2(a, s.y)), .02), q = min(b, R); 
     float t = atan(a, -s.y) + asin(clamp(sqrt(max(R * R - q * q, 0.)) / d, 0., 1.)) - max(b - R, 0.) * 3.2; t = mix(t, -1., smoothstep(uCloth.y + .03, uCloth.y + .15, d - R)); m = max(m, t); }
-  return min(m, 1.35); }
+  return min(m, uMost); }
 float turnOut(vec3 p, out vec2 h, out float l, out float t) { vec2 c = p.xz - uHip.xz; float r = length(c); h = c / max(r, 1e-4); vec2 v = vec2(r - uCloth.x, uHip.y - p.y); l = length(v); t = atan(v.x, max(v.y, 1e-4)); float n = lies(h), k = .05, e = max(k - abs(n - t), 0.) / k; return (max(n, t) + e * e * k * .25 - t) * smoothstep(0., .05, v.y); }
 `;
 export class Hem {
-  private legs = Array.from({ length: N }, () => new THREE.Vector4(0, 9, 0, 0)); private hip = V(); private cloth = new THREE.Vector2(0.1, 0.55); private uniforms = { uLeg: { value: this.legs }, uHip: { value: this.hip }, uCloth: { value: this.cloth }, uTurn: { value: new THREE.Vector4(1, 0, 0, 0) } };
+  private legs = Array.from({ length: N }, () => new THREE.Vector4(0, 9, 0, 0)); private hip = V(); private cloth = new THREE.Vector2(0.1, 0.55); private uniforms = { uLeg: { value: this.legs }, uHip: { value: this.hip }, uCloth: { value: this.cloth }, uTurn: { value: new THREE.Vector4(1, 0, 0, 0) }, /** as far out as it lies anywhere by the sum done here: whatever a graphics chip makes of its own sum, the cloth never goes further */ uMost: { value: 0.2 } };
   /** the band at rest, in the space the mesh was made in, and from there to metres; the same for the near figure */ rest0 = V(); private size = 1; /** the hanging cloth as a thing of its own: middle of the band, turned as the hips are */ readonly frame = new THREE.Object3D(); /** it stays behind a little when she goes: share of the height */ sway = V();
   /** the same in the world, for the arms */ private world = Array.from({ length: N }, () => new THREE.Vector4()); private waist = V();
   /** `out`: how far it is from the middle; `long`: from there to the hem */
@@ -49,6 +49,7 @@ if (hemA > 0.) { float t = hemT + hemA, r = uCloth.x + hemL * sin(t); transforme
     const put = (p: THREE.Vector3, R: number) => { this.world[i].set(p.x, p.y, p.z, R); p.applyMatrix4(inv); this.legs[i++].set(p.x, p.y, p.z, R / s); };
     for (const e of ['l', 'r']) { const a = at('thigh_' + e), b = at('calf_' + e), c = at('foot_' + e), t = at('ball_' + e); for (const k of THIGH) put(a.clone().lerp(b, k), CLEAR + (o.thigh + (o.knee - o.thigh) * Math.max(0, k - 0.4) / 0.6) * (o.hip + (1 - o.hip) * THREE.MathUtils.smoothstep(k, 0.1, 0.75))); for (const k of CALF) put(b.clone().lerp(c, k), CLEAR + o.calf + (o.ankle - o.calf) * k + (k < 0.1 ? 0.004 : 0)); /* the shoe: heel, instep, ball, toes */ { const f = t.clone().sub(c), n = f.clone().normalize(), sole = c.clone().sub(b).normalize(); sole.addScaledVector(n, -sole.dot(n)).normalize(); put(c.clone().addScaledVector(n, -0.022).addScaledVector(sole, 0.03), CLEAR + 0.044); put(c.clone().lerp(t, 0.5), CLEAR + 0.044); put(t.clone(), CLEAR + 0.044); put(t.clone().addScaledVector(n, 0.045), CLEAR + 0.04); } }
     this.hip.copy(this.waist).applyMatrix4(inv); this.cloth.set(o.out / s, o.long / s);
+    { let m = -1; for (let k = 0; k < 40; k++) m = Math.max(m, this.lies(Math.sin(k * Math.PI / 20), Math.cos(k * Math.PI / 20))); this.uniforms.uMost.value = Math.min(1.35, m + 0.04); }
   }
   /** the cloth's angle in a direction (world), as in the shader */
   private lies(hx: number, hz: number) { const { out, long } = this.o; let m = -1; for (const l of this.world) { const x = l.x - this.waist.x, y = l.y - this.waist.y, z = l.z - this.waist.z, R = l.w, a = x * hx + z * hz - out, b = Math.abs(x * hz - z * hx), d = Math.max(Math.hypot(a, y), 0.02), q = Math.min(b, R); let t = Math.atan2(a, -y) + Math.asin(Math.min(Math.sqrt(R * R - q * q) / d, 1)) - Math.max(b - R, 0) * 3.2; t += (-1 - t) * THREE.MathUtils.smoothstep(d - R, long + 0.03, long + 0.15); m = Math.max(m, t); } return Math.min(m, 1.35); }
