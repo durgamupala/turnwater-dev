@@ -17,3 +17,17 @@ Still named: seams and blotches on teapot and crock (light places too small ther
 Before it can go into the game: 178,000 triangles must come down to about 40,000; pictures as KTX2; the served plate, eggs, toast, glass and butter need their places again; evening light; contact check. Solid: everything on the table and the table. Soft: flowers, hanging cloth.
 
 Traps: `materials.clear()` in Blender forgets which face has which material. Of two sets of picture places only one survived the join: copy the right one by hand. Leaves are two faces back to back, a light bake makes them black: read the light from a ball hung in their place. A black spot in a light picture is real shade, do not fill it.
+
+## Window view and fire (second blind round, another fresh reviewer)
+
+| | now: whole / the part alone | new: whole / the part alone |
+|---|---|---|
+| table with window behind | 3 / view 3 | 4 / view 4 |
+| at the sink, window | 3 / view 3 | 4 / view 4 |
+| fireplace | 2 / fire 2 | 3 / fire 5 |
+| real photograph | 10 | 10 |
+
+The fire gains much, the window view only one point: our garden's own even rows and card-like trees shine through a picture made from it.
+How: one shot of the garden from outside the pane, one of the grate without flames; a picture edit (p-image-edit, $0.01) of each; laid back on a relief of the same depths (`gard.py`, `fire.py`, `ed.py`, `relief.py`, `page2.js`). Indoors 146 garden meshes are then not drawn. Not solved: the open yard door, evening, the street window (people walk there).
+The picture edit refuses a big upload with "Bad Request": send JPEG at quality 80, not 93.
+The filmed flames are the old ones at 0.7 strength; logs and embers are the new part.
