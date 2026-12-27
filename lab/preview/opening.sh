@@ -11,4 +11,8 @@ for i, a in enumerate(shots):
     b = shots[(i + 1) % len(shots)]; out += a[X:len(a) - X]; out += [Image.blend(a[len(a) - X + k], b[k], (k + 1) / (X + 1)) for k in range(X)]
 os.makedirs(T + '/o'); [im.save(f'{T}/o/{k:03d}.png') for k, im in enumerate(out)]; print(len(out), 'pictures')
 P
-ffmpeg -loglevel error -y -framerate 12 -i "$T/o/%03d.png" -c:v libwebp_anim -lossless 0 -q:v "$Q" -compression_level 6 -loop 0 -an "$2"; ffmpeg -loglevel error -y -i "$T/o/000.png" -c:v libwebp -q:v 60 "$3"; ls -la "$2" "$3"
+python3 - "$T" "$2" "$Q" <<'P' # every picture whole: else squares of the shot before stay in the next
+import sys, glob; from PIL import Image
+a = [Image.open(f).convert('RGB') for f in sorted(glob.glob(sys.argv[1] + '/o/*.png'))]; a[0].save(sys.argv[2], save_all=True, append_images=a[1:], duration=[83, 83, 84] * (len(a) // 3) + [83] * (len(a) % 3), loop=0, quality=int(sys.argv[3]), method=6, kmin=0, kmax=1)
+P
+ffmpeg -loglevel error -y -i "$T/o/000.png" -c:v libwebp -q:v 60 "$3"; ls -la "$2" "$3"
