@@ -166,6 +166,7 @@ export class Arms {
   private strap: THREE.Mesh | null = null; /** its way over the coat, seen from the chest */ private loop: THREE.Vector3[] = []; private pulled = 0;
   /** How the coat lies where rifle and strap will be, measured a little at a time while he stands quietly in his house (walk.ts, later). Not measured in time, it is done at once when he first needs it: half a second on a slow phone */
   *learn(): Generator<void, void> {
+    /* the skin of his hands and fingers, one bone at a time: all at once it stopped the first shot of a fight */ for (const e of ['l', 'r'] as const) { this.skinOf(e); yield; for (const f of ['thumb', 'index', 'middle', 'ring', 'pinky']) for (const q of ['01', '02', '03']) { const o = this.bone(`${f}_${q}_${e}`); if (o) this.flesh(o); yield; } }
     const B = this.back(), c = this.pos('spine_03'), d = B.U.clone().multiplyScalar(0.86).addScaledVector(B.R, -0.5).normalize(), w = d.clone().cross(B.F).negate().normalize(), quick = Math.min(1, this.hero.speed / 1.5), meet = this.worn(c); yield;
     if (!this.loop.length) { const l = yield* this.round0(c, d, B.F, meet); this.loop = l; } if (!this.laid) { const l = yield* this.lie(c, d, w, B.F, meet); l.a += 0.028 * (1 - quick); this.laid = l; }
   }
