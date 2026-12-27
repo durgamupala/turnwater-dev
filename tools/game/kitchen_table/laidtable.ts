@@ -11,12 +11,12 @@ interface Head { parts: Part[]; cup: [number, number, number]; /** how high the 
 const DIR = 'next/home/table/';
 /** which light: 0 morning, 1 evening; and how strong each is, window light and lamp light apart */
 const uEve = { value: 0 }, uK = { value: 13 };
-const MORNING = 5.6, EVENING = 6;
+const MORNING = 6.87, EVENING = 1.8;
 
 const strong = () => { const c = INDOOR.uPc.value[0]; uK.value = uEve.value ? EVENING : MORNING * (0.3 * c.r + 0.6 * c.g + 0.1 * c.b) * INDOOR.uDay.value; };
 /** the light on `m` comes from the pictures (or, for flowers, from each corner), not from the room's formula */
 function own(m: THREE.MeshStandardMaterial, kind: 'cloth' | 'ware' | 'flowers', lit: { value: THREE.Texture | null } | null) {
-  indoor(m, 0); const was = m.onBeforeCompile.bind(m), key = m.customProgramCacheKey.bind(m), leaf = kind === 'flowers';
+  indoor(m, 0); m.userData.calm = true; /* its colours are right already */ const was = m.onBeforeCompile.bind(m), key = m.customProgramCacheKey.bind(m), leaf = kind === 'flowers';
   m.onBeforeCompile = (s, r) => { was(s, r); Object.assign(s.uniforms, { tLit: lit ?? { value: null }, uEve, uK });
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute float gloss; varying vec2 vLit; varying float vGloss; ${leaf ? 'attribute vec3 lit0, lit1; varying vec3 vLight; uniform float uEve;' : ''}`).replace('#include <project_vertex>', `vLit = uv; vGloss = gloss; ${leaf ? 'vLight = mix(lit0, lit1, uEve);' : ''}\n#include <project_vertex>`);
     let f = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vLit; varying float vGloss; uniform sampler2D tLit; uniform float uK; ${leaf ? 'varying vec3 vLight;' : ''}`);
@@ -30,6 +30,10 @@ ${kind === 'ware' ? `{ float e = smoothstep(0.75, 0.35, vGloss), seen = clamp(do
       #ifdef`); s.fragmentShader = f; };
   m.customProgramCacheKey = () => key() + '|laid ' + kind; return m;
 }
+
+/** thin glass, or still water: seen at its edges and where a window shines in it */
+function clear(a: number) { const m = indoor(new THREE.MeshStandardMaterial({ color: 0xe8f0ee, roughness: 0.05, transparent: true, depthWrite: false }), 0), was = m.onBeforeCompile.bind(m);
+  m.onBeforeCompile = (s, r) => { was(s, r); s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `{ float edge = pow(1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition))), 3.0), shine = dot(totalSpecular, vec3(0.33)); diffuseColor.a = clamp(${a.toFixed(3)} + ${(a * 7).toFixed(3)} * edge + shine * 0.6, 0.0, 0.85); }\n#include <opaque_fragment>`); }; m.customProgramCacheKey = () => 'clear' + a; return m; }
 
 /** lays the table and puts the embers under the filmed flames. `I`, `NN`: the furniture and its parts */
 export async function laidTable(tl: THREE.TextureLoader, root: THREE.Object3D, I: N, NN: N, fire: { value: number }) {
@@ -49,13 +53,14 @@ export async function laidTable(tl: THREE.TextureLoader, root: THREE.Object3D, I
   add('flowers', own(std({ map: pic('flowers_d', true), roughness: 0.6, alphaTest: 0.5, side: THREE.DoubleSide }), 'flowers', null));
   // the places the hands know, now under the new things: he eats from the first plate and drinks from the first cup
   const T = I.table, place = (n: string, x: number, y: number, z: number, bare: boolean) => { const o = NN[n]; if (!o) return; if (bare) for (const c of [...o.children]) if ((c as THREE.Mesh).isMesh || /__m$/.test(c.name)) c.removeFromParent(); root.updateMatrixWorld(true); o.position.copy(T.worldToLocal(root.localToWorld(new THREE.Vector3(x, y, z)))); };
-  place('dining_table_c_plate0', -1.75, head.well - 0.0135, 0.70, true); place('dining_table_c_plate1', -2.65, head.well - 0.0135, 0.70, true); place('dining_table_c_glass0', -1.93, head.top, 0.86, false); place('dining_table_c_glass1', -2.81, head.top, 0.86, false); place('dining_table_c_cutlery1', -2.65, head.top, 0.70, false);
+  place('dining_table_c_plate0', -1.75, head.well - 0.0135, 0.70, true); place('dining_table_c_plate1', -2.65, head.well - 0.0135, 0.70, true); place('dining_table_c_glass0', -1.93, head.top, 0.86, false); for (const n of ['dining_table_c_glass0', 'dining_table_c_glass1']) NN[n]?.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; if (!/pressed glass/.test((m.material as THREE.Material).name)) { m.material = clear(0.02); return; } m.material = clear(0.05); });
+  place('dining_table_c_glass1', -2.81, head.top, 0.86, false); place('dining_table_c_cutlery1', -2.65, head.top, 0.70, false);
   place('dining_table_c_mug', ...head.cup, true); { const g = NN.dining_table_c_mug, c = add('cup', ware); c.position.set(...head.cup); root.updateMatrixWorld(true); g?.attach(c); }
   // the embers: a picture lying on the shape of the logs and the grate, dark when the fire is out
   { const b = await (await fetch(DIR + 'hearth.bin')).arrayBuffer(), [nv, ni] = new Uint32Array(b, 0, 2), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(b, 8, nv * 3), 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Uint16Array(b, 8 + nv * 12, nv * 2), 2, true)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(b, 8 + nv * 16, ni), 1));
     const m = new THREE.ShaderMaterial({ transparent: true, side: THREE.DoubleSide, uniforms: { t: { value: pic('hearth_d', true) }, uEve, k: fire, uK }, vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: `uniform sampler2D t; uniform float uEve, k, uK; varying vec2 u; void main(){ vec3 c = texture2D(t, u).rgb; vec2 e = min(u, 1.0 - u); float a = smoothstep(0.0, 0.09, min(e.x, e.y)) * smoothstep(0.815, 0.775, u.y), hot = smoothstep(0.05, 0.35, c.r - c.b); /* bricks and logs by the room's light, embers by their own */ gl_FragColor = vec4(c * mix(mix(1.0, 0.45, uEve), mix(1.0, 0.8, uEve) * k, hot), a); }` });
-    const o = new THREE.Mesh(g, m); o.name = 'embers'; o.renderOrder = 2; root.add(o); }
+      fragmentShader: `uniform sampler2D t; uniform float uEve, k, uK; varying vec2 u; void main(){ vec3 c = texture2D(t, u).rgb; vec2 e = min(u, 1.0 - u); float a = smoothstep(0.0, 0.09, min(e.x, e.y)) * smoothstep(0.815, 0.775, u.y) * smoothstep(0.90, 0.86, u.x), hot = smoothstep(0.05, 0.35, c.r - c.b); /* bricks and logs by the room's light, embers by their own */ gl_FragColor = vec4(c * mix(mix(1.0, 0.45, uEve), mix(1.0, 0.8, uEve) * k, hot), a); }` });
+    m.userData.indoor = true; const o = new THREE.Mesh(g, m); o.name = 'embers'; o.renderOrder = 2; root.add(o); }
   await turn(0);
   /** called when the hour or the weather changes */
   const hour = (dusk: number) => { if (now === dusk) strong(); else void turn(dusk); };

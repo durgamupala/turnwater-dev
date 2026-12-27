@@ -1,4 +1,4 @@
-# table.py OUTDIR spp morning|evening : the kitchen table laid with scanned things and a fallen cloth, light enough for a phone, and its light
+# table.py OUTDIR spp colour|morning|evening (one after the other, into one folder) : the kitchen table laid with scanned things and a fallen cloth, light enough for a phone, and its light
 import bpy,sys,json,os,math,mathutils,numpy as np,time,bmesh
 OUT,spp,MOOD=os.path.abspath(sys.argv[1]),int(sys.argv[2]),sys.argv[3]; os.makedirs(OUT,exist_ok=True); W='/tmp/w11/'; X10='/tmp/w10/'; rng=np.random.default_rng(4)
 bpy.ops.wm.read_factory_settings(use_empty=True); S=bpy.context.scene; V3=mathutils.Vector; MX=mathutils.Matrix
@@ -170,6 +170,8 @@ exec(src[src.index('def colour'):src.index('def obj')]); exec(src[src.index('def
 M=bpy.data.materials.new('m'); M.use_nodes=True; n=M.node_tree; n.nodes.clear(); d=n.nodes.new('ShaderNodeBsdfDiffuse'); at=n.nodes.new('ShaderNodeAttribute'); at.attribute_name='c'; n.links.new(at.outputs['Color'],d.inputs[0]); o_=n.nodes.new('ShaderNodeOutputMaterial'); n.links.new(d.outputs[0],o_.inputs[0]); room.data.materials.append(M)
 bpy.ops.mesh.primitive_plane_add(size=300,location=(0,0,-.55)); gr=bpy.context.object; G_=bpy.data.materials.new('g'); G_.use_nodes=True; G_.node_tree.nodes['Principled BSDF'].inputs[0].default_value=(.2,.19,.15,1); gr.data.materials.append(G_)
 w=bpy.data.worlds.new('w'); S.world=w; w.use_nodes=True; g=w.node_tree; bg=g.nodes['Background']; mood=MOOD; os.chdir('/tmp/w10'); exec(src[src.index('def sun'):src.index('c=S.cycles')])
+if MOOD=='evening':   # the low sun is left out: its hard stripes would stand still while the real one moves on
+    for l in [o for o in S.objects if o.type=='LIGHT' and o.data.type=='SUN']: bpy.data.objects.remove(l)
 for px,py,pz,nx_,nz_,w2,h2 in ((-2.2,1.72,4.2,0,-1,.9,.55),(-3.75,1.55,-4.2,0,1,.75,.7),(-5.7,1.62,1.35,1,0,.7,.63),(.45,1.66,-4.2,0,1,.78,.71)):
     l=bpy.data.lights.new('po','AREA'); l.shape='RECTANGLE'; l.size=2*w2+.1; l.size_y=2*h2+.1; l.cycles.is_portal=True; po=bpy.data.objects.new('po',l); S.collection.objects.link(po); po.location=(px+nx_*.03,-(pz+nz_*.03),py); po.rotation_euler=V3((nx_,-nz_,0)).to_track_quat('-Z','Y').to_euler()
 c=S.cycles; S.render.engine='CYCLES'; c.samples=spp; c.max_bounces=5; c.diffuse_bounces=4; c.sample_clamp_indirect=1.2; c.transparent_max_bounces=16; c.use_adaptive_sampling=False
@@ -182,7 +184,13 @@ def bake(o,W,H,f,col=False):
     for s in o.material_slots: t=s.material.node_tree; ti=t.nodes.new('ShaderNodeTexImage'); ti.image=im; t.nodes.active=ti; ti.select=True
     bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active=o; b=S.render.bake; b.use_pass_direct=b.use_pass_indirect=not col; b.use_pass_color=col; b.margin=6; b.margin_type='EXTEND'; b.target='IMAGE_TEXTURES'; bpy.ops.object.bake(type='DIFFUSE',pass_filter={'COLOR'} if col else {'DIRECT','INDIRECT'}); q=np.empty(W*H*4,'f4'); im.pixels.foreach_get(q); q=q.reshape(H,W,4); np.savez_compressed(f'{OUT}/{f}.npz',c=q[...,:3].astype('f2'),k=q[...,3]>0); print('BAKED',f,q[...,:3].mean((0,1)),q.max())
 t0=time.time(); c.samples=4
-if MOOD=='morning': bake(th,2048,2048,'things_colour',True)
+if MOOD=='colour':   # gilt rims are metal, and metal has no colour of its own for a bake: plain paint instead
+    for s in th.material_slots:
+        for n in s.material.node_tree.nodes:
+            if n.type=='BSDF_PRINCIPLED':
+                for l in list(n.inputs['Metallic'].links): s.material.node_tree.links.remove(l)
+                n.inputs['Metallic'].default_value=0
+    bake(th,2048,2048,'things_colour',True); sys.exit()
 for s in th.data.color_attributes: pass
 c.samples=spp; bake(cl,1024,676,'cloth_'+MOOD); bake(th,1024,1024,'things_'+MOOD); print('time',round(time.time()-t0))
 # the light among the flowers: a ball hung in their place, read by direction
