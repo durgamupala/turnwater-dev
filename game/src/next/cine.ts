@@ -91,6 +91,7 @@ export class Cine {
         vec3 av = (n + s + e + w) * 0.25, mn = min(m, min(min(n, s), min(e, w))), mx = max(m, max(max(n, s), max(e, w))); o = mix(clamp(o + (m - av) * 0.45, mn, mx), o, edge); gl_FragColor = vec4(o, 1.0); }`, { t: { value: null }, px: { value: new THREE.Vector2() } });
     this.fit();
   }
+  /** how fine the canvas is on which the finished picture is laid, at most */ canvas(most: number) { if (!this.finest) this.finest = this.crisp; this.crisp = Math.min(this.finest, most); } private finest = 0;
   fit() {
     const r = this.renderer; r.setPixelRatio(Math.max(this.dpr, this.crisp)); r.setSize(...this.size()); const s = r.getDrawingBufferSize(new THREE.Vector2()); if (this.crisp) { const z = this.size(); s.set(Math.round(z[0] * this.dpr), Math.round(z[1] * this.dpr)); this.flat!.setSize(s.x, s.y); this.soft!.setSize(s.x >> 2, s.y >> 2); this.ao!.setSize(s.x >> 1, s.y >> 1); this.ao2!.setSize(s.x >> 1, s.y >> 1); } this.rt.setSize(s.x, s.y);
     for (let i = 0; i < 5; i++) { const w = Math.max(2, s.x >> (i + 2)), h = Math.max(2, s.y >> (i + 2)); this.mips[i].setSize(w, h); this.ups[i].setSize(w, h); } this.shaft.setSize(s.x >> 3, s.y >> 3); (this.mOut.uniforms.res.value as THREE.Vector2).copy(s);

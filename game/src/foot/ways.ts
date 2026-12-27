@@ -9,7 +9,7 @@ import { LANES, PAVE, wx, wz, Y } from './town';
 const mid = ([a, b]: readonly [number, number]) => (a + b) / 2, lane = mid(LANES.back);
 export class Ways {
   private at: [number, number][] = []; private to: [number, number][][] = []; private known = new Map<string, { c: { x: number; z: number; far: number } | null; lost: number }>();
-  /** a wall fell: look again */ again() { this.at = []; }
+  /** a wall fell: look again */ again() { this.at = []; this.kept = null; }  private kept: { id: string; D: number[]; P: number[]; left: number } | null = null;
   constructor(private solids: Solids) { }
   /** straight there, with room for your shoulders? */
   private free(x: number, z: number, u: number, v: number) { const L = Math.hypot(u - x, v - z); if (L < 0.4) return true; const d = { x: (u - x) / L, y: 0, z: (v - z) / L }; return this.solids.ray({ x, y: Y + 0.75, z }, d, L, 0.2, true).t >= L - 0.05; }
@@ -24,10 +24,11 @@ export class Ways {
   path(from: P3, x: number, z: number): { x: number; z: number }[] | null { const c = this.find(from, x, z); if (c === undefined) return null; const o = [{ x: from.x, z: from.z }]; if (c) for (let i = this.first; i >= 0; i = this.P[i]) o.push({ x: this.at[i][0], z: this.at[i][1] }); o.push({ x, z }); return o; }
   private P: number[] = []; private first = -1;
   private find(from: P3, x: number, z: number): { x: number; z: number; far: number } | null | undefined {
-    if (!this.at.length) this.build(); if (this.free(from.x, from.z, x, z)) return null; const n = this.at.length, D = new Array<number>(n).fill(1e9), P = new Array<number>(n).fill(-1), done = new Array<boolean>(n).fill(false);
-    /* backwards from the goal, so that every corner knows what is left */ let any = false; for (const slack of [0, 2.4]) { for (let i = 0; i < n; i++) { const [a, b] = this.at[i], L = Math.hypot(a - x, b - z); if (L < 30 && (slack ? L < slack : this.free(a, b, x, z))) { D[i] = L; any = true; } } if (any) break; } if (!any) return undefined;
-    for (;;) { let i = -1; for (let k = 0; k < n; k++) if (!done[k] && D[k] < 1e9 && (i < 0 || D[k] < D[i])) i = k; if (i < 0) break; done[i] = true; for (const [j, L] of this.to[i]) if (D[i] + L < D[j]) { D[j] = D[i] + L; P[j] = i; } }
-    let best = -1, far = 1e9; for (let i = 0; i < n; i++) { const L = Math.hypot(this.at[i][0] - from.x, this.at[i][1] - from.z); if (L < 32 && L + D[i] < far && this.free(from.x, from.z, ...this.at[i])) { best = i; far = L + D[i]; } } if (best < 0) return undefined;
+    if (!this.at.length) this.build(); if (this.free(from.x, from.z, x, z)) return null; const n = this.at.length;
+    /* backwards from the goal, so that every corner knows what is left. A goal stands still for many questions: what the corners know is kept for a while */ const id = `${x.toFixed(2)},${z.toFixed(2)}`; let K = this.kept; if (K?.id !== id || K.left-- <= 0) { const D = new Array<number>(n).fill(1e9), P = new Array<number>(n).fill(-1), done = new Array<boolean>(n).fill(false);
+    let any = false; for (const slack of [0, 2.4]) { for (let i = 0; i < n; i++) { const [a, b] = this.at[i], L = Math.hypot(a - x, b - z); if (L < 30 && (slack ? L < slack : this.free(a, b, x, z))) { D[i] = L; any = true; } } if (any) break; } if (!any) return undefined;
+    for (;;) { let i = -1; for (let k = 0; k < n; k++) if (!done[k] && D[k] < 1e9 && (i < 0 || D[k] < D[i])) i = k; if (i < 0) break; done[i] = true; for (const [j, L] of this.to[i]) if (D[i] + L < D[j]) { D[j] = D[i] + L; P[j] = i; } } K = this.kept = { id, D, P, left: 12 }; } const { D, P } = K;
+    /* the shortest first: the first that can be seen is the best */ let best = -1, far = 1e9; const near: [number, number][] = []; for (let i = 0; i < n; i++) { const L = Math.hypot(this.at[i][0] - from.x, this.at[i][1] - from.z); if (L < 32 && D[i] < 1e9) near.push([L + D[i], i]); } near.sort((p, q) => p[0] - q[0]); for (const [L, i] of near) if (this.free(from.x, from.z, ...this.at[i])) { best = i; far = L; break; } if (best < 0) return undefined;
     /* as far along the way as you can see */ while (P[best] >= 0 && this.free(from.x, from.z, ...this.at[P[best]])) best = P[best]; this.P = P; this.first = best; return { x: this.at[best][0], z: this.at[best][1], far };
   }
 }
