@@ -5,6 +5,7 @@ import { seeded } from '../next/cine';
 import type { Hero } from './hero';
 import { Bram } from './bram';
 import { Holding, Round, type Grip } from './fingers';
+import FITTED from './loafgrips.json';
 /* The loaf after it is yours, handled as people handle bread: taken from the baker with both hands, then in the crook of the right
    arm: on forearm and open hand, leaning on the chest, wrapped in paper; laid on the bed beside you at night. It is always held by something or lies on
    something, never in the air. */
@@ -34,10 +35,17 @@ export class Bread {
   /** where he has to stand for it, while he is still on his way there */
   way(): [number, number] | null { if (this.t !== 0 || this.near > 1.6) return null; const [x, z] = this.bram.stand, dx = x - this.hero.pos.x, dz = z - this.hero.pos.z; return Math.hypot(dx, dz) < 0.05 ? null : [dx, dz]; }
   /** how far he bows for it, rad */ private bow = 0; private fromQ = new THREE.Quaternion(); private grips: { r: Grip[]; l: Grip[] } | null = null; private jobs: (() => void | Generator<void, void>)[] | null = null; private turn = 0; private going: Generator<void, void> | null = null;
+  /** The fitted hands as a list to keep: working them out took half a second of a phone's time while he walked. After a change of the hands or of the loaf: open the page with ?fit and run lab/footwalk/fitloaf.cjs, which writes loafgrips.json anew */
+  kept() { const G = this.grips, B = this.bram.grips; return G && B && this.night ? [...G.r, ...G.l, B.l, B.r, this.night].map((g) => ({ p: g.p.toArray(), q: g.q.toArray(), into: g.into.toArray(), f: [...g.f].map(([o, q]) => [o.name, ...q.toArray()]) })) : null; }
+  private known() {
+    const L = FITTED as unknown as { p: number[]; q: number[]; into: number[]; f: [string, number, number, number, number][] }[]; if (L.length !== 11 || /[?&]fit\b/.test(location.search)) return false; const names = (root: THREE.Object3D) => { const m = new Map<string, THREE.Object3D>(); root.traverse((o) => { if ((o as THREE.Bone).isBone && !m.has(o.name)) m.set(o.name, o); }); return m; }, H = names(this.hero.o), W = names(this.bram.man);
+    const all: Grip[] = []; for (let i = 0; i < L.length; i++) { const g = L[i], N = i === 8 || i === 9 ? W : H, f = new Map<THREE.Object3D, THREE.Quaternion>(); for (const [n, x, y, z, w] of g.f) { const o = N.get(n); if (!o) return false; f.set(o, new THREE.Quaternion(x, y, z, w)); } all.push({ p: V(...g.p), q: new THREE.Quaternion(...(g.q as [number, number, number, number])), into: V(...g.into), f }); }
+    this.night = all[10]; this.bram.grips = { l: all[8], r: all[9] }; this.hero.grips = { r: all[2], l: all[7] }; this.grips = { r: all.slice(0, 3), l: all.slice(3, 8) }; return true;
+  }
   /** every hand is fitted to the loaf once, a little of it in each picture after all is loaded; `all` = the rest of it now */
   fit(all = false) {
     if (this.grips) return; const me = this; if (!this.jobs) {
-      const m = this.bram.mine, B = this.bram, hero = [this.hero.palmskin('r'), this.hero.palmskin('l')], his = [B.grasp('l'), B.grasp('r')], p = m?.getObjectByName('paper') as THREE.Mesh | undefined; if (!p || !hero[0] || !hero[1] || !his[0] || !his[1]) return;
+      const m = this.bram.mine, B = this.bram, hero = [this.hero.palmskin('r'), this.hero.palmskin('l')], his = [B.grasp('l'), B.grasp('r')], p = m?.getObjectByName('paper') as THREE.Mesh | undefined; if (!p || !hero[0] || !hero[1] || !his[0] || !his[1]) return; if (this.known()) return;
       const C = V(0, 0.055, 0), r: Grip[] = [], l: Grip[] = [], b: Grip[] = []; let o: Round; /* `s` = the side of the loaf towards him, `x` = the side of that hand, a = how far round, rad */ const side = (s: number, x: number, a: number, y: number, up: number) => [V(x * Math.sin(a), (y - C.y) / 0.125, s * Math.cos(a)), V(x * Math.cos(a) * 0.8, up, -s * Math.sin(a) * 0.8)] as const;
       this.jobs = [() => { o = new Round(m, [m, p], C); }, ...[0, 1].map((i) => function* () { const [u, d] = side(1, i ? 1 : -1, i ? 1.08 : 1.3, 0.053, i ? -0.1 : -0.25); b.push(yield* his[i]!.steps(o, u, d, true)); }), ...[0, 1, 2].map((i) => function* () { const k = i / 2; r.push(yield* hero[0]!.steps(o, V(-0.015, 0, -0.072).lerp(V(-0.01, 0, 0.002), k).sub(C), V(0.3, 0, 1).normalize().lerp(V(1, 0, 0.45).normalize(), k))); }), ...[0, 1, 2, 3, 4].map((i) => function* () { const k = i / 4, [u, d] = side(-1, 1, 0.42 + 1.5 * k, 0.075 - 0.022 * k, 0.1 - 0.05 * k); l.push(yield* hero[1]!.steps(o, u, d)); }), function* (this: void) { /* asleep: his left hand lies on top of it. The way of the fingers is given in the room, the loaf lies turned */ const T = new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), -Bread.TURN); me.night = yield* hero[1]!.steps(o, Bread.ON.clone().applyQuaternion(T), Bread.ALONG.clone().applyQuaternion(T), true); }, () => { /* on its way round, every finger goes from how it lay to how it will lie */ for (const i of [1, 2, 3]) for (const [q, a] of l[0].f) l[i].f.set(q, a.clone().slerp(l[4].f.get(q)!, i / 4)); B.grips = { l: b[0], r: b[1] }; this.hero.grips = { r: r[2], l: l[4] }; this.grips = { r, l }; }];
     }

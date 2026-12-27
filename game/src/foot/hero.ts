@@ -288,7 +288,8 @@ export class Hero {
     const foot = O.clone().multiply(f.stands[0]), ball = O.clone().multiply(f.stands[1]); if (f.s === 'r') foot.premultiply(new THREE.Quaternion().setFromAxisAngle(X, 0.85)); to(this.bones['foot_' + f.s], foot); to(this.bones['ball_' + f.s], ball);
   }
   /** the foot that carries him stays where it came down until the step lifts it, and its sole lies on the ground that is drawn: cobbles, kerb or stair */
-  plant(dt: number, keep: Map<THREE.Object3D, THREE.Quaternion>) {
+  plant(dt: number, keep: Map<THREE.Object3D, THREE.Quaternion>) { /* two dozen questions about the ground at his feet: only what lies there is asked */ const p = this.pos, s = this.skin, r = 1.6; s?.hold(p.x - r, p.y - 0.7, p.z - r, p.x + r, p.y + 2.1, p.z + r); try { this.stand(dt, keep); } finally { s?.free(); } }
+  private stand(dt: number, keep: Map<THREE.Object3D, THREE.Quaternion>) {
     if (this.jump) { this.flight(keep); this.drape(keep); return; }
     if (!this.bones.ball_l || !this.skel) return; const at = (n: string) => new THREE.Vector3().setFromMatrixPosition(this.bones[n].matrixWorld); this.skel.position.y = this.raise; this.o.rotation.y = this.yaw; this.o.updateMatrixWorld(true); const jump = dt >= 0.2 || dt <= 0; let low = 0;
     for (const f of this.feet) {
