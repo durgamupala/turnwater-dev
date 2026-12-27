@@ -288,7 +288,7 @@ const goals = new Goals(SAMPLE ? [
 ], () => { const o = home.root.position; return V(o.x - 1.2, Y + 1.9, o.z - 4.5); });
 goals.face = () => bram.face();
 /** the other place for a shell, shown at the same time */ const other = new Goals([{ day: 1, name: 'The stone yard', at: () => shells.places.yard(), when: () => shells.state === 'carry', done: () => false }], () => V()); other.beside = goals;
-const ways = goals.ways = other.ways = new Ways(solids); bread.route = (x, z) => { /* from behind the counter round its open end */ const p = hero.pos, back = wz(0) - p.z > 8.5 && p.x < wx(14); return back ? [p, { x: wx(14.1), z: wz(9.2) }, { x: wx(14.1), z: wz(8.1) }, { x, z }] : ways.path(p, x, z); }; town.changed = () => ways.again(); const trail = new Trail(solids, ways); trail.eye = cam.position; scene.add(trail.root);
+const ways = goals.ways = other.ways = new Ways(solids); bread.route = (x, z) => { /* from behind the counter round its open end */ const p = hero.pos, back = wz(0) - p.z > 8.5 && p.x < wx(14.3); return back ? [{ x: p.x, z: p.z }, ...p.x < wx(13) ? [{ x: Math.min(p.x + 0.4, wx(12.2)), z: wz(9.8) }] : [], { x: wx(14.6), z: wz(9.8) }, { x: wx(14.6), z: wz(8) }, { x, z }] : ways.path(p, x, z); }; town.changed = () => ways.again(); const trail = new Trail(solids, ways); trail.eye = cam.position; scene.add(trail.root);
 function begin() { if (q.has('fight')) return; if (today === 1 && !q.has('calm')) { void fight.load(); fight.sound.wake(); place(...home.stand(-1.86, 2.16), 0); eye.pitch = 0.02; start1.begin(); } else place(...START); }
 
 async function start() {
