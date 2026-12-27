@@ -25,7 +25,8 @@ export class Skin {
   }
   /** Only what is within reach of here is looked at, and each square metre remembers what that is. One place alone was remembered before: feet and chest, he and a neighbour, asked in turn, and each time all things of the town were gone through (17 of the 33 ms of a step in a fight) */
   private cells = new Map<number, Part[]>(); private blocks = new Map<number, Part[]>(); private mid = new THREE.Vector3();
-  private around(p: THREE.Vector3) {
+  /** for many short questions about one place: only what lies in this box is asked, until free() */ hold(x0: number, y0: number, z0: number, x1: number, y1: number, z1: number) { this.mid.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); this.around(this.mid); this.few = this.close.filter((p) => { if (!p.still && p.t !== Skin.now) { p.t = Skin.now; p.o.updateWorldMatrix(true, false); this.place(p); } const q = p.box; return q.max.x >= x0 && q.min.x <= x1 && q.max.y >= y0 && q.min.y <= y1 && q.max.z >= z0 && q.min.z <= z1; }); return this.few.length; } private few: Part[] | null = null; free() { this.few = null; }
+  private around(p: THREE.Vector3) { if (this.few) { this.close = this.few; this.cell = -1; return; }
     const x = Math.floor(p.x), y = Math.floor(p.y), z = Math.floor(p.z), k = key(x, y, z); if (this.fresh && k === this.cell) return; if (!this.fresh || this.cells.size > 600) { this.cells.clear(); this.blocks.clear(); this.fresh = true; } this.cell = k; let c = this.cells.get(k);
     if (!c) { const X = Math.floor(x / 8), Y = Math.floor(y / 8), Z = Math.floor(z / 8), K = key(X, Y, Z); let b = this.blocks.get(K); if (!b) { this.mid.set(X * 8 + 4, Y * 8 + 4, Z * 8 + 4); b = this.parts.filter((q) => !q.still || q.box.distanceToPoint(this.mid) < 10); this.blocks.set(K, b); } this.mid.set(x + 0.5, y + 0.5, z + 0.5); c = b.filter((q) => !q.still || q.box.distanceToPoint(this.mid) < 3); this.cells.set(k, c); }
     this.close = c;

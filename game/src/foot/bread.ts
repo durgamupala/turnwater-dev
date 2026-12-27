@@ -33,7 +33,7 @@ export class Bread {
   take(got: () => void) { this.t = this.near = this.bow = 0; this.got = false; this.onGot = got; return new Promise<void>((r) => { this.done = r; }); }
   /** where he has to stand for it, while he is still on his way there */
   way(): [number, number] | null { if (this.t !== 0 || this.near > 1.6) return null; const [x, z] = this.bram.stand, dx = x - this.hero.pos.x, dz = z - this.hero.pos.z; return Math.hypot(dx, dz) < 0.05 ? null : [dx, dz]; }
-  /** how far he bows for it, rad */ private bow = 0; private fromQ = new THREE.Quaternion(); private grips: { r: Grip[]; l: Grip[] } | null = null; private jobs: (() => void | Generator<void, void>)[] | null = null; private going: Generator<void, void> | null = null;
+  /** how far he bows for it, rad */ private bow = 0; private fromQ = new THREE.Quaternion(); private grips: { r: Grip[]; l: Grip[] } | null = null; private jobs: (() => void | Generator<void, void>)[] | null = null; private turn = 0; private going: Generator<void, void> | null = null;
   /** every hand is fitted to the loaf once, a little of it in each picture after all is loaded; `all` = the rest of it now */
   fit(all = false) {
     if (this.grips) return; const me = this; if (!this.jobs) {
@@ -50,7 +50,7 @@ export class Bread {
   private lies: THREE.Group | null = null;
   /** after everybody is posed. `bed` = the place on the quilt while you sleep; `seen` = he is in the picture */
   update(dt: number, mine: boolean, bed: THREE.Vector3 | null, seen: boolean) {
-    const h = this.hero, m = this.bram.mine; if (!this.grips) this.fit(this.t >= 0);
+    const h = this.hero, m = this.bram.mine; if (!this.grips && (this.t >= 0 || ++this.turn % (h.speed > 0.1 ? 6 : 3) === 0)) this.fit(this.t >= 0);
     if (this.t >= 0) {
       if (this.way()) { this.near += dt; return; } if (this.t === 0) { /* he comes to his counter first, and puts the cloth down */ if (!this.bram.ready(dt)) return; this.bram.give(); } this.t += dt * (this.got ? 1 : this.bram.pace); const t0 = Bram.RELEASE - 0.12, u = this.t - t0;
       const G = this.grips; h.given = !!G; /* he bows towards it, just as far as his arms need, and is upright again with it */ if (G && !this.got && u > -0.85) { m.updateWorldMatrix(true, false); const lack = Math.max(h.lack(1, G.r[0], m.matrixWorld), h.lack(0, G.l[0], m.matrixWorld)); this.bow = Math.max(0, Math.min(0.62, this.bow + Math.max(-dt * 0.5, Math.min(dt * 1.1, (lack + 0.014) * 1.6)))); } h.heave = this.bow * (1 - soft((u - 0.15) / 0.7));
