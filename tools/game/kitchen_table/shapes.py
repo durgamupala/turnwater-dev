@@ -3,6 +3,13 @@ import numpy as np,sys,json,pickle; from PIL import Image; from scipy.ndimage im
 import ctypes as C,glob
 D,O=sys.argv[1:3]; S=pickle.load(open(D+'/shapes.pkl','rb')); L=lambda a:a@np.array([.3,.59,.11],'f4')
 ROUGH={'tea_set_01':.2,'ceramic_vase_02':.32,'wooden_cutting_board':.55,'bread':.8,'crumb':.95,'bowl':.16,'food_pears_asian_01':.46}
+def pieces(p):   # which loose piece each triangle belongs to
+    from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components as cc
+    _,i=np.unique(np.round(p.reshape(-1,3)*2e4).astype(int),axis=0,return_inverse=True); i=i.reshape(-1,3); n=i.max()+1; return cc(coo_matrix((np.ones(len(i)*2),(np.r_[i[:,0],i[:,1]],np.r_[i[:,1],i[:,2]])),(n,n)),directed=False)[1][i[:,0]]
+def keep(D,k):   # drops triangles
+    for a in list(D):
+        if a in('m','cup'): D[a]=D[a][k]
+        elif a!='mats': D[a]=D[a].reshape(len(k),3,-1)[k].reshape(k.sum()*3,-1) if D[a].ndim==2 else D[a][k]
 head=dict(parts=[]); body=b''
 def swap(a): return np.stack([a[:,0],a[:,2],-a[:,1]],-1)   # Blender's up is z, the house's is y
 def part(name,p,n,uv,w,tri=None,col=()):
@@ -21,11 +28,19 @@ g=np.stack([gf(G[...,k],.7) for k in range(3)],-1); N=np.cross(np.gradient(g,axi
 P=swap(G[y,x].reshape(-1,3)); tri=np.stack([a,b,c,a,c,d],-1).reshape(-1,3); q=P[tri]; n=swap(N[y,x].reshape(-1,3))
 if (np.cross(q[:,1]-q[:,0],q[:,2]-q[:,0])*n[tri[:,0]]).sum()<0: tri=tri[:,::-1]
 part('cloth',P,n,np.c_[x.ravel()/(nx-1),y.ravel()/(ny-1)],.95,tri)
-T=S['things']; w=np.array([next(ROUGH[k] for k in ROUGH if m.startswith(k)) for m in T['mats']])[T['m']].repeat(3); p,n=swap(T['p'].reshape(-1,3)),swap(T['n'].reshape(-1,3)); uv=T['uv_L'].reshape(-1,2); cup=T['cup'].repeat(3)>0
+T=S['things']; g=pieces(T['p']); q=swap(T['p'].reshape(-1,3)).reshape(-1,3,3); drop=np.zeros(len(g),bool)
+for i in np.unique(g):   # crumbs beside the board looked like white specks in the picture
+    s=g==i
+    if s.sum()<=80: v=q[s].reshape(-1,3); drop|=s&bool(np.ptp(v,0).max()<.009 and (abs(v[:,0].mean()+2.2)>.17 or abs(v[:,2].mean()-.755)>.075))
+print('crumbs off the cloth',len(np.unique(g[drop]))); keep(T,~drop); w=np.array([next(ROUGH[k] for k in ROUGH if m.startswith(k)) for m in T['mats']])[T['m']].repeat(3); p,n=swap(T['p'].reshape(-1,3)),swap(T['n'].reshape(-1,3)); uv=T['uv_L'].reshape(-1,2); cup=T['cup'].repeat(3)>0
 part('things',p[~cup],n[~cup],uv[~cup],w[~cup]); c=np.array(S['cup']); part('cup',p[cup]-c,n[cup],uv[cup],w[cup]); head['cup']=c.tolist(); print('cup from',(p[cup]-c).min(0).round(4),'to',(p[cup]-c).max(0).round(4))
 q=p[~cup]; on=lambda x,z,r:q[np.hypot(q[:,0]-x,q[:,2]-z)<r][:,1]; top=float(np.median(G[40:-40,40:-40,2])); head['top']=round(top,4); head['well']=round(float(np.median(q[(np.hypot(q[:,0]+1.75,q[:,2]-.70)<.085)&(n[~cup][:,1]>.9)][:,1])),4); r=np.hypot(q[:,0]+1.75,q[:,2]-.70); print('cloth lies at',head['top'],'plate well',head['well'],'rim',on(-1.75,.70,.14).max(),'hem',G[...,2].min(),'lowest thing',q[:,1].min(),'cup',c)
 # flowers: two pictures side by side, the light a ball in their place took from each side
-F=S['flowers']; p,n=swap(F['p'].reshape(-1,3)),F['n'].reshape(-1,3); uv=F['uv_a'].reshape(-1,2).copy(); two=np.array(['ursinia' in m for m in F['mats']])[F['m']]; v=uv.reshape(-1,3,2); v[...,1]-=np.floor(v[...,1].min(1)+1e-4)[:,None]; v[...,0]-=np.floor(v[...,0].min(1)+1e-4)[:,None]; print('flower picture places',uv.min(0),uv.max(0)); uv=np.clip(uv,.002,.998); uv[:,0]=(uv[:,0]+two.repeat(3))/2
+F=S['flowers']; g=pieces(F['p']); q=swap(F['p'].reshape(-1,3)).reshape(-1,3,3); drop=np.zeros(len(g),bool)
+for i in np.unique(g):   # one flower stood so far out that its thin stem was lost: it seemed to float
+    s=g==i; v=q[s].reshape(-1,3)
+    drop|=s&bool(v[:,0].mean()<-2.155 or (v[:,0].mean()<-2.105 and v[:,1].mean()<1.02))
+keep(F,~drop); p,n=swap(F['p'].reshape(-1,3)),F['n'].reshape(-1,3); uv=F['uv_a'].reshape(-1,2).copy(); two=np.array(['ursinia' in m for m in F['mats']])[F['m']]; v=uv.reshape(-1,3,2); v[...,1]-=np.floor(v[...,1].min(1)+1e-4)[:,None]; v[...,0]-=np.floor(v[...,0].min(1)+1e-4)[:,None]; print('flower picture places',uv.min(0),uv.max(0)); uv=np.clip(uv,.002,.998); uv[:,0]=(uv[:,0]+two.repeat(3))/2
 def sh(n): x,y,z=n.T; return np.stack([np.ones_like(x),x,y,z,x*y,y*z,3*z*z-1,x*z,x*x-y*y],1)
 def seen(B,n): l=np.clip(sh(n)@B,.004,None); g=L(l)[:,None]; l=(g+(l-g)*.5); return np.c_[np.round(np.cbrt(np.clip(l/2,0,1))*255),np.full(len(n),255)].astype('u1')
 nn=np.where(n[:,2:]<0,-n,n) ; lit=[seen(np.load(f'{D}/ball_{m}.npy'),nn*.6+np.array([0,0,.4])) for m in ('morning','evening')]

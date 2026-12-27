@@ -24,7 +24,6 @@ function own(m: THREE.MeshStandardMaterial, kind: 'cloth' | 'ware' | 'flowers', 
     f = f.replace(/\{ \/\* nothing in a house[\s\S]*?low \* 0\.75\); \}/, kind !== 'cloth' ? '' : `{ vec2 h = min(vLit, 1.0 - vLit) * vec2(2.06, 1.36); float e = min(h.x, h.y), stitch = smoothstep(0.0011, 0.0004, abs(e - 0.0135)) * step(0.35, fract((h.x < h.y ? vLit.y * 1.36 : vLit.x * 2.06) / 0.0042)), fold = smoothstep(0.0008, 0.0, abs(e - 0.0155)); diffuseColor.rgb *= 1.0 - 0.35 * fold; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.60, 0.55), stitch * 0.7) * (e < 0.0155 ? 0.93 : 1.0); diffuseColor.rgb *= 0.93 + 0.10 * inN(vIn * 3.1) + 0.05 * inN(vIn * 11.0 + 5.0); }`);
     if (kind === 'ware') f = f.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = vGloss;');
     f = f.replace(/iblIrradiance = roomLight[\s\S]*?\* occ;\s*#ifdef/, `vec3 el = ${leaf ? 'vLight' : 'texture2D(tLit, vLit).rgb'}; el = el * el * el * 2.0 * uK;
-      ${kind === 'cloth' ? '{ vec3 up = normalize((viewMatrix * vec4(-0.5, 0.8, -0.2, 0.0)).xyz); el *= clamp(1.0 + 0.9 * (dot(geometryNormal, up) - dot(normalize(vNormal), up)), 0.3, 1.7); }' : ''}
       iblIrradiance = el; reflectedLight.directDiffuse = vec3(0.0); reflectedLight.directSpecular = vec3(0.0);
 ${kind === 'ware' ? `{ float e = smoothstep(0.75, 0.35, vGloss), seen = clamp(dot(el, vec3(0.3, 0.6, 0.1)) / 1.2, 0.15, 1.0); vec3 room = (uAmb * uDay * 1.4 + uLc[0] * 0.03) * (0.45 + 0.75 * smoothstep(-0.4, 0.9, wr.y)); radiance = e > 0.0 ? (roomMirror(vIn, wr, material.roughness) + room) * e * seen : vec3(0.0); }` : 'radiance = vec3(0.0);'}
       #ifdef`); s.fragmentShader = f; };
@@ -33,7 +32,7 @@ ${kind === 'ware' ? `{ float e = smoothstep(0.75, 0.35, vGloss), seen = clamp(do
 
 /** thin glass, or still water: seen at its edges and where a window shines in it */
 function clear(a: number) { const m = indoor(new THREE.MeshStandardMaterial({ color: 0xe8f0ee, roughness: 0.05, transparent: true, depthWrite: false }), 0), was = m.onBeforeCompile.bind(m);
-  m.onBeforeCompile = (s, r) => { was(s, r); s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `{ float edge = pow(1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition))), 3.0), shine = dot(totalSpecular, vec3(0.33)); diffuseColor.a = clamp(${a.toFixed(3)} + ${(a * 7).toFixed(3)} * edge + shine * 0.6, 0.0, 0.85); }\n#include <opaque_fragment>`); }; m.customProgramCacheKey = () => 'clear' + a; return m; }
+  m.onBeforeCompile = (s, r) => { was(s, r); s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `{ float edge = pow(1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition))), 2.0), shine = dot(totalSpecular, vec3(0.33)), line = smoothstep(0.62, 0.9, edge); outgoingLight = mix(outgoingLight, outgoingLight * 0.22 + totalSpecular, line * 0.8); diffuseColor.a = clamp(${a.toFixed(3)} + ${(a * 9).toFixed(3)} * edge + shine * 0.6 + line * 0.25, 0.0, 0.85); }\n#include <opaque_fragment>`); }; m.customProgramCacheKey = () => 'clear' + a; return m; }
 
 /** lays the table and puts the embers under the filmed flames. `I`, `NN`: the furniture and its parts */
 export async function laidTable(tl: THREE.TextureLoader, root: THREE.Object3D, I: N, NN: N, fire: { value: number }) {
@@ -47,8 +46,8 @@ export async function laidTable(tl: THREE.TextureLoader, root: THREE.Object3D, I
     if (at.length > 4) { g.setAttribute('lit0', new THREE.BufferAttribute(new Uint8Array(bin.slice(at[3], at[3] + nv * 4)), 4, true)); g.setAttribute('lit1', new THREE.BufferAttribute(new Uint8Array(bin.slice(at[4], at[4] + nv * 4)), 4, true)); }
     const ix = at[at.length - 1]; g.setIndex(new THREE.BufferAttribute(new Uint16Array(bin.slice(ix, ix + p.ni * 2)), 1)); return g; };
   const add = (name: string, m: THREE.Material, to = root) => { const o = new THREE.Mesh(shape(name), m); o.name = 'laid_' + name; o.receiveShadow = true; to.add(o); return o; }, std = (o: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial(o);
-  const check = pic('check_d', true, true), bend = pic('check_n', false, true), M = new THREE.Matrix3().set(2.06 / 0.62, 0, 0, 0, 1.36 / 0.62, 0, 0, 0, 1); for (const t of [check, bend]) { t.matrixAutoUpdate = false; t.matrix.copy(M); }
-  const cloth = add('cloth', own(std({ map: check, normalMap: bend, normalScale: new THREE.Vector2(1.2, 1.2), roughness: 1, side: THREE.DoubleSide }), 'cloth', lit.cloth)); cloth.castShadow = true; cloth.name = 'tablecloth';
+  const check = pic('check_d', true, true), M = new THREE.Matrix3().set(2.06 / 0.62, 0, 0, 0, 1.36 / 0.62, 0, 0, 0, 1); check.matrixAutoUpdate = false; check.matrix.copy(M);
+  const cloth = add('cloth', own(std({ map: check, roughness: 1, side: THREE.DoubleSide }), 'cloth', lit.cloth)); cloth.castShadow = true; cloth.name = 'tablecloth';
   const ware = own(std({ map: pic('things_d', true), roughness: 1 }), 'ware', lit.things); add('things', ware);
   add('flowers', own(std({ map: pic('flowers_d', true), roughness: 0.6, alphaTest: 0.5, side: THREE.DoubleSide }), 'flowers', null));
   // the places the hands know, now under the new things: he eats from the first plate and drinks from the first cup

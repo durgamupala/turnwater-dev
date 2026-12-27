@@ -30,3 +30,7 @@ Light is read from a picture where the rest of the room adds up seven windows an
 - A weave as normal map did not survive the packing for the phone (1 KB left): left out.
 - Rows of the cloth lie close together where it bends over the edge; with every second row the table's corner looked through.
 - `late.ts` now fetches a packed picture again if it had been let go (the morning light on the third day).
+
+## Finished (27 December)
+
+The finished game part is `tools/game/real_street/table.bundle` (it replaces game_wip.patch). What it costs and how it was checked: "Round nine" in `tools/game/real_street/README.md`. `smaller_table.mjs` cuts the pictures of dining_table.glb; `see.py` takes the pictures for the eye.

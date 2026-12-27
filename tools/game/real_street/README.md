@@ -100,3 +100,24 @@ Contact gate `shop`, three runs with and one without this work: Bram's hip 6.4 c
 Fresh reviewer, unmarked pairs, new against old: window 4 and 4 but clearly better; shop 4 and 4, shelves 5 and 5, slightly better; kitchen and front door worse because of the floor, since put back. The loaves were laid once more after that (none on its side) and not shown again.
 
 Left: tin loaves are still one shape, scale pans look flat, contact of chair legs weak, stovepipe collar stops short of the ceiling, boots like cut-outs.
+
+## Round nine: the laid kitchen table and the fire (27 December, morning)
+
+`table.bundle`, branch `table-handover` (0f56aa62), on z0k7n3 4f487fc5 (the newest speed work is in it). For the update AFTER the next one.
+
+    git fetch tools/game/real_street/table.bundle table-handover && git merge FETCH_HEAD
+
+- Table: scanned ware (CC0), our loaf cut open, a cloth that fell by itself, flowers, embers and ash under the filmed flames. The light, one picture for morning and one for evening, was worked out in Blender. Only the picture of the present hour is held. Code: `next/laidtable.ts`; the old table code is out of `cosy.ts` and `contact.ts`.
+- Eggs, toast, tea and juice have new places; pan and kettle go back to the stove after serving (`home.ts`).
+- `foot/late.ts`: a packed picture that was let go can be fetched again (needed when the hour turns).
+- Solid: table, chairs, grate, as before. Soft or only seen: cloth, ware, flowers, embers.
+
+Cost, old against new, same looks, both on 4f487fc5: table 409k to 401k triangles, 178 to 174 calls, 603 to 536 ms; close 376k to 369k, 569 to 466 ms; fire 281k to 276k, 134 to 135 calls, 381 ms both; room 455k to 447k, 210 to 206 calls, 491 to 467 ms (software browser, single runs: take the times as rough). `speed.cjs`: house 17.3 to 14.6 ms at the middle, 95 of 100 38.4 to 32.4; the fight is over the limit with and without it. The packed game is 2 MB bigger to load (144 to 146).
+
+Whole story before joining the newest speed work: peak 934 MB, the old version in the same test 941 MB, end reached. NOT run again on the joined version.
+
+Contact gate: house2 clean; house1, house3, rooms1 give the same faults with and without this work (beam and radio at the radio, fridge at the toast, neighbour's foot, hand at the bedroom); on the joined version only house1 was run. Scene `thing` on the cloth: "hangs 43.8 cm" and "thing in thing 11.1 cm, dining_table". The old cloth gives a report of the same kind (hangs 13.8 cm). I read it as the check measuring a cloth that wraps round a table from its own middle; `cross.py`, which tests triangle against triangle, finds 0 crossings with table and chairs. Look at it if you have a better check.
+
+Fresh reviewer, unmarked, with a real photograph (10): table alone 4 and 4.5, old 2 and 2; fire 3.5, old 1.5; whole picture 3 to 4, old 2. After that three of the reviewer's points were mended (flower on a lost stem, white crumbs on the cloth, glass hardly to be seen) and looked at only by the maker.
+
+Left: the plates are alike, now and then a loose lick of flame above the fire (in the filmed flames), pale halo round the clock, mantel beam smeared, sack like a cushion.
