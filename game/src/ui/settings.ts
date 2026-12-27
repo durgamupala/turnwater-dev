@@ -5,12 +5,13 @@ export interface Settings {
   master: number; music: number; effects: number;   // 0..1
   lookSpeed: number;                                 // 0.4..2, 1 = default
   textSize: number;                                  // 1, 1.12, 1.24: how much bigger words and buttons are
+  aimHelp: boolean;                                  // in a gun fight the game aims for whoever only taps SHOOT; his own thumb always wins
   invertY: boolean; leftHanded: boolean; hints: boolean; reduceMotion: boolean;
   captions: boolean;                                 // the words under a speaking scene; off unless the player asks for them
   lang: string;
 }
 const KEY = 'tw.settings';
-export const DEFAULTS: Settings = { graphics: 'auto', master: 0.9, music: 0.7, effects: 0.9, lookSpeed: 1, textSize: 1, invertY: false, leftHanded: false, hints: true, reduceMotion: false, captions: false, lang: 'en' };
+export const DEFAULTS: Settings = { graphics: 'auto', master: 0.9, music: 0.7, effects: 0.9, lookSpeed: 1, textSize: 1, aimHelp: true, invertY: false, leftHanded: false, hints: true, reduceMotion: false, captions: false, lang: 'en' };
 let cur: Settings | null = null;
 export function settings(): Settings {
   if (!cur) { try { cur = { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }; } catch { cur = { ...DEFAULTS }; } }
