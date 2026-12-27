@@ -14,7 +14,7 @@ def bad(P, W, f):
   r = []; n0 = nor(P, f)
   for m in M: R = np.einsum('vb,bij->vij', W, m); x = np.einsum('vij,vj->vi', R, np.c_[P, np.ones(n)])[:, :3]; a = nor(x, f); e = np.einsum('nij,nj->ni', R[f[:, 0], :3, :3], n0); r.append(round(float(np.linalg.norm(a, axis=1)[(a * e).sum(1) < 0].sum() / 2 * 1e4)))
   return r
-RAD, SHARES, CLOTH = 0.22, 160, 100; d = np.min([np.linalg.norm(k - (J[s] + [0.05 - 0.1 * s, -0.15, 0]), axis=1) for s in (0, 1)], 0); ease = np.clip((RAD - d) / (RAD / 2), 0, 1)[:, None]; w, P = W.copy(), k.copy()
+RAD, SHARES, CLOTH = 0.26, 400, 160; d = np.min([np.linalg.norm(k - (J[s] + [0.05 - 0.1 * s, -0.15, 0]), axis=1) for s in (0, 1)], 0); ease = np.clip((RAD - d) / (RAD / 2), 0, 1)[:, None]; w, P = W.copy(), k.copy()
 for _ in range(SHARES): w = w + (mean @ w - w) * ease
 for _ in range(CLOTH): P = P + (mean @ P - P) * ease * 0.7
 w = np.where(ease > 0, four(w), W)
