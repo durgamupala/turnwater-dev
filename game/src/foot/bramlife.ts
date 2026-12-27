@@ -19,7 +19,7 @@ type Work = 'rest' | 'wipe' | 'shelf' | 'look';
 /** how long a step takes */ const STEP = 0.42;
 
 /** how he feels about what he says: smile, worry, frown (0 to 1) */
-const MOOD: Record<Line, [number, number, number]> = { open: [0.7, 0, 0], hello: [0.9, 0, 0], take: [0.6, 0.15, 0], eat: [0.2, 0.75, 0], saw: [0.1, 0.55, 0.25], tray: [0.9, 0.2, 0], boys: [0.2, 0.7, 0], four: [0.25, 0, 0.45], sister: [0.45, 0.6, 0], through: [0.65, 0, 0], sorry: [0.35, 0.65, 0], flour: [0.75, 0.35, 0], bye: [0.65, 0.25, 0] };
+const MOOD: Record<Line, [number, number, number]> = { open: [0.7, 0, 0], hello: [0.9, 0, 0], take: [0.6, 0.15, 0], eat: [0.2, 0.75, 0], saw: [0.1, 0.55, 0.25], tray: [0.9, 0.2, 0], boys: [0.2, 0.7, 0], four: [0.25, 0, 0.45], sister: [0.45, 0.6, 0], through: [0.65, 0, 0], sorry: [0.35, 0.65, 0], flour: [0.75, 0.35, 0], bye: [0.65, 0.25, 0], why: [0, 0.85, 0], awful: [0.75, 0.35, 0] };
 /** Which letter he is at: his voice runs through the letters while it sounds. Round lips for o, u and w, wide ones for e and i, shut for m, b and p. */
 const LIPS = Object.fromEntries((Object.keys(SAID) as Line[]).map((id) => { const e = SAID[id].env, w = SAID[id].say.toLowerCase().replace(/[^a-z]/g, ''); let n = 0; const at = [...e].map((c) => (n += c > '0' ? 1 : 0)); return [id, at.map((v) => { const c = w[Math.min(w.length - 1, Math.floor((v / Math.max(1, n)) * w.length))]; return /[ouw]/.test(c) ? 1 : /[eiy]/.test(c) ? -1 : /[mbp]/.test(c) ? 2 : 0; })]; })) as Record<Line, number[]>;
 export class BramLife {
@@ -49,7 +49,7 @@ export class BramLife {
     const was = !!n; let want = 0; if (n) { n.t += dt; const e = SAID[n.id].env, f = n.t * 30, i = Math.floor(f), at = (j: number) => (Number(e[j]) || 0) / 9; want = at(i) + (at(i + 1) - at(i)) * (f - i); if (n.t > SAID[n.id].d) { this.now = null; this.hush = 0.55; } }
     this.open += (want - this.open) * Math.min(1, dt * 26); this.nod += ((want > 0.62 ? 1 : 0) - this.nod) * Math.min(1, dt * 5); this.brow += ((n ? 0.25 + 0.5 * this.nod : 0) - this.brow) * Math.min(1, dt * 7);
     // the rest of his face: he means what he says, and it goes on a little after the last word. Between customers it is calm, and warmer when he sees you
-    const F = this.face, near = Math.hypot(this.you.x - this.b.at.x, this.you.z - this.b.at.z) < 3.2, [sm, wo, fr] = n ? MOOD[n.id] : [near ? 0.3 : 0.08, 0, this.work === 'shelf' || this.work === 'wipe' ? 0.22 : 0], lip = n ? LIPS[n.id][Math.min(LIPS[n.id].length - 1, Math.floor(n.t * 30))] : 0, to = (k: keyof typeof F, v: number, speed: number) => { F[k] += (v - F[k]) * Math.min(1, dt * speed); }, slow = n ? 5 : 1.6;
+    const F = this.face, near = Math.hypot(this.you.x - this.b.at.x, this.you.z - this.b.at.z) < 3.2, [sm, wo, fr] = n ? MOOD[n.id] : [this.cheer >= 0 ? this.cheer : near ? 0.3 : 0.08, 0, this.work === 'shelf' || this.work === 'wipe' ? 0.22 : 0], lip = n ? LIPS[n.id][Math.min(LIPS[n.id].length - 1, Math.floor(n.t * 30))] : 0, to = (k: keyof typeof F, v: number, speed: number) => { F[k] += (v - F[k]) * Math.min(1, dt * speed); }, slow = n ? 5 : 1.6;
     to('smile', sm, slow); to('worry', wo, slow); to('frown', fr, slow); to('round', lip === 1 ? 1 : 0, 16); to('wide', lip === -1 ? 1 : 0, 16);
     this.flickT -= dt; if (this.flickT < 0) { this.flick = n ? 0.25 + Math.random() * 0.75 : Math.random() * 0.25; this.flickT = n ? 0.35 + Math.random() * 0.6 : 1.5 + Math.random() * 3; } to('up', Math.max(this.flick * (n ? 1 : 0.6), this.brow), 9);
     if (was && !this.now) this.blink = true;
@@ -78,6 +78,7 @@ export class BramLife {
 
   /** The recorded moves only write a joint when its value changes. So what was added to it is taken away again before the next picture. */ private raw: [THREE.Object3D, THREE.Quaternion][] = []; private rawP = V(); private kept = false; undo() { if (!this.kept) return; for (const [o, q] of this.raw) o.quaternion.copy(q); this.b.joint('pelvis').position.copy(this.rawP); this.kept = false; }
   private keep() { if (!this.raw.length) this.b.joint('pelvis').traverse((o) => this.raw.push([o, Q()])); for (const [o, q] of this.raw) q.copy(o.quaternion); this.rawP.copy(this.b.joint('pelvis').position); this.kept = true; }
+  /** how warmly he looks between two lines there, 0 to 1 */ cheer = -1; elsewhere(dt: number, cam: THREE.Vector3, first?: () => void) { this.you.copy(cam); this.near = false; this.vx = this.vz = 0; this.talk(dt, cam, Math.atan2(this.b.at.x - cam.x, this.b.at.z - cam.z)); this.keep(); this.b.man.updateWorldMatrix(true, true); first?.(); this.legs(dt); }
   // ---------- his body, after the recorded breathing ----------
   pose(dt: number, cam?: THREE.Vector3, camYaw = 0) {
     const b = this.b; this.talk(dt, cam, camYaw); this.keep(); b.man.updateWorldMatrix(true, true); const ease = (n: keyof BramLife['k'], on: boolean, s = 2.2) => { this.k[n] = clamp(this.k[n] + (on ? dt : -dt) * (b.giving >= 0 ? 6 : s), 0, 1); return this.k[n] * this.k[n] * (3 - 2 * this.k[n]); };

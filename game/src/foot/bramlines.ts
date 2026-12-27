@@ -14,5 +14,7 @@ export const SAID = {
   sorry: { say: "Sorry. It\u2019s tight back here.", d: 1.61, env: '0000069976510000000160000016997000630200553000000' },
   flour: { say: "Flour. Everywhere. Every single day.", d: 2.26, env: '00006999665200000000199205653565420000005930783003896373067653200000' },
   bye: { say: "Mind how you go.", d: 1.08, env: '000179997700378876730286533100000' },
+  why: { say: "I don\u2019t know why I\u2019m here.", d: 1.29, env: '000023059989888426897665440036653200000' },
+  awful: { say: "Your flour is terrible.", d: 1.56, env: '00005860000698999997334100000178876200432000000' },
 };
 export type Line = keyof typeof SAID;

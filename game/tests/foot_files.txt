@@ -20,6 +20,8 @@ audio/voice/bram_sorry.mp3
 audio/voice/bram_take.mp3
 audio/voice/bram_through.mp3
 audio/voice/bram_tray.mp3
+audio/voice/bram_why.mp3
+audio/voice/bram_awful.mp3
 audio/voice/pia_forty.mp3
 audio/voice/pia_grass.mp3
 audio/voice/pia_look.mp3
@@ -251,7 +253,6 @@ street/sun.png
 street/sun_gone.png
 street/walls_lamp.ktx2
 street/yard_lamp.ktx2
-foot/film/end.webp
 street_deep/boards.json
 street_deep/bram.glb
 street_deep/bram.json
