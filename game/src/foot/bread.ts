@@ -33,7 +33,11 @@ export class Bread {
   /** seconds he has been walking up to the counter */ private near = 0;
   take(got: () => void) { this.t = this.near = this.bow = 0; this.got = false; this.onGot = got; return new Promise<void>((r) => { this.done = r; }); }
   /** where he has to stand for it, while he is still on his way there */
-  way(): [number, number] | null { if (this.t !== 0 || this.near > 1.6) return null; const [x, z] = this.bram.stand, dx = x - this.hero.pos.x, dz = z - this.hero.pos.z; return Math.hypot(dx, dz) < 0.05 ? null : [dx, dz]; }
+  /** the way round counter and crates, wherever in the shop he stands */ route: ((x: number, z: number) => { x: number; z: number }[] | null) | null = null; private walks: { x: number; z: number }[] | null = null; private long = 1.6;
+  way(): [number, number] | null {
+    if (this.t !== 0) { this.walks = null; return null; } const [x, z] = this.bram.stand, p = this.hero.pos;
+    if (!this.walks) { this.walks = (Math.hypot(x - p.x, z - p.z) > 0.6 && this.route?.(x, z)?.slice(1)) || [{ x, z }]; let l = 0, a: { x: number; z: number } = p; for (const q of this.walks) { l += Math.hypot(q.x - a.x, q.z - a.z); a = q; } this.long = 1.6 + l * 1.4; }
+    if (this.near > this.long) return null; while (this.walks.length > 1 && Math.hypot(this.walks[0].x - p.x, this.walks[0].z - p.z) < 0.22) this.walks.shift(); const q = this.walks[0], dx = q.x - p.x, dz = q.z - p.z; return Math.hypot(dx, dz) < 0.05 ? null : [dx, dz]; }
   /** how far he bows for it, rad */ private bow = 0; private fromQ = new THREE.Quaternion(); private grips: { r: Grip[]; l: Grip[] } | null = null; private jobs: (() => void | Generator<void, void>)[] | null = null; private turn = 0; private going: Generator<void, void> | null = null;
   /** The fitted hands as a list to keep: working them out took half a second of a phone's time while he walked. After a change of the hands or of the loaf: open the page with ?fit and run lab/footwalk/fitloaf.cjs, which writes loafgrips.json anew */
   kept() { const G = this.grips, B = this.bram.grips; return G && B && this.night ? [...G.r, ...G.l, B.l, B.r, this.night].map((g) => ({ p: g.p.toArray(), q: g.q.toArray(), into: g.into.toArray(), f: [...g.f].map(([o, q]) => [o.name, ...q.toArray()]) })) : null; }
