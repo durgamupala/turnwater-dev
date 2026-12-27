@@ -16,7 +16,7 @@ w('generateMipmap',(s,a)=>{const t=cur(s,a[0]),e=t&&T.get(t);if(e&&!e.s){let n=0
 w('deleteTexture',(s,a)=>{const e=a[0]&&T.get(a[0]);if(e){for(const k in e)M.tex-=e[k];T.delete(a[0])}});
 w('bindBuffer',(s,a)=>{s.b[a[0]]=a[1]});w('bufferData',(s,a)=>{const t=s.b[a[0]];if(!t)return;const n=typeof a[1]==='number'?a[1]:a[1]?.byteLength||0;M.buf+=n-(B.get(t)||0);B.set(t,n)});w('deleteBuffer',(s,a)=>{if(a[0]&&B.has(a[0])){M.buf-=B.get(a[0]);B.delete(a[0])}});
 w('bindRenderbuffer',(s,a)=>{s.r=a[1]});const rs=(s,n)=>{if(!s.r)return;M.rb+=n-(R.get(s.r)||0);R.set(s.r,n)};w('renderbufferStorage',(s,a)=>rs(s,a[2]*a[3]*bpp(a[1])));w('renderbufferStorageMultisample',(s,a)=>rs(s,a[3]*a[4]*bpp(a[2])*Math.max(1,a[1])));w('deleteRenderbuffer',(s,a)=>{if(a[0]&&R.has(a[0])){M.rb-=R.get(a[0]);R.delete(a[0])}});
-const A=BaseAudioContext.prototype,d=A.decodeAudioData;A.decodeAudioData=function(x,ok,no){const r=d.call(this,x,q=>{M.snd+=q.length*q.numberOfChannels*4;ok&&ok(q)},no);return r};
+const A=BaseAudioContext.prototype,d=A.decodeAudioData;A.decodeAudioData=function(x,ok,no){const r=d.call(this,x,q=>{const big=q.length*q.numberOfChannels*4;M.snd+=big;(window.__let||(window.__let=new FinalizationRegistry(n=>{M.snd-=n}))).register(q,big);ok&&ok(q)},no);return r};
 const cb=self.createImageBitmap;self.createImageBitmap=async(...a)=>{const i=await cb(...a);const n=i.width*i.height*4;M.img+=n;const c=i.close.bind(i);i.close=()=>{M.img-=n;c()};return i};
 })();
 /* a size that is no number spoils the whole sum: say who asked for it, and leave it out */

@@ -2,6 +2,7 @@ import { darkSpots } from './spots';
 import { Scarf } from './scarf';
 import { calmClip, stillShade } from './calmclip';
 import * as THREE from 'three';
+import { mouthInside } from './mouth';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
@@ -136,6 +137,7 @@ export class Hero {
     this.phase = (this.phase + (this.back ? 1 - (rate * dt) % 1 : rate * dt)) % 1; const pull = 1 - Math.exp(-dt * 11); for (const [k, m] of Object.entries(this.m)) { const base = (W[k] ?? 0) * (1 - over); m.w = dt ? m.w + (base - m.w) * pull : base; let w = m.w; if (one?.k === k) w = over; m.a.setEffectiveWeight(w); if ((g as string[]).includes(k)) { m.a.timeScale = 0; m.a.time = this.phase * m.len; } }
     for (const [b, q] of this.rest) b.quaternion.copy(q); this.rest.clear(); this.mix?.update(dt); this.wink(dt); this.hug(dt); if (this.body.rotation.z !== -this.lean) this.body.rotation.z = -this.lean; if (this.over.on) this.climb(dt); else if (!this.led) this.plant(dt, this.rest); this.arm(); this.gather(); this.body.rotation.z = -this.lean; this.o.rotation.y = this.yaw; if (this.speed > 0.4 && this.bones.foot_l) { this.st += rate * dt * 2 * Math.max(1, Math.round((this.m.walk?.w > 0.5 ? this.m.walk.len : this.m.jog?.len ?? 1) / 1.15)); if (this.st >= 1) { this.st -= Math.floor(this.st); this.left = !this.left; this.onStep?.(this.left, this.speed); } }
   }
+  /** what has a face, near by */ get faces() { if (!this.masks && this.shut.length) { this.masks = [...new Set(this.shut.map(([m]) => m))]; const f = this.masks.find((m) => /head/.test((m.material as THREE.Material).name)) as THREE.SkinnedMesh | undefined, h = f && this.bones.Head, inner = h ? mouthInside(f!, h) : null; if (inner) this.masks.push(inner); } return this.masks ?? []; } private masks: THREE.Mesh[] | null = null;
   /** the lids close for a moment every few seconds */ private wink(dt: number) { this.blink -= dt; if (this.blink < -0.17) this.blink = 1.8 + Math.random() * 4; const k = this.asleep ? 1 : this.blink < 0 ? Math.max(0, 1 - Math.abs(this.blink + 0.075) / 0.075) : 0; this.sleepK += ((this.asleep ? 1 : 0) - this.sleepK) * Math.min(1, dt * 9); const all = Math.max(k * (this.asleep ? this.sleepK : 1), this.sleepK); this.lids.value = all; for (const [m, i] of this.shut) m.morphTargetInfluences![i] = all; } private sleepK = 0;
   /** his eyes are closed */ asleep = false; private lids = { value: 0 }; /** his head on a pillow: turned to the side, laid back, rad */ pillow: [number, number] | null = null;
   private shut: [THREE.Mesh, number][] = []; private side = 1;
