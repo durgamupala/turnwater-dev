@@ -1,4 +1,5 @@
 import { darkSpots } from './spots';
+import { sewOn } from './sewn';
 import { Scarf } from './scarf';
 import { calmClip, stillShade } from './calmclip';
 import * as THREE from 'three';
@@ -77,6 +78,7 @@ export class Hero {
     root.updateMatrixWorld(true); if (url === H4) this.comb(); const pel = this.bones.pelvis, rest = pel.position.clone(); this.mix = new THREE.AnimationMixer(root);
     for (const [k, w] of Object.entries(moves)) { const g = c[files.indexOf(w.file)], src = g.animations.find((a) => a.name === w.clip) ?? g.animations.find((a) => a.name.startsWith(w.clip)); if (!src) { console.warn('no move', k); continue; } const clip = this.fit(w.upTo ? THREE.AnimationUtils.subclip(src, k, 0, Math.round(w.upTo * 30), 30) : src, rest, k === 'idle' ? 0.12 : (GAITS as readonly string[]).includes(k) ? 0.022 : 0.03), a = this.mix.clipAction(clip); if (w.upTo) a.setLoop(THREE.LoopPingPong, Infinity); a.play(); a.setEffectiveWeight(0); this.m[k] = { a, w: 0, v: 0, len: clip.duration }; }
     if (url === H4) this.hang(0.24, 0.07);
+    if (url === H4) { const by = (n: string) => { let f: THREE.SkinnedMesh | null = null; root.traverse((o) => { const m = o as THREE.SkinnedMesh; if (!f && m.isSkinnedMesh && m.name !== 'lining' && (m.material as THREE.Material).name === n) f = m; }); return f as THREE.SkinnedMesh | null; }, coat = by('hero_coat2'); if (coat) sewOn(coat, by('hero_button'), by('hero_scarf2')); }
     for (const k of GAITS) if (this.m[k]) this.m[k].v = this.carries(this.m[k], root);
     this.learn(c[files.indexOf(moves.carry?.file ?? '')]?.animations.find((a) => a.name === moves.carry.clip)); this.m.idle.w = 1; this.pose(0); this.shoes(root);
   }
