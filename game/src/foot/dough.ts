@@ -114,8 +114,8 @@ export class Dough extends Limbs {
   private camera(t: number) {
     const k = this.cam, tall = innerWidth / innerHeight < 0.8, near = t > NEAR && t < FAR, close = t >= FAR && t < END + 1.0, late = t >= END + 1.0, slow = (a: number, b: number) => ss(t, a, b); k.aspect = innerWidth / innerHeight; let p: V3, to: V3, f: number;
     if (near) { const u = slow(NEAR, FAR); p = this.at(AT[0] + 0.03, 1.135 - 0.01 * u, AT[1] - 0.62); to = this.at(AT[0] + 0.01, TOP + 0.075 + 0.03 * u, AT[1]); f = tall ? 38 : 27; }
-    else if (close) { const u = slow(FAR, END); p = this.at(-2.2 + 0.05, 1.42, AT[1] - 1.42 + 0.06 * u); to = this.at(-2.2, 1.14, 1.38); f = tall ? 41 : 28; }
-    else { const u = late ? 1 : slow(0, NEAR); p = this.at(-2.2 + 0.04, 1.42, AT[1] - 1.62 + 0.10 * u); to = this.at(-2.2, 1.05, 1.35); f = tall ? 43 : 30; }
+    else if (close) { const u = slow(FAR, END); p = this.at(-2.2 + 0.05, 1.42, AT[1] - 1.42 + 0.06 * u); to = this.at(-2.2, tall ? 1.14 : 1.20, 1.38); f = tall ? 41 : 42; }
+    else { const u = late ? 1 : slow(0, NEAR); p = this.at(-2.2 + 0.04, 1.42, AT[1] - 1.62 + 0.10 * u); to = this.at(-2.2, tall ? 1.05 : 1.19, 1.35); f = tall ? 43 : 40; }
     k.position.copy(p); k.up.set(0, 1, 0); k.fov = f; k.near = 0.05; k.lookAt(to); k.updateProjectionMatrix(); k.updateMatrixWorld();
   }
 
