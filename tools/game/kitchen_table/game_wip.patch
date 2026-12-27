@@ -1,3 +1,27 @@
+diff --git a/game/small/foot/grass_a.ktx2 b/game/small/foot/grass_a.ktx2
+index 56ab8cbf..2f995151 100644
+Binary files a/game/small/foot/grass_a.ktx2 and b/game/small/foot/grass_a.ktx2 differ
+diff --git a/game/small/foot/grass_b.ktx2 b/game/small/foot/grass_b.ktx2
+index 01d82fb3..b0fb2c0d 100644
+Binary files a/game/small/foot/grass_b.ktx2 and b/game/small/foot/grass_b.ktx2 differ
+diff --git a/game/small/next/film_a.ktx2 b/game/small/next/film_a.ktx2
+index 2b3910b9..4e9d6f58 100644
+Binary files a/game/small/next/film_a.ktx2 and b/game/small/next/film_a.ktx2 differ
+diff --git a/game/small/next/film_a_n.ktx2 b/game/small/next/film_a_n.ktx2
+index 3dc90c43..eb42f9f6 100644
+Binary files a/game/small/next/film_a_n.ktx2 and b/game/small/next/film_a_n.ktx2 differ
+diff --git a/game/small/next/film_b.ktx2 b/game/small/next/film_b.ktx2
+index 7e907dfd..232e7c36 100644
+Binary files a/game/small/next/film_b.ktx2 and b/game/small/next/film_b.ktx2 differ
+diff --git a/game/small/next/film_b_n.ktx2 b/game/small/next/film_b_n.ktx2
+index 66518af4..827daed1 100644
+Binary files a/game/small/next/film_b_n.ktx2 and b/game/small/next/film_b_n.ktx2 differ
+diff --git a/game/small/next/film_c.ktx2 b/game/small/next/film_c.ktx2
+index 238c9857..d30b6e2f 100644
+Binary files a/game/small/next/film_c.ktx2 and b/game/small/next/film_c.ktx2 differ
+diff --git a/game/small/next/film_c_n.ktx2 b/game/small/next/film_c_n.ktx2
+index 09c9e3b2..e534f5bf 100644
+Binary files a/game/small/next/film_c_n.ktx2 and b/game/small/next/film_c_n.ktx2 differ
 diff --git a/game/src/foot/late.ts b/game/src/foot/late.ts
 index b70ecb37..6485c098 100644
 --- a/game/src/foot/late.ts
@@ -125,7 +149,7 @@ index f4573fc3..f1eb5da5 100644
      const pin = (kind: 0 | 1, w: number) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w * 0.725, 8, 6), indoor(std({ map: drawing(kind), roughness: 0.95 }), 0)), p = m.geometry.getAttribute('position'); for (let i = 0; i < p.count; i++) p.setZ(i, 0.012 * Math.pow(Math.max(0, -p.getY(i) / w), 2) * 4 + 0.001); m.geometry.computeVertexNormals(); m.receiveShadow = true; return m; };
      { const a = pin(0, 0.26); a.position.set(-4.15, 1.20, 3.512); a.rotation.set(0, Math.PI, 0.05); root.add(a); root.updateMatrixWorld(true); NN.fridge_door_fridge?.attach(a); const b = pin(1, 0.24); b.position.set(-5.692, 1.42, 0.12); b.rotation.set(0, Math.PI / 2, -0.04); root.add(b); }
 diff --git a/game/src/next/home.ts b/game/src/next/home.ts
-index 2ee8dcbf..b1f85506 100644
+index 2ee8dcbf..c5694919 100644
 --- a/game/src/next/home.ts
 +++ b/game/src/next/home.ts
 @@ -10,6 +10,7 @@ import type { Body, Nav } from './body';
@@ -173,7 +197,7 @@ index 2ee8dcbf..b1f85506 100644
    /** doors, drawers and chairs: what stands somewhere else after he has used it */ movers() { return this.was.filter((q) => /door|drawer/.test(q.o.name) && TW(q.o) || q.o === this.I.chairA || q.o === this.I.chairB).map((q) => q.o); }
    private keep() { const S = new Set<THREE.Object3D>(); for (const [k, o] of Object.entries(this.N)) if (/_c_|door|lever|drawer|knob|toaster/.test(k)) S.add(o); S.add(this.fork); for (const c of ['chairA', 'chairB']) S.add(this.I[c]); this.was = [...S].filter((o) => o.parent).map((o) => ({ o, par: o.parent!, p: o.position.clone(), q: o.quaternion.clone(), s: o.scale.clone(), v: o.visible })); }
    private closed() { this.shut('fridge', false); }
-@@ -186,7 +189,7 @@ export class Home {
+@@ -186,23 +189,24 @@ export class Home {
        d().eggs = 2; this.cookT = 0; this.snd.loop('sizzle', 1); } });
      U({ id: 'serve', say: 'Take the pan', p: () => pan.getWorldPosition(V()).add(V(0, 0.06, 0)), from: st(-1.42, 3.02), on: () => up() && d().eggs === 3, run: async () => { me.look(pan.getWorldPosition(V())); await me.wait(0.25); this.snd.play('click'); for (let i = 0; i < 4; i++) glow(N['stove_zone' + i], 0, 0); this.snd.loop('sizzle', 0); await me.take(pan, V(0.07, -0.27, -0.50), E(0.32, -1.75, 0), 0.6); d().eggs = 4; } });
      U({ id: 'plate', say: 'Serve on the plate', p: () => plate.getWorldPosition(V()).add(V(0, 0.05, 0)), from: st(-1.08, 0.78), on: () => up() && d().eggs === 4, run: async () => {
@@ -182,8 +206,16 @@ index 2ee8dcbf..b1f85506 100644
      U({ id: 'sit', say: () => d().eggs === 5 ? 'Sit and eat' : 'Sit down', p: () => this.pt('chairA', 0, 0.55, 0), from: st(-1.12, 0.12), near: 2.2, on: () => up(), run: () => this.sit('table', 'chairA', at(-1.75, 1.19, 0.27), plate.getWorldPosition(V()).add(V(-0.04, 0.02, 0.1)), st(-1.08, 0.0)) });
      U({ id: 'eat', say: () => d().bites ? 'Another bite' : 'Eat', p: () => plate.getWorldPosition(V()).add(V(0, 0.03, 0)), on: () => sat() && d().eggs === 5, run: () => this.eatEgg() });
      // toast
-@@ -199,10 +202,10 @@ export class Home {
-     const wat = N.dining_table_c_glass0?.children[1] ?? null, glass = N.dining_table_c_glass0, mug = N.dining_table_c_mug;
+     const lever = () => { const t = N.toaster; void t; return null; }; void lever; const br = [N.toaster_c_bread0, N.toaster_c_bread1], lift = br[0]?.parent ?? null;
+     U({ id: 'toast', say: 'Make toast', p: () => this.pt('toaster', 0, 0.2, 0), from: st(-3.3, 3.0), on: () => up() && d().toast === 0, run: async () => { me.look(this.pt('toaster', 0, 0.1, 0)); this.snd.play('click'); d().toast = 1; if (lift) { const y = lift.position.y; void me.tw(0.35, (k) => { lift.position.y = y - 0.062 * k; }).then(async () => { this.snd.play('click'); glow(N.toaster_elements, 0xff3a08, 0.9); await me.wait(5); glow(N.toaster_elements, 0, 0); this.snd.play('toast'); for (const b of br) b.traverse((x) => { const m = (x as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (m?.color && !m.userData.toasted) { m.userData.toasted = 1; m.color.multiply(new THREE.Color(0.80, 0.56, 0.34)); } }); await me.tw(0.16, (k) => { lift.position.y = y - 0.062 * (1 - k) + 0.02 * Math.sin(k * Math.PI); }, (t) => 1 - (1 - t) * (1 - t)); d().toast = 2; }); } else d().toast = 2; await me.wait(0.5); } });
+     U({ id: 'taketoast', say: 'Take the toast', p: () => this.pt('toaster', 0, 0.22, 0), from: st(-3.3, 3.0), on: () => up() && d().toast === 2 && d().eggs !== 1 && d().eggs !== 4, run: async () => { me.look(this.pt('toaster', 0, 0.15, 0)); await Promise.all(br.map((b, i) => me.take(b, V(0.16 + i * 0.035, -0.17 + i * 0.012, -0.44), E(0.5, 0.5 + i * 0.12, 0.1), 0.5))); d().toast = 3; } });
+-    U({ id: 'puttoast', say: 'Put toast on the plate', p: () => plate.getWorldPosition(V()).add(V(0, 0.05, 0)), from: st(-1.08, 0.78), on: () => up() && d().toast === 3, run: async () => { me.look(plate.getWorldPosition(V())); await Promise.all(br.map((b, i) => me.put(b, plate, V(0.128 + i * 0.010, 0.026 + i * 0.012, -0.085 + i * 0.022), E(Math.PI / 2, 0.10, 0.5 + i * 0.3), 0.6))); this.snd.play('clink', 0.3); d().toast = 4; } });
++    U({ id: 'puttoast', say: 'Put toast on the plate', p: () => plate.getWorldPosition(V()).add(V(0, 0.05, 0)), from: st(-1.08, 0.78), on: () => up() && d().toast === 3, run: async () => { me.look(plate.getWorldPosition(V())); await Promise.all(br.map((b, i) => { /* flat on the cloth beside the plate, one on the other */ const a = 0.5 + i * 0.3, h = this.table.top - plate.position.y + 0.0065 + i * 0.0125; return me.put(b, plate, V(-0.05 - Math.sin(a) * 0.062, h, -0.265 - Math.cos(a) * 0.062), new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), a).multiply(new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), Math.PI / 2)), 0.6); })); this.snd.play('clink', 0.3); d().toast = 4; } });
+     U({ id: 'eattoast', say: 'Eat toast', p: () => br[1 - Math.min(1, Math.floor(d().toastBites / 1))].getWorldPosition(V()), on: () => sat() && d().toast === 4 && d().toastBites < 2, run: async () => { const b = br[1 - d().toastBites]; await me.take(b, V(0.02, -0.12, -0.26), E(1.0, 0.1, 0.2), 0.55); for (let i = 0; i < 3; i++) { await me.ease(b, V(0.0, -0.085, -0.13), E(0.8, 0.1, 0.2), 0.25); this.snd.play('crunch', 1); b.scale.multiplyScalar(0.72); await me.ease(b, V(0.02, -0.13, -0.27), E(1.0, 0.1, 0.2), 0.7); } b.visible = false; d().toastBites++; } });
+     // water, tea, juice
+-    const wat = N.dining_table_c_glass0?.children[1] ?? null, glass = N.dining_table_c_glass0, mug = N.dining_table_c_mug;
++    const glass = N.dining_table_c_glass0, wat = glass ? new THREE.Group() : null /* what is in the glass, on its foot, so that it can rise and sink */, mug = N.dining_table_c_mug;
++    if (wat) { glass.add(wat); this.root.updateMatrixWorld(true); for (const m of glass.children[0].children.slice(1)) wat.attach(m); }
      U({ id: 'drink', say: () => d().juice === 1 ? 'Drink the juice' : 'Drink', p: () => glass.getWorldPosition(V()).add(V(0, 0.09, 0)), on: () => sat() && d().water > 0, run: async () => { const w = d().water; await this.sip(glass, wat, w, w - 0.5); d().water = Math.max(0, w - 0.5); if (!d().water && d().juice === 1) d().juice = 2; } });
      U({ id: 'kettle', say: () => d().kettle === 0 ? 'Boil the kettle' : 'Pour the tea', p: () => ket.getWorldPosition(V()).add(V(0, 0.16, 0)), from: st(-1.42, 3.02), on: () => up() && ((d().kettle === 0 && d().eggs !== 1) || (d().kettle === 2 && d().eggs !== 1 && d().eggs !== 4 && d().toast !== 3)), run: async () => { const kw = ket.getWorldPosition(V()); me.look(kw); if (d().kettle === 0) { await me.wait(0.2); this.snd.play('click'); void me.tw(1.6, (k) => glow(N[this.zoneK = this.zone(kw)], 0xff2a08, 2.6 * k)); this.boil = 0.001; d().kettle = 1; await me.wait(0.4); return; } glow(N[this.zoneK], 0, 0); this.snd.loop('kettle', 0); await me.take(ket, V(0.17, -0.34, -0.52), E(0.1, 0.5, 0), 0.6); d().kettle = 3; } });
 -    const tea = new THREE.Mesh(new THREE.CircleGeometry(0.036, 32).rotateX(-Math.PI / 2), indoor(new THREE.MeshStandardMaterial({ color: 0x3a1905, roughness: 0.05 }), 0)); tea.visible = false; tea.position.y = 0.012; mug.add(tea); this.tea = tea;
@@ -193,7 +225,101 @@ index 2ee8dcbf..b1f85506 100644
 +    const tea = new THREE.Mesh(new THREE.CircleGeometry(0.036, 32).rotateX(-Math.PI / 2), indoor(new THREE.MeshStandardMaterial({ color: 0x3a1905, roughness: 0.05 }), 0)); tea.visible = false; tea.position.y = 0.014; mug.add(tea); this.tea = tea;
 +    U({ id: 'pour', say: 'Pour into the cup', p: () => mug.getWorldPosition(V()).add(V(0, 0.1, 0)), from: st(-1.08, 0.95), on: () => up() && d().kettle === 3 && d().tea === 0, run: async () => { const mw = mug.getWorldPosition(V()); me.look(mw); const l = this.root.worldToLocal(mw.clone()); this.root.attach(ket); const dir = this.spout(ket); const ry = Math.PI - dir; await me.ease(ket, l.clone().add(V(0.21, 0.13, 0)), E(0, ry, 0), 0.6); const q0 = ket.quaternion.clone(), qt = new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), 0.62).multiply(q0); await me.tw(0.4, (k) => ket.quaternion.slerpQuaternions(q0, qt, k)); this.snd.play('pour'); tea.visible = true; this.pourT = 1.5; this.pourTo = mw.clone().add(V(0, 0.01, 0)); await me.tw(1.5, (k) => { tea.position.y = 0.014 + 0.028 * k; tea.scale.setScalar(0.45 + 0.52 * Math.sqrt(k)); /* the cup is wider at its rim */ }); this.pourT = 0; await me.tw(0.35, (k) => ket.quaternion.slerpQuaternions(qt, q0, k)); d().tea = 1; await this.back(ket); } });
 +    U({ id: 'drinktea', say: 'Drink the tea', p: () => mug.getWorldPosition(V()).add(V(0, 0.09, 0)), on: () => sat() && d().tea === 1, run: async () => { const y = tea.position.y; void me.tw(3, (k) => { if (k > 0.45) { const f = (k - 0.45) / 0.55; tea.position.y = y - (y - 0.014) * f; tea.scale.setScalar(0.45 + 0.52 * Math.sqrt(1 - f)); } }); await this.sip(mug, null, 1, 0); tea.visible = false; d().tea = 2; } });
-+    U({ id: 'juice', say: 'Pour juice', p: () => N.fridge_c_juice.getWorldPosition(V()), from: st(-3.72, 2.62), near: 1.6, on: () => up() && this.on.fridge && d().juice === 0 && !me.hand.children.length, run: async () => { await me.take(N.fridge_c_juice, V(0.17, -0.2, -0.46), E(0, 0.3, 0), 0.6); void this.fridge(false); await me.go(...st(-1.08, 0.6)); const gw = glass.getWorldPosition(V()); me.look(gw); const l = this.root.worldToLocal(gw.clone()), c = N.fridge_c_juice; this.root.attach(c); await me.ease(c, l.clone().add(V(0.13, 0.26, 0)), E(0, 0, 0), 0.6); await me.ease(c, l.clone().add(V(0.10, 0.27, 0)), E(0, 0, 1.45), 0.4); this.snd.play('pour'); if (wat) { wat.visible = true; wat.traverse((x) => { const m = x as THREE.Mesh; if (m.isMesh) m.material = indoor(new THREE.MeshPhysicalMaterial({ color: 0xf08a12, roughness: 0.15, clearcoat: 1 }), 0); }); await me.tw(1.4, (k) => { wat.scale.y = Math.max(0.03, k); }); } d().water = 1; await me.ease(c, V(-1.50, this.table.top + 0.17, 0.98), E(0, 0.4, 0), 0.5); this.snd.play('clink', 0.3); d().juice = 1; } });
++    U({ id: 'juice', say: 'Pour juice', p: () => N.fridge_c_juice.getWorldPosition(V()), from: st(-3.72, 2.62), near: 1.6, on: () => up() && this.on.fridge && d().juice === 0 && !me.hand.children.length, run: async () => { await me.take(N.fridge_c_juice, V(0.17, -0.2, -0.46), E(0, 0.3, 0), 0.6); void this.fridge(false); await me.go(...st(-1.08, 0.6)); const gw = glass.getWorldPosition(V()); me.look(gw); const l = this.root.worldToLocal(gw.clone()), c = N.fridge_c_juice; this.root.attach(c); await me.ease(c, l.clone().add(V(0.13, 0.26, 0)), E(0, 0, 0), 0.6); await me.ease(c, l.clone().add(V(0.10, 0.27, 0)), E(0, 0, 1.45), 0.4); this.snd.play('pour'); if (wat) { wat.visible = true; wat.traverse((x) => { const m = x as THREE.Mesh; if (m.isMesh) m.material = indoor(new THREE.MeshPhysicalMaterial({ color: 0xf08a12, roughness: 0.15, clearcoat: 1 }), 0); }); await me.tw(1.4, (k) => { wat.scale.y = Math.max(0.03, k); }); } d().water = 1; await me.ease(c, V(-1.50, this.table.top + 0.229, 0.98), E(0, 0.4, 0), 0.5); this.snd.play('clink', 0.3); d().juice = 1; } });
      U({ id: 'apple', say: 'Take an apple', p: () => this.on.fridge ? this.pt('fridge_c_apple0', 0, 0.04, 0.08) : this.pt('fridge', 0, 0.9, 0.36), from: st(-3.72, 2.62), near: 1.7, on: () => up() && d().apple === 0 && d().eggs !== 1 && d().eggs !== 4 && !me.hand.children.length && this.seen.fed === 0, run: async () => { me.look(this.pt('fridge', 0, 1.05, 0.1)); await this.fridge(true); await me.take(N.fridge_c_apple0, V(0.15, -0.22, -0.42), E(), 0.6); d().apple = 1; void this.fridge(false); } });
      U({ id: 'fridge', say: () => this.on.fridge ? 'Close' : 'Open', p: () => this.pt('fridge', this.on.fridge ? -0.2 : 0.18, 1.5, 0.36), from: st(-3.72, 2.62), near: 1.7, on: () => up(), run: async () => { me.look(this.pt('fridge', 0, 1.1, 0.1)); await this.fridge(!this.on.fridge); } });
      U({ id: 'tap', say: () => this.on.tap ? 'Turn off' : 'Turn on the tap', p: () => this.pt('sink', 0, 1.1, -0.1), from: st(-2.2, 3.02), near: 1.7, on: () => up(), run: async () => { me.look(this.pt('sink', 0, 0.9, 0)); this.on.tap = !this.on.tap; const l = N.sink_unit_lever; const a = l.rotation.x, b = this.on.tap ? -0.5 : 0; await me.tw(0.25, (k) => { l.rotation.x = a + (b - a) * k; }); this.setTap(); } });
+diff --git a/game/src/next/laidtable.ts b/game/src/next/laidtable.ts
+new file mode 100644
+index 00000000..2435db7c
+--- /dev/null
++++ b/game/src/next/laidtable.ts
+@@ -0,0 +1,67 @@
++import * as THREE from 'three';
++import { indoor, INDOOR } from './indoor';
++
++/* The kitchen table, laid: scanned cups, plates, teapot, bread, pears and flowers on a cloth that fell over the table by itself, and the
++   bed of embers in the hearth. You stand close to these, so their light is not added up by formula like the rest of the room: it was
++   worked out for this table alone, with every shade where one thing touches another, once for the morning and once for the evening.
++   That is also the cheap way: a picture is read where the rest of the room adds up seven windows and three lamps for every point.
++   Made by tools/game/kitchen_table (README there). House frame, metres. */
++type N = Record<string, THREE.Object3D>; type Part = { name: string; nv: number; ni: number; at: number[] };
++interface Head { parts: Part[]; cup: [number, number, number]; /** how high the cloth lies */ top: number; /** where eggs lie on the first plate */ well: number }
++const DIR = 'next/home/table/';
++/** which light: 0 morning, 1 evening; and how strong each is, window light and lamp light apart */
++const uEve = { value: 0 }, uK = { value: 13 };
++const MORNING = 6.87, EVENING = 1.8;
++
++const strong = () => { const c = INDOOR.uPc.value[0]; uK.value = uEve.value ? EVENING : MORNING * (0.3 * c.r + 0.6 * c.g + 0.1 * c.b) * INDOOR.uDay.value; };
++/** the light on `m` comes from the pictures (or, for flowers, from each corner), not from the room's formula */
++function own(m: THREE.MeshStandardMaterial, kind: 'cloth' | 'ware' | 'flowers', lit: { value: THREE.Texture | null } | null) {
++  indoor(m, 0); m.userData.calm = true; /* its colours are right already */ const was = m.onBeforeCompile.bind(m), key = m.customProgramCacheKey.bind(m), leaf = kind === 'flowers';
++  m.onBeforeCompile = (s, r) => { was(s, r); Object.assign(s.uniforms, { tLit: lit ?? { value: null }, uEve, uK });
++    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute float gloss; varying vec2 vLit; varying float vGloss; ${leaf ? 'attribute vec3 lit0, lit1; varying vec3 vLight; uniform float uEve;' : ''}`).replace('#include <project_vertex>', `vLit = uv; vGloss = gloss; ${leaf ? 'vLight = mix(lit0, lit1, uEve);' : ''}\n#include <project_vertex>`);
++    let f = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vLit; varying float vGloss; uniform sampler2D tLit; uniform float uK; ${leaf ? 'varying vec3 vLight;' : ''}`);
++    /* the wear of a lived-in room is in the scans already; the cloth gets its hem */
++    f = f.replace(/\{ \/\* nothing in a house[\s\S]*?low \* 0\.75\); \}/, kind !== 'cloth' ? '' : `{ vec2 h = min(vLit, 1.0 - vLit) * vec2(2.06, 1.36); float e = min(h.x, h.y), stitch = smoothstep(0.0011, 0.0004, abs(e - 0.0135)) * step(0.35, fract((h.x < h.y ? vLit.y * 1.36 : vLit.x * 2.06) / 0.0042)), fold = smoothstep(0.0008, 0.0, abs(e - 0.0155)); diffuseColor.rgb *= 1.0 - 0.35 * fold; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.60, 0.55), stitch * 0.7) * (e < 0.0155 ? 0.93 : 1.0); diffuseColor.rgb *= 0.93 + 0.10 * inN(vIn * 3.1) + 0.05 * inN(vIn * 11.0 + 5.0); }`);
++    if (kind === 'ware') f = f.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = vGloss;');
++    f = f.replace(/iblIrradiance = roomLight[\s\S]*?\* occ;\s*#ifdef/, `vec3 el = ${leaf ? 'vLight' : 'texture2D(tLit, vLit).rgb'}; el = el * el * el * 2.0 * uK;
++      iblIrradiance = el; reflectedLight.directDiffuse = vec3(0.0); reflectedLight.directSpecular = vec3(0.0);
++${kind === 'ware' ? `{ float e = smoothstep(0.75, 0.35, vGloss), seen = clamp(dot(el, vec3(0.3, 0.6, 0.1)) / 1.2, 0.15, 1.0); vec3 room = (uAmb * uDay * 1.4 + uLc[0] * 0.03) * (0.45 + 0.75 * smoothstep(-0.4, 0.9, wr.y)); radiance = e > 0.0 ? (roomMirror(vIn, wr, material.roughness) + room) * e * seen : vec3(0.0); }` : 'radiance = vec3(0.0);'}
++      #ifdef`); s.fragmentShader = f; };
++  m.customProgramCacheKey = () => key() + '|laid ' + kind; return m;
++}
++
++/** thin glass, or still water: seen at its edges and where a window shines in it */
++function clear(a: number) { const m = indoor(new THREE.MeshStandardMaterial({ color: 0xe8f0ee, roughness: 0.05, transparent: true, depthWrite: false }), 0), was = m.onBeforeCompile.bind(m);
++  m.onBeforeCompile = (s, r) => { was(s, r); s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `{ float edge = pow(1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition))), 3.0), shine = dot(totalSpecular, vec3(0.33)); diffuseColor.a = clamp(${a.toFixed(3)} + ${(a * 7).toFixed(3)} * edge + shine * 0.6, 0.0, 0.85); }\n#include <opaque_fragment>`); }; m.customProgramCacheKey = () => 'clear' + a; return m; }
++
++/** lays the table and puts the embers under the filmed flames. `I`, `NN`: the furniture and its parts */
++export async function laidTable(tl: THREE.TextureLoader, root: THREE.Object3D, I: N, NN: N, fire: { value: number }) {
++  const pic = (f: string, srgb = false, rep = false) => { const t = tl.load(`${DIR}${f}.webp`); if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; };
++  /* only the light of this hour is kept: the other one is fetched when the hour turns, and takes its place once it is there */
++  const lit = { cloth: { value: null as THREE.Texture | null }, things: { value: null as THREE.Texture | null } }; let now = -1; const turn = (dusk: number) => { if (now === dusk) return; now = dusk; const set = () => { uEve.value = dusk; strong(); };
++    return Promise.all((['cloth', 'things'] as const).map((k) => tl.loadAsync(`${DIR}${k}_${dusk ? 'evening' : 'morning'}_n.webp`))).then((T) => { if (now !== dusk) { T.forEach((t) => t.dispose()); return; } T.forEach((t, i) => { const u = lit[(['cloth', 'things'] as const)[i]]; u.value?.dispose(); u.value = t; }); set(); }); };
++  const bin = await (await fetch(DIR + 'table.bin')).arrayBuffer(), n = new Uint32Array(bin, 0, 1)[0], head = JSON.parse(new TextDecoder().decode(new Uint8Array(bin, 4, n)).trim()) as Head, o0 = 4 + n;
++  const shape = (name: string) => { const p = head.parts.find((q) => q.name === name)!, g = new THREE.BufferGeometry(), at = p.at.map((a) => a + o0), nv = p.nv, wide = new Int8Array(bin, at[1], nv * 4), gl = new Float32Array(nv);
++    for (let i = 0; i < nv; i++) gl[i] = wide[i * 4 + 3] / 127; g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(bin.slice(at[0], at[0] + nv * 12)), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(wide), 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(new Uint16Array(bin.slice(at[2], at[2] + nv * 4)), 2, true)); g.setAttribute('gloss', new THREE.BufferAttribute(gl, 1));
++    if (at.length > 4) { g.setAttribute('lit0', new THREE.BufferAttribute(new Uint8Array(bin.slice(at[3], at[3] + nv * 4)), 4, true)); g.setAttribute('lit1', new THREE.BufferAttribute(new Uint8Array(bin.slice(at[4], at[4] + nv * 4)), 4, true)); }
++    const ix = at[at.length - 1]; g.setIndex(new THREE.BufferAttribute(new Uint16Array(bin.slice(ix, ix + p.ni * 2)), 1)); return g; };
++  const add = (name: string, m: THREE.Material, to = root) => { const o = new THREE.Mesh(shape(name), m); o.name = 'laid_' + name; o.receiveShadow = true; to.add(o); return o; }, std = (o: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial(o);
++  const check = pic('check_d', true, true), M = new THREE.Matrix3().set(2.06 / 0.62, 0, 0, 0, 1.36 / 0.62, 0, 0, 0, 1); check.matrixAutoUpdate = false; check.matrix.copy(M);
++  const cloth = add('cloth', own(std({ map: check, roughness: 1, side: THREE.DoubleSide }), 'cloth', lit.cloth)); cloth.castShadow = true; cloth.name = 'tablecloth';
++  const ware = own(std({ map: pic('things_d', true), roughness: 1 }), 'ware', lit.things); add('things', ware);
++  add('flowers', own(std({ map: pic('flowers_d', true), roughness: 0.6, alphaTest: 0.5, side: THREE.DoubleSide }), 'flowers', null));
++  // the places the hands know, now under the new things: he eats from the first plate and drinks from the first cup
++  const T = I.table, place = (n: string, x: number, y: number, z: number, bare: boolean) => { const o = NN[n]; if (!o) return; if (bare) for (const c of [...o.children]) if ((c as THREE.Mesh).isMesh || /__m$/.test(c.name)) c.removeFromParent(); root.updateMatrixWorld(true); o.position.copy(T.worldToLocal(root.localToWorld(new THREE.Vector3(x, y, z)))); };
++  place('dining_table_c_plate0', -1.75, head.well - 0.0135, 0.70, true); place('dining_table_c_plate1', -2.65, head.well - 0.0135, 0.70, true); place('dining_table_c_glass0', -1.93, head.top, 0.86, false); for (const n of ['dining_table_c_glass0', 'dining_table_c_glass1']) NN[n]?.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; if (!/pressed glass/.test((m.material as THREE.Material).name)) { m.material = clear(0.02); return; } m.material = clear(0.05); });
++  place('dining_table_c_glass1', -2.81, head.top, 0.86, false); place('dining_table_c_cutlery1', -2.65, head.top, 0.70, false);
++  place('dining_table_c_mug', ...head.cup, true); { const g = NN.dining_table_c_mug, c = add('cup', ware); c.position.set(...head.cup); root.updateMatrixWorld(true); g?.attach(c); }
++  // the embers: a picture lying on the shape of the logs and the grate, dark when the fire is out
++  { const b = await (await fetch(DIR + 'hearth.bin')).arrayBuffer(), [nv, ni] = new Uint32Array(b, 0, 2), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(b, 8, nv * 3), 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Uint16Array(b, 8 + nv * 12, nv * 2), 2, true)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(b, 8 + nv * 16, ni), 1));
++    const m = new THREE.ShaderMaterial({ transparent: true, side: THREE.DoubleSide, uniforms: { t: { value: pic('hearth_d', true) }, uEve, k: fire, uK }, vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
++      fragmentShader: `uniform sampler2D t; uniform float uEve, k, uK; varying vec2 u; void main(){ vec3 c = texture2D(t, u).rgb; vec2 e = min(u, 1.0 - u); float a = smoothstep(0.0, 0.09, min(e.x, e.y)) * smoothstep(0.815, 0.775, u.y) * smoothstep(0.90, 0.86, u.x), hot = smoothstep(0.05, 0.35, c.r - c.b); /* bricks and logs by the room's light, embers by their own */ gl_FragColor = vec4(c * mix(mix(1.0, 0.45, uEve), mix(1.0, 0.8, uEve) * k, hot), a); }` });
++    m.userData.indoor = true; const o = new THREE.Mesh(g, m); o.name = 'embers'; o.renderOrder = 2; root.add(o); }
++  await turn(0);
++  /** called when the hour or the weather changes */
++  const hour = (dusk: number) => { if (now === dusk) strong(); else void turn(dusk); };
++  return { hour, top: head.top };
++}
+diff --git a/game/tests/foot_files.txt b/game/tests/foot_files.txt
+index 3c48c4d6..914d023e 100644
+--- a/game/tests/foot_files.txt
++++ b/game/tests/foot_files.txt
+@@ -148,6 +148,16 @@ next/home/settle.glb
+ next/home/stool.glb
+ next/home/stove.glb
+ next/home/stove_pan.glb
++next/home/table/check_d.webp
++next/home/table/cloth_evening_n.webp
++next/home/table/cloth_morning_n.webp
++next/home/table/flowers_d.webp
++next/home/table/hearth.bin
++next/home/table/hearth_d.webp
++next/home/table/table.bin
++next/home/table/things_d.webp
++next/home/table/things_evening_n.webp
++next/home/table/things_morning_n.webp
+ next/home/table_lamp.glb
+ next/home/tea_set_01.glb
+ next/home/toy_horse.glb
