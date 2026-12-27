@@ -1,0 +1,14 @@
+/* The stock at his shoulder while he shoots, seen from behind over his right shoulder, with the gun and without it: node recoil.cjs OUT [URL] [guns] */
+const { chromium } = require('playwright'), [, , OUT = '/tmp/rc', URL = 'http://127.0.0.1:5179/foot.html', GUNS = 'rifle'] = process.argv; require('fs').mkdirSync(OUT, { recursive: true });
+(async () => {
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 300, height: 300 } }); p.on('pageerror', (e) => console.log('ERR', e.message));
+  await p.goto(`${URL}?sample&manual&shot&hands&dpr=1`); await p.waitForFunction(() => window.__ok, null, { timeout: 200000 });
+  await p.evaluate(async () => { const F = __foot, T = F.THREE; F.start1.beat = 'none'; F.place(F.wx(20), F.wz(0), 1.57); await F.shoot({ site: F.SIX, seed: 7, armed: true }); window.real = F.cine.render.bind(F.cine); const S = F.fight.S; S.enemies = () => {}; for (const f of S.foes) f.x += 60;
+    window.go = (n, i) => { F.cine.render = () => {}; for (let k = 0; k < n; k++) { F.fight.script = () => ({ x: 0, y: 0, yaw: 0, pitch: 0, fire: false, ...i }); F.step(1 / 60, true); } };
+    window.look = (a, up) => { const c = F.cam, h = F.hero.bones.upperarm_r.getWorldPosition(new T.Vector3()), y = S.yaw + a; c.fov = 40; c.position.set(h.x + Math.sin(y) * 0.9, h.y + up, h.z + Math.cos(y) * 0.9); c.near = 0.05; c.lookAt(h); c.updateProjectionMatrix(); c.updateMatrixWorld(); real(F.scene, c); return F.cine.renderer.domElement.toDataURL('image/jpeg', 0.9); }; });
+  let n = 0; const save = (k, d) => require('fs').writeFileSync(`${OUT}/${k}.jpg`, Buffer.from(d.split(',')[1], 'base64'));
+  for (const g of GUNS.split(',')) { await p.evaluate((g) => { const y = __foot.fight.S.you; y.long = g; y.clip.rifle = 99; go(60, {}); go(20, { fire: true }); }, g);
+    /* wait for the next shot */ for (let i = 0; i < 200; i++) if (await p.evaluate(() => { const y = __foot.fight.S.you, a = y.clip.rifle; go(1, { fire: true }); return y.clip.rifle < a; })) break;
+    for (let i = 0; i < 6; i++) { for (const [w, a, up] of [['back', Math.PI - 0.15, 0.25], ['side', -1.9, 0.1]]) { save(`${g}_${i}_${w}`, await p.evaluate(([a, up]) => look(a, up), [a, up])); if (i < 2) save(`${g}_${i}_${w}_none`, await p.evaluate(([a, up]) => { const m = __foot.fight.arms?.gun?.rifle ?? null; const v = []; __foot.scene.traverse((o) => { if (o.isMesh && /gun|rifle|scatter|glass/i.test(o.name + (o.parent?.name ?? '') + (o.material?.name ?? '')) && o.visible) { v.push(o); o.visible = false; } }); if (m) m.visible = false; const d = look(a, up); for (const o of v) o.visible = true; if (m) m.visible = true; return d; }, [a, up])); } await p.evaluate(() => go(2, {fire: true})); } }
+  await b.close();
+})();

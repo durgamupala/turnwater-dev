@@ -43,7 +43,7 @@ export class Bread {
     }
     do this.jobs.shift()?.(); while (all && this.jobs.length); if (!this.jobs.length) this.jobs = null;
   }
-  /** how the loaf lies on the bed; where on it his hand lies and where its fingers point, in the room */ static TURN = 0.7; static ON = V(0.3, 1, -0.2); static ALONG = V(-1, 0, 0.42); /** his hand on it while he sleeps */ night: Grip | null = null;
+  /** how the loaf lies on the bed; where on it his hand lies and where its fingers point, in the room */ static TURN = 0.7; static ON = V(0.3, 1, -0.2); static ALONG = V(-1, 0, 0.08); /** his hand on it while he sleeps */ night: Grip | null = null;
   private at(out: THREE.Vector3) { return out.copy(this.hero.bread.p); }
   /** in the crook of his arm: the flat side on forearm and palm, its rim against his chest */
   private tucked(m: THREE.Object3D, p: THREE.Vector3, k: number) { m.quaternion.setFromAxisAngle(V(0, 1, 0), this.hero.yaw).slerp(this.hero.bread.q, k); m.position.copy(p); }
