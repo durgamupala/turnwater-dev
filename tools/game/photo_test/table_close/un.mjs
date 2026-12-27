@@ -1,0 +1,3 @@
+import {createRequire} from 'module';const r=createRequire('/tmp/w11/nm/node_modules/');
+const {NodeIO}=await import(r.resolve('@gltf-transform/core'));const {ALL_EXTENSIONS}=await import(r.resolve('@gltf-transform/extensions'));const fn=await import(r.resolve('@gltf-transform/functions'));const mo=await import(r.resolve('meshoptimizer'));
+await mo.MeshoptDecoder.ready;const io=new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({'meshopt.decoder':mo.MeshoptDecoder});const d=await io.read('/tmp/ptb/game/public/foot/things/breads.glb');await d.transform(fn.dequantize());for(const e of d.getRoot().listExtensionsUsed())e.dispose();for(const t of d.getRoot().listTextures())t.dispose();await io.write('/tmp/w11/breads.glb',d);
