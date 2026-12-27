@@ -69,7 +69,7 @@ export class Arms {
       The fingers of the recorded moves are never the same twice, and the bends laid on top of them went two centimetres into the stock */
   private closing: (() => void)[] = [];
   /** which way the fingers of the left hand go under the wood: forward, and to the far side */ private fore = [0.6, -0.8];
-  /** where the two palms lie along the rifle */ private palms: { [e: string]: [number, number, number] } = { r: [-0.018, -0.053, -0.135], /* carried at his side: the wood lies in his hooked fingers, the thumb over it */ s: [-0.03, -0.04, -0.125], l: [0.005, -0.046, 0.2] };
+  /** where the two palms lie along the rifle */ private palms: { [e: string]: [number, number, number] } = { r: [-0.026, -0.058, -0.15], /* carried at his side: the wood lies in his hooked fingers, the thumb over it */ s: [-0.03, -0.04, -0.14], l: [0.005, -0.046, 0.216] };
   /** from a point to the wood or the iron of a gun, in its own space, m: below 0 it lies in it */
   private away0(q: THREE.Vector3, pistol: boolean) {
     const block = (x: number, y: number, z: number, a: number, b: number, c: number) => { const X = Math.abs(x) - a, Y = Math.abs(y) - b, Z = Math.abs(z) - c; return X > 0 || Y > 0 || Z > 0 ? Math.hypot(Math.max(0, X), Math.max(0, Y), Math.max(0, Z)) : Math.max(X, Y, Z); };
@@ -353,7 +353,7 @@ export class Arms {
     else { const k = ease(this.held), d = Z.clone().multiplyScalar(0.62).addScaledVector(Y, -0.15).addScaledVector(X, 0.25).normalize(); this.closing.push(() => this.wrap('r', g, d, k)); }
   }
   /** While the long gun comes from his back his right hand takes it from the side it comes from: round the wood, as far as his wrist asks for it. In his hands it lies as always. Returns the turn about the barrel, rad */
-  private phi = 0; private palm: [number, number, number] = [-0.018, -0.053, -0.135];
+  private phi = 0; private palm: [number, number, number] = [-0.026, -0.058, -0.15];
   private about(g: THREE.Object3D, on: (x: number, y: number, z: number) => THREE.Vector3, R: THREE.Vector3, F: THREE.Vector3) {
     const [x, y, z] = this.palms.r, mid = -0.035, at = (a: number): [number, number, number] => [x * Math.cos(a) - (y - mid) * Math.sin(a), mid + x * Math.sin(a) + (y - mid) * Math.cos(a), z]; let best = 0;
     if (this.draw < 0.75) { const O = on(0, 0, 0), X = on(1, 0, 0).sub(O), Y = on(0, 1, 0).sub(O), Z = on(0, 0, 1).sub(O), S = this.pos('upperarm_r'), l1 = S.distanceTo(this.pos('lowerarm_r')), l2 = this.pos('lowerarm_r').distanceTo(this.pos('hand_r')), pole = R.clone().multiplyScalar(0.6).addScaledVector(UP, -0.8).addScaledVector(F, -0.25); let low = 1e9;
