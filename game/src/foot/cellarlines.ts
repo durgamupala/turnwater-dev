@@ -1,5 +1,7 @@
+/* Made by lab/footwalk/bram_voice.py: Cellar's lines, their length in seconds, and how far the mouth is open (0 to 9), 30 times a second.
+   The voice is made by a machine (Chatterbox, MIT licence); it is nobody's. */
 export const SAID = {
-  gone: { say: "Is it gone?", d: 1.02, env: '05840058400584005840' },
-  where: { say: "Where did you put it?", d: 1.67, env: '0584005840058400584005840058400584005840' },
+  gone: { say: "Is it gone?", d: 0.87, env: '000242041100188995210000000' },
+  where: { say: "Where did you put it?", d: 1.03, env: '0001877819900650028800165310000' },
 };
 export type Line = keyof typeof SAID;
