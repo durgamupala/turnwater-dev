@@ -121,3 +121,19 @@ Contact gate: house2 clean; house1, house3, rooms1 give the same faults with and
 Fresh reviewer, unmarked, with a real photograph (10): table alone 4 and 4.5, old 2 and 2; fire 3.5, old 1.5; whole picture 3 to 4, old 2. After that three of the reviewer's points were mended (flower on a lost stem, white crumbs on the cloth, glass hardly to be seen) and looked at only by the maker.
 
 Left: the plates are alike, now and then a loose lick of flame above the fire (in the filmed flames), pale halo round the clock, mantel beam smeared, sack like a cushion.
+
+## Street speed (27 Dec, for the morning version of 28 Dec)
+
+`street_speed.bundle`, one commit (tag `street-speed`) on z0k7n3 21bf563b: `git fetch tools/game/real_street/street_speed.bundle street-speed && git cherry-pick FETCH_HEAD`.
+Touches baked.ts, town.ts, rooms.ts only; no new files, no shape, nothing solid or soft changes.
+
+What cost most (software browser, standing in the street in the morning, 1 = whole picture): the big recipe of baked.ts 0.79; inside it the relief
+(4 extra readings of the photo at every point, each 8 deep along a slant) 0.45; the two lamps of blast and gun, which stand at zero nearly always, 0.05 to 0.10;
+moving shadows 0.05; joints one looks into 0.03. Shadow map, finish and number of draws: next to nothing. That is why the cove (one picture, no relief) was 7 times cheaper.
+
+What changed: relief and joints are read at 2 to 1 along a slant (`slant`); a lamp that does not reach a point is not worked out there (rooms.ts, all materials);
+sun and its moving shadow are skipped where the baked picture says no sun arrives (`sunlit`); slow noise is read from dice thrown once by the chip itself (`throwDice`), same numbers, so every puddle stays.
+Measured by processor work: 7 to 18 percent less by view, by the clock up to 24. NOT measured on a phone. Five views old/new: 0.0 to 1.8 percent of points differ by more than 12 of 255, all in the grain of the far road.
+Tried, no gain: reading the photo itself at 4 to 1, reading relief from one size only. Three readings in place of four: 6 percent more, but the grain changes; left out.
+Checks on the build: whole story 939 MB, 0 errors; contact fronts1 and fight7 the same list of faults with and without; step time not worse (the machine itself swung by half tonight, compare only runs side by side).
+Tools: speed/var.cjs (cost of each part of the recipe), speed/ab.cjs + ab.py (two builds, same places, work and picture), speed/post.cjs (each pass).

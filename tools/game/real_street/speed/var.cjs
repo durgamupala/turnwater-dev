@@ -1,0 +1,25 @@
+// how much each part of the street's recipe costs: the same picture with one part taken out
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const p=await(await b.newContext({viewport:{width:393,height:739}})).newPage();p.on('pageerror',e=>console.log('ERR',e.message.slice(0,160)));p.on('console',m=>{if(/error|ERROR/.test(m.text()))console.log('LOG',m.text().slice(0,300))});
+await p.goto(`http://127.0.0.1:${process.argv[2]||5198}/?sample&manual&shot&dpr=.6`);await p.waitForFunction('window.__ok===true',null,{timeout:110000});
+const r=await p.evaluate(async()=>{const F=__foot;F.start1.beat='none';F.setMood('morning');F.place(F.wx(17),F.wz(-1.2),1.57);F.stick.y=0;for(let i=0;i<24;i++)F.step(1/30,false);await new Promise(r=>setTimeout(r,2500));F.step(1/30,false);const R=F.cine.renderer,g=R.getContext(),px=new Uint8Array(4),S=F.scene;const tm=(n=3)=>{const a=[];for(let i=0;i<n;i++){const t=performance.now();F.cine.render(S,F.cam);g.readPixels(0,0,1,1,g.RGBA,g.UNSIGNED_BYTE,px);a.push(performance.now()-t)}return Math.min(...a)};tm();const out=[];
+const L=[];S.traverse(o=>{if(o.isLight){let v=o.visible,q=o;while(q=q.parent)v=v&&q.visible;L.push(o.type+(v?'':'(off)')+' '+o.intensity.toFixed(2)+(o.castShadow?' shadow '+o.shadow.mapSize.x+' r'+o.shadow.radius:''))}});out.push(['lights',L.join('; ')],['shadow type',R.shadowMap.type,'calls',R.info.render.calls,'size',R.getDrawingBufferSize(new F.cam.position.constructor()).toArray().join('x')]);
+const M=[...F.town.baked.pieces.values()].map(m=>m.material);const orig=M.map(m=>[m.onBeforeCompile,m.customProgramCacheKey]);let N=0;const vary=(f)=>{N++;M.forEach((m,i)=>{const [o,k]=orig[i],id=N;m.onBeforeCompile=(s,r)=>{o.call(m,s,r);if(f){const a=s.fragmentShader;s.fragmentShader=f(a);}};m.customProgramCacheKey=()=>k.call(m)+'v'+id;m.needsUpdate=true})};
+const base=tm(5);out.push(['ALL',base|0]);const test=(n,f)=>{vary(f);tm(1);const t=tm(3);out.push([n,Math.round(base-t)])};
+test('same again',a=>a);
+test('noise soft2 -> 0.5',a=>a.replace(/float soft2\(vec2 p\) \{.*\}/,'float soft2(vec2 p) { return 0.5; }'));
+test('dice without sin',a=>a.replace(/float dice\(vec2 p\) \{.*?\}/,'float dice(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }'));
+test('front() gone',a=>a.replace(/vec4 front\(float s, float side\) \{.*\}/,'vec4 front(float s, float side) { return vec4(0.5, 0.46, 0.38, 0.0); }'));
+test('look into joints off',a=>a.replace('far_ < 9.0 &&','far_ < -9.0 &&'));
+test('relief off',a=>a.replace(/vec2 k = vec2\(textureGrad\(tDetail, vec3\(q \+.*?\)\.a\) \*/,'vec2 k = vec2(0.0) *'));
+test('close grain off',a=>a.replace(/close_ = smoothstep\(6\.0, 2\.5, far_\)/,'close_ = 0.0 * smoothstep(6.0, 2.5, far_)'));
+test('window rooms off',a=>a.replace(/if \(pane\) \{ vec3 f = normalize/,'if (false) { vec3 f = normalize'));
+test('all flat',a=>a.replace(/void main\(\) \{/,'void main() { if (cameraPosition.x > -1e9) { gl_FragColor = vec4(0.2); return; }'));
+vary(null);tm(1);
+const D=M[0].userData.u.tDetail.value;const an=D.anisotropy;D.anisotropy=1;D.needsUpdate=false;const t=R.properties.get(D).__webglTexture;const e=g.getExtension('EXT_texture_filter_anisotropic');const setA=n=>{g.bindTexture(g.TEXTURE_2D_ARRAY,t);g.texParameterf(g.TEXTURE_2D_ARRAY,e.TEXTURE_MAX_ANISOTROPY_EXT,n);R.state.reset()};for(const n of [1,2,4]){setA(n);out.push(['sharpness at a slant '+n+' (now '+an+')',Math.round(base-tm(3))])}setA(an);
+const rec=[];S.traverse(o=>{if(o.isMesh&&o.receiveShadow){rec.push(o)}});const sun=[];S.traverse(o=>{if(o.isDirectionalLight&&o.castShadow)sun.push(o)});
+const env=S.environment;S.environment=null;tm(1);out.push(['no sky mirror',Math.round(base-tm(3))]);S.environment=env;
+sun.forEach(o=>o.castShadow=false);tm(1);out.push(['no moving shadows',Math.round(base-tm(3))]);sun.forEach(o=>o.castShadow=true);
+const pl=[];S.traverse(o=>{if((o.isPointLight||o.isSpotLight)&&o.visible){pl.push(o);o.visible=false}});tm(1);out.push(['no lamps '+pl.length,Math.round(base-tm(3))]);pl.forEach(o=>o.visible=true);tm(1);
+const rt=R.render.bind(R);const t0=performance.now();for(let i=0;i<3;i++){R.setRenderTarget(null);R.render(S,F.cam);g.readPixels(0,0,1,1,g.RGBA,g.UNSIGNED_BYTE,px)}out.push(['plain scene without finish',Math.round((performance.now()-t0)/3)]);
+return out});
+for(const x of r)console.log(x.join('  '));await b.close()})();
