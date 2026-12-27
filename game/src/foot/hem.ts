@@ -9,11 +9,12 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), N = 34;
 const GLSL = `
 attribute float _skirt; varying float vFold; uniform vec4 uLeg[${N}]; uniform vec3 uHip; uniform vec2 uCloth; uniform vec4 uRest; uniform vec4 uTurn;
 /* the cloth hangs straight down from the band, however the hips are tilted: only the band goes with them */
-vec3 hang(vec3 rest, vec3 worn, out float k) { vec3 d = (rest - uRest.xyz) * uRest.w; k = smoothstep(-.01, -.07, d.y); return mix(worn, uHip + vec3(uTurn.x * d.x + uTurn.y * d.z - uTurn.z * d.y, d.y, uTurn.x * d.z - uTurn.y * d.x - uTurn.w * d.y), k); }
+vec3 hang(vec3 rest, vec3 worn, out float k) { vec3 d = (rest - uRest.xyz) * uRest.w; k = 1. - smoothstep(-.07, -.01, d.y); return mix(worn, uHip + vec3(uTurn.x * d.x + uTurn.y * d.z - uTurn.z * d.y, d.y, uTurn.x * d.z - uTurn.y * d.x - uTurn.w * d.y), k); }
+/* the root of a number a hair below 0 is no number, and on an iPhone min() then gives 1: every skirt stood out flat like a plate (Raju's recording, 27 Dec). Nothing under a root, an asin or a pow without its max */
 /* where the cloth lies: angle from straight down, seen from the waistband, in the direction h */
 float lies(vec2 h) { float m = -1.;
   for (int i = 0; i < ${N}; i++) { vec3 s = uLeg[i].xyz - uHip; float R = uLeg[i].w, a = dot(s.xz, h) - uCloth.x, b = abs(s.x * h.y - s.z * h.x), d = max(length(vec2(a, s.y)), .02), q = min(b, R); 
-    float t = atan(a, -s.y) + asin(min(sqrt(R * R - q * q) / d, 1.)) - max(b - R, 0.) * 3.2; t = mix(t, -1., smoothstep(uCloth.y + .03, uCloth.y + .15, d - R)); m = max(m, t); }
+    float t = atan(a, -s.y) + asin(clamp(sqrt(max(R * R - q * q, 0.)) / d, 0., 1.)) - max(b - R, 0.) * 3.2; t = mix(t, -1., smoothstep(uCloth.y + .03, uCloth.y + .15, d - R)); m = max(m, t); }
   return min(m, 1.35); }
 float turnOut(vec3 p, out vec2 h, out float l, out float t) { vec2 c = p.xz - uHip.xz; float r = length(c); h = c / max(r, 1e-4); vec2 v = vec2(r - uCloth.x, uHip.y - p.y); l = length(v); t = atan(v.x, max(v.y, 1e-4)); float n = lies(h), k = .05, e = max(k - abs(n - t), 0.) / k; return (max(n, t) + e * e * k * .25 - t) * smoothstep(0., .05, v.y); }
 `;
