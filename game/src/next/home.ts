@@ -64,6 +64,7 @@ export class Home {
   /** what has happened today */
   day = { eggs: 0 as 0 | 1 | 2 | 3 | 4 | 5 | 6, bites: 0, toast: 0 as 0 | 1 | 2 | 3 | 4, toastBites: 0, kettle: 0 as 0 | 1 | 2 | 3, tea: 0 as 0 | 1 | 2, water: 1, juice: 0 as 0 | 1 | 2, apple: 0 as 0 | 1 | 2, slept: 0 };   // eggs: in the box, in hand, in the pan, cooked, carried, on the plate, eaten
   on = { tap: false, radio: false, lamp: false, fire: true, fridge: false }; seat: string | null = null; cookT = 0; boil = 0; private was: Was[] = []; private eggs = new Eggs(); private fork!: THREE.Mesh; /** something still looks through the front door: do not shut it */ wedge = false; private doorK = { front: 0, bed: 1 }; doorV = { front: 0, bed: 1 }; private t = 0; private puffT = 0; private bits: THREE.Mesh[] = []; private shells: THREE.Mesh[] = []; dusk = 0;
+  /** how much of the fire is heard, 0 to 1: nothing while time stands still, or while the picture is somewhere else */ hearth = () => 1;
   constructor(public me: Body, public snd: HouseSound, public puffs: Puffs) { }
   /** a world point of a thing in the house */
   /** a piece of furniture by its name */ piece(name: string): THREE.Object3D | null { return this.N[name] ?? this.I[name] ?? null; }
@@ -245,7 +246,7 @@ export class Home {
     if (this.on.fire) { const fl = 0.82 + 0.18 * Math.sin(this.t * 9.1) * Math.sin(this.t * 5.3 + 1) + 0.10 * Math.sin(this.t * 23); this.lampSet(0, this.pt('fireplace', 0, 0.42, 0.12), this.dusk ? [1.12, 0.60, 0.26] : [1.0, 0.60, 0.31], (0.8 + 1.0 * this.dusk) * fl); if (Math.random() < dt * 1.5 && Home.inside(f.x, f.z)) this.puffs.add({ p: this.pt('fireplace', rnd(-0.12, 0.12), 0.3, 0), v: V(rnd(-0.2, 0.2), rnd(0.6, 1.2), rnd(-0.1, 0.2)), life: rnd(0.3, 0.7), size: 0.006, kind: 2, stretch: 0.03, up: 0.2, col: new THREE.Color(8, 3, 0.6) }); } else this.lampSet(0, null);
     this.fireK.value += ((this.on.fire ? 1 : 0) - this.fireK.value) * Math.min(1, dt * 1.5); for (const [m, o] of this.flames) m.uniforms.f.value = this.t * 24 + o;
     { const h = this.N.wall_clock_hand_hour, m = this.N.wall_clock_hand_minute, s = this.N.wall_clock_hand_second; const T = this.clock; if (h) { h.rotation.set(0, 0, -(T / 43200) * Math.PI * 2); m.rotation.set(0, 0, -(T / 3600) * Math.PI * 2); s.rotation.set(0, 0, -Math.floor(T) / 60 * Math.PI * 2); } this.clock += dt; }
-    this.snd.loop('fire', this.on.fire ? 0.5 * Math.max(0, 1 - Math.hypot(lx + 5.4, lz + 2.3) / 9) : 0); void sunOn;
+    this.snd.loop('fire', this.on.fire ? this.hearth() * 0.5 * Math.max(0, 1 - Math.hypot(lx + 5.4, lz + 2.3) / 9) : 0); void sunOn;
   }
   /** seconds since midnight in the house */
   clock = 6 * 3600 + 42 * 60;

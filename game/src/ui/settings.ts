@@ -2,7 +2,7 @@
 // the 'tw:settings' window event (detail = the new settings) to apply changes live, e.g. the sound thread's mixer.
 export interface Settings {
   graphics: 'auto' | 'low' | 'medium' | 'high' | 'ultra';   // ultra = desktop 4K tier (src/tier.ts), never offered on phones
-  master: number; music: number; effects: number;   // 0..1
+  master: number; music: number; effects: number; voices: number;   // 0..1
   lookSpeed: number;                                 // 0.4..2, 1 = default
   textSize: number;                                  // 1, 1.12, 1.24: how much bigger words and buttons are
   aimHelp: boolean;                                  // in a gun fight the game aims for whoever only taps SHOOT; his own thumb always wins
@@ -11,7 +11,7 @@ export interface Settings {
   lang: string;
 }
 const KEY = 'tw.settings';
-export const DEFAULTS: Settings = { graphics: 'auto', master: 0.9, music: 0.7, effects: 0.9, lookSpeed: 1, textSize: 1, aimHelp: true, invertY: false, leftHanded: false, hints: true, reduceMotion: false, captions: false, lang: 'en' };
+export const DEFAULTS: Settings = { graphics: 'auto', master: 0.9, music: 0.7, effects: 0.9, voices: 0.9, lookSpeed: 1, textSize: 1, aimHelp: true, invertY: false, leftHanded: false, hints: true, reduceMotion: false, captions: false, lang: 'en' };
 let cur: Settings | null = null;
 export function settings(): Settings {
   if (!cur) { try { cur = { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }; } catch { cur = { ...DEFAULTS }; } }

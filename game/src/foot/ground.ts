@@ -14,7 +14,9 @@ export class Ground {
   /** box = the whole area: x0, z0, x1, z1 */
   constructor(public solids: Solid[], public box: [number, number, number, number]) {
     const [x0, z0, x1, z1] = box; this.W = Math.ceil((x1 - x0) / CELL); this.H = Math.ceil((z1 - z0) / CELL); this.shut = new Uint8Array(this.W * this.H);
-    for (let j = 0; j < this.H; j++) for (let i = 0; i < this.W; i++) if (!this.free(x0 + (i + 0.5) * CELL, z0 + (j + 0.5) * CELL, 0.34)) this.shut[j * this.W + i] = 1;
+    /* each solid shuts the cells round itself; every cell asking every solid stood the picture still for half a second when a fight began */ const r = 0.34, { W, H, shut } = this;
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const x = x0 + (i + 0.5) * CELL, z = z0 + (j + 0.5) * CELL; if (!(x > x0 + r && z > z0 + r && x < x1 - r && z < z1 - r)) shut[j * W + i] = 1; }
+    for (const s of solids) { const c = Math.abs(Math.cos(s.turn ?? 0)), n = Math.abs(Math.sin(s.turn ?? 0)), ex = (s.hx + r) * c + (s.hz + r) * n, ez = (s.hx + r) * n + (s.hz + r) * c, i1 = Math.min(W - 1, Math.ceil((s.x + ex - x0) / CELL)), j1 = Math.min(H - 1, Math.ceil((s.z + ez - z0) / CELL)); for (let j = Math.max(0, Math.floor((s.z - ez - z0) / CELL) - 1); j <= j1; j++) for (let i = Math.max(0, Math.floor((s.x - ex - x0) / CELL) - 1); i <= i1; i++) { const [u, v] = this.local(s, x0 + (i + 0.5) * CELL, z0 + (j + 0.5) * CELL); if (Math.abs(u) < s.hx + r && Math.abs(v) < s.hz + r) shut[j * W + i] = 1; } }
     for (const s of solids) if (this.low(s)) this.nooksOf(s);
   }
   low(s: Solid) { return !s.thin && s.y1 >= LOW[0] && s.y1 <= LOW[1]; }

@@ -3,6 +3,7 @@ audio/steps/boards.mp3
 audio/steps/civil.mp3
 audio/steps/cobble.mp3
 audio/steps/dirt.mp3
+audio/steps/hearth.mp3
 audio/steps/hooves.mp3
 audio/steps/kit.mp3
 audio/steps/steps.json

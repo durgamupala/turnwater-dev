@@ -41,11 +41,12 @@ if (SMALL.size) {
 }
 /** how many pictures still wait for their full version */ export const waiting = () => NAMES.length ? [...small.values()].length : 0;
 const pause = (ms: number) => new Promise((y) => setTimeout(y, ms));
+/** nobody plays yet: no need to go gently */ export const rush = { on: false };
 /** Pictures of what has not been seen yet go to the graphics chip one after the other. Left alone, a whole street of them (85 MB) goes in the one moment the door opens, and the game stands still. */
 export async function warm(gl: THREE.WebGLRenderer, root: THREE.Object3D) {
   const has = gl.properties as unknown as { get: (t: object) => { __webglTexture?: unknown; uniforms?: Record<string, { value: unknown }> } }, all = new Set<THREE.Texture>(), take = (t: unknown) => { const x = t as THREE.Texture | null; if (x?.isTexture && !(x as unknown as { isRenderTargetTexture?: boolean }).isRenderTargetTexture && !(x as unknown as { isVideoTexture?: boolean }).isVideoTexture && x.version > 0) all.add(x); };
   root.traverse((o) => { const m = (o as THREE.Mesh).material; if (m) for (const q of Array.isArray(m) ? m : [m]) { for (const v of Object.values(q)) take(v); /* and what was put into its program by hand (the baked light of the walls) */ for (const l of [(q as THREE.ShaderMaterial).uniforms, has.get(q).uniforms]) for (const u of Object.values(l ?? {})) for (const v of [u?.value].flat()) take(v); } }); let n = 0;
-  for (const t of all) { if (has.get(t).__webglTexture !== undefined) continue; const i = t.image as { width?: number; complete?: boolean } | null; if (!i || i.complete === false) continue; gl.initTexture(t); n++; await pause(70); } return n;
+  for (const t of all) { if (has.get(t).__webglTexture !== undefined) continue; const i = t.image as { width?: number; complete?: boolean } | null; if (!i || i.complete === false) continue; gl.initTexture(t); n++; await pause(rush.on ? 0 : 70); } return n;
 }
 /** `calm` = now nobody minds a few milliseconds */
 export async function sharpen(gl: THREE.WebGLRenderer, calm: () => boolean) {
