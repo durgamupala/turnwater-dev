@@ -1,0 +1,10 @@
+// exp.cjs: every standing shape of the day room, mesh by mesh, in house metres; order = order of the scene
+const fs=require('fs');(async()=>{const [b,p]=await require('./boot.cjs')();const r=await p.evaluate(()=>{const F=__foot,H=[F.HOME.x,F.hero.o.position.y,F.HOME.z],V=F.cam.position.constructor,v=new V(),meta=[],P=[],I=[],N=[],UV=[];let i=-1;F.scene.updateMatrixWorld(true);
+F.scene.traverse(m=>{if(!m.isMesh)return;i++;let vis=true,top='';for(let q=m;q;q=q.parent){vis=vis&&q.visible;if(q.name&&!top)top=q.name}const g=m.geometry,a=g.attributes.position;if(!a)return;const M=Array.isArray(m.material)?m.material[0]:m.material;g.computeBoundingBox();const B=g.boundingBox.clone().applyMatrix4(m.matrixWorld),lo=[B.min.x-H[0],B.min.y-H[1],B.min.z-H[2]],hi=[B.max.x-H[0],B.max.y-H[1],B.max.z-H[2]];
+ if(hi[0]<-6.5||lo[0]>6.5||hi[2]<-5.8||lo[2]>5.2||hi[1]<-.7||lo[1]>6.4||hi[0]-lo[0]>14||!vis||m.isSkinnedMesh||m.isInstancedMesh||M.transparent)return;
+ const room=!!M.userData.indoor&&m.name!=='outer'&&M.type!=='MeshBasicMaterial'&&lo[0]<1.70&&hi[2]>-4.6&&lo[2]<4.6;
+ const n=a.count,ix=g.index?Array.from(g.index.array):Array.from({length:n},(_,k)=>k);meta.push({i,name:top,room,nv:n,ni:ix.length,lo,hi,rough:M.roughness,em:M.emissive?M.emissive.toArray():null});
+ for(let k=0;k<n;k++){v.fromBufferAttribute(a,k).applyMatrix4(m.matrixWorld);P.push(v.x-H[0],v.y-H[1],v.z-H[2])}for(const x of ix)I.push(x)});
+ const f=(A,T)=>{const u=new Uint8Array(new T(A).buffer);let s='';for(let k=0;k<u.length;k+=32768)s+=String.fromCharCode(...u.subarray(k,k+32768));return btoa(s)};
+ return {meta,P:f(P,Float32Array),I:f(I,Uint32Array),H}});
+fs.writeFileSync('P.bin',Buffer.from(r.P,'base64'));fs.writeFileSync('I.bin',Buffer.from(r.I,'base64'));fs.writeFileSync('meta.json',JSON.stringify({H:r.H,meta:r.meta}));const R=r.meta.filter(m=>m.room);console.log('meshes',r.meta.length,'in the room',R.length,'tris',R.reduce((a,m)=>a+m.ni/3,0),'verts',R.reduce((a,m)=>a+m.nv,0));console.log(R.filter(m=>m.ni>9000).map(m=>m.i+' '+m.name+' '+m.ni/3).join('; '));await b.close()})()

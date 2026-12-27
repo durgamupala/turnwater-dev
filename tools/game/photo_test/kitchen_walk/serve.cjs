@@ -1,0 +1,2 @@
+// keeps one page alive; POST /js {code} runs in the page and gives back JSON
+const http=require('http');(async()=>{const [b,p]=await require('./boot.cjs')();http.createServer((q,r)=>{let s='';q.on('data',d=>s+=d);q.on('end',async()=>{try{const v=await p.evaluate(s);r.end(JSON.stringify(v??null))}catch(e){r.statusCode=500;r.end(String(e.message).slice(0,1500))}})}).listen(5250,'127.0.0.1',()=>console.log('ready'))})()

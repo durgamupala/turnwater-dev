@@ -1,0 +1,69 @@
+diff --git a/game/src/next/indoor.ts b/game/src/next/indoor.ts
+index 21c3069d..e7fc59f9 100644
+--- a/game/src/next/indoor.ts
++++ b/game/src/next/indoor.ts
+@@ -1,6 +1,7 @@
+ import * as THREE from 'three';
+ import { AIR, hookAir } from './cine';
+ import { HOME } from './town';
++import { LAID, LAID_GL } from './laid';
+ 
+ /* Daylight indoors. A room is lit by its windows: every surface in the house adds up the sky it can see through each pane, darkens in
+    the corners, and mirrors the bright pane if it is glossy. No baking and no download, so doors, food and a passing hand are lit the same way. */
+@@ -30,21 +31,23 @@ const GL = /* glsl */ `uniform vec4 uPp[${MAX}], uPn[${MAX}], uLp[${LAMPS}]; uni
+ /** light this material by the room it stands in. `open` things (window frames, the front door) take half their light from outside */
+ export function indoor<T extends THREE.Material>(m: T, ao = 1): T {
+   if (m.userData.indoor) return m; m.userData.indoor = true; const prev = m.onBeforeCompile.bind(m), key = m.customProgramCacheKey.bind(m);
+-  m.onBeforeCompile = (s, r) => { prev(s, r); Object.assign(s.uniforms, INDOOR);
+-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vIn;').replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 iw = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\niw = instanceMatrix * iw;\n#endif\nvIn = (modelMatrix * iw).xyz; }');
+-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + GL)
++  m.onBeforeCompile = (s, r) => { prev(s, r); Object.assign(s.uniforms, INDOOR, LAID);
++    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vIn; attribute vec2 uvL; varying vec2 vLaid;').replace('#include <project_vertex>', '#include <project_vertex>\nvLaid = uvL;\n{ vec4 iw = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\niw = instanceMatrix * iw;\n#endif\nvIn = (modelMatrix * iw).xyz; }');
++    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + GL + LAID_GL)
+       .replace('#include <roughnessmap_fragment>', `{ /* nothing in a house that is lived in has one even colour: hands, smoke, scrubbing, and dirt low down and in the corners */
+         vec3 q = vIn - uHm; float a = inN(q * 1.3) * 0.6 + inN(q * 4.7 + 3.0) * 0.4, b = inN(q * vec3(13.0, 7.0, 13.0) + 9.0); diffuseColor.rgb *= mix(vec3(0.86, 0.84, 0.80), vec3(1.10, 1.09, 1.07), a) * (0.93 + 0.13 * b);
+         float low = smoothstep(0.42, 0.0, q.y + (a - 0.5) * 0.35) * smoothstep(0.35, 0.75, a * 0.55 + b * 0.45 + 0.12) * step(0.02, q.y); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.52, 0.45, 0.36), low * 0.75); }
++      bool laid = uLaid > 0.0 && vLaid.x > 0.0; if (laid) diffuseColor.rgb = min(diffuseColor.rgb * laidLook(vLaid), vec3(1.8));
+       #include <roughnessmap_fragment>`)
+       .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
+       { vec3 wn = normalize((vec4(geometryNormal, 0.0) * viewMatrix).xyz), wv = normalize(vIn - cameraPosition); float occ = ${ao ? 'roomAO(vIn, wn)' : '1.0'}; vec3 wr = reflect(wv, wn);
+         iblIrradiance = roomLight(vIn, wn) * uHue * occ; radiance = mix(roomMirror(vIn, wr, material.roughness), iblIrradiance / 3.1416, smoothstep(0.35, 0.95, material.roughness)) * occ;
++        if (laid) { /* the light that was worked out for this very place, the sun in it too */ vec3 el = laidLight(vLaid), up = normalize((viewMatrix * vec4(0.0, 0.85, 0.5, 0.0)).xyz); iblIrradiance = el * clamp(1.0 + 0.5 * (dot(geometryNormal, up) - dot(nonPerturbedNormal, up)), 0.5, 1.5); float lm = dot(el, vec3(0.3, 0.6, 0.1)); radiance *= clamp(lm / 0.9, 0.12, 1.2) / max(occ, 0.3); reflectedLight.directDiffuse = vec3(0.0); reflectedLight.directSpecular = vec3(0.0); }
+         #ifdef USE_CLEARCOAT
+         clearcoatRadiance = roomMirror(vIn, wr, material.clearcoatRoughness) * occ;
+         #endif
+       }`); };
+-  m.customProgramCacheKey = () => key() + '|in' + ao; hookAir(m); return m;
++  m.customProgramCacheKey = () => key() + '|in2' + ao; hookAir(m); return m;
+ }
+ export const indoorAll = (o: THREE.Object3D) => o.traverse((x) => { const m = (x as THREE.Mesh).material; for (const q of Array.isArray(m) ? m : m ? [m] : []) indoor(q); });
+ 
+diff --git a/game/src/next/laid.ts b/game/src/next/laid.ts
+new file mode 100644
+index 00000000..aff5e9fd
+--- /dev/null
++++ b/game/src/next/laid.ts
+@@ -0,0 +1,23 @@
++import * as THREE from 'three';
++
++/* A room whose light is worked out beforehand and whose surfaces are fitted to photographs of that same room. Two pictures share one set of places (uvL):
++   `look` says how much each spot differs from the game's own surface there (wear, stains, folds; grey = no change), `light` how much light falls on it, sun and bounced light together.
++   Another hour of the day changes only `light`. */
++const grey = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1); grey.needsUpdate = true;
++export const LAID = { uLaid: { value: 0 }, /** the brightest light in the picture */ uLaidTop: { value: 1 }, tLook: { value: grey as THREE.Texture }, tLight: { value: grey as THREE.Texture } };
++export const LAID_GL = /* glsl */ `
++  uniform float uLaid, uLaidTop; uniform sampler2D tLook, tLight; varying vec2 vLaid;
++  vec3 laidLook(vec2 p) { return exp2((texture2D(tLook, p).rgb - 0.50196) * 4.0); }
++  vec3 laidLight(vec2 p) { vec3 l = texture2D(tLight, p).rgb; return l * l * l * uLaidTop; }`;
++interface Row { i: number; name: string; nv0: number; ni0: number; nv: number; ni: number; /** too fine for the picture: keeps the room's own light */ off?: 1 }
++/** gives each standing thing its places. Things are found by their order in the scene; a thing that has changed since is left as it was */
++export function layPlaces(scene: THREE.Object3D, rows: Row[], bin: ArrayBuffer): number {
++  const by = new Map(rows.map((r) => [r.i, r])); let at = 0, n = -1, done = 0; const where = new Map<number, number>(); for (const r of rows) { where.set(r.i, at); at += r.nv * 8 + r.ni * 4; }
++  scene.traverse((o) => {
++    const m = o as THREE.Mesh; if (!m.isMesh) return; const r = by.get(++n); if (!r || r.off) return; const g = m.geometry, p = g.getAttribute('position'); if (p.count !== r.nv0 || (g.index ? g.index.count : p.count) !== r.ni0) return;
++    const w = where.get(r.i)!, was = new Uint32Array(bin, w, r.nv), uv = new Uint16Array(bin, w + r.nv * 4, r.nv * 2), ix = new Uint32Array(bin, w + r.nv * 8, r.ni), q = new THREE.BufferGeometry();
++    for (const k of Object.keys(g.attributes)) { const a = g.getAttribute(k), c = new Float32Array(r.nv * a.itemSize); for (let i = 0; i < r.nv; i++) for (let j = 0; j < a.itemSize; j++) c[i * a.itemSize + j] = a.getComponent(was[i], j); q.setAttribute(k, new THREE.BufferAttribute(c, a.itemSize)); }
++    q.setAttribute('uvL', new THREE.BufferAttribute(uv.slice(), 2, true)); q.setIndex(new THREE.BufferAttribute(r.nv < 65536 ? new Uint16Array(ix) : ix.slice(), 1)); m.geometry = q; done++;
++  });
++  return done;
++}
