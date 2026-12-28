@@ -172,7 +172,9 @@ def parting(im):   # the scalp in the parting lies in the shade of the hair besi
         m=cv2.GaussianBlur(m,(0,0),s/500)[...,None]; y,x=np.where(m[...,0]>.02); y0,y1,x0,x1=max(0,y.min()-40),y.max()+40,max(0,x.min()-40),x.max()+40; b=im[y0:y1,x0:x1]; q=m[y0:y1,x0:x1]; lo=np.minimum(b,cv2.erode(cv2.medianBlur(b,31),np.ones((9,9)))); im[y0:y1,x0:x1]=(b*(1-q)+lo*q).astype('u1')
     return im
 F_all=lambda w:hd['F'][w[hd['F']].min(1)>0]
-hd['F']=hd['F'][:]; parts[0].update(col=jpg(parting(dim(cv2.imread('h_col.png'))),2048,92),nrm=jpg(cv2.imread('h_nrm.png'),2048,92),mr=jpg(brow_dull(cv2.imread('h_ro.png'),cv2.imread('h_col.png')),1024,90),rough=1.)
+def cheek(a):   # the inside of the mouth is wet red flesh, not a black hole
+    m=(np.abs(cv2.imread('h_col.png').astype(int)-np.array([23,24,43])).max(2)<14).astype('f4'); yy_,xx_=np.mgrid[0:m.shape[0],0:m.shape[1]]/m.shape[0]; m=m*(((xx_>.60)&(yy_>.70))|((np.abs(xx_-.51)<.10)&(np.abs(yy_-.617)<.03))); m=cv2.GaussianBlur(m,(0,0),1.5)[...,None]; return (a*(1-m)+np.array([40,38,92.])*m).astype('u1')
+hd['F']=hd['F'][:]; parts[0].update(col=jpg(cheek(parting(dim(cv2.imread('h_col.png')))),2048,92),nrm=jpg(cv2.imread('h_nrm.png'),2048,92),mr=jpg(brow_dull(cv2.imread('h_ro.png'),cv2.imread('h_col.png')),1024,90),rough=1.)
 HP.eye(eyes,BB,parts)
 mv=wr_['V'][vh]-body0[vh]; mt=cKDTree(body0[vh]); lipm=np.nanmedian(wr_['a'][[13,14,61,291]]-np.load('l3_mh.npy')[[13,14,61,291]],0); print('mouth moved',lipm.round(3))
 tv_=sc(d['teeth_base|V'])+lipm+[0,0,-.0075]; tv_[:,0]*=.94; te=piece('teeth_base',tv_)
@@ -199,10 +201,20 @@ for kk,m_ in mk.items():
     if an: print('jaw',kk,np.degrees(an).round(1))
     g_=keepout(body[bg]+m_[bg],tv_+t_)
     if np.abs(g_).max()>1e-4: m_[bg]+=g_; print('cheek',kk,(np.linalg.norm(g_,axis=1).max()*1000).round(1))
+# a corner of the cheek's lining that comes out through the skin when the mouth is wide open is taken away: it was a dark tick on the jaw
+import trimesh as tr_; isk=np.ones(len(body),bool); isk[bg]=False; fh_=hd['vi'][hd['F']]; P_=body+mk['mouth_open']; fs_=fh_[isk[fh_].all(1)&(body[fh_][...,1].max(1)<1.60)]; tmk=tr_.Trimesh(P_,fs_,process=False); wbb=np.zeros(len(body)); wbb[bg]=wb_[:,0]; cand=np.where((~isk[fh_]).all(1)&(wbb[fh_].min(1)>.5))[0]; ptsk=np.concatenate([P_[fh_[cand]].mean(1),P_[fh_[cand]][:,0],P_[fh_[cand]][:,1],P_[fh_[cand]][:,2]]); qk,dk,tk_=tr_.proximity.closest_point(tmk,ptsk); sgk=((ptsk-qk)*tmk.face_normals[tk_]).sum(1).reshape(4,-1).max(0); dk=dk.reshape(4,-1).max(0); ybk=P_[fh_[cand]].mean(1); badk=cand[(sgk>0)&(dk<.012)&(np.abs(ybk[:,0])>.022)]; print('lining through the cheek: faces',len(badk),'of',len(cand)); hd['F']=np.delete(hd['F'],badk,0)
+cS_=cv2.imread('h_col.png').astype(int)[(np.clip(hd['uv'][:,1],0,1)*2047).astype(int),(np.clip(hd['uv'][:,0],0,1)*2047).astype(int)]; stray_=(np.abs(cS_-np.array([23,24,43])).max(1)<30)[hd['F']].all(1)&(np.abs(body[hd['vi']][hd['F']][...,0]).min(1)>.040)&(body[hd['vi']][hd['F']][...,1].max(1)<1.545); print('stray lining',stray_.sum(),body[hd['vi']][hd['F'][stray_]].mean(1).round(3)[:6].tolist()); hd['F']=hd['F'][~stray_]
 hd['morph']=[m[hd['vi']] for m in mk.values()]; N0_=normals(body,FQ_); hd['N']=N0_[hd['vi']] if False else hd['N']; hd['mnorm']=[np.nan_to_num(normals(body+m,FQ_)-N0_)[hd['vi']].astype('f4') for m in mk.values()]
 ti_=rd('teeth/teeth_base/teeth.png')[...,:3].astype('f4'); import scipy.ndimage as N_i; hv_=N_i.binary_erosion(N_i.binary_opening(ti_.max(2)>14,iterations=1),iterations=2); i_=N_i.distance_transform_edt(~hv_,return_distances=False,return_indices=True); ti_=ti_[i_[0],i_[1]]   # each tooth stands on black in the picture: from afar the black ran into the enamel (found by the movement thread, lab/woman/checks/teethfix.py)
 rd_=np.clip((ti_[...,2]-ti_[...,1]-14)/22,0,1)[...,None]; ti_=ti_*np.array([1.,1.,1.15])*rd_*.75+np.clip(60+ti_.mean(2,keepdims=True)*1.05,0,232)*np.array([.90,.985,1.03])*.92*(1-rd_)
 te.update(name='woman_teeth',rough=.28,col=jpg(ti_.clip(0,255).astype('u1'),1024),mnames=list(mk),morph=tm_); parts.append(te)
+# the mouth is a cave: the further back a tooth stands, the less light it gets; one shade for each whole tooth
+fc_=te['V'][te['F']].mean(1); lbv=lb_[te['vi']][te['F'][:,0]]; zt_=np.array([fc_[lbv==g_][:,2].mean() if (lbv==g_).any() else 0 for g_ in range(lb_.max()+1)]); zf_=np.where(sz_[lbv]<200,zt_[lbv],fc_[:,2]); deep_=np.clip((te['V'][:,2].max()-.0055-zf_)/.0045,0,5).round().astype(int); im6=cv2.imdecode(np.frombuffer(te['col'],'u1'),1); te['col']=cv2.imencode('.jpg',np.vstack([(im6*k_).astype('u1') for k_ in(1.,.80,.60,.44,.32,.24)]),[1,92])[1].tobytes()
+for k_ in('mr','nrm'): te.pop(k_,None)
+u6,iv6=np.unique(te['F'].ravel()*6+np.repeat(deep_,3),return_inverse=True); s6=u6//6; te['F']=iv6.reshape(-1,3); te['uv']=np.c_[te['uv'][s6][:,0],(np.clip(te['uv'][s6][:,1],.002,.998)+u6%6)/6]; te['morph']=[m[s6] for m in te['morph']]; tm_=te['morph']
+for k_ in('V','N','J','W','vi'): te[k_]=te[k_][s6]
+if 'mnorm' in te: te['mnorm']=[m[s6] for m in te['mnorm']]
+import tongue; tongue.add(parts,te,low[te['vi']])
 # what joined the two rows would be drawn out into a white thread when the mouth opens
 q_=te['V'][te['F']]; o_=q_+tm_[list(mk).index('mouth_open')][te['F']]; el_=lambda z:np.linalg.norm(z-np.roll(z,1,1),axis=2); bad_=((el_(o_)-el_(q_)).max(1)>.0025); te['F']=te['F'][~bad_]; print('threads between the rows taken away',bad_.sum())
 k='eyelashes01'; lv=sc(d[k+'|V']); D_,I_=mt.query(lv,k=6); w_=1/(D_+1e-4); w_/=w_.sum(1,keepdims=True); lq=d[k+'|Q']; up_=lv[lq][...,1].mean(1)>1.589-.0005; p=piece(k,lv+((body[vh]-body0[vh])[I_]*w_[...,None]).sum(1),up_); im=rd('eyelashes/eyelashes01/eyelashes01.png'); ls_=[HP.lashes(body,vh,K('eye-left-closure')+K('eye-right-closure'),mk,c,parts,ix['Head'],7+i) for i,c in enumerate(eyes)]; o_=len(ls_[0]['V']); lp_={k:np.r_[ls_[0][k],ls_[1][k]] for k in 'VNJW'}; lp_['F']=np.r_[ls_[0]['F'],ls_[1]['F']+o_]; lp_['uv']=np.full((len(lp_['V']),2),.5); lp_.update(name='woman_lash',rough=.8,col=jpg(np.full((8,8,3),(12,12,16),'u1'),8),two=True,mnames=list(mk),morph=[np.r_[ls_[0]['M'][k],ls_[1]['M'][k]] for k in mk]); parts.append(lp_)
@@ -236,7 +248,7 @@ for s_,sg in(('l',-1),('r',1)):
 # the head at her true size: 22.5 cm from chin to crown, as in the full-length photograph
 def small(V): k=1-.073*ss_(V[:,1],1.43,1.53)[:,None]; o=np.array([0,1.435,.035]); return o+(V-o)*k,k
 for p in parts:
-    if p['name'] in('woman_head','woman_eyes','woman_teeth','woman_lash','woman_tie','woman_hair','woman_hair_cap'):
+    if p['name'] in('woman_head','woman_eyes','woman_teeth','woman_tongue','woman_lash','woman_tie','woman_hair','woman_hair_cap'):
         p['V'],k_=small(p['V'])
         if 'morph' in p: p['morph']=[m*k_ for m in p['morph']]
 BB[74:79,:3,3]=small(BB[74:79,:3,3])[0]

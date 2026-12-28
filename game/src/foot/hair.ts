@@ -9,7 +9,7 @@ const PARS = /* glsl */`
       float through = pow( saturate( - dot( directLight.direction, geometryViewDir ) ), 6.0 ) * pow( 1.0 - saturate( dot( geometryNormal, geometryViewDir ) ), 3.0 );
       vec3 c = material.diffuseColor;
       reflectedLight.directDiffuse += gHair * directLight.color * c * RECIPROCAL_PI * ( lit * lit + 2.5 * through );
-      reflectedLight.directSpecular += gHair * directLight.color * lit * saturate( nl * 3.0 + 0.3 ) * has * ( 0.012 * pow( s, 90.0 ) + c * 0.55 * pow( s, 18.0 ) );
+      reflectedLight.directSpecular += gHair * directLight.color * lit * saturate( nl * 3.0 + 0.3 ) * has * ( 0.030 * pow( s, 90.0 ) + ( c * 1.1 + 0.004 ) * pow( s, 14.0 ) );
     }
   }
   #undef RE_Direct
