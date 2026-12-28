@@ -11,18 +11,25 @@ def ss_(x,a,b): t=np.clip((x-a)/(b-a),0,1); return t*t*(3-2*t)
 def net(gn):   # a settled garment; folds finer than cloth can hold are drawn out, and ribbed cuffs keep their round shape
     import scipy.sparse as sp; z=np.load(f'gym/{gn}.npz'); V=z['V'].astype(float); q=z['q']; nmz=[str(x) for x in z['names']]; T=np.r_[q[:,[0,1,2]],q[:,[0,2,3]]]; n=len(V)
     e=np.r_[q[:,[0,1]],q[:,[1,2]],q[:,[2,3]],q[:,[3,0]]]; A=sp.coo_matrix((np.ones(len(e)*2),(np.r_[e[:,0],e[:,1]],np.r_[e[:,1],e[:,0]])),shape=(n,n)).tocsr(); A=(A>0).astype(float); A=sp.diags(1/np.maximum(np.asarray(A.sum(1)).ravel(),1))@A
-    if 'pants' in gn: c=np.maximum((1-ss_(V[:,1],.150,.185))*(.5 if PLAIN else 1),.9*ss_(V[:,1],.80,.86)); c=np.maximum(c,.9*(1-ss_(np.abs(V[:,0]),.022,.060))*ss_(V[:,1],.70,.74))
-    else: el,wr=B[ix['lowerarm_l'],:3,3],B[ix['hand_l'],:3,3]; Q=np.c_[np.abs(V[:,0]),V[:,1:]]; c=ss_(((Q-el)@(wr-el))/((wr-el)@(wr-el)),.72,.84)*(np.abs(V[:,0])>.24); c=np.maximum(c,1-ss_(V[:,1],.935,.965)); pit=np.linalg.norm(Q-[.165,1.275,-.01],axis=1); c=np.maximum(c,.8*(1-ss_(pit,.04,.09)))
+    if 'pants' in gn: c=np.maximum((1-ss_(V[:,1],.150,.185))*(.5 if PLAIN else 1),.9*ss_(V[:,1],.80,.86)); c=np.maximum(c,.4*(1-ss_(np.abs(V[:,1]-.485),.04,.11))); c=np.maximum(c,.9*(1-ss_(np.abs(V[:,0]),.030,.075))*ss_(V[:,1],.70,.74))
+    else: el,wr=B[ix['lowerarm_l'],:3,3],B[ix['hand_l'],:3,3]; Q=np.c_[np.abs(V[:,0]),V[:,1:]]; c=ss_(((Q-el)@(wr-el))/((wr-el)@(wr-el)),.72,.84)*(np.abs(V[:,0])>.24); c=np.maximum(c,1-ss_(V[:,1],.935,.965)); pit=np.linalg.norm(Q-[.165,1.275,-.01],axis=1); c=np.maximum(c,.8*(1-ss_(pit,.04,.09))); tp=np.linalg.norm((Q-[.150,1.395,-.01])*[.7,1,.8],axis=1); c=np.maximum(c,.75*(1-ss_(tp,.03,.08)))
     D=z['D'].transpose(1,0,2).reshape(n,-1).astype(float); E=D.copy()
     for i in range(70):
         E=.5*E+.5*(A@E)
         if i==SMO-1: S1=E.copy()
     D=S1*(1-c[:,None])+E*c[:,None]
+    # each leg and each arm draws its own half: in the middle they share, or with both apart the cloth is moved twice and turns inside out
+    hf=ss_(V[:,0],-.035,.035); own=np.array([(hf if '_l_' in k else 1-hf) if k.split('_')[0] in('hip','shoulder') else np.ones(n) for k in nmz]).T; own=np.repeat(own,3,1); D*=own
+    G=z['DN'].transpose(1,0,2).reshape(n,-1).astype(float); H=G.copy()
+    for i in range(25):
+        H=.5*H+.5*(A@H)
+        if i==3: H1=H.copy()
+    G=(H1*(1-c[:,None])+H*c[:,None])*own; N0=z['N'].astype(float); DN=[nr(N0+d)-N0 for d in G.reshape(n,-1,3).transpose(1,0,2)]
     if 'pants' in gn: D*=1-.45*ss_(V[:,1],.82,.90)[:,None]
     if gn=='top': D*=1-.5*(ss_(((Q-el)@(wr-el))/((wr-el)@(wr-el)),.15,.75)*(np.abs(V[:,0])>.24))[:,None]   # a fitted sleeve does not hang over its cuff
-    D=D.reshape(n,-1,3).transpose(1,0,2); N0=normals(V,q); DN=[normals(V+d,q)-N0 for d in D]
+    D=D.reshape(n,-1,3).transpose(1,0,2)
     D={k:D[i] for i,k in enumerate(nmz)}; DN={k:DN[i] for i,k in enumerate(nmz)}; o=np.zeros((n,3)); return small(V)[0],q,T,to79(z['W']),z['N'].astype(float),np.stack([D.get(k,o) for k in K],1).reshape(n,-1).astype('f4'),np.stack([DN.get(k,o) for k in K],1).reshape(n,-1).astype('f4')
-SMO=5
+SMO=9
 sV,sQ,sT,sW,sN,MP,MN=net('top'); X=np.c_[sV,sN,sW,MP,MN].astype('f4')
 def cut(X,F,s):   # -> two halves along s=0, with a clean edge; points on the edge are shared
     X=[X]; n=len(X[0]); s=np.where(np.abs(s)<1e-7,1e-7,s); pos=s>0; F=np.asarray(F); k=pos[F].sum(1); whole=F[(k==0)|(k==3)]; mix=F[(k==1)|(k==2)]; new={}; add=[]; out=[]

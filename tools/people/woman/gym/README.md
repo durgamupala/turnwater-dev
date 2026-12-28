@@ -8,3 +8,5 @@
 Faults met: waistband through the top (it now takes its movement from the top), torn cuffs and a corner of cloth at the hip (movement evened there), painted look (needs seams, ribbing, folds).
 Face: `../face/facemoves.py` (scanned expressions), `lids.py` (eyelid skin), teeth and lids in the bind script.
 The scanned body and expressions are Meta's MHR (Apache 2.0): name it in the credits.
+
+Second round: shapes of the left and right leg (arm) share the middle of the garment, or with both apart the cloth is moved twice and turns inside out (hole between the legs). Normals of a settled bend come from the posed cloth, never from the rest shape, or armpits go dark. The upper front teeth stand 12.5 mm behind the lip and 3 mm below its edge; the wall of the mouth before them is taken away.

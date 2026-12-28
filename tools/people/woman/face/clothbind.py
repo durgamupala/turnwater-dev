@@ -105,8 +105,10 @@ for nm_,c in zip(('blink_L','blink_R') if eyes[0][0]>0 else ('blink_R','blink_L'
     sq=mk[nm_]*np.where(full[:,1]>0,1.,.12)[:,None]; mk['squint_'+nm_[-1]]=sq+K('mouth-corner-puller')*0
 # frown, worry, raised brows, squint, wrinkled nose and pressed lips as scanned people do them
 import facemoves as FM; fm_=FM.moves(body[vh],wr_['a'])
+OFFBALL=float(os.environ.get('OFFBALL','0'))
 def offball(m):   # near the eye nothing goes in towards the ball: several of these come together, and the lid must stay before it
     m=m.copy()
+    if not OFFBALL: return m   # the mixtures below keep the lids off the ball; this pushed the skin under the eye out to a ring
     for c in eyes: q=body-c; r=np.linalg.norm(q,axis=1); u=q/np.maximum(r,1e-6)[:,None]; k=(lambda t:t*t*(3-2*t))(np.clip((HP.R+.016-r)/.014,0,1))*(q[:,2]>-.002); m+=u*(np.maximum(-(m*u).sum(1),0)*k)[:,None]
     return m
 for nm_ in ('frown','worry','brow_up_L','brow_up_R','sneer','press','squint_L','squint_R'):
@@ -116,12 +118,20 @@ for nm_ in ('frown','worry','brow_up_L','brow_up_R','sneer','press','squint_L','
     for c in eyes: T_=body+m_; r=np.linalg.norm(T_-c,axis=1); fr=(T_[:,2]>c[2])&(np.linalg.norm(m_,axis=1)>1e-5)&(r<HP.R+.0007); T_[fr]=c+(T_[fr]-c)*((HP.R+.0007)/r[fr])[:,None]; m_=T_-body
     mk[nm_]=m_
 m_=np.zeros_like(body); m_[vh]=fm_['cheeks']; mk['smile']=offball(mk['smile']+m_)
+# under the lower lid the skin gathers softly: scanned movement on this net folds over itself there and drew a ring
+st_=lambda x,a,b:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
+for c in eyes:   # skin and the lining behind it take one and the same soft movement, by direction from the eye, so neither comes through the other
+    q0=body[vh]-c; r=np.linalg.norm(q0,axis=1); w_=st_(-q0[:,1],.0035,.0060)*(1-st_(-q0[:,1],.020,.030))*(1-st_(np.abs(q0[:,0]),.018,.026))*st_(q0[:,2],-.008,-.002); nb_=np.where((r<.040)&(q0[:,2]>-.010))[0]; u=q0[nb_]/r[nb_][:,None]; t_i=np.where(w_[nb_]>0)[0]; G_=np.exp(-((u[t_i][:,None]-u[None])**2).sum(2)/(2*.13**2))*np.exp(-((r[nb_][t_i][:,None]-r[nb_][None])/.008)**2); G_/=G_.sum(1,keepdims=True); w1=w_[nb_][t_i][:,None]
+    for kk in mk:
+        if kk.startswith('blink'): continue
+        m_=mk[kk][vh[nb_]]; mk[kk][vh[nb_[t_i]]]=m_[t_i]*(1-w1)+(G_@m_)*w1
+HID=np.zeros(len(body),bool)
 # lids stay before the ball in every mixture and half way too, not just in each shape alone
 MIX=[dict(squint=.6,smile=1),dict(squint=1,smile=1),dict(squint=.3,smile=.5),dict(squint=1),dict(squint=.5),dict(smile=1),dict(blink=.5),dict(blink=.3,smile=1),dict(blink=.5,squint=.6,smile=1),dict(blink=1,smile=1),dict(blink=1,squint=.6,smile=1),dict(blink=.75),dict(blink=.4,squint=1,smile=1),dict(blink=1,brow_up=1),dict(blink=.5,brow_up=1),dict(worry=1,squint=.6),dict(frown=1,squint=.8),dict(frown=1,squint=1,blink=.4,press=1),dict(sneer=1,squint=1)]
 for it_ in range(12):
     worst=0
     for i_,c in enumerate(eyes):
-        s_='LR'[int(np.argmin([np.linalg.norm(e_-c) for e_ in(eyes[0],eyes[1])]))]; q0=body-c; near=np.where((np.linalg.norm(q0,axis=1)<HP.R+.014)&(q0[:,2]>.001))[0]; fx_=np.clip((.0112-np.abs(q0[near,0]))/.002,0,1)*(np.linalg.norm(q0[near],axis=1)>HP.R+.0005); G_=np.exp(-((q0[near][:,None]-q0[near][None])**2).sum(2)/(2*.0013**2)); G_/=G_.sum(1,keepdims=True)
+        s_='LR'[int(np.argmin([np.linalg.norm(e_-c) for e_ in(eyes[0],eyes[1])]))]; q0=body-c; near=np.where((np.linalg.norm(q0,axis=1)<HP.R+.014)&(q0[:,2]>.001))[0]; fx_=np.clip((.0125-np.abs(q0[near,0]))/.006,0,1)*(np.linalg.norm(q0[near],axis=1)>HP.R+.0005)*~HID[near]; G_=np.exp(-((q0[near][:,None]-q0[near][None])**2).sum(2)/(2*.0013**2)); G_/=G_.sum(1,keepdims=True)
         for mx in MIX:
             L_=[(kk if kk in mk else kk+'_'+s_,w) for kk,w in mx.items()]; T_=q0[near]+sum(mk[kk][near]*w for kk,w in L_); r=np.linalg.norm(T_,axis=1); r0=np.linalg.norm(q0[near],axis=1); need=np.minimum(HP.R+.00115,np.maximum(r0,HP.R+.0009)); mv_=sum(np.linalg.norm(mk[kk][near],axis=1)*w for kk,w in L_); zz_=np.clip((T_[:,2]-.001)/.005,0,1); ad=np.where(mv_>2e-4,np.maximum(need-r,0),0)*zz_*zz_*(3-2*zz_)*fx_; worst=max(worst,ad.max()); tot=sum(w*w for _,w in L_); ad=(G_@ad)*1.3*fx_   # the lid is lifted softly, not point by point
             for kk,w in L_: mk[kk][near]+=T_/np.maximum(r,1e-6)[:,None]*(ad*w/tot)[:,None]
@@ -132,7 +142,9 @@ hd['V']=body[hd['vi']]
 FQ_=d['body|Q'][g[d['body|Q']].all(1)]; N0_=normals(body,FQ_); hd['mnorm']=[np.nan_to_num(normals(body+m,FQ_)-N0_)[hd['vi']].astype('f4') for m in mk.values()]
 dim=lambda im:(im.astype('f4')*[.88,.89,.90]).clip(0,255).astype('u1')   # so that full sun does not burn her skin out
 names=nm+['eye_l','eye_r','pony_1','pony_2','pony_3']; parent=par+[ix['Head']]*2+[ix['Head'],76,77]; BB=np.concatenate([B,np.tile(np.eye(4),(5,1,1))]); BB[74,:3,3],BB[75,:3,3]=eyes
-hd['F']=hd['F'][:]; parts[0].update(col=jpg(dim(cv2.imread('h_col.png')),2048,92),nrm=jpg(cv2.imread('h_nrm.png'),2048,92),mr=jpg(cv2.imread('h_ro.png'),1024,90),rough=1.)
+def brow_dull(ro,col):   # hair of the brows does not shine like skin, or one brow turns grey in the sun
+    k=ro.shape[0]/2048; g_=cv2.resize(cv2.cvtColor(col,cv2.COLOR_BGR2GRAY),ro.shape[1::-1]).astype('f4'); m=np.zeros(ro.shape[:2],'f4'); y0,y1,x0,x1=[int(v*k) for v in(560,710,580,1480)]; b=g_[y0:y1,x0:x1]; m[y0:y1,x0:x1]=np.clip((cv2.GaussianBlur(b,(0,0),40*k)-b+6)/18,0,1); m[int(660*k):y1,int(630*k):int(860*k)]=0; m[int(660*k):y1,int(1200*k):int(1440*k)]=0; m=cv2.GaussianBlur(m,(0,0),2.5*k)[...,None]; o=ro.astype('f4'); o[...,1:2]=o[...,1:2]*(1-m)+250*m; return o.clip(0,255).astype('u1')
+hd['F']=hd['F'][:]; parts[0].update(col=jpg(dim(cv2.imread('h_col.png')),2048,92),nrm=jpg(cv2.imread('h_nrm.png'),2048,92),mr=jpg(brow_dull(cv2.imread('h_ro.png'),cv2.imread('h_col.png')),1024,90),rough=1.)
 HP.eye(eyes,BB,parts)
 mv=wr_['V'][vh]-body0[vh]; mt=cKDTree(body0[vh]); lipm=np.nanmedian(wr_['a'][[13,14,61,291]]-np.load('l3_mh.npy')[[13,14,61,291]],0); print('mouth moved',lipm.round(3))
 tv_=sc(d['teeth_base|V'])+lipm+[0,0,-.0075]; tv_[:,0]*=.94; te=piece('teeth_base',tv_)
@@ -140,9 +152,9 @@ tr_=d['teeth_base|V']; bite=1.4805+(.131-tr_[:,2])*.147; low=(lambda t:1-t*t*(3-
 import scipy.sparse as sp_; from scipy.sparse.csgraph import connected_components as cc_; tq_=d['teeth_base|Q']; e_=np.r_[tq_[:,[0,1]],tq_[:,[1,2]],tq_[:,[2,3]]]; _,lb_=cc_(sp_.coo_matrix((np.ones(len(e_)),(e_[:,0],e_[:,1])),shape=(len(tv_),)*2),directed=False); sz_=np.bincount(lb_)
 for g_ in np.where(sz_<200)[0]: k=lb_==g_; low[k]=float((tr_[k,1]-bite[k]).mean()<0)   # one tooth is one stiff thing
 print('teeth below',sum(low[lb_==g_][0] for g_ in np.where(sz_<200)[0]))
-inc_=[g_ for g_ in np.where(sz_<200)[0] if not low[lb_==g_][0] and np.abs(tv_[lb_==g_][:,0]).min()<.002]; I_=tv_[np.isin(lb_,inc_)]; lp0=wr_['a'][[13,14]].mean(0); up=np.array([0,lp0[1]-.0012-I_[:,1].min(),lp0[2]-.0155-I_[:,2].max()]); print('teeth moved mm',(up*1000).round(1)); tv_+=up; te['V']=te['V']+up
+inc_=[g_ for g_ in np.where(sz_<200)[0] if not low[lb_==g_][0] and np.abs(tv_[lb_==g_][:,0]).min()<.002]; I_=tv_[np.isin(lb_,inc_)]; lp0=wr_['a'][[13,14]].mean(0); up=np.array([0,lp0[1]-.0030-I_[:,1].min(),lp0[2]-.0125-I_[:,2].max()]); print('teeth moved mm',(up*1000).round(1)); tv_+=up; te['V']=te['V']+up
 # the inside of the cheeks stays outside the teeth, in rest and in every face
-im_=cv2.imread('h_col.png').astype(int); u_=hd['uv']; c_=im_[(np.clip(u_[:,1],0,1)*2047).astype(int),(np.clip(u_[:,0],0,1)*2047).astype(int)]; P_=body[hd['vi']]; bg=np.unique(hd['vi'][(np.abs(c_-np.array([23,24,43])).max(1)<30)&(P_[:,1]<1.55)&(np.abs(P_[:,0])<.05)&(P_[:,2]>.02)]); ax_=np.array([0,0,tv_[:,2].max()-.045]); pol=lambda Q:(np.arctan2(Q[:,0],Q[:,2]-ax_[2]),np.hypot(Q[:,0],Q[:,2]-ax_[2]))
+im_=cv2.imread('h_col.png').astype(int); u_=hd['uv']; c_=im_[(np.clip(u_[:,1],0,1)*2047).astype(int),(np.clip(u_[:,0],0,1)*2047).astype(int)]; P_=body[hd['vi']]; bg=np.unique(hd['vi'][(np.abs(c_-np.array([23,24,43])).max(1)<30)&(P_[:,1]<1.55)&(np.abs(P_[:,0])<.05)&(P_[:,2]>.02)]); cu_=body[hd['vi']][hd['F']].mean(1); isb=np.isin(hd['vi'],bg)[hd['F']].all(1); pan=isb&(cu_[:,2]>.122)&(cu_[:,2]<.1405)&(cu_[:,1]>lp0[1]+.0045); hd['F']=hd['F'][~pan]; print('wall before the front teeth taken away',pan.sum()); ub_=bg[body[bg,1]>lp0[1]+.0045]; mk['mouth_open'][ub_]*=(body[ub_,2]>.141)[:,None]; ax_=np.array([0,0,tv_[:,2].max()-.045]); pol=lambda Q:(np.arctan2(Q[:,0],Q[:,2]-ax_[2]),np.hypot(Q[:,0],Q[:,2]-ax_[2]))
 def keepout(Q,T):   # how far each point of the cheek must go out
     a,r=pol(Q); ta,tr=pol(T); o=np.zeros(len(Q))
     for i in range(len(Q)):
