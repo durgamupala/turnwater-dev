@@ -62,7 +62,7 @@ export class TwoShells {
     if (this.state === 'come' && this.two.length === 2 && this.two.every((q) => q.th.state === 'held')) { this.state = 'carry'; hands.lock = false; this.asked = this.t + 1.6; }
     if (this.asked && this.t > this.asked) { this.asked = 0; say('Corin: \u201cSo. Where do they go?\u201d', 5); }
     for (const a of folk.all) if (this.state === 'carry' && Math.hypot(a.x - you.x, a.z - you.z) < 5.5) a.fear = 1.2;
-    const b = this.baker; if (this.state === 'carry' && b && !this.told.has('bram') && Math.hypot(b.x - you.x, b.z - you.z) < 5.5) { this.told.add('bram'); say('Bram, in his door: \u201cNot in here.\u201d', 4); }
+    const b = this.baker; if (this.state === 'carry' && b && !this.told.has('bram') && Math.hypot(b.x - you.x, b.z - you.z) < 5.5) { this.told.add('bram'); say('Leo, in his door: \u201cNot in here.\u201d', 4); }
   }
   private asked = 0; baker: { x: number; z: number } | null = null;
   /** after the hands: a shell does not tumble, it points where you look */

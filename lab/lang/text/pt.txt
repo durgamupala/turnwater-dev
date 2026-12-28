@@ -1,0 +1,314 @@
+HEARTHLOW, EM PLENA GUERRA
+Você mora aqui com a sua irmã Pia. Ela tem dez anos.
+Hoje de manhã, soldados entraram na sua rua.
+Você consegue parar uma bala no ar com a mão. Nem você sabe como.
+HOJE
+Expulse os soldados da sua rua.
+Busque pão para a Pia na padaria do Leo.
+Volte para casa antes de escurecer.
+ANDAR
+Andar
+Deslize o polegar esquerdo.
+Olhar
+Deslize o polegar direito.
+LUTAR
+Sua mão
+Toque para parar as balas deles. Toque de novo para mandar de volta.
+Sua arma
+Toque para atirar. Deslize para mirar e solte para atirar.
+Carregando a cidade. Na primeira vez leva um ou dois minutos.
+Quase lá
+Abrindo a cidade
+Mobiliando a casa
+Montando a rua
+Preparando a primeira imagem
+Pode levar até um minuto.
+Tentar de novo
+Está demorando mais que o normal. Você pode esperar ou tentar de novo.
+Seu celular ficou sem memória. Feche outros apps e tente de novo.
+Faz um tempo que não chega nada. Veja sua conexão.
+Da última vez o jogo parou. Agora ele roda de um jeito mais leve.
+A cidade não carregou. Veja sua conexão e tente de novo.
+Preparando a rua, {n}%
+Toque para começar
+O que está na sua mão quando você dorme continua lá de manhã.
+Jogar de novo
+AJUSTES
+PAUSA
+PRONTO
+CONTINUAR
+AGORA
+Ajustes
+Idioma
+Volume
+Vozes
+Velocidade da câmera
+Polegar para cima olha
+Cima
+Baixo
+Mira automática
+Sim
+Não
+Texto e botões
+Legendas
+Instruções faladas
+COMO O JOGO RODOU
+CRÉDITOS
+VOLTAR
+Ouvir
+Pular
+Você parou o projétil. Toque em Devolver para jogar de volta.
+Toque em Devolver
+Ele ia acertar a sua cozinha.
+Toque no botão redondo Devolver.
+Tem soldados na sua rua. Saia e expulse eles.
+Saia pela porta verde
+Sua irmã Pia está escondida no porão do lado.
+Deslize o polegar esquerdo para cima para ir até a porta.
+Expulse os soldados
+Não tem mais perigo na rua. A Pia está com fome: vá buscar pão na padaria do Leo.
+Vá buscar pão na padaria do Leo
+Não tem mais comida em casa.
+Deslize o polegar esquerdo para andar. Siga as setas.
+Pegue um pão para a Pia. O Leo está no balcão, à sua esquerda.
+Pegue o pão no balcão
+Volte até o Leo, na frente da loja.
+Leve o pão para casa.
+Não tem outra comida para a Pia.
+A Pia dormiu. Vá dormir também, com o pão do seu lado: é o café da manhã dela.
+Vá para a cama
+É a única comida que você tem.
+Vá até a sua cama e pare do lado.
+Já amanheceu. Vá ver o Leo na padaria.
+Vá até a padaria do Leo
+Você quer agradecer pelo pão.
+A padaria sumiu. Pergunte à Pia o que aconteceu.
+Pergunte à Pia sobre a padaria
+Ontem ela estava aqui.
+A Pia nem sabe o que é uma padaria. Pergunte à velhinha do lado.
+Pergunte à velhinha do lado
+Só você se lembra da padaria.
+Está tarde. Vá para casa dormir.
+Vá para casa dormir
+O que está na sua mão quando você dorme fica com você.
+Deslize o polegar esquerdo para ir até os soldados. A seta branca mostra onde eles estão.
+Toque em ATIRE para atirar. Deslize nele para mirar você mesmo.
+Quando a mão brilhar, toque nela: ela para as balas. Toque de novo para mandar de volta.
+Polegar esquerdo para andar
+Polegar direito para olhar
+Polegar esquerdo para andar. Polegar direito para olhar em volta.
+Polegar direito para olhar em volta.
+A porta verde
+Padaria do Leo
+O pão
+Casa
+Cama
+A padaria?
+Pia
+A casa da velhinha
+Devolver
+Parar
+Pegar o pão
+Trocar de casaco
+Abrir
+Fechar
+Abrir a caixa
+Fechar a caixa
+Levantar a caixa
+Largar
+Jogar
+Falar
+Falar com {n}
+Pegar ovos
+Fritar os ovos
+Pegar a frigideira
+Colocar no prato
+Sentar e comer
+Sentar
+Mais uma mordida
+Comer
+Fazer torrada
+Pegar a torrada
+Pôr a torrada no prato
+Comer a torrada
+Beber o suco
+Beber
+Ferver a água
+Servir o chá
+Servir na xícara
+Beber o chá
+Servir suco
+Pegar uma maçã
+Desligar
+Abrir a torneira
+Fechar o forno
+Abrir o forno
+Desligar o rádio
+Ligar o rádio
+Apagar o fogo
+Acender o fogo
+Sentar perto do fogo
+Apagar a luz
+Acender a luz
+Abrir a gaveta
+Dormir
+Levantar
+PARE
+DEVOLVA
+ATIRE
+BATA
+CARREGANDO
+SOLTE
+CONTINUE
+EMPURRE
+DEFENDA
+JOGUE
+AGARRE
+CHUTE
+PEGUE
+CONGELE
+SALTE
+LEVANTE
+ABAIXE
+BOMBA
+VOCÊ CAIU
+RIFLE
+PISTOLA
+ESPINGARDA
+LUNETA
+Um rifle simples. Seis tiros
+Dois canos. Forte de perto, fraca de longe
+Com luneta. Mire, e o mundo fica mais lento
+Você parou! Toque em DEVOLVA para jogar de volta
+Toque em PARE enquanto brilha
+Deslize no ATIRE para mirar você mesmo. Solte para atirar
+Você está ferido. Se esconda um pouco e passa
+Perto deles, ATIRE bate e SALTE tira você de lá
+Fique parado atrás de algo baixo para se esconder
+Não fique num lugar só: eles jogam bombas
+Parou. Mande de volta
+ÚLTIMO MOMENTO
+Toque num lugar. Ele corre até lá enquanto eles estão parados
+Toque num lugar
+O rifle dele é seu. Segure o botão da arma para atirar
+A pistola também: rápida, melhor de perto
+Tem mais gente vindo!
+A metralhadora varre a rua. Ande quando ela parar
+A metralhadora calou!
+Essa pegou você. Levante a mão quando ela vier
+A metralhadora. Fique atrás de algo enquanto ela atira
+Uma bomba. Corra, ou pare ela com a mão
+Ele chegou perto demais. Bata primeiro, ou salte
+Toque para continuar daqui
+METRALHADORA VAZIA. CORRA!
+METRALHADORA! ABAIXE
+METRALHADORA! SE ESCONDA
+METRALHADORA
+PROTEGIDO
+ELES VEEM VOCÊ AQUI
+PROTEGIDO
+A RUA É SUA
+Soldados! Empurre eles de volta até a igreja
+Mande de volta.
+Tiros na sua rua! Polegar esquerdo para andar: saia pela porta verde.
+Um momento.
+Está escurecendo.
+O pão ainda está quentinho.
+Bom dia.
+Sua rua fica depois da porta da frente.
+A Pia correu para casa para anotar isso.
+Você
+Leo
+Lina
+A velhinha
+Pia, do porão
+Pia, do porão do lado
+Uma mulher
+Um homem
+Um senhor
+Uma menina
+Eles tomaram sopa com a gente no domingo. Os mesmos rapazes.
+Uma coisa vermelha voou por cima das montanhas. Roupa do varal, eu acho.
+Minha janela já era. Antes ela do que eu. Obrigado.
+Você consegue parar a chuva também?
+O que você vai segurar esta noite?
+De manhã ainda será seu.
+Ainda é seu: {n}
+Um relógio parado
+Um pente cheio
+Um botão de latão
+Uma ferradura
+Um cadarço
+Uma bala que você parou
+Um carregador de fuzil
+Um punhado de chumbo
+Uma lente de vidro
+Balas de pistola
+Você para a rua por mais tempo
+Você recarrega e atira mais rápido
+As balas machucam menos
+Seus golpes e chutes são mais fortes
+Você pode pular de novo mais cedo
+Sua mão alcança mais longe, mais vezes
+Mais três tiros no seu fuzil
+A espingarda alcança mais longe
+O tempo fica mais lento ao mirar com a luneta
+Sua pistola atira mais e mais longe
+RECARREGAR
+Hoje não.
+Já foi, Pia, não precisa ter medo. Mas fica aí embaixo.
+Mandei de volta pra onde veio.
+Tem soldado na nossa rua. Eu vou lá fora, você não sai daqui.
+Na minha rua, não!
+Pronto, esse era o último.
+Foi todo mundo embora. A Pia não comeu nada o dia inteiro. O seu Leo deve ter pão.
+Bom dia, seu Leo. Sobrou algum pãozinho aí?
+Valeu, seu Leo. É pra minha irmã.
+Eu tô bem, seu Leo. Ela come primeiro.
+Melhor assim. Eu nem ia saber explicar.
+Pelo menos o chão já tomou café.
+Eu sei. Eu também vi a cara dele.
+Ela nunca fala nada. Mas eu escuto a barriga dela roncando.
+Então a massa é mais esperta que a gente.
+Ainda tá quentinho. Vamos, que a Pia tá me esperando.
+A Pia dormiu. O pão fica comigo, amanhã cedo ela come.
+Vamos ver o que o seu Leo tá fazendo hoje.
+Ué, cadê a padaria?
+A padaria do seu Leo. Era bem aqui!
+Eu fiquei segurando ele a noite toda.
+Ela nem sabe o que é uma padaria. Vai ver a vizinha sabe.
+Dona Lina, só sobrou o seu degrau.
+Fiquei. E olha só, ainda tá aqui comigo.
+Eu também não sei.
+Bom, vou pra casa. E hoje eu vou segurar bem firme.
+Já foi embora?
+O que você fez com ele?
+Pode entrar, tá aberto!
+Opa, é você! Entra, entra.
+Toma, leva. Eu guardei pra você.
+Come alguma coisa você também. Tá branco que nem papel.
+Você parou aquilo com a mão. Eu vi. Fica tranquilo, não vou perguntar nada.
+Derrubei uma bandeja inteira hoje. Em trinta anos, foi a primeira vez.
+Um daqueles meninos comprou pão doce comigo agora, no domingo.
+Quatro da manhã, todo santo dia. Com guerra ou sem guerra, a massa não espera.
+Leva mais um pra sua irmã. Aquela menina passa fome e não fala nada.
+Se quiser, pode passar por dentro da loja. Todo mundo passa.
+Opa, desculpa. Aqui atrás é meio apertado.
+É farinha pra todo lado. Todo dia a mesma coisa.
+Tá bom, vai com cuidado.
+Eu nem sei o que eu tô fazendo aqui.
+Olha, a sua farinha é péssima.
+Aqui sempre foi só grama.
+O que é uma padaria?
+Quem é Leo?
+Fui eu que escrevi esse nome. Quarenta vezes.
+Olha aqui. Leo. Leo. Leo.
+Então esse pão é mágico!
+Peraí, eu tenho que anotar isso!
+Você ainda tá com ele?
+Bom dia, meu filho. Cuidado com o degrau.
+Ele não leva a lugar nenhum. Mas é um bom degrau.
+Você dormiu a noite toda segurando esse pão?
+Eu também durmo assim. Com uma mão fechada.
+E não me pergunta por quê, que eu não sei.
+Vai pra casa, meu filho. Tá escurecendo cedo.
