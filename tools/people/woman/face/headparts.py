@@ -115,14 +115,17 @@ def cap(V,N,F,FU,parts,hb,n=1000):
     dark=(L<62)&~((np.abs(c[:,0])>.062)&(c[:,1]<1.612))&(c[:,1]>1.535)&~((c[:,2]>.07)&(c[:,1]<1.645)); skin=(L>95)&(c[:,1]>1.53); t=cKDTree(c); d=cKDTree(c[skin]).query(c)[0]; tv=cKDTree(V); rg=np.random.default_rng(31); ar=np.linalg.norm(np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]),axis=1); tie=np.array([0,1.547,-.05])
     e=np.where(dark&(d<.007))[0]; r=np.where(dark&(d>=.007))[0]; s=np.r_[rg.choice(e,int(n*.42),p=ar[e]/ar[e].sum()),rg.choice(r,n-int(n*.42),p=ar[r]/ar[r].sum())]; P_=[];N_=[];U_=[];F_=[]; m=9
     def on(p,h): D,i=tv.query(p,k=6); w=1/(D+2e-3); w/=w.sum(); nn=nr((N[i]*w[:,None]).sum(0)); q=(V[i]*w[:,None]).sum(0); return p+nn*(h-((p-q)@nn)),nn
+    def flow(q):   # the way the hair is combed: to the tie; in front, where the tie lies right behind the skull, back from the brow and away from the parting
+        a=np.clip((q[2]-.03)/.05,0,1); a=a*a*(3-2*a); return nr(nr(tie-q)*(1-a)+nr(np.array([.95*np.tanh((q[0]-px)/.014),.45,-.85]))*a)
+    fr=np.where(skin&(np.abs(c[:,0])<.02)&(c[:,2]>.04)&(c[:,1]>1.60))[0]; pk=c[fr[np.argsort(-c[fr,1])[:6]]].mean(0); px=pk[0]; print('top of the parting',pk.round(4)); nk=np.where(np.linalg.norm(c-pk-[0,-.004,.003],axis=1)<.013)[0]; s=np.r_[s,rg.choice(nk,46,p=ar[nk]/ar[nk].sum())]; n_=len(s)-46
     for a_,j in enumerate(s):
         edge=a_<int(n*.42); p=on(c[j],0.)[0]; far0=np.linalg.norm(tie-p); l=min(far0*1.12,rg.uniform(.07,.16)); top=rg.uniform(.0006,.0030); dr=rg.normal(size=3)*.045; pts=[];ns=[]
         for i in range(m):
             f=i/(m-1); q,nn=on(p,.0004+top*np.sin(np.pi*np.clip(f*.9+.05,0,1))**.7); pts.append(q); ns.append(nn); dd=tie-q; far=np.linalg.norm(dd)
             if far<.017: break
-            dd=nr(dd/far+dr); dd=nr(dd-nn*(dd@nn)); p=p+dd*l/(m-1)
+            dd=nr(flow(q)+dr*(.5 if q[2]>.04 else 1)); dd=nr(dd-nn*(dd@nn)); p=p+dd*l/(m-1)
         k=len(pts)
-        if k<5 or np.array(pts)[:,1].min()<1.537 or skin[t.query(np.array(pts)[2:])[1]].mean()>.2 or (c[j][2]>.06 and pts[-1][1]<c[j][1]-.03): continue
+        if k<5 or np.array(pts)[:,1].min()<1.537 or a_<n_ and skin[t.query(np.array(pts)[2:])[1]].mean()>.2 or (c[j][2]>.06 and pts[-1][1]<c[j][1]-.03): continue
         o=len(P_); pts=np.array(pts); tg=nr(np.gradient(pts,axis=0)); near=d[t.query(pts)[1]].min(); wd=rg.uniform(.0055,.0105)*(.6 if near<.010 else 1); col=rg.integers(2,4) if near<.012 else rg.integers(0,4); tilt=rg.normal()*.10
         for i in range(k):
             sd=nr(np.cross(tg[i],ns[i])); sd=sd*np.cos(tilt)+ns[i]*np.sin(tilt); nar=wd*np.clip(np.linalg.norm(tie-pts[i])/.055,.25,1)
@@ -132,9 +135,9 @@ def cap(V,N,F,FU,parts,hb,n=1000):
     sk=np.where(skin&(d<.0135)&(d>=0)&(c[:,1]>1.50))[0]; dd_=cKDTree(c[dark]).query(c[sk])[0]; dk=c[dark]; di=cKDTree(dk); sk2=np.where((dist:=di.query(c)[0])<.0125)[0]; sk2=sk2[(L[sk2]>62)&(c[sk2][:,1]>1.505)&~((np.abs(c[sk2][:,0])>.062)&(c[sk2][:,1]<1.612)&(np.abs(c[sk2][:,2]-.012)<.035))]
     pr=ar[sk2]*np.exp(-(dist[sk2]/.008)**2)*~((np.abs(c[sk2][:,0])>.050)&(c[sk2][:,1]<1.60)); np_=(c[sk2][:,2]<0)&(c[sk2][:,1]<1.58); print('edge: nape',np_.sum(),'front',(~np_).sum()); pick=np.r_[rg.choice(sk2,170,p=pr*np_/(pr*np_).sum()),rg.choice(sk2,70,p=pr*~np_/(pr*~np_).sum())]; nb0=len(F_)
     for j in pick:
-        p=on(c[j],0.)[0]; q0=dk[di.query(p,k=12)[1]].mean(0); go=nr(q0-p)*.55+nr(tie-p)*.6+rg.normal(size=3)*.22; l=rg.uniform(.013,.032); pts=[];ns=[]
+        p=on(c[j],0.)[0]; q0=dk[di.query(p,k=12)[1]].mean(0); fa=float(np.clip((p[2]-.02)/.03,0,1)); go=(nr(q0-p)*.55+nr(tie-p)*.6)*(1-fa)+nr(flow(p)+nr(q0-p)*.5)*fa+rg.normal(size=3)*(.22-.15*fa); l=rg.uniform(.013,.032); pts=[];ns=[]
         for i in range(4):
-            q,nn=on(p,.0003+.0007*i/3); pts.append(q); ns.append(nn); g_=nr(go-nn*(go@nn)); p=p+g_*l/3; go=nr(go+.35*nr(tie-p))
+            q,nn=on(p,.0003+.0007*i/3); pts.append(q); ns.append(nn); g_=nr(go-nn*(go@nn)); p=p+g_*l/3; go=nr(go+.35*flow(p))
         o=len(P_); pts=np.array(pts); tg=nr(np.gradient(pts,axis=0)); wd=rg.uniform(.004,.008)
         for i in range(4):
             sd=nr(np.cross(tg[i],ns[i]))

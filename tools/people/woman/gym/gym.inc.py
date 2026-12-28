@@ -13,6 +13,7 @@ def net(gn):   # a settled garment; folds finer than cloth can hold are drawn ou
     e=np.r_[q[:,[0,1]],q[:,[1,2]],q[:,[2,3]],q[:,[3,0]]]; A=sp.coo_matrix((np.ones(len(e)*2),(np.r_[e[:,0],e[:,1]],np.r_[e[:,1],e[:,0]])),shape=(n,n)).tocsr(); A=(A>0).astype(float); A=sp.diags(1/np.maximum(np.asarray(A.sum(1)).ravel(),1))@A
     if 'pants' in gn: c=np.maximum((1-ss_(V[:,1],.150,.185))*(.5 if PLAIN else 1),.9*ss_(V[:,1],.80,.86)); c=np.maximum(c,.8*(1-ss_(np.abs(V[:,1]-.485),.04,.11))); c=np.maximum(c,.9*(1-ss_(np.abs(V[:,0]),.030,.075))*ss_(V[:,1],.70,.74))
     else: el,wr=B[ix['lowerarm_l'],:3,3],B[ix['hand_l'],:3,3]; Q=np.c_[np.abs(V[:,0]),V[:,1:]]; c=ss_(((Q-el)@(wr-el))/((wr-el)@(wr-el)),.72,.84)*(np.abs(V[:,0])>.24); c=np.maximum(c,1-ss_(V[:,1],.935,.965)); pit=np.linalg.norm(Q-[.165,1.275,-.01],axis=1); c=np.maximum(c,.35*(1-ss_(pit,.04,.09))); tp=np.linalg.norm((Q-[.150,1.395,-.01])*[.7,1,.8],axis=1); c=np.maximum(c,.6*(1-ss_(tp,.03,.08)))
+    NZ=z['N'].astype(float)
     if gn=='top':   # the sag a sleeve takes in the standing pose would stay on the same side of a bent arm and make its elbow square: most of it is taken in
         ds,js=cKDTree(bV).query(V); keep=np.minimum(ds,.005+(ds-.005)*.35); mv=(bV[js]-V)*((1-keep/np.maximum(ds,1e-6))*ss_(np.abs(V[:,0]),.23,.29)*(1-c))[:,None]
         for _ in range(12): mv=.5*mv+.5*(A@mv)
@@ -20,6 +21,12 @@ def net(gn):   # a settled garment; folds finer than cloth can hold are drawn ou
     # what the body itself does under the cloth stays whole; only what the cloth adds to it is evened, or a raised arm makes a bat's wing
     Wn=to79(z['W']); d_,i_=cKDTree(bV).query(V,k=16); g_=np.exp(-((d_-d_[:,:1])/(.010-.006*(np.abs(V[:,0])>.2))[:,None])**2)*np.exp(-((bW[i_]-Wn[:,None])**2).sum(2)/.08); g_/=g_.sum(1,keepdims=True)+1e-30; Wb=(bW[i_]*g_[...,None]).sum(1); Ws=Wn; 
     if gn=='top': arm_=ss_(np.abs(V[:,0]),.18,.24)[:,None]; print('sleeve weights off the arm by',np.abs(Wb-Wn).sum(1)[arm_[:,0]>.9].max().round(2)); Ws=Wn*(1-arm_)+Wb*arm_
+    if 'pants' in gn:   # between the legs one row of threads would have to do all the stretching and stand out as a strap: the change from leg to leg is shared by a hand's breadth of cloth
+        M_=(ss_(V[:,1],.62,.71)*(1-ss_(V[:,1],.82,.88))*(1-ss_(np.abs(V[:,0]),.075,.115)))[:,None]; Ws=Ws.copy()
+        for _ in range(260): Ws+=.6*M_*(A@Ws-Ws)
+        m2=(ss_(V[:,1],.64,.70)*(1-ss_(V[:,1],.78,.84))*(1-ss_(np.abs(V[:,0]),.035,.075)))[:,None]; NZ=NZ.copy(); c=np.maximum(c,m2[:,0])
+        for _ in range(220): V=V+.5*m2*(A@V-V); NZ+=.5*m2*(A@NZ-NZ)   # and the small pocket the net has there is drawn out
+        NZ=nr(NZ)
     Db=np.stack([(sh[k][i_]*g_[...,None]).sum(1) for k in nmz],1).reshape(n,-1).astype(float)
     D=z['D'].transpose(1,0,2).reshape(n,-1).astype(float)-Db; E=D.copy(); print(gn,'cloth adds mm',(np.percentile(np.linalg.norm(D.reshape(n,-1,3),axis=2),[50,95,99.9])*1000).round(1),'body',(np.percentile(np.linalg.norm(Db.reshape(n,-1,3),axis=2),[50,95,99.9])*1000).round(1))
     for i in range(70):
@@ -32,13 +39,13 @@ def net(gn):   # a settled garment; folds finer than cloth can hold are drawn ou
     for i in range(25):
         H=.5*H+.5*(A@H)
         if i==3: H1=H.copy()
-    G=(H1*(1-c[:,None])+H*c[:,None])*own; N0=z['N'].astype(float); DN=[nr(N0+d)-N0 for d in G.reshape(n,-1,3).transpose(1,0,2)]
+    G=(H1*(1-c[:,None])+H*c[:,None])*own; N0=NZ; DN=[nr(N0+d)-N0 for d in G.reshape(n,-1,3).transpose(1,0,2)]
     if 'pants' in gn: D*=1-.45*ss_(V[:,1],.82,.90)[:,None]
     if gn=='top': D*=1-.5*(ss_(((Q-el)@(wr-el))/((wr-el)@(wr-el)),.15,.75)*(np.abs(V[:,0])>.24))[:,None]   # a fitted sleeve does not hang over its cuff
     if gn=='top':   # a fitted top lies on her: under a raised arm it does not hang as a web from the elbow to the waist
         lim=.022-.017*(1-ss_(np.linalg.norm((Q-[.165,1.265,.0])*[1,.8,.8],axis=1),.08,.19)); lim=np.minimum(lim,np.where(np.abs(V[:,0])>.20,.013-.005*np.exp(-(np.linalg.norm(Q-el,axis=1)/.07)**2),1)); R_=D.reshape(n,-1,3); D=(R_*(lim[:,None]/np.sqrt(lim[:,None]**2+(R_**2).sum(2)))[...,None]).reshape(n,-1)
     D=(D+Db).reshape(n,-1,3).transpose(1,0,2)
-    D={k:D[i] for i,k in enumerate(nmz)}; DN={k:DN[i] for i,k in enumerate(nmz)}; o=np.zeros((n,3)); return small(V)[0],q,T,Ws,z['N'].astype(float),np.stack([D.get(k,o) for k in K],1).reshape(n,-1).astype('f4'),np.stack([DN.get(k,o) for k in K],1).reshape(n,-1).astype('f4')
+    D={k:D[i] for i,k in enumerate(nmz)}; DN={k:DN[i] for i,k in enumerate(nmz)}; o=np.zeros((n,3)); return small(V)[0],q,T,Ws,NZ,np.stack([D.get(k,o) for k in K],1).reshape(n,-1).astype('f4'),np.stack([DN.get(k,o) for k in K],1).reshape(n,-1).astype('f4')
 SMO=9
 sV,sQ,sT,sW,sN,MP,MN=net('top'); X=np.c_[sV,sN,sW,MP,MN].astype('f4')
 def cut(X,F,s):   # -> two halves along s=0, with a clean edge; points on the edge are shared
@@ -103,11 +110,20 @@ def corner(a,r,v,F):
     A=a[F]; w=np.ptp(A,axis=1)>np.pi; A=np.where((A<0)&w[:,None],A+2*np.pi,A); return np.stack([A*r[F]/TL,v[F]/TL],-1)
 def levels(P,k,n=60):   # middle and mean radius by height
     y=P[k][:,1]; e=np.linspace(y.min(),y.max(),n); c=np.array([(P[k][np.abs(y-t)<.012].min(0)+P[k][np.abs(y-t)<.012].max(0))/2 if (np.abs(y-t)<.012).any() else [np.nan]*3 for t in e]); ok=~np.isnan(c[:,0]); return e[ok],c[ok]
+def spread(P,s,deg=58.):   # the cloth between the legs is folded together while she stands: its true threads show with the legs apart. So: legs apart, then seen from one leg
+    W_=np.zeros((len(P),len(names))); [np.add.at(W_,(np.arange(len(P)),pp['J'][:,q].astype(int)),pp['W'][:,q].astype(float)) for q in range(4)]; Pm=P.copy()
+    for q,nq in enumerate(pp['mnames']):
+        if nq in('hip_l_side_35','hip_r_side_35'): Pm+=pp['morph'][q]
+    def R(a): c,s_=np.cos(np.radians(a)),np.sin(np.radians(a)); return np.array([[c,-s_,0],[s_,c,0],[0,0,1.]])
+    out=Pm.copy()
+    for a_,t in(('l',1),('r',-1)):
+        lb=[k for k,nq in enumerate(names) if nq.endswith('_'+a_) and nq.split('_')[0] in LEGB]; h=B[ix['thigh_'+a_],:3,3]; w=W_[:,lb].sum(1)[:,None]; out+=w*((Pm-h)@R(t*deg).T+h-Pm)
+    h=B[ix['thigh_'+('l' if s>0 else 'r')],:3,3]; q=(out-h)@R(-s*deg).T+h; m=(1-ss_(P[:,1],.815,.90))*ss_(P[:,1],.45,.60); return P+(q-P)*m[:,None]
+LEGB=('thigh','calf','foot','ball','knee','ankle','hip'); print('leg bones',[q for q in names if q.split('_')[0] in LEGB])
 def pants_uv(P,F):
     o=np.zeros((len(F),3,2)); cx=P[F].mean(1)[:,0]
     for s in(1,-1):
-        k=P[:,0]*s>-.003; e,c=levels(P,k); y=P[:,1]; ax=np.c_[np.interp(y,e,c[:,0])*(1-ss_(y,.80,.95)),y,np.interp(y,e,c[:,2])]; q=P-ax; a=np.arctan2(q[:,2],q[:,0]*s); rr=np.hypot(q[:,0],q[:,2]); rm=np.array([np.mean(rr[k&(np.abs(y-t)<.012)]) for t in e]); f=cx*s>0; o[f]=corner(a,np.interp(y,e,rm),y,F[f])
-    fn=nr(np.cross(P[F[:,1]]-P[F[:,0]],P[F[:,2]]-P[F[:,0]])); c=P[F].mean(1); k=(fn[:,1]<-.6)&(c[:,1]>.70)&(np.abs(c[:,0])<.06); o[k]=np.stack([-P[F[k]][...,2],-P[F[k]][...,0]*np.sign(c[k,0])[:,None]],-1)/TL   # the gusset is its own piece in two halves, threads running on into each leg, or it shows as a flap
+        k=P[:,0]*s>-.003; e,c=levels(P,k); yy=P[:,1]; rr=np.hypot(P[:,0]-np.interp(yy,e,c[:,0]),P[:,2]-np.interp(yy,e,c[:,2])); rm=np.array([np.mean(rr[k&(np.abs(yy-t)<.012)]) for t in e]); S_=spread(P,s); y=S_[:,1]; ax=np.c_[np.interp(y,e,c[:,0])*(1-ss_(yy,.80,.95)),y,np.interp(y,e,c[:,2])]; q=S_-ax; a=np.arctan2(q[:,2],q[:,0]*s); f=cx*s>0; o[f]=corner(a,np.interp(y,e,rm),y,F[f])
     return o
 def top_uv(P,F):
     o=np.zeros((len(F),3,2)); c=P[F].mean(1); y=P[:,1]; k=(np.abs(P[:,0])<.15); e,m=levels(P,k); q=P-np.c_[np.zeros(len(P)),y,np.interp(y,e,m[:,2])]; a=np.arctan2(q[:,2],q[:,0]); rr=np.hypot(q[:,0],q[:,2]); rm=np.array([rr[k&(np.abs(y-t)<.012)].mean() for t in e]); S_=B[ix['upperarm_l'],:3,3]; E1=B[ix['lowerarm_l'],:3,3]; H1=B[ix['hand_l'],:3,3]; d=nr((H1-S_)[None])[0]

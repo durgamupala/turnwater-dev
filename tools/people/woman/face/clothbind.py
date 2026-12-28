@@ -1,3 +1,4 @@
+import os
 # bind.py EX.npz OUT.glb NODES.json : her pieces on the hero's 74 bones (same names, order, parents, directions), with her own joint places
 import sys,json,io,cv2,numpy as np; sys.path.insert(0,'rc'); from glb import write; from scipy.spatial.transform import Rotation as R; from scipy.spatial import cKDTree
 d=dict(np.load(sys.argv[1])); sk=np.load('rc/skel.npz'); nm=[str(x) for x in sk['names']]; par=[int(x) for x in sk['parent']]; ix={a:i for i,a in enumerate(nm)}; H0=sk['M']; nr=lambda v:v/np.linalg.norm(v,axis=-1,keepdims=True)
@@ -144,7 +145,17 @@ dim=lambda im:(im.astype('f4')*[.88,.89,.90]).clip(0,255).astype('u1')   # so th
 names=nm+['eye_l','eye_r','pony_1','pony_2','pony_3']; parent=par+[ix['Head']]*2+[ix['Head'],76,77]; BB=np.concatenate([B,np.tile(np.eye(4),(5,1,1))]); BB[74,:3,3],BB[75,:3,3]=eyes
 def brow_dull(ro,col):   # hair of the brows does not shine like skin, or one brow turns grey in the sun
     k=ro.shape[0]/2048; g_=cv2.resize(cv2.cvtColor(col,cv2.COLOR_BGR2GRAY),ro.shape[1::-1]).astype('f4'); m=np.zeros(ro.shape[:2],'f4'); y0,y1,x0,x1=[int(v*k) for v in(560,710,580,1480)]; b=g_[y0:y1,x0:x1]; m[y0:y1,x0:x1]=np.clip((cv2.GaussianBlur(b,(0,0),40*k)-b+6)/18,0,1); m[int(660*k):y1,int(630*k):int(860*k)]=0; m[int(660*k):y1,int(1200*k):int(1440*k)]=0; m=cv2.GaussianBlur(m,(0,0),2.5*k)[...,None]; o=ro.astype('f4'); o[...,1:2]=o[...,1:2]*(1-m)+250*m; return o.clip(0,255).astype('u1')
-hd['F']=hd['F'][:]; parts[0].update(col=jpg(dim(cv2.imread('h_col.png')),2048,92),nrm=jpg(cv2.imread('h_nrm.png'),2048,92),mr=jpg(brow_dull(cv2.imread('h_ro.png'),cv2.imread('h_col.png')),1024,90),rough=1.)
+def parting(im):   # the scalp in the parting lies in the shade of the hair beside it: bare skin there flashes in the sun
+    s=im.shape[0]; V_=hd['V']; w=np.clip(1-np.linalg.norm((V_-[.0058,1.6785,.1235])*[1.2,1,1],axis=1)/.0125,0,1)*np.clip((V_[:,1]-1.668)/.005,0,1); F_=hd['F'][w[hd['F']].max(1)>0]; m=np.zeros((s,s),'f4')
+    for t in F_: cv2.fillConvexPoly(m,np.round(hd['uv'][t]%1*s).astype(int),float(w[t].mean()))
+    m=np.clip(cv2.GaussianBlur(m,(0,0),s/500)*2.2,0,.8)[...,None]; print('parting shaded, points',int((m>.1).sum())); im=(im*(1-m)+np.array([20,24,34])*m).clip(0,255).astype('u1')
+    for lp in np.load('wr_corner.npy') if os.path.exists('wr_corner.npy') else wr_['a'][[61,291]]:   # pale flecks right in the corners of the mouth
+        w=np.clip(1.6-np.linalg.norm(V_-lp,axis=1)/.0055,0,1); m=np.zeros((s,s),'f4')
+        for t in F_all(w): cv2.fillConvexPoly(m,np.round(hd['uv'][t]%1*s).astype(int),float(w[t].mean()))
+        m=cv2.GaussianBlur(m,(0,0),s/500)[...,None]; y,x=np.where(m[...,0]>.02); y0,y1,x0,x1=max(0,y.min()-40),y.max()+40,max(0,x.min()-40),x.max()+40; b=im[y0:y1,x0:x1]; q=m[y0:y1,x0:x1]; lo=np.minimum(b,cv2.erode(cv2.medianBlur(b,31),np.ones((9,9)))); im[y0:y1,x0:x1]=(b*(1-q)+lo*q).astype('u1')
+    return im
+F_all=lambda w:hd['F'][w[hd['F']].min(1)>0]
+hd['F']=hd['F'][:]; parts[0].update(col=jpg(parting(dim(cv2.imread('h_col.png'))),2048,92),nrm=jpg(cv2.imread('h_nrm.png'),2048,92),mr=jpg(brow_dull(cv2.imread('h_ro.png'),cv2.imread('h_col.png')),1024,90),rough=1.)
 HP.eye(eyes,BB,parts)
 mv=wr_['V'][vh]-body0[vh]; mt=cKDTree(body0[vh]); lipm=np.nanmedian(wr_['a'][[13,14,61,291]]-np.load('l3_mh.npy')[[13,14,61,291]],0); print('mouth moved',lipm.round(3))
 tv_=sc(d['teeth_base|V'])+lipm+[0,0,-.0075]; tv_[:,0]*=.94; te=piece('teeth_base',tv_)
@@ -154,7 +165,7 @@ for g_ in np.where(sz_<200)[0]: k=lb_==g_; low[k]=float((tr_[k,1]-bite[k]).mean(
 print('teeth below',sum(low[lb_==g_][0] for g_ in np.where(sz_<200)[0]))
 inc_=[g_ for g_ in np.where(sz_<200)[0] if not low[lb_==g_][0] and np.abs(tv_[lb_==g_][:,0]).min()<.002]; I_=tv_[np.isin(lb_,inc_)]; lp0=wr_['a'][[13,14]].mean(0); up=np.array([0,lp0[1]-.0030-I_[:,1].min(),lp0[2]-.0125-I_[:,2].max()]); print('teeth moved mm',(up*1000).round(1)); tv_+=up; te['V']=te['V']+up
 # the inside of the cheeks stays outside the teeth, in rest and in every face
-im_=cv2.imread('h_col.png').astype(int); u_=hd['uv']; c_=im_[(np.clip(u_[:,1],0,1)*2047).astype(int),(np.clip(u_[:,0],0,1)*2047).astype(int)]; P_=body[hd['vi']]; bg=np.unique(hd['vi'][(np.abs(c_-np.array([23,24,43])).max(1)<30)&(P_[:,1]<1.55)&(np.abs(P_[:,0])<.05)&(P_[:,2]>.02)]); cu_=body[hd['vi']][hd['F']].mean(1); isb=np.isin(hd['vi'],bg)[hd['F']].all(1); pan=isb&(cu_[:,2]>.122)&(cu_[:,2]<.1405)&(cu_[:,1]>lp0[1]+.0045); hd['F']=hd['F'][~pan]; print('wall before the front teeth taken away',pan.sum()); ub_=bg[body[bg,1]>lp0[1]+.0045]; mk['mouth_open'][ub_]*=(body[ub_,2]>.141)[:,None]; ax_=np.array([0,0,tv_[:,2].max()-.045]); pol=lambda Q:(np.arctan2(Q[:,0],Q[:,2]-ax_[2]),np.hypot(Q[:,0],Q[:,2]-ax_[2]))
+PANX=.019; im_=cv2.imread('h_col.png').astype(int); u_=hd['uv']; c_=im_[(np.clip(u_[:,1],0,1)*2047).astype(int),(np.clip(u_[:,0],0,1)*2047).astype(int)]; P_=body[hd['vi']]; bg=np.unique(hd['vi'][(np.abs(c_-np.array([23,24,43])).max(1)<30)&(P_[:,1]<1.55)&(np.abs(P_[:,0])<.05)&(P_[:,2]>.02)]); cu_=body[hd['vi']][hd['F']].mean(1); isb=np.isin(hd['vi'],bg)[hd['F']].all(1); pan=isb&(cu_[:,2]>.122)&(cu_[:,2]<.1405)&(cu_[:,1]>lp0[1]+.0045)&(np.abs(cu_[:,0])<PANX); hd['F']=hd['F'][~pan]; print('wall before the front teeth taken away',pan.sum()); ub_=bg[body[bg,1]>lp0[1]+.0045]; mk['mouth_open'][ub_]*=(body[ub_,2]>.141)[:,None]; ax_=np.array([0,0,tv_[:,2].max()-.045]); pol=lambda Q:(np.arctan2(Q[:,0],Q[:,2]-ax_[2]),np.hypot(Q[:,0],Q[:,2]-ax_[2]))
 def keepout(Q,T):   # how far each point of the cheek must go out
     a,r=pol(Q); ta,tr=pol(T); o=np.zeros(len(Q))
     for i in range(len(Q)):
@@ -174,6 +185,8 @@ for kk,m_ in mk.items():
 hd['morph']=[m[hd['vi']] for m in mk.values()]; N0_=normals(body,FQ_); hd['N']=N0_[hd['vi']] if False else hd['N']; hd['mnorm']=[np.nan_to_num(normals(body+m,FQ_)-N0_)[hd['vi']].astype('f4') for m in mk.values()]
 ti_=rd('teeth/teeth_base/teeth.png')[...,:3].astype('f4'); ti_=ti_*np.array([.80,.86,.88])*.80
 te.update(name='woman_teeth',rough=.28,col=jpg(ti_.clip(0,255).astype('u1'),1024),mnames=list(mk),morph=tm_); parts.append(te)
+# what joined the two rows would be drawn out into a white thread when the mouth opens
+q_=te['V'][te['F']]; o_=q_+tm_[list(mk).index('mouth_open')][te['F']]; el_=lambda z:np.linalg.norm(z-np.roll(z,1,1),axis=2); bad_=((el_(o_)-el_(q_)).max(1)>.0025); te['F']=te['F'][~bad_]; print('threads between the rows taken away',bad_.sum())
 k='eyelashes01'; lv=sc(d[k+'|V']); D_,I_=mt.query(lv,k=6); w_=1/(D_+1e-4); w_/=w_.sum(1,keepdims=True); lq=d[k+'|Q']; up_=lv[lq][...,1].mean(1)>1.589-.0005; p=piece(k,lv+((body[vh]-body0[vh])[I_]*w_[...,None]).sum(1),up_); im=rd('eyelashes/eyelashes01/eyelashes01.png'); ls_=[HP.lashes(body,vh,K('eye-left-closure')+K('eye-right-closure'),mk,c,parts,ix['Head'],7+i) for i,c in enumerate(eyes)]; o_=len(ls_[0]['V']); lp_={k:np.r_[ls_[0][k],ls_[1][k]] for k in 'VNJW'}; lp_['F']=np.r_[ls_[0]['F'],ls_[1]['F']+o_]; lp_['uv']=np.full((len(lp_['V']),2),.5); lp_.update(name='woman_lash',rough=.8,col=jpg(np.full((8,8,3),(12,12,16),'u1'),8),two=True,mnames=list(mk),morph=[np.r_[ls_[0]['M'][k],ls_[1]['M'][k]] for k in mk]); parts.append(lp_)
 bx=np.r_[body[g&(np.abs(body[:,0])<.05)&(body[:,2]<.02)],vs[(np.abs(vs[:,0])<.05)&(vs[:,2]<.02)]]; back=lambda y:bx[np.abs(bx[:,1]-y)<.012][:,2].min()
 pj=HP.pony(back,ix,parts); HP.fly(hd['V'],hd['N'],hd['F'],hd['uv'][hd['F']],parts,ix['Head']); HP.cap(hd['V'],hd['N'],hd['F'],hd['uv'][hd['F']],parts,ix['Head']); BB[76:79,:3,3]=np.r_[[[0,1.541,-.056]],pj[:2]]; print('tail joints',BB[76:79,:3,3].round(3).tolist())
