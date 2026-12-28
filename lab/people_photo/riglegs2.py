@@ -14,8 +14,12 @@ for s in 'lr':
 r=V[:,0]<0; y=V[:,1]; W=np.zeros((len(V),len(nm))); hip=ss(y,.80,.99); kn=ss(y,.45,.61); sd=ss(V[:,0],-.03,.03)*ss(y,.66,.76); L_=np.where(y>.70,sd,(~r)*1.)
 W[:,ix['pelvis']]=hip
 for s,m in(('l',L_),('r',1-L_)): W[:,ix['thigh_'+s]]=(1-hip)*kn*m; W[:,ix['calf_'+s]]=(1-hip)*(1-kn)*m
+# the cuffs lie on the shoes and go with them: on the shin alone they went into the floor when the foot tilted
+cu=(1-ss(y,.055,.17))*.75
+for s,m in(('l',L_),('r',1-L_)): W[:,ix['foot_'+s]]=cu*m; W[:,ix['calf_'+s]]*=1-cu; W[:,ix['thigh_'+s]]*=1-cu
 # waist tucked in under the coat, seat kept clear of its back
-c=ss(y,.62,.85); V[:,0]*=1-.10*c; V[:,2]*=1-.18*c; b=ss(y,.56,.66)*(V[:,2]<0); V[:,2]*=1-.38*b; e_=ss(y,.595,.68)*.55; lx=np.where(V[:,0]>0,1,-1)*np.interp(y,[.53,.95],[.150,.105]); V[:,0]+=(lx-V[:,0])*e_; V[:,2]+=(.012-V[:,2])*e_; k=(V[F][:,:,1]<.86).all(1); F=F[k]
+c=ss(y,.62,.85); V[:,0]*=1-.10*c; V[:,2]*=1-.18*c; b=ss(y,.56,.66)*(V[:,2]<0); V[:,2]*=1-.38*b; e_=ss(y,.565,.645)*.55; lx=np.where(V[:,0]>0,1,-1)*np.interp(y,[.53,.95],[.150,.105]); V[:,0]+=(lx-V[:,0])*e_; V[:,2]+=(.012-V[:,2])*e_; k=(V[F][:,:,1]<.86).all(1); F=F[k]
+cw=(1-ss(y,.12,.34))*.24; ax_=np.where(V[:,0]>0,1,-1)*.196; V[:,2]+=(-.022-V[:,2])*cw; V[:,0]+=(ax_-V[:,0])*cw*.6   # wide cuffs went into the hearth behind him
 save('trousers.npz',V,N,uv,F,W,g)
 raise SystemExit
 V,N,uv,F,g=read('../agole/engines/out/full_px.glb'); V=V*2.03; V[:,1]-=V[:,1].min(); F=F[(V[F][:,:,1]<.125).all(1)]; col=np.asarray(Image.open(io.BytesIO(g['col'])).convert('RGB'),'f4'); c=col[(uv[F].mean(1)[:,1]*4095).astype(int).clip(0,4095),(uv[F].mean(1)[:,0]*4095).astype(int).clip(0,4095)]

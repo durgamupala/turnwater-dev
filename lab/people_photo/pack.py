@@ -11,4 +11,9 @@ if os.environ.get('FING'):   # finger bones as relax.py set them
     q=np.load(os.environ['FING'])['Bind']; B=B.copy()
     for i,n in enumerate(sk['names']):
         if any(f in str(n) for f in('thumb','index','middle','ring','pinky')): B[i]=q[i]
-write(sys.argv[1],parts,sk['names'],B,sk['parent']); print(sys.argv[1])
+names,parent=list(sk['names']),list(sk['parent'])
+for a in sys.argv[3:]:
+    e=np.load(a.partition(':')[0])
+    if 'eyes' in e:
+        for n,c in zip(('eye_l','eye_r'),e['eyes']): m=np.eye(4); m[:3,3]=c; B=np.concatenate([B,m[None]]); parent.append(names.index('Head')); names.append(n)
+write(sys.argv[1],parts,names,B,parent); print(sys.argv[1])
