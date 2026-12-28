@@ -12,8 +12,16 @@ def net(gn):   # a settled garment; folds finer than cloth can hold are drawn ou
     import scipy.sparse as sp; z=np.load(f'gym/{gn}.npz'); V=z['V'].astype(float); q=z['q']; nmz=[str(x) for x in z['names']]; T=np.r_[q[:,[0,1,2]],q[:,[0,2,3]]]; n=len(V)
     e=np.r_[q[:,[0,1]],q[:,[1,2]],q[:,[2,3]],q[:,[3,0]]]; A=sp.coo_matrix((np.ones(len(e)*2),(np.r_[e[:,0],e[:,1]],np.r_[e[:,1],e[:,0]])),shape=(n,n)).tocsr(); A=(A>0).astype(float); A=sp.diags(1/np.maximum(np.asarray(A.sum(1)).ravel(),1))@A
     if 'pants' in gn: c=np.maximum((1-ss_(V[:,1],.150,.185))*(.5 if PLAIN else 1),.9*ss_(V[:,1],.80,.86)); c=np.maximum(c,.4*(1-ss_(np.abs(V[:,1]-.485),.04,.11))); c=np.maximum(c,.9*(1-ss_(np.abs(V[:,0]),.030,.075))*ss_(V[:,1],.70,.74))
-    else: el,wr=B[ix['lowerarm_l'],:3,3],B[ix['hand_l'],:3,3]; Q=np.c_[np.abs(V[:,0]),V[:,1:]]; c=ss_(((Q-el)@(wr-el))/((wr-el)@(wr-el)),.72,.84)*(np.abs(V[:,0])>.24); c=np.maximum(c,1-ss_(V[:,1],.935,.965)); pit=np.linalg.norm(Q-[.165,1.275,-.01],axis=1); c=np.maximum(c,.8*(1-ss_(pit,.04,.09))); tp=np.linalg.norm((Q-[.150,1.395,-.01])*[.7,1,.8],axis=1); c=np.maximum(c,.75*(1-ss_(tp,.03,.08)))
-    D=z['D'].transpose(1,0,2).reshape(n,-1).astype(float); E=D.copy()
+    else: el,wr=B[ix['lowerarm_l'],:3,3],B[ix['hand_l'],:3,3]; Q=np.c_[np.abs(V[:,0]),V[:,1:]]; c=ss_(((Q-el)@(wr-el))/((wr-el)@(wr-el)),.72,.84)*(np.abs(V[:,0])>.24); c=np.maximum(c,1-ss_(V[:,1],.935,.965)); pit=np.linalg.norm(Q-[.165,1.275,-.01],axis=1); c=np.maximum(c,.35*(1-ss_(pit,.04,.09))); tp=np.linalg.norm((Q-[.150,1.395,-.01])*[.7,1,.8],axis=1); c=np.maximum(c,.6*(1-ss_(tp,.03,.08)))
+    if gn=='top':   # the sag a sleeve takes in the standing pose would stay on the same side of a bent arm and make its elbow square: most of it is taken in
+        ds,js=cKDTree(bV).query(V); keep=np.minimum(ds,.005+(ds-.005)*.35); mv=(bV[js]-V)*((1-keep/np.maximum(ds,1e-6))*ss_(np.abs(V[:,0]),.23,.29)*(1-c))[:,None]
+        for _ in range(12): mv=.5*mv+.5*(A@mv)
+        V=V+mv; print('sag taken in mm',(np.percentile(np.linalg.norm(mv,axis=1),[95,100])*1000).round(1),'closest to the arm',(cKDTree(bV).query(V)[0].min()*1000).round(1))
+    # what the body itself does under the cloth stays whole; only what the cloth adds to it is evened, or a raised arm makes a bat's wing
+    Wn=to79(z['W']); d_,i_=cKDTree(bV).query(V,k=16); g_=np.exp(-((d_-d_[:,:1])/(.010-.006*(np.abs(V[:,0])>.2))[:,None])**2)*np.exp(-((bW[i_]-Wn[:,None])**2).sum(2)/.08); g_/=g_.sum(1,keepdims=True)+1e-30; Wb=(bW[i_]*g_[...,None]).sum(1); Ws=Wn; 
+    if gn=='top': arm_=ss_(np.abs(V[:,0]),.18,.24)[:,None]; print('sleeve weights off the arm by',np.abs(Wb-Wn).sum(1)[arm_[:,0]>.9].max().round(2)); Ws=Wn*(1-arm_)+Wb*arm_
+    Db=np.stack([(sh[k][i_]*g_[...,None]).sum(1) for k in nmz],1).reshape(n,-1).astype(float)
+    D=z['D'].transpose(1,0,2).reshape(n,-1).astype(float)-Db; E=D.copy(); print(gn,'cloth adds mm',(np.percentile(np.linalg.norm(D.reshape(n,-1,3),axis=2),[50,95,99.9])*1000).round(1),'body',(np.percentile(np.linalg.norm(Db.reshape(n,-1,3),axis=2),[50,95,99.9])*1000).round(1))
     for i in range(70):
         E=.5*E+.5*(A@E)
         if i==SMO-1: S1=E.copy()
@@ -27,8 +35,10 @@ def net(gn):   # a settled garment; folds finer than cloth can hold are drawn ou
     G=(H1*(1-c[:,None])+H*c[:,None])*own; N0=z['N'].astype(float); DN=[nr(N0+d)-N0 for d in G.reshape(n,-1,3).transpose(1,0,2)]
     if 'pants' in gn: D*=1-.45*ss_(V[:,1],.82,.90)[:,None]
     if gn=='top': D*=1-.5*(ss_(((Q-el)@(wr-el))/((wr-el)@(wr-el)),.15,.75)*(np.abs(V[:,0])>.24))[:,None]   # a fitted sleeve does not hang over its cuff
-    D=D.reshape(n,-1,3).transpose(1,0,2)
-    D={k:D[i] for i,k in enumerate(nmz)}; DN={k:DN[i] for i,k in enumerate(nmz)}; o=np.zeros((n,3)); return small(V)[0],q,T,to79(z['W']),z['N'].astype(float),np.stack([D.get(k,o) for k in K],1).reshape(n,-1).astype('f4'),np.stack([DN.get(k,o) for k in K],1).reshape(n,-1).astype('f4')
+    if gn=='top':   # a fitted top lies on her: under a raised arm it does not hang as a web from the elbow to the waist
+        lim=.022-.017*(1-ss_(np.linalg.norm((Q-[.165,1.265,.0])*[1,.8,.8],axis=1),.08,.19)); lim=np.minimum(lim,np.where(np.abs(V[:,0])>.20,.013-.005*np.exp(-(np.linalg.norm(Q-el,axis=1)/.07)**2),1)); R_=D.reshape(n,-1,3); D=(R_*(lim[:,None]/np.sqrt(lim[:,None]**2+(R_**2).sum(2)))[...,None]).reshape(n,-1)
+    D=(D+Db).reshape(n,-1,3).transpose(1,0,2)
+    D={k:D[i] for i,k in enumerate(nmz)}; DN={k:DN[i] for i,k in enumerate(nmz)}; o=np.zeros((n,3)); return small(V)[0],q,T,Ws,z['N'].astype(float),np.stack([D.get(k,o) for k in K],1).reshape(n,-1).astype('f4'),np.stack([DN.get(k,o) for k in K],1).reshape(n,-1).astype('f4')
 SMO=9
 sV,sQ,sT,sW,sN,MP,MN=net('top'); X=np.c_[sV,sN,sW,MP,MN].astype('f4')
 def cut(X,F,s):   # -> two halves along s=0, with a clean edge; points on the edge are shared

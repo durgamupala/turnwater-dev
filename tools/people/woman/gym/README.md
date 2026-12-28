@@ -10,3 +10,5 @@ Face: `../face/facemoves.py` (scanned expressions), `lids.py` (eyelid skin), tee
 The scanned body and expressions are Meta's MHR (Apache 2.0): name it in the credits.
 
 Second round: shapes of the left and right leg (arm) share the middle of the garment, or with both apart the cloth is moved twice and turns inside out (hole between the legs). Normals of a settled bend come from the posed cloth, never from the rest shape, or armpits go dark. The upper front teeth stand 12.5 mm behind the lip and 3 mm below its edge; the wall of the mouth before them is taken away.
+
+Third round: a bend's shape holds what the body does and what the cloth adds. Even and limit only the cloth's own part (`net()`); evening the whole shape made a bat's wing from elbow to waist under raised arms. Close to armpit and sleeve the cloth's part is kept small. The sag of a sleeve in the standing pose stays on the same side when the arm turns and makes a square elbow, so most of it is taken in.
