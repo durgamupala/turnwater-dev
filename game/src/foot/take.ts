@@ -20,7 +20,7 @@ export class Thick {
     /* a direction in which no point of the skin lies takes the smaller of its neighbours */ for (let k = 0; k < 6; k++) for (let n = 0; n < N; n++) for (let a = 0; a < A; a++) if (!this.r[n * A + a]) { const u = this.r[n * A + (a + 1) % A], v = this.r[n * A + (a + A - 1) % A]; if (u || v) this.r[n * A + a] = u && v ? Math.min(u, v) : u || v; }
   }
   /** how deep a point (in the bone's own space) is inside, and the way out */
-  deep(p: THREE.Vector3, out: THREE.Vector3): number { const { N, A } = Thick, t = (p.dot(this.y) - this.from) / this.long; if (t < 0.02 || t > 0.98) return 0; const x = p.dot(this.x), z = p.dot(this.z), r = Math.hypot(x, z), f = (Math.atan2(z, x) / 6.28319 + 1) * A - 0.5, a = Math.floor(f), u = f - a, n = Math.min(N - 1, Math.floor(t * N)), R = this.r[n * A + (a + A) % A] * (1 - u) + this.r[n * A + (a + 1) % A] * u; if (r >= R || r < 1e-5) return 0; out.copy(this.x).multiplyScalar(x / r).addScaledVector(this.z, z / r); return R - r; }
+  deep(p: THREE.Vector3, out: THREE.Vector3, more = 0): number { const { N, A } = Thick, t = (p.dot(this.y) - this.from) / this.long; if (t < 0.02 || t > 0.98) return 0; const x = p.dot(this.x), z = p.dot(this.z), r = Math.hypot(x, z), f = (Math.atan2(z, x) / 6.28319 + 1) * A - 0.5, a = Math.floor(f), u = f - a, n = Math.min(N - 1, Math.floor(t * N)), R = this.r[n * A + (a + A) % A] * (1 - u) + this.r[n * A + (a + 1) % A] * u + more; if (r >= R || r < 1e-5) return 0; out.copy(this.x).multiplyScalar(x / r).addScaledVector(this.z, z / r); return R - r; }
 }
 /** trunk, thighs and shins as solid things */
 export function solidParts(bones: Record<string, THREE.Object3D>, meshes: THREE.SkinnedMesh[]): Thick[] {
@@ -50,6 +50,7 @@ export const NEEDS: Record<string, { seat?: number; box?: [number, number, numbe
 /** several recordings as one movement: name, from and to second. Where one ends and the next begins is moved by up to a third of a second to where the two bodies are most alike */
 export const CHAINS: Record<string, [string, number, number][]> = {
   carry: [['walkpick', 1.6, 99], ['walkbox', 0.3, 99], ['putbox', 0, 5]],
+  duck: [['walkcrouch', 0.6, 99], ['crouchrun', 0.6, 99], ['runstop', 0, 99]],
   round: [['start', 0.6, 99], ['walk', 0, 2], ['walkcrouch', 1, 99], ['crouchwalk', 0, 99], ['run', 0.5, 99], ['runstop', 0, 99], ['look', 0, 5]],
 };
 /** how alike the bodies were at the joins of the last chain made, for tests */ export const seams: string[] = [];
