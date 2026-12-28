@@ -10,7 +10,7 @@ def grid(P):   # rings of points -> one net, closed round
 def outline(old):
     v=old['V']; k=(v[:,1]>.006)&(v[:,1]<.022); P=v[k][:,[0,2]]; h=cv2.convexHull(P.astype('f4'))[:,0]; h=np.r_[h,h[:1]]; s=np.r_[0,np.cumsum(np.linalg.norm(np.diff(h,axis=0),axis=1))]; m=np.linspace(0,s[-1],1200); L=np.stack([np.interp(m,s,h[:,j]) for j in(0,1)],1); return L
 def last(foot):   # the edge of a real shoe from above: her foot with 4 mm round it, a round toe a finger's breadth longer than her own, a round heel
-    q=foot[foot[:,1]<.045][:,[0,2]]; t=np.linspace(0,2*np.pi,90); toe=np.c_[.1725+.0345*np.cos(t),.180+.038*np.sin(t)]; heel=np.c_[.1815+.027*np.cos(t),.011+.027*np.sin(t)]
+    q=foot[foot[:,1]<.045][:,[0,2]]; t=np.linspace(0,2*np.pi,90); toe=np.c_[.1725+.0345*np.cos(t),.180+.038*np.sin(t)]; heel=np.c_[.1815+.0275*np.cos(t),.0035+.027*np.sin(t)]
     h=cv2.convexHull(np.r_[q,toe,heel].astype('f4'))[:,0]; h=np.r_[h,h[:1]]; d=np.r_[0,np.cumsum(np.linalg.norm(np.diff(h,axis=0),axis=1))]; m=np.linspace(0,d[-1],1200,endpoint=False); L=np.stack([g1(np.interp(m,d,h[:,j]),14,mode='wrap') for j in(0,1)],1)
     n=np.roll(L,-1,0)-np.roll(L,1,0); n=np.c_[n[:,1],-n[:,0]]; n/=np.linalg.norm(n,axis=1,keepdims=True); n*=np.sign(((L-L.mean(0))*n).sum(1).mean()); L=L+n*.0042
     waist=np.exp(-((L[:,1]-.062)/.026)**2); L[:,0]+=np.where(L[:,0]<.18,.0008,-.0006)*waist; return L

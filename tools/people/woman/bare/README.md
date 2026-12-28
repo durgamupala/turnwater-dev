@@ -19,3 +19,5 @@ Raju's marks on the first 4K film, their causes and the cure:
 - **Chin squashed when the mouth opens**: the face's movement must fade by distance to the neck join, not by height.
 - **Ponytail stood up in a bow**: tail.ts, limp when it points up, and the skull is solid.
 - **Closed eyes like a set-in shell**: the crease was a dark painted line round a brown patch, and the fold stayed as a sharp ridge in the closed shape. `lidskin.py` gives the lid the colour of the skin beside it; barebind.py smooths the fold in the blink (LIDSM) and lays the upper lid over the lower one; 128 upper lashes an eye. Lashes, teeth and tongue get almost no mirror light, or they turn blue or silver.
+- **Shoes like balloons**: the edge came from an old blown-up shoe (23 cm long, 10 cm wide). `trainer.py last()` builds it from her own foot: 4 mm round it, toe a finger longer, heel standing out behind the ankle, 18 mm sole wall, low toe. Check sole.js and handshoe.js after any change.
+- **Jagged hair**: draw films with SS=1.5 or 2 (drawn larger, scaled down).
