@@ -11,18 +11,18 @@
 "rom": "meishilepiyanixiandaizaixiamian"
 },
 "back": {
-"d": 2.06,
-"env": "00000168866988645555456554000000000000898976987510123541000000",
+"d": 1.93,
+"env": "0000016886598864555545655400000000000089897698751012354100",
 "rom": "congnalaihuinaqu"
 },
 "door": {
-"d": 4.85,
-"env": "00011117993689987599970166434555100798511897643420000000000000000027980111883017502387411131000000000000400000000000000000000000000000000000000000",
+"d": 3.13,
+"env": "0001111698368887659996016543445500079741179764332000000000000000001797011187301750137640012100",
 "rom": "shibingdaozanmenjieshanglewochuqukankan"
 },
 "street": {
-"d": 1.84,
-"env": "00005699108999966874056500058862388620006566543321000000",
+"d": 1.73,
+"env": "00005689108999966874056500058862388620005566543321000",
 "rom": "biezaiwodejieshangsaye"
 },
 "won": {
@@ -91,13 +91,13 @@
 "rom": "qukankanbulamuzaikaoshenme"
 },
 "where": {
-"d": 1.48,
-"env": "000598666309988418866542011643443312554100000",
+"d": 1.39,
+"env": "000598666308988418866542011642443312554100",
 "rom": "mianbaodianqunale"
 },
 "stood": {
-"d": 1.91,
-"env": "0003777967887754330261056543000000000166107770157863000000",
+"d": 1.81,
+"env": "0003777978877754330261056543000000000166107770157853000",
 "rom": "bulamudedianjiuzaizher"
 },
 "holding": {
@@ -121,8 +121,8 @@
 "rom": "shiataxianzaihaizai"
 },
 "why": {
-"d": 1.65,
-"env": "00069998893110882015113987444432000000000000000000",
+"d": 1.16,
+"env": "00069888893110882015112987444322000",
 "rom": "woyeshuobushanglai"
 },
 "bed": {
@@ -165,8 +165,8 @@
 "rom": "chidiandongxibaniliansebaidexiangguiyang"
 },
 "saw": {
-"d": 3.53,
-"env": "0004789999810189920996003870573320056764542000000000000005704348782039754433200000000025660047569974100000",
+"d": 3.44,
+"env": "00047899998101899209860038705733200567645420000000000000057043487820397543332000000000256600475699741000",
 "rom": "niyongshoubatadangzhulewokanjianlewobuwen"
 },
 "tray": {
@@ -200,8 +200,8 @@
 "rom": "buhaoyisizhehoumianyoudianji"
 },
 "flour": {
-"d": 3.53,
-"env": "0002798764100431000000000000799975000033204897100666887642003110000000000000299635687659994088654431000000",
+"d": 3.43,
+"env": "0002798764100431000000000000799975000033204897100666887642003110000000000000299635687659994088654431000",
 "rom": "mianfendaochudoushimianfentiantiandouzheyang"
 },
 "bye": {
@@ -210,8 +210,8 @@
 "rom": "lushangxiaoxina"
 },
 "why": {
-"d": 1.81,
-"env": "0004775004821682799996677300323330056710676501231000000",
+"d": 1.71,
+"env": "0004775004821582799996677300323330046710676501231000",
 "rom": "wobuzhidaowozenmehuizaizher"
 },
 "awful": {
@@ -222,8 +222,8 @@
 },
 "pia": {
 "grass": {
-"d": 3.09,
-"env": "000167894453334540024255983026000007630000644334554210000000000000000000000000001000001100000",
+"d": 1.78,
+"env": "000047893332223430023145862015000005520000533223433100",
 "rom": "zhelizhidoushicaodeya"
 },
 "what": {
@@ -237,8 +237,8 @@
 "rom": "bulamushishui"
 },
 "forty": {
-"d": 3.19,
-"env": "000195929564334400348520349860015756761000371002135652000000000000000000000000000000000000000000",
+"d": 1.84,
+"env": "00019691855433440034852024996001574565100026100212565200",
 "rom": "tademingziwoxielebian"
 },
 "look": {
@@ -247,8 +247,8 @@
 "rom": "nikanbulamubulamubulamu"
 },
 "magic": {
-"d": 2.83,
-"env": "0002645565543444544189997300000553741113364008631023100000000000000000000000000000000",
+"d": 1.8,
+"env": "0002645556543444544189997300000553741113364008631023000",
 "rom": "yuanlaimianbaoshiyoumofade"
 },
 "write": {
@@ -257,8 +257,8 @@
 "rom": "wodebazhegejixialai"
 },
 "still": {
-"d": 1.1,
-"env": "000167932672045433220003655310000",
+"d": 1.0,
+"env": "0001679326720454332200036553000",
 "rom": "tahaizainizher"
 }
 },
@@ -296,15 +296,15 @@
 },
 "teller": {
 "you_live_here_with_your_sister_pia_she": {
-"d": 2.91,
+"d": 2.8,
 "env": ""
 },
 "this_morning_soldiers_came_into_your_street": {
-"d": 3.27,
+"d": 3.17,
 "env": ""
 },
 "you_can_stop_a_bullet_in_the_air": {
-"d": 7.53,
+"d": 5.12,
 "env": ""
 },
 "drive_the_soldiers_out_of_your_street": {
@@ -328,23 +328,23 @@
 "env": ""
 },
 "you_stopped_the_shell_tap_send_to_throw": {
-"d": 3.27,
+"d": 3.16,
 "env": ""
 },
 "tap_the_round_send_button": {
-"d": 1.8,
+"d": 1.7,
 "env": ""
 },
 "soldiers_are_in_your_street_go_out_and": {
-"d": 3.1,
+"d": 2.99,
 "env": ""
 },
 "slide_your_left_thumb_up_to_walk_to": {
-"d": 2.85,
+"d": 2.72,
 "env": ""
 },
 "the_street_is_safe_pia_needs_to_eat": {
-"d": 5.26,
+"d": 5.16,
 "env": ""
 },
 "slide_your_left_thumb_to_walk_follow_the": {
@@ -352,27 +352,27 @@
 "env": ""
 },
 "take_a_loaf_for_pia_bram_is_at": {
-"d": 4.3,
+"d": 4.19,
 "env": ""
 },
 "go_back_to_bram_at_the_front_of": {
-"d": 2.27,
+"d": 2.18,
 "env": ""
 },
 "take_the_bread_home": {
-"d": 1.63,
+"d": 1.53,
 "env": ""
 },
 "pia_is_asleep_go_to_bed_and_keep": {
-"d": 5.34,
+"d": 5.24,
 "env": ""
 },
 "walk_up_to_your_bed_and_stop_beside": {
-"d": 3.99,
+"d": 1.68,
 "env": ""
 },
 "morning_go_and_see_bram_at_his_bakery": {
-"d": 4.85,
+"d": 3.29,
 "env": ""
 },
 "the_bakery_is_gone_ask_pia_what_happened": {
@@ -384,7 +384,7 @@
 "env": ""
 },
 "it_is_late_go_home_and_go_to": {
-"d": 2.55,
+"d": 2.45,
 "env": ""
 },
 "slide_your_left_thumb_to_walk_to_the": {
@@ -392,11 +392,11 @@
 "env": ""
 },
 "tap_shoot_to_fire_slide_on_it_to": {
-"d": 3.89,
+"d": 3.76,
 "env": ""
 },
 "when_the_hand_glows_tap_it_it_stops": {
-"d": 7.41,
+"d": 6.54,
 "env": ""
 },
 "left_thumb_to_walk_right_thumb_to_look": {
@@ -404,7 +404,7 @@
 "env": ""
 },
 "what_you_hold_while_you_sleep_is_still": {
-"d": 3.55,
+"d": 3.45,
 "env": ""
 }
 }

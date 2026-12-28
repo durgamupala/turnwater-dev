@@ -40,7 +40,7 @@ for l in sys.argv[1:]:
             cand[who, k] = (text, T)
     mids = {q: float(np.median(p)) for q in (0, 1) if (p := [j['pace'] for (h, _), (_, T) in cand.items() for j, _ in T if (h == 'teller') == q])}  # the teller takes his time
     for (who, k), (text, T) in cand.items():
-        mid = mids[who == 'teller']; odd = lambda j: j['pace'] < mid * .55 or j['pace'] > mid * 2; score = lambda j: j['ok'] * 2 + j['sim'] - (.6 if odd(j) else 0); j, f = max(T, key=lambda q: score(q[0])); short = len(rom(text)) < 14
+        mid = mids[who == 'teller']; odd = lambda j: j['pace'] < mid * .55 or j['pace'] > mid * 2; score = lambda j: j['ok'] * 2 + j['sim'] - (.6 if odd(j) else 0); j, f = max(T, key=lambda q: score(q[0]) + .12 * (q[1][-5] > '4')); short = len(rom(text)) < 14  # a cut take (trim.py) wins when it is as good
         if j['ok'] < (.62 if short else .8) or j['sim'] < .62 or odd(j): again.append(dict(lang=l, who=who, id=k, take=len(T) + 1)); poor.append(f"{who}_{k} {j['ok']} {j['sim']} {j['pace']}/{mid:.0f} [{text}] heard [{j['said']}]")
         if j['ok'] < .5 or score(j) < 1.3: continue
         b, d, env = finish(f)
