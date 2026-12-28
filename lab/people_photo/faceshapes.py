@@ -26,6 +26,27 @@ def lay(ids,h=.0011):
     for v in bm.verts: v.co.y+=ln_(v.co.x)
     bmesh.ops.triangulate(bm,faces=[f for f in bm.faces if len(f.verts)>3])
 for a_,b_ in LID.values(): lay(a_); lay(b_)
+# what was painted between the lids goes, the lids get a rim that turns in, and they lie on the ball (eyes.py)
+from eyes import C as BALL,R as RB
+def bnd(s,ids): p=L[ids]; p=p[np.argsort(p[:,0])]; return p
+for s,(a_,b_) in (('l',LID['L']),('r',LID['R'])):
+    c=Vector(BALL[s]); pu,pd=bnd(s,a_),bnd(s,b_); fu=lambda x:np.interp(x,pu[:,0],pu[:,1]); fd=lambda x:np.interp(x,pd[:,0],pd[:,1]); x0_,x1_=pu[0,0],pu[-1,0]
+    kill=[f for f in bm.faces if (lambda m:m.z>.06 and x0_<m.x<x1_ and fd(m.x)<m.y<fu(m.x))(f.calc_center_median())]; before={e for e in bm.edges if e.is_boundary}; bmesh.ops.delete(bm,geom=kill,context='FACES')
+    rim=[e for e in bm.edges if e.is_boundary and e not in before and (e.verts[0].co-c).length<.03]
+    for v in bm.verts:
+        qe=v.co-c
+        if v.co.z>.09 and qe.length<RB+.00045: v.co=c+qe.normalized()*(RB+.00045)
+    new={}
+    for e in rim:
+        f=e.link_faces[0]; lo={l.vert:l[lu].uv.copy() for l in f.loops}
+        for v in e.verts:
+            if v not in new: qe=(v.co-c); w=bm.verts.new(c+qe.normalized()*(RB-.0011)); w[ln]=v[ln]; new[v]=w
+        a1,b1=e.verts
+        if [l for l in f.loops if l.vert==a1][0].link_loop_next.vert==b1: a1,b1=b1,a1
+        g=bm.faces.new([a1,b1,new[b1],new[a1]])
+        for l,v in zip(g.loops,[a1,b1,b1,a1]): l[lu].uv=lo[v]
+    print('eye',s,'taken out',len(kill),'rim',len(rim))
+bmesh.ops.triangulate(bm,faces=[f for f in bm.faces if len(f.verts)>3])
 # the cut: points are shifted so that the lip line is straight, cut there, shifted back
 bm.verts.ensure_lookup_table(); mv=[v for v in bm.verts if v.co.z>.08 and abs(v.co.y-line(v.co.x))<.012 and abs(v.co.x-xm)<hw+.006]; off={v:line(v.co.x) for v in bm.verts}
 for v in bm.verts: v.co.y-=off[v]
@@ -51,7 +72,8 @@ EY=LID
 for s,(a,b) in EY.items():
     up,do=L[a],L[b]; up=up[np.argsort(up[:,0])]; do=do[np.argsort(do[:,0])]; U=np.interp(x,up[:,0],up[:,1]); D=np.interp(x,do[:,0],do[:,1]); inx=ss(x,up[0,0]-.003,up[0,0])*(1-ss(x,up[-1,0],up[-1,0]+.003)); o=np.maximum(U-D,0); g=(o+.0005*np.clip(o/.002,0,1))*inx*fr; m=np.zeros_like(X)
     ab=y>=U-.0003; t=np.clip((y-U)/.0075,0,1); lidw=1-ss(t**.62,0,1)   # the lid itself unrolls, the crease above it moves only a little
-    ball=(~ab)&(y>D+.0003); m[:,1]=np.where(ab,-g*lidw,np.where(ball,-(y-D)*.6*inx*fr,0)); m[:,2]=np.where(ab,.0012*lidw*np.clip(o/.002,0,1)*inx*fr,np.where(ball,-.0022*np.clip(o/.002,0,1)*fr,0)); M['blink_'+s]=m
+    ball=(~ab)&(y>D+.0003); m[:,1]=np.where(ab,-g*lidw,np.where(ball,-(y-D)*.6*inx*fr,0)); m[:,2]=np.where(ab,.0012*lidw*np.clip(o/.002,0,1)*inx*fr,np.where(ball,-.0022*np.clip(o/.002,0,1)*fr,0)); 
+    c=BALL[s.lower()]; qe=X-c; r0=np.linalg.norm(qe,axis=1); inn=r0<RB-.0004; near_=(r0<.03)&(z>.09); p=qe+m; rr=np.linalg.norm(p,axis=1); want=np.where(inn,RB-.0011,np.maximum(rr,RB+.0005)); m=np.where((near_&(abs(m).sum(1)>1e-6))[:,None],p/rr[:,None]*want[:,None]-qe,m); M['blink_'+s]=m
 for s,sg in(('L',1),('R',-1)): m=np.zeros_like(X); w=bump((sg*.030,1.7295,0),(.017,.0085)); m[:,1]=.0052*w; M['brow_up_'+s]=m
 # the jaw turns about the joint before the ears
 piv=np.array([0,1.672,.028]); rel=X-piv; an=.135; c,s_=np.cos(an),np.sin(an); J_=np.c_[X[:,0],piv[1]+c*rel[:,1]-s_*rel[:,2],piv[2]+s_*rel[:,1]+c*rel[:,2]]-X
