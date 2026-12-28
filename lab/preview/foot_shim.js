@@ -2,7 +2,7 @@
    a phone has about a gigabyte for one page. Each file is let go as soon as the game has taken it. */
 window.createImageBitmap = undefined;
 (() => {
-  const real = window.fetch.bind(window), /* one version of the page holds 256 MB: packs that did not change stay in the folder of the version before */ IN = (k) => (/^(full[125678]|music1|props|stones|town|men)(\.json)?$/.test(k) ? 'k2/' : k === 'home' || k === 'home.json' ? 'k4/' : /^soon(\.json)?$/.test(k) ? 'k8/' : /^(people|sounds)(\.json)?$/.test(k) ? 'k10/' : k === 'rooms' || k === 'rooms.json' ? 'k7/' : k === 'folk' || k === 'folk.json' ? 'k5/' : 'k3/'), PACKS = @@, SONGS = &&, FIRST = (k) => !/^(soon|fight|folk|full\d+)$/.test(k), T = new Uint8Array(256).fill(255), where = new Map(), N = window.__bytes = { got: 0, all: ##, /** still on their way */ open: new Set() };
+  const real = window.fetch.bind(window), /* one version of the page holds 256 MB: packs that did not change stay in the folder of the version before */ IN = (k) => (/^(full[125678]|music1|props|stones|town|men)(\.json)?$/.test(k) ? 'k2/' : k === 'home' || k === 'home.json' ? 'k4/' : /^soon(\.json)?$/.test(k) ? 'k8/' : /^people(\.json)?$/.test(k) ? 'k10/' : /^(sounds|voice)(\.json)?$/.test(k) ? 'k11/' : k === 'rooms' || k === 'rooms.json' ? 'k7/' : k === 'folk' || k === 'folk.json' ? 'k5/' : 'k3/'), PACKS = @@, SONGS = &&, FIRST = (k) => !/^(soon|fight|folk|full\d+)$/.test(k), T = new Uint8Array(256).fill(255), where = new Map(), N = window.__bytes = { got: 0, all: ##, /** still on their way */ open: new Set() };
   window.__late = %%; window.__small = $$; [...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'].forEach((c, i) => { T[c.charCodeAt(0)] = i; });
   for (const k in PACKS) for (const f of PACKS[k]) where.set(f[0], k);
   const wait = (ms) => new Promise((y) => setTimeout(y, ms));
@@ -45,7 +45,7 @@ window.createImageBitmap = undefined;
   const names = [...where.keys()].sort((a, b) => b.length - a.length);
   window.fetch = async (u, opt) => {
     const at = String(u?.url ?? u), m = /((?:audio|next\/arms_sfx)\/[^?]*\.mp3)$/.exec(at);
-    if (m) { const f = SONGS[m[1]] ?? 'sounds.json', all = await words(f), b = all[m[1]]; if (!b) return new Response('', { status: 404 }); if (f !== 'sounds.json') delete snd[f]; return new Response(un(b)); }
+    if (m) { const f = SONGS[m[1]] ?? 'sounds.json', all = await words(f), b = all[m[1]]; if (!b) return new Response('', { status: 404 }); if (f === 'voice.json') /* everybody takes his lines at about the same time; in other languages nobody asks for them (lang/voice_<code>.json) */ setTimeout(() => delete snd[f], 45e3); else if (f !== 'sounds.json') delete snd[f]; return new Response(un(b)); }
     const k = names.find((r) => at === r || at.endsWith('/' + r)); if (!k) return real(u, opt); return new Response(await take(k));
   };
 })();

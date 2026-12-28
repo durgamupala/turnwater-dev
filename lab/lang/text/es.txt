@@ -1,0 +1,290 @@
+HEARTHLOW, EN PLENA GUERRA
+Vives aquí con tu hermana Pia. Tiene diez años.
+Esta mañana entraron soldados en tu calle.
+Puedes parar una bala en el aire con la mano. No sabes por qué.
+HOY
+Echa a los soldados de tu calle.
+Consigue pan para Pia en la panadería de Bram.
+Vuelve a casa antes de que oscurezca.
+MOVERSE
+Caminar
+Desliza el pulgar izquierdo.
+Mirar
+Desliza el pulgar derecho.
+PELEAR
+Tu mano
+Toca para parar sus balas. Toca otra vez para devolverlas.
+Tu arma
+Toca para disparar. Desliza para apuntar y suelta para disparar.
+Cargando el pueblo. La primera vez tarda uno o dos minutos.
+Ya casi está
+Abriendo el pueblo
+Amueblando la casa
+Armando la calle
+Preparando la primera imagen
+Puede tardar hasta un minuto.
+Intentar de nuevo
+Está tardando más de lo normal. Puedes esperar o intentarlo de nuevo.
+Tu teléfono se quedó sin memoria. Cierra otras apps e inténtalo de nuevo.
+Hace rato que no llega nada. Revisa tu conexión.
+La última vez el juego se cerró. Ahora funciona en modo más ligero.
+El pueblo no cargó. Revisa tu conexión e inténtalo de nuevo.
+Preparando la calle, {n}%
+Toca para empezar
+Lo que agarras mientras duermes sigue ahí por la mañana.
+Jugar otra vez
+AJUSTES
+PAUSA
+LISTO
+SEGUIR
+AHORA
+Ajustes
+Idioma
+Volumen
+Voces
+Velocidad de cámara
+Pulgar arriba mira
+Arriba
+Abajo
+Apuntado automático
+Sí
+No
+Texto y botones
+Subtítulos
+Instrucciones habladas
+QUÉ TAN FLUIDO FUE
+CRÉDITOS
+VOLVER
+Escuchar
+Saltar
+Paraste el proyectil. Toca Devolver para lanzarlo de vuelta.
+Toca Devolver
+Iba a caer en tu cocina.
+Toca el botón redondo Devolver.
+Hay soldados en tu calle. Sal y échalos.
+Sal por la puerta verde
+Tu hermana Pia está escondida en el sótano de al lado.
+Desliza el pulgar izquierdo hacia arriba para ir a la puerta.
+Echa a los soldados
+La calle ya es segura. Pia tiene que comer: busca pan en la panadería de Bram.
+Busca pan en la panadería de Bram
+En casa no queda comida.
+Desliza el pulgar izquierdo para caminar. Sigue las flechas.
+Toma un pan para Pia. Bram está en el mostrador, a tu izquierda.
+Toma el pan del mostrador
+Vuelve con Bram, a la entrada de la tienda.
+Lleva el pan a casa.
+No hay otra comida para Pia.
+Pia está dormida. Acuéstate y deja el pan a tu lado para su desayuno.
+Vete a dormir
+Es la única comida que tienes.
+Acércate a tu cama y párate al lado.
+Buenos días. Ve a ver a Bram a su panadería.
+Ve a la panadería de Bram
+Quieres darle las gracias por el pan.
+La panadería ya no está. Pregúntale a Pia qué pasó.
+Pregúntale a Pia por la panadería
+Ayer estaba ahí.
+Pia nunca ha oído hablar de una panadería. Pregúntale a la viejita de al lado.
+Pregúntale a la viejita de al lado
+Nadie más que tú recuerda la panadería.
+Es tarde. Vuelve a casa y acuéstate.
+Vuelve a casa y acuéstate
+Lo que agarras mientras duermes se queda contigo.
+Desliza el pulgar izquierdo para ir hacia los soldados. La flecha blanca los señala.
+Toca DISPARA para disparar. Desliza encima para apuntar tú.
+Cuando la mano brille, tócala: para sus balas. Toca otra vez para devolverlas.
+Pulgar izquierdo para caminar
+Pulgar derecho para mirar
+Pulgar izquierdo para caminar. Pulgar derecho para mirar alrededor.
+Pulgar derecho para mirar alrededor.
+La puerta verde
+Panadería de Bram
+El pan
+Casa
+Cama
+¿La panadería?
+Pia
+La casa de la viejita
+Devolver
+Parar
+Tomar el pan
+Cambiar de abrigo
+Abrir
+Cerrar
+Abrir la caja
+Cerrar la caja
+Levantar la caja
+Dejar
+Lanzar
+Hablar
+Hablar con {n}
+Tomar huevos
+Freír los huevos
+Tomar la sartén
+Servir en el plato
+Sentarse a comer
+Sentarse
+Otro bocado
+Comer
+Hacer tostadas
+Tomar la tostada
+Poner la tostada en el plato
+Comer la tostada
+Beber el jugo
+Beber
+Hervir agua
+Servir el té
+Servir en la taza
+Beber el té
+Servir jugo
+Tomar una manzana
+Apagar
+Abrir la llave
+Cerrar el horno
+Abrir el horno
+Apagar la radio
+Prender la radio
+Apagar el fuego
+Prender el fuego
+Sentarse junto al fuego
+Apagar la lámpara
+Prender la lámpara
+Abrir el cajón
+Dormir
+Levantarse
+PARA
+DEVUELVE
+DISPARA
+GOLPEA
+CARGANDO
+SUELTA
+SIGUE
+EMPUJA
+DESVÍA
+TIRA
+AGARRA
+PATEA
+TOMA
+CONGELA
+SALTA
+ARRIBA
+AGÁCHATE
+BOMBA
+CAÍSTE
+RIFLE
+PISTOLA
+ESCOPETA
+MIRA
+Un rifle normal. Seis tiros
+Dos cañones. Fuerte de cerca, débil de lejos
+Con mira. Apunta y el mundo va más lento
+¡La paraste! Toca DEVUELVE para lanzársela
+Toca PARA mientras brilla
+Desliza en DISPARA para apuntar tú. Suelta para disparar
+Estás herido. Escóndete un momento y se pasa
+Cerca de ellos, DISPARA golpea y SALTA te aleja
+Quédate quieto detrás de algo bajo para esconderte
+No te quedes en un solo lugar: tiran bombas
+Se paró. Devuélvela
+ÚLTIMO MOMENTO
+Toca un lugar. Él corre ahí mientras ellos están quietos
+Toca un lugar
+Su rifle es tuyo. Mantén el botón del arma para disparar
+Su pistola también: rápida, mejor de cerca
+¡Vienen más!
+La ametralladora barre la calle. Muévete cuando se calle
+¡La ametralladora se calló!
+Esta te dio. Levanta la mano cuando la veas venir
+La ametralladora. Quédate detrás de algo mientras dispara
+Una bomba. Corre, o párala con la mano
+Se acercó demasiado. Pégale primero, o salta
+Toca para seguir desde aquí
+AMETRALLADORA VACÍA. ¡CORRE!
+¡AMETRALLADORA! AGÁCHATE
+¡AMETRALLADORA! ESCÓNDETE
+AMETRALLADORA
+A CUBIERTO
+AQUÍ TE VEN
+A CUBIERTO
+LA CALLE ES TUYA
+¡Soldados! Hazlos retroceder hasta la iglesia
+Devuélvelo.
+¡Disparos en tu calle! Pulgar izquierdo para caminar: sal por la puerta verde.
+Un momento.
+Está oscureciendo.
+El pan sigue calentito.
+Buenos días.
+Tu calle está al salir por la puerta.
+Pia se fue corriendo a casa a escribirlo.
+Tú
+Bram
+Tove
+La viejita
+Pia, desde el sótano
+Pia, desde el sótano de al lado
+Una mujer
+Un hombre
+Un viejo
+Una niña
+El domingo comieron sopa con nosotros. Los mismos muchachos.
+Algo rojo pasó volando sobre las montañas. Ropa tendida, supongo.
+Me quedé sin ventana. Mejor la ventana que yo. Gracias.
+¿También puedes parar la lluvia?
+Hoy no.
+Ya pasó, Pia. Quédate ahí abajo.
+De vuelta por donde vino.
+Soldados, en nuestra calle. Voy a salir.
+¡En mi calle no!
+Ese era el último.
+La calle está libre. Pia no ha comido. Bram tendrá pan.
+Buenos días, Bram. ¿Te queda pan?
+Gracias, Bram. Es para mi hermana.
+Estoy bien. Ella come primero.
+Mejor. Igual no sabría explicarlo.
+Entonces el piso desayunó antes que nosotros.
+Lo sé. Yo también le vi la cara.
+Nunca lo dice. Pero le oigo la barriga.
+Entonces la masa es más sabia que nosotros.
+Sigue calentito. Ahora a casa, con Pia.
+Pia se durmió. El pan se queda conmigo. Es su desayuno.
+A ver qué está horneando Bram.
+¿Dónde está la panadería?
+La de Bram. Estaba justo aquí.
+Lo tenía en la mano.
+Nunca ha oído hablar de una panadería. Quizás la viejita sí.
+Solo queda tu escalón.
+Sí. Y aquí sigue.
+Yo tampoco.
+A casa, entonces. Y esta noche no lo suelto.
+¿Ya se fue?
+¿Dónde lo pusiste?
+¡Pasa! Está abierto.
+Ahí estás. Pasa, pasa.
+Anda, tómalo. Es tuyo.
+Come algo. Pareces un fantasma.
+Lo paraste con la mano. Yo lo vi. No pregunto nada.
+Se me cayó una bandeja entera. La primera vez en treinta años.
+Uno de esos muchachos me compró panecillos el domingo.
+A las cuatro, todas las mañanas. A la masa no le importan las guerras.
+Llévale un poco a tu hermana. Nunca dice que tiene hambre.
+Pasa por la tienda, si quieres. Todos lo hacen.
+Perdón. Aquí atrás hay poco espacio.
+Harina. Por todas partes. Todos los días.
+Ve con cuidado.
+No sé por qué estoy aquí.
+Tu harina es malísima.
+Aquí siempre hubo pasto.
+¿Qué es una panadería?
+¿Quién es Bram?
+He escrito su nombre cuarenta veces.
+Mira. Bram. Bram. Bram.
+Entonces el pan es mágico.
+¡Tengo que escribir eso!
+¿Todavía lo tienes?
+Buenos días. Cuidado con el escalón.
+No lleva a ninguna parte. Pero es un buen escalón.
+¿Agarraste ese pan toda la noche?
+Yo duermo así. Con una mano cerrada.
+Y no sabría decirte por qué.
+Vete a casa, hijo. Ahora oscurece temprano.

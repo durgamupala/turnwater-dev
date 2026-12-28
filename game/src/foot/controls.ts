@@ -3,6 +3,7 @@
    every place under the thumb belongs to one part of his body and never moves; what that part can do now gives the button its shape, picture and word; and the
    one whose moment has come grows toward the thumb. The arm that strikes, the open hand, the feet, the body.
    In here is only the look and the touch of them. What a place means is told from outside with show(), so a door, a box or a peg can use the same places. */
+import { tr } from '../ui/lang';
 export type Place = 'arm' | 'palm' | 'feet' | 'body';
 /** the outline: how far it is from the middle in each direction (rad, 0 = right, down is plus), as a part of the radius */
 export type Shape = (a: number) => number;
@@ -37,7 +38,7 @@ export class Controls {
     path(R); g.fillStyle = `rgba(${Math.round(30 + 34 * w)},${Math.round(25 + 20 * w)},20,${(0.46 + 0.2 * w).toFixed(2)})`; g.fill(); if (w > 0.05) { g.save(); g.shadowColor = f.tint ?? '#f4c46e'; g.shadowBlur = 16 * w; g.strokeStyle = f.tint ?? '#f4c46e'; g.globalAlpha = w; g.lineWidth = 3; path(R - 1); g.stroke(); g.restore(); } g.globalAlpha = f.off ? 0.55 : 1 - w * 0.9; g.strokeStyle = 'rgba(243,232,210,.6)'; g.lineWidth = 1.6; path(R - 1); g.stroke();
     /* one picture shrinks away while the next grows out of it */ const put = (c: CanvasImageSource, a: number, s: number) => { const q = R * 1.85 * s; g.globalAlpha = a * (f.off ? 0.35 : load < 1 ? 0.55 : 0.96); g.drawImage(c, x - q / 2, y - q / 2, q, q); }; if (h.old && h.mix < 1) put(h.old, 1 - h.mix, 1 - 0.45 * h.mix); put(h.pic, h.mix, 0.6 + 0.4 * h.mix); g.globalAlpha = 1;
     if (load < 1) { g.strokeStyle = '#f4c46e'; g.lineWidth = 3.5; g.beginPath(); const n = Math.max(1, Math.round(N * load)); for (let i = 0; i <= n; i++) { const j = (i + N * 3 / 4) % N, a = j / N * Math.PI * 2, d = h.r[j] * (R - 1); g[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * d, y + Math.sin(a) * d); } g.stroke(); }
-    const text = (s: string, tx: number, ty: number, z: number, c: string) => { g.font = `800 ${z}px BC, system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = Math.max(3, z / 6); g.strokeStyle = 'rgba(0,0,0,.6)'; g.strokeText(s, tx, ty); g.fillStyle = c; g.fillText(s, tx, ty); };
+    const text = (en: string, tx: number, ty: number, z: number, c: string) => { const s = tr(en); g.font = `800 ${z}px BC, system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = Math.max(3, z / 6); g.strokeStyle = 'rgba(0,0,0,.6)'; g.strokeText(s, tx, ty); g.fillStyle = c; g.fillText(s, tx, ty); };
     /* its word, until he has used it three times, and always while its moment is there */ const known = this.seen.get(f.word) ?? 0; if (f.word && !f.off && (known < 3 || f.now > 0.5)) { text(f.word, x, y + h.r[N / 4] * R + 10, f.now > 0.5 ? 15 : 13, f.now > 0.5 ? f.tint ?? '#ffdf9e' : '#f7eedb'); } if (f.count) text(f.count, x + R * 0.72, y - R * 0.72, 16, '#f3e8d2');
   }
 }

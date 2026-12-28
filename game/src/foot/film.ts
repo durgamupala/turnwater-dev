@@ -1,3 +1,4 @@
+import { tr } from '../ui/lang';
 import type { Basics } from '../basics/hold';
 import { settings } from '../ui/settings';
 /* THE SPEAKING FILMS: a neighbour's face close by, for eight or nine seconds, while the town holds its breath.
@@ -27,7 +28,7 @@ export class Film {
   constructor(private base = 'foot/film/') {
     const css = document.createElement('style'); css.textContent = CSS; document.head.append(css); const { o, v, soft, p, bye, snd } = this;
     o.className = 'film'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', 'A short scene'); v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', ''); v.disablePictureInPicture = true; v.controls = false; v.preload = 'auto'; soft.width = 18; soft.height = 32; p.setAttribute('aria-live', 'polite');
-    bye.textContent = 'Skip'; bye.onclick = () => this.skip(); snd.className = 'snd'; snd.textContent = 'Sound on'; snd.onclick = () => { v.muted = false; o.classList.remove('mute'); void v.play().catch(() => { v.muted = true; o.classList.add('mute'); void v.play().catch(() => undefined); }); };
+    bye.textContent = tr('Skip'); bye.onclick = () => this.skip(); snd.className = 'snd'; snd.textContent = tr('Sound on'); snd.onclick = () => { v.muted = false; o.classList.remove('mute'); void v.play().catch(() => { v.muted = true; o.classList.add('mute'); void v.play().catch(() => undefined); }); };
     o.append(soft, v, p, snd, bye); document.body.append(o);
     /* iPhone lets a film speak only if a finger has started this very element once: the first touch of the page does that, silently */
     const first = () => { if (this.touched || this.on) return; this.touched = true; removeEventListener('pointerup', first, true); removeEventListener('click', first, true); if (!v.src) { v.muted = false; v.play().catch(() => undefined); } }; addEventListener('pointerup', first, true); addEventListener('click', first, true);

@@ -1,0 +1,290 @@
+HEARTHLOW, EM PLENA GUERRA
+Você mora aqui com a sua irmã Pia. Ela tem dez anos.
+Hoje de manhã, soldados entraram na sua rua.
+Você consegue parar uma bala no ar com a mão. Nem você sabe por quê.
+HOJE
+Expulse os soldados da sua rua.
+Pegue pão para a Pia na padaria do Bram.
+Volte para casa antes de escurecer.
+ANDAR
+Andar
+Deslize o polegar esquerdo.
+Olhar
+Deslize o polegar direito.
+LUTAR
+Sua mão
+Toque para parar as balas deles. Toque de novo para mandar de volta.
+Sua arma
+Toque para atirar. Deslize para mirar e solte para atirar.
+Carregando a cidade. Na primeira vez leva um ou dois minutos.
+Quase lá
+Abrindo a cidade
+Mobiliando a casa
+Montando a rua
+Preparando a primeira imagem
+Pode levar até um minuto.
+Tentar de novo
+Está demorando mais que o normal. Você pode esperar ou tentar de novo.
+Seu celular ficou sem memória. Feche outros apps e tente de novo.
+Faz um tempo que não chega nada. Veja sua conexão.
+Da última vez o jogo parou. Agora ele roda de um jeito mais leve.
+A cidade não carregou. Veja sua conexão e tente de novo.
+Preparando a rua, {n}%
+Toque para começar
+O que você segura dormindo continua lá de manhã.
+Jogar de novo
+AJUSTES
+PAUSA
+PRONTO
+CONTINUAR
+AGORA
+Ajustes
+Idioma
+Volume
+Vozes
+Velocidade da câmera
+Polegar para cima olha
+Cima
+Baixo
+Mira automática
+Sim
+Não
+Texto e botões
+Legendas
+Instruções faladas
+COMO O JOGO RODOU
+CRÉDITOS
+VOLTAR
+Ouvir
+Pular
+Você parou o projétil. Toque em Devolver para jogar de volta.
+Toque em Devolver
+Ele ia acertar a sua cozinha.
+Toque no botão redondo Devolver.
+Tem soldados na sua rua. Saia e expulse eles.
+Saia pela porta verde
+Sua irmã Pia está escondida no porão do lado.
+Deslize o polegar esquerdo para cima para ir até a porta.
+Expulse os soldados
+A rua está segura. A Pia precisa comer: pegue pão na padaria do Bram.
+Pegue pão na padaria do Bram
+Não tem mais comida em casa.
+Deslize o polegar esquerdo para andar. Siga as setas.
+Pegue um pão para a Pia. O Bram está no balcão, à sua esquerda.
+Pegue o pão no balcão
+Volte até o Bram, na frente da loja.
+Leve o pão para casa.
+Não tem outra comida para a Pia.
+A Pia dormiu. Vá para a cama e deixe o pão com você para o café da manhã dela.
+Vá para a cama
+É a única comida que você tem.
+Vá até a sua cama e pare do lado.
+Bom dia. Vá ver o Bram na padaria.
+Vá até a padaria do Bram
+Você quer agradecer pelo pão.
+A padaria sumiu. Pergunte à Pia o que aconteceu.
+Pergunte à Pia sobre a padaria
+Ontem ela estava aqui.
+A Pia nunca ouviu falar de padaria. Pergunte à velhinha do lado.
+Pergunte à velhinha do lado
+Só você se lembra da padaria.
+Está tarde. Vá para casa dormir.
+Vá para casa dormir
+O que você segura dormindo fica com você.
+Deslize o polegar esquerdo para ir até os soldados. A seta branca mostra onde eles estão.
+Toque em ATIRE para atirar. Deslize nele para mirar você mesmo.
+Quando a mão brilhar, toque nela: ela para as balas. Toque de novo para mandar de volta.
+Polegar esquerdo para andar
+Polegar direito para olhar
+Polegar esquerdo para andar. Polegar direito para olhar em volta.
+Polegar direito para olhar em volta.
+A porta verde
+Padaria do Bram
+O pão
+Casa
+Cama
+A padaria?
+Pia
+A casa da velhinha
+Devolver
+Parar
+Pegar o pão
+Trocar de casaco
+Abrir
+Fechar
+Abrir a caixa
+Fechar a caixa
+Levantar a caixa
+Largar
+Jogar
+Falar
+Falar com {n}
+Pegar ovos
+Fritar os ovos
+Pegar a frigideira
+Colocar no prato
+Sentar e comer
+Sentar
+Mais uma mordida
+Comer
+Fazer torrada
+Pegar a torrada
+Pôr a torrada no prato
+Comer a torrada
+Beber o suco
+Beber
+Ferver a água
+Servir o chá
+Servir na xícara
+Beber o chá
+Servir suco
+Pegar uma maçã
+Desligar
+Abrir a torneira
+Fechar o forno
+Abrir o forno
+Desligar o rádio
+Ligar o rádio
+Apagar o fogo
+Acender o fogo
+Sentar perto do fogo
+Apagar a luz
+Acender a luz
+Abrir a gaveta
+Dormir
+Levantar
+PARE
+DEVOLVA
+ATIRE
+BATA
+CARREGANDO
+SOLTE
+CONTINUE
+EMPURRE
+DEFENDA
+JOGUE
+AGARRE
+CHUTE
+PEGUE
+CONGELE
+SALTE
+LEVANTE
+ABAIXE
+BOMBA
+VOCÊ CAIU
+RIFLE
+PISTOLA
+ESPINGARDA
+LUNETA
+Um rifle simples. Seis tiros
+Dois canos. Forte de perto, fraca de longe
+Com luneta. Mire, e o mundo fica mais lento
+Você parou! Toque em DEVOLVA para jogar de volta
+Toque em PARE enquanto brilha
+Deslize no ATIRE para mirar você mesmo. Solte para atirar
+Você está ferido. Se esconda um pouco e passa
+Perto deles, ATIRE bate e SALTE tira você de lá
+Fique parado atrás de algo baixo para se esconder
+Não fique num lugar só: eles jogam bombas
+Parou. Mande de volta
+ÚLTIMO MOMENTO
+Toque num lugar. Ele corre até lá enquanto eles estão parados
+Toque num lugar
+O rifle dele é seu. Segure o botão da arma para atirar
+A pistola também: rápida, melhor de perto
+Tem mais gente vindo!
+A metralhadora varre a rua. Ande quando ela parar
+A metralhadora calou!
+Essa pegou você. Levante a mão quando ela vier
+A metralhadora. Fique atrás de algo enquanto ela atira
+Uma bomba. Corra, ou pare ela com a mão
+Ele chegou perto demais. Bata primeiro, ou salte
+Toque para continuar daqui
+METRALHADORA VAZIA. CORRA!
+METRALHADORA! ABAIXE
+METRALHADORA! SE ESCONDA
+METRALHADORA
+PROTEGIDO
+ELES VEEM VOCÊ AQUI
+PROTEGIDO
+A RUA É SUA
+Soldados! Empurre eles de volta até a igreja
+Mande de volta.
+Tiros na sua rua! Polegar esquerdo para andar: saia pela porta verde.
+Um momento.
+Está escurecendo.
+O pão ainda está quentinho.
+Bom dia.
+Sua rua fica depois da porta da frente.
+A Pia correu para casa para anotar isso.
+Você
+Bram
+Tove
+A velhinha
+Pia, do porão
+Pia, do porão do lado
+Uma mulher
+Um homem
+Um senhor
+Uma menina
+Eles tomaram sopa com a gente no domingo. Os mesmos rapazes.
+Uma coisa vermelha voou por cima das montanhas. Roupa do varal, eu acho.
+Minha janela já era. Antes ela do que eu. Obrigado.
+Você consegue parar a chuva também?
+Hoje não.
+Já foi, Pia. Fica aí embaixo.
+De volta para onde veio.
+Soldados na nossa rua. Eu vou lá fora.
+Na minha rua, não!
+Esse era o último.
+A rua está livre. A Pia não comeu. O Bram deve ter pão.
+Bom dia, Bram. Sobrou algum pão?
+Obrigado, Bram. É para a minha irmã.
+Eu estou bem. Ela come primeiro.
+Que bom. Eu nem saberia explicar.
+Então o chão tomou café antes da gente.
+Eu sei. Eu também vi o rosto dele.
+Ela nunca diz. Mas eu escuto a barriga dela.
+Então a massa é mais esperta que a gente.
+Ainda está quentinho. Agora para casa, para a Pia.
+A Pia dormiu. O pão fica comigo. É o café da manhã dela.
+Vamos ver o que o Bram está assando.
+Cadê a padaria?
+A do Bram. Ficava bem aqui.
+Eu estava segurando ele.
+Ela nunca ouviu falar de padaria. Talvez a velhinha saiba.
+Só sobrou o seu degrau.
+Segurei. E ele ainda está aqui.
+Nem eu.
+Para casa, então. E hoje eu seguro bem firme.
+Já foi?
+Onde você colocou?
+Pode entrar! Está aberto.
+Olha você aí. Entra, entra.
+Vai, pega. É seu.
+Come alguma coisa. Você está pálido feito um fantasma.
+Você parou aquilo com a mão. Eu vi. Não vou perguntar.
+Derrubei uma bandeja inteira. Primeira vez em trinta anos.
+Um daqueles rapazes comprou pãozinho comigo no domingo.
+Quatro horas, toda manhã. A massa não liga para guerra.
+Leva um pouco para a sua irmã. Ela nunca diz que está com fome.
+Pode passar por dentro da loja. Todo mundo passa.
+Desculpa. É apertado aqui atrás.
+Farinha. Em todo lugar. Todo santo dia.
+Vai com cuidado.
+Eu não sei por que estou aqui.
+Sua farinha é péssima.
+Aqui sempre teve grama.
+O que é uma padaria?
+Quem é Bram?
+Eu escrevi o nome dele quarenta vezes.
+Olha. Bram. Bram. Bram.
+Então o pão é mágico.
+Eu tenho que anotar isso!
+Você ainda tem ele?
+Bom dia. Cuidado com o degrau.
+Ele não leva a lugar nenhum. Mas é um bom degrau.
+Você segurou esse pão a noite toda?
+Eu durmo assim. Com uma mão fechada.
+E eu não sei dizer por quê.
+Vai para casa, filho. Agora escurece cedo.

@@ -1,0 +1,290 @@
+HEARTHLOW, IN THE WAR
+You live here with your sister Pia. She is ten.
+This morning, soldiers came into your street.
+You can stop a bullet in the air with your hand. You do not know why.
+TODAY
+Drive the soldiers out of your street.
+Get bread for Pia at Bram’s bakery.
+Be home before dark.
+MOVING
+Walk
+Slide your left thumb.
+Look
+Slide your right thumb.
+FIGHTING
+Your hand
+Tap to stop their bullets. Tap again to send them back.
+Your gun
+Tap to fire. Slide to aim, let go to fire.
+Loading the town. The first time takes a minute or two.
+Nearly there
+Unpacking the town
+Furnishing the house
+Building the street
+Getting the first picture ready
+This can take up to a minute.
+Try again
+This is taking longer than it should. You can wait, or try again.
+Your phone ran short of memory. Close other apps, then try again.
+Nothing has come in for a while. Check your connection.
+The game stopped last time. It now runs in a lighter way.
+The town did not load. Check your connection and try again.
+Getting the street ready, {n}%
+Tap to begin
+What you hold while you sleep is still there in the morning.
+Play again
+SETTINGS
+PAUSED
+DONE
+CONTINUE
+NOW
+Settings
+Language
+Volume
+Voices
+Camera speed
+Thumb up looks
+Up
+Down
+Automatic aim
+On
+Off
+Text and buttons
+Captions
+Spoken instructions
+HOW SMOOTH IT RAN
+CREDITS
+BACK
+Listen
+Skip
+You stopped the shell. Tap Send to throw it back.
+Tap Send
+It would have hit your kitchen.
+Tap the round Send button.
+Soldiers are in your street. Go out and drive them off.
+Go out of the green door
+Your sister Pia hides in the cellar next door.
+Slide your left thumb up to walk to the door.
+Drive the soldiers out
+The street is safe. Pia needs to eat: get bread at Bram’s bakery.
+Get bread at Bram’s bakery
+There is no food left at home.
+Slide your left thumb to walk. Follow the arrows.
+Take a loaf for Pia. Bram is at the counter, on your left.
+Take the loaf at the counter
+Go back to Bram, at the front of the shop.
+Take the bread home.
+There is no other food for Pia.
+Pia is asleep. Go to bed, and keep the loaf by you for her breakfast.
+Go to bed
+It is the only food you have.
+Walk up to your bed and stop beside it.
+Morning. Go and see Bram at his bakery.
+Go to Bram’s bakery
+You want to thank him for the bread.
+The bakery is gone. Ask Pia what happened.
+Ask Pia about the bakery
+It stood there yesterday.
+Pia has never heard of a bakery. Ask the old woman next door.
+Ask the old woman next door
+Nobody but you remembers the bakery.
+It is late. Go home and go to bed.
+Go home and go to bed
+What you hold while you sleep stays with you.
+Slide your left thumb to walk to the soldiers. The white arrow points at them.
+Tap SHOOT to fire. Slide on it to aim yourself.
+When the hand glows, tap it: it stops their bullets. Tap again to send them back.
+Left thumb to walk
+Right thumb to look
+Left thumb to walk. Right thumb to look around.
+Right thumb to look around.
+The green door
+Bram’s bakery
+The loaf
+Home
+Bed
+The bakery?
+Pia
+The old woman’s house
+Send
+Stop
+Take the loaf
+Change coat
+Open
+Close
+Open crate
+Close crate
+Lift crate
+Put down
+Throw
+Talk
+Talk to {n}
+Take eggs
+Fry the eggs
+Take the pan
+Serve on the plate
+Sit and eat
+Sit down
+Another bite
+Eat
+Make toast
+Take the toast
+Put toast on the plate
+Eat toast
+Drink the juice
+Drink
+Boil the kettle
+Pour the tea
+Pour into the cup
+Drink the tea
+Pour juice
+Take an apple
+Turn off
+Turn on the tap
+Close the oven
+Open the oven
+Radio off
+Radio on
+Put out the fire
+Light the fire
+Sit by the fire
+Lamp off
+Lamp on
+Open the drawer
+Go to sleep
+Stand up
+STOP
+SEND
+SHOOT
+STRIKE
+LOADING
+LET GO
+GO ON
+PUSH
+PARRY
+THROW
+GRAB
+KICK
+TAKE
+HOLD
+LEAP
+UP
+DUCK
+BOMB
+YOU FELL
+RIFLE
+PISTOL
+SHOTGUN
+SCOPE
+A plain rifle. Six shots
+Two barrels. Strong close to them, weak far off
+A glass on top. Aim, and the world slows down
+You stopped it! Tap SEND to throw it back
+Tap STOP while it glows
+Slide on SHOOT to aim yourself. Let go to fire
+You are hurt. Hide for a moment and it passes
+Close to them, SHOOT strikes and ROLL gets you away
+Stand still behind something low to hide
+Do not stay in one place: they throw bombs
+It stopped. Send it back
+LAST MOMENT
+Tap a place. He runs there while they stand still
+Tap a place
+His rifle is yours. Hold the gun button to shoot
+His pistol too: fast, best up close
+More of them are coming!
+The iron gun sweeps the street. Move while it is quiet
+The iron gun is silent!
+This one got you. Lift a hand when you see it come
+The iron gun. Stay behind something while it fires
+A bomb. Run from it, or stop it with your hand
+He came too close. Strike him first, or roll
+Tap to go on from here
+THE IRON GUN IS EMPTY. RUN!
+IRON GUN! GET DOWN
+IRON GUN! GET BEHIND SOMETHING
+IRON GUN
+BEHIND COVER
+THEY SEE YOU HERE
+IN COVER
+THE STREET IS YOURS
+Soldiers! Push them back to the church
+Push it back.
+Shooting in your street! Left thumb to walk: out of the green door.
+One moment.
+It is getting dark.
+The loaf is still warm.
+Good morning.
+Your street is through the front door.
+Pia has run home to write it down.
+You
+Bram
+Tove
+The old woman
+Pia, from the cellar
+Pia, from the cellar next door
+A woman
+A man
+An old man
+A girl
+They shared our soup on Sunday. The same boys.
+Something red blew over the mountains. Washing, I suppose.
+My window’s gone. Better the window than me. Thank you.
+Can you stop rain too?
+Not today.
+It’s gone, Pia. Stay down there.
+Back where it came from.
+Soldiers, in our street. I’m going out.
+Not in my street!
+That was the last of them.
+Street’s clear. Pia hasn’t eaten. Bram will have bread.
+Morning, Bram. Any bread left?
+Thank you, Bram. It’s for my sister.
+I’m all right. She eats first.
+Good. I couldn’t explain it anyway.
+Then the floor had breakfast before us.
+I know. I saw his face, too.
+She never does. But I can hear her stomach.
+Then the dough is wiser than we are.
+Still warm. Now home, to Pia.
+Pia’s asleep. The loaf stays with me. It’s her breakfast.
+Let’s see what Bram is baking.
+Where is the bakery?
+Bram’s. It stood right here.
+I was holding it.
+She’s never heard of a bakery. Maybe the old woman has.
+Only your step is left.
+I did. And it’s still here.
+Neither could I.
+Home, then. And tonight I hold on tight.
+Is it gone?
+Where did you put it?
+Come in! It’s open.
+There you are. Come in, come in.
+Go on. Take it. It’s yours.
+Eat something. You look like a ghost.
+You stopped it with your hand. I saw. I’m not asking.
+I dropped a whole tray. First time in thirty years.
+One of those boys bought buns from me on Sunday.
+Four o’clock, every morning. The dough doesn’t care about wars.
+Take some home to your sister. She never says she’s hungry.
+Go through the shop, if you like. Everybody does.
+Sorry. It’s tight back here.
+Flour. Everywhere. Every single day.
+Mind how you go.
+I don’t know why I’m here.
+Your flour is terrible.
+There was always grass here.
+What’s a bakery?
+Who is Bram?
+I’ve written his name forty times.
+Look. Bram. Bram. Bram.
+So bread is magic.
+I have to write that down!
+You still have it?
+Good morning. Mind the step.
+It goes nowhere. But it is a good step.
+You held on to that loaf all night?
+I sleep like that. One hand closed.
+And I couldn’t tell you why.
+Go home, child. It gets dark early now.

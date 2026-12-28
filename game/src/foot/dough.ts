@@ -1,3 +1,4 @@
+import { tr } from '../ui/lang';
 import * as THREE from 'three';
 import { made } from '../next/hearth';
 import { INDOOR, indoor } from '../next/indoor';
@@ -93,7 +94,7 @@ export class Dough extends Limbs {
   /** he is there, you see him, he says what he has to say */
   play(): Promise<boolean> {
     if (this.on || !this.can) return Promise.resolve(false); this.clear(); this.build(); this.on = true; this.t = 0; this.said.clear(); document.documentElement.classList.add('filming', 'dough'); if (!document.getElementById('dough')) { const c = document.createElement('style'); c.id = 'dough'; c.textContent = '.dough .goal,.dough .lv .top,.dough .lv .mu,.dough .use,.dough .ds,.dough .pads{display:none!important}'; document.head.append(c); } this.bram.away(true);
-    { const b = this.bye; b.textContent = 'Skip'; b.style.cssText = `position:fixed;z-index:45;right:calc(env(safe-area-inset-right) + 14px);top:calc(env(safe-area-inset-top) + 12px);min-width:76px;min-height:48px;padding:0 18px;border:0;border-radius:24px;background:rgba(8,10,14,.62);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.5);color:#fff;font:800 calc(19px*var(--words,1))/1 BC,Deadstill,'Arial Narrow',system-ui,sans-serif;touch-action:manipulation`; b.onclick = () => this.skip(); document.body.append(b); }
+    { const b = this.bye; b.textContent = tr('Skip'); b.style.cssText = `position:fixed;z-index:45;right:calc(env(safe-area-inset-right) + 14px);top:calc(env(safe-area-inset-top) + 12px);min-width:76px;min-height:48px;padding:0 18px;border:0;border-radius:24px;background:rgba(8,10,14,.62);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.5);color:#fff;font:800 calc(19px*var(--words,1))/1 BC,Deadstill,'Arial Narrow',system-ui,sans-serif;touch-action:manipulation`; b.onclick = () => this.skip(); document.body.append(b); }
     return new Promise((r) => { this.done = r; });
   }
   skip() { this.bram.life.silence(); if (this.t < END) this.t = Math.max(this.t, DROP + 2.2); this.finish(); }
