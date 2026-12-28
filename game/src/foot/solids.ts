@@ -12,7 +12,7 @@ export const gaps = (solids: Solids, list: number[][], y: number, at: (s: number
 
 export class Solids {
   list: Solid[] = []; private grid = new Map<number, Solid[]>(); private asks = 0;
-  /** round things that move: people, a cart */ bodies: { x: number; z: number; r: number; /** how much room he has made for you, m */ give?: number; /** the most he makes, m: who stands on open ground can be walked round, never through */ most?: number }[] = [];
+  /** round things that move: people, a cart */ bodies: { x: number; z: number; r: number; /** how high the eyes are over the ground, m */ eyes?: number; /** how much room he has made for you, m */ give?: number; /** the most he makes, m: who stands on open ground can be walked round, never through */ most?: number }[] = [];
   /** buildings you walk through, given as triangles */ shells: Shell[] = [];
   /** a roof close over your head */ roofed(p: P3) { return this.shells.some((s) => s.above(p.x, p.z, p.y + 1.7, 3.2) < 3.2); }
   /** the ground with nothing on it */ ground: (x: number, z: number) => number = () => 0;

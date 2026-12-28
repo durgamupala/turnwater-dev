@@ -55,7 +55,7 @@ export class Neighbour {
   /** what pialife.ts works with */ get rig() { const n = this; return { man: this.man, root: this.root, get yaw() { return n.yaw; }, face: this.fine, bone: (k: string) => this.bone(k), save: (o: THREE.Object3D) => this.save(o) }; }
   /** home she runs, from where she stands */ private home() { const p = this.way.getPointAt(this.part()); this.off = 1; this.go([p.clone(), ...[...this.who.way, ...this.who.home!].filter(([s]) => wx(s) < p.x - 0.5).map(([s, w]) => V(wx(s), 0, wz(w)))], false); this.rest = 0; }
   leave() { if (!this.off && this.here) this.home(); }
-  constructor(private solids: Solids, private who: Who = ENGINEER) { this.root.visible = false; this.root.add(this.man, this.spots); this.spots.visible = false; this.go(who.way.map(([s, w]) => V(wx(s), 0, wz(w))), !who.rest); if (who.room) this.body.most = 0.06; solids.bodies.push(this.body); }
+  constructor(private solids: Solids, private who: Who = ENGINEER) { this.root.visible = false; this.root.add(this.man, this.spots); this.spots.visible = false; this.go(who.way.map(([s, w]) => V(wx(s), 0, wz(w))), !who.rest); if (who.room) this.body.most = 0.06; this.body.eyes = who === PIA ? 1.28 : who === TOVE ? 1.42 : 1.6; solids.bodies.push(this.body); }
   private go(p: THREE.Vector3[], round: boolean) { this.way = new THREE.CatmullRomCurve3(p, round, 'centripetal'); this.way.arcLengthDivisions = 600; this.long = this.way.getLength(); this.along = 0; this.dir = 1; }
   /** 0 to 1 along the way: a round begins again, a way there and back ends */
   private part() { const u = this.along / this.long; return this.way.closed ? (u % 1 + 1) % 1 : Math.max(0, Math.min(1, u)); }
