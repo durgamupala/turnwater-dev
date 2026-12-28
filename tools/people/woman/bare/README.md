@@ -42,3 +42,6 @@ Raju's marks on the first 4K film, their causes and the cure:
 - **Colours of a grey studio are too light and too loud for the street**: skin times (.60 .66 .70), jeans (.50 .40 .33), knit (.74 .66 .68), white shoes .50, tail .55. Light going into the skin half as deep (`flesh(a, 0.5)`), or the edge of every shadow turns red.
 - `skintone.py`: one tone for head, hands and body by place on the body, a fifth less colour, red on cheeks, nose, ears and knuckles, shine on forehead and nose.
 - Full HD costs about 11 s a picture for each of two windows on the processor.
+- **Eyes like grey glass from 2 m on**: the small blurred copies (mipmaps) of the eye picture mix the brown iris with the white. Eyes are drawn without them (woman.ts). Close-ups never show this: look at the eyes at film distance.
+- **Glass band and black cracks under the eyes in a smile**: lower lid drawn up too far; face.ts stops it at 0.44.
+- Full HD film of 24 s: 6 to 11 s a picture, about 50 minutes in two windows. Look at first and last picture of every shot before starting: head or feet left the frame three times.
