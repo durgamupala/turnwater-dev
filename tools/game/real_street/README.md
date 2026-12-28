@@ -140,7 +140,7 @@ Tools: speed/var.cjs (cost of each part of the recipe), speed/ab.cjs + ab.py (tw
 
 ## Round ten: the paving he stands on, sandbags, dusk switch (27 December, evening)
 
-`paving_bags_dusk.bundle`, tag `paving-bags-dusk`, on z0k7n3 cc14152d, with "Street speed" as its first commit (skip that one if it is in already).
+`paving_bags_dusk.bundle`, tag `paving-bags-dusk`, on z0k7n3 6bde2b0a (rebased 28 Dec from cc14152d; type check and build clean, whole story not run again on this base), with "Street speed" as its first commit (skip that one if it is in already).
 
 Paving: `foot/paving.ts` takes the road out of the big street mesh and gives it a short recipe of its own. 793 single stones cut out of five scans (Poly Haven, CC0) and laid again
 in rows (`pave/pave.py`), one picture of colour (2048) and one of slopes, noise and height (1024), `pave/pack_pave.mjs`, 2.1 MB to load. A tile is 4.7 m; every row of tiles is moved along and turned over, so nothing repeats to the eye.
