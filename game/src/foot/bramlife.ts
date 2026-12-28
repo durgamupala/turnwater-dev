@@ -40,7 +40,7 @@ export class BramLife {
   // ---------- what he says ----------
   /** says it once; true when it was, or will be, said */
   speak(id: Line, again = false) { if (this.said.has(id) && !again) return false; this.said.add(id); this.queue.push(id); return true; }
-  /** is there anything left to talk about? */ get more(): Line | undefined { return this.got ? (['saw', 'tray', 'boys', 'sister', 'four', 'through'] as Line[]).find((l) => !this.said.has(l)) : undefined; }
+  /** is there anything left to talk about? */ get more(): Line | undefined { return this.got ? (/* 'sister' stays out: he offered the loaf he had just given */ ['saw', 'tray', 'boys', 'four', 'through'] as Line[]).find((l) => !this.said.has(l)) : undefined; }
   get speaking() { return !!this.now || this.queue.length > 0; }
   /** a new day, or his house is gone */ silence() { this.queue.length = 0; floor.leave(this); try { this.now?.src?.stop(); } catch { /* it had ended */ } this.now = null; }
   private bank = new VoiceBank('bram'); private late = 0; /** he has said this to its end */ ended: (id: Line) => void = () => undefined;
