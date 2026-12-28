@@ -158,7 +158,7 @@ sock=F[(X[F][...,1].max(1)<.150)] if False else None
 X,_,Fa=cc(np.c_[X],F,CH,-(KN-.112)); sock_uv=lambda P,F:corner(np.where(P[:,0]>0,np.arctan2(P[:,0]-.172,P[:,2]-.02),np.arctan2(P[:,0]+.172,P[:,2]-.02)),np.full(len(P),.04),P[:,1],F); SP.append(lay(cloth(Fa,'woman_socks',.9,(226,226,222),.0016),sock_uv,'woman_socks','bind'))
 import trainer as tr_; lcol_,lnrm_=tr_.lace(); fN=nrmv(sV)
 for a_,sg in(('l',1),('r',-1)):
-    kf=np.where((sV[:,1]<.13)&(sV[:,0]*sg>.02))[0]; mir=lambda v:v*np.array([sg,1,1]); t_=tr_.build(mir(sV[kf]),mir(fN[kf])); fo_,ba_=names.index('foot_'+a_),names.index('ball_'+a_); zb=B[ba_,2,3]
+    kf=np.where((sV[:,1]<.13)&(sV[:,0]*sg>.02))[0]; mir=lambda v:v*np.array([sg,1,1]); np.savez('/tmp/foot_dbg.npz',V=mir(sV[kf]),N=mir(fN[kf])) if sg>0 else None; t_=tr_.build(mir(sV[kf]),mir(fN[kf])); fo_,ba_=names.index('foot_'+a_),names.index('ball_'+a_); zb=B[ba_,2,3]
     def shoe_(V,N,F,name,rgb,rough):
         global X
         v,n=mir(V),mir(N); F=F if sg>0 else F[:,::-1]; f0=np.cross(v[F[:,1]]-v[F[:,0]],v[F[:,2]]-v[F[:,0]]); F=F if (f0*n[F].sum(1)).sum()>0 else F[:,::-1]; D_,i=cKDTree(sV[kf]).query(v,k=12); i=kf[i]; w=1/(D_+.004); w/=w.sum(1,keepdims=True); W_=(sW[i]*w[...,None]).sum(1); mp=(MP[i]*w[...,None]).sum(1); t=np.clip((v[:,2]-(zb-.035))/.070,0,1); t=t*t*(3-2*t); fb=W_[:,fo_]+W_[:,ba_]; W_[:,fo_]=fb*(1-t); W_[:,ba_]=fb*t; X=np.c_[v,n,W_,mp,mp*0,np.zeros((len(v),5))].astype('f4'); return part(F,name,rough,rgb)
