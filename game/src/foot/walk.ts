@@ -81,7 +81,7 @@ const q = new URLSearchParams(location.search), V = (x = 0, y = 0, z = 0) => new
 /** THE SAMPLE (?sample, or data-sample on the page): one short story from beginning to end. The shell in the kitchen, the fight at your door, a loaf
     from Bram in his bakery, one night, the morning without a bakery, and he in your kitchen at four. Nothing else calls you away. */
 const SAMPLE = q.has('sample') || 'sample' in document.documentElement.dataset;
-const hud = new Hud(), cine = new Cine(Number(q.get('dpr') ?? Math.min(devicePixelRatio, 2))), scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(66, innerWidth / innerHeight, 0.05, 1200), snd = new HouseSound(), tl = new THREE.TextureLoader(); packed(cine.renderer); guard(cine.renderer.domElement); hud.howFar = howFar;
+const hud = new Hud(), cine = new Cine(Number(q.get('dpr') ?? Math.min(devicePixelRatio, 2))), scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(66, innerWidth / innerHeight, 0.05, 1200), snd = new HouseSound(), tl = new THREE.TextureLoader(); packed(cine.renderer); guard(cine.renderer.domElement, () => { halted = true; void ac?.suspend(); }); hud.howFar = howFar;
 calmShadows(); installAir(); cine.clean(); cine.touch.set(0.9, 0.5); scene.fog = new THREE.FogExp2(0xffffff, 0.001); scene.add(cam);
 const sun = new THREE.DirectionalLight(0xffffff, 3), fill = new THREE.HemisphereLight(0xffffff, 0x665544, 0); sun.castShadow = true; sun.shadow.mapSize.setScalar(1792); sun.shadow.bias = -0.0003; scene.add(sun, sun.target, fill);
 
