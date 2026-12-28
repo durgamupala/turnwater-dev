@@ -36,8 +36,8 @@
 "rom": "sagallepallaalepiyaanesakaallapaasuunkaahiikhaallamnaahiiliokaakaamkaddebreddmillel"
 },
 "bread": {
-"d": 2.93,
-"env": "0002367500146635000000000000000000048824670104485672650163134555510246553000000000000000",
+"d": 2.24,
+"env": "00068960026665310000000000106875676017756721006743567665300244420000",
 "rom": "kaakaathoddaabredduralaaykaa"
 },
 "thanks": {
@@ -91,8 +91,8 @@
 "rom": "baghuutariiliokaakaaaajkaaybanavataayat"
 },
 "where": {
-"d": 2.08,
-"env": "026343555664100000000000000024377003849701960217505996576541000",
+"d": 2.24,
+"env": "00266589766732000000000001304554002669980028400137352545324321000000",
 "rom": "arebekariikutthegelii"
 },
 "stood": {
@@ -205,8 +205,8 @@
 "rom": "jikaddebaghaavamtikaddepiitthacpiitthrojacamcaahehe"
 },
 "bye": {
-"d": 1.84,
-"env": "00132189884231000000000000000000797533399864310532000000",
+"d": 1.44,
+"env": "00010079998431000000000787622799887711652000",
 "rom": "baramsaambhaalluunjaa"
 },
 "why": {
@@ -222,8 +222,8 @@
 },
 "pia": {
 "grass": {
-"d": 2.0,
-"env": "0003004940692029235698039400054431396388206840004400044200000",
+"d": 2.7,
+"env": "0045200027720078964510000000677654337635006773004543345898166500779000032000100000",
 "rom": "ithetarpahilyaapaasuungavatachotam"
 },
 "what": {
@@ -252,20 +252,20 @@
 "rom": "mhannajehaajaaduucaabreddaahe"
 },
 "write": {
-"d": 1.92,
-"env": "0046885200000000000006755666757546667652299497710067763000",
+"d": 1.84,
+"env": "00116574100000000000476365446556666433058377530045200000",
 "rom": "thaambhemalaalihuuntthevaayacamy"
 },
 "still": {
-"d": 1.52,
-"env": "0067889996302794077620872788138979800078863000",
+"d": 1.6,
+"env": "0008778383215543004414565005524520000043000100000",
 "rom": "toajuuntujhyaakaddecaahe"
 }
 },
 "tove": {
 "morning": {
-"d": 2.08,
-"env": "002673637767654430000000000000000028755523501651000134322100000",
+"d": 2.24,
+"env": "00220053366665554332100000000000000555554468757540015554433333100000",
 "rom": "yebaallaapaayariibaghuunye"
 },
 "nowhere": {
@@ -344,7 +344,7 @@
 "env": ""
 },
 "the_street_is_safe_pia_needs_to_eat": {
-"d": 3.52,
+"d": 6.32,
 "env": ""
 },
 "slide_your_left_thumb_to_walk_follow_the": {
