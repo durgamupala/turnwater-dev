@@ -34,7 +34,7 @@ def sleeve(V_,N1,w,i,mp):   # over the bent elbow the sleeve is drawn tight: it 
             if a_=='r': S=np.array([-1,1,1.]); y=y[mirV]*S; M=M[mirV]*S[:,None]*S[None]
             d_=MP[:,k*3:k*3+3]; f_=np.cross(y[sT[:,1]]-y[sT[:,0]],y[sT[:,2]]-y[sT[:,0]]); yn=np.zeros_like(y); [np.add.at(yn,sT[:,c_],f_) for c_ in range(3)]; yn=nr(yn+1e-12)
             Mc=vb(M); Yc=vb(y)+np.einsum('nij,nj->ni',Mc,V_+mp[:,k])-vb(np.einsum('nij,nj->ni',M,sV+d_)); E_,S_,H_=B[ix['lowerarm_'+a_],:3,3],B[ix['upperarm_'+a_],:3,3],B[ix['hand_'+a_],:3,3]; out=-nr((nr(S_-E_)+nr(H_-E_))[None])[0]; r=V_-E_
-            m=np.exp(-(np.linalg.norm(r,axis=1)/.125)**4)*sm(r@out,-.010,.016)*sm(g,0,20); Yt=vc(y)+nr(vc(yn))*np.minimum(h,.0025)[:,None]; mid=lambda j:y[np.argsort(np.linalg.norm(sV-j,axis=1))[:40]].mean(0); s0,h0=mid(S_),mid(H_); nb_=np.linalg.norm(sV-E_,axis=1)<.065; ce=y[nb_].mean(0); oo=nr((2*ce-s0-h0)[None])[0]; tp=y[nb_][np.argmax(y[nb_]@oo)]; Yt=Yt+oo*(TENT*sm(g,0,24)*np.exp(-(np.linalg.norm(Yt-tp,axis=1)/.020)**2))[:,None]; KEEP['m']=np.maximum(KEEP['m'],m); mp[:,k]+=np.einsum('nij,nj->ni',np.linalg.inv(Mc),(Yt-Yc)*m[:,None]); own=max(own,np.abs((Yt-Yc)*m[:,None]).max())
+            m=np.exp(-(np.linalg.norm(r,axis=1)/.125)**4)*sm(r@out,-.024,.016)*sm(g,0,20); Yt=vc(y)+nr(vc(yn))*np.minimum(h,.0025)[:,None]; mid=lambda j:y[np.argsort(np.linalg.norm(sV-j,axis=1))[:40]].mean(0); s0,h0=mid(S_),mid(H_); nb_=np.linalg.norm(sV-E_,axis=1)<.065; ce=y[nb_].mean(0); oo=nr((2*ce-s0-h0)[None])[0]; tp=y[nb_][np.argmax(y[nb_]@oo)]; Yt=Yt+oo*(TENT*sm(g,0,24)*np.exp(-(np.linalg.norm(Yt-tp,axis=1)/.020)**2))[:,None]; KEEP['m']=np.maximum(KEEP['m'],m); mp[:,k]+=np.einsum('nij,nj->ni',np.linalg.inv(Mc),KEEP['sm']((Yt-Yc)*m[:,None])); own=max(own,np.abs((Yt-Yc)*m[:,None]).max())
     print('sleeve drawn onto the elbow, most mm',own*1000); return mp.reshape(len(V_),-1)
 def ontobody(p,wide=.009,foot=None):
     V_=p['V'].astype(float); N1=nr(p['N'].astype(float)+1e-12); inner=np.zeros(len(V_),bool); kd=cKDTree(sV); D_,i=kd.query(V_,k=60)
@@ -48,7 +48,11 @@ def ontobody(p,wide=.009,foot=None):
         q_=S_@V_/cn; q0_=q_.copy(); m_=np.clip((np.abs(q_[:,0])-.22)/.06,0,1)[:,None]*.6
         for _ in range(5): q_=q_+(A_@q_-q_)*m_
         V_=V_+(q_-q0_)[wl]; p['V']=V_
-    KEEP['m']=np.zeros(len(V_))
+    def even(D,n=10):   # what draws the wool is even over a finger's breadth: the small folds ride along and do not turn over
+        D=S_@D/cn
+        for _ in range(n): D=D*.4+(A_@D)*.6
+        return D[wl]
+    KEEP['sm']=even; KEEP['m']=np.zeros(len(V_))
     if 'knit' in p['name']: mp=sleeve(V_,N1,w,i,crest(V_,N1,w,i,mp,W_))
     # cloth is one sheet: what it takes from the body is evened along itself
     G=np.zeros((n_,W_.shape[1]+mp.shape[1]+mn.shape[1]),'f4'); H=np.c_[W_,mp,mn].astype('f4'); np.add.at(G,wl,H) if n_<0 else None; G=(S_@H)/cn
@@ -79,7 +83,7 @@ for p in parts:
     if 'boot' in q: ontobody(p,.02,q[-1])
 # of the skin inside the collar only two fingers' breadth stays: lower down nobody looks in, and skin that is not there can not come through the wool
 hd_=parts[0]; V_=hd_['V'].astype(float).copy(); lc_=np.interp(az_(V_)/(2*np.pi)+.5,(np.arange(-1,nb+1)+.5)/nb,np.r_[rim[-1],rim,rim[0]]); n_=len(hd_['F']); de=lc_-V_[:,1]
-wi_=np.hypot(V_[:,0],V_[:,2]-rc[1]); hd_['F']=hd_['F'][(de[hd_['F']].min(1)<.075)&~((de[hd_['F']].min(1)>.001)&(np.abs(V_[hd_['F']][...,0]).min(1)>.056))]; print('neck skin faces left away',n_-len(hd_['F']))
+wi_=np.hypot(V_[:,0],V_[:,2]-rc[1]); hd_['F']=hd_['F'][(de[hd_['F']].min(1)<.100)&~((de[hd_['F']].min(1)>.030)&(np.abs(V_[hd_['F']][...,0]).min(1)>.056))]; print('neck skin faces left away',n_-len(hd_['F']))
 # it sinks away under the wool, deeper further down, and hangs on the back and the neck only: a raised arm lifts the jumper, never this skin
 _,j_=np.unique(V_.round(5),axis=0,return_inverse=True); j_=j_.ravel(); Ns=np.zeros((j_.max()+1,3)); np.add.at(Ns,j_,hd_['N'].astype(float)); Ns=nr(Ns+1e-12)[j_]   # one direction for all copies of a point, or the skin tears
 t_=np.clip((de-.012)/.022,0,1); t_=t_*t_*(3-2*t_); t2=np.clip((de-.035)/.055,0,1); ra=V_-np.array([0,0,rc[1]]); ra[:,1]=0; Dr=nr(nr(ra+1e-9)*np.clip(np.linalg.norm(ra,axis=1)/.05,0,1)[:,None]+np.array([0,.6,0])); V_-=Dr*((t_+np.clip((np.abs(V_[:,0])-.040)/.02,0,1)*np.clip((de+.002)/.012,0,1)*1.8)*.009+t2*.022)[:,None]*(de<.2)[:,None]; hd_['V']=V_.astype('f4')
