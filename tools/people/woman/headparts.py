@@ -43,6 +43,9 @@ def pony(back,ix,parts,tie=(1.547,-.043)):
     for _ in range(95):   # loose strands
         x0=rg.uniform(W_+6,505); l=rg.uniform(.55,1.); w=np.cumsum(rg.normal(size=H))*.05; col=tex[rg.integers(100,400),rg.integers(20,W_-20),:3]*rg.uniform(.8,1.3)
         q0=int(H*rg.uniform(0,.22)); pts=np.c_[(x0+(W_+64-x0)*.25*(yy)+w).clip(W_+3,508),np.arange(H)].astype(int)[q0:int(H*l)]; q=np.zeros((H,512),'u1'); cv2.polylines(q,[pts],False,255,2 if rg.random()<.6 else 1); tex[q>0]=[*col,255]
+    # the photograph shows a brown lit lock with her jumper at its tip: the strands keep their light and dark, the colour is the hair's own
+    hx=cv2.imread('h_col.png'); hx=hx[(hx.mean(2)>14)&(hx.mean(2)<46)]; hc=np.median(hx,0); al=tex[...,3]>0; L_=tex[...,:3].mean(2); md=np.median(L_[:,:W_]); st=cv2.GaussianBlur(rg.normal(size=(H,512)).astype('f4'),(0,0),sigmaX=.9,sigmaY=26); st/=st.std(); lo=cv2.GaussianBlur(L_,(0,0),18); q_=np.log(np.maximum(L_,5)/np.maximum(lo,8)).clip(-.6,.45)*al*(np.arange(512)<W_)+.24*st; tex[...,:3]=hc*np.array([.80,.80,.82])*np.exp(q_)[...,None]
+    gx_=cv2.Sobel(q_.astype('f4'),cv2.CV_32F,1,0,ksize=3)/4; tn_=np.dstack([-gx_*1.8,0*gx_,np.ones_like(gx_)]); tn_/=np.linalg.norm(tn_,axis=2,keepdims=True) if 0 else np.linalg.norm(tn_,axis=2)[...,None]
     bgm=tex[...,3:]>0; mean=np.median(tex[:,:W_,:3].reshape(-1,3),0); tex[...,:3]=np.where(bgm,tex[...,:3],mean); png=cv2.imencode('.png',tex.clip(0,255).astype('u1'))[1].tobytes()
     ys=np.array([tie[0]+.004,1.532,1.51,1.48,1.45,1.42,1.39,1.36,1.33]); w=np.array([.0128,.0155,.024,.033,.035,.031,.025,.017,.007]); dp=w*np.array([1,.95,.85,.72,.66,.62,.6,.6,.6]); z=[]
     z0=np.array([tie[1],-.064,-.078,-.086,-.09,-.092,-.093,-.094,-.095])
@@ -67,7 +70,7 @@ def pony(back,ix,parts,tie=(1.547,-.043)):
             p,q=i/24*2*np.pi,j/8*2*np.pi; d=np.array([np.cos(p),0,np.sin(p)]); ax=nr(np.array([0,-1.,-.75])); s1=np.array([1.,0,0]); s2=np.cross(ax,s1); d=s1*np.cos(p)+s2*np.sin(p); TV.append(np.array([0,tie[0]-.002,tie[1]-.006])+d*(.0118+.0032*np.cos(q))+ax*.0055*np.sin(q)); TN.append(d*np.cos(q)+ax*np.sin(q)); TU.append([i/24,j/8]); a=i*8+j; b=((i+1)%24)*8+j; a2=i*8+(j+1)%8; b2=((i+1)%24)*8+(j+1)%8; TF+=[[a,b,a2],[b,b2,a2]]
     TJ=np.zeros((len(TV),4),int); TJ[:,0]=hb; TW=np.zeros((len(TV),4),'f4'); TW[:,0]=1
     parts.append(dict(V=np.array(TV),N=np.array(TN),uv=np.array(TU),F=np.array(TF),J=TJ,W=TW,name='woman_tie',rough=.8,col=jp(np.full((8,8,3),14.)),two=True))
-    parts.append(dict(V=V,N=N,uv=np.array(U),F=np.array(F),J=J,W=W,name='woman_hair',rough=.5,col=png,alpha=.5,two=True)); q=np.interp([1/3,2/3,1],T,f[0]),np.interp([1/3,2/3,1],T,f[1]); return np.c_[np.zeros(3),q[0],q[1]]
+    parts.append(dict(V=V,N=N,uv=np.array(U),F=np.array(F),J=J,W=W,name='woman_hair',rough=.7,col=png,nrm=cv2.imencode('.jpg',((tn_[...,::-1]*.5+.5)*255).clip(0,255).astype('u1'),[1,92])[1].tobytes(),alpha=.5,two=True)); q=np.interp([1/3,2/3,1],T,f[0]),np.interp([1/3,2/3,1],T,f[1]); return np.c_[np.zeros(3),q[0],q[1]]
 def fly(V,N,F,FU,parts,hb,n=420):
     # single hairs that stand off the combed head: along the hairline, over the crown, at the nape
     im=cv2.imread('h_col.png'); S=im.shape[0]; uv=FU.mean(1)%1; L=im[(uv[:,1]*S).astype(int).clip(0,S-1),(uv[:,0]*S).astype(int).clip(0,S-1)].mean(1).astype(float); c=V[F].mean(1); dark=(L<62)&~((np.abs(c[:,0])>.062)&(c[:,1]<1.612))&(c[:,1]>1.535)&~((c[:,2]>.07)&(c[:,1]<1.645)); t=cKDTree(c); skin=(L>95)&(c[:,1]>1.53); d=cKDTree(c[skin]).query(c)[0]; rg=np.random.default_rng(12); tv=cKDTree(V)

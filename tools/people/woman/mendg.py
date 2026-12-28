@@ -19,6 +19,15 @@ V=np.concatenate([V,nv]); F=np.concatenate([F,nf]); W=np.concatenate([W,nw]); uv
 _,inv=np.unique(np.round(V,5),axis=0,return_inverse=True); inv=inv.ravel(); M=inv.max()+1; f=inv[F]; r=np.concatenate([f[:,0],f[:,1],f[:,2]]); c=np.concatenate([f[:,1],f[:,2],f[:,0]]); A=coo_matrix((np.ones(len(r)),(r,c)),shape=(M,M)).tocsr(); A=((A+A.T)>0).astype('f8'); A=diags(1/np.maximum(np.asarray(A.sum(1)).ravel(),1))@A
 w=np.zeros((M,W.shape[1])); np.add.at(w,inv,W); w/=np.bincount(inv)[:,None]
 for _ in range(24 if n=='trousers' else 10): w=.5*w+.5*(A@w)
+if n=='jumper':   # the shoulder: a wide soft hand-over from trunk to arm, or the wool pinches into a lump when she reaches forward
+    PM=np.zeros((M,3)); PM[inv]=V; dS=np.minimum(np.linalg.norm(PM-[.165,1.37,-.02],axis=1),np.linalg.norm(PM-[-.165,1.37,-.02],axis=1)); s_=np.clip((.15-dS)/.06,0,1)[:,None]; s_=s_*s_*(3-2*s_)
+    g_=np.clip((.095-dS)/.05,0,1)[:,None]; P_=PM.copy()
+    for _ in range(40): PM=PM+(A@PM-PM)*.5*g_; PM=PM-(A@PM-PM)*.42*g_   # the sculpted wrinkle there goes, the round of the shoulder stays
+    nM=np.zeros((M,3)); np.add.at(nM,inv,np.nan_to_num(N)); nM/=np.linalg.norm(nM,axis=1,keepdims=True)+1e-9
+    for _ in range(6): nM=.5*nM+.5*(A@nM)
+    nM/=np.linalg.norm(nM,axis=1,keepdims=True)+1e-12; PM=P_+nM*((PM-P_)*nM).sum(1,keepdims=True)   # only outwards or inwards: a sideways slide would bend the knit
+    print('shoulder moved mm',(np.linalg.norm(PM-P_,axis=1).max()*1000).round(1)); V=PM[inv]
+    for _ in range(int(os.environ.get('SHO',60))): w=w*(1-s_*.5)+s_*.5*(A@w)
 from unfold import unfold
 V=unfold(V,F,(V[:,1]>.915)&(V[:,1]<1.40)&(np.abs(V[:,0])<.40) if n=='jumper' else (V[:,1]>.13)&(V[:,1]<.93),name=n)
 W=w[inv]; W/=W.sum(1,keepdims=True); g.update(V=V,F=F,W=W,uv=uv,N=N,weld=inv); np.savez(fn,**g); print(n,'closed with',tot,'faces')

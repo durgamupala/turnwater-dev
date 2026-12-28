@@ -1,0 +1,1 @@
+set -eo pipefail; cd /home/user/her; /tmp/bpyv/bin/python sportbind.py ex.npz fig_s.glb nodes_s.json | tail -5 | cut -c1-900; cd node; FAST=${FAST-1} node build.mjs ../base.glb ../fig_s.glb ../sport.glb ../nodes_s.json | tail -1 | cut -c1-900
