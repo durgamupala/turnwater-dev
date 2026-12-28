@@ -1,0 +1,2 @@
+// how far the hands are from the thighs while she sits
+const {gap}=await import('/src/foot/cloth.ts');const o=[];w.take('sit');w.play('sit');w.put(0,0,0,0);const C=w.body.cloth;for(let i=0;i<200;i++){w.step(1/30);if(i%12)continue;w.o.updateMatrixWorld(true);C.body.place();C.l.place();C.r.place();o.push((i/30).toFixed(1)+' l '+gap(C.l,C.body).toFixed(3)+' r '+gap(C.r,C.body).toFixed(3))}return o.join('\n')
