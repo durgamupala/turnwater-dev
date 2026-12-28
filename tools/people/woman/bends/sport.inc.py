@@ -25,24 +25,34 @@ for a,y_ in enumerate(lev):
 from scipy.ndimage import map_coordinates as mpc
 kn=np.where((full[:,1]>1.40)&(full[:,1]<1.50)&(rad(full)<.12))[0]; P_=full[kn]; r_=rad(P_); want=mpc(Gt,[np.clip((P_[:,1]-1.447)/.0083,0,3),((az_(P_)/(2*np.pi)+.5)*NB-.5)%NB],order=1,mode='grid-wrap' if False else 'nearest')+.0035
 fd_=np.clip((P_[:,1]-1.405)/.040,0,1); fd_=fd_*fd_*(3-2*fd_); up_r=np.where(P_[:,1]>1.442,want,np.maximum(r_,0)); add_=np.clip(want-r_,-.004*(P_[:,1]>1.447),.03)*fd_; d_=np.c_[P_[:,0],np.zeros(len(P_)),P_[:,2]-rc[1]]/r_[:,None]; full[kn]+=d_*add_[:,None]
+# the cloth of the collar is even: small folds of the hidden neck piece are drawn out, and it still clears the neck
+import scipy.sparse as sp_; e_=np.r_[sT[:,[0,1]],sT[:,[1,2]],sT[:,[2,0]]]; Ac=sp_.coo_matrix((np.ones(len(e_)*2),(np.r_[e_[:,0],e_[:,1]],np.r_[e_[:,1],e_[:,0]])),shape=(len(full),)*2).tocsr(); Ac=(Ac>0).astype(float); Ac=sp_.diags(1/np.maximum(np.asarray(Ac.sum(1)).ravel(),1))@Ac
+mc=np.zeros(len(full)); y_=sV[kn][:,1]; mc[kn]=np.clip((y_-1.405)/.02,0,1)*np.clip((.125-rad(sV[kn]))/.02,0,1); ic=np.where(mc>0)[0]
+for _ in range(40):
+    full[ic]+=(Ac[ic]@full-full[ic])*(mc[ic]*.5)[:,None]; P_=full[ic]; r_=rad(P_); wa=mpc(Gt,[np.clip((P_[:,1]-1.447)/.0083,0,3),((az_(P_)/(2*np.pi)+.5)*NB-.5)%NB],order=1,mode='nearest')+.0035; up_=np.maximum(wa-r_,0)*np.clip((P_[:,1]-1.430)/.012,0,1)*mc[ic]; full[ic]+=np.c_[P_[:,0],np.zeros(len(P_)),P_[:,2]-rc[1]]/r_[:,None]*up_[:,None]
 f=np.cross(full[sT[:,1]]-full[sT[:,0]],full[sT[:,2]]-full[sT[:,0]]); N2=np.zeros_like(full); [np.add.at(N2,sT[:,c],f) for c in range(3)]; X[:,:3]=full; X[:,3:6]=nr(N2+1e-12); print('collar moved mm',np.abs(add_).max()*1000)
 # where the cloth ends: collar just over the rim the neck patch was tucked under, sleeves where the wool's ended, the waist line, the leggings inside the shoes
 col_=np.interp(az_(sV)/(2*np.pi)+.5,(np.arange(-1,nb+1)+.5)/nb,np.r_[rim[-1],rim,rim[0]])
-cf_=np.array([-.013,1.462]); print('collar',cf_); s1=np.polyval(cf_,np.cos(az_(sV)))+.006-sV[:,1]; s1=np.where(np.abs(sV[:,0])>.13,1,s1)
+cf_=np.array([-.013,1.462]); print('collar',cf_); s1=np.polyval(cf_,np.cos(az_(full)))+.006-full[:,1]; s1=np.where(np.abs(sV[:,0])>.13,1,s1)
 s2=np.ones(len(sV))
 for a_ in 'lr':
-    el_,wr0=np.array(B[ix['lowerarm_'+a_],:3,3]),np.array(B[ix['hand_'+a_],:3,3]); ax_=nr((wr0-el_)[None])[0]; k=(sV[:,0]*np.sign(wr0[0])>.25)&(sV[:,1]>.8); s2[k]=-((sV[k]-wr0)@ax_)-.002
+    el_,wr0=np.array(B[ix['lowerarm_'+a_],:3,3]),np.array(B[ix['hand_'+a_],:3,3]); ax_=nr((wr0-el_)[None])[0]; k=(sV[:,0]*np.sign(wr0[0])>.25)&(sV[:,1]>.8); s2[k]=-((sV[k]-wr0)@ax_)+.005
 X,F,_,_=cut(X,sT,np.minimum(s1,s2)); hs_=np.clip((.125-X[:,1])/.03,0,1); X[:,:3]-=X[:,3:6]*(.0060*hs_*hs_*(3-2*hs_))[:,None]; X,F,_,_=cut(X,F,X[:,1]-.080)
 wl_=lambda X:X[:,1]-(.985+.012*np.clip(-X[:,2]/.08,-1,1)); X,Fa_,Fl,_=cut(X,F,wl_(X)); X,Fb_,_,_=cut(X,Fl,wl_(X)+.012); Ft=np.r_[Fa_,Fb_]
 hd_=parts[0]; lv_=np.polyval(cf_,np.cos(az_(hd_['V'])))-.012-hd_['V'][:,1]; hd_['F']=hd_['F'][lv_[hd_['F']].min(1)<-.002]   # the top lies on the skin itself: only a finger's breadth of neck goes on inside the collar
 def tile(P):   # threads run round the body: metres round and along, no seams to see on a plain fine knit
     return np.c_[np.arctan2(P[:,0],P[:,2])*.0,P[:,1]*0]+.5
 def part(Fp,name,rough,rgb,thick=0.,collar=0.):
-    u,iv=np.unique(Fp,return_inverse=True); Y=X[u].astype(float); w=Y[:,6:6+nw]; i4=np.argsort(-w,1)[:,:4]; w4=np.take_along_axis(w,i4,1); w4/=w4.sum(1,keepdims=True); mp=Y[:,6+nw:6+nw+MP.shape[1]].reshape(len(u),-1,3); mn=Y[:,6+nw+MP.shape[1]:].reshape(len(u),-1,3); use=[k for k in range(len(K)) if np.abs(mp[:,k]).max()>.0006 or np.abs(mp[:,k]).max()==0 and np.abs(np.stack([mp[:,q] for q in range(len(K)) if K[q].split('_')[:2]==K[k].split('_')[:2]])).max()>.0006]; N_=nr(Y[:,3:6])
-    return dict(name=name,V=Y[:,:3]+N_*(thick+collar*.2*np.clip((Y[:,1]-(np.polyval(cf_,np.cos(az_(Y)))-.022))/.022,0,1)*np.clip((.095-np.hypot(Y[:,0],Y[:,2]-rc[1]))/.02,0,1))[:,None],N=N_,uv=tile(Y),F=iv.reshape(-1,3),J=i4,W=w4,rough=rough,col=jpg(np.full((8,8,3),rgb[::-1],'u1'),16),morph=[mp[:,k] for k in use],mnorm=[mn[:,k] for k in use],mnames=[K[k] for k in use])
-SP=[part(Ft,'woman_top',.82,(62,92,122),.0022,.005),part(Fl,'woman_leggings',.78,(38,41,50))]
+    u,iv=np.unique(Fp,return_inverse=True); Y=X[u].astype(float); w=Y[:,6:6+nw]; w=np.maximum(w-np.sort(w,1)[:,[-5]],0); i4=np.argsort(-w,1)[:,:4]; w4=np.take_along_axis(w,i4,1); w4/=w4.sum(1,keepdims=True); mp=Y[:,6+nw:6+nw+MP.shape[1]].reshape(len(u),-1,3); mn=Y[:,6+nw+MP.shape[1]:].reshape(len(u),-1,3); use=[k for k in range(len(K)) if np.abs(mp[:,k]).max()>.0006 or np.abs(mn[:,k]).max()>.15 or np.abs(mp[:,k]).max()==0 and np.abs(np.stack([mp[:,q] for q in range(len(K)) if K[q].split('_')[:2]==K[k].split('_')[:2]])).max()>.0006]; N_=nr(Y[:,3:6])
+    N0_=N_.copy(); jo=np.array([K[k].split('_')[0]+'_'+(K[k].split('_')[1] if K[k].split('_')[0]!='waist' else '') for k in range(len(K))]); big=0
+    for j_ in [q_ for q_ in np.unique(jo) if q_.split('_')[0] in('shoulder','elbow','knee')]:   # a joint's shapes always add up to one: so what the base takes on, each of them gives back
+        q=np.where(jo==j_)[0]; b_=np.abs(mn[:,q]).max((1,2))>.95; tg=N_[:,None]+mn[:,q]; N1=(tg.max(1)+tg.min(1))/2; shift=(N1-N_)*b_[:,None]; N_=N_+shift; mn[:,q]-=shift[:,None]; big+=b_.sum()
+    print(name,'normals in a crease, base turned:',big,'still over 1:',(np.abs(mn).max((1,2))>1).sum()); mn=np.clip(mn,-1,1)   # the file holds a change of a normal only up to 1 on each axis
+    return dict(name=name,V=Y[:,:3]+N0_*(thick*(1-np.clip((Y[:,1]-1.02)/.10,0,1)*.9)+collar*.2*np.clip((Y[:,1]-(np.polyval(cf_,np.cos(az_(Y)))-.022))/.022,0,1)*np.clip((.095-np.hypot(Y[:,0],Y[:,2]-rc[1]))/.02,0,1))[:,None],N=N_,uv=tile(Y),F=iv.reshape(-1,3),J=i4,W=w4,rough=rough,col=jpg(np.full((8,8,3),rgb[::-1],'u1'),16),morph=[mp[:,k] for k in use],mnorm=[mn[:,k] for k in use],mnames=[K[k] for k in use])
+SP=[part(Ft,'woman_top',.82,(84,118,150),.0030,.001),part(Fl,'woman_leggings',.78,(112,116,126),-.0004)]
 sx=np.load('/tmp/mhr/shoe.npz'); kd=cKDTree(sV)
 for a_,sg in(('l',1),('r',-1)):
     v=sx['V']*[sg,1,1]; n=sx['N']*[sg,1,1]; F=sx['F'] if sg>0 else sx['F'][:,::-1]; k=np.where(sV[:,0]*sg>0)[0]; D_,i=cKDTree(sV[k]).query(v,k=12); i=k[i]; w=1/(D_+.004); w/=w.sum(1,keepdims=True); W_=(sW[i]*w[...,None]).sum(1); mp=(MP[i]*w[...,None]).sum(1)
+    fo_,ba_=names.index('foot_'+a_),names.index('ball_'+a_); zb=B[ba_,2,3]; t_=np.clip((v[:,2]-(zb-.035))/.070,0,1); t_=t_*t_*(3-2*t_); fb=W_[:,fo_]+W_[:,ba_]; W_[:,fo_]=fb*(1-t_); W_[:,ba_]=fb*t_   # the shoe curves over the ball of the foot, sole and upper together
     Y=np.c_[v,n,W_,mp,mp*0].astype('f4'); ss__=lambda x,a,b:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1)); X,Fu,Fs,_=cut(Y,F,v[:,1]-(.0245+.006*ss__(v[:,2],.15,.24))); SP+=[part(Fu,'woman_shoe_'+a_,.8,(196,198,200)),part(Fs,'woman_sole_'+a_,.7,(226,224,218))]
 parts=[p for p in parts if not any(q in p['name'] for q in('knit','trousers','boot'))]+SP; print([(p['name'],len(p['V']),len(p['F']),len(p.get('morph',[]))) for p in SP])

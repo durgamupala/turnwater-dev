@@ -22,10 +22,23 @@ for _ in range(14): V=V+(A@V-V)*(np.maximum(mt*0,ml)*.5)[:,None]
 # chest and belly: one broad calm form, worked out on an even grid so that crowded points do not matter
 from scipy.interpolate import griddata
 N1=nrm(V); fr=(z>.02)&(N1[:,2]>-.35)&(arm<.35)&(y>1.0)&(y<1.42); gx,gy=np.meshgrid(np.arange(-.17,.17,.004),np.arange(1.0,1.42,.004),indexing='ij'); gz=griddata(V[fr][:,:2],V[fr][:,2],(gx,gy),method='linear'); ok=~np.isnan(gz); g0=np.where(ok,gz,0); sm=gf(g0,6)/np.maximum(gf(ok*1.,6),1e-3)
-q=np.stack([(V[:,0]+.17)/.004,(V[:,1]-1.0)/.004]); zt=mc(sm,q,order=1,mode='nearest'); mz=(1-ss(np.abs(V0[:,0]),.08,.13))*ss(z,.03,.06)*ss(y,1.02,1.08)*(1-ss(y,1.33,1.40))*(1-ss(arm,.05,.3))*fr
+q=np.stack([(V[:,0]+.17)/.004,(V[:,1]-1.0)/.004]); zt=mc(sm,q,order=1,mode='nearest'); mz=(1-ss(np.abs(V0[:,0]),.115,.150))*ss(z,.015,.045)*ss(y,1.02,1.08)*(1-ss(y,1.33,1.40))*(1-ss(arm,.05,.3))*fr
 for _ in range(6): mz=A@mz
 V[:,2]+=(zt-V[:,2])*mz
 for _ in range(5): V=V+(A@V-V)*(mz*.3)[:,None]
+# elbows: the made pose has a sharp fold line across the crook; cloth and skin run smoothly there
+Jx=s['B'][:,:3,3]
+for a_ in 'lr':
+    k_=np.linalg.norm(V-Jx[nm.index('lowerarm_'+a_)],axis=1); m_=(1-ss(k_,.045,.085))
+    for _ in range(40): V=V+(A@V-V)*(m_*.5)[:,None]; V=V-(A@V-V)*(m_*.52)[:,None]
+# shoulder and armpit: the clean form of the scan model fitted to her, no corner that would be dragged along when the arm lifts
+import trimesh
+ft=np.load('fit.npz'); vm=run(ft['p'].astype(float),ft['I'],ft['S'],True)[0][0]; tm=trimesh.Trimesh(vm,F.astype(int),process=False)
+for a_,sg in(('l',1),('r',-1)):
+    c_=Jx[nm.index('upperarm_'+a_)]+[-.02*sg,-.05,.01]; rr_=V-c_; m_=(1-ss(np.linalg.norm(rr_*[1,.8,1],axis=1),.075,.125))*(1-.65*ss(rr_[:,1]+rr_[:,0]*sg*.8,.02,.07)); i_=np.where(m_>0)[0]
+    q_,_,tf=trimesh.proximity.closest_point(tm,V[i_]); n_=tm.face_normals[tf]; ok_=((nrm(V)[i_]*n_).sum(1)>.2)&(np.linalg.norm(q_-V[i_],axis=1)<.03); print(a_,'armpit off the model mm',(np.linalg.norm(q_-V[i_],axis=1)[ok_].max()*1000).round(1))
+    V[i_]+=(q_-V[i_])*(m_[i_]*ok_)[:,None]
+    for _ in range(25): V=V+(A@V-V)*(m_*.5)[:,None]; V=V-(A@V-V)*(m_*.51)[:,None]
 tub=np.abs(z*0)+1
 for sg in(-1,1):
     k=(y<.16)&(x*sg>0); lo=[min(.04*sg,.30*sg),-.06,-.14]; hi=[max(.04*sg,.30*sg),.20,.30]; sh=field(lo,hi,.003,.020,.010,k); q=V[k]; m=1-ss(q[:,1],.075,.125); V[k]=onto(q,sh,m,.03)
