@@ -36,7 +36,7 @@ col_=np.interp(az_(sV)/(2*np.pi)+.5,(np.arange(-1,nb+1)+.5)/nb,np.r_[rim[-1],rim
 cf_=np.array([-.013,1.462]); print('collar',cf_); s1=np.polyval(cf_,np.cos(az_(full)))+.006-full[:,1]; s1=np.where(np.abs(sV[:,0])>.13,1,s1)
 s2=np.ones(len(sV))
 for a_ in 'lr':
-    el_,wr0=np.array(B[ix['lowerarm_'+a_],:3,3]),np.array(B[ix['hand_'+a_],:3,3]); ax_=nr((wr0-el_)[None])[0]; k=(sV[:,0]*np.sign(wr0[0])>.25)&(sV[:,1]>.8); s2[k]=-((sV[k]-wr0)@ax_)-.002
+    el_,wr0=np.array(B[ix['lowerarm_'+a_],:3,3]),np.array(B[ix['hand_'+a_],:3,3]); ax_=nr((wr0-el_)[None])[0]; k=(sV[:,0]*np.sign(wr0[0])>.25)&(sV[:,1]>.8); s2[k]=-((sV[k]-wr0)@ax_)+.005
 X,F,_,_=cut(X,sT,np.minimum(s1,s2)); hs_=np.clip((.125-X[:,1])/.03,0,1); X[:,:3]-=X[:,3:6]*(.0060*hs_*hs_*(3-2*hs_))[:,None]; X,F,_,_=cut(X,F,X[:,1]-.080)
 wl_=lambda X:X[:,1]-(.985+.012*np.clip(-X[:,2]/.08,-1,1)); X,Fa_,Fl,_=cut(X,F,wl_(X)); X,Fb_,_,_=cut(X,Fl,wl_(X)+.012); Ft=np.r_[Fa_,Fb_]
 hd_=parts[0]; lv_=np.polyval(cf_,np.cos(az_(hd_['V'])))-.012-hd_['V'][:,1]; hd_['F']=hd_['F'][lv_[hd_['F']].min(1)<-.002]   # the top lies on the skin itself: only a finger's breadth of neck goes on inside the collar
@@ -53,5 +53,6 @@ SP=[part(Ft,'woman_top',.82,(84,118,150),.0030,.001),part(Fl,'woman_leggings',.7
 sx=np.load('/tmp/mhr/shoe.npz'); kd=cKDTree(sV)
 for a_,sg in(('l',1),('r',-1)):
     v=sx['V']*[sg,1,1]; n=sx['N']*[sg,1,1]; F=sx['F'] if sg>0 else sx['F'][:,::-1]; k=np.where(sV[:,0]*sg>0)[0]; D_,i=cKDTree(sV[k]).query(v,k=12); i=k[i]; w=1/(D_+.004); w/=w.sum(1,keepdims=True); W_=(sW[i]*w[...,None]).sum(1); mp=(MP[i]*w[...,None]).sum(1)
+    fo_,ba_=names.index('foot_'+a_),names.index('ball_'+a_); zb=B[ba_,2,3]; t_=np.clip((v[:,2]-(zb-.035))/.070,0,1); t_=t_*t_*(3-2*t_); fb=W_[:,fo_]+W_[:,ba_]; W_[:,fo_]=fb*(1-t_); W_[:,ba_]=fb*t_   # the shoe curves over the ball of the foot, sole and upper together
     Y=np.c_[v,n,W_,mp,mp*0].astype('f4'); ss__=lambda x,a,b:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1)); X,Fu,Fs,_=cut(Y,F,v[:,1]-(.0245+.006*ss__(v[:,2],.15,.24))); SP+=[part(Fu,'woman_shoe_'+a_,.8,(196,198,200)),part(Fs,'woman_sole_'+a_,.7,(226,224,218))]
 parts=[p for p in parts if not any(q in p['name'] for q in('knit','trousers','boot'))]+SP; print([(p['name'],len(p['V']),len(p['F']),len(p.get('morph',[]))) for p in SP])
