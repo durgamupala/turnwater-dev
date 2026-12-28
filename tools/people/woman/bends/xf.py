@@ -19,8 +19,12 @@ def share(W):
             A,Bc=Jn[ix[p+a]],Jn[ix[c+a]]; t=((V-A)@(Bc-A))/((Bc-A)@(Bc-A)); k=1-ss(t,t0,t1); q=W[:,ix[p+a]]*k; W[:,ix[p+a]]-=q; W[:,hx[h+a]]+=q
         A,Bc=Jn[ix['upperarm_'+a]],Jn[ix['lowerarm_'+a]]; t=((V-A)@(Bc-A))/((Bc-A)@(Bc-A)); tot=W[:,ix['upperarm_'+a]]+W[:,hx['armroll_'+a]]; u=np.clip((t-.15)/.85,0,1)*2; W[:,hx['armroll_'+a]]=tot*np.clip(1-u,0,1); W[:,hx['armmid_'+a]]+=tot*(1-np.abs(1-u)); W[:,ix['upperarm_'+a]]=tot*np.clip(u-1,0,1)
         A,Bc=Jn[ix['lowerarm_'+a]],Jn[ix['hand_'+a]]; t=((V-A)@(Bc-A))/((Bc-A)@(Bc-A)); q=W[:,ix['lowerarm_'+a]]*ss(t,.25,.8); W[:,ix['lowerarm_'+a]]-=q; W[:,hx['foreroll_'+a]]+=q
-    i=np.argsort(-W,1)[:,:4]; w=np.take_along_axis(W,i,1); w/=w.sum(1,keepdims=True); O=np.zeros_like(W); np.put_along_axis(O,i,w,1); return O
-W=share(W0); JJ=np.r_[Jn,Jh]
+    W=np.maximum(W-np.sort(W,1)[:,[-5]],0); i=np.argsort(-W,1)[:,:4]; w=np.take_along_axis(W,i,1); w/=w.sum(1,keepdims=True); O=np.zeros_like(W); np.put_along_axis(O,i,w,1); return O
+# trunk: the bones' shares change evenly from hip to neck (blurred by true distance), or every bow draws a line under the chest and blotches on the back
+def even(V,W,T,s_=.045):
+    arm=W[:,[i for i,x in enumerate(nm) if x[:-2] in('upperarm','lowerarm','hand') or x[:4] in('inde','midd','ring','pink','thum')]].sum(1); m=ss(V[:,1],.96,1.03)*(1-ss(V[:,1],1.36,1.42))*(1-ss(arm,.02,.3)); i=np.where(m>0)[0]; ar=np.zeros(len(V)); a=np.linalg.norm(np.cross(V[T[:,1]]-V[T[:,0]],V[T[:,2]]-V[T[:,0]]),axis=1); [np.add.at(ar,T[:,c],a) for c in range(3)]
+    j=np.where((V[:,1]>.86)&(V[:,1]<1.52)&(arm<.3))[0]; mm=cKDTree(V[i]).sparse_distance_matrix(cKDTree(V[j]),.11,output_type='coo_matrix'); K=coo_matrix((np.exp(-(mm.data/s_)**2)*ar[j][mm.col],(mm.row,mm.col)),shape=(len(i),len(j))).tocsr(); K=diags(1/np.asarray(K.sum(1)).ravel())@K; o=W.copy(); o[i]+=(K@W[j]-W[i])*m[i,None]; return o
+W0=even(V,W0,T); W=share(W0); JJ=np.r_[Jn,Jh]
 def short(a,b): a,b=nr(a),nr(b); c=np.cross(a,b); n=np.linalg.norm(c); return R.identity() if n<1e-9 else R.from_rotvec(c/n*np.arctan2(n,a@b))
 half=lambda a,b,k=.5:a*R.from_rotvec((a.inv()*b).as_rotvec()*k)
 ALL=[i for i,x in enumerate(nm)]
@@ -61,9 +65,14 @@ E=np.r_[T[:,[0,1]],T[:,[1,2]],T[:,[2,0]]]; et=np.tile(np.arange(len(T)),3); cot=
 for a,b,c in((0,1,2),(1,2,0),(2,0,1)): u=V[T[:,a]]-V[T[:,c]]; w=V[T[:,b]]-V[T[:,c]]; cot.append((u*w).sum(1)/(np.linalg.norm(np.cross(u,w),axis=1)+1e-12))
 cot=np.clip(np.concatenate(cot),.05,8); De=coo_matrix((np.r_[-np.ones(len(E)),np.ones(len(E))],(np.tile(np.arange(len(E)),2),np.r_[E[:,0],E[:,1]])),shape=(len(E),n0)).tocsr(); Lw=De.T@diags(cot)
 solid=W.max(1); tip=W0[:,[i for i,x in enumerate(nm) if x[:4] in('hand','inde','midd','ring','pink','thum','ball','foot','Head')]].sum(1); anc=1e-4+.03*ss(solid,.985,.9999)+3*ss(tip,.8,.98); LU=splu((Lw@De+diags(anc)).tocsc()); e0=V[E[:,1]]-V[E[:,0]]
-def target(dp,cor=True):
+Dv,Iv=cKDTree(Vm0).query(V,k=8,workers=4); nv=nrm(V,T); cv=(nv[:,None]*Nm[Iv]).sum(2); wv=np.exp(-(Dv/np.maximum(Dv[:,:1]+.003,.008))**2)*np.clip(cv-.1,0,1)**2+1e-12; wv/=wv.sum(1,keepdims=True)
+def bound(Vp,g): return ((Vp[Iv]+np.einsum('nkij,nkj->nki',g[Iv].reshape(n0,8,3,3),V[:,None]-Vm0[Iv]))*wv[...,None]).sum(1)   # her surface carried by the scan model's surface itself
+SH=[Jn[ix['upperarm_l']]+[-.02,-.03,0]]; bm=(1-ss(np.linalg.norm(V-SH[0],axis=1),.11,.17)); ancB=anc+.25*bm; LUB=splu((Lw@De+diags(ancB)).tocsc())
+def target(dp,cor=True,shoulder=False):
     Vp,sk=mrun(dp,cor); D=turns(sk); lb,M=skin(D); g=grads(Vp); G=(g[Ik]*wk[...,None]).sum(1).reshape(-1,3,3); tv=tip[T].mean(1); k=ss(tv,.3,.8)[:,None,None]; Mt=M[T].mean(1); G=G*(1-k)+Mt*k
-    e=np.einsum('nij,nj->ni',G[et],e0); x=LU.solve(Lw@e+anc[:,None]*lb); return x,lb,M,D,Vp,sk
+    e=np.einsum('nij,nj->ni',G[et],e0)
+    if shoulder: y=bound(Vp,g); x=LUB.solve(Lw@e+anc[:,None]*lb+(.25*bm)[:,None]*y); return x,lb,M,D,Vp,sk
+    x=LU.solve(Lw@e+anc[:,None]*lb); return x,lb,M,D,Vp,sk
 def unskin(x,lb,M):   # the shape, in the made pose
     U,S,Vt=np.linalg.svd(M); S=np.maximum(S,.35); inv=np.einsum('nji,nj,nkj->nik',Vt,1/S,U); return np.einsum('nij,nj->ni',inv,x-lb)
 def solve(joint,goal,idx,dp0=None):   # MHR's own angles for a wanted turn of a bone
