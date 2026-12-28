@@ -26,18 +26,26 @@ const TRIES = 'tw.again', tries = () => { try { return Number(sessionStorage.get
 /** opened again after it broke off on this phone: start with less from the first picture on */ export const second = tries() > 0;
 function again() { try { sessionStorage.setItem(TRIES, String(tries() + 1)); localStorage.setItem('tw.lite3', '3'); } catch { /* private window */ } location.reload(); }
 /** A phone short of memory can take the drawing away without closing the page. Nothing says so: every wait for the graphics chip then lasts for ever. The first time it starts again by itself, lighter; after that he is asked */
-export function guard(c: HTMLCanvasElement) {
-  let gone = 0, back = false; c.addEventListener('webglcontextlost', () => { gone = performance.now(); back = false; }); c.addEventListener('webglcontextrestored', () => { back = true; });
+export function guard(c: HTMLCanvasElement, /** the game holds still and says nothing more */ hush: () => void) {
+  still = hush;
+  /* The chip's memory comes back empty, and the page has long let go of its own copies (late.ts): drawing on would show black walls and pink people (Raju's iPhone, 28 Dec).
+     So nothing is drawn after a loss: a dark screen at once, and three.js never hears that the memory is back. On the front page the game opens again by itself, in play he is asked. */
+  let gone = 0; c.addEventListener('webglcontextlost', () => { gone ||= performance.now(); if (open) lost(); }); c.addEventListener('webglcontextrestored', (e) => e.stopImmediatePropagation(), true);
   const t = setInterval(() => {
     if (document.hidden) { if (gone) gone = performance.now(); at += 1000; if (full) full += 1000; return; }
     step(); if (come() && !full) full = performance.now();
     if (gone && !open) { clearInterval(t); if (tries() < 1) again(); else { halt = true; const e = document.querySelector('#wait span'); if (e) e.textContent = ''; } if (halt) out('Your phone ran short of memory while building the town. Close other apps, then try again.'); return; }
-    if (open) { if (gone && !back && performance.now() - gone > 4000) { clearInterval(t); lost(); } else if (back) gone = 0; if (!gone && performance.now() - at > 60000) try { sessionStorage.removeItem(TRIES); } catch { /* private window */ } return; }
+    if (open) { if (gone) { clearInterval(t); lost(); } if (!gone && performance.now() - at > 60000) try { sessionStorage.removeItem(TRIES); } catch { /* private window */ } return; }
     if (full && performance.now() - full > 75000) out('This is taking longer than it should. You can wait, or try again.');
   }, 1000);
 }
-/** the drawing went while he was playing */
-function lost() { const e = document.createElement('div'); e.style.cssText = 'position:fixed;inset:0;z-index:60;background:rgba(11,13,16,.86);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 32px;font:600 18px/1.4 BC,"Arial Narrow",system-ui,sans-serif'; e.textContent = 'The picture stopped because your phone ran short of memory.'; const b = document.createElement('button'); b.textContent = 'Try again'; b.style.cssText = 'margin-top:18px;padding:12px 28px;border:0;border-radius:24px;background:#f2efe8;color:#15181c;font:inherit'; b.onclick = () => again(); e.append(b); document.body.append(e); }
+/** the drawing went after the front page had come */
+let dark = false, still = () => { /* set by guard */ };
+function lost() {
+  if (dark) return; dark = true; still(); const e = document.createElement('div'); e.className = 'lost'; e.style.cssText = 'position:fixed;inset:0;z-index:99;background:#0b0d10;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 32px;font:600 18px/1.4 BC,"Arial Narrow",system-ui,sans-serif'; document.body.append(e);
+  /* nothing is lost on the front page */ if (document.querySelector('.ttl.on') && tries() < 1) { e.textContent = 'One moment.'; const go = () => { if (!document.hidden) again(); }; document.addEventListener('visibilitychange', go); go(); return; }
+  e.textContent = 'Your phone needed its memory for something else, so the game has to open again. Closing other tabs and apps helps.'; const b = document.createElement('button'); b.textContent = 'Open again'; b.style.cssText = 'margin-top:18px;padding:12px 28px;border:0;border-radius:24px;background:#f2efe8;color:#15181c;font:inherit'; b.onclick = () => again(); e.append(b);
+}
 /** waits, but not for ever */ export const atMost = <T>(p: Promise<T>, sec: number) => Promise.race([p, new Promise<void>((y) => setTimeout(y, sec * 1000))]);
 /** Makes ready the programs for the first picture a few things at a time. All in one go, a phone builds a hundred programs at once: that costs it the most memory of the whole start, and the page asks after each of them every hundredth of a second */
 export async function inParts(gl: THREE.WebGLRenderer, scene: THREE.Scene, cam: THREE.Camera, most = 60) {
