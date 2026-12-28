@@ -40,9 +40,9 @@ for l in sys.argv[1:]:
             cand[who, k] = (text, T); paces += [j['pace'] for j, _ in T]
     mid = float(np.median(paces)) if paces else 1
     for (who, k), (text, T) in cand.items():
-        score = lambda j: j['ok'] * 2 + j['sim'] - (.6 if j['pace'] < mid * .45 or j['pace'] > mid * 2.2 else 0); j, f = max(T, key=lambda q: score(q[0])); short = len(rom(text)) < 14
-        if j['ok'] < (.62 if short else .8) or j['sim'] < .62 or score(j) < 1.7: again.append(dict(lang=l, who=who, id=k, take=len(T) + 1)); poor.append(f"{who}_{k} {j['ok']} {j['sim']} {j['pace']}/{mid:.0f} [{text}] heard [{j['said']}]")
-        if j['ok'] < .5 or score(j) < 1.2: continue
+        odd = lambda j: j['pace'] < mid * .55 or j['pace'] > mid * 2; score = lambda j: j['ok'] * 2 + j['sim'] - (.6 if odd(j) else 0); j, f = max(T, key=lambda q: score(q[0])); short = len(rom(text)) < 14
+        if j['ok'] < (.62 if short else .8) or j['sim'] < .62 or odd(j): again.append(dict(lang=l, who=who, id=k, take=len(T) + 1)); poor.append(f"{who}_{k} {j['ok']} {j['sim']} {j['pace']}/{mid:.0f} [{text}] heard [{j['said']}]")
+        if j['ok'] < .5 or score(j) < 1.3: continue
         b, d, env = finish(f)
         if l == 'en': open(f'{G}/public/audio/voice/{who}_{k}.mp3', 'wb').write(b); continue
         files[f'{who}_{k}'] = base64.b64encode(b).decode(); mouths.setdefault(who, {})[k] = dict(d=d, env=env, rom=rom(text)) if who != 'teller' else dict(d=d, env='')
