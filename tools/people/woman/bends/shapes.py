@@ -12,8 +12,8 @@ def arm_goal(v):
 JOBS={}
 def job(name,dp,extra=None): JOBS[name]=(dp,extra)
 def P_(**k): p=np.zeros(136); [p.__setitem__(int(a[1:]),v*D) for a,v in k.items()]; return p
-for g in(45,90,120,145): job(f'knee_l_{g}',P_(p62=g),('knee',g))
-GS=dict(knee=(45,90,120,145),elbow=(45,90,115))
+for g in(45,90,120,133,145): job(f'knee_l_{g}',P_(p62=g),('knee',g))
+GS=dict(knee=(45,90,120,133,145),elbow=(45,90,115))
 for g in GS['elbow']: job(f'elbow_l_{g}',P_(p46=g),('elbow',g))
 job('elbow_l_0',P_(p46=-36)); job('ankle_l_30',P_(p64=30)); job('ankle_l_up_25',P_(p64=-25))
 for w,L in dict(fwd=(45,80,115),back=(20,),side=(35,)).items():
@@ -49,7 +49,7 @@ if __name__=='__main__':
         if kd=='knee' and int(name.split('_')[2])<100: x=fill(x,[SP_['kneepit']],.03,.075,3000)
         if kd in('knee','elbow') and ex: x=press(bony(x,Dd,ex[0],'l',ex[1]),Dd,ex[0],'l',ex[1]); x=fill(x,SP_[kd+'_sides'],.008,.034 if kd=='knee' else .024,300) if ex[1]>=100 else x
         if kd=='hip': x=relax(x,Jn[ix['thigh_l']]+[0,0,.03],.09,.14,10)
-        if kd=='shoulder' and deg_(name)>=110: x=fill(x,[TOP_],.035,.085,2e4*ss(deg_(name),90,165)+30); x=x+nrm(x,T)*(.013*ss(deg_(name),110,165)*np.exp(-(np.linalg.norm(V-DEL_,axis=1)/.050)**2))[:,None]   # the shoulder muscle bunches: a slope from neck to raised arm, no corner
+        if kd=='shoulder' and deg_(name)>=110: x=fill(x,[TOP_],.035,.085,2e4*ss(deg_(name),90,165)+30); x=fill(x,[Jn[ix['upperarm_l']]+[.01,-.035,-.050]],.03,.10,2e4*ss(deg_(name),130,175)+30); x=x+nrm(x,T)*(.012*ss(deg_(name),110,165)*np.exp(-(np.linalg.norm(V-DEL_,axis=1)/.065)**2)*ss(nrm(V,T)@nr(np.array([.55,.8,0.])),-.1,.8))[:,None]
         if name.startswith('hip_l_fwd'):   # the fold where thigh meets belly
             Nx=nrm(x,T); g_=ss(deg_(name),35,95); x=x-Nx*(.010*g_*np.exp(-(gd/.017)**2)*gm)[:,None]+Nx*(.004*g_*np.exp(-((gd-.028)/.018)**2)*gm*(gs>0))[:,None]
         d=unskin(x,lb,M_); d=Lw_(d,np.ones(n0)*.8,3); d=d+(TB@d-d)*TM[:,None] if kd=='waist' else d+(TB@d-d)*TC[:,None]; mag=np.linalg.norm(d,axis=1); d*=ss(mag,.0004,.0014)[:,None]; OUT[name]=d.astype('f4'); print(name,'most mm',(mag.max()*1000).round(),'points',(mag>.001).sum())

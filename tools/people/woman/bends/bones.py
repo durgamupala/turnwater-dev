@@ -38,7 +38,7 @@ def press(P,D_,kind,a,deg):   # limb lies on limb: only where the two really mee
     P=P.copy(); N_=nrm(P,T); q=P-K; s_=q@n; u=np.c_[q@m,q@hh]; face=lambda sg,w:np.where(near&w&(N_@n*sg<.15)&(u[:,0]>-.03))[0]; A,B_=face(1,up),face(-1,~up)
     if len(A)<10 or len(B_)<10: return P
     fa,fb=LinearNDInterpolator(u[A],s_[A]),LinearNDInterpolator(u[B_],s_[B_]); i=np.where(near&(u[:,0]>-.02))[0]; av,bv=fa(u[i]),fb(u[i]); ok=~(np.isnan(av)|np.isnan(bv)); ov=np.where(ok,bv-av,0); mid=np.where(ok,(av+bv)/2,0); k=.0015
-    f=ss(u[i,0],-.016,.006); g=ss(ov,0,.006)*f; sg=np.where(up[i],1,-1); dl=k*np.log1p(np.exp(np.clip((mid-s_[i])*sg/k,-40,40))); dl=np.minimum(dl,.06)*g; P[i]+=n*(sg*dl)[:,None]+hh*(np.tanh(u[i,1]/.02)*np.minimum(dl,.02)*.35)[:,None]
+    f=ss(u[i,0],-.016,.006); g=ss(ov,0,.006)*f; sg=np.where(up[i],1,-1); dl=k*np.log1p(np.exp(np.clip((mid-s_[i])*sg/k,-40,40))); dl=np.minimum(dl,.06)*g; P[i]+=n*(sg*dl)[:,None]+hh*(np.tanh(u[i,1]/.02)*np.minimum(dl,.03)*np.where(sg<0,.9 if kind=='knee' else .35,.35))[:,None]
     return P
 def relax(P,c,r0,r1,n,where=None):   # cloth pulls its own small puckers flat; size is kept
     m=1-ss(np.linalg.norm(V-c,axis=1),r0,r1); m=m if where is None else m*where; i=np.where(m>0)[0]; P=P.copy()

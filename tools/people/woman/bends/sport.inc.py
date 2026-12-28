@@ -44,11 +44,11 @@ def tile(P):   # threads run round the body: metres round and along, no seams to
     return np.c_[np.arctan2(P[:,0],P[:,2])*.0,P[:,1]*0]+.5
 def part(Fp,name,rough,rgb,thick=0.,collar=0.):
     u,iv=np.unique(Fp,return_inverse=True); Y=X[u].astype(float); w=Y[:,6:6+nw]; w=np.maximum(w-np.sort(w,1)[:,[-5]],0); i4=np.argsort(-w,1)[:,:4]; w4=np.take_along_axis(w,i4,1); w4/=w4.sum(1,keepdims=True); mp=Y[:,6+nw:6+nw+MP.shape[1]].reshape(len(u),-1,3); mn=Y[:,6+nw+MP.shape[1]:].reshape(len(u),-1,3); use=[k for k in range(len(K)) if np.abs(mp[:,k]).max()>.0006 or np.abs(mn[:,k]).max()>.15 or np.abs(mp[:,k]).max()==0 and np.abs(np.stack([mp[:,q] for q in range(len(K)) if K[q].split('_')[:2]==K[k].split('_')[:2]])).max()>.0006]; N_=nr(Y[:,3:6])
-    jo=np.array([K[k].split('_')[0]+'_'+(K[k].split('_')[1] if K[k].split('_')[0]!='waist' else '') for k in range(len(K))]); big=0
+    N0_=N_.copy(); jo=np.array([K[k].split('_')[0]+'_'+(K[k].split('_')[1] if K[k].split('_')[0]!='waist' else '') for k in range(len(K))]); big=0
     for j_ in [q_ for q_ in np.unique(jo) if q_.split('_')[0] in('shoulder','elbow','knee')]:   # a joint's shapes always add up to one: so what the base takes on, each of them gives back
-        q=np.where(jo==j_)[0]; b_=np.abs(mn[:,q]).max((1,2))>.95; N1=nr((N_[:,None]+mn[:,q]).sum(1)); shift=(N1-N_)*b_[:,None]; N_=N_+shift; mn[:,q]-=shift[:,None]; big+=b_.sum()
+        q=np.where(jo==j_)[0]; b_=np.abs(mn[:,q]).max((1,2))>.95; tg=N_[:,None]+mn[:,q]; N1=(tg.max(1)+tg.min(1))/2; shift=(N1-N_)*b_[:,None]; N_=N_+shift; mn[:,q]-=shift[:,None]; big+=b_.sum()
     print(name,'normals in a crease, base turned:',big,'still over 1:',(np.abs(mn).max((1,2))>1).sum()); mn=np.clip(mn,-1,1)   # the file holds a change of a normal only up to 1 on each axis
-    return dict(name=name,V=Y[:,:3]+N_*(thick*(1-np.clip((Y[:,1]-1.02)/.10,0,1)*.9)+collar*.2*np.clip((Y[:,1]-(np.polyval(cf_,np.cos(az_(Y)))-.022))/.022,0,1)*np.clip((.095-np.hypot(Y[:,0],Y[:,2]-rc[1]))/.02,0,1))[:,None],N=N_,uv=tile(Y),F=iv.reshape(-1,3),J=i4,W=w4,rough=rough,col=jpg(np.full((8,8,3),rgb[::-1],'u1'),16),morph=[mp[:,k] for k in use],mnorm=[mn[:,k] for k in use],mnames=[K[k] for k in use])
+    return dict(name=name,V=Y[:,:3]+N0_*(thick*(1-np.clip((Y[:,1]-1.02)/.10,0,1)*.9)+collar*.2*np.clip((Y[:,1]-(np.polyval(cf_,np.cos(az_(Y)))-.022))/.022,0,1)*np.clip((.095-np.hypot(Y[:,0],Y[:,2]-rc[1]))/.02,0,1))[:,None],N=N_,uv=tile(Y),F=iv.reshape(-1,3),J=i4,W=w4,rough=rough,col=jpg(np.full((8,8,3),rgb[::-1],'u1'),16),morph=[mp[:,k] for k in use],mnorm=[mn[:,k] for k in use],mnames=[K[k] for k in use])
 SP=[part(Ft,'woman_top',.82,(84,118,150),.0030,.001),part(Fl,'woman_leggings',.78,(112,116,126),-.0004)]
 sx=np.load('/tmp/mhr/shoe.npz'); kd=cKDTree(sV)
 for a_,sg in(('l',1),('r',-1)):
