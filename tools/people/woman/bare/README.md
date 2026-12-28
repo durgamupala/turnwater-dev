@@ -7,3 +7,14 @@
 - `trainer.py`: a shoe built round her real foot; drawn picture for cap, strips, eyelets; laces are bands.
 - Film: `lab/woman/round.cjs` (soft lamps as light all round, film tone, about 2 s a picture in 4K on the processor). `game/src/foot/flesh.ts`: light that sinks into skin, two highlights. This light did more for "real" than any other single change.
 - Open: closed eyelids have a hard line, neckline at the back with raised arms, dark ticks at the wide open mouth.
+
+## Second round (28 Dec, evening)
+Raju's marks on the first 4K film, their causes and the cure:
+- **Elbow forward in the crouch**: nothing limited how far the upper arm turns in the shoulder (take.ts, checks/turn.js).
+- **A man's build**: seat only 19 to 21 cm deep, square shoulder caps, shorts standing off. `sculpt.inc.py`: SEAT (seat, hips, waist, ordinary bust, shoulder blades) and CAPW (shoulder caps, fall from the neck, back under the arms). Change the waist alone and she looks the same from the front.
+- **Hand set on**: wrist 12.6 cm round, now about 15; the palm comes to the colour of the arm slowly (`bare.inc.py`, "palm is a little lighter").
+- **White specks behind the ear**: a clean-up that deletes dark faces ("stray lining") also took black hair at the nape: a hole. Limit such clean-ups to the front of the face.
+- **Dent in the armpit**: `armpit.py` fills it in the raised pose itself (pose.js and pose.py write the pose, from a body built with PITFIX=0). The grey spot left over was light: the turn of the light there is so great that it can't be packed; the raised arm's light is now the normal state of that hidden skin.
+- **Purple mouth**: the dark wall mirrored the room. flesh.ts takes the mirror away there, mouthShade() darkens teeth and tongue towards the back.
+- **Chin squashed when the mouth opens**: the face's movement must fade by distance to the neck join, not by height.
+- **Ponytail stood up in a bow**: tail.ts, limp when it points up, and the skull is solid.
