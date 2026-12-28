@@ -17,7 +17,7 @@ def eyetex(S=512):
         for _ in range(60): pts.append((q*np.cos(t),q*np.sin(t))); q-=.011; t+=rg.normal()*.02
         pts=np.array(pts)/(np.pi/2); cv2.polylines(n,[((pts+1)/2*S*8).astype(int)],False,rg.uniform(.3,.9),1,cv2.LINE_AA,3)
     n=cv2.GaussianBlur(n,(0,0),.8)[...,None]; scl=scl*(1-n*.5)+np.array([70,70,170.])*n*.5
-    f=ring(720,150); g=ring(720,40); iris=np.array([22,40,66.])*(1+.32*f[...,None]*ss(mm,2,3)[...,None]+.12*g[...,None]); iris+=np.array([8,20,36.])*(ss(mm,1.9,2.7)*(1-ss(mm,2.7,4.4)))[...,None]*(1+.35*f[...,None]); iris*=(1-.72*ss(mm+.12*g,4.9,6.05))[...,None]
+    f=ring(720,150); g=ring(720,40); iris=np.array([15,25,40.])*(1+.32*f[...,None]*ss(mm,2,3)[...,None]+.12*g[...,None]); iris+=np.array([5,12,21.])*(ss(mm,1.9,2.7)*(1-ss(mm,2.7,4.4)))[...,None]*(1+.35*f[...,None]); iris*=(1-.72*ss(mm+.12*g,4.9,6.05))[...,None]
     k=ss(mm+.05*g,5.75,6.4)[...,None]; im=iris*(1-k)+scl*k; pu=ss(mm+.04*f,1.5,1.8)[...,None]; im=im*pu+np.array([6,6,7.])*(1-pu)
     im*=(1-.45*ss(-v*np.pi/2*R*1000,1.8,5.2))[...,None]    # the upper lid's shade
     return jp(im)
@@ -31,7 +31,7 @@ def eye(c,b,parts):
         for j in range(n): F.append([o,o+1+j,o+1+(j+1)%n])
         for i in range(m-1):
             for j in range(n): x,y=o+1+i*n+j,o+1+i*n+(j+1)%n; F+=[[x,x+n,y],[y,x+n,y+n]]
-    V=np.array(V); a=np.arccos(V[:,2].clip(-1,1)); bul=.0007*(1-ss(a,.18,.52)); k=np.repeat([0,1],len(V)//2); N=nr(V+np.c_[V[:,:2]*(ss(a,.05,.3)*(1-ss(a,.3,.55))*.25)[:,None],0*a]); P=c[k]+V*(R+bul)[:,None]
+    V=np.array(V); a=np.arccos(V[:,2].clip(-1,1)); bul=.0003*(1-ss(a,.18,.52)); k=np.repeat([0,1],len(V)//2); N=nr(V+np.c_[V[:,:2]*(ss(a,.05,.3)*(1-ss(a,.3,.55))*.25)[:,None],0*a]); P=c[k]+V*(R+bul)[:,None]
     J=np.zeros((len(P),4),int); W=np.zeros((len(P),4),'f4'); J[:,0]=74+k; W[:,0]=1
     parts.append(dict(V=P,N=N,uv=np.array(U),F=np.array(F),J=J,W=W,name='woman_eyes',rough=.09,col=eyetex()))
 def pony(back,ix,parts,tie=(1.547,-.043)):
@@ -86,3 +86,23 @@ def fly(V,N,F,FU,parts,hb,n=420):
             for g in(-1,1): P_.append(pts[i]+sd*w*g/2); N_.append(ns[i]); U_.append([.30+.001*g,.2+.05*i])
         for i in range(k-1): a=o+2*i; F_+=[[a,a+1,a+2],[a+1,a+3,a+2]]
     h=[p for p in parts if p['name']=='woman_hair'][0]; o=len(h['V']); J=np.zeros((len(P_),4),int); J[:,0]=hb; W=np.zeros((len(P_),4),'f4'); W[:,0]=1; h.update(V=np.r_[h['V'],P_],N=np.r_[h['N'],N_],uv=np.r_[h['uv'],U_],F=np.r_[h['F'],np.array(F_)+o],J=np.r_[h['J'],J],W=np.r_[h['W'],W]); print('loose hairs',len(s),'faces',len(F_))
+def lashes(body,near,full,mk,c,parts,hb,seed):
+    # real single lashes: rooted on the edge of the lid, curved, thin at the end; in a blink the upper ones turn down with the lid. near: body points of the head, full: how a blink moves them
+    V=body[near]; r=np.linalg.norm(V-c,axis=1); s=np.sign(c[0]); rg=np.random.default_rng(seed); X=(V[:,0]-c[0])*s; ok=(r<R+.0016)&(V[:,2]>c[2]+.003); P_=[];N_=[];F_=[];M={k:[] for k in mk}; tr=cKDTree(V)
+    for up in(1,0):
+        k=ok&((full[near][:,1]<-2e-4) if up else (full[near][:,1]>-1e-5)&(V[:,1]<c[1])); xs=np.linspace(-.0118,.0128,27); q=[]
+        for x in xs:
+            w=np.where(k&(np.abs(X-x)<.0011))[0]
+            if len(w): j=w[np.argmin(V[w,1])] if up else w[np.argmax(V[w,1])]; q.append(np.r_[X[j],V[j,1:]])
+        q=np.array(q); fy,fz=np.polyfit(q[:,0],q[:,1],4),np.polyfit(q[:,0],q[:,2],4); n=84 if up else 40; lo,hi=q[:,0].min()+.0008,q[:,0].max()-.0002
+        for x in np.linspace(lo,hi,n)+rg.normal(size=n)*.00012:
+            root=np.array([c[0]+s*x,np.polyval(fy,x),np.polyval(fz,x)]); o=nr(root-c); u=(x-lo)/(hi-lo); L=(.0042+.0042*np.sin(np.pi*np.clip(u*.8+.12,0,1)))*(1 if up else .5)*rg.uniform(.78,1.1); fan=np.array([s*(x*36+rg.normal()*.16),0,0]); root=root-o*.0002; wd=.00030 if up else .00020
+            def curve(clo):
+                a=nr(o*np.array([1,.2,1])+fan*.55+[0,(-.12 if up else -.35)-.45*clo,0]); b=np.array([0,(.62 if up else -.10)-(.55*clo),0]); return [root+a*L*t+b*L*t*t for t in(0,.35,.7,1.)]
+            A=np.array(curve(0)); B=np.array(curve(1)) if up else A; tg=nr(np.gradient(A,axis=0)); sd=nr(np.cross(tg,[0,0,1.])+1e-6) if 0 else np.tile(np.array([1.,0,0]),(4,1)); i0=len(P_); jn=near[tr.query(root)[1]]
+            for i in range(4):
+                for g in((-1,1) if i<3 else (0,)):
+                    P_.append(A[i]+sd[i]*g*wd*(1-.28*i)/2); N_.append(nr(o+[0,.4,0]))
+                    for kk in mk: M[kk].append(mk[kk][jn]+((B[i]-A[i]) if up and kk==('blink_L' if s>0 else 'blink_R') else 0))
+            F_+=[[i0,i0+1,i0+2],[i0+1,i0+3,i0+2],[i0+2,i0+3,i0+4],[i0+3,i0+5,i0+4],[i0+4,i0+5,i0+6]]
+    J=np.zeros((len(P_),4),int); J[:,0]=hb; W=np.zeros((len(P_),4),'f4'); W[:,0]=1; return dict(V=np.array(P_),N=np.array(N_),F=np.array(F_),J=J,W=W,M={k:np.array(v) for k,v in M.items()})
