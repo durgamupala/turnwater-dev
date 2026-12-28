@@ -49,9 +49,9 @@ if __name__=='__main__':
         if kd=='knee' and int(name.split('_')[2])<100: x=fill(x,[SP_['kneepit']],.03,.075,3000)
         if kd in('knee','elbow') and ex: x=press(bony(x,Dd,ex[0],'l',ex[1]),Dd,ex[0],'l',ex[1]); x=fill(x,SP_[kd+'_sides'],.008,.034 if kd=='knee' else .024,300) if ex[1]>=100 else x
         if kd=='hip': x=relax(x,Jn[ix['thigh_l']]+[0,0,.03],.09,.14,10)
-        if kd=='shoulder' and deg_(name)>=110: x=fill(x,[TOP_],.035,.085,2e4*ss(deg_(name),90,165)+30); x=fill(x,[Jn[ix['upperarm_l']]+[.01,-.035,-.050]],.03,.10,2e4*ss(deg_(name),130,175)+30); x=x+nrm(x,T)*(.012*ss(deg_(name),110,165)*np.exp(-(np.linalg.norm(V-DEL_,axis=1)/.065)**2)*ss(nrm(V,T)@nr(np.array([.55,.8,0.])),-.1,.8))[:,None]
+        if kd=='shoulder' and deg_(name)>=110: x=fill(x,[TOP_],.035,.085,2e4*ss(deg_(name),90,165)+30); x=fill(x,[Jn[ix['upperarm_l']]+[.01,-.035,-.050]],.03,.10,2e4*ss(deg_(name),130,175)+30); x=x+nrm(x,T)*(.014*ss(deg_(name),100,160)*np.exp(-(np.linalg.norm(V-DEL_,axis=1)/.075)**2)*ss(nrm(V,T)@nr(np.array([.55,.8,0.])),-.1,.8))[:,None]
         if name.startswith('hip_l_fwd'):   # the fold where thigh meets belly
-            Nx=nrm(x,T); g_=ss(deg_(name),35,95); x=x-Nx*(.010*g_*np.exp(-(gd/.017)**2)*gm)[:,None]+Nx*(.004*g_*np.exp(-((gd-.028)/.018)**2)*gm*(gs>0))[:,None]
+            Nx=nrm(x,T); g_=ss(deg_(name),35,95); x=x-Nx*(.017*g_*np.exp(-(gd/.016)**2)*gm)[:,None]+Nx*(.007*g_*np.exp(-((gd-.030)/.020)**2)*gm*(gs>0))[:,None]
         d=unskin(x,lb,M_); d=Lw_(d,np.ones(n0)*.8,3); d=d+(TB@d-d)*TM[:,None] if kd=='waist' else d+(TB@d-d)*TC[:,None]; mag=np.linalg.norm(d,axis=1); d*=ss(mag,.0004,.0014)[:,None]; OUT[name]=d.astype('f4'); print(name,'most mm',(mag.max()*1000).round(),'points',(mag>.001).sum())
         G,X=rig(Dd); n=name.split('_')[0]; at=dict(knee='calf_l',elbow='lowerarm_l',ankle='foot_l',hip='thigh_l',shoulder='upperarm_l',waist='spine_02')[n]; c=X[ix[at]]; y,M2=skin(Dd,d=d); nn=nr(np.einsum('nji,nj->ni',M2,nrm(y,T))); dn=nn-Nr; NO[name]=dn*(np.linalg.norm(dn,axis=1)>.01)[:,None]; return name,OUT[name],NO[name].astype('f4')
     import torch,multiprocessing as mp; torch.set_num_threads(1)
