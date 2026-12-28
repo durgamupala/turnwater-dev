@@ -65,3 +65,7 @@ export function idleFingers(bone: (n: string) => THREE.Object3D | undefined): Ma
     const a = shape(0), b = shape(1); mine.forEach((o, i) => { out.set(o, [a[i], b[i]]); o.quaternion.copy(was[i]); }); bone('hand_' + s)!.updateWorldMatrix(true, true); }
   return out;
 }
+
+const TIPS = ['thumb', 'index', 'middle', 'ring', 'pinky'];
+/** blood leaves the nail while the finger presses, and comes back a little more slowly. `to` 0 to 1 for the whole hand, `one` for a single finger instead */
+export function pressNails(h: Hands | null, e: 'l' | 'r', to: number, dt: number, one?: Partial<Record<string, number>>) { if (!h) return; const P = h.press[e]; for (let i = 0; i < 5; i++) { const t = one?.[TIPS[i]] ?? to; P[i] += (t - P[i]) * Math.min(1, dt * (t > P[i] ? 14 : 4)); } }

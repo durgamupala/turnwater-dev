@@ -1,4 +1,4 @@
-import { putHands, type Hands } from './skinhand';
+import { pressNails, putHands, type Hands } from './skinhand';
 import { far } from './weigh';
 import { BramLife, type Rig } from './bramlife';
 import { paper } from './bread';
@@ -67,6 +67,7 @@ export class Bram {
     { /* the dark where he meets the floor */ const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d')!, r = x.createRadialGradient(32, 32, 2, 32, 32, 31); r.addColorStop(0, 'rgba(0,0,0,.85)'); r.addColorStop(0.55, 'rgba(0,0,0,.5)'); r.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = r; x.fillRect(0, 0, 64, 64); const mat = new THREE.MeshBasicMaterial({ color: 0, map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -12 }), geo = new THREE.PlaneGeometry(0.3, 0.46).rotateX(-Math.PI / 2); g.scene.traverse((o) => { if (o.name === 'foot_l' || o.name === 'foot_r') { const ball = g.scene.getObjectByName(o.name.replace('foot', 'ball'))!, m = new THREE.Mesh(geo, mat); m.renderOrder = 1; this.root.add(m); this.soles.push([o, ball, m]); } }); }
   }
   /** each foot, its ball, and the dark under it */ private soles: [THREE.Object3D, THREE.Object3D, THREE.Mesh][] = [];
+  /** how hard each hand presses just now: said anew in every picture, seen in his nails */ squeeze = { l: 0, r: 0 };
   /** real hands with nails */ hands: Hands | null = null; man = new THREE.Group(); private hand: THREE.Object3D | null = null; private mix: THREE.AnimationMixer | null = null; private gives: THREE.AnimationAction | null = null; private idle: THREE.AnimationAction | null = null; private shut: [THREE.Mesh, number][] = []; /** close up, and from across the street */ private fine: THREE.Mesh[] = []; private light: THREE.Mesh[] = []; private lid = 2; /** seconds since he began to hand it over */ private giving = -1;
   /** he does not snatch at it: his hands take twice the recorded time to get there */ get pace() { const t = this.giving; return t >= 0 && t < 0.36 ? 0.5 : 1; }
   /** his hands on the loaf (fingers.ts), found by bread.ts */ grips: { l: Grip; r: Grip } | null = null;
@@ -87,7 +88,7 @@ export class Bram {
     const d = rest.multiplyScalar(get).addScaledVector(out, give);
     for (const e of ['l', 'r'] as const) { this.arm(e, d); if (this.inShop) this.over(e); } if (this.mine.parent === this.root && t <= Bram.RELEASE) this.mine.position.lerpVectors(this.loaf, this.hand!.getWorldPosition(V()).sub(up), ss(t, 0.42, 0.75)); if (!this.grips) return;
     /* his hands come from both sides, the fingers close on the paper before he lifts it, and open again only when you have it */ const G = Bram.RELEASE, w = ss(t, 0, 0.38) * (1 - ss(t, G + 0.3, G + 0.62)), off = 0.055 * (1 - ss(t, 0.22, 0.43)) + 0.085 * ss(t, G + 0.02, G + 0.36), /* the hands draw back the way they came, still round, before the fingers go loose */ kf = ss(t, 0.05, 0.3) * (1 - ss(t, G + 0.24, G + 0.5)); if (w < 0.001) return; this.mine.updateWorldMatrix(true, false); const M = this.mine.matrixWorld;
-    for (const e of ['l', 'r'] as const) { const g = this.grips[e], h = this.joint('hand_' + e); for (const n of ['upperarm_', 'lowerarm_', 'hand_']) { const o = this.joint(n + e); if (!this.rest.has(o)) this.rest.set(o, o.quaternion.clone()); } this.arm(e, Holding.wrist(g, M, off).sub(h.getWorldPosition(V())).multiplyScalar(w)); Holding.close(h, g, M, w, kf, this.rest); if (this.inShop) this.over(e); }
+    for (const e of ['l', 'r'] as const) { const g = this.grips[e], h = this.joint('hand_' + e); for (const n of ['upperarm_', 'lowerarm_', 'hand_']) { const o = this.joint(n + e); if (!this.rest.has(o)) this.rest.set(o, o.quaternion.clone()); } this.arm(e, Holding.wrist(g, M, off).sub(h.getWorldPosition(V())).multiplyScalar(w)); Holding.close(h, g, M, w, kf, this.rest); this.squeeze[e] = Math.max(this.squeeze[e], 0.55 * kf); if (this.inShop) this.over(e); }
   }
   /** over the edge of his counter, not through it: whatever of the hand is past the edge must be above the wood */
   private over(e: 'l' | 'r') {
@@ -113,7 +114,7 @@ export class Bram {
     /* just after he let go they are still on their way back over the edge */ for (const e of ['l', 'r'] as const) if (!(e === 'r' && this.life.hands)) this.over(e);
   }
   private shadows(y: number) { if (this.soles.length) { this.man.updateWorldMatrix(true, true); for (const [a, b, m] of this.soles) { const p = V().setFromMatrixPosition(a.matrixWorld), q = V().setFromMatrixPosition(b.matrixWorld); m.position.set(p.x + (q.x - p.x) * 0.75, y, p.z + (q.z - p.z) * 0.75); m.rotation.y = Math.atan2(q.x - p.x, q.z - p.z); } } }
-  private blinks(dt: number) { this.lid -= dt; if (this.life.blink) { this.life.blink = false; if (this.lid > 0) this.lid = 0; } if (this.lid < -0.17) this.lid = 1.6 + Math.random() * 3.6; const k = this.lid < 0 ? Math.max(0, 1 - Math.abs(this.lid + 0.075) / 0.075) : 0; for (const [m, i] of this.shut) m.morphTargetInfluences![i] = k + (1 - k) * this.life.lids; }
+  private blinks(dt: number) { if (dt > 0) for (const e of ['l', 'r'] as const) { pressNails(this.hands, e, this.squeeze[e], dt); this.squeeze[e] = 0; } this.lid -= dt; if (this.life.blink) { this.life.blink = false; if (this.lid > 0) this.lid = 0; } if (this.lid < -0.17) this.lid = 1.6 + Math.random() * 3.6; const k = this.lid < 0 ? Math.max(0, 1 - Math.abs(this.lid + 0.075) / 0.075) : 0; for (const [m, i] of this.shut) m.morphTargetInfluences![i] = k + (1 - k) * this.life.lids; }
   // ---------- at work somewhere else than behind his counter (dough.ts) ----------
   /** his figure has come */ get here() { return !!this.mix; }
   bone(k: string) { return this.joint(k); } swing(k: string, axis: THREE.Vector3, a: number) { this.turn(k, axis, a); } /** the mesh his hands belong to */ handSkin(e?: 'l' | 'r') { if (e && this.hands) return this.hands[e]; return this.fine.find((o) => o.name === 'bram_lod0_1') as THREE.SkinnedMesh | undefined; }

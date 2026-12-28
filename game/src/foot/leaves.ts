@@ -43,7 +43,8 @@ export class Leaves {
       if (pull && k < 0.86 && this.may()) { if (this.held !== o) { this.held = o; this.hold = { v: v * Math.cos(this.yaw()), yaw: 0 }; } const H = this.hold!, want = -Math.min(1.25, Math.max(0, 0.68 - g) * 7); H.v += Math.max(-dt * 12, Math.min(dt * 12, want - H.v)); H.yaw = 0; } else if (this.held === o) this.held = this.hold = null;
       /* he goes along with the door while it swings away */ if (!pull && d > 0 && q < 0.5) this.cap = Math.max(0.15, Math.min(1.4, (g - 0.38) * 7)); /* never into him; away from him always */ if (g < (pull ? /* the foot he left in front, stepping back */ 0.54 : 0.4)) { this.at(o, turn(k)); if (this.gap(p) >= g - 1e-4) q = k; } if (q >= 1 || /* he stands behind it and holds it up */ q === k && k > 0.6) go('open'); else if (D.t > 2.5 && Math.abs(d) > 1.9) go('closing');
     } else if (this.held === o) this.held = this.hold = null;
-    if (D.st === 'closing') { q = Math.max(0, k - dt * 1.5); if (q === 0) { go('shut'); sound?.(true); } }
+    /* a shut leaf is wood, for whoever comes along it sideways as well: there he stood with his chest in it. He stays an arm's length less a forearm away */ if (k < 0.04 && D.st !== 'opening' && level && this.may() && u > -0.12 && u < 1.12 && Math.abs(d) < 0.34) p.z += Math.sign(d || 1) * Math.min(0.34 - Math.abs(d), dt * 2.5);
+    if (D.st === 'closing') { q = Math.max(0, k - dt * 1.5); if (level && !D.shove) { /* it waits for whoever stands in its way */ this.at(o, turn(k)); const g0 = this.gap(p); this.at(o, turn(q)); const g1 = this.gap(p); if (g1 < 0.36 && g1 < g0) q = k; } if (q === 0) { go('shut'); sound?.(true); } }
     return q;
   }
   /** which way round its hinge swings the free edge to the side where nobody pushes */ side(o: THREE.Object3D, turn: (side: number) => THREE.Quaternion) { this.at(o, turn(1)); const a = B.z; this.at(o, turn(-1)); return a <= B.z ? 1 : -1; }

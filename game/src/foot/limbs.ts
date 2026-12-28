@@ -3,7 +3,7 @@ import * as THREE from 'three';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), clamp = THREE.MathUtils.clamp;
 export type Side = 'l' | 'r';
 /** what of a figure these files work with (neighbour.ts) */
-export interface Rig { man: THREE.Group; root: THREE.Group; yaw: number; face: THREE.Mesh[]; bone(k: string): THREE.Object3D; save(o: THREE.Object3D): void }
+export interface Rig { /** how hard each hand presses just now, seen in the nails */ squeeze?: { l: number; r: number }; man: THREE.Group; root: THREE.Group; yaw: number; face: THREE.Mesh[]; bone(k: string): THREE.Object3D; save(o: THREE.Object3D): void }
 export class Limbs {
   /** half a finger's thickness, m: tip, middle, root; a child's as it is */ protected thick: [number, number, number] = [0.0055, 0.0065, 0.0085];
   constructor(protected r: Rig) { }
