@@ -10,7 +10,7 @@ from scripts import s2_serve_controls as S
 from maya3.api import Ecapa, load_audio
 from maya3.prompt import Voice, V5Builder, NamedSpeakerBuilder
 from maya3 import guards as G
-torch.set_num_threads(int(os.environ.get('N', 4))); BB = '/tmp/vox/maya/backbone'; dt = torch.bfloat16 if os.environ.get('DT', 'f32') == 'bf16' else torch.float32
+torch.set_num_threads(1); BB = '/tmp/vox/maya/backbone'; dt = torch.bfloat16 if os.environ.get('DT', 'f32') == 'bf16' else torch.float32
 t = time.time(); m, _ = load_model_for_eval('/tmp/vox/maya', device='cpu', dtype=dt, cfg={'model': {'backbone': BB, 'attn': 'sdpa'}, 'data': {'max_tokens': 8192}}, config=R + '/configs/s3_fresh_v1.yaml', amortize_frac=1.0, require_anchor=True, verbose=False); m.eval()
 packer = PackerV2(m.backbone.tokenizer, m.backbone.token_ids, max_tokens=8192); prior = S.load_prior(R + '/configs/text_frames_prior.json'); dur = G.DurationPrior(); mimi = MimiModel.from_pretrained('/tmp/vox/mimi').eval(); ec = Ecapa('/tmp/vox/ecapa', 'cpu'); print('loaded', round(time.time() - t), flush=True)
 voices = {}
@@ -38,10 +38,15 @@ class Ses(S.ServeSession):
             q = q / temp; kth = q.topk(64).values[-1]; q[q < kth] = -1e9; c0 = int(torch.multinomial(q.softmax(-1), 1))
             f = S.depth_generate(self.m.depth, h.to(next(self.m.depth.parameters()).dtype), torch.tensor([c0]), self.mem, self.q, .7, 64, 0., self.rmask)[0]; out.append(f); h = self._step(self.m.audio_in.frames(f[None, :], f.shape[0])[None].to(prompt.dtype))
         return torch.stack(out, -1), why
-for j in json.load(open(sys.argv[1])):
-    if os.path.exists(j['out']): continue
+J = [j for j in json.load(open(sys.argv[1])) if not os.path.exists(j['out'])]; P = int(os.environ.get('P', 2)); me = 0
+for i in range(1, P):  # as in say_cb.py: several at a time from one copy in memory
+    if os.fork() == 0: me = i; break
+torch.set_num_threads(int(os.environ.get('N', 2)))
+for j in J[me::P]:
     t = time.time(); torch.manual_seed(j.get('seed', 1)); v = voice(j); text = j['text']
     with torch.inference_mode():
         ex = (v.builder or V5Builder()).example(packer, v, text, j['lang']); emb, _ = S.prompt_from_example(ex, m, 'cpu', dt, 32); ef, er = S.expected_frames(prior, j['lang'], len(text)); cap = max(int(ef * .5) + 8, dur.cap_frames(text, j['lang'], 2.2, 1.2))
         codes, why = Ses(m, v.mem, v.rmask, q_serve=32, device='cpu').say(emb.to(dt), cap, max(4, int(.5 * ef)), j.get('temp', .9)); w = mimi.decode(codes[None].long())[0][0, 0].numpy()
     sf.write(j['out'] + '.tmp.wav', w, 24000); os.rename(j['out'] + '.tmp.wav', j['out']); print(j['out'], round(len(w) / 24000, 2), 's', why, 'took', round(time.time() - t), flush=True)
+if me: os._exit(0)
+for _ in range(1, P): os.wait()

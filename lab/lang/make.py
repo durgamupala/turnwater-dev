@@ -24,6 +24,7 @@ def who():
 P = ['You live here with your sister Pia. She is ten.', 'This morning, soldiers came into your street.', 'You can stop a bullet in the air with your hand. You do not know why.', 'Drive the soldiers out of your street.', 'Get bread for Pia at Bram’s bakery.', 'Be home before dark.',
      'Tap to stop their bullets. Tap again to send them back.', 'Tap to fire. Slide to aim, let go to fire.']
 TELL = P + [s for s in EN[EN.index('You stopped the shell. Tap Send to throw it back.'):EN.index('When the hand glows, tap it: it stops their bullets. Tap again to send them back.') + 1] if s[-1] in '.!' and s not in ('It would have hit your kitchen.', 'There is no food left at home.', 'There is no other food for Pia.', 'It is the only food you have.', 'You want to thank him for the bread.', 'It stood there yesterday.', 'Nobody but you remembers the bakery.', 'Your sister Pia hides in the cellar next door.', 'What you hold while you sleep stays with you.')] + ['Left thumb to walk. Right thumb to look around.', 'What you hold while you sleep is still there in the morning.']
+MAYA = ('bn', 'mr', 'te', 'ta', 'gu')  # spoken by say_maya.py, the others by say_cb.py
 REF = {'hero': 'hero', 'cellar': 'pia', 'bram': 'bram', 'pia': 'pia', 'tove': 'tove', 'teller': 'teller'}
 if __name__ == '__main__':
     W = who()
@@ -38,7 +39,7 @@ if __name__ == '__main__':
             t = rd(l); os.makedirs(f'/tmp/vox/raw/{l}', exist_ok=True)
             for w in ('bram', 'hero', 'pia', 'cellar', 'tove', 'teller'):
                 if l == 'en' and w != 'teller': continue
-                for k, s in W[w].items(): jobs.append(dict(lang=l, ref=f'/tmp/vox/ref/{REF[w]}.wav', text=said(l, s), out=f'/tmp/vox/raw/{l}/{w}_{k}_1.wav', ex=.5 if w != 'teller' else .4, cfg=.4, temp=.7))
+                for k, s in W[w].items(): jobs.append(dict(lang=l, ref=f'/tmp/vox/ref/{REF[w]}.wav', text=said(l, s), out=f'/tmp/vox/raw/{l}/{w}_{k}_1.wav', ex=.5 if w != 'teller' else .4, cfg=.4, temp=.7) if l not in MAYA else dict(lang=l, ref=f'/tmp/vox/ref/{REF[w]}.wav', text=said(l, s), out=f'/tmp/vox/raw/{l}/{w}_{k}_1.wav', mode='spk', seed=1))
         json.dump(jobs, open('/tmp/vox/jobs.json', 'w'), ensure_ascii=False); print(len(jobs))
     if sys.argv[1] == 'again':  # another take of what voices.py doubted, a little calmer and from another seed
         J = []
