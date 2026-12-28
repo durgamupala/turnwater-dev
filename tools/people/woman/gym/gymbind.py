@@ -139,6 +139,23 @@ for it_ in range(12):
 print('lids: still inside mm',worst*1000)
 hd['morph']=[m[hd['vi']] for m in mk.values()]
 hd['V']=body[hd['vi']]
+# the edge of the upper lip goes with the lip above it: held back at its line it ran out into a beak when the lip drew in, in a smile or an open mouth
+il_=wr_['a'][[78,191,80,81,82,13,312,311,310,415,308]]; il_=il_[np.argsort(il_[:,0])]; xe_=il_[:,0]; dy_=body[:,1]-np.interp(body[:,0],xe_,il_[:,1]); dz_=body[:,2]-np.interp(body[:,0],xe_,il_[:,2]); hw_=(xe_[-1]-xe_[0])/2; xm_=(xe_[-1]+xe_[0])/2; used_=np.zeros(len(body),bool); used_[np.unique(hd['vi'][hd['F']])]=True
+up_=used_&(mk['mouth_open'][:,1]>-.006)&(np.abs(body[:,0]-xm_)<hw_)&(dy_>-.003)&(dy_<.013)&(dz_>-.012); ed_=np.where(up_&(dy_<.0075))[0]; sr_=np.where(up_&(dy_>.0055)&(dy_<.0095)&(dz_>-.002))[0]; ti2=cKDTree(body[sr_][:,:1]); dq_,iq_=ti2.query(body[ed_][:,:1],k=12); wq_=np.exp(-(dq_/.0015)**2)+1e-9; wq_/=wq_.sum(1,keepdims=True)
+fx2=np.clip((1-np.abs(body[ed_,0]-xm_)/hw_)/.30,0,1); fx2=fx2*fx2*(3-2*fx2); fy2=np.clip((.0075-dy_[ed_])/.004,0,1); fy2=fy2*fy2*(3-2*fy2); fz2=np.clip((dz_[ed_]+.012)/.007,0,1); t2=fx2*fy2*fz2; print('upper lip edge',len(ed_),'from',len(sr_))
+for kk,m in mk.items():
+    if kk.startswith('blink') or np.abs(m[sr_]).max()<2e-4: continue
+    s2=(m[sr_][iq_]*wq_[...,None]).sum(1); m[ed_,2]+=(np.minimum(s2[:,2],m[ed_,2])-m[ed_,2])*t2
+eg_=np.clip(1-dy_[ed_]/.0065,0,1); mk['mouth_open'][ed_]+=np.c_[eg_*0,eg_*.0035,-eg_*.0030]*(fx2*fz2)[:,None]; mk['smile'][ed_]+=np.c_[eg_*0,eg_*0,-eg_*.0012]*(fx2*fz2)[:,None]
+# under the jaw the skin folds sharply when the mouth is wide open, and the turned-over edge caught the light as a thin line: there the movement is drawn out
+import scipy.sparse as sj_; fq_=d['body|Q'][g[d['body|Q']].all(1)]; ej_=np.r_[fq_[:,[0,1]],fq_[:,[1,2]],fq_[:,[2,3]],fq_[:,[3,0]]]; Aj_=sj_.coo_matrix((np.ones(len(ej_)*2),(np.r_[ej_[:,0],ej_[:,1]],np.r_[ej_[:,1],ej_[:,0]])),shape=(len(body),)*2).tocsr(); Aj_=(Aj_>0).astype(float); Aj_=sj_.diags(1/np.maximum(np.asarray(Aj_.sum(1)).ravel(),1))@Aj_
+mo_=mk['mouth_open']; sz_o=np.linalg.norm(mo_,axis=1); ch_=np.where((sz_o>.80*sz_o.max())&(body[:,2]>.10))[0]; cf_o=np.linalg.lstsq(np.c_[body[ch_],np.ones(len(ch_))],mo_[ch_],rcond=None)[0]; rg_=np.c_[body,np.ones(len(body))]@cf_o   # the jaw as one stiff thing
+rt_=sz_o/np.maximum(np.linalg.norm(rg_,axis=1),1e-4); used_=np.zeros(len(body),bool); used_[np.unique(fq_)]=True; free=used_&(body[:,1]<1.503)&(body[:,1]>1.385)&(rt_<.90)&(body[:,2]>-.02); bb_=used_*np.clip((body[:,2]-.090)/.022,0,1)*np.clip((1.500-body[:,1])/.012,0,1)*np.clip((body[:,1]-1.452)/.008,0,1)*np.clip((.050-np.abs(body[:,0]))/.020,0,1)*(mo_[:,1]<-.002); bb_=bb_*bb_*(3-2*bb_); mo_+=(rg_-mo_)*bb_[:,None]   # the bone goes on under the chin
+wj_=(free*np.clip((body[:,2]+.02)/.03,0,1)*(1-bb_))[:,None]
+# the throat under it gives way evenly down into the collar, instead of folding in one line
+for _ in range(1500): mo_+=.9*wj_*(Aj_@mo_-mo_)
+nj0=np.nan_to_num(normals(body,fq_)); nj1=np.nan_to_num(normals(body+.8*mo_,fq_)); print('throat points',free.sum(),'jaw',len(ch_),'still folded over',(((nj0*nj1).sum(1)<.0)&free).sum())
+hd['morph']=[m[hd['vi']] for m in mk.values()]
 # light falls anew on a face that moves: without this no fold ever shows
 FQ_=d['body|Q'][g[d['body|Q']].all(1)]; N0_=normals(body,FQ_); hd['mnorm']=[np.nan_to_num(normals(body+m,FQ_)-N0_)[hd['vi']].astype('f4') for m in mk.values()]
 dim=lambda im:(im.astype('f4')*[.88,.89,.90]).clip(0,255).astype('u1')   # so that full sun does not burn her skin out
@@ -183,7 +200,8 @@ for kk,m_ in mk.items():
     g_=keepout(body[bg]+m_[bg],tv_+t_)
     if np.abs(g_).max()>1e-4: m_[bg]+=g_; print('cheek',kk,(np.linalg.norm(g_,axis=1).max()*1000).round(1))
 hd['morph']=[m[hd['vi']] for m in mk.values()]; N0_=normals(body,FQ_); hd['N']=N0_[hd['vi']] if False else hd['N']; hd['mnorm']=[np.nan_to_num(normals(body+m,FQ_)-N0_)[hd['vi']].astype('f4') for m in mk.values()]
-ti_=rd('teeth/teeth_base/teeth.png')[...,:3].astype('f4'); ti_=ti_*np.array([.80,.86,.88])*.80
+ti_=rd('teeth/teeth_base/teeth.png')[...,:3].astype('f4'); import scipy.ndimage as N_i; hv_=N_i.binary_erosion(N_i.binary_opening(ti_.max(2)>14,iterations=1),iterations=2); i_=N_i.distance_transform_edt(~hv_,return_distances=False,return_indices=True); ti_=ti_[i_[0],i_[1]]   # each tooth stands on black in the picture: from afar the black ran into the enamel (found by the movement thread, lab/woman/checks/teethfix.py)
+rd_=np.clip((ti_[...,2]-ti_[...,1]-14)/22,0,1)[...,None]; ti_=ti_*np.array([1.,1.,1.15])*rd_*.75+np.clip(60+ti_.mean(2,keepdims=True)*1.05,0,232)*np.array([.90,.985,1.03])*.92*(1-rd_)
 te.update(name='woman_teeth',rough=.28,col=jpg(ti_.clip(0,255).astype('u1'),1024),mnames=list(mk),morph=tm_); parts.append(te)
 # what joined the two rows would be drawn out into a white thread when the mouth opens
 q_=te['V'][te['F']]; o_=q_+tm_[list(mk).index('mouth_open')][te['F']]; el_=lambda z:np.linalg.norm(z-np.roll(z,1,1),axis=2); bad_=((el_(o_)-el_(q_)).max(1)>.0025); te['F']=te['F'][~bad_]; print('threads between the rows taken away',bad_.sum())
