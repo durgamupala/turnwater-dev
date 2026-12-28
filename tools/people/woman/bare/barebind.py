@@ -102,7 +102,13 @@ for c in eyes: r=np.linalg.norm(body[vh]-c,axis=1); fr=(body[vh][:,2]>c[2]+.003)
 # a blink closes the eye for good: the lids meet, and lie on the ball at the end of it. A squint is a part of it, with the lower lid
 for nm_,c in zip(('blink_L','blink_R') if eyes[0][0]>0 else ('blink_R','blink_L'),eyes):
     m_=mk[nm_]; full=K('eye-left-closure' if nm_[-1]=='L' else 'eye-right-closure'); a_=np.linalg.norm(full,axis=1); nz_=np.where(a_>2e-4)[0]; up=nz_[full[nz_,1]<0]; lo=nz_[full[nz_,1]>0]; top=up[a_[up]>np.percentile(a_[up],80)]; print(nm_,'falls mm',(a_[up].max()*1000).round(1),'rises',(a_[lo].max()*1000).round(1) if len(lo) else 0)
-    F_=np.zeros(len(body)); F_[nz_]=BLINK; T_=body+m_*F_[:,None]; r=np.linalg.norm(T_-c,axis=1); fr=(a_>2e-4)&(T_[:,2]>c[2])&(r<HP.R+.0007); T_[fr]=c+(T_[fr]-c)*((HP.R+.0007)/r[fr])[:,None]; mk[nm_]=T_-body
+    F_=np.zeros(len(body)); F_[nz_]=BLINK; T_=body+m_*F_[:,None]; r=np.linalg.norm(T_-c,axis=1); fr=(a_>2e-4)&(T_[:,2]>c[2])&(r<HP.R+.0007); T_[fr]=c+(T_[fr]-c)*((HP.R+.0007)/r[fr])[:,None]
+    # the fold above the lid unrolls into one soft slope: left as it was it stood as a sharp ridge and drew a bright ring; the upper lid lies over the lower one
+    qn=d['body|Q']; ed=np.unique(np.sort(np.concatenate([qn[:,[i,(i+1)%4]] for i in range(4)]),1),axis=0); ed=ed[ed[:,0]!=ed[:,1]]; dq=np.linalg.norm(T_-c,axis=1); zn=np.where((dq<HP.R+.012)&(T_[:,2]>c[2]+.002)&(T_[:,1]>c[1]-.0035))[0]; inz=np.zeros(len(T_)); inz[zn]=1
+    edge_=np.zeros(len(T_),bool); edge_[top]=True; hgt=np.clip((T_[:,1]-(np.median(T_[top,1])+.0012))/.0025,0,1)*inz*np.clip((HP.R+.012-dq)/.004,0,1)
+    for _ in range(int(os.environ.get('LIDSM',14))):
+        A_=np.zeros_like(T_); n_=np.zeros(len(T_)); np.add.at(A_,ed[:,0],T_[ed[:,1]]); np.add.at(A_,ed[:,1],T_[ed[:,0]]); np.add.at(n_,ed[:,0],1); np.add.at(n_,ed[:,1],1); T_=T_+(A_/np.maximum(n_,1)[:,None]-T_)*(hgt*.6)[:,None]
+    lift=np.where((full[:,1]<0)&(a_>2e-4),.0011,.0007); r=np.linalg.norm(T_-c,axis=1); fr=(a_>2e-4)&(T_[:,2]>c[2])&(r<HP.R+lift); T_[fr]=c+(T_[fr]-c)*((HP.R+lift[fr])/r[fr])[:,None]; print('lid slope moved mm',(np.linalg.norm(T_-body-m_*F_[:,None],axis=1).max()*1000).round(2)); mk[nm_]=T_-body
     sq=mk[nm_]*np.where(full[:,1]>0,1.,.12)[:,None]; mk['squint_'+nm_[-1]]=sq+K('mouth-corner-puller')*0
 # frown, worry, raised brows, squint, wrinkled nose and pressed lips as scanned people do them
 import facemoves as FM; fm_=FM.moves(body[vh],wr_['a'])

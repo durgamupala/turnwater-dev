@@ -17,5 +17,5 @@ export function mouthShade(mesh: THREE.Mesh, back = 0.06) {
   for (let i = 0; i < n; i++) { const z = p.getZ(i); lo = Math.min(lo, z); hi = Math.max(hi, z); }
   for (let i = 0; i < n; i++) { const t = Math.min(1, Math.max(0, ((p.getZ(i) - lo) / (hi - lo) - 0.25) / 0.7)); c.fill(back + (1 - back) * t * t * (3 - 2 * t), i * 3, i * 3 + 3); }
   mesh.geometry.setAttribute('color', new THREE.BufferAttribute(c, 3));
-  const m = mesh.material as THREE.MeshStandardMaterial; m.vertexColors = true; m.envMapIntensity = 0.45; m.needsUpdate = true;
+  const m = mesh.material as THREE.MeshStandardMaterial; m.vertexColors = true; m.envMapIntensity = 0.12; m.roughness = Math.max(m.roughness, 0.72); m.roughnessMap = null; m.normalScale.setScalar(0.35); m.needsUpdate = true;
 }

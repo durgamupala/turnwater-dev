@@ -97,9 +97,9 @@ def lashes(body,near,full,mk,c,parts,hb,seed):
         for x in xs:
             w=np.where(k&(np.abs(X-x)<.0011))[0]
             if len(w): j=w[np.argmin(V[w,1])] if up else w[np.argmax(V[w,1])]; q.append(np.r_[X[j],V[j,1:]])
-        q=np.array(q); fy,fz=np.polyfit(q[:,0],q[:,1],4),np.polyfit(q[:,0],q[:,2],4); n=84 if up else 40; lo,hi=q[:,0].min()+.0008,q[:,0].max()-.0002
+        q=np.array(q); fy,fz=np.polyfit(q[:,0],q[:,1],4),np.polyfit(q[:,0],q[:,2],4); n=128 if up else 54; lo,hi=q[:,0].min()+.0008,q[:,0].max()-.0002
         for x in np.linspace(lo,hi,n)+rg.normal(size=n)*.00012:
-            root=np.array([c[0]+s*x,np.polyval(fy,x),np.polyval(fz,x)]); o=nr(root-c); u=(x-lo)/(hi-lo); L=(.0042+.0042*np.sin(np.pi*np.clip(u*.8+.12,0,1)))*(1 if up else .5)*rg.uniform(.78,1.1); fan=np.array([s*(x*36+rg.normal()*.16),0,0]); root=root-o*.0002; wd=.00030 if up else .00020
+            root=np.array([c[0]+s*x,np.polyval(fy,x),np.polyval(fz,x)]); o=nr(root-c); u=(x-lo)/(hi-lo); L=(.0042+.0042*np.sin(np.pi*np.clip(u*.8+.12,0,1)))*(1 if up else .5)*rg.uniform(.78,1.1); fan=np.array([s*(x*36+rg.normal()*.16),0,0]); root=root-o*.0002; wd=.00034 if up else .00021
             def curve(clo):
                 a=nr(o*np.array([1,.2,1])+fan*.55+[0,(-.12 if up else -.35)-.45*clo,0]); b=np.array([0,(.62 if up else -.10)-(.55*clo),0]); return [root+a*L*t+b*L*t*t for t in(0,.35,.7,1.)]
             A=np.array(curve(0)); B=np.array(curve(1)) if up else A; tg=nr(np.gradient(A,axis=0)); sd=nr(np.cross(tg,[0,0,1.])+1e-6) if 0 else np.tile(np.array([1.,0,0]),(4,1)); i0=len(P_); jn=near[tr.query(root)[1]]

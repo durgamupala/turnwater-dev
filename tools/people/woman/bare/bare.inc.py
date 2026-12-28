@@ -4,7 +4,7 @@ src_=open('sport.inc.py').read().split('# the collar goes round the neck')[0]; e
 import scipy.sparse as sp_; e_=np.r_[sT[:,[0,1]],sT[:,[1,2]],sT[:,[2,0]]]; Ac=sp_.coo_matrix((np.ones(len(e_)*2),(np.r_[e_[:,0],e_[:,1]],np.r_[e_[:,1],e_[:,0]])),shape=(len(sV),)*2).tocsr(); Ac=(Ac>0).astype(float); Ac=sp_.diags(1/np.maximum(np.asarray(Ac.sum(1)).ravel(),1))@Ac
 nx0=6+nw; ns=MP.shape[1]
 def nrmv(P): n=np.zeros_like(P); f=np.cross(P[sT[:,1]]-P[sT[:,0]],P[sT[:,2]]-P[sT[:,0]]); [np.add.at(n,sT[:,c],f) for c in range(3)]; return nr(n+1e-12)
-from headfix import headfix; hc_x=headfix(cv2.imread('h_col.png'),parts[0]['V'],parts[0]['F'],parts[0]['uv']); cv2.imwrite('/tmp/h_fix.png',hc_x); np.savez('/tmp/head_dbg.npz',V=parts[0]['V'],F=parts[0]['F'],uv=parts[0]['uv'])
+from headfix import headfix; from lidskin import lidskin; hc_x=headfix(lidskin(cv2.imread('h_col.png')),parts[0]['V'],parts[0]['F'],parts[0]['uv']); cv2.imwrite('/tmp/h_fix.png',hc_x); np.savez('/tmp/head_dbg.npz',V=parts[0]['V'],F=parts[0]['F'],uv=parts[0]['uv'])
 hm_=hc_x.copy(); hm_[np.abs(hc_x.astype(int)-np.array([26,24,46])).max(2)<16]=[12,11,34]; parts[0]['col']=jpg(cheek(parting(dim(hm_))),2048,92)   # the mouth's wall: dark red, not purple
 AcS=Ac; exec(open('sculpt.inc.py').read())
 AN=[i for i,a in enumerate(names) if a[:4] in('uppe','lowe','hand','inde','midd','ring','pink','thum') or a.startswith(('elbow','wrist','armr','armm','fore'))]

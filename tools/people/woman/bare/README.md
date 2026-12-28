@@ -18,3 +18,4 @@ Raju's marks on the first 4K film, their causes and the cure:
 - **Purple mouth**: the dark wall mirrored the room. flesh.ts takes the mirror away there, mouthShade() darkens teeth and tongue towards the back.
 - **Chin squashed when the mouth opens**: the face's movement must fade by distance to the neck join, not by height.
 - **Ponytail stood up in a bow**: tail.ts, limp when it points up, and the skull is solid.
+- **Closed eyes like a set-in shell**: the crease was a dark painted line round a brown patch, and the fold stayed as a sharp ridge in the closed shape. `lidskin.py` gives the lid the colour of the skin beside it; barebind.py smooths the fold in the blink (LIDSM) and lays the upper lid over the lower one; 128 upper lashes an eye. Lashes, teeth and tongue get almost no mirror light, or they turn blue or silver.
