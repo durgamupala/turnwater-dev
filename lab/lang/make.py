@@ -21,7 +21,7 @@ def who():
         out[w] = {}
         for k in L(w): out[w][k] = EN[at]; at += 1
     assert at == len(EN), (at, len(EN)); out['teller'] = {slug(s): s for s in TELL}; assert len(out['teller']) == len(TELL); return out
-P = ['You live here with your sister Pia. She is ten.', 'This morning, soldiers came into your street.', 'You can stop a bullet in the air with your hand. You do not know why.', 'Drive the soldiers out of your street.', 'Get bread for Pia at Bram’s bakery.', 'Be home before dark.',
+P = ['You live here with your sister Pia. She is ten.', 'This morning, soldiers came into your street.', 'You can stop a bullet in the air with your hand. You do not know why.', 'Drive the soldiers out of your street.', 'Get bread for Pia at Leo’s bakery.', 'Be home before dark.',
      'Tap to stop their bullets. Tap again to send them back.', 'Tap to fire. Slide to aim, let go to fire.']
 TELL = P + [s for s in EN[EN.index('You stopped the shell. Tap Send to throw it back.'):EN.index('When the hand glows, tap it: it stops their bullets. Tap again to send them back.') + 1] if s[-1] in '.!' and s not in ('It would have hit your kitchen.', 'There is no food left at home.', 'There is no other food for Pia.', 'It is the only food you have.', 'You want to thank him for the bread.', 'It stood there yesterday.', 'Nobody but you remembers the bakery.', 'Your sister Pia hides in the cellar next door.', 'What you hold while you sleep stays with you.')] + ['Left thumb to walk. Right thumb to look around.', 'What you hold while you sleep is still there in the morning.']
 MAYA = ('bn', 'mr', 'te', 'ta', 'gu')  # spoken by say_maya.py, the others by say_cb.py

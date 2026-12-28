@@ -1,10 +1,10 @@
 HEARTHLOW, EN PLENA GUERRA
 Vives aquí con tu hermana Pia. Tiene diez años.
 Esta mañana entraron soldados en tu calle.
-Puedes parar una bala en el aire con la mano. No sabes por qué.
+Puedes parar una bala en el aire con la mano. Ni tú sabes cómo.
 HOY
 Echa a los soldados de tu calle.
-Consigue pan para Pia en la panadería de Bram.
+Trae pan para Pia de la panadería de Leo.
 Vuelve a casa antes de que oscurezca.
 MOVERSE
 Caminar
@@ -31,7 +31,7 @@ La última vez el juego se cerró. Ahora funciona en modo más ligero.
 El pueblo no cargó. Revisa tu conexión e inténtalo de nuevo.
 Preparando la calle, {n}%
 Toca para empezar
-Lo que agarras mientras duermes sigue ahí por la mañana.
+Lo que tienes en la mano al dormirte sigue ahí por la mañana.
 Jugar otra vez
 AJUSTES
 PAUSA
@@ -66,32 +66,32 @@ Sal por la puerta verde
 Tu hermana Pia está escondida en el sótano de al lado.
 Desliza el pulgar izquierdo hacia arriba para ir a la puerta.
 Echa a los soldados
-La calle ya es segura. Pia tiene que comer: busca pan en la panadería de Bram.
-Busca pan en la panadería de Bram
+Ya no hay peligro en la calle. Pia tiene hambre: ve por pan a la panadería de Leo.
+Ve por pan a la panadería de Leo
 En casa no queda comida.
 Desliza el pulgar izquierdo para caminar. Sigue las flechas.
-Toma un pan para Pia. Bram está en el mostrador, a tu izquierda.
+Toma un pan para Pia. Leo está en el mostrador, a tu izquierda.
 Toma el pan del mostrador
-Vuelve con Bram, a la entrada de la tienda.
+Vuelve con Leo, a la entrada de la tienda.
 Lleva el pan a casa.
 No hay otra comida para Pia.
-Pia está dormida. Acuéstate y deja el pan a tu lado para su desayuno.
+Pia ya se durmió. Acuéstate tú también, con el pan al lado: es su desayuno.
 Vete a dormir
 Es la única comida que tienes.
 Acércate a tu cama y párate al lado.
-Buenos días. Ve a ver a Bram a su panadería.
-Ve a la panadería de Bram
+Ya es de día. Ve a ver a Leo a su panadería.
+Ve a la panadería de Leo
 Quieres darle las gracias por el pan.
-La panadería ya no está. Pregúntale a Pia qué pasó.
+La panadería desapareció. Pregúntale a Pia qué pasó.
 Pregúntale a Pia por la panadería
 Ayer estaba ahí.
-Pia nunca ha oído hablar de una panadería. Pregúntale a la viejita de al lado.
+Pia no sabe ni lo que es una panadería. Pregúntale a la viejita de al lado.
 Pregúntale a la viejita de al lado
 Nadie más que tú recuerda la panadería.
 Es tarde. Vuelve a casa y acuéstate.
 Vuelve a casa y acuéstate
-Lo que agarras mientras duermes se queda contigo.
-Desliza el pulgar izquierdo para ir hacia los soldados. La flecha blanca los señala.
+Lo que tienes en la mano al dormirte se queda contigo.
+Desliza el pulgar izquierdo para ir hacia los soldados. La flecha blanca te dice dónde están.
 Toca DISPARA para disparar. Desliza encima para apuntar tú.
 Cuando la mano brille, tócala: para sus balas. Toca otra vez para devolverlas.
 Pulgar izquierdo para caminar
@@ -99,7 +99,7 @@ Pulgar derecho para mirar
 Pulgar izquierdo para caminar. Pulgar derecho para mirar alrededor.
 Pulgar derecho para mirar alrededor.
 La puerta verde
-Panadería de Bram
+Panadería de Leo
 El pan
 Casa
 Cama
@@ -218,8 +218,8 @@ Buenos días.
 Tu calle está al salir por la puerta.
 Pia se fue corriendo a casa a escribirlo.
 Tú
-Bram
-Tove
+Leo
+Lina
 La viejita
 Pia, desde el sótano
 Pia, desde el sótano de al lado
@@ -231,7 +231,7 @@ El domingo comieron sopa con nosotros. Los mismos muchachos.
 Algo rojo pasó volando sobre las montañas. Ropa tendida, supongo.
 Me quedé sin ventana. Mejor la ventana que yo. Gracias.
 ¿También puedes parar la lluvia?
-¿Qué agarras esta noche?
+¿Qué vas a agarrar esta noche?
 Por la mañana seguirá siendo tuyo.
 Sigue siendo tuyo: {n}
 Un reloj parado
@@ -256,59 +256,59 @@ El tiempo va más lento al apuntar con la mira
 Tu pistola dispara más y más lejos
 CARGAR
 Hoy no.
-Ya pasó, Pia. Quédate ahí abajo.
-De vuelta por donde vino.
-Soldados, en nuestra calle. Voy a salir.
+Ya pasó, Pia, no tengas miedo. Pero quédate ahí abajo.
+La mandé de vuelta por donde vino.
+Se metieron soldados en nuestra calle. Voy a salir, tú no te muevas de aquí.
 ¡En mi calle no!
-Ese era el último.
-La calle está libre. Pia no ha comido. Bram tendrá pan.
-Buenos días, Bram. ¿Te queda pan?
-Gracias, Bram. Es para mi hermana.
-Estoy bien. Ella come primero.
-Mejor. Igual no sabría explicarlo.
-Entonces el piso desayunó antes que nosotros.
-Lo sé. Yo también le vi la cara.
-Nunca lo dice. Pero le oigo la barriga.
-Entonces la masa es más sabia que nosotros.
-Sigue calentito. Ahora a casa, con Pia.
-Pia se durmió. El pan se queda conmigo. Es su desayuno.
-A ver qué está horneando Bram.
-¿Dónde está la panadería?
-La de Bram. Estaba justo aquí.
-Lo tenía en la mano.
-Nunca ha oído hablar de una panadería. Quizás la viejita sí.
-Solo queda tu escalón.
-Sí. Y aquí sigue.
-Yo tampoco.
-A casa, entonces. Y esta noche no lo suelto.
-¿Ya se fue?
-¿Dónde lo pusiste?
-¡Pasa! Está abierto.
-Ahí estás. Pasa, pasa.
-Anda, tómalo. Es tuyo.
-Come algo. Pareces un fantasma.
-Lo paraste con la mano. Yo lo vi. No pregunto nada.
-Se me cayó una bandeja entera. La primera vez en treinta años.
-Uno de esos muchachos me compró panecillos el domingo.
-A las cuatro, todas las mañanas. A la masa no le importan las guerras.
-Llévale un poco a tu hermana. Nunca dice que tiene hambre.
-Pasa por la tienda, si quieres. Todos lo hacen.
-Perdón. Aquí atrás hay poco espacio.
-Harina. Por todas partes. Todos los días.
-Ve con cuidado.
-No sé por qué estoy aquí.
-Tu harina es malísima.
+Listo, ese era el último.
+Ya se fueron todos. Pia no ha comido nada en todo el día. Seguro que don Leo tiene pan.
+Buenas, don Leo. ¿Le queda algo de pan?
+Gracias, don Leo. Es para mi hermana.
+Yo estoy bien, no se preocupe. Primero que coma ella.
+Mejor. Tampoco sabría qué decirle.
+Bueno, por lo menos desayunó el piso.
+Ya sé. Yo también le vi la cara.
+Nunca dice nada. Pero yo le oigo rugir las tripas.
+Entonces la masa es más lista que nosotros.
+Todavía está calentito. Vamos, que Pia me espera.
+Pia ya se durmió. El pan me lo quedo yo, y mañana desayuna ella.
+A ver qué está horneando hoy don Leo.
+¿Y la panadería? ¿Dónde está?
+La de don Leo. ¡Si estaba aquí mismo!
+Lo tuve agarrado toda la noche.
+No sabe ni lo que es una panadería. A lo mejor la vecina sabe algo.
+Doña Lina, solo queda su escalón.
+Sí. Y mire, aquí lo tengo todavía.
+Yo tampoco lo sé.
+Bueno, a casa. Y esta noche lo agarro bien fuerte.
+¿Ya pasó?
+¿Y qué hiciste con ella?
+¡Pasa, pasa! Está abierto.
+¡Ah, eres tú! Pasa, pasa.
+Toma, llévatelo. Te lo guardé a ti.
+Y tú come algo, muchacho. Estás blanco como un papel.
+La paraste con la mano. Te vi. Tranquilo, no pregunto.
+Se me cayó una bandeja entera. En treinta años, la primera vez.
+Uno de esos muchachos me compró pan dulce este mismo domingo.
+A las cuatro de la mañana, todos los días. Con guerra o sin guerra, la masa no espera.
+Llévale otro a tu hermana. Esa niña pasa hambre y no dice nada.
+Si quieres, pasa por dentro de la tienda. Todo el mundo lo hace.
+Uy, perdona. Aquí atrás no cabe nadie.
+Harina por todos lados. Así todos los días.
+Bueno, ve con cuidado.
+La verdad, no sé ni qué hago aquí.
+Oye, tu harina es malísima.
 Aquí siempre hubo pasto.
 ¿Qué es una panadería?
-¿Quién es Bram?
-He escrito su nombre cuarenta veces.
-Mira. Bram. Bram. Bram.
-Entonces el pan es mágico.
-¡Tengo que escribir eso!
+¿Quién es Leo?
+Ese nombre lo escribí yo, cuarenta veces.
+Mira. Leo. Leo. Leo.
+¡Entonces el pan es mágico!
+¡Espera, esto lo tengo que apuntar!
 ¿Todavía lo tienes?
-Buenos días. Cuidado con el escalón.
-No lleva a ninguna parte. Pero es un buen escalón.
-¿Agarraste ese pan toda la noche?
-Yo duermo así. Con una mano cerrada.
-Y no sabría decirte por qué.
+Buenos días, hijo. Cuidado con el escalón.
+No lleva a ningún lado. Pero es un buen escalón.
+¿Dormiste toda la noche agarrado a ese pan?
+Yo también duermo así. Con una mano cerrada.
+Y no me preguntes por qué, que no lo sé.
 Vete a casa, hijo. Ahora oscurece temprano.

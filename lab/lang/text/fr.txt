@@ -1,10 +1,10 @@
 HEARTHLOW, EN PLEINE GUERRE
 Tu vis ici avec ta sœur Pia. Elle a dix ans.
 Ce matin, des soldats sont entrés dans ta rue.
-Tu peux arrêter une balle en l’air avec la main. Tu ne sais pas pourquoi.
+Tu peux arrêter une balle en plein vol avec la main. Toi-même, tu ne sais pas comment.
 AUJOURD’HUI
 Chasse les soldats de ta rue.
-Trouve du pain pour Pia à la boulangerie de Bram.
+Va chercher du pain pour Pia chez Leo.
 Sois rentré avant la nuit.
 BOUGER
 Marcher
@@ -31,7 +31,7 @@ La dernière fois, le jeu s’est arrêté. Il tourne maintenant en version plus
 La ville ne s’est pas chargée. Vérifie ta connexion et réessaie.
 On prépare la rue, {n} %
 Touche pour commencer
-Ce que tu tiens en dormant est encore là au matin.
+Ce que tu as dans la main en t’endormant est encore là le matin.
 Rejouer
 RÉGLAGES
 PAUSE
@@ -66,32 +66,32 @@ Sors par la porte verte
 Ta sœur Pia se cache dans la cave d’à côté.
 Glisse ton pouce gauche vers le haut pour aller à la porte.
 Chasse les soldats
-La rue est sûre. Pia doit manger : va chercher du pain chez Bram.
-Va chercher du pain chez Bram
+La rue est tranquille. Pia a faim : va chercher du pain chez Leo.
+Va chercher du pain chez Leo
 Il n’y a plus rien à manger à la maison.
 Glisse ton pouce gauche pour marcher. Suis les flèches.
-Prends un pain pour Pia. Bram est au comptoir, à ta gauche.
+Prends un pain pour Pia. Leo est au comptoir, à ta gauche.
 Prends le pain au comptoir
-Retourne voir Bram, à l’avant de la boutique.
+Retourne voir Leo, à l’avant de la boutique.
 Rapporte le pain à la maison.
 Il n’y a rien d’autre à manger pour Pia.
-Pia dort. Va te coucher, et garde le pain près de toi pour son petit déjeuner.
+Pia dort. Va te coucher aussi, et garde le pain près de toi : c’est son petit déj.
 Va te coucher
 C’est tout ce que tu as à manger.
 Va jusqu’à ton lit et arrête-toi à côté.
-C’est le matin. Va voir Bram à sa boulangerie.
-Va à la boulangerie de Bram
+Il fait jour. Va voir Leo à sa boulangerie.
+Va à la boulangerie de Leo
 Tu veux le remercier pour le pain.
 La boulangerie a disparu. Demande à Pia ce qui s’est passé.
-Demande à Pia pour la boulangerie
+Demande à Pia où est la boulangerie
 Elle était là hier.
-Pia n’a jamais entendu parler d’une boulangerie. Demande à la vieille dame d’à côté.
+Pia ne sait même pas ce qu’est une boulangerie. Demande à la vieille dame d’à côté.
 Demande à la vieille dame d’à côté
 Tu es le seul à te souvenir de la boulangerie.
 Il est tard. Rentre et va te coucher.
 Rentre et va te coucher
-Ce que tu tiens en dormant reste avec toi.
-Glisse ton pouce gauche pour aller vers les soldats. La flèche blanche les montre.
+Ce que tu as dans la main en t’endormant reste avec toi.
+Glisse ton pouce gauche pour aller vers les soldats. La flèche blanche te dit où ils sont.
 Touche TIRE pour tirer. Glisse dessus pour viser toi-même.
 Quand la main brille, touche-la : elle arrête leurs balles. Touche encore pour les renvoyer.
 Pouce gauche pour marcher
@@ -99,7 +99,7 @@ Pouce droit pour regarder
 Pouce gauche pour marcher. Pouce droit pour regarder autour de toi.
 Pouce droit pour regarder autour de toi.
 La porte verte
-Boulangerie de Bram
+Boulangerie de Leo
 Le pain
 Maison
 Lit
@@ -216,10 +216,10 @@ La nuit tombe.
 Le pain est encore chaud.
 Bonjour.
 Ta rue est derrière la porte d’entrée.
-Pia a couru à la maison pour l’écrire.
+Pia a filé à la maison pour l’écrire.
 Toi
-Bram
-Tove
+Leo
+Lina
 La vieille dame
 Pia, depuis la cave
 Pia, depuis la cave d’à côté
@@ -231,7 +231,7 @@ Dimanche, ils ont mangé la soupe avec nous. Les mêmes garçons.
 Un truc rouge est passé au-dessus des montagnes. Du linge, sans doute.
 Ma fenêtre est cassée. Mieux vaut elle que moi. Merci.
 Tu peux arrêter la pluie aussi ?
-Que tiens-tu cette nuit ?
+Tu gardes quoi dans la main cette nuit ?
 Au matin, ce sera encore à toi.
 Toujours à toi : {n}
 Une montre arrêtée
@@ -256,59 +256,59 @@ Le temps ralentit plus quand tu vises à la lunette
 Ton pistolet tire plus, et plus loin
 RECHARGER
 Pas aujourd’hui.
-C’est fini, Pia. Reste en bas.
-Retour à l’envoyeur.
-Des soldats, dans notre rue. J’y vais.
+C’est fini, Pia, n’aie pas peur. Mais reste en bas.
+Je l’ai renvoyé d’où il venait.
+Il y a des soldats dans notre rue. J’y vais. Toi, tu ne bouges pas.
 Pas dans ma rue !
-C’était le dernier.
-La rue est calme. Pia n’a pas mangé. Bram aura du pain.
-Bonjour, Bram. Il te reste du pain ?
-Merci, Bram. C’est pour ma sœur.
-Ça va. Elle mange d’abord.
-Tant mieux. Je ne saurais pas l’expliquer.
-Alors le sol a déjeuné avant nous.
-Je sais. Moi aussi, j’ai vu son visage.
-Jamais. Mais j’entends son ventre.
-Alors la pâte est plus sage que nous.
-Encore chaud. Allez, on rentre voir Pia.
-Pia dort. Le pain reste avec moi. C’est son petit déjeuner.
-Voyons ce que Bram prépare.
-Où est la boulangerie ?
-Celle de Bram. Elle était juste là.
-Je le tenais dans la main.
-Elle n’a jamais entendu parler d’une boulangerie. La vieille dame, peut-être.
-Il ne reste que ta marche.
-Oui. Et il est encore là.
+C’est bon, c’était le dernier.
+Ils sont tous partis. Pia n’a rien mangé de la journée. Leo aura bien du pain.
+Salut, Leo. Il te reste du pain ?
+Merci, Leo. C’est pour ma sœur.
+Ça va, t’inquiète. Elle mange d’abord.
+Tant mieux. Je ne saurais pas quoi te dire.
+Bon, au moins, le carrelage a eu son petit déj.
+Je sais. Moi aussi, j’ai vu sa tête.
+Elle ne dit jamais rien. Mais moi, j’entends son ventre gargouiller.
+Alors la pâte est plus maligne que nous.
+Il est encore chaud. Allez, Pia m’attend.
+Pia dort. Je garde le pain avec moi, elle le mangera demain matin.
+Allez, voyons ce que Leo prépare aujourd’hui.
+Mais… elle est où, la boulangerie ?
+Celle de Leo. Elle était juste là !
+Je l’ai gardé dans la main toute la nuit.
+Elle ne sait même pas ce que c’est, une boulangerie. La vieille dame, peut-être.
+Il ne reste que votre marche.
+Oui. Et regardez, je l’ai encore.
 Moi non plus.
-On rentre, alors. Et cette nuit, je ne lâche rien.
-C’est parti ?
-Tu l’as mis où ?
-Entre ! C’est ouvert.
-Ah, te voilà. Entre, entre.
-Vas-y, prends-le. Il est à toi.
-Mange un peu. Tu es pâle comme un fantôme.
-Tu l’as arrêté avec la main. J’ai vu. Je ne demande rien.
-J’ai fait tomber tout un plateau. La première fois en trente ans.
-Un de ces garçons m’a acheté des brioches dimanche.
-Quatre heures, tous les matins. La pâte se moque des guerres.
-Prends-en pour ta sœur. Elle ne dit jamais qu’elle a faim.
-Passe par la boutique, si tu veux. Tout le monde le fait.
-Pardon. C’est étroit, ici.
-De la farine. Partout. Tous les jours.
-Fais attention à toi.
-Je ne sais pas pourquoi je suis là.
-Ta farine est affreuse.
-Il y a toujours eu de l’herbe ici.
+Bon, je rentre. Et cette nuit, je ne lâche rien.
+C’est fini ?
+Tu en as fait quoi ?
+Entre, entre ! C’est ouvert.
+Ah, te voilà ! Viens, entre.
+Tiens, prends-le. Je te l’ai mis de côté.
+Mange un peu, toi aussi. Tu es tout pâle.
+Tu l’as arrêté avec la main. Je t’ai vu. T’en fais pas, je ne demande rien.
+J’ai fait tomber toute une plaque. En trente ans, c’est la première fois.
+Il y en a un qui m’a acheté des brioches, pas plus tard que dimanche.
+Debout à quatre heures, tous les matins. Guerre ou pas, la pâte n’attend pas.
+Prends-en un autre pour ta sœur. Même quand elle a faim, elle ne dit rien.
+Passe par la boutique, si tu veux. Tout le monde fait ça.
+Oh, pardon. C’est un peu étroit, ici.
+De la farine partout. Tous les jours, c’est pareil.
+Allez, fais attention à toi.
+Je ne sais même pas ce que je fais là.
+Dis donc, elle est vraiment mauvaise, ta farine.
+Mais il y a toujours eu de l’herbe, ici.
 C’est quoi, une boulangerie ?
-C’est qui, Bram ?
-J’ai écrit son nom quarante fois.
-Regarde. Bram. Bram. Bram.
-Alors le pain, c’est magique.
-Il faut que je l’écrive !
+C’est qui, Leo ?
+Ce nom, c’est moi qui l’ai écrit. Quarante fois.
+Regarde. Leo. Leo. Leo.
+Alors c’est du pain magique !
+Attends, il faut que je l’écrive !
 Tu l’as encore ?
-Bonjour. Attention à la marche.
+Bonjour, mon grand. Attention à la marche.
 Elle ne mène nulle part. Mais c’est une bonne marche.
-Tu as tenu ce pain toute la nuit ?
-Moi, je dors comme ça. Une main fermée.
-Et je ne saurais pas te dire pourquoi.
-Rentre, mon petit. La nuit tombe tôt maintenant.
+Tu as dormi toute la nuit avec ce pain dans la main ?
+Moi aussi, je dors comme ça. Une main fermée.
+Pourquoi ? Alors ça, je n’en sais rien.
+Rentre chez toi, mon petit. La nuit tombe vite, en ce moment.

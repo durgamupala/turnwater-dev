@@ -4,7 +4,7 @@ This morning, soldiers came into your street.
 You can stop a bullet in the air with your hand. You do not know why.
 TODAY
 Drive the soldiers out of your street.
-Get bread for Pia at Bram’s bakery.
+Get bread for Pia at Leo’s bakery.
 Be home before dark.
 MOVING
 Walk
@@ -66,21 +66,21 @@ Go out of the green door
 Your sister Pia hides in the cellar next door.
 Slide your left thumb up to walk to the door.
 Drive the soldiers out
-The street is safe. Pia needs to eat: get bread at Bram’s bakery.
-Get bread at Bram’s bakery
+The street is safe. Pia needs to eat: get bread at Leo’s bakery.
+Get bread at Leo’s bakery
 There is no food left at home.
 Slide your left thumb to walk. Follow the arrows.
-Take a loaf for Pia. Bram is at the counter, on your left.
+Take a loaf for Pia. Leo is at the counter, on your left.
 Take the loaf at the counter
-Go back to Bram, at the front of the shop.
+Go back to Leo, at the front of the shop.
 Take the bread home.
 There is no other food for Pia.
 Pia is asleep. Go to bed, and keep the loaf by you for her breakfast.
 Go to bed
 It is the only food you have.
 Walk up to your bed and stop beside it.
-Morning. Go and see Bram at his bakery.
-Go to Bram’s bakery
+Morning. Go and see Leo at his bakery.
+Go to Leo’s bakery
 You want to thank him for the bread.
 The bakery is gone. Ask Pia what happened.
 Ask Pia about the bakery
@@ -99,7 +99,7 @@ Right thumb to look
 Left thumb to walk. Right thumb to look around.
 Right thumb to look around.
 The green door
-Bram’s bakery
+Leo’s bakery
 The loaf
 Home
 Bed
@@ -218,8 +218,8 @@ Good morning.
 Your street is through the front door.
 Pia has run home to write it down.
 You
-Bram
-Tove
+Leo
+Lina
 The old woman
 Pia, from the cellar
 Pia, from the cellar next door
@@ -256,59 +256,59 @@ Time slows more when you aim with the glass
 Your pistol shoots more and further
 LOAD
 Not today.
-It’s gone, Pia. Stay down there.
-Back where it came from.
-Soldiers, in our street. I’m going out.
+It’s gone, Pia. Don’t be scared. Stay down there.
+Sent it right back to them.
+There are soldiers in our street. I’m going out. You stay inside.
 Not in my street!
-That was the last of them.
-Street’s clear. Pia hasn’t eaten. Bram will have bread.
-Morning, Bram. Any bread left?
-Thank you, Bram. It’s for my sister.
-I’m all right. She eats first.
+That was the last one.
+All clear. Pia hasn’t eaten all day. Leo will have bread.
+Morning, Leo. Got any bread left?
+Thanks, Leo. It’s for my sister.
+I’m fine. She eats first.
 Good. I couldn’t explain it anyway.
-Then the floor had breakfast before us.
+Well, at least the floor got breakfast.
 I know. I saw his face, too.
-She never does. But I can hear her stomach.
-Then the dough is wiser than we are.
-Still warm. Now home, to Pia.
-Pia’s asleep. The loaf stays with me. It’s her breakfast.
-Let’s see what Bram is baking.
-Where is the bakery?
-Bram’s. It stood right here.
+She never does. But I can hear her stomach growling.
+Then the dough is smarter than we are.
+Still warm. Right, home to Pia.
+Pia’s asleep. I’ll keep the bread with me. It’s her breakfast.
+Let’s see what Leo’s baking today.
+Where’s the bakery?
+Leo’s place. It was right here.
 I was holding it.
-She’s never heard of a bakery. Maybe the old woman has.
-Only your step is left.
+She’s never even heard of a bakery. Maybe the old lady has.
+Your step is all that’s left.
 I did. And it’s still here.
 Neither could I.
-Home, then. And tonight I hold on tight.
+Home, then. And tonight I’m holding on tight.
 Is it gone?
-Where did you put it?
+What did you do with it?
 Come in! It’s open.
-There you are. Come in, come in.
-Go on. Take it. It’s yours.
-Eat something. You look like a ghost.
-You stopped it with your hand. I saw. I’m not asking.
+Hey, there you are! Come in, come in.
+Here, take it. I kept it for you.
+Eat something yourself. You look like a ghost.
+You stopped it with your hand. I saw it. I won’t ask.
 I dropped a whole tray. First time in thirty years.
 One of those boys bought buns from me on Sunday.
-Four o’clock, every morning. The dough doesn’t care about wars.
-Take some home to your sister. She never says she’s hungry.
-Go through the shop, if you like. Everybody does.
+Four o’clock, every single morning. The dough doesn’t care about wars.
+Take one home for your sister. She’d never tell you she’s hungry.
+Cut through the shop if you like. Everybody does.
 Sorry. It’s tight back here.
 Flour. Everywhere. Every single day.
-Mind how you go.
-I don’t know why I’m here.
+Take care out there.
+I don’t even know why I’m here.
 Your flour is terrible.
-There was always grass here.
+There’s always been grass here.
 What’s a bakery?
-Who is Bram?
-I’ve written his name forty times.
-Look. Bram. Bram. Bram.
-So bread is magic.
-I have to write that down!
+Who’s Leo?
+I wrote his name forty times.
+Look. Leo. Leo. Leo.
+So the bread is magic!
+I have to write this down!
 You still have it?
 Good morning. Mind the step.
-It goes nowhere. But it is a good step.
-You held on to that loaf all night?
-I sleep like that. One hand closed.
+It doesn’t go anywhere. But it’s a good step.
+You held on to that bread all night?
+I sleep like that, too. One hand closed.
 And I couldn’t tell you why.
-Go home, child. It gets dark early now.
+Go home, child. It gets dark early these days.

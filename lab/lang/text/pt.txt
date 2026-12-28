@@ -1,10 +1,10 @@
 HEARTHLOW, EM PLENA GUERRA
 Você mora aqui com a sua irmã Pia. Ela tem dez anos.
 Hoje de manhã, soldados entraram na sua rua.
-Você consegue parar uma bala no ar com a mão. Nem você sabe por quê.
+Você consegue parar uma bala no ar com a mão. Nem você sabe como.
 HOJE
 Expulse os soldados da sua rua.
-Pegue pão para a Pia na padaria do Bram.
+Busque pão para a Pia na padaria do Leo.
 Volte para casa antes de escurecer.
 ANDAR
 Andar
@@ -31,7 +31,7 @@ Da última vez o jogo parou. Agora ele roda de um jeito mais leve.
 A cidade não carregou. Veja sua conexão e tente de novo.
 Preparando a rua, {n}%
 Toque para começar
-O que você segura dormindo continua lá de manhã.
+O que está na sua mão quando você dorme continua lá de manhã.
 Jogar de novo
 AJUSTES
 PAUSA
@@ -66,31 +66,31 @@ Saia pela porta verde
 Sua irmã Pia está escondida no porão do lado.
 Deslize o polegar esquerdo para cima para ir até a porta.
 Expulse os soldados
-A rua está segura. A Pia precisa comer: pegue pão na padaria do Bram.
-Pegue pão na padaria do Bram
+Não tem mais perigo na rua. A Pia está com fome: vá buscar pão na padaria do Leo.
+Vá buscar pão na padaria do Leo
 Não tem mais comida em casa.
 Deslize o polegar esquerdo para andar. Siga as setas.
-Pegue um pão para a Pia. O Bram está no balcão, à sua esquerda.
+Pegue um pão para a Pia. O Leo está no balcão, à sua esquerda.
 Pegue o pão no balcão
-Volte até o Bram, na frente da loja.
+Volte até o Leo, na frente da loja.
 Leve o pão para casa.
 Não tem outra comida para a Pia.
-A Pia dormiu. Vá para a cama e deixe o pão com você para o café da manhã dela.
+A Pia dormiu. Vá dormir também, com o pão do seu lado: é o café da manhã dela.
 Vá para a cama
 É a única comida que você tem.
 Vá até a sua cama e pare do lado.
-Bom dia. Vá ver o Bram na padaria.
-Vá até a padaria do Bram
+Já amanheceu. Vá ver o Leo na padaria.
+Vá até a padaria do Leo
 Você quer agradecer pelo pão.
 A padaria sumiu. Pergunte à Pia o que aconteceu.
 Pergunte à Pia sobre a padaria
 Ontem ela estava aqui.
-A Pia nunca ouviu falar de padaria. Pergunte à velhinha do lado.
+A Pia nem sabe o que é uma padaria. Pergunte à velhinha do lado.
 Pergunte à velhinha do lado
 Só você se lembra da padaria.
 Está tarde. Vá para casa dormir.
 Vá para casa dormir
-O que você segura dormindo fica com você.
+O que está na sua mão quando você dorme fica com você.
 Deslize o polegar esquerdo para ir até os soldados. A seta branca mostra onde eles estão.
 Toque em ATIRE para atirar. Deslize nele para mirar você mesmo.
 Quando a mão brilhar, toque nela: ela para as balas. Toque de novo para mandar de volta.
@@ -99,7 +99,7 @@ Polegar direito para olhar
 Polegar esquerdo para andar. Polegar direito para olhar em volta.
 Polegar direito para olhar em volta.
 A porta verde
-Padaria do Bram
+Padaria do Leo
 O pão
 Casa
 Cama
@@ -218,8 +218,8 @@ Bom dia.
 Sua rua fica depois da porta da frente.
 A Pia correu para casa para anotar isso.
 Você
-Bram
-Tove
+Leo
+Lina
 A velhinha
 Pia, do porão
 Pia, do porão do lado
@@ -231,7 +231,7 @@ Eles tomaram sopa com a gente no domingo. Os mesmos rapazes.
 Uma coisa vermelha voou por cima das montanhas. Roupa do varal, eu acho.
 Minha janela já era. Antes ela do que eu. Obrigado.
 Você consegue parar a chuva também?
-O que você segura esta noite?
+O que você vai segurar esta noite?
 De manhã ainda será seu.
 Ainda é seu: {n}
 Um relógio parado
@@ -256,59 +256,59 @@ O tempo fica mais lento ao mirar com a luneta
 Sua pistola atira mais e mais longe
 RECARREGAR
 Hoje não.
-Já foi, Pia. Fica aí embaixo.
-De volta para onde veio.
-Soldados na nossa rua. Eu vou lá fora.
+Já foi, Pia, não precisa ter medo. Mas fica aí embaixo.
+Mandei de volta pra onde veio.
+Tem soldado na nossa rua. Eu vou lá fora, você não sai daqui.
 Na minha rua, não!
-Esse era o último.
-A rua está livre. A Pia não comeu. O Bram deve ter pão.
-Bom dia, Bram. Sobrou algum pão?
-Obrigado, Bram. É para a minha irmã.
-Eu estou bem. Ela come primeiro.
-Que bom. Eu nem saberia explicar.
-Então o chão tomou café antes da gente.
-Eu sei. Eu também vi o rosto dele.
-Ela nunca diz. Mas eu escuto a barriga dela.
+Pronto, esse era o último.
+Foi todo mundo embora. A Pia não comeu nada o dia inteiro. O seu Leo deve ter pão.
+Bom dia, seu Leo. Sobrou algum pãozinho aí?
+Valeu, seu Leo. É pra minha irmã.
+Eu tô bem, seu Leo. Ela come primeiro.
+Melhor assim. Eu nem ia saber explicar.
+Pelo menos o chão já tomou café.
+Eu sei. Eu também vi a cara dele.
+Ela nunca fala nada. Mas eu escuto a barriga dela roncando.
 Então a massa é mais esperta que a gente.
-Ainda está quentinho. Agora para casa, para a Pia.
-A Pia dormiu. O pão fica comigo. É o café da manhã dela.
-Vamos ver o que o Bram está assando.
-Cadê a padaria?
-A do Bram. Ficava bem aqui.
-Eu estava segurando ele.
-Ela nunca ouviu falar de padaria. Talvez a velhinha saiba.
-Só sobrou o seu degrau.
-Segurei. E ele ainda está aqui.
-Nem eu.
-Para casa, então. E hoje eu seguro bem firme.
-Já foi?
-Onde você colocou?
-Pode entrar! Está aberto.
-Olha você aí. Entra, entra.
-Vai, pega. É seu.
-Come alguma coisa. Você está pálido feito um fantasma.
-Você parou aquilo com a mão. Eu vi. Não vou perguntar.
-Derrubei uma bandeja inteira. Primeira vez em trinta anos.
-Um daqueles rapazes comprou pãozinho comigo no domingo.
-Quatro horas, toda manhã. A massa não liga para guerra.
-Leva um pouco para a sua irmã. Ela nunca diz que está com fome.
-Pode passar por dentro da loja. Todo mundo passa.
-Desculpa. É apertado aqui atrás.
-Farinha. Em todo lugar. Todo santo dia.
-Vai com cuidado.
-Eu não sei por que estou aqui.
-Sua farinha é péssima.
-Aqui sempre teve grama.
+Ainda tá quentinho. Vamos, que a Pia tá me esperando.
+A Pia dormiu. O pão fica comigo, amanhã cedo ela come.
+Vamos ver o que o seu Leo tá fazendo hoje.
+Ué, cadê a padaria?
+A padaria do seu Leo. Era bem aqui!
+Eu fiquei segurando ele a noite toda.
+Ela nem sabe o que é uma padaria. Vai ver a vizinha sabe.
+Dona Lina, só sobrou o seu degrau.
+Fiquei. E olha só, ainda tá aqui comigo.
+Eu também não sei.
+Bom, vou pra casa. E hoje eu vou segurar bem firme.
+Já foi embora?
+O que você fez com ele?
+Pode entrar, tá aberto!
+Opa, é você! Entra, entra.
+Toma, leva. Eu guardei pra você.
+Come alguma coisa você também. Tá branco que nem papel.
+Você parou aquilo com a mão. Eu vi. Fica tranquilo, não vou perguntar nada.
+Derrubei uma bandeja inteira hoje. Em trinta anos, foi a primeira vez.
+Um daqueles meninos comprou pão doce comigo agora, no domingo.
+Quatro da manhã, todo santo dia. Com guerra ou sem guerra, a massa não espera.
+Leva mais um pra sua irmã. Aquela menina passa fome e não fala nada.
+Se quiser, pode passar por dentro da loja. Todo mundo passa.
+Opa, desculpa. Aqui atrás é meio apertado.
+É farinha pra todo lado. Todo dia a mesma coisa.
+Tá bom, vai com cuidado.
+Eu nem sei o que eu tô fazendo aqui.
+Olha, a sua farinha é péssima.
+Aqui sempre foi só grama.
 O que é uma padaria?
-Quem é Bram?
-Eu escrevi o nome dele quarenta vezes.
-Olha. Bram. Bram. Bram.
-Então o pão é mágico.
-Eu tenho que anotar isso!
-Você ainda tem ele?
-Bom dia. Cuidado com o degrau.
+Quem é Leo?
+Fui eu que escrevi esse nome. Quarenta vezes.
+Olha aqui. Leo. Leo. Leo.
+Então esse pão é mágico!
+Peraí, eu tenho que anotar isso!
+Você ainda tá com ele?
+Bom dia, meu filho. Cuidado com o degrau.
 Ele não leva a lugar nenhum. Mas é um bom degrau.
-Você segurou esse pão a noite toda?
-Eu durmo assim. Com uma mão fechada.
-E eu não sei dizer por quê.
-Vai para casa, filho. Agora escurece cedo.
+Você dormiu a noite toda segurando esse pão?
+Eu também durmo assim. Com uma mão fechada.
+E não me pergunta por quê, que eu não sei.
+Vai pra casa, meu filho. Tá escurecendo cedo.
