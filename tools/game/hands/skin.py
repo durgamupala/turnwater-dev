@@ -39,7 +39,7 @@ def normals(P, T):
     return n / np.maximum(1e-12, np.linalg.norm(n, axis=1))[:, None]
 Fm = np.concatenate([Fq[:, [0, 1, 2]], Fq[:, [0, 2, 3]]]); NM = normals(P, Fm)[V]; hP, hF = h['hiP'], h['hiF']; hT = np.concatenate([hF[:, [0, 1, 2]], hF[:, [0, 2, 3]]]); hN = normals(hP, hT)
 # ---- nails: a thin curved plate of its own on each finger tip
-NAIL = {'Thumb': ('Thumb3', 'ThumbEnd', .0185, .0118, .0066, 0), 'Index': ('Index4', 'IndexEnd', .0170, .0102, .0052, -.12), 'Middle': ('Middle4', 'MiddleEnd', .0118, .0106, .0054, 0), 'Ring': ('Ring4', 'RingEnd', .0088, .0100, .0051, 0), 'Pinky': ('Pinky4', 'PinkyEnd', .0084, .0082, .0041, 0)}
+NAIL = {'Thumb': ('Thumb3', 'ThumbEnd', .0180, .0118, .0064, .5), 'Index': ('Index4', 'IndexEnd', .0170, .0102, .0052, -.12), 'Middle': ('Middle4', 'MiddleEnd', .0118, .0106, .0054, 0), 'Ring': ('Ring4', 'RingEnd', .0088, .0100, .0051, 0), 'Pinky': ('Pinky4', 'PinkyEnd', .0084, .0082, .0041, 0)}
 def frame(f):
     a, b, *_ = NAIL[f]; x = A[b] - A[a]; x /= np.linalg.norm(x); y = FL[a].T @ np.array([0, .6, .8] if f == 'Thumb' else [0, 1., 0]); y -= x * (y @ x); y /= np.linalg.norm(y); return A[a], np.stack([x, y, np.cross(x, y)])
 nV, nN, nUV, nT, nW, beds = [], [], [], [], [], {}
@@ -48,15 +48,32 @@ for k, f in enumerate(NAIL):
     if tilt: cs, sn = np.cos(tilt), np.sin(tilt); B = np.stack([B[0], B[1] * cs + B[2] * sn, B[2] * cs - B[1] * sn])
     q = (hP - O) @ B.T; m = hN @ B.T; s = (q[:, 0] > u0 + .0018) & (q[:, 0] < u0 + L - .001) & (np.abs(q[:, 2]) < w * .8) & (m[:, 1] > .35) & (q[:, 1] > 0) & (np.abs(q[:, 1]) < .015)
     M = np.stack([np.ones(s.sum()), q[s, 0] - u0, q[s, 2], q[s, 2] ** 2, (q[s, 0] - u0) ** 2], 1); co, *_ = np.linalg.lstsq(M, q[s, 1], rcond=None); co[3] = np.clip(co[3], -.36 / w, -.2 / w); co[4] = np.clip(co[4], -12, 0); co[0] = np.median(q[s, 1] - M[:, 1:] @ co[1:]) ; print(f, 'nail points', s.sum(), 'fit', co.round(3).tolist())
-    nu, nw = 10, 10; g = []
+    nu, nw = 10, 12; g = []; curve_ = lambda x, z: co[0] + co[1] * (x - u0) + co[2] * z + co[3] * z * z + co[4] * (x - u0) ** 2
+    o_ = (np.abs(q[:, 0] - u0 - L / 2) < L * 1.4) & (np.abs(q[:, 2]) < w * 2) & (q[:, 1] > -.002) & (np.abs(q[:, 1]) < .015); tz = cKDTree(q[o_][:, [0, 2]]); qy = q[o_][:, 1]
+    def skin(xz): dd_, ii_ = tz.query(xz, k=8); ww_ = 1 / (dd_ ** 2 + 6e-4 ** 2); return (qy[ii_] * ww_).sum(-1) / ww_.sum(-1)
+    def plate(xz): sk = skin(xz); k_ = np.clip(((xz[:, 0] - u0) / L - .6) / .35, 0, 1); return np.clip(curve_(xz[:, 0], xz[:, 1]), sk + .0001 + .0005 * k_, sk + .0004 + .0022 * k_)
+    def shape(t, r, out=0.): root = .36 * (1 - np.sqrt(1 - .95 * r * r)); end = 1.0 - .30 * (1 - np.sqrt(1 - .88 * r * r)); return np.stack([u0 + (L + out) * (root + (end - root) * t) - out * (1 - t) , r * (w + out) * (.93 + .07 * np.minimum(1, t * 1.6))], -1)
+    rr = np.sin(np.linspace(-.5, .5, 81) * np.pi); tt_ = np.linspace(0, 1, 41); ring = np.concatenate([shape(0 * rr, rr), shape(tt_, 0 * tt_ + 1), shape(0 * rr + 1, -rr), shape(1 - tt_, 0 * tt_ - 1)]) * 1e3
+    def off(xz): return np.array([-cv2.pointPolygonTest(ring.astype(np.float32).reshape(-1, 1, 2), (float(a_), float(b_)), True) for a_, b_ in np.asarray(xz) * 1e3])   # mm outside the nail's outline
+    # finer skin along the outline, twice; then the skin goes down under the plate and stands round it as a fold
+    for finer in range(3):
+        qv = (X - O) @ B.T; near_ = (qv[:, 1] > -.001) & (np.abs(qv[:, 1]) < .015) & (np.abs(qv[:, 0] - u0 - L / 2) < L) & (np.abs(qv[:, 2]) < w * 2); D_ = np.full(len(X), 9e9); D_[near_] = off(qv[near_][:, [0, 2]]); cut_ = {}; Xl, Ul, Wl, Vl = [X], [UV], [WT], [V]; cnt = len(X); lim = (1.2, .7, .3)[finer]; T2 = []
+        def crosses(t): m_ = D_[t]; return (m_ < 1e3).all() and m_.min() < lim and m_.max() > -lim
+        want = {tuple(sorted((t[i], t[(i + 1) % 3]))) for t in T.tolist() if crosses(np.array(t)) for i in range(3)}
+        want = {e for e in want if np.linalg.norm(X[e[0]] - X[e[1]]) > .0005}
+        for e in sorted(want): Xl.append((X[[e[0]]] + X[[e[1]]]) / 2); Ul.append((UV[[e[0]]] + UV[[e[1]]]) / 2); Wl.append((WT[[e[0]]] + WT[[e[1]]]) / 2); Vl.append(V[[e[0]]]); cut_[e] = cnt; cnt += 1
+        for t in T.tolist():
+            m_ = [cut_.get(tuple(sorted((t[i], t[(i + 1) % 3])))) for i in range(3)]; k_ = sum(x is not None for x in m_)
+            if k_ == 0: T2.append(t)
+            elif k_ == 3: T2 += [[t[0], m_[0], m_[2]], [m_[0], t[1], m_[1]], [m_[2], m_[1], t[2]], [m_[0], m_[1], m_[2]]]
+            elif k_ == 1: i = [x is not None for x in m_].index(True); a_, b_, c2_ = t[i], t[(i + 1) % 3], t[(i + 2) % 3]; T2 += [[a_, m_[i], c2_], [m_[i], b_, c2_]]
+            else: i = m_.index(None); a_, b_, c2_ = t[i], t[(i + 1) % 3], t[(i + 2) % 3]; p_, r_ = m_[(i + 1) % 3], m_[(i + 2) % 3]; T2 += [[a_, b_, p_], [a_, p_, r_], [r_, p_, c2_]]
+        X = np.concatenate(Xl); UV = np.concatenate(Ul); WT = np.concatenate(Wl); V = np.concatenate(Vl); T = np.array(T2)
+    qv = (X - O) @ B.T; inb = (qv[:, 1] > -.001) & (np.abs(qv[:, 1]) < .015) & (np.abs(qv[:, 0] - u0 - L / 2) < L) & (np.abs(qv[:, 2]) < w * 2); xz = qv[inb][:, [0, 2]]; D_ = off(xz); tq = (xz[:, 0] - u0) / L; free_ = np.clip((tq - .8) / .15, 0, 1)
+    ins = np.clip((-.04 - .3 * free_ - D_) / (.3 + .4 * free_), 0, 1); ins = ins * ins * (3 - 2 * ins); under_ = plate(xz) - .0005 + .0002 * free_; fold_ = .00022 * np.exp(-((D_ - .55) / .6) ** 2) * (1 - free_); y_ = qv[inb][:, 1]; X[inb] += ((np.minimum(y_, under_) - y_) * ins + fold_ * (1 - ins))[:, None] * B[1]; print('   finer to', len(X))
     for i in range(nu + 1):
-        t = i / nu
-        for j in range(nw + 1):
-            r = j / nw * 2 - 1; edge = 1 - .16 * r * r if i == nu else 1; round_ = np.sqrt(max(0, 1 - (max(0, .22 - t) / .22) ** 2 * .75)); wide = w * (0.62 + .38 * round_) * 1
-            x = u0 + (L + .0004) * t * (1 - .16 * abs(r) ** 2.5 * t ** 3); z = r * wide; y = co[0] + co[1] * (x - u0) + co[2] * z + co[3] * z * z + co[4] * (x - u0) ** 2 + .00035 - .0009 * max(0, 1 - t / .1) - .0005 * abs(r) ** 6; g.append((x, y, z, t, r))
-    # the finger's own skin makes room under the plate, and stays as a fold round it
-    qv = (X - O) @ B.T; tv = (qv[:, 0] - u0) / L; rv_ = np.abs(qv[:, 2]) / w; inb = (qv[:, 1] > 0) & (np.abs(qv[:, 1]) < .015) & (tv > .03) & (tv < 1.05) & (rv_ < 1.05); top = co[0] + co[1] * (qv[:, 0] - u0) + co[2] * qv[:, 2] + co[3] * qv[:, 2] ** 2 + co[4] * (qv[:, 0] - u0) ** 2 - .00045
-    soft = np.clip((tv - .03) / .1, 0, 1) * np.clip((1.05 - rv_) / .12, 0, 1); down = np.where(inb, np.maximum(0, qv[:, 1] - top) * soft, 0); X -= down[:, None] * B[1]; print('   pressed', (down > 0).sum(), 'by', down.max().round(4))
+        t = i / nu; r = np.sin((np.arange(nw + 1) / nw - .5) * np.pi); xz = shape(np.full(nw + 1, t), r, .00012); y = plate(xz); sk = skin(xz); rim = np.maximum((np.abs(r) > .999) * 1., (i == 0) * 1.) * (1 - .8 * (t > .85)); y = y - rim * .0003
+        g += [(xz[j, 0], y[j], xz[j, 1], t, r[j]) for j in range(nw + 1)]
     g = np.array(g); base = sum(map(len, nV)); p = O + g[:, :3] @ B; nV.append(p); beds[f] = (O, B, u0, L, w)
     nUV.append(np.stack([.885 + (g[:, 4] * .5 + .5) * .1, .02 + k * .19 + g[:, 3] * .17], 1)); tt = []
     for i in range(nu):
@@ -65,7 +82,7 @@ for k, f in enumerate(NAIL):
     if (nx @ B[1]).mean() < 0: tt = tt[:, ::-1]; nx = -nx
     nT.append(tt); nN.append(nx); w0 = np.zeros((len(p), len(names) + 1)); w0[:, names.index(a)] = 1; nW.append(w0)
 nV, nN, nUV, nT, nW = map(np.concatenate, (nV, nN, nUV, nT, nW))
-NM = normals(P + 0, Fm)[V]; _m = np.zeros_like(P); _m[V] = X; NM = normals(_m, Fm)[V]
+_k = np.unique(np.round(X * 1e6).astype(np.int64), axis=0, return_inverse=True)[1].reshape(-1); _m = np.zeros((_k.max() + 1, 3)); _m[_k] = X; NM = normals(_m, _k[T])[_k]
 # ---- every dot of the picture gets its place on the hand
 def raster(uv, tri, vals):
     img = np.zeros((S, S, vals.shape[1])); msk = np.zeros((S, S), bool)
@@ -156,7 +173,7 @@ fre = np.clip(noise(1.3, 210) * noise(5, 211) * 4 - 1.15, 0, 1) * outer; col = c
 # nails
 u, v = np.meshgrid((np.arange(S) + .5) / S, 1 - (np.arange(S) + .5) / S); tan[:, int(.878 * S):] = [0, 0, 1]; 
 for k, f in enumerate(NAIL):
-    r = (u - .885) / .1 * 2 - 1; t = (v - .02 - k * .19) / .17; m = (r > -1.12) & (r < 1.12) & (t > -.04) & (t < 1.06); L = NAIL[f][3]; bed = np.array([.575, .325, .245]); c_ = np.ones((S, S, 1)) * bed; streak = np.sin(r * 23 + k) * .008; c_ = c_ * (1 + streak[..., None] + .05 * (t[..., None] - .5)); size = {'Thumb': .24, 'Index': .16, 'Middle': .15, 'Ring': .1, 'Pinky': .02}[f]; lun = np.clip((size * (1 - (r / .8) ** 2 * .75) - t) / .05, 0, 1)[..., None]; c_ = c_ * (1 - lun * .75) + np.array([.63, .42, .335]) * lun * .75; e0 = 1 - (.0011 / L) - .02 * r * r + .012 * np.sin(r * 5 + k * 2); free = np.clip((t - e0) / .025, 0, 1)[..., None]; dirt = np.clip(1 - np.abs(t - e0 - .02) / .035, 0, 1)[..., None] * (.35 + .3 * np.sin(r * 7 + k)[..., None] ** 2); c_ = c_ * (1 - free) + np.array([.60, .47, .36]) * free; c_ = c_ * (1 - dirt * .45); side = np.clip((np.abs(r) - .86) / .14, 0, 1)[..., None]; cut = np.clip(1 - t / .06, 0, 1)[..., None]; c_ = c_ * (1 - np.maximum(side, cut) * np.array([.12, .3, .3])); col = np.where(m[..., None], c_, col)
+    r = (u - .885) / .1 * 2 - 1; t = (v - .02 - k * .19) / .17; m = (r > -1.12) & (r < 1.12) & (t > -.04) & (t < 1.06); L = NAIL[f][3]; bed = np.array([.555, .325, .238]); c_ = np.ones((S, S, 1)) * bed; streak = np.sin(r * 23 + k) * .008; c_ = c_ * (1 + streak[..., None] + (-.05) * np.cos((t[..., None] - .55) * 6) - .05 * r[..., None] ** 2); size = {'Thumb': .24, 'Index': .16, 'Middle': .15, 'Ring': .1, 'Pinky': .02}[f]; lun = np.clip((size * (1 - (r / .8) ** 2 * .75) - t) / .09, 0, 1)[..., None]; c_ = c_ * (1 - lun * .6) + np.array([.60, .395, .31]) * lun * .6; e0 = 1 - (.0008 / L) - .02 * r * r + .012 * np.sin(r * 5 + k * 2); free = np.clip((t - e0) / .04, 0, 1)[..., None]; dirt = np.clip(1 - np.abs(t - e0 - .02) / .035, 0, 1)[..., None] * (.35 + .3 * np.sin(r * 7 + k)[..., None] ** 2); c_ = c_ * (1 - free) + np.array([.56, .40, .30]) * free; c_ = c_ * (1 - dirt * .25); side = np.clip((np.abs(r) - .86) / .14, 0, 1)[..., None]; cut = np.clip(1 - t / .06, 0, 1)[..., None]; c_ = c_ * (1 - np.maximum(side, cut) * np.array([.12, .3, .3])); col = np.where(m[..., None], c_, col)
     hh = (np.sin(r * 41 + k) * .5 + np.sin(r * 97 + k * 3) * .4) * .02; tan[..., 0] = np.where(m, np.cos(r * 9 + k) * .012, tan[..., 0])
 srgb = lambda x: np.where(x < .0031308, x * 12.92, 1.055 * np.clip(x, 1e-6, 1) ** (1 / 2.4) - .055)
 cv2.imwrite(OUT + '/colour.png', (srgb(np.clip(col, 0, 1))[..., ::-1] * 255).round().astype(np.uint8)); tan /= np.linalg.norm(tan, axis=2, keepdims=True); cv2.imwrite(OUT + '/normal.png', ((tan * .5 + .5)[..., ::-1] * 255).round().astype(np.uint8))
