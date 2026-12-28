@@ -12,7 +12,7 @@ export class Eye {
   /** You stand still and leave the view alone: the choices below (which shoulder, how steep, round to which side) may each depend on where the last one led, and then the camera would swing to and fro for ever. After a few changes of mind it stays where it is, until you move or turn it. */ private minds = 0; private kept = false; private quiet = false; private ins = 0; private wasIn = false; private mind = '';
   /** a wall behind you: the view has to turn to where there is room */ get crowded() { return this.veer !== 0; }
   /** straight there, no travel */ snap() { this.set = false; }
-  jolt(k: number) { this.shake = Math.max(this.shake, k); }
+  jolt(k: number) { this.shake = Math.max(this.shake, k); this.shook?.(k); } /** somebody whose face answers to it */ shook: ((k: number) => void) | null = null;
   look(lx: number, ly: number) { const k = 2.7 / Math.min(innerWidth, 620); this.yaw = wrap(this.yaw - lx * k); this.pitch = Math.max(-0.7, Math.min(0.62, this.pitch - ly * k * 0.8)); }
   /** `idle`: seconds since the player turned the view. `head`: the way you walk; `pace` in m/s */
   update(dt: number, feet: THREE.Vector3, idle: number, head: number, pace: number, room: boolean) {
