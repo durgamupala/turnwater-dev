@@ -51,6 +51,7 @@ export const NEEDS: Record<string, { seat?: number; box?: [number, number, numbe
 export const CHAINS: Record<string, [string, number, number][]> = {
   carry: [['walkpick', 1.6, 99], ['walkbox', 0.3, 99], ['putbox', 0, 5]],
   duck: [['walkcrouch', 0.6, 99], ['crouchrun', 0.6, 99], ['runstop', 0, 99]],
+  down: [['walkcrouch', 0.6, 99], ['liedown', 1.5, 99], ['getup', 0, 99], ['crouchrun', 0.6, 99], ['runstop', 0, 99]],
   round: [['start', 0.6, 99], ['walk', 0, 2], ['walkcrouch', 1, 99], ['crouchwalk', 0, 99], ['run', 0.5, 99], ['runstop', 0, 99], ['look', 0, 5]],
 };
 /** how alike the bodies were at the joins of the last chain made, for tests */ export const seams: string[] = [];
