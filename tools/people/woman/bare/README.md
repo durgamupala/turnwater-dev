@@ -28,3 +28,10 @@ Raju's marks on the first 4K film, their causes and the cure:
 - Folds of a wider sleeve lie as lumps in a raised armpit: taken out there (pit).
 - Jeans: 1.5 mm off the thigh, 12 mm at the ankle, plus creases that worn denim keeps (denim_folds). Without these they are leggings.
 - gym/ribL and gym/bindL are the rib pictures in another colour.
+
+## Phone version
+`LIGHT=1 FAST= node node/build.mjs base.glb fig_b.glb OUT.glb nodes_b.json` after bare.sh: 194,000 to 50,000 triangles, 36 to 17 MB, looks the same at game distance.
+- Equal pictures are shared before packing (one shoelace picture was stored for every lace). Repeating cloth needs 512 dots only.
+- Picture sides must be multiples of four, or the part comes out black (her teeth did). ktx1.mjs stops on it now.
+- The skin just under a neckline and all lid points keep their triangles, or skin shows through the cloth.
+- Not measured yet: speed on a real phone. 57 separate parts are still drawn; joining laces and seams is the next saving.
