@@ -87,6 +87,13 @@ wi_=np.hypot(V_[:,0],V_[:,2]-rc[1]); hd_['F']=hd_['F'][(de[hd_['F']].min(1)<.100
 # it sinks away under the wool, deeper further down, and hangs on the back and the neck only: a raised arm lifts the jumper, never this skin
 _,j_=np.unique(V_.round(5),axis=0,return_inverse=True); j_=j_.ravel(); Ns=np.zeros((j_.max()+1,3)); np.add.at(Ns,j_,hd_['N'].astype(float)); Ns=nr(Ns+1e-12)[j_]   # one direction for all copies of a point, or the skin tears
 t_=np.clip((de-.012)/.022,0,1); t_=t_*t_*(3-2*t_); t2=np.clip((de-.035)/.055,0,1); ra=V_-np.array([0,0,rc[1]]); ra[:,1]=0; Dr=nr(nr(ra+1e-9)*np.clip(np.linalg.norm(ra,axis=1)/.05,0,1)[:,None]+np.array([0,.6,0])); V_-=Dr*((t_+np.clip((np.abs(V_[:,0])-.040)/.02,0,1)*np.clip((de+.002)/.012,0,1)*1.8)*.009+t2*.022)[:,None]*(de<.2)[:,None]; hd_['V']=V_.astype('f4')
+# its lower edge is one even line, not the teeth of the triangles it was cut along
+ej=np.sort(np.concatenate([j_[hd_['F']][:,[0,1]],j_[hd_['F']][:,[1,2]],j_[hd_['F']][:,[2,0]]]),1); eu,ec=np.unique(ej,axis=0,return_counts=True); eb=eu[ec==1]; Pj=np.zeros((j_.max()+1,3)); Pj[j_]=V_; dj=np.zeros(len(Pj)); dj[j_]=de; eb=eb[(dj[eb]>.005).all(1)&(dj[eb]<.2).all(1)]; print('neck skin edge: points made even',len(np.unique(eb)))
+for _k in range(40):
+    Sm=np.zeros_like(Pj); Cn=np.zeros(len(Pj))
+    for a_,b_ in ((0,1),(1,0)): np.add.at(Sm,eb[:,a_],Pj[eb[:,b_]]); np.add.at(Cn,eb[:,a_],1)
+    on_=Cn==2; Pj[on_]=.5*Pj[on_]+.5*Sm[on_]/2
+V_=Pj[j_]; hd_['V']=V_.astype('f4')
 W_=np.zeros((len(V_),len(names))); np.put_along_axis(W_,hd_['J'].astype(int),hd_['W'].astype(float),1)
 # under the wool it moves just as the wool over it
 k_=[q for q in parts if 'knit' in q['name']][0]; Wk=np.zeros((len(k_['V']),len(names))); np.put_along_axis(Wk,k_['J'].astype(int),k_['W'].astype(float),1); jk=cKDTree(k_['V']).query(V_)[1]; tk=np.clip((de+.016)/.018,0,1); tk=(tk*tk*(3-2*tk)*(de<.2))[:,None]; W_=W_*(1-tk)+Wk[jk]*tk
