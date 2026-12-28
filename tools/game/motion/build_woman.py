@@ -19,6 +19,8 @@ def soft(x, s):
     n = min(len(x) - 1, int(s * 4)); a = 2 * x[0] - x[1:n + 1][::-1]; b = 2 * x[-1] - x[-n - 1:-1][::-1]
     return gaussian_filter1d(np.concatenate([a, x, b]), s, axis=0)[n:n + len(x)]
 # her collar bones start higher in the measured body than in a real one, so they hung 40 degrees down: how she stands is where they lie, a little below level
+# what she stepped on besides the floor, metres above it
+LEVELS = {'stairs': (0, .143, .284), 'step': (0, .287)}
 def stand():
     m = bvh.load(A['A01_Stand']); i = m['names'].index; G = m['G'][:, [i(k) for k in bvh.KEEP]]; return {j: R.from_matrix(np.einsum('nji,njk->nik', G[:, 3], G[:, j])).mean().as_matrix() for j in (6, 10)}
 REST = stand()
@@ -49,11 +51,13 @@ for f, kind, name, t0, t1 in [(f, k, f, 0, 99) for f, k in sorted(FREE)] + [(f, 
     yaw = soft(np.unwrap(yaw), 0.28 * FPS); P = np.stack([soft(T[:, i], 0.22 * FPS) for i in (0, 2)], 1); sp = np.linalg.norm(np.gradient(P, axis=0), axis=1) * FPS; lim = (0.35 + 0.28 * sp)[:, None]
     # a point under the heel and one under the ball: down when it is at the floor and nearly still
     spot = lambda at, j, d: at + np.einsum('nkij,j->nki', G[:, [j, j + 4]], np.array(d)); hp, bp = spot(ankle, 16, [0, -up, -0.035]), spot(ball, 17, [0, -ground, 0.015]); slow = lambda p: np.linalg.norm(np.gradient(gaussian_filter1d(p, 0.7, axis=0), axis=0), axis=2) * FPS; lim = (0.22 + 0.2 * sp)[:, None]
-    heel = (slow(hp) < lim) & (hp[..., 1] < np.where(sp > 2, 0.03, 0.018)[:, None]); toe = (slow(bp) < lim) & (bp[..., 1] < np.where(sp > 2, 0.035, 0.022)[:, None]); 
+    slab = np.array(LEVELS.get(name, (0,))); lev = slab[np.abs(np.minimum(hp[..., 1], bp[..., 1])[..., None] - slab).argmin(-1)]; hs, bs = slow(hp), slow(bp); hp[..., 1] -= lev; bp[..., 1] -= lev
+    if len(slab) > 1: h = np.minimum(hp[..., 1], bp[..., 1])[np.minimum(hs, bs) < 0.08]; g = lev[np.minimum(hs, bs) < 0.08]; print(name, 'levels', [(float(l), round(float(np.median(h[g == l]) if (g == l).any() else 0), 3), int((g == l).sum())) for l in slab])
+    heel = (hs < lim) & (hp[..., 1] < np.where(sp > 2, 0.03, 0.018)[:, None]); toe = (bs < lim) & (bp[..., 1] < np.where(sp > 2, 0.035, 0.022)[:, None]); 
     # the markers on some shoes sat askew: whoever stands on a foot stands on all of it, from just after the heel has met the floor until it leaves again
     tilt = np.degrees(np.arcsin(np.clip(-G[:, [16, 20], 1, 2], -1, 1)))
     for r in (0, 1):
-        i = 0; d = heel[:, r] | toe[:, r]; near = ankle[:, r, 1] - up < 0.06
+        i = 0; d = heel[:, r] | toe[:, r]; near = ankle[:, r, 1] - up - lev[:, r] < 0.06
         while i < n:
             if not d[i]: i += 1; continue
             k = i
@@ -67,7 +71,7 @@ for f, kind, name, t0, t1 in [(f, k, f, 0, 99) for f, k in sorted(FREE)] + [(f, 
     q = R.from_matrix(np.einsum('nji,nkjl->nkil', R.from_rotvec(np.stack([0 * yaw, yaw, 0 * yaw], 1)).as_matrix(), G).reshape(-1, 3, 3)).as_quat().reshape(n, 22, 4); q[q[..., 3] < 0] *= -1; Y = R.from_rotvec(np.stack([0 * yaw, yaw, 0 * yaw], 1)).as_matrix()
     off = np.einsum('nji,nj->ni', Y, np.stack([T[:, 0] - P[:, 0], T[:, 1], T[:, 2] - P[:, 1]], 1)) / leg
     d2 = np.diff(P, axis=0, append=(2 * P[-1:] - P[-2:-1])); step = np.stack([d2[:, 0] * np.cos(yaw) - d2[:, 1] * np.sin(yaw), d2[:, 0] * np.sin(yaw) + d2[:, 1] * np.cos(yaw), np.diff(yaw, append=2 * yaw[-1] - yaw[-2])], 1); step[:, :2] /= leg
-    clips.append(dict(name=name, kind=kind, at=sum(len(x) for x in Q), n=n)); Q.append(q); H.append(off); D.append(step); 
+    clips.append(dict(name=name, kind=kind, at=sum(len(x) for x in Q), n=n, **({'levels': [round(l / leg, 4) for l in LEVELS[name]]} if name in LEVELS else {}))); Q.append(q); H.append(off); D.append(step); 
     hv = np.linalg.norm(np.gradient(gaussian_filter1d(wrist, 1, axis=0), axis=0), axis=2) * FPS; palm = (wrist[..., 1] - (up - ANKLE * leg) < 0.115) & (hv < 0.3)
     C.append(on @ [1, 2] + heel @ [4, 8] + toe @ [16, 32] + palm @ [64, 128])
     print(f'{name:28s} heel {heel[:, 0].mean():.2f} {heel[:, 1].mean():.2f} ball {toe[:, 0].mean():.2f} {toe[:, 1].mean():.2f} {kind:5s} {n / FPS:5.1f}s speed {sp.min():.2f}..{sp.max():.2f} turn {np.degrees(yaw[-1] - yaw[0]):4.0f} hip {off[:, 1].min():.2f}..{off[:, 1].max():.2f} leg {leg:.3f} floor {up:.3f} stands {on[:, 0].mean():.2f} {on[:, 1].mean():.2f}')

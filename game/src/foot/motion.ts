@@ -8,7 +8,7 @@ const PARENT = [-1, 0, 1, 2, 3, 4, 3, 6, 7, 8, 3, 10, 11, 12, 0, 14, 15, 16, 0, 
 /** what a moment is known by: both feet, how they move, the hips' rise, where he is and faces after a third, two thirds and a whole second */
 const AHEAD = [10, 20, 30], DIM = 3 + 3 + 3 + 3 + 1 + 6 + 6, WEIGH = [0.8, 0.9, 0.8, 0.9, 0.6, 1.25, 1.35], PART = [3, 3, 3, 3, 1, 6, 6];
 type Kind = 'go' | 'turn' | 'idle' | 'side' | 'back' | /** played as it is (take.ts), never walked with */ 'take';
-interface Head { fps: number; n: number; clips: { name: string; kind: Kind; at: number; n: number }[] }
+interface Head { fps: number; n: number; clips: { name: string; kind: Kind; at: number; n: number; /** what was stepped on besides the floor, in leg lengths above it */ levels?: number[] }[] }
 export class Recorded {
   fps = 30; n = 0; /** pictures, and after them the same again seen in a mirror */ all = 0; private q!: Int16Array; private w!: Int16Array; private c!: Uint8Array; clips: Head['clips'] = []; /** which clip a picture belongs to */ of!: Uint8Array; feat!: Float32Array; private mean = new Float32Array(DIM); private size = new Float32Array(DIM); /** legs a second, over the half second round it */ pace!: Float32Array;
   constructor(b: ArrayBuffer) {
