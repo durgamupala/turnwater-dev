@@ -94,7 +94,7 @@ export class Arms {
   private meat = new Map<THREE.Object3D, [THREE.Vector3, number][]>();
   private round: { [e: string]: [string, THREE.Vector3, number][] } = {};
   private wrap(e: 'l' | 'r', g: THREE.Object3D, d: THREE.Vector3, k: number) {
-    /* the hand as it really lies, not as it was asked to: near a wall his wrist cannot always give what was asked */ const face = this.facing(e); d = face.d;
+    /* the hand as it really lies, not as it was asked to: near a wall his wrist cannot always give what was asked */ const face = this.facing(e); d = face.d; this.hero.squeeze[e] = Math.max(this.hero.squeeze[e], 0.6 * k);
     const G = g.getWorldQuaternion(new THREE.Quaternion()), J = ['01', '02', '03', '04_leaf'], names = ['index', 'middle', 'ring', 'pinky', 'thumb']; for (const f of names) for (const j of J.slice(0, 3)) { const b = this.bone(`${f}_${j}_${e}`), own = b && this.hero.born(b); if (!b || !own) continue; if (!this.was.has(b)) this.was.set(b, b.quaternion.clone()); b.quaternion.slerp(own, k).normalize(); } this.bone('hand_' + e).updateMatrixWorld(true);
     const inv = g.matrixWorld.clone().invert(), I = G.clone().invert(), out: [string, THREE.Vector3, number][] = [], p = V();
     const far = (q: THREE.Vector3) => this.away0(q, g === this.gun.pistol);
