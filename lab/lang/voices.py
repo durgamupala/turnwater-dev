@@ -9,7 +9,7 @@ from chatterbox.models.voice_encoder import VoiceEncoder
 from safetensors.torch import load_file
 import make
 H = os.path.dirname(os.path.abspath(__file__)); G = os.path.join(H, '../../game'); V = '/tmp/vox'; RAW = os.environ.get('RAW', V + '/raw')
-w = WhisperModel(os.environ.get('EAR', 'small'), device='cpu', compute_type='int8', cpu_threads=2); ve = VoiceEncoder(); ve.load_state_dict(load_file(V + '/m/ve.safetensors')); ve.eval(); ur = uroman.Uroman()
+w = WhisperModel(os.environ.get('EAR', 'small'), device='cpu', compute_type='int8', cpu_threads=int(os.environ.get('N', 2))); ve = VoiceEncoder(); ve.load_state_dict(load_file(V + '/m/ve.safetensors')); ve.eval(); ur = uroman.Uroman()
 emb = lambda x: (lambda e: e / np.linalg.norm(e))(ve.embeds_from_wavs([x], sample_rate=16000).mean(0)); refs = {}
 rom = lambda s: re.sub('[^a-z]', '', ur.romanize_string(''.join(c for c in unicodedata.normalize('NFKC', s) if not ('\u064b' <= c <= '\u0652'))).lower())
 C = V + '/judged.json'; seen = json.load(open(C)) if os.path.exists(C) else {}
@@ -30,17 +30,17 @@ def finish(f):
     return open(V + '/_v.mp3', 'rb').read(), round(len(x) / sr, 2), ''.join(str(int(round(min(1, q) * 9))) for q in v)
 again = []; W = make.who()
 for l in sys.argv[1:]:
-    mouths, files, poor, none = {}, {}, [], 0; paces = []
+    mouths, files, poor, none = {}, {}, [], 0
     cand = {}
     for who in W:
         if l == 'en' and who != 'teller': continue
         for k, s in W[who].items():
             text = make.said(l, s); T = [(judge(f, l, text, who), f) for f in sorted(glob.glob(f'{RAW}/{l}/{who}_{k}_[0-9].wav'))]
             if not T: none += 1; continue
-            cand[who, k] = (text, T); paces += [j['pace'] for j, _ in T]
-    mid = float(np.median(paces)) if paces else 1
+            cand[who, k] = (text, T)
+    mids = {q: float(np.median(p)) for q in (0, 1) if (p := [j['pace'] for (h, _), (_, T) in cand.items() for j, _ in T if (h == 'teller') == q])}  # the teller takes his time
     for (who, k), (text, T) in cand.items():
-        odd = lambda j: j['pace'] < mid * .55 or j['pace'] > mid * 2; score = lambda j: j['ok'] * 2 + j['sim'] - (.6 if odd(j) else 0); j, f = max(T, key=lambda q: score(q[0])); short = len(rom(text)) < 14
+        mid = mids[who == 'teller']; odd = lambda j: j['pace'] < mid * .55 or j['pace'] > mid * 2; score = lambda j: j['ok'] * 2 + j['sim'] - (.6 if odd(j) else 0); j, f = max(T, key=lambda q: score(q[0])); short = len(rom(text)) < 14
         if j['ok'] < (.62 if short else .8) or j['sim'] < .62 or odd(j): again.append(dict(lang=l, who=who, id=k, take=len(T) + 1)); poor.append(f"{who}_{k} {j['ok']} {j['sim']} {j['pace']}/{mid:.0f} [{text}] heard [{j['said']}]")
         if j['ok'] < .5 or score(j) < 1.3: continue
         b, d, env = finish(f)
