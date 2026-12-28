@@ -14,7 +14,7 @@ void main() { float open = 1.0;
   for (int i = 0; i < ${BOXES}; i++) { if (i >= count) break; vec4 b = boxes[i], s = sizes[i]; float y = b.y - vW.y; if (y + s.z < 0.02) continue; y = max(y, 0.0); vec2 q = vW.xz - b.xz, a = vec2(cos(b.w), sin(b.w)); q = abs(vec2(q.x * a.x - q.y * a.y, q.x * a.y + q.y * a.x)) - s.xy; float e = length(max(q, 0.0)), m = min(s.x, s.y), t = y + s.z, w = max(s.x, s.y);
     float side = 0.5 * (e / sqrt(e * e + y * y + 1e-6) - e / sqrt(e * e + t * t + 1e-6)) * w / (w + e), below = m * m / (m * m + y * y + e * e) * y / sqrt(y * y + e * e + 1e-4); open *= 1.0 - min(0.9, max(side, 0.0) + below); }
   gl_FragColor = vec4(0.02, 0.016, 0.014, clamp((1.0 - open) * 1.06 - 0.045, 0.0, 0.88)); }` });
-  constructor() { this.floor = new THREE.Mesh(this.flat, this.mat); this.floor.scale.set(4, 1, 4); this.floor.frustumCulled = false; this.floor.renderOrder = 1; this.o.add(this.floor); }
+  /** `wide`: how far round the shade is worked out, m */ constructor(wide = 4) { this.floor = new THREE.Mesh(this.flat, this.mat); this.floor.scale.set(wide, 1, wide); this.floor.frustumCulled = false; this.floor.renderOrder = 1; this.o.add(this.floor); }
   /** the tops of steps get their shade as well: middle, size, height, beside the figure's start */
   tops(l: { x: number; y: number; z: number; w: number; d: number }[]) { this.o.clear(); this.o.add(this.floor); for (const b of l) { const m = new THREE.Mesh(this.flat, this.mat); m.position.set(b.x, b.y + 0.004, b.z); m.scale.set(b.w, 1, b.d); m.renderOrder = 1; this.o.add(m); } }
   /** where she and her things are now; `o` stands in a group that is already in its place */

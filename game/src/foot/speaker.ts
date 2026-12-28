@@ -10,6 +10,7 @@ export class Speaker<L extends string> {
   audio: () => AudioContext | null = () => null; muted: () => boolean = () => false; words: (s: string, d: number) => void = () => undefined;
   /** the line she is at, and how long already */ now: { id: L; t: number; src: AudioBufferSourceNode | null; pan: StereoPannerNode | null; vol: GainNode | null } | null = null;
   /** her face between two lines */ calm: Mood = [0.1, 0, 0, 0.1]; /** looks aside and up with the eyes alone, -1 to 1 */ eyes = { side: 0, up: 0 };
+  /** a face that lives by itself (face.ts): what is said lies on top of it, and speech has the mouth */ living: { now: Record<string, number> } | null = null; private says = 0;
   private queue: L[] = []; private hush = 0; private bank: VoiceBank; private late = 0; /** a line has been said to its end */ ended: (id: L) => void = () => undefined; private open = 0; private lips: Record<string, number[]> = {}; private f = { smile: 0, worry: 0, frown: 0, up: 0, round: 0, wide: 0 };
   constructor(private name: string, file: string, private lines: Record<L, Said>, private mood: Partial<Record<L, Mood>>) { this.bank = new VoiceBank(file); const said = lines;
     for (const id of Object.keys(said) as L[]) { const e = said[id].env, w = said[id].say.toLowerCase().replace(/[^a-z]/g, ''); let n = 0; const at = [...e].map((c) => (n += c > '0' ? 1 : 0)); this.lips[id] = at.map((v) => { const c = w[Math.min(w.length - 1, Math.floor((v / Math.max(1, n)) * w.length))]; return /[ouw]/.test(c) ? 1 : /[eiy]/.test(c) ? -1 : /[mbp]/.test(c) ? 2 : 0; }); }
@@ -32,6 +33,7 @@ export class Speaker<L extends string> {
     this.open += (want - this.open) * Math.min(1, dt * 26); const F = this.f, m = (n && this.mood[n.id]) || this.calm, to = (k: keyof typeof F, v: number, s: number) => { F[k] += (v - F[k]) * Math.min(1, dt * s); }, slow = n ? 5 : 2;
     to('smile', m[0], slow); to('worry', m[1], slow); to('frown', m[2], slow); to('up', Math.min(1, m[3] + (n ? 0.25 * want : 0)), 7); to('round', lip === 1 ? 1 : 0, 16); to('wide', lip === -1 ? 1 : 0, 16);
     const set: Record<string, number> = { mouth_open: this.open * (lip === 2 ? 0.4 : 1) * 0.62, smile: Math.min(1, F.smile * (1 - 0.35 * this.open) + F.wide * this.open * 0.3), pucker: F.round * Math.min(1, this.open * 1.5) * 0.7, worry: F.worry, frown: F.frown, brow_up_L: F.up * 0.9, brow_up_R: F.up * 0.75, look_side: this.eyes.side, look_up: this.eyes.up };
+    if (this.living) { this.says += ((n ? 1 : 0) - this.says) * Math.min(1, dt * 7); const own = this.living.now; for (const k in set) if (own[k] !== undefined) set[k] = Math.min(1, set[k] + own[k] * (1 - this.says * (k === 'mouth_open' || k === 'pucker' ? 1 : 0.6))); }
     for (const q of meshes) { const D = q.morphTargetDictionary, I = q.morphTargetInfluences; if (D && I) for (const k in set) if (D[k] !== undefined) I[D[k]] = set[k]; }
   }
 }
