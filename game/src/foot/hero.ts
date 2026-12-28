@@ -71,7 +71,8 @@ export class Hero {
   private comb() {
     const at = (n: string) => new THREE.Vector3().setFromMatrixPosition(this.bones[n].matrixWorld); for (const s of ['l', 'r']) { if (!this.bones['index_03_' + s] || !this.bones['pinky_03_' + s]) continue;
       const D = at('middle_01_' + s).sub(at('hand_' + s)).normalize(), X = at('index_01_' + s).sub(at('pinky_01_' + s)); X.addScaledVector(D, -X.dot(D)).normalize(); const N = D.clone().cross(X), turn = (b: THREE.Object3D, ax: THREE.Vector3, a: number) => { const q = new THREE.Quaternion().setFromAxisAngle(ax, a), P = b.parent!.getWorldQuaternion(new THREE.Quaternion()); b.quaternion.premultiply(P.clone().invert().multiply(q).multiply(P)); b.updateMatrixWorld(true); };
-      for (const [f, side] of [['index', 0.05], ['middle', 0.01], ['ring', -0.03], ['pinky', -0.08]] as const) { const d = at(`${f}_03_${s}`).sub(at(`${f}_01_${s}`)).normalize(), now = Math.atan2(d.dot(X), Math.hypot(d.dot(D), d.dot(N))); turn(this.bones[`${f}_01_${s}`], N, -(now - side)); } }
+      for (const [f, side] of [['index', 0.05], ['middle', 0.01], ['ring', -0.03], ['pinky', -0.08]] as const) { const d = at(`${f}_03_${s}`).sub(at(`${f}_01_${s}`)).normalize(), now = Math.atan2(d.dot(X), Math.hypot(d.dot(D), d.dot(N))); turn(this.bones[`${f}_01_${s}`], N, -(now - side)); }
+      if (this.hands) { /* a thumb that has nothing to do lies near the first finger */ const d = at('thumb_04_leaf_' + s).sub(at('thumb_02_' + s)).normalize(), now = Math.atan2(d.dot(X), d.dot(D)); turn(this.bones['thumb_01_' + s], N, -(now - 0.3)); } }
     this.o.updateMatrixWorld(true);
   }
   /** real hands with nails */ hands: Hands | null = null;
