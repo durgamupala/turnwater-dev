@@ -34,7 +34,7 @@ export class Face {
     // the lids: 75 thousandths down, twice that up, now and then two in a row
     if (o.blink && this.lid > 0.08) this.lid = 0; this.lid -= dt; const D = 0.075, U = 0.17; if (this.lid < -D - U) { this.twice = !this.twice && this.rnd() < 0.12; this.lid = this.twice ? 0.12 : 1.4 + this.rnd() * 4.2 * (1 - 0.4 * strong); } const s = -this.lid, shut = o.asleep ? 1 : s <= 0 ? 0 : s < D ? ease(s / D) : 1 - ease((s - D) / U); for (const e of ['L', 'R'] as const) { const n = `blink_${e}` as Shape; L[n] = Math.max(shut, Math.min(0.5 + 0.5 * (this.feel.yawn ?? 0), L[n] + (o.lids ?? 0) + 0.03 + 0.03 * this.drift(6, 2.9))); L[`squint_${e}` as Shape] += 0.12 * shut; L[`brow_up_${e}` as Shape] -= 0.05 * shut; }
     // speech has the mouth; lips that press do not part
-    const talk = o.mouth ?? 0; L.press *= 1 - talk; L.pucker *= 1 - talk; if (talk) L.mouth_open *= 1 - talk; L.mouth_open *= 1 - Math.min(1, L.press); for (const n of SHAPES) L[n] = Math.max(0, Math.min(1, L[n])); for (const { m, i, s: n } of this.on) if (!(talk && SHAPES[n] === 'mouth_open')) m.morphTargetInfluences![i] = L[SHAPES[n]];
+    const talk = o.mouth ?? 0; L.press *= 1 - talk; L.pucker *= 1 - talk; /* a laugh shows the row of teeth; with the jaw wide open as well one looked past it into a black mouth */ L.mouth_open *= 1 - 0.6 * Math.min(1, L.smile); if (talk) L.mouth_open *= 1 - talk; L.mouth_open *= 1 - Math.min(1, L.press); for (const n of SHAPES) L[n] = Math.max(0, Math.min(1, L[n])); for (const { m, i, s: n } of this.on) if (!(talk && SHAPES[n] === 'mouth_open')) m.morphTargetInfluences![i] = L[SHAPES[n]];
   }
 }
 /** the chest rises and the shoulders go up a little with the air; call it after the pose, before the hands are laid on anything */
