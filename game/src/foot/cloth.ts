@@ -1,0 +1,40 @@
+import * as THREE from 'three';
+/* The real surface of a dressed body, as points that go with the bones: what hands and forearms may touch but never enter. Thighs swell when she sits and a jumper folds when she bends, which no simple shape of trunk and legs knows about. */
+const V = () => new THREE.Vector3();
+/** points of a skinned surface, few enough to be placed for every picture of a movement */
+export class Cloud {
+  readonly p: Float32Array; readonly q: Float32Array; readonly n: number; private at: Int32Array; private w: Float32Array; private l: Float32Array; private m: Float32Array;
+  /** every point: up to four bones, its place and its normal in each of them */
+  constructor(private bones: THREE.Object3D[], pts: { b: number[]; w: number[]; l: number[]; m: number[] }[]) {
+    this.n = pts.length; this.p = new Float32Array(this.n * 3); this.q = new Float32Array(this.n * 3); this.at = new Int32Array(this.n * 4); this.w = new Float32Array(this.n * 4); this.l = new Float32Array(this.n * 12); this.m = new Float32Array(this.n * 12);
+    pts.forEach((x, i) => { this.at.set(x.b, i * 4); this.w.set(x.w, i * 4); this.l.set(x.l, i * 12); this.m.set(x.m, i * 12); });
+  }
+  /** all of them where the bones are now */
+  place() {
+    const { p, q, l, m, w, at } = this, E = this.bones.map((b) => b.matrixWorld.elements); p.fill(0); q.fill(0);
+    for (let i = 0; i < this.n; i++) { for (let k = 0; k < 4; k++) { const u = w[i * 4 + k]; if (!u) continue; const e = E[at[i * 4 + k]], c = i * 12 + k * 3, x = l[c], y = l[c + 1], z = l[c + 2], a = m[c], b = m[c + 1], d = m[c + 2]; for (let r = 0; r < 3; r++) { p[i * 3 + r] += u * (e[r] * x + e[4 + r] * y + e[8 + r] * z + e[12 + r]); q[i * 3 + r] += u * (e[r] * a + e[4 + r] * b + e[8 + r] * d); } }
+      const s = 1 / (Math.hypot(q[i * 3], q[i * 3 + 1], q[i * 3 + 2]) || 1); q[i * 3] *= s; q[i * 3 + 1] *= s; q[i * 3 + 2] *= s; }
+  }
+}
+export interface Cloth { body: Cloud; l: Cloud; r: Cloud }
+/** trunk and legs, and each arm from below the elbow to the fingertips */
+export function cloth(bones: Record<string, THREE.Object3D>, meshes: THREE.SkinnedMesh[]): Cloth {
+  const all: THREE.Object3D[] = [], no = new Map<THREE.Object3D, number>(), sets: Record<'body' | 'l' | 'r', Map<string, { b: number[]; w: number[]; l: number[]; m: number[] }>> = { body: new Map(), l: new Map(), r: new Map() }, v = V(), g = V(), a = V(), elbow = { l: V().setFromMatrixPosition(bones.lowerarm_l.matrixWorld), r: V().setFromMatrixPosition(bones.lowerarm_r.matrixWorld) };
+  for (const m of meshes) {
+    if (/hair|shoe|eye|teeth|lash|brow/.test(m.name + (m.material as THREE.Material).name)) continue; const G = m.geometry, P = G.getAttribute('position'), N = G.getAttribute('normal'), J = G.getAttribute('skinIndex'), W = G.getAttribute('skinWeight'), S = m.skeleton, id = S.bones.map((b) => { let i = no.get(b); if (i === undefined) { no.set(b, i = all.length); all.push(b); } return i; }), I = S.boneInverses.map((x) => x.clone().multiply(m.bindMatrix)), kind = S.bones.map((b) => (/^(lowerarm|hand|thumb|index|middle|ring|pinky)/.test(b.name) ? (b.name.endsWith('_l') ? 'l' : 'r') : /^(clavicle|upperarm|neck|Head|eye|pony|foot|ball)/.test(b.name) ? '' : 'body')) as ('l' | 'r' | 'body' | '')[];
+    for (let i = 0; i < P.count; i++) {
+      const s = { l: 0, r: 0, body: 0, '': 0 }; for (let k = 0; k < 4; k++) s[kind[J.getComponent(i, k)]] += W.getComponent(i, k); const to = s.body > 0.75 ? 'body' : s.l > 0.9 ? 'l' : s.r > 0.9 ? 'r' : ''; if (!to) continue;
+      m.getVertexPosition(i, v).applyMatrix4(m.matrixWorld); if (to !== 'body' && v.distanceTo(elbow[to]) < 0.06) continue; const f = to === 'body' ? 0.022 : 0.016, key = `${Math.floor(v.x / f)},${Math.floor(v.y / f)},${Math.floor(v.z / f)}`; if (sets[to].has(key)) continue;
+      const e = { b: [0, 0, 0, 0], w: [0, 0, 0, 0], l: new Array(12).fill(0) as number[], m: new Array(12).fill(0) as number[] }; let t = 0; for (let k = 0; k < 4; k++) { const j = J.getComponent(i, k), u = W.getComponent(i, k); if (!u) continue; t += u; e.b[k] = id[j]; e.w[k] = u; a.fromBufferAttribute(P, i).applyMatrix4(I[j]).toArray(e.l, k * 3); g.fromBufferAttribute(N, i).transformDirection(I[j]).toArray(e.m, k * 3); } for (let k = 0; k < 4; k++) e.w[k] /= t || 1; sets[to].set(key, e);
+    }
+  }
+  const mk = (k: 'body' | 'l' | 'r') => new Cloud(all, [...sets[k].values()]); return { body: mk('body'), l: mk('l'), r: mk('r') };
+}
+/** the deepest point of an arm inside the body, both placed: how deep (m), and the way out */
+export function inside(arm: Cloud, body: Cloud, out: THREE.Vector3): number {
+  const A = arm.p, B = body.p, N = body.q, lo = [9, 9, 9], hi = [-9, -9, -9]; for (let i = 0; i < A.length; i += 3) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], A[i + k] - 0.07); hi[k] = Math.max(hi[k], A[i + k] + 0.07); }
+  const near: number[] = []; for (let j = 0; j < B.length; j += 3) if (B[j] > lo[0] && B[j] < hi[0] && B[j + 1] > lo[1] && B[j + 1] < hi[1] && B[j + 2] > lo[2] && B[j + 2] < hi[2]) near.push(j); let worst = 0; if (near.length < 4) return 0;
+  const d4 = [0, 0, 0, 0], j4 = [0, 0, 0, 0]; for (let i = 0; i < A.length; i += 3) { d4.fill(0.0049); j4.fill(-1); for (const j of near) { const x = A[i] - B[j], y = A[i + 1] - B[j + 1], z = A[i + 2] - B[j + 2], d = x * x + y * y + z * z; if (d >= d4[3]) continue; let k = 3; while (k > 0 && d4[k - 1] > d) { d4[k] = d4[k - 1]; j4[k] = j4[k - 1]; k--; } d4[k] = d; j4[k] = j; } if (j4[3] < 0) continue;
+    let h = 0, ins = 0, nx = 0, ny = 0, nz = 0; for (const j of j4) { const s = (A[i] - B[j]) * N[j] + (A[i + 1] - B[j + 1]) * N[j + 1] + (A[i + 2] - B[j + 2]) * N[j + 2]; h += s / 4; if (s < 0) ins++; nx += N[j]; ny += N[j + 1]; nz += N[j + 2]; } if (ins >= 3 && -h > worst) { const l = Math.hypot(nx, ny, nz); if (l < 1.5) continue; worst = -h; out.set(nx / l, ny / l, nz / l); } }
+  return worst;
+}

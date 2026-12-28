@@ -28,7 +28,7 @@ export class Needs {
     if (t.box) { const [w, h, d] = t.box.size, P: THREE.BufferGeometry[] = [], k = 0.012, n = 3, s = h / n, R = 0.5; for (let i = 0; i < n; i++) { const y = -h / 2 + s * (i + 0.5); P.push(slabOf(w, s - 0.003, k, 0, y, d / 2 - k / 2, R, 0.002), slabOf(w, s - 0.003, k, 0, y, -d / 2 + k / 2, R, 0.002), slabOf(k, s - 0.003, d - 2 * k, w / 2 - k / 2, y, 0, R, 0.002), slabOf(k, s - 0.003, d - 2 * k, -w / 2 + k / 2, y, 0, R, 0.002)); }
       for (const x of [-1, 1]) for (const z of [-1, 1]) P.push(slabOf(0.024, h - 0.004, 0.024, x * (w / 2 - k - 0.012), 0, z * (d / 2 - k - 0.012), R, 0.002)); for (let i = 0; i < 3; i++) P.push(slabOf(w - 2 * k, k, d / 3 - 0.006, 0, -h / 2 + k / 2 + 0.002, (i - 1) * d / 3, R, 0.002)); this.box = new THREE.Mesh(mergeGeometries(P), this.wood); this.box.castShadow = this.box.receiveShadow = true; this.o.add(this.box); }
     if (t.slabs.length) { const P = t.slabs.map((b) => slabOf(b.x1 - b.x0 + 0.3, b.y, b.z1 - b.z0, (b.x0 + b.x1) / 2, b.y / 2, (b.z0 + b.z1) / 2, 1.2, 0.012)); this.steps = new THREE.Mesh(mergeGeometries(P), this.stone); this.steps.castShadow = this.steps.receiveShadow = true; this.o.add(this.steps); }
-    this.step(0);
+    this.o.traverse((x) => { if ((x as THREE.Mesh).isMesh && x.castShadow) x.layers.enable(6); /* thrift.ts */ }); this.step(0);
   }
   step(t: number) { const b = this.take?.box; if (!b || !this.box) return; const f = Math.min(this.take!.n - 1.001, Math.max(0, t * this.take!.fps)), i = Math.floor(f), u = f - i, m = (k: number) => b.way[i * 5 + k] + (b.way[i * 5 + 5 + k] - b.way[i * 5 + k]) * u; this.box.position.copy(V().set(m(0), m(1), m(2))); this.box.rotation.y = m(3); }
   /** what stands on the ground beside her, in the world */
