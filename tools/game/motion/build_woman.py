@@ -18,6 +18,10 @@ TAKES = {'sway': ('A02_Sway', 0, 99), 'look': ('A04_Look', 0, 99), 'wait': ('D2_
 def soft(x, s):
     n = min(len(x) - 1, int(s * 4)); a = 2 * x[0] - x[1:n + 1][::-1]; b = 2 * x[-1] - x[-n - 1:-1][::-1]
     return gaussian_filter1d(np.concatenate([a, x, b]), s, axis=0)[n:n + len(x)]
+# her collar bones start higher in the measured body than in a real one, so they hung 40 degrees down: how she stands is where they lie, a little below level
+def stand():
+    m = bvh.load(A['A01_Stand']); i = m['names'].index; G = m['G'][:, [i(k) for k in bvh.KEEP]]; return {j: R.from_matrix(np.einsum('nji,njk->nik', G[:, 3], G[:, j])).mean().as_matrix() for j in (6, 10)}
+REST = stand()
 def person(f):
     """turns of the 22 joints, middle between the hip joints, ankles, balls, toes, leg length, 30 a second"""
     if f in A:
@@ -25,6 +29,7 @@ def person(f):
         # in all 81 files her trunk leans 3 to 4 degrees back even when she stands still: the way the suit was measured, not the way she stands
         X = X.copy(); side = G[:, 0, :, 0]; Q0 = R.from_rotvec(side * np.radians(3.5)).as_matrix(); G = G.copy()
         for j in (1, 2, 3, 6, 10): G[:, j] = Q0 @ G[:, j]
+        for j, sg in ((6, -1), (10, 1)): G[:, j] = np.einsum('nij,njk,kl->nil', G[:, 3], np.einsum('nji,njk->nik', G[:, 3], G[:, j]), REST[j].T @ R.from_euler('z', sg * 7, degrees=True).as_matrix())
     else:
         m = soma.load(f'{CMU}/{f}.npz'); s = 0.97; X = soma.places(m, s); i = soma.idx; G = m['G'][:, [i(k) for k in soma.KEEP]]; at = soma.REST['at']; leg = s * (at[i('LeftLeg')][1] - at[i('LeftFoot')][1]); a, b, c, e = ('Leg', 'Foot', 'ToeBase', 'ToeBase'); st = int(round(m['fps'] / FPS))
     p = lambda k: np.stack([X[:, i(s + k)] for s in ('Left', 'Right')], 1)[::st]

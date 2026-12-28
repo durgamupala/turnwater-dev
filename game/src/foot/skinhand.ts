@@ -54,14 +54,14 @@ function onArm(g: THREE.BufferGeometry, bare: ReturnType<typeof triangles>[], M:
 }
 
 /** Fingers with nothing to do: side by side, each bent a little more than the one before it, the thumb near the first finger. Call it while he stands as he was made; `loose` 0 is this, 1 half a fist as when he runs. Gives the turns to put on, without changing him */
-export function idleFingers(bone: (n: string) => THREE.Object3D | undefined): Map<THREE.Object3D, [THREE.Quaternion, THREE.Quaternion]> {
+export function idleFingers(bone: (n: string) => THREE.Object3D | undefined, /** how far the thumb stands off the hand, rad */ thumb = 0.35): Map<THREE.Object3D, [THREE.Quaternion, THREE.Quaternion]> {
   const out = new Map<THREE.Object3D, [THREE.Quaternion, THREE.Quaternion]>(), F = ['index', 'middle', 'ring', 'pinky', 'thumb'];
   for (const s of ['l', 'r']) { const at = (n: string) => bone(n)!.getWorldPosition(new THREE.Vector3()); if (!bone('index_03_' + s) || !bone('pinky_03_' + s) || !bone('thumb_03_' + s)) continue; const mine = F.flatMap((f) => ['01', '02', '03'].map((j) => bone(`${f}_${j}_${s}`)!)), was = mine.map((b) => b.quaternion.clone());
     const D = at('middle_01_' + s).sub(at('hand_' + s)).normalize(), X = at('index_01_' + s).sub(at('pinky_01_' + s)); X.addScaledVector(D, -X.dot(D)).normalize(); /* out of the palm: the thumb lies on that side */ const N = D.clone().cross(X).normalize(), palm = N.clone().multiplyScalar(Math.sign(N.dot(at('thumb_03_' + s).sub(at('index_01_' + s)))) || 1), roll = new THREE.Vector3().crossVectors(D, palm).normalize();
     const turn = (b: THREE.Object3D, ax: THREE.Vector3, a: number) => { const P = b.parent!.getWorldQuaternion(new THREE.Quaternion()), q = new THREE.Quaternion().setFromAxisAngle(ax, a); b.quaternion.premultiply(P.clone().invert().multiply(q).multiply(P)); b.updateWorldMatrix(false, true); };
     const shape = (loose: number) => { mine.forEach((b, i) => b.quaternion.copy(was[i])); bone('hand_' + s)!.updateWorldMatrix(true, true);
       ([['index', 0.05, 0], ['middle', 0.01, 0.06], ['ring', -0.03, 0.12], ['pinky', -0.08, 0.16]] as const).forEach(([f, side, more]) => { const seg = (a: string, b: string) => at(`${f}_${b}_${s}`).sub(at(`${f}_${a}_${s}`)).normalize(), bent = (d: THREE.Vector3) => Math.atan2(d.dot(palm), d.dot(D)); let d = seg('01', '02'); turn(bone(`${f}_01_${s}`)!, N, -(Math.atan2(d.dot(X), Math.hypot(d.dot(D), d.dot(N))) - side)); const want = [0.3 + more + loose * 0.45, 0.72 + 2 * more + loose * 1.05]; d = seg('01', '02'); turn(bone(`${f}_01_${s}`)!, roll, want[0] - bent(d)); d = seg('02', '03'); turn(bone(`${f}_02_${s}`)!, roll, want[1] - bent(d)); turn(bone(`${f}_03_${s}`)!, roll, 0.12 + loose * 0.3); });
-      const d = at('thumb_03_' + s).sub(at('thumb_02_' + s)).normalize(); turn(bone('thumb_01_' + s)!, N, -(Math.atan2(d.dot(X), d.dot(D)) - 0.35)); return mine.map((b) => b.quaternion.clone()); };
+      const d = at('thumb_03_' + s).sub(at('thumb_02_' + s)).normalize(); turn(bone('thumb_01_' + s)!, N, -(Math.atan2(d.dot(X), d.dot(D)) - thumb)); return mine.map((b) => b.quaternion.clone()); };
     const a = shape(0), b = shape(1); mine.forEach((o, i) => { out.set(o, [a[i], b[i]]); o.quaternion.copy(was[i]); }); bone('hand_' + s)!.updateWorldMatrix(true, true); }
   return out;
 }
