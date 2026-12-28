@@ -3,11 +3,11 @@ import * as THREE from 'three';
 const V = () => new THREE.Vector3();
 /** points of a skinned surface, few enough to be placed for every picture of a movement */
 export class Cloud {
-  readonly p: Float32Array; readonly q: Float32Array; readonly n: number; private at: Int32Array; private w: Float32Array; private l: Float32Array; private m: Float32Array;
+  readonly p: Float32Array; readonly q: Float32Array; readonly n: number; private at: Int32Array; private w: Float32Array; private l: Float32Array; private m: Float32Array; /** 1: belongs to the hand itself, not to the sleeve */ readonly hand: Uint8Array;
   /** every point: up to four bones, its place and its normal in each of them */
-  constructor(private bones: THREE.Object3D[], pts: { b: number[]; w: number[]; l: number[]; m: number[] }[]) {
+  constructor(private bones: THREE.Object3D[], pts: { b: number[]; w: number[]; l: number[]; m: number[]; hand?: boolean }[]) {
     this.n = pts.length; this.p = new Float32Array(this.n * 3); this.q = new Float32Array(this.n * 3); this.at = new Int32Array(this.n * 4); this.w = new Float32Array(this.n * 4); this.l = new Float32Array(this.n * 12); this.m = new Float32Array(this.n * 12);
-    pts.forEach((x, i) => { this.at.set(x.b, i * 4); this.w.set(x.w, i * 4); this.l.set(x.l, i * 12); this.m.set(x.m, i * 12); });
+    this.hand = Uint8Array.from(pts, (x) => (x.hand ? 1 : 0)); pts.forEach((x, i) => { this.at.set(x.b, i * 4); this.w.set(x.w, i * 4); this.l.set(x.l, i * 12); this.m.set(x.m, i * 12); });
   }
   /** all of them where the bones are now */
   place() {
@@ -19,13 +19,13 @@ export class Cloud {
 export interface Cloth { body: Cloud; l: Cloud; r: Cloud }
 /** trunk and legs, and each arm from below the elbow to the fingertips */
 export function cloth(bones: Record<string, THREE.Object3D>, meshes: THREE.SkinnedMesh[]): Cloth {
-  const all: THREE.Object3D[] = [], no = new Map<THREE.Object3D, number>(), sets: Record<'body' | 'l' | 'r', Map<string, { b: number[]; w: number[]; l: number[]; m: number[] }>> = { body: new Map(), l: new Map(), r: new Map() }, v = V(), g = V(), a = V(), elbow = { l: V().setFromMatrixPosition(bones.lowerarm_l.matrixWorld), r: V().setFromMatrixPosition(bones.lowerarm_r.matrixWorld) };
+  const all: THREE.Object3D[] = [], no = new Map<THREE.Object3D, number>(), sets: Record<'body' | 'l' | 'r', Map<string, { b: number[]; w: number[]; l: number[]; m: number[]; hand?: boolean }>> = { body: new Map(), l: new Map(), r: new Map() }, v = V(), g = V(), a = V(), elbow = { l: V().setFromMatrixPosition(bones.lowerarm_l.matrixWorld), r: V().setFromMatrixPosition(bones.lowerarm_r.matrixWorld) };
   for (const m of meshes) {
     if (/hair|shoe|eye|teeth|lash|brow/.test(m.name + (m.material as THREE.Material).name)) continue; const G = m.geometry, P = G.getAttribute('position'), N = G.getAttribute('normal'), J = G.getAttribute('skinIndex'), W = G.getAttribute('skinWeight'), S = m.skeleton, id = S.bones.map((b) => { let i = no.get(b); if (i === undefined) { no.set(b, i = all.length); all.push(b); } return i; }), I = S.boneInverses.map((x) => x.clone().multiply(m.bindMatrix)), kind = S.bones.map((b) => (/^(lowerarm|hand|thumb|index|middle|ring|pinky)/.test(b.name) ? (b.name.endsWith('_l') ? 'l' : 'r') : /^(clavicle|upperarm|neck|Head|eye|pony|foot|ball)/.test(b.name) ? '' : 'body')) as ('l' | 'r' | 'body' | '')[];
     for (let i = 0; i < P.count; i++) {
       const s = { l: 0, r: 0, body: 0, '': 0 }; for (let k = 0; k < 4; k++) s[kind[J.getComponent(i, k)]] += W.getComponent(i, k); const to = s.body > 0.75 ? 'body' : s.l > 0.9 ? 'l' : s.r > 0.9 ? 'r' : ''; if (!to) continue;
       m.getVertexPosition(i, v).applyMatrix4(m.matrixWorld); if (to !== 'body' && v.distanceTo(elbow[to]) < 0.06) continue; const f = to === 'body' ? 0.022 : 0.016, key = `${Math.floor(v.x / f)},${Math.floor(v.y / f)},${Math.floor(v.z / f)}`; if (sets[to].has(key)) continue;
-      const e = { b: [0, 0, 0, 0], w: [0, 0, 0, 0], l: new Array(12).fill(0) as number[], m: new Array(12).fill(0) as number[] }; let t = 0; for (let k = 0; k < 4; k++) { const j = J.getComponent(i, k), u = W.getComponent(i, k); if (!u) continue; t += u; e.b[k] = id[j]; e.w[k] = u; a.fromBufferAttribute(P, i).applyMatrix4(I[j]).toArray(e.l, k * 3); g.fromBufferAttribute(N, i).transformDirection(I[j]).toArray(e.m, k * 3); } for (let k = 0; k < 4; k++) e.w[k] /= t || 1; sets[to].set(key, e);
+      const e = { b: [0, 0, 0, 0], w: [0, 0, 0, 0], l: new Array(12).fill(0) as number[], m: new Array(12).fill(0) as number[], hand: /hand/.test(m.name) }; let t = 0; for (let k = 0; k < 4; k++) { const j = J.getComponent(i, k), u = W.getComponent(i, k); if (!u) continue; t += u; e.b[k] = id[j]; e.w[k] = u; a.fromBufferAttribute(P, i).applyMatrix4(I[j]).toArray(e.l, k * 3); g.fromBufferAttribute(N, i).transformDirection(I[j]).toArray(e.m, k * 3); } for (let k = 0; k < 4; k++) e.w[k] /= t || 1; sets[to].set(key, e);
     }
   }
   const mk = (k: 'body' | 'l' | 'r') => new Cloud(all, [...sets[k].values()]); return { body: mk('body'), l: mk('l'), r: mk('r') };
@@ -37,4 +37,8 @@ export function inside(arm: Cloud, body: Cloud, out: THREE.Vector3): number {
   const d4 = [0, 0, 0, 0], j4 = [0, 0, 0, 0]; for (let i = 0; i < A.length; i += 3) { d4.fill(0.0049); j4.fill(-1); for (const j of near) { const x = A[i] - B[j], y = A[i + 1] - B[j + 1], z = A[i + 2] - B[j + 2], d = x * x + y * y + z * z; if (d >= d4[3]) continue; let k = 3; while (k > 0 && d4[k - 1] > d) { d4[k] = d4[k - 1]; j4[k] = j4[k - 1]; k--; } d4[k] = d; j4[k] = j; } if (j4[3] < 0) continue;
     let h = 0, ins = 0, nx = 0, ny = 0, nz = 0; for (const j of j4) { const s = (A[i] - B[j]) * N[j] + (A[i + 1] - B[j + 1]) * N[j + 1] + (A[i + 2] - B[j + 2]) * N[j + 2]; h += s / 4; if (s < 0) ins++; nx += N[j]; ny += N[j + 1]; nz += N[j + 2]; } if (ins >= 3 && -h > worst) { const l = Math.hypot(nx, ny, nz); if (l < 1.5) continue; worst = -h; out.set(nx / l, ny / l, nz / l); } }
   return worst;
+}
+/** how far a hand hovers over the body (m), less than 0: how deep it is in; both placed */
+export function gap(arm: Cloud, body: Cloud): number {
+  const A = arm.p, B = body.p, N = body.q; let least = 9; for (let i = 0; i < arm.n; i++) { if (!arm.hand[i]) continue; const x = A[i * 3], y = A[i * 3 + 1], z = A[i * 3 + 2]; let d0 = 0.01, j0 = -1; for (let j = 0; j < B.length; j += 3) { const d = (x - B[j]) ** 2 + (y - B[j + 1]) ** 2 + (z - B[j + 2]) ** 2; if (d < d0) { d0 = d; j0 = j; } } if (j0 >= 0) least = Math.min(least, (x - B[j0]) * N[j0] + (y - B[j0 + 1]) * N[j0 + 1] + (z - B[j0 + 2]) * N[j0 + 2]); } return least;
 }
