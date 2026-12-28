@@ -35,3 +35,10 @@ Raju's marks on the first 4K film, their causes and the cure:
 - Picture sides must be multiples of four, or the part comes out black (her teeth did). ktx1.mjs stops on it now.
 - The skin just under a neckline and all lid points keep their triangles, or skin shows through the cloth.
 - Not measured yet: speed on a real phone. 57 separate parts are still drawn; joining laces and seams is the next saving.
+
+## In the game's own street (28 Dec, night)
+- `lab/woman/street.cjs` keeps the street open; run `checks/street_prep.js`, then `checks/clear.js` before any film: her first path went 6 cm into the sandbags, and pictures from most sides hid it.
+- **The sun belongs on her face**: sun direction -112 degrees, so she faces -90. The same body with the sun behind her looked like a model; turned round it looked like a film. Turn the person or choose the place before touching the skin.
+- **Colours of a grey studio are too light and too loud for the street**: skin times (.60 .66 .70), jeans (.50 .40 .33), knit (.74 .66 .68), white shoes .50, tail .55. Light going into the skin half as deep (`flesh(a, 0.5)`), or the edge of every shadow turns red.
+- `skintone.py`: one tone for head, hands and body by place on the body, a fifth less colour, red on cheeks, nose, ears and knuckles, shine on forehead and nose.
+- Full HD costs about 11 s a picture for each of two windows on the processor.

@@ -71,13 +71,13 @@ def pony(back,ix,parts,tie=(1.547,-.043)):
     TJ=np.zeros((len(TV),4),int); TJ[:,0]=hb; TW=np.zeros((len(TV),4),'f4'); TW[:,0]=1
     parts.append(dict(V=np.array(TV),N=np.array(TN),uv=np.array(TU),F=np.array(TF),J=TJ,W=TW,name='woman_tie',rough=.8,col=jp(np.full((8,8,3),14.)),two=True))
     parts.append(dict(V=V,N=N,uv=np.array(U),F=np.array(F),J=J,W=W,name='woman_hair',rough=.7,col=png,nrm=cv2.imencode('.jpg',((tn_[...,::-1]*.5+.5)*255).clip(0,255).astype('u1'),[1,92])[1].tobytes(),alpha=.5,two=True)); q=np.interp([1/3,2/3,1],T,f[0]),np.interp([1/3,2/3,1],T,f[1]); return np.c_[np.zeros(3),q[0],q[1]]
-def fly(V,N,F,FU,parts,hb,n=420):
+def fly(V,N,F,FU,parts,hb,n=950):
     # single hairs that stand off the combed head: along the hairline, over the crown, at the nape
     im=cv2.imread('h_col.png'); S=im.shape[0]; uv=FU.mean(1)%1; L=im[(uv[:,1]*S).astype(int).clip(0,S-1),(uv[:,0]*S).astype(int).clip(0,S-1)].mean(1).astype(float); c=V[F].mean(1); dark=(L<62)&~((np.abs(c[:,0])>.062)&(c[:,1]<1.612))&(c[:,1]>1.535)&~((c[:,2]>.07)&(c[:,1]<1.645)); t=cKDTree(c); skin=(L>95)&(c[:,1]>1.53); d=cKDTree(c[skin]).query(c)[0]; rg=np.random.default_rng(12); tv=cKDTree(V)
-    e=np.where(dark&(d<.009))[0]; r=np.where(dark&(d>=.009))[0]; s=np.r_[rg.choice(e,int(n*.45)),rg.choice(r,n-int(n*.45))]; tie=np.array([0,1.547,-.05]); P_=[];N_=[];U_=[];F_=[]; m=7
+    e=np.where(dark&(d<.009))[0]; r=np.where(dark&(d>=.009))[0]; s=np.r_[rg.choice(e,int(n*.60)),rg.choice(r,n-int(n*.60))]; tie=np.array([0,1.547,-.05]); P_=[];N_=[];U_=[];F_=[]; m=7
     def on(p,h): D,i=tv.query(p,k=4); w=1/(D+1e-4); w/=w.sum(); nn=nr((N[i]*w[:,None]).sum(0)); q=(V[i]*w[:,None]).sum(0); return p+nn*(h-((p-q)@nn)),nn
     for j in s:
-        p,nn=on(c[j],0.); l=rg.uniform(.02,.06); hmax=rg.uniform(.0012,.0045)*(1.6 if rg.random()<.12 else 1); dr=rg.normal(size=3)*.22; pts=[];ns=[]
+        p,nn=on(c[j],0.); l=rg.uniform(.02,.06); hmax=rg.uniform(.0012,.0045)*(1.9 if rg.random()<.22 else 1); dr=rg.normal(size=3)*.22; pts=[];ns=[]
         for i in range(m):
             f=i/(m-1); h=hmax*np.sin(np.pi*min(f*.62+.02,1)); q,nn=on(p,h); pts.append(q); ns.append(nn); dd=tie-q; far=np.linalg.norm(dd); dd=nr(dd/far+dr*(1+f)+(np.array([0,0,0]))); dd=nr(dd-nn*(dd@nn)); p=p+dd*l/(m-1)
             if far<.02: break

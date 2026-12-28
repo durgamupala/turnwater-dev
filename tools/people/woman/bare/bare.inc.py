@@ -143,7 +143,15 @@ if LONG:
     def keepL(P,Y):
         a=armw(P); body=ss3(Y[:,CT],.012,.060)*(.10+.90*ss3(P[:,1],.965,1.03))*(1-.85*np.exp(-((P[:,1]-1.215)/.055)**2)*ss3(P[:,2],.02,.06)); nekk=1-ss3(P[:,1],1.36,1.43); arm=(.18+.52*ss3(Y[:,5],-.3,.7))*(.15+.85*ss3(Y[:,CS],.0,.05)); pit=np.exp(-(((np.abs(P[:,0])-.165)/.060)**2+((P[:,1]-1.275)/.075)**2)); return (body*(1-a)+arm*a)*nekk*(1-.88*pit)   # in the armpit the cloth lies smooth: settled folds of a wider sleeve stood there as lumps
     def looseL(P): a=armw(P); return ((.75-.50*np.exp(-((P[:,1]-1.09)/.09)**2))*(1-a)+float(os.environ.get('SLACK','.16'))*a)
-    X=folds(X,np.r_[Fb,Fe],'top',keepL,looseL,.8,.011,lambda P:.0032*(1-ss3(P[:,1],.965,1.01))*(1-armw(P)))
+    def knit_folds(P):   # a knitted top hangs: soft folds across the waist where it slides together over the hem, and drag lines from the armpit towards the bust and the back. No two sides alike
+        y=P[:,1]; a=np.arctan2(P[:,0],P[:,2]-.01); h=0*y; rg=np.random.default_rng(21)
+        for y0,a0,wa,sl,am in((1.000,.9,.8,.018,.0042),(1.018,-1.1,.9,-.014,.0046),(1.030,2.3,.7,-.020,.0044),(1.040,1.5,.6,.016,.0040),(1.046,-2.2,.8,.018,.0046),(1.062,.4,.7,-.016,.0026),(1.072,-1.5,.6,.020,.0036),(1.082,1.9,.7,-.014,.0034),(1.100,-2.7,.6,.012,.0026)):
+            u=np.angle(np.exp(1j*(a-a0))); h=h+am*np.exp(-((y-y0-sl*u-.005*np.sin(3*u+y0*50))/.0085)**2)*np.exp(-(u/wa)**2)
+        for s_ in(1,-1):
+            for x0,y0,ang,L,am in((.150,1.262,-.42,.040,.0011),(.150,1.240,-.10,.034,.0006),(.152,1.285,-.75,.034,.0011)):
+                for front in(1,-1): d=np.array([-np.cos(ang),np.sin(ang)]); q=np.c_[P[:,0]*s_-x0+rg.normal()*.003,y-y0+rg.normal()*.004]; l=q@d; c=q@np.array([-d[1],d[0]]); h=h+am*np.exp(-(c/.0095)**2)*np.exp(-((l-.03)/L)**2)*(P[:,2]*front>.0)*(P[:,0]*s_>.02)
+        return h
+    X=folds(X,np.r_[Fb,Fe],'top',keepL,looseL,.8,.011,lambda P:(.0032*(1-ss3(P[:,1],.965,1.01))+knit_folds(P))*(1-armw(P)))
     def long_uv(P,F):
         o=tank_uv(P,F); c=P[F].mean(1); f=isarm(c); ln=np.array([0,np.linalg.norm(AE_-AS_)]); ln=np.r_[ln,ln[1]+np.linalg.norm(AH_-AE_)]; d=nr((AH_-AS_)[None])[0]
         for sg_ in(1,-1):
@@ -196,3 +204,4 @@ for a_,sg in(('l',1),('r',-1)):
     up['col'],up['nrm']=jc_,jn_; SP.append(up); SP.append(shoe_(t_['SV'],t_['SN']*np.sign((t_['SN']*(t_['SV']-t_['SV'].mean(0))).sum()),t_['SF'],'woman_sole_'+a_,(198,195,186),.75))
     for i,q in enumerate(lac_): SP.append(ribbon(up,mir(np.array(q)),f'woman_lace{i}_{a_}',(214,213,208),w=.0062,lift=.0019 if i<len(rows_) else .0026)); SP[-1]['col']=lcol_; SP[-1]['nrm']=lnrm_
 parts=[p for p in parts if not any(q in p['name'] for q in('knit','trousers','boot'))]+SP; print([(p['name'],len(p['V']),len(p['F']),len(p.get('morph',[]))) for p in SP])
+import skintone; skintone.run(parts,B,names,eyes) if int(os.environ.get('TONE','1')) else None
