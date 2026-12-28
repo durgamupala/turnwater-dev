@@ -6,6 +6,7 @@ import * as THREE from 'three';
 const D = Math.PI / 180, clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x)), V = () => new THREE.Vector3();
 /** how far an eye turns before too much white shows: to the side, up, down, rad */ const SIDE = 24 * D, UP = 11 * D, DOWN = 15 * D;
 export interface Sees {
+  /** how far up his face points (tangent), when his head is not led by his eyes but by a recording: then he looks where it points */ tilt?: number;
   /** where he stands and faces, how fast he goes (m/s) and turns (rad/s) */ x: number; y: number; z: number; yaw: number; speed: number; turn: number;
   /** people, how high their eyes are over the ground (1.55 m if not told); r < 0: not there */ people: { x: number; z: number; r: number; eyes?: number }[];
   /** what his hand goes to just now */ hand?: THREE.Vector3 | null; /** who speaks with him */ who?: THREE.Vector3 | null; /** both hands and his head belong to a fight: the eyes stay ahead */ busy?: boolean;
@@ -17,7 +18,7 @@ export class Eyes {
   /** the head's share, rad: to his left, down */ private turn = [0, 0]; private v = [0, 0];
   /** 0..1: the lids come down by this much with a look at the ground */ lids = 0; /** a jump of the eyes that asks for a blink */ blink = false; /** tests: looks so far */ looks = 0;
   constructor(private head: THREE.Object3D, bones: Record<string, THREE.Object3D | undefined>, private rnd: () => number = Math.random) { for (const n of ['eye_l', 'eye_r']) { const b = bones[n]; if (b) this.e.push({ b, q: b.quaternion.clone(), from: [0, 0], now: [0, 0] }); } }
-  get real() { return this.e.length > 0; }
+  /** how far up in the face an eye may turn: further, and the lid hides what it looks with */ up = UP; get real() { return this.e.length > 0; }
   private span(a: number, b: number) { return a + (b - a) * this.rnd(); }
   /** what he looks at next */
   private next(s: Sees) {
@@ -33,7 +34,7 @@ export class Eyes {
   /** the point it is about, now */
   private point(s: Sees, eye: number) {
     const k = this.kind; if (k === 'hand' && s.hand) { this.at.copy(s.hand); return; } if (k === 'who' && s.who) { this.at.copy(s.who); return; } if (k === 'near' && this.one) { this.at.set(this.one.x, s.y + (this.one.eyes ?? 1.55), this.one.z); return; }
-    /* before a turn the eyes are there first */ const [a, up, d] = this.aside, y = s.yaw + a + clamp(s.turn * 0.4, -0.6, 0.6) * (k === 'ground' ? 0.6 : 1); this.at.set(s.x + Math.sin(y) * d, k === 'ground' ? s.y : eye + up * d, s.z + Math.cos(y) * d);
+    /* before a turn the eyes are there first */ const [a, up, d] = this.aside, y = s.yaw + a + clamp(s.turn * 0.4, -0.6, 0.6) * (k === 'ground' ? 0.6 : 1); this.at.set(s.x + Math.sin(y) * d, k === 'ground' ? s.y : eye + (up + (s.tilt ?? 0)) * d, s.z + Math.cos(y) * d);
   }
   /** After the clips and before the hands. `spin` turns a bone in the world and remembers to give it back; `free` 0..1: how much his head is his own */
   heads(dt: number, s: Sees, free: number, spin: (b: THREE.Object3D, q: THREE.Quaternion) => void) {
@@ -51,7 +52,7 @@ export class Eyes {
   /** After everything that moves his head: the balls themselves */
   balls(dt: number, asleep = false) {
     if (!this.e.length) return; this.lids = 0; let far = 0; const c = V(), v = V(), P = new THREE.Quaternion(), E = new THREE.Euler(), to: [number, number][] = [];
-    for (const e of this.e) { const n = e.b.parent!; n.updateWorldMatrix(true, false); c.copy(e.b.position).applyMatrix4(n.matrixWorld); n.getWorldQuaternion(P).multiply(e.q).invert(); v.copy(this.at).sub(c).normalize().applyQuaternion(P); const y = asleep ? 0 : clamp(Math.atan2(v.x, Math.max(v.z, 0.05)) + this.jig[0], -SIDE, SIDE), x = asleep ? -0.1 : clamp(Math.asin(clamp(v.y, -1, 1)) + this.jig[1], -DOWN, UP); to.push([y, x]); far = Math.max(far, Math.hypot(y - e.from[0], x - e.from[1])); }
+    for (const e of this.e) { const n = e.b.parent!; n.updateWorldMatrix(true, false); c.copy(e.b.position).applyMatrix4(n.matrixWorld); n.getWorldQuaternion(P).multiply(e.q).invert(); v.copy(this.at).sub(c).normalize().applyQuaternion(P); const y = asleep ? 0 : clamp(Math.atan2(v.x, Math.max(v.z, 0.05)) + this.jig[0], -SIDE, SIDE), x = asleep ? -0.1 : clamp(Math.asin(clamp(v.y, -1, 1)) + this.jig[1], -DOWN, this.up); to.push([y, x]); far = Math.max(far, Math.hypot(y - e.from[0], x - e.from[1])); }
     if (this.d < 0) { this.d = 0.021 + 0.0022 * far / D; if (far > 15 * D && this.rnd() < 0.55) this.blink = true; } this.u = Math.min(1, this.u + dt / this.d); const k = this.u * this.u * (3 - 2 * this.u);
     this.e.forEach((e, i) => { const t = to[i]; e.now = [e.from[0] + (t[0] - e.from[0]) * k, e.from[1] + (t[1] - e.from[1]) * k]; e.b.quaternion.copy(e.q).multiply(P.setFromEuler(E.set(-e.now[1], e.now[0], 0, 'YXZ'))); this.lids = Math.max(this.lids, clamp(-e.now[1] / D * 0.02, 0, 0.35)); });
   }
