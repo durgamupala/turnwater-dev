@@ -1,0 +1,1 @@
+cd /home/user/her; (echo "window.__MOVES='$2';"; ) >/dev/null; curl -s -G http://127.0.0.1:$1/eval --data-urlencode "js=window.__MOVES='$2'" >/dev/null; curl -s -G http://127.0.0.1:$1/eval --data-urlencode "js@contact.js" | python3 -c "import sys;s=sys.stdin.read();print(s[:1500] if s[0]!='[' else '\n'.join(__import__('json').loads(s)))"

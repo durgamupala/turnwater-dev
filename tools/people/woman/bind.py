@@ -81,24 +81,38 @@ mo_=(hu['O'][...,0].min(1)>.638)&(hu['O'][...,0].max(1)<.845)&(hu['O'][...,1].mi
 # lids lie on the ball, never inside it
 for c,(c0,r0) in zip(eyes,E0):
     P0=body0[vh]; q0=np.linalg.norm(P0-c0,axis=1)-r0; fr=(P0[:,2]>c0[2]+r0*.35)&(np.linalg.norm(P0-c0,axis=1)<r0+.012); r=np.linalg.norm(body[vh]-c,axis=1); want=HP.R+np.clip(q0,.0004,.02); k=np.clip(1-(q0-.0008)/.0045,0,1)*fr; tgt=np.where(q0<.0045,want,np.maximum(r,HP.R+.0006)); r2=r+(tgt-r)*k; r2=np.where(fr,np.maximum(r2,HP.R+.0004),r2); body[vh]=c+(body[vh]-c)*(r2/r)[:,None]; print('lids moved to the ball, most mm',(np.abs(r2-r).max()*1000).round(1))
-SHUT=.32; cl=K('eye-left-closure')+K('eye-right-closure'); body=body+cl*SHUT; mk['blink_L']=mk['blink_L']*(1-SHUT); mk['blink_R']=mk['blink_R']*(1-SHUT); hd['morph']=[m[hd['vi']] for m in mk.values()]
+SHUT=.32; import os; BLINK=float(os.environ.get('BLINK',1.6)); cl=K('eye-left-closure')+K('eye-right-closure'); body=body+cl*SHUT; mk['blink_L']=mk['blink_L']*(1-SHUT); mk['blink_R']=mk['blink_R']*(1-SHUT); hd['morph']=[m[hd['vi']] for m in mk.values()]
 for c in eyes: r=np.linalg.norm(body[vh]-c,axis=1); fr=(body[vh][:,2]>c[2]+.003)&(r<HP.R+.0004); body[vh[fr]]=c+(body[vh[fr]]-c)*((HP.R+.0004)/r[fr])[:,None]
+# a blink closes the eye for good: the lids meet, and lie on the ball at the end of it. A squint is a part of it, with the lower lid
+for nm_,c in zip(('blink_L','blink_R') if eyes[0][0]>0 else ('blink_R','blink_L'),eyes):
+    m_=mk[nm_]; full=K('eye-left-closure' if nm_[-1]=='L' else 'eye-right-closure'); a_=np.linalg.norm(full,axis=1); nz_=np.where(a_>2e-4)[0]; up=nz_[full[nz_,1]<0]; lo=nz_[full[nz_,1]>0]; top=up[a_[up]>np.percentile(a_[up],80)]; print(nm_,'falls mm',(a_[up].max()*1000).round(1),'rises',(a_[lo].max()*1000).round(1) if len(lo) else 0)
+    F_=np.zeros(len(body)); F_[nz_]=BLINK; T_=body+m_*F_[:,None]; r=np.linalg.norm(T_-c,axis=1); fr=(a_>2e-4)&(T_[:,2]>c[2])&(r<HP.R+.0007); T_[fr]=c+(T_[fr]-c)*((HP.R+.0007)/r[fr])[:,None]; mk[nm_]=T_-body
+    sq=mk[nm_]*np.where(full[:,1]>0,1.,.12)[:,None]; mk['squint_'+nm_[-1]]=sq+K('mouth-corner-puller')*0
+hd['morph']=[m[hd['vi']] for m in mk.values()]
 hd['V']=body[hd['vi']]
+dim=lambda im:(im.astype('f4')*[.88,.89,.90]).clip(0,255).astype('u1')   # so that full sun does not burn her skin out
 names=nm+['eye_l','eye_r','pony_1','pony_2','pony_3']; parent=par+[ix['Head']]*2+[ix['Head'],76,77]; BB=np.concatenate([B,np.tile(np.eye(4),(5,1,1))]); BB[74,:3,3],BB[75,:3,3]=eyes
-hd['F']=hd['F'][:]; parts[0].update(col=jpg(cv2.imread('h_col.png'),2048,92),nrm=jpg(cv2.imread('h_nrm.png'),2048,92),mr=jpg(cv2.imread('h_ro.png'),1024,90),rough=1.)
+hd['F']=hd['F'][:]; parts[0].update(col=jpg(dim(cv2.imread('h_col.png')),2048,92),nrm=jpg(cv2.imread('h_nrm.png'),2048,92),mr=jpg(cv2.imread('h_ro.png'),1024,90),rough=1.)
 HP.eye(eyes,BB,parts)
 mv=wr_['V'][vh]-body0[vh]; mt=cKDTree(body0[vh]); lipm=np.nanmedian(wr_['a'][[13,14,61,291]]-np.load('l3_mh.npy')[[13,14,61,291]],0); print('mouth moved',lipm.round(3))
-te=piece('teeth_base',sc(d['teeth_base|V'])+lipm+[0,0,-.0075]); te['V'][:,0]*=.9; te.update(name='woman_teeth',rough=.35,col=jpg(np.full((8,8,3),(150,172,186),'u1'),16)); parts.append(te)
+te=piece('teeth_base',sc(d['teeth_base|V'])+lipm+[0,0,-.0075]); te['V'][:,0]*=.9; te.update(name='woman_teeth',rough=.35,col=jpg(np.full((8,8,3),(128,144,154),'u1'),16)); parts.append(te)
 k='eyelashes01'; lv=sc(d[k+'|V']); D_,I_=mt.query(lv,k=6); w_=1/(D_+1e-4); w_/=w_.sum(1,keepdims=True); lq=d[k+'|Q']; up_=lv[lq][...,1].mean(1)>1.589-.0005; p=piece(k,lv+((body[vh]-body0[vh])[I_]*w_[...,None]).sum(1),up_); im=rd('eyelashes/eyelashes01/eyelashes01.png'); p.update(name='woman_lash',rough=.6,col=png(im,256),alpha=.4,two=True); parts.append(p); ride(p)
 bx=np.r_[body[g&(np.abs(body[:,0])<.05)&(body[:,2]<.02)],vs[(np.abs(vs[:,0])<.05)&(vs[:,2]<.02)]]; back=lambda y:bx[np.abs(bx[:,1]-y)<.012][:,2].min()
-pj=HP.pony(back,ix,parts); BB[76:79,:3,3]=np.r_[[[0,1.541,-.056]],pj[:2]]; print('tail joints',BB[76:79,:3,3].round(3).tolist())
+pj=HP.pony(back,ix,parts); HP.fly(hd['V'],hd['N'],hd['F'],hd['uv'][hd['F']],parts,ix['Head']); BB[76:79,:3,3]=np.r_[[[0,1.541,-.056]],pj[:2]]; print('tail joints',BB[76:79,:3,3].round(3).tolist())
 rdh=lambda f:jpg(cv2.imread(f),2048 if f[0]=='t' else 1024)
 for g_,v_,n_,ro_ in((gj,vs,'jumper',.93),(gt,vj,'trousers',.9)):
     i4,w=weights(g_['W'],v_); N_=np.zeros_like(v_); wl=g_['weld']; F_=g_['F']; f=np.cross(v_[F_[:,1]]-v_[F_[:,0]],v_[F_[:,2]]-v_[F_[:,0]]); A_=np.zeros((wl.max()+1,3)); [np.add.at(A_,wl[F_[:,c]],f) for c in range(3)]; N_=nr(A_[wl]+1e-12)
-    parts.append(dict(V=v_,N=N_,uv=g_['uv'],F=F_,J=i4,W=w,name={'jumper':'woman_knit'}.get(n_,'woman_'+n_),rough=ro_,col=jpg(cv2.imread(f'g_{n_}_col.png'),2048,90),nrm=jpg(cv2.imread(f'g_{n_}_nrm.png'),2048,90),two=True))
+    # cloth has one outside; only where one can look in (collar, cuffs, hem) does it get an inside. Cloth drawn from both sides sparkles along its edges
+    c_=v_[F_].mean(1); fn_=nr(f+1e-15); turned=(fn_*g_['N'][F_].mean(1)).sum(1)<.2
+    see=turned|((c_[:,1]<hem+.06)|((c_[:,1]>1.375)&(np.hypot(c_[:,0],c_[:,2]-rc[1])<.14))|(np.linalg.norm(np.abs(c_*[1,0,0])+c_*[0,1,1]-[.455,1.03,.205],axis=1)<.075) if n_=='jumper' else (c_[:,1]<.17)|(c_[:,1]>hem+.02))
+    u_,iv=np.unique(F_[see],return_inverse=True); o_=len(v_); F_=np.r_[F_,iv.reshape(-1,3)[:,::-1]+o_]; uv_=np.r_[g_['uv'],g_['uv'][u_]]; i4=np.r_[i4,i4[u_]]; w=np.r_[w,w[u_]]; v2=np.r_[v_,v_[u_]-N_[u_]*.0008]; N_=np.r_[N_,-N_[u_]]
+    if n_=='trousers':   # behind the fly and the waistband something is always there: her own shape in the cloth's colour
+        fb=d['body|Q']; fb=fb[g[fb].all(1)&(body[fb][...,1].min(1)>.80)&(body[fb][...,1].max(1)<hem+.05)&(np.abs(body[fb][...,0]).max(1)<.21)]; fb=np.concatenate([fb[:,[0,1,2]],fb[:,[0,2,3]]]); ub,ib=np.unique(fb,return_inverse=True); nb_=normals(body,d['body|Q'][g[d['body|Q']].all(1)])[ub]; pb=body[ub]-nb_*.004; tj=cKDTree(v_); D_,I_=tj.query(pb,k=5); hh_=((pb-v_[I_].mean(1))*N_[I_].mean(1)).sum(1); pb-=N_[I_].mean(1)*np.clip(hh_+.004,0,.03)[:,None]; jb,wb_=weights(d['body|W'][ub],pb); du=g_['uv'][tj.query([0,.9,.12])[1]]; F_=np.r_[F_,ib.reshape(-1,3)+len(v2)]; v2=np.r_[v2,pb]; N_=np.r_[N_,nb_]; uv_=np.r_[uv_,np.tile(du,(len(ub),1))]; i4=np.r_[i4,jb]; w=np.r_[w,wb_]
+    v_=v2; print(n_,'lined faces',see.sum(),'turned',turned.sum())
+    parts.append(dict(V=v_,N=N_,uv=uv_,F=F_,J=i4,W=w,name={'jumper':'woman_knit'}.get(n_,'woman_'+n_),rough=ro_,col=jpg(cv2.imread(f'g_{n_}_col.png'),2048,90),nrm=jpg(cv2.imread(f'g_{n_}_nrm.png'),2048,90)))
 # hands: photographs of her own hand, back and palm
 z=np.load('hand_uv.npz'); ql,ul=z['q'],z['uv']; vl=np.unique(ql); bl=body[g]; gi2=np.where(g)[0]; mr=cKDTree(bl).query(body[vl]*[-1,1,1])[1]; mp=np.full(len(body),-1); mp[vl]=gi2[mr]; qr=mp[ql][:,::-1]; ur=ul[:,::-1]; print('mirror miss mm',(np.linalg.norm(body[mp[vl]]-body[vl]*[-1,1,1],axis=1).max()*1000).round(2))
-d['hands|Q']=np.concatenate([ql,qr]); d['hands|uv']=np.concatenate([ul,ur]); d['hands|W']=d['body|W']; p=piece('hands',body); im=lambda f,s:cv2.imencode('.jpg',cv2.resize(cv2.imread(f),s,interpolation=cv2.INTER_AREA),[1,92])[1].tobytes(); p.update(name='woman_hands',rough=.6,col=im('hand_col.png',(2048,1024)),nrm=im('hand_nrm.png',(2048,1024))); parts.append(p)
+d['hands|Q']=np.concatenate([ql,qr]); d['hands|uv']=np.concatenate([ul,ur]); d['hands|W']=d['body|W']; p=piece('hands',body); im=lambda f,s:cv2.imencode('.jpg',cv2.resize(dim(cv2.imread(f)) if 'col' in f else cv2.imread(f),s,interpolation=cv2.INTER_AREA),[1,92])[1].tobytes(); p.update(name='woman_hands',rough=.6,col=im('hand_col.png',(2048,1024)),nrm=im('hand_nrm.png',(2048,1024))); parts.append(p)
 # boots: the sculpted one, thinned, mirrored for the other foot
 z=np.load('boots_low.npz'); bv,bn_,bu,bf=z['V'],z['N'],z['uv'],z['F']; bf=bf[bv[bf][...,1].min(1)<vj[:,1].min()+.03]; ss_=lambda x,a,b:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
 for s_,sg in(('l',-1),('r',1)):

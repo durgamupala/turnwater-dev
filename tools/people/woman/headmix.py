@@ -58,7 +58,7 @@ for sg in(1,-1):
 A_=A_.reshape(-1,3)[:len(ys)]/wt; A_/=A_.std(0); st_=np.zeros((T,T),'f4'); st_[ys,xs]=(A_@[.55,.6,.45])
 hc_=np.median(o[hm_>.9],0); lo_=bl(o.astype('f4'),14); o=o*(1-hm_[...,None])+hm_[...,None]*((lo_*.75+hc_*.25)*np.exp(.30*st_)[...,None]*[.95,1.,1.08]+o*.0)
 col=o.clip(0,255).astype('u1'); inn=part>=3; mo=np.array([70,62,120]); 
-if inn.any(): col[part==3]=mo*.75; col[part==4]=np.array([96,110,170])
+if inn.any(): col[part==3]=np.array([26,24,46]); col[part==4]=np.array([58,62,112])
 # the inside of the lips: dark lip colour, not the pale stand-in
 inl=img(((np.abs(P[:,0])<.034)&(P[:,1]>1.5115)&(P[:,1]<1.5205)&(Nn[:,2]<.35)&(P[:,2]>.10)&(hd>0)).astype('f4')); inl=np.minimum(G(cv2.dilate(inl,np.ones((5,5))),2.0)*1.2,1)[...,None]; col=(col*(1-inl)+np.array([44,46,88])*inl).astype('u1')
 # the last points along a cut in the picture are taken from further inside, below the jaw
