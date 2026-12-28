@@ -34,7 +34,7 @@ if __name__=='__main__':
     it_=np.where(TM>0)[0]; kt=cKDTree(V[it_]); mm_=kt.sparse_distance_matrix(kt,.10,output_type='coo_matrix'); w_=np.exp(-(mm_.data/.040)**2)*aT[it_][mm_.col]*TM[it_][mm_.col]; TB=coo_matrix((w_,(it_[mm_.row],it_[mm_.col])),shape=(n0,n0)).tocsr(); TB=diags(1/np.maximum(np.asarray(TB.sum(1)).ravel(),1e-12))@TB
     hi_=lambda n_:ss(deg_(n_),90,120)*(1-ss(deg_(n_),140,165)); deg_=lambda n_:int(n_.split('_')[-1]) if n_.split('_')[-1].isdigit() else 0; DEL_=Jn[ix['upperarm_l']]+nr(Jn[ix['lowerarm_l']]-Jn[ix['upperarm_l']])*.055; TOP_=V[np.argmin(np.linalg.norm((V-(Jn[ix['upperarm_l']]+[-.035,.05,0])),axis=1))]
     # groin line, from the hip bone's front down to the middle; distance to it on her front, thigh side positive
-    ga,gb=np.array([.135,.985]),np.array([.035,.865]); gu=nr(gb-ga); gq=V[:,:2]-ga; gt=gq@gu; gn=np.array([-gu[1],gu[0]]); gn=gn if gn[0]>0 else -gn; gs=gq@gn; gd=np.abs(gs); gm=ss(gt,.005,.07)*(1-ss(gt,np.linalg.norm(gb-ga)-.035,np.linalg.norm(gb-ga)+.005))*(nrm(V,T)[:,2]>.15)*(V[:,0]>0)
+    ga,gb=np.array([.135,.985]),np.array([.035,.865]); gu=nr(gb-ga); gq=V[:,:2]-ga; gt=gq@gu; gn=np.array([-gu[1],gu[0]]); gn=gn if gn[0]>0 else -gn; gs=gq@gn; gd=np.abs(gs); gm=ss(gt,.025,.095)*(1-ss(gt,np.linalg.norm(gb-ga)-.035,np.linalg.norm(gb-ga)+.005))*(nrm(V,T)[:,2]>.15)*(V[:,0]>0)
     SP_=spots(); arm_=nr(Jn[ix['lowerarm_l']]-Jn[ix['upperarm_l']]); k_=np.where((np.abs(V[:,2]-Jn[ix['upperarm_l']][2])<.02)&(V[:,0]>.10)&(V[:,0]<.24)&(V[:,1]>1.15)&(V[:,1]<1.40)&(nrm(V,T)[:,1]<-.25))[0]; PIT=V[k_[np.argmax(V[k_,1])]]; print('armpit',PIT.round(3),'joint',Jn[ix['upperarm_l']].round(3))
     OUT={}; NO={}; it=[]; Nr=nrm(V,T)
     Lw_=lambda P,m,n:[P:=P+((Av@P)-P)*(m*.5)[:,None] for _ in range(n)][-1]
@@ -47,13 +47,13 @@ if __name__=='__main__':
         if kd=='elbow' and int(name.split('_')[2])<100: x=fill(x,[SP_['crook'],SP_['elb']],.03,.085,400)
         if kd in('knee','elbow') and int(name.split('_')[2])>=100: x=fill(x,SP_[kd+'_sides'],.03,.062 if kd=='knee' else .05,3000)
         if kd=='knee' and int(name.split('_')[2])<100: x=fill(x,[SP_['kneepit']],.03,.075,3000)
-        if kd in('knee','elbow') and ex: x=press(bony(x,Dd,ex[0],'l',ex[1]),Dd,ex[0],'l',ex[1]); x=fill(x,SP_[kd+'_sides'],.008,.034 if kd=='knee' else .024,300) if ex[1]>=100 else x
+        if kd in('knee','elbow') and ex: x=press(bony(x,Dd,ex[0],'l',ex[1]),Dd,ex[0],'l',ex[1]); x=fill(x,SP_[kd+'_sides'],*((.014,.046,4000) if kd=='knee' and ex[1]>130 else (.008,.034,300) if kd=='knee' else (.008,.024,300))) if ex[1]>=100 else x
         if kd=='hip': x=relax(x,Jn[ix['thigh_l']]+[0,0,.03],.09,.14,10)
         if kd=='shoulder' and deg_(name)>=110: x=fill(x,[TOP_],.035,.085,2e4*ss(deg_(name),90,165)+30); x=fill(x,[Jn[ix['upperarm_l']]+[.01,-.035,-.050]],.03,.10,2e4*ss(deg_(name),130,175)+30); x=x+nrm(x,T)*(.014*ss(deg_(name),100,160)*np.exp(-(np.linalg.norm(V-DEL_,axis=1)/.075)**2)*ss(nrm(V,T)@nr(np.array([.55,.8,0.])),-.1,.8))[:,None]
         if name.startswith('hip_l_fwd'):   # the fold where thigh meets belly
             Nx=nrm(x,T); g_=ss(deg_(name),35,95); x=x-Nx*(.017*g_*np.exp(-(gd/.016)**2)*gm)[:,None]+Nx*(.007*g_*np.exp(-((gd-.030)/.020)**2)*gm*(gs>0))[:,None]
         d=unskin(x,lb,M_); d=Lw_(d,np.ones(n0)*.8,3); d=d+(TB@d-d)*TM[:,None] if kd=='waist' else d+(TB@d-d)*TC[:,None]; mag=np.linalg.norm(d,axis=1); d*=ss(mag,.0004,.0014)[:,None]; OUT[name]=d.astype('f4'); print(name,'most mm',(mag.max()*1000).round(),'points',(mag>.001).sum())
-        G,X=rig(Dd); n=name.split('_')[0]; at=dict(knee='calf_l',elbow='lowerarm_l',ankle='foot_l',hip='thigh_l',shoulder='upperarm_l',waist='spine_02')[n]; c=X[ix[at]]; y,M2=skin(Dd,d=d); nn=nr(np.einsum('nji,nj->ni',M2,nrm(y,T))); dn=nn-Nr; NO[name]=dn*(np.linalg.norm(dn,axis=1)>.01)[:,None]; return name,OUT[name],NO[name].astype('f4')
+        G,X=rig(Dd); n=name.split('_')[0]; at=dict(knee='calf_l',elbow='lowerarm_l',ankle='foot_l',hip='thigh_l',shoulder='upperarm_l',waist='spine_02')[n]; c=X[ix[at]]; y,M2=skin(Dd,d=d); np.savez(f'/tmp/mhr/posed/{name}.npz',y=y.astype('f4'),M=M2.astype('f4')) if kd=='shoulder' and deg_(name)>=90 else None; nn=nr(np.einsum('nji,nj->ni',M2,nrm(y,T))); dn=nn-Nr; NO[name]=dn*(np.linalg.norm(dn,axis=1)>.01)[:,None]; return name,OUT[name],NO[name].astype('f4')
     import torch,multiprocessing as mp; torch.set_num_threads(1)
     with mp.get_context('fork').Pool(4) as po:
         for n_,o_,q_ in po.imap(one,list(JOBS),chunksize=1): OUT[n_]=o_; NO[n_]=q_
