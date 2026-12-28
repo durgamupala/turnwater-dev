@@ -147,7 +147,7 @@ let heardAt = 0, loafTaken = false, asked = 0; /** neighbours who speak to you, 
 function heroSpeaks(dt: number, room: boolean) {
   const ac = bram.life.audio(); if (ac) { void hisVoice.fetch(ac); void cellar.fetch(ac); } floor.tick(dt); hero.talks = !!floor.who || floor.quiet < 1.2; const shop = !room && Math.hypot(bram.at.x - hero.pos.x, bram.at.z - hero.pos.z) < 7 && solids.roofed(hero.pos), held = !!night || film.on || quiet >= 0 || dusk >= 0 || !titled && !q.has('manual');
   if (SAMPLE) hisVoice.think(dt, { beat: start1.beat, t: start1.t, day: today, last: LAST, room, shop, fight: fight.on, loaf: loafTaken, dusk: evening(), held, asked, pia: piaT, tove: toveSaid, speed: hero.speed }, bram.life.speaking);
-  hisVoice.talk(dt, V(hero.pos.x, hero.pos.y + 1.62, hero.pos.z), cam.position, eye.yaw, hero.faces); cellar.update(dt, CELLARS, cam.position, eye.yaw, []);
+  hisVoice.living = hero.face; hisVoice.talk(dt, V(hero.pos.x, hero.pos.y + 1.62, hero.pos.z), cam.position, eye.yaw, hero.faces); cellar.update(dt, CELLARS, cam.position, eye.yaw, []);
 }
 function piaWaits() { if (!pia || piaL) return; piaL = new PiaLife(pia.rig, Math.atan2(wx(13.4) - wx(PIA_AT[0]), wz(8.4) - wz(PIA_AT[1]))); piaL.loaf = () => (loafTaken && bram.mine.visible ? bram.mine.getWorldPosition(V()) : null); piaL.you = (t, d) => { if (!hisVoice.part(t)) hud.say(`You: \u201c${t}\u201d`, d); }; piaL.voice.audio = bram.life.audio; piaL.voice.muted = bram.life.muted; piaL.voice.words = (t, d) => hud.say(t, d); pia.life = piaL; pia.post = PIA_AT; }
 /** old Tove sweeps the step that is left of her house, on the stones before it, and talks when he comes (tovelife.ts); her film only stands in when she cannot be loaded */ let toveL: ToveLife | null = null, toveT = 0;
