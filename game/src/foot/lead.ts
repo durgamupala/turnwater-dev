@@ -6,11 +6,11 @@ const N = 72, LONG = 26, FROM = 0.75;
 const VERT = `attribute float s,e;uniform float reach;varying float vS,vE;varying vec3 vP;void main(){vS=s;vE=e;vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`;
 const FRAG = `precision highp float;uniform float t,k,all,seen;uniform vec3 you,eye;varying float vS,vE;varying vec3 vP;void main(){
   float a=abs(vE),core=1.-smoothstep(.34,.46,a),edge=1.-smoothstep(.55,1.,a);
-  float f=fract((vS-abs(vE)*-.5)/2.6-t*.62),run=smoothstep(.0,.72,f)*(1.-smoothstep(.72,.8,f));
+  float f=fract((vS+abs(vE)*.8)/1.5-t*.7),run=smoothstep(.36,.44,f)*(1.-smoothstep(.9,.98,f));
   float ends=smoothstep(${FROM.toFixed(2)},${(FROM + 0.7).toFixed(2)},vS)*(1.-smoothstep(all-1.,all-.3,vS))*(1.-smoothstep(${(LONG - 9).toFixed(1)},${LONG.toFixed(1)},vS));
   /* never over the man himself */ vec2 d=vP.xz-eye.xz,u=you.xz-eye.xz;float q=clamp(dot(u,d)/max(dot(d,d),1e-4),0.,1.),man=q<.999?smoothstep(.34,.5,length(u-d*q)):1.;
-  float o=ends*k*mix(edge*.42,.62+.36*run,core);if(seen<.5)o*=.42*core*man;
-  gl_FragColor=vec4(mix(vec3(.02,.03,.045),mix(vec3(.62,.75,.82),vec3(.95,.99,1.),run),core),o);}`;
+  float o=ends*k*mix(edge*.42,.34+.62*run,core);if(seen<.5)o*=.42*core*man;
+  gl_FragColor=vec4(mix(vec3(.02,.03,.045),mix(vec3(.42,.52,.6),vec3(.95,.99,1.),run),core),o);}`;
 export class Lead {
   root = new THREE.Group(); private g = new THREE.BufferGeometry(); private p = new Float32Array((N + 1) * 6); private s = new Float32Array((N + 1) * 2);
   private u = { t: { value: 0 }, k: { value: 0 }, all: { value: 0 }, you: { value: new THREE.Vector3() }, eye: { value: new THREE.Vector3() } };
