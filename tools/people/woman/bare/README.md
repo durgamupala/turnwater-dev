@@ -21,3 +21,10 @@ Raju's marks on the first 4K film, their causes and the cure:
 - **Closed eyes like a set-in shell**: the crease was a dark painted line round a brown patch, and the fold stayed as a sharp ridge in the closed shape. `lidskin.py` gives the lid the colour of the skin beside it; barebind.py smooths the fold in the blink (LIDSM) and lays the upper lid over the lower one; 128 upper lashes an eye. Lashes, teeth and tongue get almost no mirror light, or they turn blue or silver.
 - **Shoes like balloons**: the edge came from an old blown-up shoe (23 cm long, 10 cm wide). `trainer.py last()` builds it from her own foot: 4 mm round it, toe a finger longer, heel standing out behind the ankle, 18 mm sole wall, low toe. Check sole.js and handshoe.js after any change.
 - **Jagged hair**: draw films with SS=1.5 or 2 (drawn larger, scaled down).
+
+## Ordinary clothes the same way (LONG=1)
+`LONG=1 bash bare.sh`: long-sleeved knit top, jeans, the shoes. The sleeve is the skin of her arm, one piece with the top, 2 to 4 mm off it; the garments settled by cloth physics give only the folds.
+- Hose arms came from a sleeve with a shape of its own. Here the outer side stays tight, the slack goes to the crook (keepL), and folds for elbows bent under 70 degrees are cut to a third, or they stand as a ledge.
+- Folds of a wider sleeve lie as lumps in a raised armpit: taken out there (pit).
+- Jeans: 1.5 mm off the thigh, 12 mm at the ankle, plus creases that worn denim keeps (denim_folds). Without these they are leggings.
+- gym/ribL and gym/bindL are the rib pictures in another colour.

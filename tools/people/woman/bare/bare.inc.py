@@ -69,10 +69,10 @@ th_=np.arctan2(sV[:,0],sV[:,2]-rc[1]+.012); wv_=lambda t:np.stack([f(j*t) for j 
 bm_=(1-ss3(np.abs(nek),.045,.075))*(y_>1.36)*(np.abs(sV[:,0])<.19)*(1-ss3(nm_,.10,.6))*(np.abs(nek)>.004); kn_=np.where(bm_>0)[0]
 for _ in range(24): Y_[kn_]+=.5*bm_[kn_][:,None]*(Ac[kn_]@Y_-Y_[kn_])
 X[kn_,6:]=Y_[kn_]
-X[k,6:]=Y_[k]; KN=.665; hem_=y_-KN
+X[k,6:]=Y_[k]; LONG=int(os.environ.get('LONG','0')); KN=.086 if LONG else .665; hem_=y_-KN
 # everything below is cut along these lines; each line is carried as one more column
 def cols(X,*s): return np.c_[X]+0,[np.asarray(q) for q in s]
-nx=X.shape[1]; X=np.c_[X,s1,s2,top_,hem_,np.c_[full[:,1],].ravel()*0].astype('f4'); C1,C2,CT,CH=nx,nx+1,nx+2,nx+3
+nx=X.shape[1]; AS_=B[ix['upperarm_l'],:3,3]; AE_=B[ix['lowerarm_l'],:3,3]; AH_=B[ix['hand_l'],:3,3]; ad_=nr((AH_-AE_)[None])[0]; X=np.c_[X,s1,s2,top_,hem_,(AH_-np.c_[np.abs(sV[:,0]),sV[:,1:]])@ad_-.004].astype('f4'); C1,C2,CT,CH=nx,nx+1,nx+2,nx+3
 def cc(X,F,c,off=0.): X2,a,b,_=cut(X,F,X[:,c].astype(float)-off); return X2,a,b
 X,F,_=cc(X,sT,C1); X,F,_=cc(X,F,C2); hs_=np.clip((.125-X[:,1])/.03,0,1);  X,F,_,_=cut(X,F,X[:,1]-.034)
 wl_=lambda X:X[:,1]-(.950+.008*np.clip(-X[:,2]/.08,-1,1))   # the top hangs over the shorts
@@ -82,6 +82,9 @@ MIN=.0006
 X,Fu,Fd,_=cut(X,F,wl_(X)); X,Fw,_,_=cut(X,Fd,wl_(X)+.012)      # above the hem of the top / below it
 X,Ftop,Fsk1=cc(X,np.r_[Fu],CT); X,Fsh,Fleg=cc(X,np.r_[Fd,],CH)
 X,Fund,_=cc(X,Fsk1,CT,-.5); X,Ftopin,_=cc(X,Ftop,CT,.0); X,_,Fedge=cc(X,Ftop,CT,.012); X,_,Flegin=cc(X,Fsh,CH,.05)
+CS=CH+1
+if LONG:   # long sleeves: the arm from the armhole to the wrist is cloth too, in one piece with the top
+    fa_=np.abs(X[Fsk1][...,0]).mean(1)>.128; X,Fslv,Fhand=cc(X,Fsk1[fa_],CS); X,_,Fcuff=cc(X,Fslv,CS,.03); Fsk1=np.r_[Fsk1[~fa_],Fhand,Fcuff]; ea_=np.abs(X[Fedge][...,0]).mean(1)>.112; Fedge=Fedge[~ea_]; print('sleeves',len(Fslv),'faces')
 skin=np.r_[Fsk1,Fedge,Fleg,Flegin]; X,skin,_,_=cut(X,skin,X[:,1]-.105)
 def rim_(F,c,off,w=.008):   # a sewn edge: a narrow band, a little thicker
     global X; X,_,b=cc(X,F,c,off); return b
@@ -121,6 +124,7 @@ def folds(X,Fs,gn,keep,loose,amt=1.,cap=.016,fl=lambda P:0*P[:,1]):
     O=np.stack(own,1).reshape(n,-1)
     for _ in range(5): O=.5*O+.5*(A@O); off=.5*off+.5*(A@off)
     u=np.unique(Fs); P=X[u,:3].astype(float); d,i=cKDTree(V).query(P,k=8); w=1/(d+.0015)**2; w/=w.sum(1,keepdims=True); m=keep(P,X[u]); O=(O[i]*w[...,None]).sum(1).reshape(len(u),-1,3)*(m*amt)[:,None,None]; mg=np.linalg.norm(O,axis=2); O*=(np.minimum(mg,cap)/np.maximum(mg,1e-9))[...,None]
+    O*=np.array([.30 if LONG and a_.startswith('elbow') and int(a_.split('_')[-1])<70 else 1. for a_ in nz])[None,:,None]   # half bent, the fold in the crook is hardly there: it stood as a ledge
     X=X.astype(float); N=X[u,3:6].copy(); base=np.maximum((off[i]*w).sum(1)*loose(P)*m,fl(P)); on=(O*N[:,None]).sum(2); O-=N[:,None]*np.minimum(on+(base-fl(P))[:,None]/2.5,0)[...,None]   # a fold never goes into her
     iv=np.full(len(X),-1); iv[u]=np.arange(len(u)); F=iv[Fs]
     def nn(Q): g=np.cross(Q[F[:,1]]-Q[F[:,0]],Q[F[:,2]]-Q[F[:,0]]); o=np.zeros_like(Q); [np.add.at(o,F[:,c],g) for c in range(3)]; return nr(o)
@@ -132,20 +136,45 @@ def folds(X,Fs,gn,keep,loose,amt=1.,cap=.016,fl=lambda P:0*P[:,1]):
         if K[j] not in nz: mn[:,j]=N+mn[:,j]-N1
     X[u,:3]=P1; X[u,3:6]=N1; X[u,nx0:nx0+ns]=mp.reshape(len(u),-1); X[u,nx0+ns:nx0+2*ns]=mn.reshape(len(u),-1); print(gn,'stands off mm',(np.percentile(base,[50,95])*1000).round(1),'folds mm',(np.percentile(np.linalg.norm(O,axis=2),[90,99,100])*1000).round(1)); return X.astype('f4')
 # the top: ribbed cotton with a bound edge at neck and arms, and a hem
-X,Fb,Fe=cc(X,Ftop,CT,.0125); Xskin=X.copy(); X=folds(X,np.r_[Fb,Fe],'top',lambda P,Y:ss3(Y[:,CT],.012,.060)*(1-ss3(P[:,1],1.33,1.40))*(.10+.90*ss3(P[:,1],.965,1.03))*(1-.85*np.exp(-((P[:,1]-1.215)/.055)**2)*ss3(P[:,2],.02,.06)),lambda P:(.75-.50*np.exp(-((P[:,1]-1.09)/.09)**2))/(.10+.90*ss3(P[:,1],.965,1.03))*(.6+.4*ss3(P[:,1],.965,1.03))+0*P[:,1],1.,.016,lambda P:.0032*(1-ss3(P[:,1],.965,1.01))); tk=cloth(Fb,'t',.9,(0,0,0),.0021,skip=.0125); SP.append(lay(tk,tank_uv,'woman_top','rib')); be=cloth(Fe,'t',.9,(0,0,0),.0021,skip=.0125); lift_=None; SP.append(lay(be,tank_uv,'woman_top_edge','bind'))
+if LONG:
+    AX=PC([1.10,1.20,1.235,1.27,1.31,1.36,1.50],[.30,.21,.172,.144,.130,.127,.127]); isarm=lambda P:np.abs(P[:,0])>AX(np.clip(P[:,1],1.10,1.5))
+    X,Fb,Fe=cc(X,Ftop,CT,.0125); en_=(np.abs(X[Fe][...,0]).mean(1)<.112)&(X[Fe][...,1].mean(1)>1.33); Fb=np.r_[Fb,Fe[~en_],Fslv]; Fe=Fe[en_]; Xskin=X.copy()
+    def armw(P): return ss3(np.abs(P[:,0])-AX(np.clip(P[:,1],1.10,1.5)),-.03,.05)
+    def keepL(P,Y):
+        a=armw(P); body=ss3(Y[:,CT],.012,.060)*(.10+.90*ss3(P[:,1],.965,1.03))*(1-.85*np.exp(-((P[:,1]-1.215)/.055)**2)*ss3(P[:,2],.02,.06)); nekk=1-ss3(P[:,1],1.36,1.43); arm=(.18+.52*ss3(Y[:,5],-.3,.7))*(.15+.85*ss3(Y[:,CS],.0,.05)); pit=np.exp(-(((np.abs(P[:,0])-.165)/.060)**2+((P[:,1]-1.275)/.075)**2)); return (body*(1-a)+arm*a)*nekk*(1-.88*pit)   # in the armpit the cloth lies smooth: settled folds of a wider sleeve stood there as lumps
+    def looseL(P): a=armw(P); return ((.75-.50*np.exp(-((P[:,1]-1.09)/.09)**2))*(1-a)+float(os.environ.get('SLACK','.16'))*a)
+    X=folds(X,np.r_[Fb,Fe],'top',keepL,looseL,.8,.011,lambda P:.0032*(1-ss3(P[:,1],.965,1.01))*(1-armw(P)))
+    def long_uv(P,F):
+        o=tank_uv(P,F); c=P[F].mean(1); f=isarm(c); ln=np.array([0,np.linalg.norm(AE_-AS_)]); ln=np.r_[ln,ln[1]+np.linalg.norm(AH_-AE_)]; d=nr((AH_-AS_)[None])[0]
+        for sg_ in(1,-1):
+            Q_=P*[sg_,1,1]; t=(Q_-AS_)@d; tk_=np.array([AS_,AE_,AH_]); tt=(tk_-AS_)@d; ax=np.stack([np.interp(t,tt,tk_[:,j]) for j in range(3)],1); q=Q_-ax; n1=nr(np.cross(d,[0,0,1.])[None])[0]; n2=np.cross(d,n1); up=n1 if n1[1]>0 else -n1; a2=np.arctan2(q@n2,q@up); g=f&(c[:,0]*sg_>0); o[g]=corner(a2,np.full(len(P),.0477),t,F[g])
+        return o
+    tk=cloth(Fb,'t',.9,(0,0,0),.0021,skip=.0125); SP.append(lay(tk,long_uv,'woman_top','ribL')); be=cloth(Fe,'t',.9,(0,0,0),.0021,skip=.0125); SP.append(lay(be,tank_uv,'woman_top_edge','bindL'))
+else:
+    X,Fb,Fe=cc(X,Ftop,CT,.0125); Xskin=X.copy(); X=folds(X,np.r_[Fb,Fe],'top',lambda P,Y:ss3(Y[:,CT],.012,.060)*(1-ss3(P[:,1],1.33,1.40))*(.10+.90*ss3(P[:,1],.965,1.03))*(1-.85*np.exp(-((P[:,1]-1.215)/.055)**2)*ss3(P[:,2],.02,.06)),lambda P:(.75-.50*np.exp(-((P[:,1]-1.09)/.09)**2))/(.10+.90*ss3(P[:,1],.965,1.03))*(.6+.4*ss3(P[:,1],.965,1.03))+0*P[:,1],1.,.016,lambda P:.0032*(1-ss3(P[:,1],.965,1.01))); tk=cloth(Fb,'t',.9,(0,0,0),.0021,skip=.0125); SP.append(lay(tk,tank_uv,'woman_top','rib')); be=cloth(Fe,'t',.9,(0,0,0),.0021,skip=.0125); lift_=None; SP.append(lay(be,tank_uv,'woman_top_edge','bind'))
 X=Xskin; WHITE=(214,211,204); an_=lambda q:np.arctan2(q[:,0],q[:,2])
 def ringat(P,yf,ang): return np.array([P[np.argmin(((P-[np.sin(t)*.17,yf,np.cos(t)*.13+.02])*[1,3,1])@np.eye(3)**2@np.ones(3)*0+(P[:,1]-yf)**2*9+(1-np.cos(np.arctan2(P[:,0],P[:,2]-.02)-t))*.03)] for t in ang])
 # (the stitch line of the hem is left out: the cloth hangs free there)
 # the shorts: denim that stands off the thigh a little, more towards the hem
-sh_=lambda V,N:(.0016+.0022*(1-ss3(V[:,1],KN,.77)))*np.where(N[:,0]*np.sign(V[:,0])<-.2,.35,1.)-.0022*ss3(V[:,1],.925,.945)
-X=folds(X,Fsh,'pants',lambda P,Y:(ss3(P[:,1],KN+.015,KN+.11)*.92+.08)*(1-ss3(P[:,1],.875,.925)),lambda P:.13*(1-ss3(P[:,1],.88,.94)),.8,.008); sp=cloth(Fsh,'s',.88,(0,0,0),.0014); add_=sh_(sp['V'],sp['N'])-.0014
+sh_=lambda V,N:(.0016+.0022*(1-ss3(V[:,1],KN,KN+.105)))*np.where(N[:,0]*np.sign(V[:,0])<-.2,.35,1.)-.0022*ss3(V[:,1],.925,.945)
+def denim_folds(P):   # creases that worn denim keeps while she stands: stacked over the shoe, behind the knee, and fanning out from the hip. Each runs only part of the way round
+    sd=np.sign(P[:,0]); y=P[:,1]; e=np.linspace(KN,.90,40); k=P[:,0]>0; mid=np.array([[(P[k&(np.abs(y-t)<.02)][:,j].min()+P[k&(np.abs(y-t)<.02)][:,j].max())/2 for j in(0,2)] for t in e]); a=np.arctan2(np.abs(P[:,0])-np.interp(y,e,mid[:,0]),P[:,2]-np.interp(y,e,mid[:,1])); h=0*y
+    rg=np.random.default_rng(12)
+    def fold(y0,a0,wa,slant,w,amp,side): 
+        u=np.angle(np.exp(1j*(a-a0))); d=y-y0-slant*u-.006*np.sin(2*u+y0*40); return 1.9*amp*np.exp(-(d/w)**2)*np.exp(-(u/wa)**2)*np.where(sd==side,1,0)
+    for side in(1,-1):
+        for y0,am in((.118,.0030),(.146,.0034),(.178,.0026),(.214,.0018)): h=h+fold(y0+rg.normal()*.004,rg.uniform(-.5,.5),rg.uniform(.9,1.4),rg.uniform(-.016,.016),.0085,am,side)+fold(y0+.013+rg.normal()*.004,np.pi+rg.uniform(-.6,.6),rg.uniform(.7,1.2),rg.uniform(-.014,.014),.0085,am*.8,side)
+        for y0,am in((.440,.0020),(.468,.0028),(.497,.0024),(.528,.0016)): h=h+fold(y0+rg.normal()*.004,np.pi+rg.uniform(-.5,.5),rg.uniform(.7,1.0),rg.uniform(-.02,.02),.0085,am,side)
+        for y0,sl,am in((.800,.030,.0018),(.826,.040,.0022),(.852,.048,.0016)): h=h+fold(y0,-.35,.75,sl,.0085,am,side)
+    return h
+X=folds(X,Fsh,'pants',lambda P,Y:(ss3(P[:,1],KN+.015,KN+.11)*.92+.08)*(1-ss3(P[:,1],.875,.925)),lambda P:(.13 if not LONG else .16+.10*(1-ss3(P[:,1],.30,.55)))*(1-ss3(P[:,1],.88,.94)),.8,.012 if LONG else .008,(lambda P:denim_folds(P)+(.0015+.0025*(1-ss3(P[:,1],.45,.80))+.0085*(1-ss3(P[:,1],.13,.42)))*(1-ss3(P[:,1],.80,.90))) if LONG else (lambda P:0*P[:,1])); sp=cloth(Fsh,'s',.88,(0,0,0),.0014); add_=sh_(sp['V'],sp['N'])-.0014
 nn=len(np.unique(Fsh)); sm_=nr(np.c_[sp['N'][:,0],0*sp['N'][:,1],sp['N'][:,2]]); sp['V']=sp['V']+sm_*add_[:,None]*1.
 exec(g_[g_.index('LEGB='):g_.index('def top_uv')].replace('S_=spread(P,s)','S_=P')); pp=sp; SP.append(lay(sp,pants_uv,'woman_shorts','denim',rough=.88))
 THR=(176,150,104); DEN=(92,121,158)
 def near(P,N,x,y,z): I=np.where(N[:,2]*z>.15)[0]; r=(P[I,0]-x)**2+(P[I,1]-y)**2; q=np.argsort(r)[:8]; w=1/(r[q]+2e-6); return np.array([x,y,(P[I[q],2]*w).sum()/w.sum()])
 def line(pts,name,rgb=THR,w=.0026,z=1): pts=np.array(pts); SP.append(ribbon(sp,[near(sp['V'],sp['N'],x,y,z) for x,y in np.concatenate([np.linspace(a,b,6)[:-1] for a,b in zip(pts[:-1],pts[1:])]+[pts[-1:]])],name,rgb,w=w))
 for s in(1,-1):
-    P=sp['V']; YS=np.arange(KN+.004,.944,.014); Q_=np.array([P[np.argmin(np.where((P[:,0]*s>0)&(np.abs(P[:,1]-y)<.007),-P[:,0]*s,9))] for y in YS]); Q_[:,2]=np.polyval(np.polyfit(YS,Q_[:,2],2),YS); Q_[:,1]=YS; SP.append(ribbon(sp,Q_,f'woman_shorts_side{s}',DEN,w=.0052,lift=.0010))
+    P=sp['V']; YS=np.arange(KN+.004,.944,.014); Q_=np.array([P[np.argmin(np.where((P[:,0]*s>0)&(np.abs(P[:,1]-y)<.007),-P[:,0]*s,9))] for y in YS]); Q_[:,2]=np.polyval(np.polyfit(YS,Q_[:,2],7 if LONG else 2),YS); Q_[:,1]=YS; SP.append(ribbon(sp,Q_,f'woman_shorts_side{s}',DEN,w=.0052,lift=.0010))
     line([(s*.070,.925),(s*.078,.905),(s*.100,.888),(s*.150,.884)],f'woman_shorts_pocket{s}')
     line([(s*.045,.893),(s*.043,.812),(s*.082,.793),(s*.121,.812),(s*.119,.893),(s*.045,.893)],f'woman_shorts_back{s}',z=-1)
     for y_h in(.0215,.0255):
