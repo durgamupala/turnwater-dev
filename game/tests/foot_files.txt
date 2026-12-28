@@ -67,7 +67,7 @@ audio/voice/hero_why.mp3
 audio/voice/hero_won.mp3
 basis/basis_transcoder.js
 basis/basis_transcoder.wasm
-foot/hero11.glb
+foot/hero30.glb
 foot/bram3.glb
 foot/senior.glb
 foot/pia.glb
@@ -384,3 +384,7 @@ foot/nights/rounds.webp
 foot/nights/shoe.webp
 foot/nights/shot.webp
 foot/nights/watch.webp
+foot/motion.bin
+foot/hand.bin
+foot/hand.ktx2
+foot/hand_nrm.ktx2
