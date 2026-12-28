@@ -35,6 +35,7 @@ f=np.cross(full[sT[:,1]]-full[sT[:,0]],full[sT[:,2]]-full[sT[:,0]]); N2=np.zeros
 col_=np.interp(az_(sV)/(2*np.pi)+.5,(np.arange(-1,nb+1)+.5)/nb,np.r_[rim[-1],rim,rim[0]])
 cf_=np.array([-.013,1.462]); print('collar',cf_); s1=np.polyval(cf_,np.cos(az_(full)))+.006-full[:,1]; s1=np.where(np.abs(sV[:,0])>.13,1,s1)
 s2=np.ones(len(sV))
+nk_=np.clip((full[:,1]-(np.polyval(cf_,np.cos(az_(full)))-.050))/.050,0,1)*(np.hypot(full[:,0],full[:,2]-rc[1])<.12); nk_=(nk_*nk_*(3-2*nk_)*.5)[:,None]; X[:,6:6+nw]*=1-nk_; X[:,6+names.index('neck_01')]+=nk_[:,0]   # the collar goes half way with the neck
 for a_ in 'lr':
     el_,wr0=np.array(B[ix['lowerarm_'+a_],:3,3]),np.array(B[ix['hand_'+a_],:3,3]); ax_=nr((wr0-el_)[None])[0]; k=(sV[:,0]*np.sign(wr0[0])>.25)&(sV[:,1]>.8); s2[k]=-((sV[k]-wr0)@ax_)+.005
 X,F,_,_=cut(X,sT,np.minimum(s1,s2)); hs_=np.clip((.125-X[:,1])/.03,0,1); X[:,:3]-=X[:,3:6]*(.0060*hs_*hs_*(3-2*hs_))[:,None]; X,F,_,_=cut(X,F,X[:,1]-.080)

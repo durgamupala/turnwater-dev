@@ -122,17 +122,30 @@ def cap(V,N,F,FU,parts,hb,n=1000):
             if far<.017: break
             dd=nr(dd/far+dr); dd=nr(dd-nn*(dd@nn)); p=p+dd*l/(m-1)
         k=len(pts)
-        if k<5 or skin[t.query(np.array(pts)[2:])[1]].mean()>.2 or (c[j][2]>.06 and pts[-1][1]<c[j][1]-.03): continue
-        o=len(P_); pts=np.array(pts); tg=nr(np.gradient(pts,axis=0)); wd=rg.uniform(.0055,.0105)*(.75 if edge else 1); col=rg.integers(0,4); tilt=rg.normal()*.10
+        if k<5 or np.array(pts)[:,1].min()<1.537 or skin[t.query(np.array(pts)[2:])[1]].mean()>.2 or (c[j][2]>.06 and pts[-1][1]<c[j][1]-.03): continue
+        o=len(P_); pts=np.array(pts); tg=nr(np.gradient(pts,axis=0)); near=d[t.query(pts)[1]].min(); wd=rg.uniform(.0055,.0105)*(.6 if near<.010 else 1); col=rg.integers(2,4) if near<.012 else rg.integers(0,4); tilt=rg.normal()*.10
         for i in range(k):
             sd=nr(np.cross(tg[i],ns[i])); sd=sd*np.cos(tilt)+ns[i]*np.sin(tilt); nar=wd*np.clip(np.linalg.norm(tie-pts[i])/.055,.25,1)
-            for g in(-1,1): P_.append(pts[i]+sd*nar*g/2); N_.append(nr(ns[i]+sd*g*.18)); U_.append([(col+.5+.46*g)/4,.015+.97*i/(k-1)])
+            for g in(-1,1): P_.append(pts[i]+sd*nar*g/2); N_.append(nr(ns[i]+sd*g*.18)); U_.append([(col+.5+.46*g)/5,.015+.97*i/(k-1)])
         for i in range(k-1): a=o+2*i; F_+=[[a,a+1,a+2],[a+1,a+3,a+2]]
+    # short fine hairs that grow out of the skin before the hair begins: at the nape upwards, at the temples and the forehead backwards; so there is no line where hair starts
+    sk=np.where(skin&(d<.0135)&(d>=0)&(c[:,1]>1.50))[0]; dd_=cKDTree(c[dark]).query(c[sk])[0]; dk=c[dark]; di=cKDTree(dk); sk2=np.where((dist:=di.query(c)[0])<.0125)[0]; sk2=sk2[(L[sk2]>62)&(c[sk2][:,1]>1.505)&~((np.abs(c[sk2][:,0])>.062)&(c[sk2][:,1]<1.612)&(np.abs(c[sk2][:,2]-.012)<.035))]
+    pr=ar[sk2]*np.exp(-(dist[sk2]/.008)**2)*~((np.abs(c[sk2][:,0])>.050)&(c[sk2][:,1]<1.60)); np_=(c[sk2][:,2]<0)&(c[sk2][:,1]<1.58); print('edge: nape',np_.sum(),'front',(~np_).sum()); pick=np.r_[rg.choice(sk2,170,p=pr*np_/(pr*np_).sum()),rg.choice(sk2,70,p=pr*~np_/(pr*~np_).sum())]; nb0=len(F_)
+    for j in pick:
+        p=on(c[j],0.)[0]; q0=dk[di.query(p,k=12)[1]].mean(0); go=nr(q0-p)*.55+nr(tie-p)*.6+rg.normal(size=3)*.22; l=rg.uniform(.013,.032); pts=[];ns=[]
+        for i in range(4):
+            q,nn=on(p,.0003+.0007*i/3); pts.append(q); ns.append(nn); g_=nr(go-nn*(go@nn)); p=p+g_*l/3; go=nr(go+.35*nr(tie-p))
+        o=len(P_); pts=np.array(pts); tg=nr(np.gradient(pts,axis=0)); wd=rg.uniform(.004,.008)
+        for i in range(4):
+            sd=nr(np.cross(tg[i],ns[i]))
+            for g in(-1,1): P_.append(pts[i]+sd*wd*g/2); N_.append(ns[i]); U_.append([(4+.5+.46*g)/5,.015+.97*i/3])
+        for i in range(3): a=o+2*i; F_+=[[a,a+1,a+2],[a+1,a+3,a+2]]
+    print('fine hairs at the edge, faces',len(F_)-nb0)
     # the picture on them: four strips of fine hairs, each hair with its own start, end, light and dark
-    H=1024; Wd=512; hx=im[(im.mean(2)>14)&(im.mean(2)<46)]; hc=np.median(hx,0); al=np.zeros((H,Wd),'f4'); co=np.ones((H,Wd),'f4'); y=np.arange(H)
-    for g in range(4):
-        for _ in range((70,58,48,36)[g]):
-            x0=g*128+rg.uniform(7,121); wob=np.cumsum(np.cumsum(rg.normal(size=H)))*rg.uniform(0,.00035); wob-=wob.mean(); x=np.clip(x0+wob+rg.normal()*5*(y/H-.5),g*128+4,g*128+123); a,b=int(H*rg.beta(1,5)*.45),int(H*(1-rg.beta(1,4)*.5)); q=np.zeros((H,Wd),'u1'); cv2.polylines(q,[np.c_[x*8,y*8].astype(int)[a:b]],False,255,2 if rg.random()<.65 else 1,cv2.LINE_AA,3); q=q.astype('f4')/255; v=np.exp(rg.normal()*.26); co=co*(1-q)+v*q; al=np.maximum(al,q)
+    rg=np.random.default_rng(7); H=1024; Wd=640; hx=im[(im.mean(2)>14)&(im.mean(2)<46)]; hc=np.median(hx,0); al=np.zeros((H,Wd),'f4'); co=np.ones((H,Wd),'f4'); y=np.arange(H)
+    for g in range(5):
+        for _ in range((70,58,44,28,20)[g]):
+            x0=g*128+rg.uniform(7,121); wob=np.cumsum(np.cumsum(rg.normal(size=H)))*rg.uniform(0,.00035); wob-=wob.mean(); x=np.clip(x0+wob+rg.normal()*5*(y/H-.5),g*128+4,g*128+123); a,b=(int(H*rg.beta(1,5)*(.45 if g<2 else .8)),int(H*(1-rg.beta(1,4)*.5))) if g<4 else (lambda u:(int(H*u),int(H*min(1,u+rg.uniform(.35,.8)))))(rg.uniform(0,.55)); q=np.zeros((H,Wd),'u1'); cv2.polylines(q,[np.c_[x*8,y*8].astype(int)[a:b]],False,255,2 if rg.random()<.65 else 1,cv2.LINE_AA,3); q=q.astype('f4')/255; v=np.exp(rg.normal()*.26); co=co*(1-q)+v*q; al=np.maximum(al,q)
     # colour runs on under the clear parts, so no light seam shows when it is far away
     tex=np.dstack([hc[None,None]*np.array([.56,.55,.57])*(co**.8)[...,None],al*255]).clip(0,255).astype('u1')
     J=np.zeros((len(P_),4),int); J[:,0]=hb; W=np.zeros((len(P_),4),'f4'); W[:,0]=1; parts.append(dict(V=np.array(P_),N=np.array(N_),uv=np.array(U_),F=np.array(F_),J=J,W=W,name='woman_hair_cap',rough=.75,col=cv2.imencode('.png',tex)[1].tobytes(),alpha=.4,two=True)); print('locks over the scalp',len(s),'faces',len(F_))

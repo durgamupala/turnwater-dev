@@ -19,3 +19,13 @@ Order: suit.py, shoe.py, xf.py, shapes.py, sport.sh (go.sh runs them, about 40 s
 - Pressing calf on thigh: only where both really meet, never against an endless plane, or the calf is cut flat.
 - Over chest and belly blur the change itself by true distance. Smoothing the surface there draws detail out and is not allowed.
 - Cloth drawn from both sides makes dashed lines along the outline.
+
+## Later lessons (28 Dec, afternoon)
+- Test the right side as well as the left. The suit's two halves had come out different; `sym.py` makes the right the mirror of the left.
+- The point of the elbow must be there from a small bend on (shape 20), or a stretched arm at 60 degrees still looks like a hose.
+- Ordinary clothes (`../clothes/clothes.inc.py`): they take weights and bend shapes from the body under them. Over the bent elbow the wool is drawn tight onto the point of the bone; only the crook keeps folds.
+- Collar: it goes about half way with the neck. The skin inside it sinks away, takes the wool's own movement, and steps back further when the arm goes up.
+- Lining copies the movement of the cloth before it exactly. Taking its own from the body makes it come through.
+- Small holes in sculpted cloth are found as short rims and closed; long rims are neck, cuffs and hems.
+- The arm inside a sleeve ends five centimetres behind the wrist.
+- Hair: layers of combed-hair cards over the scalp, lit as threads (`game/src/foot/hair.ts`), and short fine cards at the nape. No smooth painted shell at the outline.
