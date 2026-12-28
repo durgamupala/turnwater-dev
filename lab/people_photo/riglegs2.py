@@ -18,7 +18,10 @@ for s,m in(('l',L_),('r',1-L_)): W[:,ix['thigh_'+s]]=(1-hip)*kn*m; W[:,ix['calf_
 cu=(1-ss(y,.055,.17))*.75
 for s,m in(('l',L_),('r',1-L_)): W[:,ix['foot_'+s]]=cu*m; W[:,ix['calf_'+s]]*=1-cu; W[:,ix['thigh_'+s]]*=1-cu
 # waist tucked in under the coat, seat kept clear of its back
-c=ss(y,.62,.85); V[:,0]*=1-.10*c; V[:,2]*=1-.18*c; b=ss(y,.61,.76)*(V[:,2]<0); in_=ss(-V[:,2],-.025,.03)*(1-ss(abs(V[:,0]),.135,.175)); V[:,2]*=1-.38*b; e_=ss(y,.61,.75)*.5*in_+ss(y,.565,.645)*.55*(1-in_); lx=np.where(V[:,0]>0,1,-1)*np.interp(y,[.53,.95],[.150,.105]); V[:,0]+=(lx-V[:,0])*e_; V[:,2]+=(.012-V[:,2])*e_; k=(V[F][:,:,1]<.86).all(1); F=F[k]
+c=ss(y,.62,.85); V[:,0]*=1-.10*c; V[:,2]*=1-.18*c; b=ss(y,.61,.76)*(V[:,2]<0); in_=ss(-V[:,2],-.025,.03)*(1-ss(abs(V[:,0]),.135,.175)); V[:,2]*=1-.38*b; e_=ss(y,.61,.75)*.5*in_+ss(y,.565,.645)*.55*(1-in_); lx=np.where(V[:,0]>0,1,-1)*np.interp(y,[.53,.95],[.150,.105]); V[:,0]+=(lx-V[:,0])*e_; V[:,2]+=(.012-V[:,2])*e_; 
+for sd in(-1,1):   # a workman's trouser leg, not a tube: closer to the shin and the knee
+    m=np.where((V[:,0]*sd>0)&(y>.10)&(y<.66))[0]; yb=np.linspace(.10,.66,15); cx=[np.median(V[m][abs(y[m]-t)<.03,0]) for t in yb]; cz=[(V[m][abs(y[m]-t)<.03,2].max()+V[m][abs(y[m]-t)<.03,2].min())/2 for t in yb]; q=.13*ss(y[m],.15,.25)*(1-ss(y[m],.55,.64)); V[m,0]+=(np.interp(y[m],yb,cx)-V[m,0])*q; V[m,2]+=(np.interp(y[m],yb,cz)-V[m,2])*q
+k=(V[F][:,:,1]<.86).all(1); F=F[k]
 cw=(1-ss(y,.12,.34))*.24; ax_=np.where(V[:,0]>0,1,-1)*.196; V[:,2]+=(-.022-V[:,2])*cw; V[:,0]+=(ax_-V[:,0])*cw*.6   # wide cuffs went into the hearth behind him
 save('trousers.npz',V,N,uv,F,W,g)
 raise SystemExit
