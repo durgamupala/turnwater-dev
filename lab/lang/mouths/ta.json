@@ -1,0 +1,406 @@
+{
+"hero": {
+"hang": {
+"d": 1.09,
+"env": "000037888540004664457554453330000",
+"rom": "innaikkuilla"
+},
+"safe": {
+"d": 3.04,
+"env": "00766084002998892850000787520000000000000366687666531000000000000589976866677776776456430000",
+"rom": "atupooyiduccupiyaakiileeyeeiru"
+},
+"back": {
+"d": 1.36,
+"env": "00298564678774760004100334430000477530000",
+"rom": "vantaidattukkeepoo"
+},
+"door": {
+"d": 2.96,
+"env": "00068998720048869879765432000000009200799767214332000000017899996576756882005554132110000",
+"rom": "nammateruvulacippaaykalnaanveliyeepooreen"
+},
+"street": {
+"d": 1.29,
+"env": "000379000003548885435664444443002200000",
+"rom": "enteruvulamudiyaatu"
+},
+"won": {
+"d": 1.52,
+"env": "0058928844324988698014863763000066654432210000",
+"rom": "avantaankadaiciaal"
+},
+"hungry": {
+"d": 4.56,
+"env": "00065548898842027667888677520000000000000000000005567776677787888000787004364334410000000000000000368998443028006927820016565540024310000",
+"rom": "terukaalipiyaainnumcaappidalapiraamkiddaroddiirukkum"
+},
+"bread": {
+"d": 4.24,
+"env": "00049997755667377675000046530000000000000000000000767788663100000000000048980000664543544788847617899810002757878370002777643000",
+"rom": "kaalaivanakkampiraamroddieetaavatumiccamirukkaa"
+},
+"thanks": {
+"d": 2.8,
+"env": "0018888983286320000000000006889995420000000000000555305556566786005877736630020320000",
+"rom": "nanripiraamituentangkaikku"
+},
+"ghost": {
+"d": 3.6,
+"env": "0009978798897566679988665000776676750001533212200000000005994367899987777623720006777000857810008765322200000",
+"rom": "naannallaattaanirukkeenmutallaavacaappidaddum"
+},
+"saw": {
+"d": 2.64,
+"env": "00178887766305764100000000000004667862001765444667640016000254344445420143100000",
+"rom": "nallatuenakkumvilakkatteriyaatu"
+},
+"tray": {
+"d": 1.92,
+"env": "0024100897677867610258999665565356300555576525677653200000",
+"rom": "appoonamakkumunnaaditaraitaancaappiddirukku"
+},
+"boys": {
+"d": 2.72,
+"env": "0006568977621000000000000000006784877788844640003567986768997740656512001443100000",
+"rom": "teriyumavanmukattainaanumpaartteen"
+},
+"sister": {
+"d": 4.96,
+"env": "00000299778984977657974007741000000000002898888975200000000000000000004888399841087788893930258300007456126753000000067788520032600014565200026732000",
+"rom": "collaveemaaddaaaanaaavavayirukatturatuenakkukkeekkum"
+},
+"four": {
+"d": 3.52,
+"env": "0035000027573799888995670002367887730000000000797899979887675477355666410000006555665466105552000004321000",
+"rom": "appoomaavukkunammalaividaarivujaasti"
+},
+"home": {
+"d": 4.19,
+"env": "000653555688770000899949999827400002873000000000000000157504430000000000000048991007600010432000000000000000786755510005530000",
+"rom": "innumcuudaairukkucariviiddukkupiyaakidda"
+},
+"night": {
+"d": 5.04,
+"env": "00000058676767880000998866700077520000000002457720000475477656550760027655646610172005653000000897126677743871002888777566665100000000088820088983862000",
+"rom": "piyaatuungkiddaaroddienkiddayeeirukkaddumatuavakaalaicaappaadu"
+},
+"gone": {
+"d": 2.72,
+"env": "0000568897743300367787700088663000000577579999000884675777725678800076600025431000",
+"rom": "piraaminnaikkuennacuduraarunnupaarppoom"
+},
+"where": {
+"d": 1.2,
+"env": "0000678640015634444457870676432000000",
+"rom": "peekkariengka"
+},
+"stood": {
+"d": 3.12,
+"env": "0000199999794589847731116663001350443000000000018836787630000002566389169988704332110000030000",
+"rom": "piraamoodapeekkaricariyaaingkataaniruntuccu"
+},
+"holding": {
+"d": 1.92,
+"env": "0005777888766403776400019276000360026667606653023221000000",
+"rom": "naanataippidicciddeeirunteen"
+},
+"ask": {
+"d": 4.64,
+"env": "00236687316887101565666334320000000000279854366000850017527787566442000000000000000000000000005887100620154001564655445666665556644564200000",
+"rom": "avapeekkarinnukeelvippaddateeillapaaddikkutteriyumooennavoo"
+},
+"step": {
+"d": 2.24,
+"env": "00067638940096787899763003655665565555556882000145677543400013420000",
+"rom": "ungkapadimaddumtaanmiccamirukku"
+},
+"held": {
+"d": 2.4,
+"env": "0048987544310000000000000000007986789977500029983685688756546300255200000",
+"rom": "aamaainnumingkataanirukku"
+},
+"why": {
+"d": 1.19,
+"env": "000665642027678406566887776753100000",
+"rom": "enakkumteriyala"
+},
+"bed": {
+"d": 3.92,
+"env": "0036000797425866007600460008988787766520000000000003787786100676745400062776610056500027777820084400030015145442100000",
+"rom": "appooviiddukkuppooreeninnaikkuraattirikeddiyaapidiccukkuveen"
+}
+},
+"cellar": {
+"gone": {
+"d": 1.04,
+"env": "00356292009886435100267789522000",
+"rom": "atupooyiduccaa"
+},
+"where": {
+"d": 1.12,
+"env": "0009864889975784875874000976532000",
+"rom": "ataiengkavacca"
+}
+},
+"bram": {
+"open": {
+"d": 2.19,
+"env": "002697676525663000000000000000000003578566350476644660300002100000",
+"rom": "ulleevaatirantutaanirukku"
+},
+"hello": {
+"d": 2.0,
+"env": "0019675680006886652000000000049974100000002566688823775200000",
+"rom": "vantuddiyaavaaulleevaa"
+},
+"take": {
+"d": 2.59,
+"env": "000571656520000000000000068320040039861000000000000000788740170004588743000000",
+"rom": "intaaeduttukkoounakkuttaan"
+},
+"eat": {
+"d": 3.51,
+"env": "0003981699888156000089960002638876100000000000000299999688888732738886102877982891001886553320003420000000",
+"rom": "eetaavatucaappidupeeymaatirivelirippooyirukka"
+},
+"saw": {
+"d": 3.92,
+"env": "0003787779838750138655988877878775550017773200000000000000699975005789310026633100000000002983298884410054500187751000",
+"rom": "niiataikkaiyaalaniruttinanaanpaartteenetuvumkeekkala"
+},
+"tray": {
+"d": 5.15,
+"env": "00048887000774000088356778800029500038877860006640230005641000000000000000000000000056992000766299799410109200185697300000000004760879710008619732864100000",
+"rom": "orutaddumulukkakiileepoodduddeenmuppatuvarussattulamutaltadavai"
+},
+"boys": {
+"d": 3.6,
+"env": "003562600098000564387789558935001866654100000154677899865005201999978998886626301920006888788976656455400000",
+"rom": "antappacangkallaoruttannyaayittukkilamaienkiddapanvaangkinaan"
+},
+"four": {
+"d": 3.92,
+"env": "0000666538884272014746687777865650037666676755654543100000000005875782920028000399877710071003520116355666433232330000",
+"rom": "tinamumkaalaiyilanaalumanimaavukkuppooraippattikavalaiilla"
+},
+"sister": {
+"d": 4.72,
+"env": "0000000478740068577399500178760029993178765000048936500290029100798600000000000048600082000922998888863000385694000087888984999656654000530000",
+"rom": "untangkaikkumkonycameduttudduppoopacikkutunnuavacollaveemaaddaa"
+},
+"through": {
+"d": 3.28,
+"env": "000046667887678384001473535368666675000542000000000000005878856588777201365005666000664654332330000",
+"rom": "veenumnaakadaivaliyaapooellaarumappadittaanpooraangka"
+},
+"sorry": {
+"d": 2.64,
+"env": "00025679530015002532000000000000067682950001856678786398787288880016578778732000",
+"rom": "manniccukkooingkapinnaadiidamkammi"
+},
+"flour": {
+"d": 3.92,
+"env": "0000389755767640000002568828300654200053344322100000245544413310000000000000467978999997202522765000420432032212000000",
+"rom": "maavuengkapaarttaalummaavutinamumiteekataitaan"
+},
+"bye": {
+"d": 0.88,
+"env": "000846600003000006543100000",
+"rom": "paarttuppoo"
+},
+"why": {
+"d": 2.96,
+"env": "00049678689876654684688935775476460001686656544430000000000488564000067800056353442221000",
+"rom": "naaneeningkairukkeennuenakkeeteriyala"
+},
+"awful": {
+"d": 1.52,
+"env": "0014756777777885056049938972983655430003221000",
+"rom": "unmaavurompamoocam"
+}
+},
+"pia": {
+"grass": {
+"d": 1.84,
+"env": "00022213543000698345655310000254443962789744310000000000",
+"rom": "ingkaeppavumeepullutaaniruntuccu"
+},
+"what": {
+"d": 1.44,
+"env": "00032665367001765652245543346222243221000000",
+"rom": "peekkarinnaaenna"
+},
+"who": {
+"d": 0.96,
+"env": "00018864584444697888697530000",
+"rom": "piraamyaaru"
+},
+"forty": {
+"d": 2.87,
+"env": "002358667720000487644664788850000004667787900029832653179839737853366431056330005300000",
+"rom": "avarpeerainaappatutadavaielutiyirukkeen"
+},
+"magic": {
+"d": 2.96,
+"env": "00480000768500000000000000037992000005269000000000077727322566775456999720003432001100000",
+"rom": "appooroddiorumaayaajaalam"
+},
+"write": {
+"d": 1.51,
+"env": "0004554885668886555445456637660006532444200000",
+"rom": "itainaanelutivaikkanum"
+},
+"still": {
+"d": 1.36,
+"env": "00287526766887666740640089761300177730000",
+"rom": "atuinnumunkiddairukkaa"
+}
+},
+"tove": {
+"morning": {
+"d": 2.72,
+"env": "0016778668657456576500005455300000000000000000000366477655670047764300195555530000",
+"rom": "kaalaivanakkampadiyaippaarttuvaa"
+},
+"nowhere": {
+"d": 3.15,
+"env": "00046136774467444579992187740045420233100000000000000177787957799756577688850035550666542000000",
+"rom": "atuengkeeyumpookaatuaanaanallapadi"
+},
+"held": {
+"d": 3.04,
+"env": "00000223467500000159989998866740000287789856167500007776600675300440377887569938777666651000",
+"rom": "raattirimulukkaantaroddiyaippidicciddeeiruntiyaa"
+},
+"sleep": {
+"d": 3.68,
+"env": "002454445789999960006455000444331000663331640554432100000000000000007864002643411797793355605500040000254320000",
+"rom": "naanumappadittaantuungkuveenorukaiyaimuudikkiddu"
+},
+"why": {
+"d": 2.64,
+"env": "00047767668887757553000000000045655775677999999900398888665622877543320364310000",
+"rom": "eennuennaalayumcollamudiyaatu"
+},
+"home": {
+"d": 3.76,
+"env": "00116999900097006600079860004565430000000000000006500000988988655400000666000298966765543572800019823720088620000",
+"rom": "viiddukkuppooppaaippallaamciikkirameeiruddidutu"
+}
+},
+"teller": {
+"you_live_here_with_your_sister_pia_she": {
+"d": 4.48,
+"env": ""
+},
+"this_morning_soldiers_came_into_your_street": {
+"d": 4.07,
+"env": ""
+},
+"you_can_stop_a_bullet_in_the_air": {
+"d": 5.04,
+"env": ""
+},
+"drive_the_soldiers_out_of_your_street": {
+"d": 2.63,
+"env": ""
+},
+"get_bread_for_pia_at_brams_bakery": {
+"d": 3.12,
+"env": ""
+},
+"be_home_before_dark": {
+"d": 2.61,
+"env": ""
+},
+"tap_to_stop_their_bullets_tap_again_to": {
+"d": 5.56,
+"env": ""
+},
+"tap_to_fire_slide_to_aim_let_go": {
+"d": 5.36,
+"env": ""
+},
+"you_stopped_the_shell_tap_send_to_throw": {
+"d": 3.2,
+"env": ""
+},
+"tap_the_round_send_button": {
+"d": 2.64,
+"env": ""
+},
+"soldiers_are_in_your_street_go_out_and": {
+"d": 4.15,
+"env": ""
+},
+"slide_your_left_thumb_up_to_walk_to": {
+"d": 3.92,
+"env": ""
+},
+"the_street_is_safe_pia_needs_to_eat": {
+"d": 6.71,
+"env": ""
+},
+"slide_your_left_thumb_to_walk_follow_the": {
+"d": 4.56,
+"env": ""
+},
+"take_a_loaf_for_pia_bram_is_at": {
+"d": 4.88,
+"env": ""
+},
+"go_back_to_bram_at_the_front_of": {
+"d": 3.36,
+"env": ""
+},
+"take_the_bread_home": {
+"d": 2.64,
+"env": ""
+},
+"pia_is_asleep_go_to_bed_and_keep": {
+"d": 7.04,
+"env": ""
+},
+"walk_up_to_your_bed_and_stop_beside": {
+"d": 2.64,
+"env": ""
+},
+"morning_go_and_see_bram_at_his_bakery": {
+"d": 3.52,
+"env": ""
+},
+"the_bakery_is_gone_ask_pia_what_happened": {
+"d": 3.2,
+"env": ""
+},
+"pia_has_never_heard_of_a_bakery_ask": {
+"d": 4.48,
+"env": ""
+},
+"it_is_late_go_home_and_go_to": {
+"d": 2.72,
+"env": ""
+},
+"slide_your_left_thumb_to_walk_to_the": {
+"d": 6.54,
+"env": ""
+},
+"tap_shoot_to_fire_slide_on_it_to": {
+"d": 6.0,
+"env": ""
+},
+"when_the_hand_glows_tap_it_it_stops": {
+"d": 5.6,
+"env": ""
+},
+"left_thumb_to_walk_right_thumb_to_look": {
+"d": 4.48,
+"env": ""
+},
+"what_you_hold_while_you_sleep_is_still": {
+"d": 3.6,
+"env": ""
+}
+}
+}

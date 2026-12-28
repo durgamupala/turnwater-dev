@@ -1,0 +1,406 @@
+{
+"hero": {
+"hang": {
+"d": 1.14,
+"env": "00099889871057521473510343233200000",
+"rom": "pasaujourdhui"
+},
+"safe": {
+"d": 2.29,
+"env": "000004631121999987643002024555210000000000000004799300089995985100000",
+"rom": "cestfinipiaresteenbas"
+},
+"back": {
+"d": 1.31,
+"env": "0002187000687677998528964577777752000000",
+"rom": "retouralenvoyeur"
+},
+"door": {
+"d": 3.9,
+"env": "0001781005974106652000000000000001199979801015995111000000000000000000000000000000000000000000000000000001277842642000",
+"rom": "dessoldatsdansnotreruejyvais"
+},
+"street": {
+"d": 0.9,
+"env": "0006776565156655744102221000",
+"rom": "pasdansmarue"
+},
+"won": {
+"d": 0.86,
+"env": "00016736520967776888876400",
+"rom": "cetaitledernier"
+},
+"hungry": {
+"d": 3.91,
+"env": "0004755236544563000155554211010000000000000000000056566666770059867887111553100000002267666775379954766035000442000000",
+"rom": "larueestcalmepianapasmangebramauradupain"
+},
+"bread": {
+"d": 2.74,
+"env": "00007788427999998213345533222000000000000000000243000796589810007317300698764000000",
+"rom": "bonjourbramilterestedupain"
+},
+"thanks": {
+"d": 2.23,
+"env": "0006896200006662154554220000000000000000009202999994000068754100000",
+"rom": "mercibramcestpourmasoeur"
+},
+"ghost": {
+"d": 2.3,
+"env": "000388300554311000000000000000017996766799987764000776004644331000000",
+"rom": "savaellemangedabord"
+},
+"saw": {
+"d": 2.53,
+"env": "0017998766553454310000000000000000145750002974890029979300000251000443200000",
+"rom": "tantmieuxjenesauraispaslexpliquer"
+},
+"tray": {
+"d": 3.74,
+"env": "00026657778776666400001567656650166412555432223430344331100000000000000000000000000000133345556665534778876620000",
+"rom": "alorslesoladejeuneavantnous"
+},
+"boys": {
+"d": 3.08,
+"env": "001560000020000000000000000000000000000000004589999850000378752499326741006524410455332021000",
+"rom": "jesaismoiaussijaivusonvisage"
+},
+"sister": {
+"d": 2.17,
+"env": "000055433332100000000000000059951799400799500036400576431000000000",
+"rom": "jamaismaisjentendssonventre"
+},
+"four": {
+"d": 2.36,
+"env": "04545799999998656620007887400005540000032000004777763120024534422210000",
+"rom": "alorslapateestplussagequenous"
+},
+"home": {
+"d": 2.57,
+"env": "020028500111032000000000000000088665200000003788559940008314993000002541100000",
+"rom": "encorechaudallezonrentrevoirpia"
+},
+"night": {
+"d": 4.45,
+"env": "00015787499993249776541120000000000000000004920069999843775000497285000333433000000000000000000008700008830187002744797336765332000000",
+"rom": "piadortlepainresteavecmoicestsonpetitdejeuner"
+},
+"gone": {
+"d": 1.57,
+"env": "000005997887640015019633258977000430004444320000",
+"rom": "voyonscequebramprepare"
+},
+"where": {
+"d": 1.2,
+"env": "0006779976553454027567652000242000000",
+"rom": "ouestlaboulangerie"
+},
+"stood": {
+"d": 3.32,
+"env": "0000000068997777663100011992022225653211000000000000000000000000087993019984226851000298567862100000",
+"rom": "celledebramelleetaitjustela"
+},
+"holding": {
+"d": 1.89,
+"env": "000200474760009998887647888876765432000000000000000000022",
+"rom": "jeletenaisdanslamain"
+},
+"ask": {
+"d": 4.83,
+"env": "0002656666766621177865566612762026542500097515467521666522665665220001000000000000000000000000000000003982125666422665784332001540038796000000000",
+"rom": "ellenajamaisentenduparlerduneboulangerielavieilledamepeutetre"
+},
+"step": {
+"d": 2.39,
+"env": "000388888998999358773000034000188004742355521011111000000000000000000020",
+"rom": "ilnerestequetamarche"
+},
+"held": {
+"d": 2.21,
+"env": "0687542443223330000000000000466656454466644038730288312332322100000",
+"rom": "ouietilestencorela"
+},
+"why": {
+"d": 0.76,
+"env": "06973477762000664200000",
+"rom": "moinonplus"
+},
+"bed": {
+"d": 4.31,
+"env": "0004799622799998200000000564565434200000000000000000004750006720089996420000000027788768650000002221000000000000000000000000000000",
+"rom": "onrentrealorsetcettenuitjenelacherien"
+}
+},
+"cellar": {
+"gone": {
+"d": 0.47,
+"env": "002430763100000",
+"rom": "cestparti"
+},
+"where": {
+"d": 0.56,
+"env": "00144575544765400",
+"rom": "tulasmisou"
+}
+},
+"bram": {
+"open": {
+"d": 1.54,
+"env": "00079985300000000000000008874000677329954221000",
+"rom": "entrecestouvert"
+},
+"hello": {
+"d": 2.08,
+"env": "000158888750055665320000000000069995000241000004898610001000000",
+"rom": "ahtevoilaentreentre"
+},
+"take": {
+"d": 2.05,
+"env": "00008760033000000003986454100000000000000007949801970004764000",
+"rom": "vasyprendsleilestatoi"
+},
+"eat": {
+"d": 2.12,
+"env": "0001799600675103889770000000007840199871377962017600675421000000",
+"rom": "mangeunpeutuespalecommeunfantome"
+},
+"saw": {
+"d": 2.78,
+"env": "000035999861792019975700366344310000000000015862167400000000267624667762312332200000",
+"rom": "tulasarreteaveclamainjaivujenedemanderien"
+},
+"tray": {
+"d": 3.32,
+"env": "0002017710009920057766139870000460028651046640004210000000000650019698630009998500058820049986200000",
+"rom": "jaifaittombertoutunplateaulapremierefoisentrenteans"
+},
+"boys": {
+"d": 2.7,
+"env": "000489700029729871000018999898766233100079841765013045778512200025566531000000000",
+"rom": "undecesgarsonsmaachetedesbriochesdimanche"
+},
+"four": {
+"d": 2.62,
+"env": "0005860002788777400000003969988630013100000000584009940004689720055105532000000",
+"rom": "quatreheurestouslesmatinslapatesemoquedesguerres"
+},
+"sister": {
+"d": 3.0,
+"env": "000598879204765601740761000431000000000000000002688799987305998523987888602673630001200000",
+"rom": "prendsenpourtasoeurelleneditjamaisquelleafaim"
+},
+"through": {
+"d": 2.3,
+"env": "000997000069867502640089520001002543664000000000768999966910014200000",
+"rom": "passeparlaboutiquesituveuxtoutlemondelefait"
+},
+"sorry": {
+"d": 1.8,
+"env": "0005995209885000000059005700004899500000040000342000000",
+"rom": "pardoncestetroitici"
+},
+"flour": {
+"d": 2.25,
+"env": "00059675000561133221000000499100005632100000000017679971155432100000",
+"rom": "delafarinepartouttouslesjours"
+},
+"bye": {
+"d": 1.01,
+"env": "0000499970078200367820023100000",
+"rom": "faisattentionatoi"
+},
+"why": {
+"d": 1.48,
+"env": "000027970058009940590008842350010343466200000",
+"rom": "jenesaispaspourquoijesuisla"
+},
+"awful": {
+"d": 1.42,
+"env": "0008940059953897655440087000049764210000000",
+"rom": "tafarineestaffreuse"
+}
+},
+"pia": {
+"grass": {
+"d": 1.85,
+"env": "01256500000779411653022004663125235682100001200000100000",
+"rom": "ilyatoujourseudelherbeici"
+},
+"what": {
+"d": 1.39,
+"env": "000300046986000000000345412559976112222500",
+"rom": "cestquoiuneboulangerie"
+},
+"forty": {
+"d": 1.53,
+"env": "00031157840000199000574545560069428650000275100",
+"rom": "jaiecritsonnomquarantefois"
+},
+"look": {
+"d": 2.68,
+"env": "000374102567300000000000000015799422000000000000037857633200000000175567433200000",
+"rom": "regardebrambrambram"
+},
+"magic": {
+"d": 1.56,
+"env": "00069699993456200186320000000000004445762002100",
+"rom": "alorslepaincestmagique"
+},
+"write": {
+"d": 2.58,
+"env": "075054921877900019546300000000000000000000000000000000000000000000000000000000",
+"rom": "ilfautquejelecrive"
+},
+"still": {
+"d": 0.56,
+"env": "00043444300287400",
+"rom": "tulasencore"
+}
+},
+"tove": {
+"morning": {
+"d": 2.34,
+"env": "00018777522665430000000000000000998009972000289886655664321101110000000",
+"rom": "bonjourattentionalamarche"
+},
+"nowhere": {
+"d": 3.21,
+"env": "0007899886656899975444456644000034432100000000000000000594004950024343119865555554320002221100000",
+"rom": "ellenemenenullepartmaiscestunebonnemarche"
+},
+"held": {
+"d": 2.04,
+"env": "00002699800038866668993001940009876565000520067557655547700000",
+"rom": "tuastenucepaintoutelanuit"
+},
+"sleep": {
+"d": 4.7,
+"env": "0002447899765420000000000000216210039999312004455000001310000000000000000000039999997542000049312454100000000000000000000000000000000000000000",
+"rom": "moijedorscommesaunemainfermee"
+},
+"why": {
+"d": 1.95,
+"env": "00099951386668100383277105960004420077200003100002142100000",
+"rom": "etjenesauraispastedirepourquoi"
+},
+"home": {
+"d": 3.34,
+"env": "00022117765540010446552005810000044200000000000000001678699999852002876762001787664633200045443100000",
+"rom": "rentremonpetitlanuittombetotmaintenant"
+}
+},
+"teller": {
+"you_live_here_with_your_sister_pia_she": {
+"d": 2.87,
+"env": ""
+},
+"this_morning_soldiers_came_into_your_street": {
+"d": 2.44,
+"env": ""
+},
+"you_can_stop_a_bullet_in_the_air": {
+"d": 3.38,
+"env": ""
+},
+"drive_the_soldiers_out_of_your_street": {
+"d": 1.54,
+"env": ""
+},
+"get_bread_for_pia_at_brams_bakery": {
+"d": 2.49,
+"env": ""
+},
+"be_home_before_dark": {
+"d": 2.12,
+"env": ""
+},
+"tap_to_stop_their_bullets_tap_again_to": {
+"d": 3.87,
+"env": ""
+},
+"tap_to_fire_slide_to_aim_let_go": {
+"d": 4.02,
+"env": ""
+},
+"you_stopped_the_shell_tap_send_to_throw": {
+"d": 3.15,
+"env": ""
+},
+"tap_the_round_send_button": {
+"d": 1.89,
+"env": ""
+},
+"soldiers_are_in_your_street_go_out_and": {
+"d": 2.93,
+"env": ""
+},
+"slide_your_left_thumb_up_to_walk_to": {
+"d": 2.48,
+"env": ""
+},
+"the_street_is_safe_pia_needs_to_eat": {
+"d": 4.28,
+"env": ""
+},
+"slide_your_left_thumb_to_walk_follow_the": {
+"d": 2.93,
+"env": ""
+},
+"take_a_loaf_for_pia_bram_is_at": {
+"d": 3.83,
+"env": ""
+},
+"go_back_to_bram_at_the_front_of": {
+"d": 2.4,
+"env": ""
+},
+"take_the_bread_home": {
+"d": 2.5,
+"env": ""
+},
+"pia_is_asleep_go_to_bed_and_keep": {
+"d": 5.0,
+"env": ""
+},
+"walk_up_to_your_bed_and_stop_beside": {
+"d": 3.42,
+"env": ""
+},
+"morning_go_and_see_bram_at_his_bakery": {
+"d": 2.83,
+"env": ""
+},
+"the_bakery_is_gone_ask_pia_what_happened": {
+"d": 4.3,
+"env": ""
+},
+"pia_has_never_heard_of_a_bakery_ask": {
+"d": 4.4,
+"env": ""
+},
+"it_is_late_go_home_and_go_to": {
+"d": 2.48,
+"env": ""
+},
+"slide_your_left_thumb_to_walk_to_the": {
+"d": 2.53,
+"env": ""
+},
+"tap_shoot_to_fire_slide_on_it_to": {
+"d": 5.13,
+"env": ""
+},
+"when_the_hand_glows_tap_it_it_stops": {
+"d": 4.23,
+"env": ""
+},
+"left_thumb_to_walk_right_thumb_to_look": {
+"d": 4.27,
+"env": ""
+},
+"what_you_hold_while_you_sleep_is_still": {
+"d": 2.48,
+"env": ""
+}
+}
+}
