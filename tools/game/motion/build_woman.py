@@ -24,6 +24,7 @@ LEVELS = {'stairs': (0, .143, .284), 'step': (0, .287)}
 def stand():
     m = bvh.load(A['A01_Stand']); i = m['names'].index; G = m['G'][:, [i(k) for k in bvh.KEEP]]; return {j: R.from_matrix(np.einsum('nji,njk->nik', G[:, 3], G[:, j])).mean().as_matrix() for j in (6, 10)}
 REST = stand()
+HEAD = {}
 def person(f):
     """turns of the 22 joints, middle between the hip joints, ankles, balls, toes, leg length, 30 a second"""
     if f in A:
@@ -34,9 +35,21 @@ def person(f):
         for j, sg in ((6, -1), (10, 1)): G[:, j] = np.einsum('nij,njk,kl->nil', G[:, 3], np.einsum('nji,njk->nik', G[:, 3], G[:, j]), REST[j].T @ R.from_euler('z', sg * 7, degrees=True).as_matrix())
     else:
         m = soma.load(f'{CMU}/{f}.npz'); s = 0.97; X = soma.places(m, s); i = soma.idx; G = m['G'][:, [i(k) for k in soma.KEEP]]; at = soma.REST['at']; leg = s * (at[i('LeftLeg')][1] - at[i('LeftFoot')][1]); a, b, c, e = ('Leg', 'Foot', 'ToeBase', 'ToeBase'); st = int(round(m['fps'] / FPS))
+        # the markers on this woman's head sat askew, by the same turn in every one of her files: turned back once for all
+        if f[:3] in HEAD: G = G.copy(); G[:, 5] = G[:, 5] @ HEAD[f[:3]]
     p = lambda k: np.stack([X[:, i(s + k)] for s in ('Left', 'Right')], 1)[::st]
     q = lambda k: X[:, [i('Left' + k), i('Right' + k)]][::st]
     return G[::st], p(a).mean(1), p(b), p(c), q('Hand'), leg
+def askew(files):
+    """the turn between a head that looks ahead (5 degrees down) over the chest and the head as it was measured, while she stands and walks"""
+    out = []
+    for f in files:
+        G = person(f)[0]; fw = G[:, 0, :, 2] + G[:, 3, :, 2]; ok = (G[:, 0, 1, 1] > 0.96) & (G[:, 3, 1, 1] > 0.94); yaw = np.arctan2(fw[ok, 0], fw[ok, 2])
+        if ok.sum(): out.append(np.einsum('nji,njk->nik', G[ok, 5], (R.from_rotvec(np.stack([0 * yaw, yaw, 0 * yaw], 1)) * R.from_euler('x', 5, degrees=True)).as_matrix())[::3])
+    q = R.from_matrix(np.concatenate(out)); m = q.mean()
+    for _ in range(12): w = 1 / (0.1 + (m.inv() * q).magnitude()); m = q.mean(w)
+    print('head askew', files[0][:3], np.degrees(m.as_rotvec()).round(1), 'left', np.degrees(np.median((m.inv() * q).magnitude())).round(1)); return m.as_matrix()
+if os.path.exists(CMU): HEAD.update({k: askew([f for _, (f, a, b) in TAKES.items() if f.startswith(k + '_') and os.path.exists(f'{CMU}/{f}.npz')]) for k in ('111', '113', '114')})
 clips, Q, H, D, C = [], [], [], [], []
 for f, kind, name, t0, t1 in [(f, k, f, 0, 99) for f, k in sorted(FREE)] + [(f, 'take', n, a, b) for n, (f, a, b) in TAKES.items()]:
     if f not in A and not os.path.exists(f'{CMU}/{f}.npz'): print('NOT THERE', f); continue
