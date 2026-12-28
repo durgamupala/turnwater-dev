@@ -21,6 +21,7 @@ export class Recorded {
   /** the hips beside the point he stands on, and how high, in legs */ hips(f: number, out: THREE.Vector3) { const m = f >= this.n, i = (f % this.n) * 6; return out.set((m ? -1 : 1) * this.w[i] / 8192, this.w[i + 1] / 8192, this.w[i + 2] / 8192); }
   /** sideways, forward (legs) and turn (rad) to the next picture */ step(f: number, k: 0 | 1 | 2) { return (f >= this.n && k !== 1 ? -1 : 1) * this.w[(f % this.n) * 6 + 3 + k] / 81920; }
   /** what lies still on the ground: 1 heel, 2 ball of that foot (woman.bin only) */ down(f: number, right: boolean) { const c = this.c[f % this.n], r = right ? 1 : 0; return (c >> (2 + r) & 1) | (c >> (4 + r) & 1) << 1; }
+  /** that hand lies on the ground */ palm(f: number, right: boolean) { return !!(this.c[f % this.n] & (right ? 128 : 64)); }
   stands(f: number, right: boolean) { const m = f >= this.n; return !!(this.c[f % this.n] & (right !== m ? 2 : 1)); }
   private foot(f: number, right: boolean, out: THREE.Vector3) { const b = right ? 18 : 14, q = new THREE.Quaternion(), v = new THREE.Vector3(); this.hips(f, out); out.add(v.set(right ? -HIP[0] : HIP[0], HIP[1], HIP[2]).applyQuaternion(this.turn(f, 0, q))); out.add(v.set(0, -THIGH, 0).applyQuaternion(this.turn(f, b, q))); return out.add(v.set(0, -SHIN, 0).applyQuaternion(this.turn(f, b + 1, q))); }
   private learn() {

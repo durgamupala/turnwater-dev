@@ -33,11 +33,12 @@ def person(f):
     else:
         m = soma.load(f'{CMU}/{f}.npz'); s = 0.97; X = soma.places(m, s); i = soma.idx; G = m['G'][:, [i(k) for k in soma.KEEP]]; at = soma.REST['at']; leg = s * (at[i('LeftLeg')][1] - at[i('LeftFoot')][1]); a, b, c, e = ('Leg', 'Foot', 'ToeBase', 'ToeBase'); st = int(round(m['fps'] / FPS))
     p = lambda k: np.stack([X[:, i(s + k)] for s in ('Left', 'Right')], 1)[::st]
-    return G[::st], p(a).mean(1), p(b), p(c), p(e), leg
+    q = lambda k: X[:, [i('Left' + k), i('Right' + k)]][::st]
+    return G[::st], p(a).mean(1), p(b), p(c), q('Hand'), leg
 clips, Q, H, D, C = [], [], [], [], []
 for f, kind, name, t0, t1 in [(f, k, f, 0, 99) for f, k in sorted(FREE)] + [(f, 'take', n, a, b) for n, (f, a, b) in TAKES.items()]:
     if f not in A and not os.path.exists(f'{CMU}/{f}.npz'): print('NOT THERE', f); continue
-    G, hip, ankle, ball, tip, leg = [x[int(t0 * FPS):int(t1 * FPS)] if isinstance(x, np.ndarray) else x for x in person(f)]; n = len(G)
+    G, hip, ankle, ball, wrist, leg = [x[int(t0 * FPS):int(t1 * FPS)] if isinstance(x, np.ndarray) else x for x in person(f)]; n = len(G)
     # the floor: where the ankles are while the feet lie flat and still
     v = np.linalg.norm(np.gradient(ankle, axis=0), axis=2) * FPS; w = np.linalg.norm(np.gradient(ball, axis=0), axis=2) * FPS; low = ankle[..., 1] < np.percentile(ankle[..., 1], 5) + 0.05; k = low & (v < 0.3)
     if k.sum() < 4: k = low & (v < 0.8)
@@ -66,7 +67,9 @@ for f, kind, name, t0, t1 in [(f, k, f, 0, 99) for f, k in sorted(FREE)] + [(f, 
     q = R.from_matrix(np.einsum('nji,nkjl->nkil', R.from_rotvec(np.stack([0 * yaw, yaw, 0 * yaw], 1)).as_matrix(), G).reshape(-1, 3, 3)).as_quat().reshape(n, 22, 4); q[q[..., 3] < 0] *= -1; Y = R.from_rotvec(np.stack([0 * yaw, yaw, 0 * yaw], 1)).as_matrix()
     off = np.einsum('nji,nj->ni', Y, np.stack([T[:, 0] - P[:, 0], T[:, 1], T[:, 2] - P[:, 1]], 1)) / leg
     d2 = np.diff(P, axis=0, append=(2 * P[-1:] - P[-2:-1])); step = np.stack([d2[:, 0] * np.cos(yaw) - d2[:, 1] * np.sin(yaw), d2[:, 0] * np.sin(yaw) + d2[:, 1] * np.cos(yaw), np.diff(yaw, append=2 * yaw[-1] - yaw[-2])], 1); step[:, :2] /= leg
-    clips.append(dict(name=name, kind=kind, at=sum(len(x) for x in Q), n=n)); Q.append(q); H.append(off); D.append(step); C.append(on @ [1, 2] + heel @ [4, 8] + toe @ [16, 32])
+    clips.append(dict(name=name, kind=kind, at=sum(len(x) for x in Q), n=n)); Q.append(q); H.append(off); D.append(step); 
+    hv = np.linalg.norm(np.gradient(gaussian_filter1d(wrist, 1, axis=0), axis=0), axis=2) * FPS; palm = (wrist[..., 1] - (up - ANKLE * leg) < 0.115) & (hv < 0.3)
+    C.append(on @ [1, 2] + heel @ [4, 8] + toe @ [16, 32] + palm @ [64, 128])
     print(f'{name:28s} heel {heel[:, 0].mean():.2f} {heel[:, 1].mean():.2f} ball {toe[:, 0].mean():.2f} {toe[:, 1].mean():.2f} {kind:5s} {n / FPS:5.1f}s speed {sp.min():.2f}..{sp.max():.2f} turn {np.degrees(yaw[-1] - yaw[0]):4.0f} hip {off[:, 1].min():.2f}..{off[:, 1].max():.2f} leg {leg:.3f} floor {up:.3f} stands {on[:, 0].mean():.2f} {on[:, 1].mean():.2f}')
 Q, H, D, C = map(np.concatenate, (Q, H, D, C)); N = len(Q)
 head = json.dumps(dict(fps=FPS, n=N, joints=soma.KEEP, clips=clips, thanks='Open Motion Project by ACCAD/The Ohio State University, CC BY 3.0; CMU Graphics Lab Motion Capture Database, mocap.cs.cmu.edu (NSF EIA-0196217)'), separators=(',', ':')).encode(); head += b' ' * (-len(head) % 4)
