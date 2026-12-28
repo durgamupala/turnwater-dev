@@ -231,6 +231,30 @@ El domingo comieron sopa con nosotros. Los mismos muchachos.
 Algo rojo pasó volando sobre las montañas. Ropa tendida, supongo.
 Me quedé sin ventana. Mejor la ventana que yo. Gracias.
 ¿También puedes parar la lluvia?
+¿Qué agarras esta noche?
+Por la mañana seguirá siendo tuyo.
+Sigue siendo tuyo: {n}
+Un reloj parado
+Un peine lleno
+Un botón de latón
+Una herradura
+Un cordón de zapato
+Una bala que paraste
+Un cargador de rifle
+Un puñado de perdigones
+Una lente de cristal
+Balas de pistola
+Puedes detener la calle más tiempo
+Cargas y disparas más rápido
+Las balas te hieren menos
+Tus golpes y patadas son más fuertes
+Puedes volver a saltar antes
+Tu mano llega más lejos y más seguido
+Tres balas más en tu rifle
+La escopeta llega más lejos
+El tiempo va más lento al apuntar con la mira
+Tu pistola dispara más y más lejos
+CARGAR
 Hoy no.
 Ya pasó, Pia. Quédate ahí abajo.
 De vuelta por donde vino.

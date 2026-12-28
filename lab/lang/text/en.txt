@@ -231,6 +231,30 @@ They shared our soup on Sunday. The same boys.
 Something red blew over the mountains. Washing, I suppose.
 My window’s gone. Better the window than me. Thank you.
 Can you stop rain too?
+What do you hold tonight?
+It is still yours in the morning.
+Still yours: {n}
+A stopped watch
+A full clip
+A brass button
+A horseshoe
+A shoelace
+A bullet you stopped
+A rifle magazine
+A handful of shot
+A glass lens
+Pistol rounds
+You can hold the street still longer
+You load and fire faster
+Bullets hurt you less
+Your blows and kicks land harder
+You can leap again sooner
+Your palm reaches further, more often
+Three more shots in your rifle
+The scatter gun reaches further
+Time slows more when you aim with the glass
+Your pistol shoots more and further
+LOAD
 Not today.
 It’s gone, Pia. Stay down there.
 Back where it came from.

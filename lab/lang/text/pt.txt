@@ -231,6 +231,30 @@ Eles tomaram sopa com a gente no domingo. Os mesmos rapazes.
 Uma coisa vermelha voou por cima das montanhas. Roupa do varal, eu acho.
 Minha janela já era. Antes ela do que eu. Obrigado.
 Você consegue parar a chuva também?
+O que você segura esta noite?
+De manhã ainda será seu.
+Ainda é seu: {n}
+Um relógio parado
+Um pente cheio
+Um botão de latão
+Uma ferradura
+Um cadarço
+Uma bala que você parou
+Um carregador de fuzil
+Um punhado de chumbo
+Uma lente de vidro
+Balas de pistola
+Você para a rua por mais tempo
+Você recarrega e atira mais rápido
+As balas machucam menos
+Seus golpes e chutes são mais fortes
+Você pode pular de novo mais cedo
+Sua mão alcança mais longe, mais vezes
+Mais três tiros no seu fuzil
+A espingarda alcança mais longe
+O tempo fica mais lento ao mirar com a luneta
+Sua pistola atira mais e mais longe
+RECARREGAR
 Hoje não.
 Já foi, Pia. Fica aí embaixo.
 De volta para onde veio.

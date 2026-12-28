@@ -231,6 +231,30 @@ Dimanche, ils ont mangé la soupe avec nous. Les mêmes garçons.
 Un truc rouge est passé au-dessus des montagnes. Du linge, sans doute.
 Ma fenêtre est cassée. Mieux vaut elle que moi. Merci.
 Tu peux arrêter la pluie aussi ?
+Que tiens-tu cette nuit ?
+Au matin, ce sera encore à toi.
+Toujours à toi : {n}
+Une montre arrêtée
+Une lame-chargeur pleine
+Un bouton de laiton
+Un fer à cheval
+Un lacet
+Une balle que tu as arrêtée
+Un chargeur de fusil
+Une poignée de plombs
+Une lentille de verre
+Des balles de pistolet
+Tu figes la rue plus longtemps
+Tu recharges et tires plus vite
+Les balles te blessent moins
+Tes coups frappent plus fort
+Tu peux ressauter plus tôt
+Ta main porte plus loin, plus souvent
+Trois balles de plus dans ton fusil
+Le fusil à plombs porte plus loin
+Le temps ralentit plus quand tu vises à la lunette
+Ton pistolet tire plus, et plus loin
+RECHARGER
 Pas aujourd’hui.
 C’est fini, Pia. Reste en bas.
 Retour à l’envoyeur.

@@ -1,6 +1,7 @@
 """Everything the languages need, from text/en.txt and its translations (one line each, the same line number).
    make.py check            are all lines there, with their {n}
    make.py jobs LANG...     what must be spoken: /tmp/vox/jobs.json
+   make.py again            another take of the doubtful lines, into jobs.json
    make.py pack             game/public/lang/<code>.json (the words, and the mouths out of voices.json, see voices.py)
 The teller (who) reads the story pages and the play instructions; the people keep their approved voices."""
 import json, os, re, sys
@@ -39,6 +40,13 @@ if __name__ == '__main__':
                 if l == 'en' and w != 'teller': continue
                 for k, s in W[w].items(): jobs.append(dict(lang=l, ref=f'/tmp/vox/ref/{REF[w]}.wav', text=said(l, s), out=f'/tmp/vox/raw/{l}/{w}_{k}_1.wav', ex=.5 if w != 'teller' else .4, cfg=.4, temp=.7))
         json.dump(jobs, open('/tmp/vox/jobs.json', 'w'), ensure_ascii=False); print(len(jobs))
+    if sys.argv[1] == 'again':  # another take of what voices.py doubted, a little calmer and from another seed
+        J = []
+        for a in json.load(open('/tmp/vox/again.json')):
+            w, k, n = a['who'], a['id'], a['take']
+            if n > 4: continue
+            J.append(dict(lang=a['lang'], ref=f'/tmp/vox/ref/{REF[w]}.wav', text=said(a['lang'], W[w][k]), out=f"/tmp/vox/raw/{a['lang']}/{w}_{k}_{n}.wav", ex=.45 if w != 'teller' else .4, cfg=[.3, .5, .2][n % 3], temp=.6, seed=n * 11))
+        json.dump(J, open('/tmp/vox/jobs.json', 'w'), ensure_ascii=False); print(len(J))
     if sys.argv[1] == 'pack':
         O = os.path.join(H, '../../game/public/lang'); os.makedirs(O, exist_ok=True)
         for l in LANGS[1:]:
