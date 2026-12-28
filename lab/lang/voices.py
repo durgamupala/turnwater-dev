@@ -1,7 +1,7 @@
 """From raw takes to what the game loads: voices.py LANG...   (in the voice tool's own python; RAW=/tmp/vox/raw)
    Listens to every take of every line (/tmp/vox/raw/<lang>/<who>_<line>_<take>.wav) with a speech recogniser and measures how near the voice is to the
    approved one, keeps the best, trims and levels it, and works out how far the mouth is open. Writes mouths/<lang>.json, game/public/lang/voice_<lang>.json
-   (English: game/public/audio/voice/teller_*.mp3, the people have theirs already) and /tmp/vox/again.json: lines that need another take.
+   (English: game/public/audio/voice/*.mp3, and for the people the length and the mouth in game/src/foot/*lines.ts) and /tmp/vox/again.json: lines that need another take.
    A line nobody could say well enough is left out: then the game keeps the English voice and shows the words."""
 import base64, difflib, glob, io, json, os, re, subprocess, sys, unicodedata, numpy as np, librosa, soundfile as sf, uroman
 from faster_whisper import WhisperModel
@@ -33,10 +33,9 @@ for l in sys.argv[1:]:
     mouths, files, poor, none = {}, {}, [], 0
     cand = {}
     for who in W:
-        if l == 'en' and who != 'teller': continue
         for k, s in W[who].items():
             text = make.said(l, s); T = [(judge(f, l, text, who), f) for f in sorted(glob.glob(f'{RAW}/{l}/{who}_{k}_[0-9].wav'))]
-            if not T: none += 1; continue
+            if not T: none += l != 'en' or who == 'teller'; continue  # the people's English lines are there already; only new ones come here
             cand[who, k] = (text, T)
     mids = {q: float(np.median(p)) for q in (0, 1) if (p := [j['pace'] for (h, _), (_, T) in cand.items() for j, _ in T if (h == 'teller') == q])}  # the teller takes his time
     for (who, k), (text, T) in cand.items():
@@ -44,7 +43,11 @@ for l in sys.argv[1:]:
         if j['ok'] < (.62 if short else .8) or j['sim'] < .62 or odd(j): again.append(dict(lang=l, who=who, id=k, take=len(T) + 1)); poor.append(f"{who}_{k} {j['ok']} {j['sim']} {j['pace']}/{mid:.0f} [{text}] heard [{j['said']}]")
         if j['ok'] < .5 or score(j) < 1.3: continue
         b, d, env = finish(f)
-        if l == 'en': open(f'{G}/public/audio/voice/{who}_{k}.mp3', 'wb').write(b); continue
+        if l == 'en':
+            open(f'{G}/public/audio/voice/{who}_{k}.mp3', 'wb').write(b)
+            if who != 'teller':  # the length and the mouth stand in the code
+                p = f'{G}/src/foot/{who}lines.ts'; c = open(p).read(); c, n = re.subn(rf"(\n  {k}: {{ say: .*?, d: )[\d.]+(, env: ')\d*'", lambda m: f"{m[1]}{d}{m[2]}{env}'", c); assert n == 1, (who, k, n); open(p, 'w').write(c)
+            continue
         files[f'{who}_{k}'] = base64.b64encode(b).decode(); mouths.setdefault(who, {})[k] = dict(d=d, env=env, rom=rom(text)) if who != 'teller' else dict(d=d, env='')
     if l != 'en': os.makedirs(H + '/mouths', exist_ok=True); json.dump(mouths, open(f'{H}/mouths/{l}.json', 'w'), indent=0); json.dump(files, open(f'{G}/public/lang/voice_{l}.json', 'w'), separators=(',', ':'))
     print(f'{l}: {len(cand)} spoken, {none} still to record, {len(poor)} doubtful, {sum(map(len, files.values())) // 1000} KB'); print('\n'.join('   ' + p for p in poor), flush=True)
