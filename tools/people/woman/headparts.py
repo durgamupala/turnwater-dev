@@ -1,0 +1,70 @@
+# eyes, tie and ponytail that belong to the photographed head (used by bind.py)
+import numpy as np,cv2; from scipy.spatial import cKDTree; from scipy.optimize import least_squares
+nr=lambda v:v/(np.linalg.norm(v,axis=-1,keepdims=True)+1e-12); ss=lambda x,a,b:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1)); jp=lambda im,q=94:cv2.imencode('.jpg',im.clip(0,255).astype('u1'),[1,q])[1].tobytes()
+LID={0:[362,398,384,385,386,387,388,466,263,249,390,373,374,380,381,382],1:[33,7,163,144,145,153,154,155,133,173,157,158,159,160,161,246]}; R=.0128
+def centres(P0,P1,E0):
+    o=[]
+    for s in(0,1):
+        c0,r0=E0[s]; q=np.linalg.norm(P0-c0,axis=1)-r0; k=(np.abs(q)<.0016)&(P0[:,2]>c0[2]+r0*.6); mv=np.median(P1[k]-P0[k],0); o.append(c0+mv+[0,0,r0-R-.0004]); print('eye',s,'ball was',round(r0*1000,1),'moved',mv.round(4))
+    o=np.array(o); y=o[:,1].mean(); z=o[:,2].mean(); x=(o[0,0]-o[1,0])/2; return np.array([[x,y,z],[-x,y,z]])
+def eyetex(S=512):
+    yy,xx=np.mgrid[0:S,0:S]; u=(xx+.5)/S*2-1; v=(yy+.5)/S*2-1; r=np.hypot(u,v)*np.pi/2; th=np.arctan2(v,u); rg=np.random.default_rng(3); mm=np.sin(np.minimum(r,np.pi/2))*R*1000
+    def ring(n,k): t=np.linspace(0,2*np.pi,n,endpoint=False); a=sum(rg.normal()*np.cos(j*t+rg.uniform(0,6.3))/j**.45 for j in range(3,k)); return np.interp(th%(2*np.pi),np.r_[t,2*np.pi],np.r_[a,a[0]])/3
+    scl=np.array([150,160,170.])-np.array([14,20,6.])*ss(mm,7,11.5)[...,None]
+    n=np.zeros((S,S));                                  # a few thin veins from the corners
+    for _ in range(26):
+        t=rg.choice([0,np.pi])+rg.normal()*.55; q=1.45; pts=[]
+        for _ in range(60): pts.append((q*np.cos(t),q*np.sin(t))); q-=.011; t+=rg.normal()*.02
+        pts=np.array(pts)/(np.pi/2); cv2.polylines(n,[((pts+1)/2*S*8).astype(int)],False,rg.uniform(.3,.9),1,cv2.LINE_AA,3)
+    n=cv2.GaussianBlur(n,(0,0),.8)[...,None]; scl=scl*(1-n*.5)+np.array([70,70,170.])*n*.5
+    f=ring(720,150); g=ring(720,40); iris=np.array([22,40,66.])*(1+.32*f[...,None]*ss(mm,2,3)[...,None]+.12*g[...,None]); iris+=np.array([8,20,36.])*(ss(mm,1.9,2.7)*(1-ss(mm,2.7,4.4)))[...,None]*(1+.35*f[...,None]); iris*=(1-.72*ss(mm+.12*g,4.9,6.05))[...,None]
+    k=ss(mm+.05*g,5.75,6.4)[...,None]; im=iris*(1-k)+scl*k; pu=ss(mm+.04*f,1.5,1.8)[...,None]; im=im*pu+np.array([6,6,7.])*(1-pu)
+    im*=(1-.45*ss(-v*np.pi/2*R*1000,1.8,5.2))[...,None]    # the upper lid's shade
+    return jp(im)
+def eye(c,b,parts):
+    n=36; m=22; V=[];U=[];F=[]
+    for s in(0,1):
+        o=len(V); V.append([0,0,1]); U.append([.5,.5])
+        for i in range(1,m+1):
+            t=i/m*np.pi*.5*1.0
+            for j in range(n): p=j/n*2*np.pi; V.append([np.sin(t)*np.cos(p),np.sin(t)*np.sin(p),np.cos(t)]); U.append([.5+.5*t/(np.pi/2)*np.cos(p),.5-.5*t/(np.pi/2)*np.sin(p)])
+        for j in range(n): F.append([o,o+1+j,o+1+(j+1)%n])
+        for i in range(m-1):
+            for j in range(n): x,y=o+1+i*n+j,o+1+i*n+(j+1)%n; F+=[[x,x+n,y],[y,x+n,y+n]]
+    V=np.array(V); a=np.arccos(V[:,2].clip(-1,1)); bul=.0007*(1-ss(a,.18,.52)); k=np.repeat([0,1],len(V)//2); N=nr(V+np.c_[V[:,:2]*(ss(a,.05,.3)*(1-ss(a,.3,.55))*.25)[:,None],0*a]); P=c[k]+V*(R+bul)[:,None]
+    J=np.zeros((len(P),4),int); W=np.zeros((len(P),4),'f4'); J[:,0]=74+k; W[:,0]=1
+    parts.append(dict(V=P,N=N,uv=np.array(U),F=np.array(F),J=J,W=W,name='woman_eyes',rough=.09,col=eyetex()))
+def pony(back,ix,parts,tie=(1.547,-.043)):
+    # the tail as one full lock with loose ends, from her own photograph
+    k=1024/660; im=cv2.imread('ph/pics/head_back.png'); c=im[int(262*k):int(420*k),int(255*k):int(412*k)].astype('f4'); lum=c.mean(2); H=512; W_=384; tex=np.zeros((H,512,4),'f4'); Lk=cv2.GaussianBlur((lum<62).astype('f4'),(0,0),1.5)>.5
+    for y in range(H):
+        r=int(y/H*(len(c)-1)*.93); x=np.where(Lk[r])[0]; cx=c.shape[1]/2; x=x[abs(x-cx)<c.shape[1]*(.12+.40*ss(r/len(c),0,.45))]; a,b=(x.min(),x.max()) if len(x) else (cx-10,cx+10); u=a+(b-a)*(.06+.88*np.arange(W_)/W_); tex[y,:W_,:3]=cv2.remap(c,u.astype('f4').reshape(1,-1),np.full((1,W_),r,'f4'),cv2.INTER_LINEAR)[0]
+    m=np.median(tex[:,:W_,:3],0,keepdims=True); tex[:,:W_,:3]=tex[:,:W_,:3]*1.15+[1,3,6]; tex[:,:W_,3]=255; rg=np.random.default_rng(5); yy=np.arange(H)/H
+    for _ in range(95):   # loose strands
+        x0=rg.uniform(W_+6,505); l=rg.uniform(.55,1.); w=np.cumsum(rg.normal(size=H))*.05; col=tex[rg.integers(100,400),rg.integers(20,W_-20),:3]*rg.uniform(.8,1.3)
+        q0=int(H*rg.uniform(0,.22)); pts=np.c_[(x0+(W_+64-x0)*.25*(yy)+w).clip(W_+3,508),np.arange(H)].astype(int)[q0:int(H*l)]; q=np.zeros((H,512),'u1'); cv2.polylines(q,[pts],False,255,2 if rg.random()<.6 else 1); tex[q>0]=[*col,255]
+    bgm=tex[...,3:]>0; mean=np.median(tex[:,:W_,:3].reshape(-1,3),0); tex[...,:3]=np.where(bgm,tex[...,:3],mean); png=cv2.imencode('.png',tex.clip(0,255).astype('u1'))[1].tobytes()
+    ys=np.array([tie[0]+.004,1.532,1.51,1.48,1.45,1.42,1.39,1.36,1.33]); w=np.array([.0128,.0155,.024,.033,.035,.031,.025,.017,.007]); dp=w*np.array([1,.95,.85,.72,.66,.62,.6,.6,.6]); z=[]
+    z0=np.array([tie[1],-.064,-.078,-.086,-.09,-.092,-.093,-.094,-.095])
+    for y,zz,q in zip(ys,z0,dp): z.append(min(zz,back(y)-q-.004))
+    z=np.array(z); z[0]=tie[1]; from scipy.interpolate import PchipInterpolator as PC; t=np.linspace(0,1,len(ys)); T=np.linspace(0,1,30); f=[PC(t,v)(T) for v in(ys,z,w,dp)]; n=28; V=[];U=[];F=[];N=[];S=[]
+    for i in range(30):
+        for j in range(n+1):
+            p=j/n*2*np.pi; lob=1+.05*np.sin(5*p+3*T[i])+.03*np.sin(9*p-4*T[i]); cp,sp=np.cos(p),np.sin(p); V.append([f[2][i]*cp*lob,f[0][i],f[1][i]+f[3][i]*sp*lob]); u=abs((j/n*2+.5)%2-1); U.append([(.02+.96*u)*W_/512,.01+T[i]*.97]); N.append([cp/f[2][i],0,sp/f[3][i]]); S.append(T[i])
+    for i in range(29):
+        for j in range(n): a=i*(n+1)+j; F+=[[a,a+1,a+n+1],[a+1,a+n+2,a+n+1]]
+    for q in range(46):    # ribbons: over the lock and past its end
+        p=rg.uniform(0,2*np.pi); s0=rg.uniform(.02,.5); s1=min(s0+rg.uniform(.45,.7),1.22); wd=rg.uniform(.006,.012); o=len(V); dv=rg.normal()*.25; u0=(W_+4+rg.uniform(0,60))/512; m=9
+        for i in range(m):
+            s=s0+(s1-s0)*i/(m-1); sc=min(s,1); g=[np.interp(sc,T,v) for v in f]; ex=max(0,s-1)*.22; pp=p+dv*(s-s0); cp,sp=np.cos(pp),np.sin(pp); off=1.03+.10*ss(s,.6,1.2)+(.004/g[2]); pos=np.array([g[2]*cp*off,g[0]-ex,g[1]+g[3]*sp*off]); pos[2]=min(pos[2],back(pos[1])-.003); tn=np.array([-sp,0,cp])
+            for e in(-1,1): V.append(pos+tn*wd*e/2); U.append([u0+(e+1)/2*58/512,.01+.98*(s-s0)/(s1-s0)]); N.append([cp,0,sp]); S.append(sc)
+        for i in range(m-1): a=o+2*i; F+=[[a,a+1,a+2],[a+1,a+3,a+2]]
+    V=np.array(V); N=nr(np.array(N)); S=np.array(S); x=S*3; J=np.zeros((len(V),4),int); W=np.zeros((len(V),4),'f4'); hb=ix['Head']; bones=[hb,76,77,78]; i0=np.minimum(x.astype(int),2); fr=np.minimum(x-i0,1); J[:,0]=np.array(bones)[i0]; J[:,1]=np.array(bones)[i0+1]; W[:,0]=1-fr; W[:,1]=fr
+    # the tie
+    TV=[];TF=[];TN=[];TU=[]
+    for i in range(24):
+        for j in range(8):
+            p,q=i/24*2*np.pi,j/8*2*np.pi; d=np.array([np.cos(p),0,np.sin(p)]); ax=nr(np.array([0,-1.,-.75])); s1=np.array([1.,0,0]); s2=np.cross(ax,s1); d=s1*np.cos(p)+s2*np.sin(p); TV.append(np.array([0,tie[0]-.002,tie[1]-.006])+d*(.0118+.0032*np.cos(q))+ax*.0055*np.sin(q)); TN.append(d*np.cos(q)+ax*np.sin(q)); TU.append([i/24,j/8]); a=i*8+j; b=((i+1)%24)*8+j; a2=i*8+(j+1)%8; b2=((i+1)%24)*8+(j+1)%8; TF+=[[a,b,a2],[b,b2,a2]]
+    TJ=np.zeros((len(TV),4),int); TJ[:,0]=hb; TW=np.zeros((len(TV),4),'f4'); TW[:,0]=1
+    parts.append(dict(V=np.array(TV),N=np.array(TN),uv=np.array(TU),F=np.array(TF),J=TJ,W=TW,name='woman_tie',rough=.8,col=jp(np.full((8,8,3),14.)),two=True))
+    parts.append(dict(V=V,N=N,uv=np.array(U),F=np.array(F),J=J,W=W,name='woman_hair',rough=.5,col=png,alpha=.5,two=True)); q=np.interp([1/3,2/3,1],T,f[0]),np.interp([1/3,2/3,1],T,f[1]); return np.c_[np.zeros(3),q[0],q[1]]
