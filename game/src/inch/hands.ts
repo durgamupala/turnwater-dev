@@ -3,7 +3,7 @@ import type { Side, Tap } from './thumbs';
 /* What your hands can do: stop a thing in the air, keep it there, let it fly on, or send it. Your two thumbs are your two hands.
    Rules (README.md): only a NEW press catches; the thing stays where it was caught; lift = it flies on as it was going; flick or SEND = where you look. */
 export interface V3 { x: number; y: number; z: number }
-export interface Flyer { id: string; p: V3; v: V3; /** half its thickness, m */ r: number; /** pull of the earth, m/s2; 0 = a bullet */ g: number; state: 'fly' | 'held' | 'rest' | 'fist' | 'gone'; /** how it was going when you stopped it */ was: V3; hand: Side | null; /** which side it is offered to */ side: Side | null; /** s in this state */ t: number; /** who sent it off last: 'you' or somebody's name */ by: string; /** it has touched you, or somebody, or the ground, since it was sent off */ done: boolean; /** hangs and waits for your hand, as the shell and the bullets do; how fast it comes nearer, m/s */ hang?: number; /** nobody may catch it: the third one */ never?: boolean }
+export interface Flyer { id: string; p: V3; v: V3; /** half its thickness, m */ r: number; /** pull of the earth, m/s2; 0 = a bullet */ g: number; state: 'fly' | 'held' | 'rest' | 'fist' | 'gone'; /** how it was going when you stopped it */ was: V3; hand: Side | null; /** which side it is offered to */ side: Side | null; /** s in this state */ t: number; /** who sent it off last: 'you' or somebody's name */ by: string; /** it has touched you, or somebody, or the ground, since it was sent off */ done: boolean; /** hangs and waits for your hand, as the shell and the bullets do; how fast it comes nearer, m/s */ hang?: number; /** nobody may catch it: the third one */ never?: boolean; /** it does not come at you but at somebody else, and is offered to your hand from this far, m */ /** your hand reaches this far for it, the ring as usual */ wide?: number; help?: number }
 export interface Target { id: string; p: V3; /** how far off the middle still counts as him, m */ r: number }
 export type Ev = { k: 'caught' | 'opened' | 'sent' | 'hit' | 'land' | 'pass' | 'slip'; side?: Side; f: Flyer; at?: string; speed?: number };
 export const RULE = { /** m */ reach: 3, /** s between lifting the thumb and the hand opening */ grace: 0.2, /** a press this much too early still counts, s */ early: 0.35, /** the ring lights this long before the thing is on you, s */ warn: 1.1, /** what you send, m/s: at once, and after `full` seconds. The longer you hold, the harder it flies; the ring fills meanwhile */ send: [10, 18] as [number, number], full: 0.9, /** help with aiming: half the angle of the cone */ cone: 0.23, body: 0.27, tall: 1.72 };
@@ -28,7 +28,7 @@ export class Hands {
   private chest(): V3 { return { x: this.you.x, y: this.you.y + 1.25, z: this.you.z }; }
   /** how a thing in the air stands to you: s until it is nearest, how far it then is, how far away now */
   coming(f: Flyer) { const c = this.chest(), d = sub(c, f.p), far = len(d); if (f.hang !== undefined) return { T: 0, miss: 0, far }; const vv = f.v.x ** 2 + f.v.z ** 2, T = vv < 0.04 ? 9 : (d.x * f.v.x + d.z * f.v.z) / vv; return { T, miss: Math.hypot(d.x - f.v.x * T, d.z - f.v.z * T), far }; }
-  private can(f: Flyer) { if (f.state !== 'fly' || f.never || f.by === 'you' && !f.done && f.t < 0.5) return false; return this.coming(f).far <= RULE.reach; }
+  private can(f: Flyer) { if (f.state !== 'fly' || f.never || f.by === 'you' && !f.done && f.t < 0.5) return false; return this.coming(f).far <= (f.help ?? f.wide ?? RULE.reach); }
   /** what the thumbs did */
   tap(q: Tap) {
     const h = this.hand[q.side];
@@ -61,10 +61,10 @@ export class Hands {
       if (f.p.y < -80 || f.t > 30) this.drop(f);
     }
     // which hand each one is offered to
-    const near = this.things.filter((f) => f.state === 'fly' && !f.never && !(f.by === 'you' && f.t < 0.5)).map((f) => ({ f, ...this.coming(f) })).filter((q) => q.f.hang !== undefined ? q.far < 6 : !q.f.done && q.T > -0.05 && q.T < RULE.warn && q.miss < 1.3).sort((a, b) => a.T - b.T || a.far - b.far);
+    const near = this.things.filter((f) => f.state === 'fly' && !f.never && !(f.by === 'you' && f.t < 0.5)).map((f) => ({ f, ...this.coming(f) })).filter((q) => q.f.help ? !q.f.done && q.far < q.f.help : q.f.hang !== undefined ? q.far < 6 : !q.f.done && q.T > -0.05 && q.T < RULE.warn && q.miss < 1.3).sort((a, b) => a.T - b.T || a.far - b.far);
     for (const { f } of near) { const d = sub(f.p, c), lat = d.x * right.x + d.z * right.z; if (!f.side || !this.free(f.side)) { const free = (['left', 'right'] as const).filter((s) => this.free(s)); if (!free.length) { f.side = null; continue; } const want: Side = lat < 0 ? 'left' : 'right', taken = near.some((o) => o.f !== f && o.f.side === want); f.side = free.length === 1 ? free[0] : taken ? other(want) : want; } const h = this.hand[f.side]; if (!h.has && !h.ring) h.ring = f; }
     this.seek();
   }
   /** how brightly a ring burns: 0 far, 1 = press now */
-  glow(s: Side) { const f = this.hand[s].ring; if (!f) return 0; const q = this.coming(f); return f.hang !== undefined ? (q.far <= RULE.reach ? 1 : 0.4) : q.far <= RULE.reach ? 1 : Math.max(0.15, 0.7 * (1 - q.T / RULE.warn)); }
+  glow(s: Side) { const f = this.hand[s].ring; if (!f) return 0; const q = this.coming(f); if (f.help) return 1; return f.hang !== undefined ? (q.far <= RULE.reach ? 1 : 0.4) : q.far <= (f.wide ?? RULE.reach) ? 1 : Math.max(0.15, 0.7 * (1 - q.T / RULE.warn)); }
 }

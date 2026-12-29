@@ -1,10 +1,12 @@
 import * as THREE from 'three';
 import type { Kit, Move } from '../contract';
+import { shapeOf } from '../moves/grip';
 import type { Solid, Solids } from '../../foot/solids';
 import type { Spot, Who } from '../map';
 import { Acts } from './acts';
 import { CAST, thing } from './cast';
 import { body, Figure, freeBody, type Body } from './figure';
+import { Hug } from './hug';
 import { Townsman } from './person';
 /* HALDEN'S FIVE in the lane (S5). They play one rehearsed piece together (lab/inch_town/roles/soldiers.js): round the corner, short stop, one falls over the bucket, two aim, the shot, up and away.
    They answer to the same calls as the grey ones, but where they stand is the piece's business: whoever sets their place starts the piece, move('fall') lets it go on past the stop, and what else is asked happens in the piece by itself.
@@ -35,13 +37,15 @@ export class Soldier extends Townsman {
   override step(dt: number) {
     const T = this.troop, now = this.kit.now(), real = now - this.was; this.was = now; /* somebody set him going */ if (dt > 0 && !T.going && this.set.x < 1e8 && Math.hypot(this.pos.x - this.set.x, this.pos.z - this.set.z) > 1e-3 && this.ready) T.going = true; this.ready ||= dt > 0;
     this.own += dt; T.to(this.own, real > 1e-4 ? dt / real : 1); this.at(T.t); super.step(dt); this.stand(dt); if (this.who === 'soldier1') this.lies(dt); this.set.copy(this.pos); this.root.visible = T.going && !T.gone;
-    const g = this.gunRoot; T.acts.thing('rifle_' + this.who.slice(-1), 'base', T.t, g.position, g.quaternion); g.position.y += this.grips ? this.lift : this.solids.ground(g.position.x, g.position.z); if (this.who === 'soldier1' && this.root.parent) T.pail(this.solids, this.root);
+    const g = this.gunRoot; T.acts.thing('rifle_' + this.who.slice(-1), 'base', T.t, g.position, g.quaternion); g.position.y += this.grips ? this.lift : this.solids.ground(g.position.x, g.position.z); this.hug(dt); if (this.who === 'soldier1' && this.root.parent) T.pail(this.solids, this.root);
   } private ready = false;
+  /** the two who aim: from the cheek to the chest and back their hands stay on the wood */ private hug(dt: number) { const t = this.troop.t; if ((this.who !== 'soldier2' && this.who !== 'soldier5') || t < CUE.fall || t > CUE.run + 1.2) return; this.gunRoot.updateMatrixWorld(true); this.shape ??= shapeOf(this.gunRoot).shape; for (const s of ['l', 'r'] as const) { const H = (this.hugs[s] ??= { h: new Hug([this.fig.mesh], s), by: V() }); H.by.multiplyScalar(Math.exp(-dt * 6)); if (H.by.lengthSq() > 1e-8) this.reaches(s, H.by); for (let i = 0; i < 5; i++) { const p = H.h.push(this.shape, step1, 0.011, 0.0085); if (!p) break; H.by.add(p); if (H.by.length() > 0.08) { H.by.setLength(0.08); break; } this.reaches(s, p); } } } private hugs: { l?: { h: Hug; by: THREE.Vector3 }; r?: { h: Hug; by: THREE.Vector3 } } = {}; private shape: ((p: THREE.Vector3) => number) | null = null;
   /** who sits or lies has the stones under his back, not under his shoes: he lies on the highest of them */ private bed = 0; private flat01 = 0; override get lift() { const l = super.lift; return l + (Math.max(this.bed, l) - l) * this.flat01; }
   private lies(dt: number) { const B = this.fig.bone, low = B.pelvis.matrixWorld.elements[13] - this.pos.y; this.flat01 = 1 - THREE.MathUtils.smoothstep(low, 0.35, 0.75); if (this.flat01 <= 0) return; let h = -1; for (const n of LAIN) { const e = B[n].matrixWorld.elements; for (const [x, z] of ROUND) h = Math.max(h, this.solids.ground(e[12] + x, e[14] + z) + 0.02); } this.bed += (h - this.bed) * Math.min(1, dt * 13); }
   /** the drawn ground under each shoe */ private stand(dt: number) { for (const s of ['l', 'r'] as const) { const e = this.fig.bone['ball_' + s].matrixWorld.elements, h = this.solids.ground(e[12], e[14]); if (Math.abs(h) < 0.12) this.sole[s] += (h - this.sole[s]) * (dt ? Math.min(1, dt * 13) : 1); } }
   override free() { super.free(); this.root.removeFromParent(); if (--this.troop.left <= 0) { if (troop && this.troop.men.size) troop = null; void this.troop.free(); } }
 }
+const step1 = V();
 let troop: Promise<Troop> | null = null;
 async function gather(kit: Kit): Promise<Troop> { const base = 'inch/town/', [A, young] = await Promise.all([Acts.read(base + 'acts/soldiers.act'), body('young', kit.renderer)]); return new Troop(A, [], young); }
 /** one of them by name. All five share one piece, one body and its pictures */

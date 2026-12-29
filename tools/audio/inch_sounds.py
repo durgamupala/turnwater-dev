@@ -100,20 +100,45 @@ L_('river', loop(flt(room(flt(cut(438832, 3, 28), None, 2500), 1.5, .6)[:int(28 
 S_('envelope', fade(cut(497337, 2.55, 1.85), .02, .1), -22); S_('paper', fade(cut(447931, .2, 1.2), .02, .15), -23)
 L_('fire', loop(cut(483305, .5, 8.0)), -26); S_('burn', fade(mix((0, pk(cut(464052, 0, 1.1), .5)), (.1, pk(cut(483305, .5, 3.2) * np.linspace(1, .1, int(3.2 * SR)), .8))), .003, 1.2), -20)
 S_('step_bridge', [fade(room(hit(455064, a, .45, .06), 1.1, .35), .004, .5) for a in (.67, 1.2, 2.28, 3.91)], -19)
+# --- the radio on the shelf: between two stations, through a small old loudspeaker
+st = flt(cut(325281, 2, 78), 260, 3300, 2); L_('radio', loop(st[:int(18 * SR)]), -30, 48)
+x = st[int(22 * SR):int(24.6 * SR)].copy(); t = np.arange(len(x)) / SR; w = flt(x, 900, 2200); k = np.clip((t - .9) / 1.2, 0, 1); S_('radio_clear', fade((x * (1 - k) + w * k * .8) * (1 + .5 * np.sin(2 * np.pi * (2.2 * t + 1.1 * t * t)) * (t < 1.6)) * np.interp(t, [0, .15, 1.0, 2.2, 2.6], [.3, 1, 1, .14, .08]), .02, .3), -21)   # the knob finds her: play it, then let `radio` go on quietly under her voice
 # --- what you hold: a low pressing tone with a slow beat, and a grain that gets up into what a phone can play. The player adds the tremble
 n = int(8 * SR); t = np.arange(n) / SR; h = sum(a * np.sin(2 * np.pi * round(f0 * 8) / 8 * t + p) for f0, a, p in ((58, .5, 0), (58.5, .4, 1), (116.25, .5, 2), (117, .4, .3), (174.5, .4, 1.1), (233, .33, .2), (234.25, .3, .9), (350, .2, 2.2), (467.5, .14, .4), (701, .07, 1.4)))
 z = np.fft.rfft(rng.standard_normal(n)); q = np.fft.rfftfreq(n, 1 / SR); z *= np.exp(-((np.log2(np.maximum(q, 1) / 420)) ** 2) / .5); z = np.fft.irfft(z, n); h = h / np.abs(h).max() + .35 * z / np.abs(z).max() * (1 + .5 * np.sin(2 * np.pi * 3 * t)); L_('hum', h, -24, 48)
 
-# --- write
-os.makedirs(OUT, exist_ok=True); blob, idx = b'', {}
-raw = tempfile.mkdtemp() if len(sys.argv) < 3 else sys.argv[2]; os.makedirs(raw, exist_ok=True)
-for name, (kind, takes, to, kb) in A.items():
-    if kind == 'loop':
-        x = level(takes[0], to, False); p = int(P * SR); y = np.concatenate([x[-p:], x, x[:p]]); meta = [round(len(x) / SR, 4)]
-    else:
-        y, meta = [], []; at = .06; y.append(np.zeros(int(at * SR)))
-        for q_ in takes: q_ = level(q_, to, True); meta.append([round(at, 3), round(len(q_) / SR, 3)]); y += [q_, np.zeros(int(.12 * SR))]; at += len(q_) / SR + int(.12 * SR) / SR
-        y = np.concatenate(y)
-    sf.write(f'{raw}/{name}.wav', y, SR); subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', f'{raw}/{name}.wav', '-ac', '1', '-ar', '32000', '-b:a', f'{kb}k', '-write_xing', '0', '-id3v2_version', '0', f'{raw}/{name}.mp3'], check=True)
-    m = open(f'{raw}/{name}.mp3', 'rb').read(); idx[name] = [len(blob), len(m), kind, meta]; blob += m
-open(f'{OUT}/sounds.mp3', 'wb').write(blob); json.dump(dict(pad=P, s=idx), open(f'{OUT}/sounds.json', 'w'), separators=(',', ':')); print(len(idx), 'sounds', len(blob) // 1000, 'KB')
+# --- write: two packs. sounds.* is there from the first minute; sounds_later.* is fetched only when a scene after S7 is played
+os.makedirs(OUT, exist_ok=True); raw = tempfile.mkdtemp() if len(sys.argv) < 3 else sys.argv[2]; os.makedirs(raw, exist_ok=True)
+def write(A, file):
+    blob, idx = b'', {}
+    for name, (kind, takes, to, kb) in A.items():
+        if kind == 'loop':
+            x = level(takes[0], to, False); p = int(P * SR); y = np.concatenate([x[-p:], x, x[:p]]); meta = [round(len(x) / SR, 4)]
+        else:
+            y, meta = [], []; at = .06; y.append(np.zeros(int(at * SR)))
+            for q_ in takes: q_ = level(q_, to, True); meta.append([round(at, 3), round(len(q_) / SR, 3)]); y += [q_, np.zeros(int(.12 * SR))]; at += len(q_) / SR + int(.12 * SR) / SR
+            y = np.concatenate(y)
+        sf.write(f'{raw}/{name}.wav', y, SR); subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', f'{raw}/{name}.wav', '-ac', '1', '-ar', '32000', '-b:a', f'{kb}k', '-write_xing', '0', '-id3v2_version', '0', f'{raw}/{name}.mp3'], check=True)
+        m = open(f'{raw}/{name}.mp3', 'rb').read(); idx[name] = [len(blob), len(m), kind, meta]; blob += m
+    open(f'{OUT}/{file}.mp3', 'wb').write(blob); json.dump(dict(pad=P, s=idx), open(f'{OUT}/{file}.json', 'w'), separators=(',', ':')); print(len(idx), 'sounds', len(blob) // 1000, 'KB')
+if os.environ.get('ONLY') != 'later': write(A, 'sounds')
+
+# --- the scenes after S7
+A = {}
+S_('gate_hit', [fade(cut(452780, 13.75, 1.45), .003, .2), fade(cut(452780, 20.38, 3.2), .003, .8), fade(cut(452780, 15.26, .92), .003, .1)], -12, 72)       # a heavy iron gate is struck
+x = cut(203175, 0, 9.98); S_('train_pass', fade(x * np.interp(np.arange(len(x)) / SR, [0, 3.2, 5.5, 9.98], [.1, 1, 1, .03]), .5, 1.5), -15)
+S_('train_whistle', fade(flt(cut(438775, 8.2, 7.2), 200, 5000), .15, .8), -17)
+L_('train', loop(cut(480818, 8.9, 7.8)), -20)                              # in the cab, the fire and the wheels
+L_('murmur', loop(room(flt(cut(438361, 3.2, 13.2), 120, 4500), .5, .25)[:int(13.2 * SR)]), -24)
+L_('sea', loop(cut(218387, 19, 14.5)), -23)
+S_('rope', [fade(flt(cut(500143, a, d), 180), .15, .35) for a, d in ((9.55, 2.9), (19.6, 3.0), (28.2, 2.4))], -19)
+b = flt(cut(452780, 20.38, 1.5), None, 420); S_('set_down', fade(mix((0, pk(cut(558254, .1, .7), .5)), (.45, pk(b)), (.47, pk(flt(cut(438685, 14.97, .5), None, 2500), .5)), (.7, pk(flt(cut(438357, 23, 1.8), 80), .4))), .01, .5), -13)   # stone on boards, and the boards answer
+L_('airship', loop(flt(cut(437853, 8, 17), 45, 420)), -25)                  # engines far off
+S_('spade', [fade(cut(487077, t - .1, .95), .02, .25) for t in (5.7, 7.95, 15.48, 22.75, 25.49)], -18)
+S_('belt', [fade(mix((0, pk(fade(cut(391945, .14, .2), .02, .04), .12)), (.16, pk(flt(cut(541109, t - .01, .3), 90, 5000)))), .005, .1) for t in (4.71, 8.49, 9.8)], -16)
+x = cut(438681, 6, 15); q = np.interp(np.arange(len(x)) / SR, [0, 3.5, 8, 15], [.05, 1, 1, .02]); S_('avalanche', fade(flt(x, 28) * q, .5, 1.5), -12)
+S_('step_snow', [fade(cut(451992, t - .12, .46), .03, .12) for t in (2.72, 3.45, 5.04, 7.29, 8.16, 8.89, 9.76, 10.54)], -22)
+S_('knock', [fade(cut(124539, 1.0, .8), .003, .3), fade(cut(124539, .2, .26), .003, .05)], -19)
+S_('peg', [fade(mix((0, pk(fade(flt(cut(386098, t, .3), 300, 6000), .001, .22), .6)), (0, pk(fade(flt(cut(124539, 1.03, .3), 60, 900), .002, .15), .8))), .001, .08) for t in (2.975, 6.005, 8.975)], -17)
+L_('flap', loop(cut(406380, 10, 15)), -23)                                  # canvas or a kite in the wind
+write(A, 'sounds_later')
