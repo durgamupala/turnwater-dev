@@ -10,9 +10,10 @@ const WHO = {
   young: [['hero_lod0', 'hero_body', 4700, 1], ['hero_lod0', 'hero_head', 2600, 0], ['hero_lod1', 'hero_hair', 9999, 3]],
   nurse: [['nurse_lod0', 'nurse_body', 3700, 1], ['nurse_lod0', 'nurse_head', 2400, 0], ['nurse_lod1', 'nurse_hair', 9999, 3]],
   tove: [['tove_body_lod0', 'tove_body', 900, 1], ['tove_coat_lod0', 'tove_coat', 3300, 4], ['tove_lod0', 'tove_head', 3200, 0], ['tove_lod1', 'tove_hair', 9999, 3]],
+  /* Rosa: made by tools/people/rosa (her glb with everything in it), run with SRC=/tmp/rosa */ rosa: [['rosa_lod0', 'rosa_body', 5200, 1], ['rosa_face_lod0', 'rosa_head', 4200, 0], ['rosa_hair_lod1', 'rosa_hair1', 9999, 3]],
   pia: [['pia_lod0', 'pia_body', 3600, 1], ['pia_face_lod0', 'pia_head', 2800, 0], ['pia_lod1', 'pia_hair', 9999, 3]],
 };
-/** triangles for both hands together, beside the body's */ const HANDS = { bram3: 1500, tove: 1500, young: 1500, senior: 1100, nurse: 1000 };
+/** triangles for both hands together, beside the body's */ const HANDS = { bram3: 1500, tove: 1500, young: 1500, senior: 1100, nurse: 1000, rosa: 1500 };
 (async () => { const name = process.argv[2], W = WHO[name]; const { p, close } = await open({ 'body.glb': `${SRC}/${name}.glb` });
   const r = await p.evaluate(async ([W]) => { const src = await (await fetch('/src/foot/woman.ts')).text(), imp = (n) => import(src.match(new RegExp('"(/node_modules/\\.vite/deps/[^"]*' + n + '[^"]*)"'))[1]), { GLTFLoader } = await imp('GLTFLoader'), { KTX2Loader } = await imp('KTX2Loader'), { MeshoptDecoder } = await imp('meshopt');
     const Z = new T.WebGLRenderer({ preserveDrawingBuffer: true, premultipliedAlpha: false, alpha: true }), kt = new KTX2Loader().setTranscoderPath('basis/').detectSupport(Z), g = await new GLTFLoader().setKTX2Loader(kt).setMeshoptDecoder(MeshoptDecoder).loadAsync('fig/body.glb'), root = g.scene; root.updateMatrixWorld(true);
