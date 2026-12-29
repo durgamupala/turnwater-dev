@@ -192,7 +192,7 @@ def cut(X,F,extra,f):
 NJ=len(J)
 def dense(j,w): D_=np.zeros((len(j),NJ)); [np.add.at(D_,(np.arange(len(j)),j[:,k]),w[:,k]) for k in range(4)]; return D_
 def sparse(D_): D_=np.asarray(D_); j=np.argsort(-D_,axis=1)[:,:4]; w=np.take_along_axis(D_,j,1); return j,w/w.sum(1,keepdims=True)
-C0=np.array(kn['C']).reshape(len(kn['X']),-1)[:,:3] if kn.get('C') else np.ones((len(kn['X']),3)); jj_=kn['j']; ww_=kn['w']; X_,F_,ex=kn['X'],kn['F'],[kn['uv'],C0,dense(jj_,ww_)]
+C0=np.array(kn['C']).reshape(len(kn['X']),-1)[:,:3]**.45 if kn.get('C') else np.ones((len(kn['X']),3)); jj_=kn['j']; ww_=kn['w']; X_,F_,ex=kn['X'],kn['F'],[kn['uv'],C0,dense(jj_,ww_)]
 for _ in range(2): # finer round the opening first
     c=X_[F_].mean(1); sel=(np.abs(c[:,0])<.05)&(c[:,2]>.03)&(c[:,1]>1.045); Fo=F_[sel]; ed={}; add=[]
     def m2(a,b):
@@ -295,3 +295,4 @@ f+=[[0,k,k+1] for k in range(1,7)]+[[56,57+k,56+k] for k in range(1,7)]; f=np.ar
 P2=V[f].reshape(-1,3); F2=np.arange(len(P2)).reshape(-1,3); fc=np.repeat(r2.random(len(f)),3); cc=np.where((fc<.24)[:,None],[.115,.052,.030],np.array([.062,.060,.062])*(.55+fc[:,None])); ii=np.where(nek)[0][cKDTree(q).query(c)[1]]
 piece('nora_splinter',P2,P2[:,:2]*20,F2,np.tile(hx['j'][ii],(len(P2),1)),np.tile(hx['w'][ii],(len(P2),1))); new_['nora_splinter']['C']=cc.ravel().tolist(); print('splinter first point',P2[0])
 json.dump(dict(old=S,new=new_,ib=[(np.array(m).reshape(4,4).T@np.linalg.inv(g['maia_head']['M'])).T.ravel().tolist() for m in g['maia_head']['ibs']]),open(D+'new.json','w'))
+exec(open('/home/user/help/nora/tools/people/nora/coat.inc.py').read())

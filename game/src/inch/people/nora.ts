@@ -11,7 +11,9 @@ import { edges } from '../../foot/rim';
 import { idleFingers } from '../../foot/skinhand';
 import { gone, stands } from '../../foot/sky';
 import type { Kit, Person } from '../contract';
-import type { Who } from '../map';
+import type { Spot, Who } from '../map';
+import type { Human } from '../moves/human';
+import { maia } from './maia';
 /* NORA, 9, in her bed (S21 to S28, S34). She lies or sits against her pillow, always in her long nightshirt and under a knitted blanket; no recording is needed for that, so she is one file and no fits.
    Her place: `bed` = the middle of the sheet under her pelvis, height of the sheet, and which way her head points (yaw: 0 = +z). */
 export interface Bed { x: number; y: number; z: number; yaw: number }
@@ -98,3 +100,7 @@ function knit() {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(4, 5); t.anisotropy = 8; return t;
 }
 export async function nora(kit: Pick<Kit, 'renderer'>, bed: Bed): Promise<Nora> { const n = await new Nora().load(kit.renderer); Object.assign(n.bed, bed); n.step(1 / 60); return n; }
+/** THE FIRST MORNING: she is well, in her wool coat, scarf and mittens. A walking figure like Maia's (same bones, same recordings), so all of Person and Human works on her */
+export async function noraOut(kit: Kit, at: Spot): Promise<Human> {
+  const h = await maia(kit, at, 'foot/nora_coat.glb') as unknown as Human; h.root.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh || !/shell|curls/.test(m.name)) return; const a = m.material as THREE.MeshStandardMaterial; hairLight(a, 'scalp'); if (/curls/.test(m.name)) { a.alphaToCoverage = true; a.alphaTest = 0.4; a.side = THREE.DoubleSide; } }); return h;
+}
