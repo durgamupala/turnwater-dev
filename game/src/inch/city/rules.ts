@@ -7,7 +7,7 @@ export type Project = ({ p: 'raise'; s: StreetId } | { p: 'house'; s: StreetId; 
 export interface House { x: number; y: number; a: number; people: number; }
 export interface Street { id: StreetId; line: P[]; houses: House[]; step: 1 | 2 | 3; own: Building[]; people: number; sulk: number; across: number }
 export const FOOT = 100, TOP = 15, LONG = 78, NEAR = 26;
-export const DAYS = [14, 15, 16, 17, 18, 20, 21, 24, 25, 26, 28, 30, 32, 35, 37];
+export const DAYS = [14, 15, 16, 17, 18, 19, 20, 21, 24, 25, 26, 27, 28, 36, 37];
 export const COMES: Record<number, StreetId> = { 14: 'gate', 17: 'rail', 24: 'snow', 28: 'market' };
 export const PEOPLE: Record<StreetId, number> = { gate: 44, rail: 40, snow: 41, market: 48 };
 export const RIGHT: Record<Threat, StreetId> = { dig: 'gate', buy: 'rail', water: 'snow', rumour: 'market' };
@@ -36,7 +36,7 @@ export const touches = (l: P[], s: Street) => l.some((p) => s.line.some((q) => l
 export interface Work { k: 'wall' | 'path'; line: P[]; /** how many more shells a wall can take */ left?: number }
 /** somebody at your door: which evening, and what follows from yes and no. The words are in words.ts */
 export type Visit = 'stove' | 'rest' | 'night' | 'fever' | 'loaf' | 'supper' | 'boy' | 'offer' | 'lamps' | 'children';
-export const KNOCK: Record<number, Visit> = { 2: 'stove', 14: 'rest', 4: 'night', 5: 'fever', 6: 'loaf', 8: 'supper', 9: 'boy', 11: 'offer', 12: 'lamps', 13: 'children' };
+export const KNOCK: Record<number, Visit> = { 2: 'stove', 14: 'rest', 4: 'night', 5: 'fever', 6: 'loaf', 9: 'supper', 10: 'boy', 11: 'offer', 12: 'lamps', 13: 'children' };
 export interface Note { k: string; s?: StreetId; t?: StreetId; n?: number; b?: string }
 
 export class City {
@@ -50,7 +50,7 @@ export class City {
   /** what you say at the door. Returns what happens at once; the rest comes back later */
   answer(v: Visit, yes: boolean) { this.answered[v] = yes; if (v === 'rest') { this.wood = 0; if (yes) this.props = true; else this.works.forEach((w) => { if (w.k === 'wall') w.left = (w.left ?? BANK) + 4; }); } const later = (n: number, k: string) => this.later.push({ at: this.i + n, k });
     if (v === 'night' && yes) { this.wood += 9; this.rest = { s: 'gate', n: 2 }; delete this.jobs.gate; } if (v === 'fever') { if (yes) { this.bread = Math.max(0, this.bread - 3); later(4, 'fever+'); } else later(2, 'fever-'); }
-    if (v === 'loaf') { if (yes) { this.bread += 3; this.street('rail')!.sulk = 2; } else { this.bread = Math.max(0, this.bread - 2); later(3, 'loaf-'); } } if (v === 'supper' && yes) { this.bread = Math.max(0, this.bread - 5); this.lift = 1.5; }
+    if (v === 'loaf') { if (yes) { this.bread += 3; this.street('rail')!.sulk = 2; } else { this.bread = Math.max(0, this.bread - 2); later(2, 'loaf-'); } } if (v === 'supper' && yes) { this.bread = Math.max(0, this.bread - 5); this.lift = 1.5; }
     if (v === 'boy') { if (yes) { this.find(); if (this.rng() < 0.5) later(2, 'boy+'); } else this.bread = Math.max(0, this.bread - 1); } if (v === 'offer') { if (yes) { this.bread += 14; this.heavy++; } else this.lift = 1.3; }
     if (v === 'lamps' && yes) { this.wood = Math.max(0, this.wood - 3); this.lamps = true; } if (v === 'children' && yes) { this.early = 12; this.lift = 0.5; } }
   find() { if (this.known < 3) this.known++; }
@@ -70,7 +70,7 @@ export class City {
   /** the snow town wastes nothing: what they build costs one wood less */
   cost(p: Project, by?: StreetId) { return -(by === 'snow' ? 1 : 0) + this.full(p); }
   private full(p: Project) { return p.p === 'raise' ? COST.raise[this.street(p.s)!.step] ?? 99 : p.p === 'house' ? COST.house : p.p === 'ready' ? COST.ready : COST.between; }
-  open(): Project[] { const out: Project[] = []; for (const s of this.streets) { if (s.step < 3) out.push({ p: 'raise', s: s.id }); if (s.own.length < 2) for (const b of ALL) if (!this.has(b) && (this.street('market') || !['school', 'dance', 'theatre'].includes(b)) && (this.street('snow') || b !== 'bath')) out.push({ p: 'house', s: s.id, b }); } for (const [a, b] of this.quarrels()) out.unshift({ p: 'between', a, b }); if (this.day >= 28) for (const s of this.streets) if (!this.ready.includes(s.id)) out.push({ p: 'ready', s: s.id }); return out; }
+  open(): Project[] { const out: Project[] = []; for (const s of this.streets) { if (s.step < 3) out.push({ p: 'raise', s: s.id }); if (s.own.length < 2) for (const b of ALL) if (!this.has(b) && (this.street('snow') || !['school', 'dance', 'theatre'].includes(b)) && (this.street('snow') || b !== 'bath')) out.push({ p: 'house', s: s.id, b }); } for (const [a, b] of this.quarrels()) out.unshift({ p: 'between', a, b }); if (this.day >= 26) for (const s of this.streets) if (!this.ready.includes(s.id)) out.push({ p: 'ready', s: s.id }); return out; }
   /** bread a day: better streets have more people at the table */
   get eat() { return Math.round(this.streets.reduce((a, s) => a + 0.65 + 0.35 * s.step, 0)) - (this.has('garden') ? 1 : 0); }
   /** the night passes: what everybody was told to do is done by morning */
@@ -85,7 +85,7 @@ export class City {
     this.lift = 1; this.up = watch.map((s) => s.id); this.dug = false; if (this.rest && --this.rest.n <= 0) this.rest = null; this.i++; if (this.i === DIG && !this.known) this.known = 1; for (const l of this.later.filter((q) => q.at === this.i)) { if (l.k === 'fever+') { if (this.known >= 3) l.k = 'fever0'; this.find(); } if (l.k === 'fever-') this.street('rail')!.sulk = 2; if (l.k === 'loaf-') this.bread += 6; if (l.k === 'boy+') this.heavy++; n.push({ k: l.k }); } for (const s of this.streets) if (this.asleep(s.id) || !['bread', 'wood'].includes(this.jobs[s.id] ?? '')) delete this.jobs[s.id]; this.plan = []; const a = this.pick(); this.threats = a ? [a] : []; if (a && this.day >= 20 && this.rng() < 0.65) { const b2 = this.pick(); if (b2 && b2 !== a) this.threats.push(b2); } return n; }
   /** what they tried last: they don't try the same thing twice running */
   before: Threat | null = null;
-  private pick(): Threat | null { if (this.i < 1 || this.last) return null; const t = (Object.keys(RIGHT) as Threat[]).filter((q) => this.street(RIGHT[q])); if (this.i >= DAYS.length - 1) return null; const u = t.length > 1 ? t.filter((q) => q !== this.before) : t; if (this.rng() > 0.8 || !u.length) return null; return (this.before = u[Math.floor(this.rng() * u.length)]); }
+  private pick(): Threat | null { if (this.i < 1 || this.last) return null; const t = (Object.keys(RIGHT) as Threat[]).filter((q) => this.street(q === 'rumour' ? 'snow' : RIGHT[q])); if (this.i >= DAYS.length - 1) return null; const u = t.length > 1 ? t.filter((q) => q !== this.before) : t; if (this.rng() > 0.8 || !u.length) return null; return (this.before = u[Math.floor(this.rng() * u.length)]); }
 }
 
 // ---- the last night -------------------------------------------------------------------------------------------
