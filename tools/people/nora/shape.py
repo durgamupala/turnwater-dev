@@ -43,7 +43,12 @@ for n in ('maia_head','maia_eyes','maia_teeth','maia_tongue','maia_inlip','maia_
         if 'blink_'+s in T: b=T['blink_'+s]; open_-=.06*b; T['blink_'+s]=b*1.06
     if n in('maia_teeth','maia_tongue'): W=lambda X:X  # whole teeth are never bent
     else: W=warp
-    A=W(o['X']+open_); T={k:W(o['X']+open_+t)-A for k,t in T.items()}; o['Y']=A; put(n,o,A,T)
+    A=W(o['X']+open_); T={k:W(o['X']+open_+t)-A for k,t in T.items()}; o['Y']=A;
+    if n in ('maia_head','maia_lash'): # a shut lid goes over the ball, never through it
+        E_=warp(g['maia_eyes']['X']); 
+        for sd,c in (('L',EL),('R',ER)):
+            c=warp(c[None])[0]; q=E_[np.sign(E_[:,0])==np.sign(c[0])]; c=np.array([(q[:,0].max()+q[:,0].min())/2,c[1],c[2]]) if abs(q[:,0].max()+q[:,0].min()-2*c[0])>.004 else c; R_=np.linalg.norm(q-c,axis=1).max(); R_+=.0006*(n=='maia_lash'); t=T['blink_'+sd]; mv=(np.linalg.norm(t,axis=1)>.0006); P_=A+t; d_=P_-c; r_=np.linalg.norm(d_,axis=1); near=mv&(r_<R_+.0024)&(d_[:,2]>0)&(r_>R_-.008); print('lid',sd,'ball',R_.round(4),'pushed',near.sum()); P_[near]=c+d_[near]/r_[near][:,None]*(R_+.0024); T['blink_'+sd]=P_-A
+    put(n,o,A,T)
 # a missing upper front tooth
 o=g['maia_teeth']; X=o['X']; F=o['F']; _,wd=np.unique(np.round(X,5),axis=0,return_inverse=True); wd=wd.ravel(); par=np.arange(wd.max()+1)
 def find(a):
@@ -70,7 +75,7 @@ lip=np.exp(-(((xx-.5)/.085)**4+((yy-.615)/.042)**4))[:,:,None]; ro=np.clip((L[:,
 for x in (.36,.64): e=np.exp(-(((xx-x)/.045)**2+((yy-.415)/.018)**2))[:,:,None]; new*=1-e*np.array([.20,.24,.18])
 # her own brows: the old ones painted out, then new hairs, straighter and fuller
 for s,x0 in ((1,.355),(-1,.645)):
-    box=np.exp(-(((xx-x0)/.105)**6+((yy-.297)/.038)**6)); m=np.clip(box*1.4,0,1)[:,:,None].astype(np.float32)
+    box=np.exp(-(((xx-x0)/.105)**6+((yy-.317)/.067)**10)); m=np.clip(box*1.4,0,1)[:,:,None].astype(np.float32)
     smo=np.stack([cv2.GaussianBlur(new[:,:,c].astype(np.float32),(0,0),3) for c in range(3)],2); src=want*np.clip(flat,.8,1.15); no=(rng.normal(0,1,(H,H))); no=cv2.GaussianBlur(no,(0,0),1.6)*.10+cv2.GaussianBlur(no,(0,0),7)*.35; new=new*(1-m)+m*src*(1+no[:,:,None])*1.02
 br=np.zeros((H,H),np.float32)
 for s in (1,-1):
@@ -78,14 +83,15 @@ for s in (1,-1):
         t=rng.random()**.85; bx=.5+s*(-.070-.150*t); arch=.300-.030*np.sin(np.pi*min(1,t*.62+.12))+.014*sm(.7,1,t); w=.0135*(1-t*.75)*(sm(-.05,.12,t)*.5+.5); by=arch+rng.uniform(-1,1)*w; a=np.deg2rad(62*(1-t)**2-14*t+4+rng.normal(0,8)-(by-arch)/w*-14); l=.019*(1-.3*t)*rng.uniform(.7,1.2)
         p0=np.array([bx,by]); p1=p0+np.array([-s*np.cos(a),-np.sin(a)])*l; p0=p0-(p1-p0)*.4; p1=p1-(p1-p0)*.28
         cv2.line(br,tuple(int(v*H*16) for v in p0),tuple(int(v*H*16) for v in p1),float(rng.uniform(.35,.8)),1,cv2.LINE_AA,4)
-br=cv2.GaussianBlur(br,(0,0),.7)*.70+cv2.GaussianBlur(br,(0,0),9)*.42; br=np.clip(br,0,.80)[:,:,None]; new=new*(1-br)+br*np.array([.017,.010,.007])
+br=cv2.GaussianBlur(br,(0,0),.7)*.85+cv2.GaussianBlur(br,(0,0),8)*.52; br=np.clip(br,0,.80)[:,:,None]; new=new*(1-br)+br*np.array([.017,.010,.007])
 # scalp under the curls
+hair&=~((np.abs(xx-.5)<.21)&(yy>.24)&(yy<.62)) # brows and lashes are dark too, and no scalp
 sc=cv2.GaussianBlur((hair|(yy<.17)&(yy<.72)).astype(np.float32),(0,0),14)[:,:,None]; sc=np.clip(sc*1.5,0,1); new=new*(1-sc)+sc*np.array([.014,.009,.006])*(1+.5*cv2.GaussianBlur(rng.normal(0,1,(H,H)),(0,0),2)[:,:,None])
 cv2.imwrite(O+'head.png',(np.clip(srgb(new),0,1)*255).astype(np.uint8)[:,:,::-1])
 rm=cv2.imread(D+'maia_head_MetallicRoughness.jpeg'); cv2.imwrite(O+'head_mr.png',rm)
 nm=cv2.imread(D+'maia_head_Normal.jpeg').astype(np.float32); hh=nm.shape[0]; bm=np.zeros((hh,hh),np.float32)
 Y2,X2=np.mgrid[0:hh,0:hh]/hh
-for x0 in (.355,.645): bm=np.maximum(bm,np.exp(-(((X2-x0)/.105)**6+((Y2-.297)/.038)**6)))
+for x0 in (.355,.645): bm=np.maximum(bm,np.exp(-(((X2-x0)/.105)**6+((Y2-.317)/.067)**10)))
 bm=np.clip(cv2.GaussianBlur(np.maximum(bm,cv2.resize(sc[:,:,0].astype(np.float32),(hh,hh))),(0,0),4),0,1)[:,:,None]; nm=nm*(1-bm)+bm*cv2.GaussianBlur(nm,(0,0),14); cv2.imwrite(O+'head_n.png',nm.astype(np.uint8))
 # hands: only the hands of that sheet are kept, all the rest becomes one even tone
 hd=lin(cv2.imread(D+'maia_hands_BaseColor.jpeg')[:,:,::-1]/255.); h=hd.shape[0]; yy,xx=np.mgrid[0:h,0:h]/h; used=np.zeros((h,h),np.uint8); q=g['maia_hands']; 
@@ -117,8 +123,8 @@ for fi in np.where(bad)[0]:
         if SU[v,0]<0: ex.append(SX[v]); eu.append(SU[v]+[per,0]); sF[fi,k]=len(SX)+len(ex)-1
 if ex: SX=np.vstack([SX,ex]); SU=np.vstack([SU,eu])
 piece('nora_shell',SX,SU,sF,*rig(len(SX),'Head'))
-SN=normals(SX,sF); A=np.linalg.norm(np.cross(SX[sF[:,1]]-SX[sF[:,0]],SX[sF[:,2]]-SX[sF[:,0]]),axis=1); edge=KN.query(SX[sF].mean(1))[0]; pr=A*np.where(edge<.02,2.6,1.)*np.where(SX[sF].mean(1)[:,2]>.02,1.35,.8); pr/=pr.sum(); CX=[];CU=[];CF=[];CN=[]
-for fi in rng.choice(len(sF),2050,p=pr):
+SN=normals(SX,sF); A=np.linalg.norm(np.cross(SX[sF[:,1]]-SX[sF[:,0]],SX[sF[:,2]]-SX[sF[:,0]]),axis=1); edge=KN.query(SX[sF].mean(1))[0]; pr=A*np.where(edge<.02,2.6,1.)*np.where(SX[sF].mean(1)[:,2]>.02,1.35,.8); fc=SX[sF].mean(1); pr*=np.where((np.abs(fc[:,0])<.03)&(fc[:,1]<1.352)&(fc[:,2]>.06),3.5,1.); pr/=pr.sum(); CX=[];CU=[];CF=[];CN=[]
+for fi in rng.choice(len(sF),1850,p=pr):
     b=rng.dirichlet([1,1,1]); p=b@SX[sF[fi]]; n=b@SN[sF[fi]]; n/=np.linalg.norm(n)+1e-9; e=KN.query(p)[0]; small=sm(.004,.026,e); t=np.cross(n,rng.normal(0,1,3)); t/=np.linalg.norm(t); 
     out=rng.uniform(.25,.95)*(.25+.75*small); go=t*np.sqrt(1-out*out)+n*out; side=np.cross(go,n); side/=np.linalg.norm(side); W=rng.uniform(.020,.030)*(.42+.58*small); l=W*rng.uniform(1.0,1.3); k=rng.integers(8); i0=len(CX); p=p-n*.004*small-go*l*.25
     for r in range(3):
