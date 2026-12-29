@@ -47,10 +47,15 @@ def judge_(f, l, k, text):
     y = x[int(beg * 16000):int(cut * 16000)]
     if len(y) < 1600: y = x; beg, cut = 0., len(x) / 16000
     t, _ = librosa.effects.trim(y, top_db=36); seen[key] = dict(ok=round(best['ok'], 2), said=best['said'].strip(), sim=round(float(emb(y if len(y) > 8000 else x) @ refs[r]), 2), beg=round(beg, 2), cut=round(cut, 2), pace=round(len(b) / (len(t) / 16000), 1)); json.dump(seen, open(C, 'w'), ensure_ascii=False); return seen[key]
-def finish(x, sr=24000, slow=1):
+def radio(x, sr):
+    """as an old set on a kitchen shelf gives it back: no depth, no height, a little rough, now and then a bit weaker"""
+    F = np.fft.rfft(x); q = np.fft.rfftfreq(len(x), 1 / sr); F *= 1 / (1 + (330 / np.maximum(q, 1)) ** 6) / (1 + (q / 3300) ** 8) * (1 + .7 * np.exp(-((q - 1700) / 600) ** 2)); y = np.fft.irfft(F, len(x)); y = np.tanh(y / np.abs(y).max() * 1.8)
+    F = np.fft.rfft(y); y = np.fft.irfft(F / (1 + (q / 3600) ** 10), len(x)); t = np.arange(len(x)) / sr; return y * (1 - .16 * np.sin(2 * np.pi * .7 * t) ** 2 - .08 * np.sin(2 * np.pi * 3.1 * t + 1) ** 2) * np.abs(x).max()
+def finish(x, sr=24000, slow=1, on_radio=False):
     if slow < .985:   # said in a rush: slower, the voice stays as high as it was
         sf.write(f'{V}/_s{TAG}.wav', x, sr); subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', f'{V}/_s{TAG}.wav', '-af', f'atempo={slow:.3f}', f'{V}/_t{TAG}.wav'], check=True); x = sf.read(f'{V}/_t{TAG}.wav')[0]
     _, (a, b) = librosa.effects.trim(x, top_db=38); x = x[max(0, a - 900):b + 1900].copy(); n = 400; x[:n] *= np.linspace(0, 1, n); x[-1800:] *= np.linspace(1, 0, 1800)
+    if on_radio: x = radio(x, sr)
     # a dull take is made as clear as a real voice close by: from 1.2 kHz up, at most 7 dB, for the small speaker of a phone
     F = np.fft.rfft(x); q = np.fft.rfftfreq(len(x), 1 / sr); P2 = np.abs(F) ** 2; low = 10 * np.log10(P2[(q > 1000) & (q < 4000)].sum() / P2[(q > 80) & (q < 1000)].sum()); g = np.clip(-10 - low, 0, 7); x = np.fft.irfft(F * 10 ** (g / 20 / (1 + (1200 / np.maximum(q, 1)) ** 3)), len(x))
     r = np.sqrt(np.mean(x[np.abs(x) > .02 * np.abs(x).max()] ** 2)); x = np.tanh(x * (.13 / r) / .9) * .9; sf.write(f'{V}/_p{TAG}.wav', np.concatenate([x, np.zeros(1200)]), sr); subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', f'{V}/_p{TAG}.wav', '-ac', '1', '-b:a', '56k', '-write_xing', '0', '-id3v2_version', '0', f'{V}/_p{TAG}.mp3'], check=True)
@@ -88,7 +93,7 @@ if __name__ == '__main__':
                 if p is None: poor.append('counting does not fall into ten'); again.append([l, k])
                 else:
                     for i, y in enumerate(p): b, d, e = finish(y); out[f'S3.adam.{11 + i}'] = dict(t=(lambda w: w[:1].upper() + w[1:] + s[-1])(re.split('[,，、،]', s)[i].strip(' .。।')), a=len(blob), n=len(b), d=d, e=e); blob += b
-            b, d, e = finish(x, slow=float(np.clip(1.2 * mid / j['pace'], .84, 1))); out[k].update(a=len(blob), n=len(b), d=d, e=e); blob += b
+            b, d, e = finish(x, slow=float(np.clip(1.2 * mid / j['pace'], .84, 1)), on_radio=k[0] == 'R'); out[k].update(a=len(blob), n=len(b), d=d, e=e); blob += b
         if os.environ.get('PACK') != '0': open(f'{OUT}/{l}.mp3', 'wb').write(blob); json.dump(out, open(f'{OUT}/{l}.json', 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':'))
         print(f'{l}: {sum("a" in v for v in out.values())} with sound, {len(poor)} doubtful, {len(blob) // 1000} KB, {sum(v["d"] for v in out.values()):.0f} s'); print('\n'.join('   ' + p for p in poor), flush=True)
     json.dump(again, open(f'{V}/again{TAG}.json', 'w'), ensure_ascii=False)

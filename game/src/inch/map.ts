@@ -6,7 +6,7 @@
    The old street (foot/town.ts) fits by a shift alone: x = s, z = -w. Put its group at (-S0, -Y, -WC). Its house stands here with its middle at (14, 11.9). */
 export type P2 = [x: number, z: number];
 export type Rect = [x0: number, x1: number, z0: number, z1: number];
-export type PlaceId = 'kitchen' | 'street' | 'yard' | 'lane' | 'bridge' | 'air';
+export type PlaceId = 'kitchen' | 'street' | 'yard' | 'lane' | 'bridge' | 'air' | /* a place of a later scene */ `x_${string}`;
 export const YAW = { north: 0, east: Math.PI / 2, south: Math.PI, west: -Math.PI / 2 } as const;
 
 /** heights */
@@ -42,7 +42,7 @@ export const FAR = { hill: [35, 62, 612] as [number, number, number], gun: [35, 
 export const LIFT = { high: 40, turn: Math.PI };
 
 /** Where people stand. yaw as above. You is always the player */
-export type Who = 'you' | 'maia' | 'adam' | 'theo' | 'jonas' | 'leo' | 'lina' | 'armbands' | 'ladder1' | 'ladder2' | 'guard1' | 'guard2' | 'brandt' | 'soldier1' | 'soldier2' | 'soldier3' | 'soldier4' | 'soldier5';
+export type Who = 'you' | 'maia' | 'adam' | 'theo' | 'jonas' | 'leo' | 'lina' | 'armbands' | 'ladder1' | 'ladder2' | 'guard1' | 'guard2' | 'brandt' | 'soldier1' | 'soldier2' | 'soldier3' | 'soldier4' | 'soldier5' | /* somebody of a later scene */ `x_${string}`;
 export interface Spot { x: number; z: number; yaw: number; note?: string }
 const at = (x: number, z: number, yaw: number, note?: string): Spot => ({ x, z, yaw, note });
 const { north, east, south, west } = YAW;
