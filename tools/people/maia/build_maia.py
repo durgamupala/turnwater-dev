@@ -97,7 +97,7 @@ def patch(rs,cs,lift):   # a piece of cloth sewn on: it goes with the folds unde
     if (nrm(V,Fp)*n_.reshape(-1,3)).sum()<0: Fp=Fp[:,::-1]
     sew(V,Fp,uu[Fp],1+fold[np.ix_(rs,cs)].ravel())
     top_=np.concatenate([Q_[:1],Q_[:1]-n_[:1]*.0018,g_[2:3]+n_[2:3]*.0003]); I=np.arange(3*len(cs)).reshape(3,-1); q=np.stack([I[:-1,:-1],I[1:,:-1],I[1:,1:],I[:-1,1:]],-1).reshape(-1,4); sew(top_.reshape(-1,3),tri(q),np.zeros((len(q)*2,3,2)),np.full(3*len(cs),1.75))
-for s_ in(1,-1): mid=int((s_*.66+np.pi)/(2*np.pi)*nc); patch(np.arange(15,34),np.arange(mid-17,mid+18)%nc,.0026)
+for s_ in(1,-1): mid=int((s_*.66+np.pi)/(2*np.pi)*nc); patch(np.arange(15,34),np.arange(mid-17,mid+18)%nc,.0018)
 SV,SF,SU,SK=np.concatenate(SV),np.concatenate(SF),np.concatenate(SU),np.concatenate(SK); pk=pack(SV,SF,nrm(SV,SF),SU,skw(SV),None,'maia_skirt',two=True,**linen); 
 # place of every point on the net of skirt.ts: round, down, how far off; and its normal seen from there
 def cr(t): return .5*np.stack([-t+2*t*t-t**3,2-5*t*t+3*t**3,t+4*t*t-3*t**3,-t*t+t**3],-1)
@@ -108,11 +108,20 @@ V_=pk['V']; at_u=(np.arctan2(V_[:,0],V_[:,2]-zc)+np.pi)/(2*np.pi)*32%32; at_v=np
 for _ in range(6):   # nearest place on the net
     p_,du,dv=lay_net(at_u,at_v); d_=V_-p_; at_u=(at_u+(d_*du).sum(1)/(du*du).sum(1))%32; at_v=np.clip(at_v+(d_*dv).sum(1)/(dv*dv).sum(1),0,10)
 p_,du,dv=lay_net(at_u,at_v); n_=nr(np.cross(dv,du)); d_=V_-p_; of=(d_*n_).sum(1); print('fold heights mm',(of.min()*1000).round(1),(of.max()*1000).round(1),'left over mm',(np.linalg.norm(d_-n_*of[:,None],axis=1).max()*1000).round(2),'net faces out',((n_*(V_-[0,0,zc])*[1,0,1]).sum(1)>0).mean()); of=np.where(of<0,of*.65,of); t_=nr(du); b2=np.cross(n_,t_); w_=SK[pk['vi']]; w_=np.where(w_>1,w_+1-.0,w_); pk['skirt']=np.stack([at_u,at_v,of,(w_%1-.56)/.44+2*(w_>1)],1); pk['skirtn']=np.stack([(pk['N']*t_).sum(1),(pk['N']*n_).sum(1),(pk['N']*b2).sum(1)],1)
+# a seam: two lines of thread beside the edges, the cloth drawn in along them
+def seam(name,lines,up):   # lines: metres from the middle; up: they run along the piece's height
+    c=cv2.imread('cloth/linen_col.png').astype('f4'); n=cv2.imread('cloth/linen_nrm.png').astype('f4'); H=c.shape[0]; mm=H/100.; t=np.arange(H)/mm; k=40; ph=(t/100*k)%1; on=np.clip(np.minimum(ph,.68-ph)/.10,0,1)*(ph<.68)
+    for l in lines:
+        d=((t-l*1000+50)%100)-50; th=np.clip((.42-np.abs(d))/.18,0,1)[:,None]*on[None]; gr=(np.exp(-(d/1.1)**2)[:,None]*(1-.30*np.cos(2*np.pi*(ph-.34)))[None]); dn=(-d/1.1*np.exp(-(d/1.1)**2)*62)[:,None]*np.ones((1,H))
+        if up: th,gr,dn=th.T,gr.T,dn.T
+        c=c*(1-.30*gr[...,None]); c=c*(1-th[...,None])+np.array([172,150,132.])*th[...,None]; n[...,2 if up else 1]+=dn*(1 if up else -1)
+    cv2.imwrite(f'cloth/{name}_col.png',c.clip(0,255).astype('u1')); cv2.imwrite(f'cloth/{name}_nrm.png',n.clip(0,255).astype('u1')); return dict(rough=.93,col=im(f'cloth/{name}_col.png'),nrm=im(f'cloth/{name}_nrm.png'))
+SEAMUP=False
 # band
 top=G[0]; bd=ring_of(top,np.array([0,y0,zc]),np.array([0,1.,0]),160); prof=[(.0005,-.020),(.0035,-.0195),(.0042,-.010),(.0042,.006),(.0035,.0155),(.0005,.016)]
 def lay(V,F,U,name,g=.003,**k):
     V=over(V,g); N=nrm(V,F); W,M=onj(V); return pack(V,F,N,U,W,M,name,**(linen|k))
-mid=bd.mean(0); o_=nr((bd-mid)*[1,0,1]); V=np.stack([bd+o_*a+np.array([0,b,0]) for a,b in prof],1).reshape(-1,3); I=np.arange(len(V)).reshape(160,-1); q=np.stack([I[:,:-1],np.roll(I,-1,0)[:,:-1],np.roll(I,-1,0)[:,1:],I[:,1:]],-1).reshape(-1,4); F=tri(q); F=F if (nrm(V,F)*np.repeat(o_,6,0)).sum()>0 else F[:,::-1]; u=np.stack(np.meshgrid(np.arange(160)/160*6,np.array([p[1] for p in prof])/.1,indexing='ij'),-1).reshape(-1,2)[F]; c=u[...,0]; u[...,0]=np.where(c.max(1,keepdims=True)-c>3,c+6,c); lay(V,F,u,'maia_band',.0035)
+mid=bd.mean(0); o_=nr((bd-mid)*[1,0,1]); V=np.stack([bd+o_*a+np.array([0,b,0]) for a,b in prof],1).reshape(-1,3); I=np.arange(len(V)).reshape(160,-1); q=np.stack([I[:,:-1],np.roll(I,-1,0)[:,:-1],np.roll(I,-1,0)[:,1:],I[:,1:]],-1).reshape(-1,4); F=tri(q); F=F if (nrm(V,F)*np.repeat(o_,6,0)).sum()>0 else F[:,::-1]; u=np.stack(np.meshgrid(np.arange(160)/160*6,np.array([p[1] for p in prof])/.1,indexing='ij'),-1).reshape(-1,2)[F]; c=u[...,0]; u[...,0]=np.where(c.max(1,keepdims=True)-c>3,c+6,c); lay(V,F,u,'maia_band',.0035,**seam('band',(-.0165,.0130) if SEAMUP else (.0165,-.0130),False))
 # bib
 nxg,nyg=46,60; gx=np.linspace(-1,1,nxg); gy=np.linspace(0,1,nyg); yb0,yb1=y0+.004,1.000; X_,Y_=np.meshgrid(gx,gy); wd=.074+.012*(1-Y_); Pb=np.stack([X_*wd,yb0+(yb1-yb0-.004*X_**2)*Y_,0*X_],-1)
 for i in range(nyg):
@@ -135,7 +144,7 @@ def ribbon(C,w,name,g,b,t=.0018,uv0=0,**k):
 from scipy.interpolate import CubicSpline as CS
 bk=lambda x,y:np.array(JB.ray_cast((x,y,-.4),(0,0,1))[0][:]); fr=lambda x,y:np.array(JB.ray_cast((x,y,.4),(0,0,-1))[0][:])
 for s_ in(1,-1):
-    yt=np.array(JB.ray_cast((s_*.076,1.4,.012),(0,-1,0))[0][:]); kn_=np.array([fr(s_*.058,.968),fr(s_*.066,1.02),yt,bk(s_*.056,1.00),bk(0,.905),bk(-s_*.050,y0-.004)]); t=np.r_[0,np.cumsum(np.linalg.norm(np.diff(kn_,axis=0),axis=1))]; C=CS(t,kn_)(np.linspace(0,t[-1],110)); C,N=ribbon(C,.032,f'maia_strap{s_}',.0040 if s_>0 else .0062,bibB,t=.0032 if s_>0 else .0046,uv0=.37*s_)
+    yt=np.array(JB.ray_cast((s_*.076,1.4,.012),(0,-1,0))[0][:]); kn_=np.array([fr(s_*.058,.968),fr(s_*.066,1.02),yt,bk(s_*.056,1.00),bk(0,.905),bk(-s_*.050,y0-.004)]); t=np.r_[0,np.cumsum(np.linalg.norm(np.diff(kn_,axis=0),axis=1))]; C=CS(t,kn_)(np.linspace(0,t[-1],110)); C,N=ribbon(C,.032,f'maia_strap{s_}',.0040 if s_>0 else .0062,bibB,t=.0032 if s_>0 else .0046,uv0=.37*s_,**seam(f'strap{s_}',(.037*s_-.0128,.037*s_+.0128),True))
     # bone button on the bib, and one behind
     for at in(4,98):
         c=C[at]+N[at]*.0022; n=N[at]; a=nr(np.cross(n,[0,1.,0])); b_=np.cross(n,a); th=np.arange(24)/24*2*np.pi; V=[c+n*.0012]; [V.append(c+(a*np.cos(x)+b_*np.sin(x))*r+n*h) for r,h in((.0035,.0010),(.0055,.0016),(.0066,.0012),(.0068,.0),(.0066,-.0025)) for x in th]; F=[[0,1+k,1+(k+1)%24] for k in range(24)]+[f for i in range(4) for k in range(24) for f in([1+i*24+k,25+i*24+k,1+i*24+(k+1)%24],[1+i*24+(k+1)%24,25+i*24+k,25+i*24+(k+1)%24])]; V,F=np.array(V),np.array(F); F=F if (nrm(V,F)@n).sum()>0 else F[:,::-1]; w,m=onj(c[None]); pack(V,F,nrm(V,F),np.zeros((len(F),3,2)),np.repeat(w,len(V),0),np.repeat(m,len(V),0),f'maia_button{s_}_{at}',rough=.45,col=cv2.imencode('.jpg',np.full((8,8,3),(150,172,186),'u1'))[1].tobytes())
@@ -179,6 +188,10 @@ gq=g[dQ].all(1); yq=dV[dQ][...,1]; cen=dV[dQ].mean(1); kh=gq&(yq.min(1)>1.0)&((y
 Kq=lambda a:d['body|key|'+a]*S; mk={'blink_L':Kq('eye-left-closure')*fh['open_'][1],'blink_R':Kq('eye-right-closure')*fh['open_'][0],'brow_up_L':Kq('eyebrows-left-up'),'brow_up_R':Kq('eyebrows-right-up'),'mouth_open':Kq('mouth-open'),'smile':Kq('mouth-corner-puller'),'pucker':Kq('mouth-pursing'),'worry':Kq('eyebrows-left-inner-up')+Kq('eyebrows-right-inner-up'),'frown':Kq('eyebrows-left-down')+Kq('eyebrows-right-down'),'squint_L':Kq('eye-left-slit')*.5,'squint_R':Kq('eye-right-slit')*.5,'sneer':Kq('nose-compression'),'press':Kq('mouth-compression')}
 for k_ in('blink_L','blink_R'): mk[k_]=mk[k_]*(1+OPEN*(mk[k_][:,1:2]<0))
 import photosmile; sm_=photosmile.shapes(dV,fh['a'],mk['mouth_open']); mk['smile']=sm_['smile']; mk['laugh']=sm_['laugh']; mk['squint_L']=sm_['lids_L']/.25; mk['squint_R']=sm_['lids_R']/.25   # face.ts gives the lids .32 in a full smile
+# along the edge of the jaw, where the moving chin meets the still neck, neighbours go alike: a single corner left behind stood out as a pale notch
+ej_=np.r_[dQ[gq][:,[0,1]],dQ[gq][:,[1,2]],dQ[gq][:,[2,3]],dQ[gq][:,[3,0]]]; ej_=ej_[ej_[:,0]!=ej_[:,1]]; Aj_=coo_matrix((np.ones(2*len(ej_)),(np.r_[ej_[:,0],ej_[:,1]],np.r_[ej_[:,1],ej_[:,0]])),(len(dV),)*2).tocsr(); dj_=np.maximum(np.asarray(Aj_.sum(1)).ravel(),1)[:,None]; cy_=fh['a'][152,1]; wj_=((1-ss(dV[:,1],cy_+.010,cy_+.026))*np.maximum(ss(np.abs(dV[:,0]),.010,.020),1-ss(dV[:,1],cy_-.004,cy_+.004))*(dV[:,1]>1.0))[:,None]
+for k_ in('smile','laugh'):
+    for _ in range(40): mk[k_]=mk[k_]*(1-.6*wj_)+.6*wj_*(Aj_@mk[k_])/dj_
 hc_=cv2.GaussianBlur(cv2.resize(cv2.imread('fit_col.png'),(1024,1024),interpolation=cv2.INTER_AREA).astype('f4'),(0,0),2.5); hw_=1-ss(hc_.mean(2),40,66); mrh=cv2.imencode('.jpg',np.dstack([hw_*0,(.66+.26*hw_)*255,hw_*0+255]).astype('u1'),[1,92])[1].tobytes()   # combed hair: its sheen is in the photograph already, a second one from the lamp made grey patches
 def small(P,F,N,U,W,name,mk=None,**k):   # a part made of the body's own points
     u=np.unique(F); r=np.zeros(len(P),int); r[u]=np.arange(len(u)); p=pack(P[u],r[F],N[u],U,W[u],None,name,**k)
@@ -246,7 +259,7 @@ for k_,nme,f_,al in(('teeth_base','maia_teeth','teeth/teeth_base/teeth.png',None
         c_=V[F].mean(1); lo_=np.array([c_[i,1]<E0[0 if c_[i,0]>0 else 1][1]-.0005 for i in range(len(F))]); F,U=F[~lo_],U[~lo_]
     if k_=='eyelashes01':   # and shorter
         rt=dV_o[g][bt_o.query(V)[1]]; V=rt+(V-rt)*.62
-    V=follow(V) if k_[:5]!='teeth' else V+(fh['a'][[13,14,61,291]]-fh['b'][[13,14,61,291]]).mean(0)-[0,W1.BITE,0]+(V-V.mean(0))*[-.03,0,-.05]-np.c_[0*V[:,:2],.0004+.0030*ss(np.abs(V[:,0]),.008,.019)]; V=V+(LID[gi[bt_.query(V)[1]]] if k_[:3]=='eye' else 0)+(nn[gi[bt_.query(V)[1]]]*.0006 if k_[:4]=='eyeb' else 0); p=pack(V,F,nrm(V,F),U,W,None,nme,rough=.35 if al is None else .8,two=al is not None,col=open(tex(f_),'rb').read() if al is None else (lambda a:cv2.imencode('.png',np.dstack([np.full(a.shape[:2]+(3,),(30,40,58) if 'brow' in f_ else (12,14,18),'u1'),np.clip(cv2.GaussianBlur(a[...,3].astype('f4'),(0,0),.7)*1.0,0,255).astype('u1')]))[1].tobytes())(cv2.imread(tex(f_),-1)),**({'alpha':al} if al else {}))
+    V=follow(V) if k_[:5]!='teeth' else V+(fh['a'][[13,14,61,291]]-fh['b'][[13,14,61,291]]).mean(0)-[0,W1.BITE,0]+(V-V.mean(0))*[-.03,0,-.05]-np.c_[0*V[:,:2],.0004+.0030*ss(np.abs(V[:,0]),.008,.019)]; V=V+(LID[gi[bt_.query(V)[1]]] if k_[:3]=='eye' else 0)+(nn[gi[bt_.query(V)[1]]]*.0006 if k_[:4]=='eyeb' else 0); p=pack(V,F,nrm(V,F),U,W,None,nme,rough=.30 if al is None else .8,two=al is not None,col=(lambda a:cv2.imencode('.jpg',(a.astype('f4')*[1.07,1.10,1.12]).clip(0,255).astype('u1'),[1,93])[1].tobytes())(cv2.imread(tex(f_))) if al is None else (lambda a:cv2.imencode('.png',np.dstack([np.full(a.shape[:2]+(3,),(30,40,58) if 'brow' in f_ else (12,14,18),'u1'),np.clip(cv2.GaussianBlur(a[...,3].astype('f4'),(0,0),.7)*1.0,0,255).astype('u1')]))[1].tobytes())(cv2.imread(tex(f_),-1)),**({'alpha':al} if al else {}))
     i=gi[bt_.query(p['V'])[1]]; m=[x[i].astype('f4') for x in mk.values()]
     if k_=='eyelashes01':   # a lash is stiff: it goes with its root on the rim of the lid, and turns down when the lid shuts
         q_=p['V']; ds=bt_.query(q_)[0]; rt_=np.zeros(len(q_),int)
@@ -261,7 +274,7 @@ for k_,nme,f_,al in(('teeth_base','maia_teeth','teeth/teeth_base/teeth.png',None
 # the wet inner side of the lower lip: it stands behind the slit between the lips and goes with the lower lip, so no tooth and no dark shows through a closed mouth
 hF_=tri(dQ[gq]); fa_=fh['a']; UPi=[78,191,80,81,82,13,312,311,310,415,308]; sx=np.linspace(-.0192,.0192,41); o_=np.argsort(fa_[UPi,0]); sy=np.interp(sx,fa_[UPi,0][o_],fa_[UPi,1][o_]); sz=np.interp(sx,fa_[UPi,0][o_],fa_[UPi,2][o_]); lowi=np.where(g&(lw_>.6)&(np.abs(dV[:,1]-1.1755)<.005)&(dV[:,2]>.118))[0]; tl_=cKDTree(dV[lowi]); IV=np.array([[x,y+h,z-b] for h,b in((.0013,.0019),(.0004,.0009),(-.0006,.0009),(-.0020,.0014)) for x,y,z in zip(sx,sy,sz)]); I_=np.arange(len(IV)).reshape(4,-1); q_=np.stack([I_[:-1,:-1],I_[1:,:-1],I_[1:,1:],I_[:-1,1:]],-1).reshape(-1,4); IF=tri(q_); IN=nrm(IV,IF)
 if IN[:,2].mean()<0: IF=IF[:,::-1]; IN=-IN
-ip=pack(IV,IF,IN,np.zeros((len(IF),3,2)),np.repeat((np.arange(NW)==nx['Head'])[None].astype('f4'),len(IV),0),None,'maia_inlip',rough=.6,two=True,col=cv2.imencode('.jpg',np.full((8,8,3),(52,48,92),'u1'))[1].tobytes()); wq,wi=tl_.query(ip['V'],k=6); wq=1/(wq+1e-4); ip['morph']=[((x[lowi[wi]]*wq[...,None]).sum(1)/wq.sum(1)[:,None]).astype('f4') for x in mk.values()]; ip['mnorm']=[np.zeros_like(ip['V'],'f4') for _ in mk]; ip['mnames']=list(mk)
+ip=pack(IV,IF,IN,np.zeros((len(IF),3,2)),np.repeat((np.arange(NW)==nx['Head'])[None].astype('f4'),len(IV),0),None,'maia_inlip',rough=.6,two=True,col=cv2.imencode('.jpg',np.full((8,8,3),(78,76,142),'u1'))[1].tobytes()); wq,wi=tl_.query(ip['V'],k=6); wq=1/(wq+1e-4); ip['morph']=[((x[lowi[wi]]*wq[...,None]).sum(1)/wq.sum(1)[:,None]).astype('f4') for x in mk.values()]; ip['mnorm']=[np.zeros_like(ip['V'],'f4') for _ in mk]; ip['mnames']=list(mk)
 # her lashes: single fine hairs along the rim of the upper lid, longer towards the outside
 lp=next(p for p in parts if p['name']=='maia_lash'); parts[:]=[x_ for x_ in parts if x_ is not lp]; rl=np.random.default_rng(6); LVv=[];LFf=[];LNn=[];LM=[[] for _ in mk]; LJ=[]
 for s_ in(1,-1):
@@ -270,7 +283,7 @@ for s_ in(1,-1):
     bl_=mk['blink_L' if s_>0 else 'blink_R']; fg=np.linspace(0,1,60); rg_=np.array([cu(xs[0]+f*(xs[-1]-xs[0])) for f in fg]); nb_=[gi[bt_.query_ball_point(r-[0,.0004,0],.0022) or [bt_.query(r)[1]]] for r in rg_]; ib_=np.array([n[np.argmin(bl_[n][:,1])] for n in nb_]); kr=np.exp(-(np.arange(-9,10)/4.)**2); kr/=kr.sum(); sm1=lambda x:np.stack([np.convolve(np.pad(x[:,c],9,'edge'),kr,'valid') for c in range(3)],1); DL=[sm1(x[ib_]) for x in mk.values()]
     ob_=len(LVv)   # where they stand close at the root they make one dark line, which goes with the rim
     for j in range(60):
-        r_=cu(xs[0]+fg[j]*(xs[-1]-xs[0])); th=.00030*min(1,6*fg[j]+.25,8*(1-fg[j])+.25)
+        r_=cu(xs[0]+fg[j]*(xs[-1]-xs[0])); th=.00019*min(1,6*fg[j]+.25,8*(1-fg[j])+.25)
         for g_ in(-1,1):
             LVv.append(r_+np.array([0,g_*th,.00035])); LNn.append(np.array([0,.3,.95]))
             for z,x in enumerate(DL): LM[z].append(x[j])
@@ -310,7 +323,9 @@ def shade(parts,far=.16,rays=44):
                 if q is not None: h+=1-q/far
             ao[i]=h/rays
         d_,n_=cKDTree(np.c_[V[a],N[a]*.012]).query(np.c_[V,N*.012],k=6); w_=1/(d_+.002); oo=(ao[n_]*w_).sum(1)/w_.sum(1); k_=.30+.62*ss(oo,.62,.85) if 'head' in p['name'] else .85; k_=np.minimum(k_,.42+.5*ss(V[:,1],fh['a'][152,1]-.012,fh['a'][152,1]+.004)) if 'head' in p['name'] else k_   # the neck under the jaw: her photograph shows it hardly darker than the face
-        fl_=.18 if 'head' not in p['name'] else np.where((np.abs(V[:,0])<.026)&(np.abs(V[:,1]-fh['a'][14,1])<.028)&(V[:,2]<fh['a'][14,2]-.009),.55,.18); p['ao']=np.clip(1-k_*oo*1.15,fl_,1); t0+=len(a); print('shade',p['name'],len(a),p['ao'].min().round(2),p['ao'].mean().round(2))
+        fl_=.18 if 'head' not in p['name'] else np.where((np.abs(V[:,0])<.026)&(np.abs(V[:,1]-fh['a'][14,1])<.028)&(V[:,2]<fh['a'][14,2]-.009),.55,.18); p['ao']=np.clip(1-k_*oo*1.15,fl_,1);
+        if p['name'].endswith('_head'): d_=fh['a'][14,1]-V[:,1]; n_=np.clip((d_-.035)/.03,0,1); p['ao']=1-(1-p['ao'])*(1-.45*n_)   # the neck: in the photograph light from below, from the pale floor, reaches it
+        t0+=len(a); print('shade',p['name'],len(a),p['ao'].min().round(2),p['ao'].mean().round(2))
 shade(parts); write(OUT,parts,names,BB,parent)
 # which parts hang as a skirt: hem.ts asks for a number per point
 json.dump({'t':{a:(np.linalg.inv(BB[par[i]])@BB[i] if par[i]>=0 else BB[i])[:3,3].tolist() for i,a in enumerate(nm)},'skirt':[p['name'] for p in parts if 'skirt' in p],'net':NET.reshape(-1,3).round(5).tolist()},open(NODES,'w'))
