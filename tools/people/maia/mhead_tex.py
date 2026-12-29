@@ -66,7 +66,7 @@ rg=np.random.default_rng(2); nz=rg.normal(size=(T,T)).astype('f4'); fine=G(nz,1.
 base=SKIN*np.array([.93,.95,.965])*(1+.022*fine+.018*mid)[:,None]; inner=np.array([40,38,98.])*(1+.04*mid)[:,None]; base=np.where((pt>=3)[:,None],np.where((pt==3)[:,None],inner,SKIN*[.8,.8,.95]),base)
 # above the line where her hair begins: dark, for the scalp under the locks
 hl=np.interp(np.arctan2(P[:,2]-w['a'][[234,454],2].mean()+.03,np.abs(P[:,0])),[-1.4,-.5,.1,.5,1.0,1.5],[a[152,1]+.045,a[152,1]+.05,a[33,1]+.022,a[33,1]+.040,a[10,1]+.004,a[10,1]+.012]); hs=ss(P[:,1]+.0012*mid,hl-.002,hl+.006)*(pt==1)*~((np.abs(P[:,0])>.066)&(P[:,1]<pts['eartop'][1]+.003)&(P[:,2]>pts['earback'][2]-.004)&(cKDTree(V[ear]).query(P)[0]<=cKDTree(V[~ear]).query(P)[0]+.0004)); # round the back of the ear the hair goes up to its root
-rb_=(pt==1)&(np.abs(P[:,0])>.045)&(P[:,2]<pts['eartop'][2]-.001)&(P[:,2]>pts['earback'][2]-.03); ne_=~(cKDTree(V[ear]).query(P)[0]<=cKDTree(V[~ear]).query(P)[0]+.0004); hs=np.maximum(hs,(rb_&ne_)*ss(P[:,1]+.0015*mid,pts['earlow'][1]-.002,pts['earlow'][1]+.008))
+rb_=(pt==1)&(np.abs(P[:,0])>.045)&(P[:,2]<pts['eartop'][2]-.001)&(P[:,2]>pts['earback'][2]-.03); ne_=~(cKDTree(V[ear]).query(P)[0]<=cKDTree(V[~ear]).query(P)[0]+.0004); hs=np.maximum(hs,(rb_&ne_)*ss(P[:,1]+.0015*mid,pts['earlow'][1]+.004,pts['earlow'][1]+.016))
 cz_=(V[:,2].min()+V[:,2].max())/2-.01; cy_=a[33,1]+.02; an_=np.arctan2(P[:,1]-cy_,P[:,2]-cz_); xw=P[:,0]-.0009*np.sin(an_*7)*np.sin(np.clip((an_-.9)/1.6,0,1)*np.pi)
 # over the crown no photograph sees her: hairs side by side from the parting outwards, and the parting itself
 rh=np.random.default_rng(5); n1=lambda f,sd_:(lambda t,z:z[t.astype(int)%4096]*(1-(t%1))+z[(t.astype(int)+1)%4096]*(t%1))((an_+4)*f+(np.abs(P[:,0])*f*.25)*(.6*np.sin(an_*9+sd_)),np.random.default_rng(sd_).normal(size=4096)); st_=np.exp(.13*n1(330,1)+.10*n1(110,2)+.08*n1(30,3)); locks=np.array([27,22,22.])*(st_*(.72+.75*np.exp(-((np.abs(P[:,0])-.030)/.016)**2)))[:,None]; sc_=(1-ss(np.abs(xw)+.0004*n1(700,4),.0006,.0019))*ss(an_,.2,.6); scalp=SKIN*[.62,.62,.66]; locks=locks*(1-.72*sc_[:,None])+scalp*.72*sc_[:,None]
@@ -84,7 +84,8 @@ seen=ss(-Nn[:,2],.18,.55)*(pt==1)*(by<560); cb=take(imb,np.c_[bx,by]); plm=(by>3
 # loose hair, plait and shade in the photographs left dark specks on the jaw and under it: skin there is skin
 jw=(pt<=2)&(P[:,1]<a[[234,454],1].mean()-.030)&(np.abs(P[:,0])>.012)&(P[:,2]>w['a'][[234,454],2].mean()-.02)
 for k_ in('fr','sL','sR'): c_=src[k_][0]; src[k_][1]=src[k_][1]*np.where(jw&(c_.mean(1)<62),0,1)
-for k_ in src: src[k_][1]=src[k_][1]*(pt!=2)   # the neck: the photographs' own shade under the jaw stood on it as a scar
+dn_=cKDTree(P[pt==2][::5]).query(P)[0]
+for k_ in src: src[k_][1]=src[k_][1]*(pt!=2)*ss(dn_,.001,.020)   # the neck: the photographs' own shade under the jaw stood on it as a scar
 src['ba']=[base.astype('f4'),np.full(len(P),.02,'f4')]
 from scipy.ndimage import distance_transform_edt as ed
 def img(v): o=np.zeros((T,T)+v.shape[1:],'f4'); o[H]=v; return o
@@ -104,10 +105,12 @@ def lane(sg):
 dm=(lane(-1)-lane(1))/2; dy=np.stack([np.interp(P[bk_,1],yb+.001,dm[:,j]) for j in range(3)],1); x_=P[bk_,0]; ob[bk_]+=dy*(np.where(x_>0,1,-1)*(1-ss(np.abs(x_),0,.03)))[:,None]; out[H]=ob.clip(0,255); print('neck, step between left and right taken out, at most',np.abs(dm).max().round(1))
 # the photograph's own lamp is taken out: soft light and dark go to the mean of both sides of the face (her right eye had a shade under it like a bruise)
 sk_=img(((pt==1)&(hs<.05)).astype('f4'))*(1-hairy(out.reshape(-1,3)).reshape(T,T)); top_=int(.735*T); a_=out[:top_].astype('f4'); m_=sk_[:top_]; m_=np.minimum(m_,m_[:,::-1])[...,None]; g1_=a_.mean(2,keepdims=True); lw=G(g1_*m_,T/70)[...,None]/(G(m_[...,0],T/70)[...,None]+1e-3); q_=((.5*(lw+lw[:,::-1])+4)/(lw+4)).clip(.75,1.35); ss_=G(m_[...,0],T/110)[...,None]; ss_=np.clip(ss_*1.3-.3,0,1); out[:top_]=a_*(1+(q_-1)*ss_); g2_=out[:top_].astype('f4').mean(2,keepdims=True); lw2=G(g2_*m_,T/60)[...,None]/(G(m_[...,0],T/60)[...,None]+1e-3); wd2=G(g2_*m_,T/14)[...,None]/(G(m_[...,0],T/14)[...,None]+1e-3); out[:top_]*=1+((wd2/(lw2+1)).clip(.85,1.3)-1)*.45*ss_
+# the shine and the shade of the photograph's lamp, that both sides have alike: the game's own light makes them again
+a3_=out[:top_].astype('f4'); g3_=a3_.mean(2,keepdims=True); l3=G(g3_*m_,T/45)[...,None]/(G(m_[...,0],T/45)[...,None]+1e-3); md_=np.median(l3[m_[...,0]>.9]); out[:top_]=a3_*(1+(((md_+1)/(l3+1)).clip(.75,1.4)**.45-1)*ss_)
 # the back of the ear and its root lie in the shade of ear and hair
 oe=out[H]; en=(cKDTree(V[ear]).query(P)[0]<=cKDTree(V[~ear]).query(P)[0]+.001)&(pt==1); hn=cKDTree(P[(hs>.9)&(pt==1)][::7]).query(P)[0]; ek=en*np.maximum.reduce([.8*(cKDTree(V[~ear]).query(P)[0]<.004)*(P[:,2]<pts['eartop'][2]-.003)*(P[:,1]>pts['earlow'][1]+.002),.80*(1-ss(hn,.001,.005))*(P[:,2]<pts['eartop'][2]+.004),.55*ss(-Nn[:,2],.15,.6)]); ek=G(img(ek.astype('f4')),2)[H]; oe=oe*(1-ek[:,None])+oe.clip(0,120)*np.array([.18,.18,.22])*ek[:,None]; out[H]=oe
 # where the lips meet there is a soft dark line, no light one
 u1_=np.array([78,191,80,81,82,13,312,311,310,415,308]); q_=np.concatenate([a[u1_[i]]*(1-t_)+a[u1_[i+1]]*t_ for i in range(10) for t_ in np.linspace(0,1,30)[:,None,None]]); ds_=cKDTree(q_).query(P)[0]; se_=G(img((.80*np.exp(-(ds_/.0011)**2)*(pt==1)).astype('f4')),1.2)[H][:,None]; oe=out[H]; out[H]=oe*(1-se_)+np.array([34,32,62.])*se_
 cv2.imwrite(A_[2],out.astype('u1')); np.save('lmk/skin_bgr.npy',SKIN); print('done')
 # relief from the light and dark of the skin, weak
-g_=G(out.mean(2).astype('f4'),.8); hp=g_-G(g_,5); hh_=1-ss(G(g_,6),30,55); hp=np.clip(hp,-14,14)*ss(g_,55,85)+np.clip(hp*.4,-3,3)*hh_; nx=cv2.Sobel(hp,cv2.CV_32F,1,0,ksize=3)*.005; ny=cv2.Sobel(hp,cv2.CV_32F,0,1,ksize=3)*.005; n_=np.dstack([np.ones_like(nx),ny,-nx]); n_/=np.linalg.norm(n_,axis=2,keepdims=True); cv2.imwrite(A_[2].replace('.png','_n.png'),((n_*.5+.5)*255).astype('u1'))
+g_=G(out.mean(2).astype('f4'),.8); hp=g_-G(g_,5); hh_=1-ss(G(g_,6),30,55); hp=np.clip(hp,-14,14)*ss(g_,55,85)+np.clip(hp*.4,-3,3)*hh_; nx=cv2.Sobel(hp,cv2.CV_32F,1,0,ksize=3)*.003; ny=cv2.Sobel(hp,cv2.CV_32F,0,1,ksize=3)*.003; n_=np.dstack([np.ones_like(nx),ny,-nx]); n_/=np.linalg.norm(n_,axis=2,keepdims=True); cv2.imwrite(A_[2].replace('.png','_n.png'),((n_*.5+.5)*255).astype('u1'))
