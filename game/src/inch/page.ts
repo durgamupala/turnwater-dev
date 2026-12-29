@@ -8,7 +8,7 @@ import type { Fingers, Game, Scene } from './game';
 import { greyPerson, greyPlace, type Grey } from './grey';
 import { Hands, type V3 } from './hands';
 import { H, SPOTS, type PlaceId, type Who } from './map';
-import { SCENE, PLACE } from './parts';
+import { SCENE, PLACE, TRY } from './parts';
 import { you as real } from './people/you';
 import { ORDER, SCENES, type SceneId } from './scenes';
 import { thingsIn } from './things';
@@ -32,7 +32,7 @@ function size() { renderer.setSize(innerWidth, innerHeight, false); cam.aspect =
 export async function start(name: SceneId): Promise<void> {
   ready = false; sc?.free?.(); if (g) { for (const p of g.places.values()) { p.root.removeFromParent(); p.free(); } for (const p of g.people.values()) { p.root.removeFromParent(); p.free(); } scene.remove(g.outside); g.h.clear(); } renderer.renderLists.dispose(); thumbs.lost(); thumbs.taps = []; lines.length = 0; freeAt = 0; id = name; use = null; glass.title(false);
   const solids = new Solids(), info = SCENES[name], outside = new THREE.Group(), places = new Map<PlaceId, Place>(), edge: Game['edge'] = new Map(), people = new Map<Who, Grey>(), bodies = new Map<Who, { r: number }>(), indoors = info.load.includes('kitchen'); solids.ground = (x, z) => (indoors ? H.floor : info.load.includes('street') ? ground(x, z) : 0); scene.add(outside);
-  for (const p of info.load) { const make = PLACE[p], q = make ? await make({ THREE, renderer, scene: name, now: () => g?.t ?? 0 }) : greyPlace(p, name); places.set(p, q); (p === 'air' ? outside : scene).add(q.root); for (const [k, v] of edges(solids, p, name)) edge.set(k, v); }
+  for (const p of info.load) { const from = PLACE[p] ?? (Q.has('try') ? TRY[p] : undefined), make = from && (await from()).make, q = make ? await make({ THREE, renderer, scene: name, now: () => g?.t ?? 0 }) : greyPlace(p, name); places.set(p, q); (p === 'air' ? outside : scene).add(q.root); for (const [k, v] of edges(solids, p, name)) edge.set(k, v); }
   for (const [w, at] of Object.entries(SPOTS[name]) as [Who, NonNullable<(typeof SPOTS)[string][Who]>][]) { if (w === 'brandt' || name === 'S7' && w === 'maia') continue; const low = solids.floor(at.x, at.z, indoors ? H.floor : 0.2), p = w === 'you' && !Q.has('grey') ? await real(solids, renderer, at, low).catch((e) => { console.warn('you, in grey', e); return greyPerson(w, at, low) as Grey; }) : greyPerson(w, at, low) as Grey; people.set(w, p); scene.add(p.root); if (w !== 'you') { const b = { get x() { return p.pos.x; }, get z() { return p.pos.z; }, r: 0.24 }; bodies.set(w, b); solids.bodies.push(b as Solids['bodies'][0]); } }
   const you = people.get('you')!, h = new Hands(solids), eye = new Eye(cam, solids), said = new Set<string>(); eye.yaw = you.yaw; eye.pitch = -0.06; eye.snap(); head = you.yaw; speed = 0; h.oneTap = Q.has('tap') || prefs().oneTap; const L = LIGHT[name]; sky.intensity = L[0] * 0.45; scene.environment = around(renderer, indoors ? 'in' : name === 'S4' ? 'dusk' : name === 'S5' || name === 'S6' || name === 'S7' ? 'grey' : 'day'); scene.environmentIntensity = 0.75; sun.intensity = L[1]; sun.userData.dir = L[2]; scene.background = new THREE.Color(L[3]); scene.fog = name === 'S7' ? new THREE.Fog(L[3], 4, 28) : null;
   g = { id: name, t: 0, h, thumbs, solids, edge, places, people, you, eye, cam, world: scene, outside, sound, slow: 1, pace: indoors ? 1.6 : 3, own: 0, dark: 0, blink: 0, noSend: false, still: false, goal: null, score: null, pull: 0, said,
