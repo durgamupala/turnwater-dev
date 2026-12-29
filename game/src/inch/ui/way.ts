@@ -28,7 +28,7 @@ export class Way {
     /* it lies on the ground: whatever stands in front of it hides it */ this.root = new THREE.Mesh(this.g, new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })); this.root.name = 'way_line'; this.root.frustumCulled = false; this.root.renderOrder = 3; this.root.visible = false;
   }
   /** a part begins. Parts without a way (the kitchen, the yard, the letter) have no line */
-  begin(scene: SceneId, solids: Solids) { this.scene = scene; const w = WAYS[scene]; this.route = w ? new Route(solids, w) : null; this.still = 0; this.on = false; this.k = 0; this.line = null; this.called = 99; this.left = 0; this.at.x = 1e9; this.root.visible = false; }
+  begin(scene: SceneId, solids: Solids) { this.scene = scene; const w = WAYS[scene]; this.route = w ? new Route(solids, w) : null; /* at the beginning it does not wait so long */ this.still = Math.max(0, WAIT - 1.5); this.on = false; this.k = 0; this.line = null; this.called = 99; this.left = 0; this.at.x = 1e9; this.root.visible = false; }
   /** he whistled */ whistle() { if (!this.route) return; this.called = 0; this.look = 0; this.still = 0; }
   /** a door opened, a cart went away: look at the ground again */ again(solids: Solids) { const w = WAYS[this.scene]; if (w) this.route = new Route(solids, w); }
   step(dt: number, h: Here) {

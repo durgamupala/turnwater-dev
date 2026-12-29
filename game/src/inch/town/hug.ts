@@ -4,9 +4,9 @@ const V = () => new THREE.Vector3(), HAND = /^(hand|thumb|index|middle|ring|pink
 /** m from the skin to the wood that are left alone */ const NEAR = 0.009, DEEP = 0.002, AIM = 0.0055;
 export class Hug {
   private pts: [THREE.SkinnedMesh, number][] = []; private p = V(); private at = V(); private g = V();
-  constructor(skins: THREE.SkinnedMesh[], side: 'l' | 'r') {
+  constructor(skins: THREE.SkinnedMesh[], side: 'l' | 'r', /** how many corners */ many = 160) {
     for (const m of skins) { const I = m.geometry.getAttribute('skinIndex'), W = m.geometry.getAttribute('skinWeight'), X = m.geometry.index; if (!I || !X || m.name === 'hair') continue; const n = Math.min(X.count, m.geometry.drawRange.count), seen = new Set<number>(); for (let k = 0; k < n; k++) seen.add(X.getX(k)); for (const i of seen) { let w = 0, b = 0; for (let c = 0; c < 4; c++) if (W.getComponent(i, c) > w) { w = W.getComponent(i, c); b = I.getComponent(i, c); } const N = m.skeleton.bones[b].name; if (HAND.test(N) && N.endsWith('_' + side)) this.pts.push([m, i]); } }
-    const every = Math.max(1, Math.floor(this.pts.length / 160)); this.pts = this.pts.filter((_, i) => i % every === 0);
+    const every = Math.max(1, Math.floor(this.pts.length / many)); this.pts = this.pts.filter((_, i) => i % every === 0);
   }
   /** how the hand has to move to lie on it, m; nothing when it does already, or when it is far away */
   push(shape: (p: THREE.Vector3) => number, out: THREE.Vector3, near = NEAR, aim = AIM): THREE.Vector3 | null {
