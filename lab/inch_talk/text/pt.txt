@@ -1,0 +1,59 @@
+S1.maia.1|Eles ainda estão gritando?
+S1.you.1|Daqui a pouco dá fome neles.
+S1.maia.2|Não solta!
+S1.maia.3|E agora, o que você vai fazer com isso?
+S1.maia.4|Pra onde ela foi?
+S1.you.2|De volta.
+S1.maia.5|Faz de novo.
+S1.you.3|Não.
+S1.maia.6|Posso contar pras pessoas?
+S1.you.4|Não.
+S1.maia.7|E pro Theo, posso?
+S1.you.5|Ele já deve ter ouvido.
+S2.theo.1|Adam! Você viu isso?
+S2.theo.2|Entrou pela janela!
+S2.theo.3|Não, não vou descer, daqui eu vejo melhor!
+S2.theo.4|Alguém vai lá olhar, ou sobrou pra mim de novo?
+S2.theo.5|A sopa! Adam, a sopa!
+S2.theo.6|É a janela da Maia, tô te falando!
+S2.theo.7|Olha eles aí! Por aqui! Não, por aqui!
+S2.lina.1|Acertaram o morro. Foi alguém do nosso lado. Boa pontaria.
+S2.leo.1|Leva um pão. Me paga quando isso acabar. Sexta-feira já acabou.
+S2.leo.2|Um pão, eu falei.
+S2.armbands.1|Uma pra cada um. Não tá lavada.
+S2.armbands.2|Então não fica na frente.
+S2.ladder1.1|Essa escada é minha desde o casamento!
+S2.ladder2.1|O casamento era meu.
+S2.guard1.1|Hoje não. Vai pra casa e cuida da sua irmã.
+S3.theo.1|Aí! O que foi que eu falei? Entrou e saiu de novo, e eu falei pro Adam, aquela é a janela da Maia, e ele me fala...
+S3.adam.1|Dezenove segundos. Entre entrar e sair.
+S3.theo.2|Ele contou! Começando uma guerra, e ele contando!
+S3.adam.2|Mostra pra gente.
+S3.theo.3|Três, nunca. Tá bom. Agora a gente sabe.
+S3.brandt.1|Esses eram pra domingo!
+S3.adam.3|Tudo que você manda embora cai em algum lugar.
+S3.theo.4|Nos pepinos do seu Brandt.
+S3.adam.4|E ela não tá parada. Você só tá segurando.
+S3.theo.5|Melhor de cinco! Eu ainda tô aquecendo.
+S3.adam.5|Essa é sua.
+S3.adam.6|Essa é nossa.
+S3.theo.6|Essa não valeu!
+S3.adam.7|Valeu.
+S3.adam.8|Quarenta e uma. De novo.
+S3.theo.7|Abaixa o cotovelo. Não, o outro. Nossa avó tinha um cotovelo assim. Ela abria a porta lá da cozinha sem levantar, juro, Adam, conta pra eles da porta.
+S3.adam.9|Não tinha porta nenhuma.
+S3.maia.1|O que você botou aqui?
+S3.theo.8|Ah. Quando isso tudo acabar.
+S3.adam.10|Um, dois, três, quatro, cinco, seis, sete, oito, nove, dez.
+S4.theo.1|E a mesa, será que você levanta?
+S4.adam.1|Com a sopa em cima.
+S4.maia.1|Levanta tudo!
+S4.adam.2|Trinta e uma, trinta e duas. E do outro lado, a mesma coisa.
+S4.maia.2|Aquilo é o hospital. Dava pra gente ir até lá?
+S4.you.1|Numa cozinha?
+S4.maia.3|Ué, por que não?
+S5.theo.1|E depois eu vou pintar a carroça de verde, não, de azul, Maia, o que você acha, e quando isso acabar, eu conto pra todo mundo o que eu boto de verdade na...
+S5.adam.1|Theo. Na quê?
+S5.jonas.1|Uma daquelas foi minha. Não sei qual.
+S7.adam.1|É deles.
+S7.you.1|Eu sei pra que ele quer.
