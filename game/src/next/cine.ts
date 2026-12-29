@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { installSky, SKY, skyTaken } from '../foot/sky';
 import { DIR } from './dir';
 import { installReal, REAL, realAirMix, RealCam, realPuff } from './realair';
 
@@ -98,7 +99,7 @@ export class Cine {
   }
   private run(m: THREE.ShaderMaterial, to: THREE.WebGLRenderTarget | null) { this.quad.material = m; this.renderer.setRenderTarget(to); this.renderer.render(this.qs, this.qc); }
   render(scene: THREE.Scene, camera: THREE.PerspectiveCamera) {
-    this.meter?.(); const r = this.renderer, g = this.grade; r.info.reset(); this.real?.tick(scene); r.setRenderTarget(this.rt); r.render(scene, camera); this.real?.before(this.rt, scene, camera, g.exposure, (m, to) => this.run(m, to));
+    this.meter?.(); const r = this.renderer, g = this.grade; r.info.reset(); this.real?.tick(scene); r.setRenderTarget(this.rt); skyTaken(camera.position); r.render(scene, camera); this.real?.before(this.rt, scene, camera, g.exposure, (m, to) => this.run(m, to));
     const b = this.mBright.uniforms; b.t.value = this.rt.texture; b.px.value.set(1 / this.rt.width, 1 / this.rt.height); b.th.value = g.threshold; b.ex.value = g.exposure; this.run(this.mBright, this.mips[0]);
     for (let i = 1; i < 5; i++) { const u = this.mDown.uniforms, s = this.mips[i - 1]; u.t.value = s.texture; u.px.value.set(1 / s.width, 1 / s.height); this.run(this.mDown, this.mips[i]); }
     let low = this.mips[4]; for (let i = 3; i >= 0; i--) { const u = this.mUp.uniforms; u.t.value = low.texture; u.b.value = this.mips[i].texture; u.px.value.set(1 / low.width, 1 / low.height); this.run(this.mUp, this.ups[i]); low = this.ups[i]; }
@@ -129,7 +130,7 @@ export function installAir() {
   C.clipping_planes_fragment += '\n#if defined(USE_FOG) && defined(SEE_THROUGH)\nif (uSeeTo.w > 0.5 && /* what does not reach his head stays whole */ vAirP.y > uSeeTo.y + 0.2) { vec3 a = uSeeTo.xyz - cameraPosition, b = vAirP - cameraPosition; float L = length(a), t = dot(a, b) / L, r = length(b - a * (t / L)), h = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); if (t < L - 0.45 && r < 0.1 + (0.42 + 0.12 * h) * max(t, 0.0) / L) discard; }\n#endif';
   C.fog_fragment = '#ifdef USE_FOG\ngl_FragColor.rgb = air(gl_FragColor.rgb, vAirP);\n#endif';
   // built-in shaders get the shared uniforms by reference
-  for (const s of Object.values(THREE.ShaderLib)) if ((s as { uniforms?: object }).uniforms) Object.assign((s as { uniforms: Record<string, THREE.IUniform> }).uniforms, AIR);
+  for (const s of Object.values(THREE.ShaderLib)) if ((s as { uniforms?: object }).uniforms) Object.assign((s as { uniforms: Record<string, THREE.IUniform> }).uniforms, AIR, SKY); installSky();
 }
 /** things that may stand between the camera and you: whatever covers you is left out. Before airOn(), and only for what needs it, because phones draw such materials more slowly */
 export function seeThrough(root: THREE.Object3D) { root.traverse((o) => { const m = (o as THREE.Mesh).material; for (const x of Array.isArray(m) ? m : m ? [m] : []) if (!x.userData.whole) x.defines = { ...x.defines, SEE_THROUGH: '' }; }); }
@@ -139,7 +140,7 @@ export function airOn(root: THREE.Object3D) {
 }
 export function hookAir(m: THREE.Material) {
   if (m.userData.air || (m as THREE.ShaderMaterial).isShaderMaterial) return; m.userData.air = true; const prev = m.onBeforeCompile.bind(m), key = m.customProgramCacheKey.bind(m);
-  m.onBeforeCompile = (s, r) => { prev(s, r); Object.assign(s.uniforms, AIR); }; m.customProgramCacheKey = () => key() + '|air';
+  m.onBeforeCompile = (s, r) => { prev(s, r); Object.assign(s.uniforms, AIR, SKY); }; m.customProgramCacheKey = () => key() + '|air';
 }
 
 export const NOISE = /* glsl */ `float h31(vec3 p){ p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }

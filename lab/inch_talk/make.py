@@ -9,7 +9,7 @@ LANGS = ['en', 'ar', 'zh', 'es', 'fr', 'pt', 'hi', 'bn', 'mr', 'te', 'ta', 'gu']
 rd = lambda l: dict(x.split('|', 1) for x in open(f'{H}/text/{l}.txt', encoding='utf8').read().strip().split('\n'))
 who = lambda k: k.split('.')[1].replace('letter', 'you')  # you read it to yourself
 # how each one talks: feeling, how closely the pace of the sample is followed
-STYLE = {'theo': (.52, .45), 'maia': (.55, .45), 'adam': (.35, .45), 'jonas': (.4, .4), 'you': (.42, .4), 'brandt': (.7, .35), 'ladder1': (.65, .4), 'ladder2': (.6, .4)}
+STYLE = {'nora': (.5, .45), 'theo': (.52, .45), 'maia': (.55, .45), 'adam': (.35, .45), 'jonas': (.4, .4), 'you': (.42, .4), 'brandt': (.7, .35), 'ladder1': (.65, .4), 'ladder2': (.6, .4)}
 short = lambda s: len(re.sub(r'\W', '', s)) < 16
 def said(s): return re.sub('[«»“”"]', '', s)
 def job(l, k, s, n):

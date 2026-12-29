@@ -11,7 +11,7 @@ interface Talk { [line: string]: { t: string; a?: number; n?: number; d: number;
 interface Pack { pad: number; s: Record<string, [at: number, bytes: number, kind: 'loop' | 'shot', meta: any[]]> }
 const MUSIC = new Set(['fiddle']);
 /** m at which a sound is as loud as recorded. Past that it falls as 1/d */
-const REF: Record<string, number> = { bell: 26, crowd: 60, town: 8, bang: 200, shot_far: 200, fiddle: 9, hammer: 9, glass: 4, glass_far: 14, rifles: 12, shot: 12, bucket: 5, river: 30, wind: 30, morning: 20, dog: 4, whistle: 5, door_shut: 3 };
+const REF: Record<string, number> = { radio: 1.6, radio_clear: 1.6, bell: 26, crowd: 60, town: 8, bang: 200, shot_far: 200, fiddle: 9, hammer: 9, glass: 4, glass_far: 14, rifles: 12, shot: 12, bucket: 5, river: 30, wind: 30, morning: 20, dog: 4, whistle: 5, door_shut: 3 };
 /** a loop whose first time is a piece of its own: [that piece, how long before its end the loop comes in] */
 const FIRST: Record<string, [string, number]> = { kettle: ['kettle_on', .5] };
 /** other names the scenes use for the same thing */
@@ -49,7 +49,7 @@ export function makeSound(o: { ctx?: BaseAudioContext } = {}): InchSound {
 
   async function get(f: string) { for (let i = 0; ; i++) try { const r = await fetch(url(f)); if (!r.ok) throw Error(`${f} ${r.status}`); return r; } catch (e) { if (i > 2) throw e; await new Promise((g) => setTimeout(g, 700 * (i + 1))); } }
   async function load() {
-    const me = ++turn, l = lang(); talk = {}; voice = null; for (const n of [...open.keys()]) if (n[0] === 'S' && n[2] === '.') open.delete(n);
+    const me = ++turn, l = lang(); talk = {}; voice = null; for (const n of [...open.keys()]) if (n in LINES) open.delete(n);
     try { const j = await (await get(`talk/${l}.json`)).json(); if (me !== turn) return; talk = j; dispatchEvent(new Event('inch:words')); const v = await (await get(`talk/${l}.mp3`)).arrayBuffer(); if (me === turn) voice = v; } catch { /* the words in LINES and their guessed lengths go on */ }
   }
   const first = (async () => { try { const [j, b] = await Promise.all([get('sound/sounds.json').then((r) => r.json()), get('sound/sounds.mp3').then((r) => r.arrayBuffer())]); pack = j; blob = b; if (ac) for (const [n, w] of want) keep(n, w.v, w.at); } catch { /* silent, but nothing stops */ } })();
