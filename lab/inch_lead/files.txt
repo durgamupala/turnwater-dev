@@ -348,3 +348,5 @@ next/home/plaster_n.webp
 next/home/linen_d.webp
 next/home/linen_n.webp
 foot/town_house_d.glb
+inch/sound/sounds_later.json
+inch/sound/sounds_later.mp3
