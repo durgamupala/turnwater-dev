@@ -8,7 +8,7 @@ if eyp is not None: e_=sc(eyp); BB[74,:3,3]=[np.median(e_[e_[:,0]>0][:,0]),e_[:,
 o0=len(names); HN=[str(x) for x in he['names']]
 for k,h in enumerate(HN): M=np.array(BB[names.index(str(he['like'][k]))]); M[:3,3]=he['J'][k]; BB=np.concatenate([BB,M[None]]); names.append(h); parent.append(names.index(str(he['par'][k])))
 def bones(W): o=np.zeros((len(W),len(names))); o[:,:74]=W[:,:74]; o[:,o0:]=W[:,74:]; return o
-J_=lambda n:BB[names.index(n)][:3,3]; HI,KN,AN=[J_(a)[1] for a in('thigh_l','calf_l','foot_l')]; NK=J_('neck_01')
+NKY=lambda z:NK[1]-.005-.27*(z-NK[2])-.034*ss(z-NK[2],.008,.062); J_=lambda n:BB[names.index(n)][:3,3]; HI,KN,AN=[J_(a)[1] for a in('thigh_l','calf_l','foot_l')]; NK=J_('neck_01')
 def nrm(V,F): n=np.zeros_like(V); q=np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]); [np.add.at(n,F[:,c],q) for c in range(3)]; return nr(n+1e-15)
 class M: pass   # a surface with its bones and its bends
 def surf(V,F,W,names_=(),D=None,DN=None,N=None): m=M(); m.V=V.astype(float); m.F=F; m.N=nrm(m.V,F) if N is None else N.astype(float); m.W=W; m.n=[str(a) for a in names_]; m.D=np.zeros((0,len(V),3)) if D is None else D.astype(float); m.DN=np.zeros_like(m.D) if DN is None else DN.astype(float); return m
@@ -98,9 +98,10 @@ def shirt_uv(m):
         def ax(P): Q=P*M1; a=(Q-S0)@dA; b=np.clip((Q-E0)@nr(H0_-E0),0,None); return (np.where((a<np.linalg.norm(E0-S0))[:,None],S0+dA*a[:,None],E0+nr(H0_-E0)*b[:,None]))*M1
         L=lambda P:(lambda Q:np.where((Q-S0)@dA<np.linalg.norm(E0-S0),(Q-S0)@dA,np.linalg.norm(E0-S0)+np.maximum((Q-E0)@nr(H0_-E0),0)))(P*M1); e2=np.array([0,0,1.]); e1=nr(np.cross(dA,e2)); v=round_uv(m,ax,(e1*M1,e2),4,L); u[k]=v[k][...,::1]
     return u
-_rl=G['apron'].V[np.unique(rimloop(G['apron'].F))]; _n=cKDTree(G['apron'].V).query(st.V)[0]; _r=cKDTree(_rl).query(st.V)[0]; st.V=st.V-st.N*(.009*(_n<.024)*(st.V[:,2]>0)*ss(_r,.006,.030))[:,None]   # under the hide the linen is pressed in a little: else a twist of the waist pushes a sliver of it through
+exec(open(HERE+'folds.inc.py').read())
+_rl=G['apron'].V[np.unique(rimloop(G['apron'].F))]; _n=cKDTree(G['apron'].V).query(st.V)[0]; _r=cKDTree(_rl).query(st.V)[0]; st.V=st.V-st.N*(.009*(_n<.024)*(st.V[:,2]>0)*np.maximum(ss(_r,.006,.030),(1-ss(st.V[:,1],WAIST+.09,WAIST+.15))*ss(_r,.002,.011)))[:,None]   # under the hide the linen is pressed in a little: else a twist of the waist pushes a sliver of it through
 f_=st.V[st.F].mean(1); ap_=G['apron']; near_=cKDTree(ap_.V).query(f_)[0]; rim_=cKDTree(ap_.V[np.unique(rimloop(ap_.F))]).query(f_)[0]
-hid=(near_<.022)&(f_[:,2]>0)&(rim_>np.interp(f_[:,1],[WAIST+.06,WAIST+.10],[.070,.045])); print('shirt under the hide, left away:',int(hid.sum())); st_=sub(st,(f_[:,1]>WAIST-.020)&~hid); pass
+hid=(near_<.022)&(f_[:,2]>0)&(rim_>np.interp(f_[:,1],[WAIST+.06,WAIST+.10],[.070,.045])); print('shirt under the hide, left away:',int(hid.sum())); st_=sub(st,(f_[:,1]>WAIST-.020)&~hid&(nkl(f_)<.006)); pass
 def ring(host,prof,n,place):   # a closed roll round a limb: prof (along, out) by angle
     a=np.linspace(0,2*np.pi,n,endpoint=False); P=np.array([place(al,s,prof(al)) for s,al in enumerate(a)]); k=P.shape[1]; i=np.arange(n*k).reshape(n,k); j=np.roll(i,-1,0); F=np.concatenate([np.stack([i[:,q],j[:,q],j[:,(q+1)%k],i[:,(q+1)%k]],-1) for q in range(k)]); V=P.reshape(-1,3); F=T2(F); m=on(V,F,host,k=6,s=.004); c=V.reshape(n,k,3).mean(1); 
     if ((V-np.repeat(c,k,0))*m.N).sum()<0: m.F=m.F[:,::-1]; m.N=-m.N
@@ -121,9 +122,9 @@ bandr={}
 def pband(al): return np.array([(-.013,.0030),(-.011,.0072),(.004,.0062),(.0195,.0050),(.0212,.0040),(.0205,.0026),(.004,.0026)])
 def plband(al,s,pr):
     base=max(neckr(al,.0),neckr(al,.012)); o=[]
-    for l,h in pr: rr=base+h+(.004*max(-l,0)/.012); x,z_=np.sin(al)*rr,np.cos(al)*rr+NK[2]-.012; o.append([x,NK[1]-.005-.27*(z_-NK[2])+l,z_])
+    for l,h in pr: rr=base+h+(.004*max(-l,0)/.012); x,z_=np.sin(al)*rr,np.cos(al)*rr+NK[2]-.012; o.append([x,NKY(z_)+l,z_])
     return np.array(o)
-lv_=nkl(st_.V); q_=st_.V-[0,0,NK[2]-.012]; rr_=np.hypot(q_[:,0],q_[:,2]); al_=np.arctan2(q_[:,0],q_[:,2]); kk_=np.where((lv_>-.030)&(lv_<.05)&(rr_<.14))[0]; tb_=np.linspace(-np.pi,np.pi,73); bs_=np.array([max(neckr(a,.0),neckr(a,.012)) for a in tb_]); lim=np.interp(al_[kk_],tb_,bs_)+np.interp(lv_[kk_],[-.012,-.010,.004,.05],[.0040,.0035,.0030,.0020]); w_=ss(lv_[kk_],-.019,-.011); cut_=np.maximum(rr_[kk_]-lim,0)*w_; st_.V[kk_]-=np.c_[q_[kk_,0],0*lim,q_[kk_,2]]/rr_[kk_][:,None]*cut_[:,None]; print('shirt drawn under the collar, most mm',round(cut_.max()*1000,1)); part(st_,'adam_shirt',shirt_uv(st_),*LIN)   # the tail ends just under the waistband: longer, it came out through the seat in a deep bend
+lv_=nkl(st_.V); q_=st_.V-[0,0,NK[2]-.012]; rr_=np.hypot(q_[:,0],q_[:,2]); al_=np.arctan2(q_[:,0],q_[:,2]); kk_=np.where((lv_>-.030)&(lv_<.05)&(rr_<.15))[0]; tb_=np.linspace(-np.pi,np.pi,73); bs_=np.array([max(neckr(a,.0),neckr(a,.012)) for a in tb_]); lim=np.interp(al_[kk_],tb_,bs_)+np.interp(lv_[kk_],[-.012,-.010,.004,.05],[.0040,.0035,.0030,.0020]); w_=ss(lv_[kk_],-.019,-.011); cut_=np.maximum(rr_[kk_]-lim,0)*w_; st_.V[kk_]-=np.c_[q_[kk_,0],0*lim,q_[kk_,2]]/rr_[kk_][:,None]*cut_[:,None]; print('shirt drawn under the collar, most mm',round(cut_.max()*1000,1)); part(st_,'adam_shirt',shirt_uv(st_),*LIN)   # the tail ends just under the waistband: longer, it came out through the seat in a deep bend
 m=ring(body,pband,72,plband); part(m,'adam_collar',m.uvq*[5,.9],*LIN); collar=m
 def strip(host,path,w,t,n=60,across=5,under=.0008,smooth=6):   # a flat band laid on a surface along a path; host may be a list, the first is the outermost
     hs=host if isinstance(host,list) else [host]; path=np.array(path,float); s=np.r_[0,np.cumsum(np.linalg.norm(np.diff(path,axis=0),axis=1))]; u=np.linspace(0,s[-1],n); P=np.stack([np.interp(u,s,path[:,c]) for c in range(3)],1); tm=[trimesh.Trimesh(h.V,h.F,process=False) for h in hs]
@@ -143,7 +144,7 @@ def strip(host,path,w,t,n=60,across=5,under=.0008,smooth=6):   # a flat band lai
     uu=np.repeat(u[:,None],k,1); vv=np.repeat(np.r_[x,x[::-1]][None],n,0); m.uvp=np.c_[uu.ravel(),vv.ravel()]; m.mid,m.up,m.along=c+n_*(t+under),n_,tg; return m
 front=lambda host,x,y:host.V[np.argmin((host.V[:,0]-x)**2+(host.V[:,1]-y)**2+np.where(host.N[:,2]>.2,0,9))]
 bk=lambda host,x,y:host.V[np.argmin((host.V[:,0]-x)**2+(host.V[:,1]-y)**2+np.where(host.N[:,2]<-.2,0,9))]
-ytop=st.V[(np.abs(st.V[:,0])<.01)&(st.N[:,2]>.2)][:,1].max(); pl=strip(st,[front(st,.0,y) for y in np.linspace(ytop-.002,1.14,14)],.034,.0012,40); part(pl,'adam_placket',pl.uvp[:,::-1]/TL,*LIN)
+ytop=st.V[(np.abs(st.V[:,0])<.01)&(st.N[:,2]>.2)&(nkl(st.V)<-.012)][:,1].max(); pl=strip(st,[front(st,.0,y) for y in np.linspace(ytop-.002,1.14,14)],.034,.0012,40); part(pl,'adam_placket',pl.uvp[:,::-1]/TL,*LIN)
 def button(c,n_,up,host,R_=.0056,h=.0024):
     s_=nr(np.cross(up,n_)); up=np.cross(n_,s_); a=np.linspace(0,2*np.pi,18,endpoint=False); pr=((R_,0),(R_,h*.7),(R_*.88,h),(R_*.66,h*.72),(0.0005,h*.66)); V=np.concatenate([c+(np.cos(a)[:,None]*s_+np.sin(a)[:,None]*up)*x+n_*y for x,y in pr]); i=np.arange(90).reshape(5,18); F=T2(np.concatenate([np.stack([i[k],np.roll(i[k],-1),np.roll(i[k+1],-1),i[k+1]],-1) for k in range(4)])); m=on(V,F,host,k=1); m.W[:]=m.W.mean(0); m.D[:]=m.D.mean(1,keepdims=True); m.DN[:]=0
     if (m.N[72:]@n_).mean()<0: m.F=m.F[:,::-1]; m.N=-m.N
@@ -169,12 +170,19 @@ for si,s_ in enumerate((1,-1)):
 ap=G['apron']; uvA=C['apron_uv']; nc=79; nrw=len(ap.V)//nc; v_=(uvA[:,1].max()-uvA[:,1]); U=np.c_[uvA[:,0]/.70+.5,v_/.87+.004]; rowy=uvA[::nc,1]; cutr=int(np.argmin(np.abs(rowy-(WAIST+.008)))); print('apron rows',nrw,'live from',cutr)
 HD=pic('tx_hide_col.png',90,(1024,1280)),pic('tx_hide_nrm.png',90,(1024,1280)); TH=.0024
 fr=(np.arange(len(ap.V))//nc)[ap.F]; bib=sub(ap,fr.max(1)<=cutr+1); bu=U[np.unique(ap.F[fr.max(1)<=cutr+1])]
-b2=back(bib,TH); b3=edge(bib,TH); bb=join([bib,b2,b3]); dd,i=cKDTree(bib.V).query(b3.V[:len(b3.V)//2]); ub=np.r_[bu,bu,bu[i],bu[i]]; part(bb,'adam_apron_bib',ub,*HD,rough=.66)
+b2=back(bib,TH); b3=edge(bib,TH); bb=join([bib,b2,b3]); dd,i=cKDTree(bib.V).query(b3.V[:len(b3.V)//2]); ub=np.r_[bu,bu,bu[i],bu[i]]; part(bb,'adam_apron_bib',ub,*HD,rough=.52)
 rows=np.r_[np.arange(cutr,nrw-1,2),nrw-1]; cols=np.arange(0,nc,2); gi=(rows[:,None]*nc+cols).ravel(); R_,C_=len(rows),len(cols); id_=np.arange(R_*C_).reshape(R_,C_); q=np.stack([id_[:-1,:-1],id_[1:,:-1],id_[1:,1:],id_[:-1,1:]],-1).reshape(-1,4); F=T2(q); F=F if (nrm(ap.V[gi],F)*ap.N[gi]).sum()>0 else F[:,::-1]; sk=surf(ap.V[gi],F,ap.W[gi]); s2=back(sk,TH); s3=edge(sk,TH); us=U[gi]; dd,i=cKDTree(sk.V).query(s3.V[:len(s3.V)//2]); n3=len(i)
-part(join([sk,s2,s3]),'adam_apron_skirt',np.r_[us,us,us[i],us[i]],*HD,rough=.66)
-json.dump(dict(bind={a:np.round(BB[i].T.ravel(),6).tolist() for i,a in enumerate(names) if a in('pelvis','spine_01','spine_02','thigh_l','thigh_r','calf_l','calf_r','foot_l','foot_r')},rows=R_,cols=C_,thick=TH,rest=np.round(ap.V[gi],5).ravel().tolist(),uv=np.round(us,5).ravel().tolist(),rim=i[:].tolist(),faces=F.ravel().tolist(),rimfaces=(s3.F).ravel().tolist()),open(HERE+'apron.json','w'))
+part(join([sk,s2,s3]),'adam_apron_skirt',np.r_[us,us,us[i],us[i]],*HD,rough=.52)
+# below the waist the hide is cut in at both sides: an apron as wide as the seams of the trousers lies in the way of arms that swing
+SLIM=.78; rg=ap.V[gi].reshape(R_,C_,3); ug=us[:R_*C_].reshape(R_,C_,2); rn=rg.copy(); un=ug.copy(); c0_=np.linspace(-1,1,C_)
+for r in range(R_):
+    f=1-(1-SLIM)*ss(np.array(float(r)),0.,7.); x_=c0_*f
+    for k in range(3): rn[r,:,k]=np.interp(x_,c0_,rg[r,:,k])
+    for k in range(2): un[r,:,k]=np.interp(x_,c0_,ug[r,:,k])
+rn=rn.reshape(-1,3); un=un.reshape(-1,2); print('hide wide at the hem cm',round(np.linalg.norm(np.diff(rn[-C_:],axis=0),axis=1).sum()*100,1))
+json.dump(dict(bind={a:np.round(BB[i].T.ravel(),6).tolist() for i,a in enumerate(names) if a in('pelvis','spine_01','spine_02','thigh_l','thigh_r','calf_l','calf_r','foot_l','foot_r')},rows=R_,cols=C_,thick=TH,rest=np.round(rn,5).ravel().tolist(),uv=np.round(un,5).ravel().tolist(),rim=i[:].tolist(),faces=F.ravel().tolist(),rimfaces=(s3.F).ravel().tolist()),open(HERE+'apron.json','w'))
 TAPE=pic('tx_drill_col.png'),pic('tx_drill_nrm.png'); yw=float(rowy[cutr]); hb=[ap,st]
-band=strip(hb,[(lambda a:(lambda p:p)(ap.V[cutr*nc+int(a)]))(a) for a in np.arange(0,nc,3)],.026,.0022,90,under=.0010); part(band,'adam_apron_band',np.c_[band.uvp[:,0]/.70,band.uvp[:,1]/.87+.5],*HD,rough=.62)
+band=strip(hb,[(lambda a:(lambda p:p)(ap.V[cutr*nc+int(a)]))(a) for a in np.arange(0,nc,3)],.026,.0024,90,under=.0030); part(band,'adam_apron_band',np.c_[band.uvp[:,0]/.70,band.uvp[:,1]/.87+.5],*HD,rough=.5)
 ends=[ap.V[cutr*nc],ap.V[cutr*nc+nc-1]]; ends=ends if ends[0][0]>0 else ends[::-1]; aL=np.arctan2(ends[0][0],ends[0][2]); tie=[]
 arc=[st.V[np.argmin((st.V[:,1]-(yw+.004))**2*4+((np.arctan2(st.V[:,0],st.V[:,2])-a+np.pi)%(2*np.pi)-np.pi)**2*.02+np.where(np.abs(st.V[:,0])<S0[0]-.01,0,9))] for a in np.linspace(aL-.10,2*np.pi-aL+.10,30)]; tie.append(strip(st,arc,.020,.0014,80,under=.0012))
 mb=tie[0].mid[len(tie[0].mid)//2]; un=tie[0].up[len(tie[0].mid)//2]
@@ -184,7 +192,7 @@ for s_ in(1,-1):
     a=np.linspace(0,2*np.pi,22,endpoint=False); cen=mb+un*.006; ly=np.array([0,1.,0]); lx=nr(np.cross(ly,un)); P=np.concatenate([cen+lx*(s_*(.024-.024*np.cos(a)))[:,None]+ly*(np.sin(a)*.011-.010*(1-np.cos(a))/2)[:,None]+un*(.0035*np.sin(a)+o_)[:,None]*1. for o_ in(0*a,0*a)]); w_=np.r_[-np.ones(22),np.ones(22)]*.0085; tn=nr(np.gradient(P[:22],axis=0)); sd=nr(np.cross(tn,un)*.35+un*.95); V=np.r_[P[:22]-sd*.007,P[:22]+sd*.007]; i=np.arange(22); j=np.roll(i,-1); F=np.r_[np.c_[i,j,j+22],np.c_[i,j+22,i+22]]; m=on(V,F,tie[0],k=1); m2=back(m,.0010); m.D*=0; m2.D=m.D; m.W[:]=m.W.mean(0); m2.W=m.W; e=join([m,m2]); e.uvp=np.r_[P[:22,:2],P[:22,:2]+.01]; e.uvp=np.r_[e.uvp,e.uvp]; blob.append(e)
 tie+=blob; tm_=join(tie); part(tm_,'adam_apron_tie',np.concatenate([a.uvp for a in tie])/TL,*TAPE)
 c0,c1=[ap.V[int(nc*1+k)] for k in(5,nc-6)]; c0,c1=(c0,c1) if c0[0]>0 else (c1,c0); nape=bk(st,0,nkl(np.array([[0,0,-.075]]))[0]*0+NK[1]-.020); shd=lambda s_:st.V[np.argmin((st.V[:,0]-s_*.088)**2+(st.V[:,2]+.012)**2+np.where(st.N[:,1]>.5,0,9))]; mid_=lambda s_:st.V[np.argmin((st.V[:,0]-s_*.060)**2+(st.V[:,2]+.058)**2+np.where((st.N[:,1]>.0)&(st.V[:,1]>1.40),0,9))]
-apb=sub(ap,fr.max(1)<12); print('strap',[np.round(a,3).tolist() for a in(c0,shd(1),mid_(1),nape)]); neck=strip([apb,st],[c0+[0,-.030,0],c0,front(st,.100,1.36),shd(1),mid_(1),nape,mid_(-1),shd(-1),front(st,-.100,1.36),c1,c1+[0,-.030,0]],.024,.0022,150,under=.0012,smooth=30); part(neck,'adam_apron_strap',np.c_[neck.uvp[:,0]/.70,neck.uvp[:,1]/.87+.12],*HD,rough=.8)
+apb=sub(ap,fr.max(1)<12); print('strap',[np.round(a,3).tolist() for a in(c0,shd(1),mid_(1),nape)]); neck=strip([apb,st],[c0+[0,-.030,0],c0,front(st,.100,1.36),shd(1),mid_(1),nape,mid_(-1),shd(-1),front(st,-.100,1.36),c1,c1+[0,-.030,0]],.024,.0022,150,under=.0012,smooth=30); part(neck,'adam_apron_strap',np.c_[neck.uvp[:,0]/.70,neck.uvp[:,1]/.87+.12],*HD,rough=.6)
 rv=[button(neck.mid[i],neck.up[i],np.array([0,1.,0]),neck,.0046,.0018) for i in(4,8,-9,-5)]; rv=join(rv); part(rv,'adam_rivets',rv.V[:,:2]*0+.5,flat((150,118,66)),rough=.38)
 # --- a pocket on the bib, the folding ruler in it
 px,py0,py1,pw=-.052,1.115,1.235,.092; k=(np.abs(uvA[:,0]-px*np.sign(1))<pw/2+.005)&(uvA[:,1]>py0)&(uvA[:,1]<py1); k=(np.abs(ap.V[:,0]-px)<pw/2)&(uvA[:,1]>py0)&(uvA[:,1]<py1); pf=sub(ap,k[ap.F].all(1)); idx=np.unique(ap.F[k[ap.F].all(1)]); w=uvA[idx]; b_=np.minimum(1-ss(np.abs(pf.V[:,0]-px),pw/2-.016,pw/2-.004),ss(w[:,1],py0,py0+.018)); pf.V=pf.V+pf.N*(.0016+.0150*b_)[:,None]; pf.N=nrm(pf.V,pf.F); pe=edge(pf,.0020); dd,i=cKDTree(pf.V).query(pe.V[:len(pe.V)//2]); up=U[idx]+[.31,.20]; part(join([pf,back(pf,.0020),pe]),'adam_apron_pocket',np.r_[up,up,up[i],up[i]],*HD,rough=.64)
