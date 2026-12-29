@@ -45,8 +45,12 @@ def part(m,name,uv,col,nrm_=None,rough=.9,**k):   # uv: per corner of every face
     for q in np.unique(jo):   # a joint's shapes go together: all or none
         s=np.where(jo==q)[0]
         if len(s) and np.abs(D[s]).max()>.0008: use+=s.tolist()
-        if len(s) and q.split('_')[0] in('shoulder','elbow','knee'):   # and add up to one, so what the base takes on each gives back
-            b=np.abs(DN[s]).max((0,2))>.95; tg=N[None]+DN[s]; N1=(tg.max(0)+tg.min(0))/2; dN=(N1-N)*b[:,None]; N=N+dN; DN[s]-=dN[None]
+    # a light that turns by more than the file can say (each number within 1): the same direction, only shorter. Never shift the base for it: at rest nobody gives that back, and it shows as pale bands behind knee and armpit
+    big=np.abs(DN).max(2)>1
+    if big.any():
+        T_=N[None]+DN; S_=T_.copy(); left=big.copy()
+        for f_ in(.85,.7,.55,.4,.28): Q_=T_*f_; ok=left&(np.abs(Q_-N[None]).max(2)<=1); S_[ok]=Q_[ok]; left&=~ok
+        S_[left]=(T_*.28)[left]; DN=np.where(big[...,None],S_-N[None],DN)
     DN[np.abs(DN)<.004]=0; DN=np.clip(DN,-1,1); p=dict(name=name,V=m.V[i],N=nr(N),uv=u[:,1:]/8192.,F=iv.reshape(-1,3),J=j,W=w,rough=rough,col=col,**({'nrm':nrm_} if nrm_ else {}),**k)
     if use: use=sorted(use); p.update(morph=[D[a] for a in use],mnorm=[DN[a] for a in use],mnames=[m.n[a] for a in use])
     parts.append(p); print(name,len(p['V']),'points',len(p['F']),'faces',len(use),'shapes'); return p
@@ -94,6 +98,7 @@ def shirt_uv(m):
         def ax(P): Q=P*M1; a=(Q-S0)@dA; b=np.clip((Q-E0)@nr(H0_-E0),0,None); return (np.where((a<np.linalg.norm(E0-S0))[:,None],S0+dA*a[:,None],E0+nr(H0_-E0)*b[:,None]))*M1
         L=lambda P:(lambda Q:np.where((Q-S0)@dA<np.linalg.norm(E0-S0),(Q-S0)@dA,np.linalg.norm(E0-S0)+np.maximum((Q-E0)@nr(H0_-E0),0)))(P*M1); e2=np.array([0,0,1.]); e1=nr(np.cross(dA,e2)); v=round_uv(m,ax,(e1*M1,e2),4,L); u[k]=v[k][...,::1]
     return u
+_rl=G['apron'].V[np.unique(rimloop(G['apron'].F))]; _n=cKDTree(G['apron'].V).query(st.V)[0]; _r=cKDTree(_rl).query(st.V)[0]; st.V=st.V-st.N*(.009*(_n<.024)*(st.V[:,2]>0)*ss(_r,.006,.030))[:,None]   # under the hide the linen is pressed in a little: else a twist of the waist pushes a sliver of it through
 f_=st.V[st.F].mean(1); ap_=G['apron']; near_=cKDTree(ap_.V).query(f_)[0]; rim_=cKDTree(ap_.V[np.unique(rimloop(ap_.F))]).query(f_)[0]
 hid=(near_<.022)&(f_[:,2]>0)&(rim_>np.interp(f_[:,1],[WAIST+.06,WAIST+.10],[.070,.045])); print('shirt under the hide, left away:',int(hid.sum())); st_=sub(st,(f_[:,1]>WAIST-.020)&~hid); pass
 def ring(host,prof,n,place):   # a closed roll round a limb: prof (along, out) by angle
