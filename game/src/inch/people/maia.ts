@@ -14,5 +14,6 @@ export async function maia(kit: Kit, at: Spot, file = MAIA.file): Promise<Human 
     if (far) { W.skirt?.reset(); W.plaits.forEach((t) => t.reset()); }
     W.step(dt, h.floor);
   };
+  /* her hands keep off the linen where it hangs now; the folds stand 8 mm off its net */ let net = new Float32Array(0); h.over1 = () => { const S = W.skirt; if (!S || h.seated !== null) return null; if (net.length !== S.p.length * 3) net = new Float32Array(S.p.length * 3); const m = h.bones.pelvis.matrixWorld.elements; S.p.forEach((q, i) => { const x = q.x - m[12], z = q.z - m[14], k = 1 + 0.008 / Math.max(0.05, Math.hypot(x, z)); net[i * 3] = m[12] + x * k; net[i * 3 + 1] = q.y; net[i * 3 + 2] = m[14] + z * k; }); return net; };
   return Object.assign(h, { worn: W });
 }

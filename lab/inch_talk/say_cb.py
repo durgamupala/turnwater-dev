@@ -2,6 +2,7 @@
 import sys, os, json, time, gc, ctypes
 # every line has another length: without these the memory of old shapes is kept until none is left
 os.environ.setdefault('ONEDNN_PRIMITIVE_CACHE_CAPACITY', '48'); os.environ.setdefault('LRU_CACHE_CAPACITY', '48')
+if all(os.path.exists(j['out']) for j in json.load(open(sys.argv[1]))): sys.exit()  # nothing to say, nothing to load
 import torch, torchaudio as ta
 from safetensors.torch import load_file
 from chatterbox.mtl_tts import ChatterboxMultilingualTTS
@@ -16,7 +17,8 @@ whole = lambda r: tuple(whole(x) for x in r) if isinstance(r, tuple) else r.floa
 if os.environ.get('HALF', str(int('bf16' in open('/proc/cpuinfo').read()))) == '1': m.t3.inference = half(m.t3.inference); m.s3gen.flow.inference = half(m.s3gen.flow.inference)
 # twice as fast again: whole numbers in the big network, five seconds of the sample for the sound of the voice, eight steps in place of ten
 if os.environ.get('FAST', '1') == '1':
-    torch.ao.quantization.quantize_dynamic(m.t3.tfmr, {torch.nn.Linear}, torch.qint8, inplace=True); ChatterboxMultilingualTTS.DEC_COND_LEN = 5 * 24000; was = m.s3gen.inference; m.s3gen.inference = lambda *a, **k: was(*a, **{**k, 'n_cfm_timesteps': 8})
+    if os.environ.get('INT8', '0') == '1': torch.ao.quantization.quantize_dynamic(m.t3.tfmr, {torch.nn.Linear}, torch.qint8, inplace=True)   # only English stays clear with it, Arabic turned to mumbling
+    ChatterboxMultilingualTTS.DEC_COND_LEN = 5 * 24000; was = m.s3gen.inference; m.s3gen.inference = lambda *a, **k: was(*a, **{**k, 'n_cfm_timesteps': 8})
 # a word as short as No. trips the watcher that looks for repeats: then it goes on without it
 from chatterbox.models.t3.inference.alignment_stream_analyzer import AlignmentStreamAnalyzer as A; look = A.step
 def step(self, logits, *a, **k):

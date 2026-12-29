@@ -1,8 +1,10 @@
 import { BRIDGE as B } from '../map';
+import { plants } from './green';
 import { wall, type Thing, built } from './list';
 /* The bridge gate. Owner: part E. Mist: nothing beyond 25 metres has to be more than a shape */
 const [x0, x1, , z1] = B.road, d = B.deck;
 export const bridge: Thing[] = built([
+  ...plants('bridge'),
   { opens: [{ x: -41.98, z: z1, turn: 1.5 }], id: 'gate_left', x: -41, z: z1, y: 0.05, size: [2, 2.85, 0.08], kind: 'move', note: 'iron bars, shut; a hand passes between them, a body does not' }, { opens: [{ x: -38.02, z: z1, turn: -1.5 }], id: 'gate_right', x: -39, z: z1, y: 0.05, size: [2, 2.85, 0.08], kind: 'move' }, wall('gate_post_left', x0, -42, z1 - 0.5, z1 + 0.5, 0, 3.6), wall('gate_post_right', -38, x1, z1 - 0.5, z1 + 0.5, 0, 3.6),
   wall('bridge_wall_left', x0 - 20, x0, z1 - 0.4, z1 + 0.4, 0, 5), wall('bridge_wall_right', x1, x1 + 20, z1 - 0.4, z1 + 0.4, 0, 5), wall('rail_left', d[0], d[0] + 0.4, z1 + 0.5, d[3], 0, 1.1), wall('rail_right', d[1] - 0.4, d[1], z1 + 0.5, d[3], 0, 1.1), wall('toll_house', -49, x0, 100, z1 - 0.4, 0, 4.5, { note: 'guards inside' }), wall('road_house', x1, -31, 98, z1 - 0.4, 0, 5),
   // farther back only shapes: two houses with yards between them

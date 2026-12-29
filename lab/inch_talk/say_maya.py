@@ -1,6 +1,7 @@
 """Speaks lines with Maya 2 Native (Apache 2.0) on an ordinary processor: say_maya.py JOBS.json [{lang, ref, ref_text, text, out, seed, voice}].
    Their own engine needs a graphics card; this uses the plain decoder in their scripts/s2_serve_controls.py with the settings of the engine."""
 import sys, os, json, time, numpy as np, torch, soundfile as sf
+if all(os.path.exists(j['out']) for j in json.load(open(sys.argv[1]))): sys.exit()  # nothing to say, nothing to load
 R = '/tmp/vox/mayasrc'; sys.path[:0] = [R, R + '/scripts']
 from transformers import MimiModel
 from tts.data.packing_v2 import PackerV2
@@ -51,6 +52,6 @@ for j in J[me::P]:
     with torch.inference_mode():
         ex = (v.builder or V5Builder()).example(packer, v, text, j['lang']); emb, _ = S.prompt_from_example(ex, m, 'cpu', dt, 32); ef, er = S.expected_frames(prior, j['lang'], len(text)); cap = max(int(ef * .5) + 8, dur.cap_frames(text, j['lang'], 2.2, 1.2))
         codes, why = Ses(m, v.mem, v.rmask, q_serve=Q, device='cpu').say(emb.to(dt), cap, max(4, int(.5 * ef)), j.get('temp', .9)); w = mimi.decode(codes[None].long())[0][0, 0].numpy()
-    sf.write(j['out'] + '.tmp.wav', w, 24000); os.rename(j['out'] + '.tmp.wav', j['out']); print(j['out'], round(len(w) / 24000, 2), 's', why, 'took', round(time.time() - t), flush=True)
+    sf.write(j['out'] + '.tmp.wav', w, 24000); os.rename(j['out'] + '.tmp.wav', j['out']); print(j['out'], round(len(w) / 24000, 2), 's', why, 'took', round(time.time() - t), flush=True); del w, codes, emb, ex; gc.collect(); ctypes.CDLL('libc.so.6').malloc_trim(0)
 if me: os._exit(0)
 for _ in range(1, P): os.wait()
