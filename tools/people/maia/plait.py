@@ -30,7 +30,7 @@ def hair(parts,V,F,eye,cfg,ix,back,solid,first):
     print('middle of the skull',C.round(3),'ears',np.round(ear,3).tolist(),'crown above eyes',crown.round(3)); hz=eye[1]+getattr(cfg,'LINE',crown*.60); roots={}; png,nrmj=strands(cfg.HAIR)
     H_,T_=56,40; LIFT=lambda x:.0026*ss(x,.25,.45)*(1-ss(x,.88,1))   # over the crown the skull is rounder than the net
     for s,sd,e in((1,'l',ear[0]),(-1,'r',ear[1])):
-        P=cfg.PLAITS[sd]; root=nr(np.array([s*.052,eye[1]-.040,C[2]-.040])-C); eD=nr(e-C)
+        P=cfg.PLAITS[sd]; root=nr(np.array([s*.052,eye[1]-.038,C[2]-.038])-C); eD=nr(e-C)
         # the parting: from the forehead over the crown down to the nape, a little crooked
         a=np.linspace(0,1,H_); ph0=np.arctan2(hz-C[1],.075); ph=ph0+(np.pi+.80-ph0)*a; wob=.0035*np.sin(5*a+1)+.0018*np.sin(13*a+2); start=np.stack([wob/.08+s*.009,np.sin(ph),np.cos(ph)],1); G=np.zeros((H_,T_,3)); Hh=np.zeros((H_,T_)); t=np.linspace(0,1,T_)
         up_=e[1]+.027; temple=nr(np.array([s*.070,up_+.006,e[2]+.022])-C); over=nr(np.array([s*.077,up_+.006,e[2]-.008])-C)
@@ -84,7 +84,7 @@ def hair(parts,V,F,eye,cfg,ix,back,solid,first):
                 for x in range(m-1): k=o+2*x; FF+=[[k,k+1,k+2],[k+1,k+3,k+2]]
             parts.append(dict(V=np.array(FV),N=np.array(FN),uv=np.zeros((len(FV),2)),F=np.array(FF),bone='Head',name='maia_fly_'+sd,rough=.8,col=cv2.imencode('.jpg',np.full((8,8,3),(26,24,25),'u1'))[1].tobytes(),two=True))
         # the plait: down beside the neck, over the front of the shoulder, onto the chest. It lies on what is under it
-        n_=170; Lp=P['long']; w0=P['wide']; ks=[tie+(nr(C-tie)*.006 if PT_ else 0),tie+[s*.006,-.030,.012],np.array([s*.055,tie[1]-.070,C[2]+.030]),np.array([s*.064,tie[1]-.115,C[2]+.070]),np.array([s*.060,tie[1]-Lp,C[2]+.080])]; from scipy.interpolate import CubicSpline; ks=np.array(ks); sp=np.r_[0,np.cumsum(np.linalg.norm(np.diff(ks,axis=0),axis=1))]; pc=CubicSpline(sp,ks)(np.linspace(0,sp[-1],n_)); 
+        n_=170; Lp=P['long']; w0=P['wide']; ks=[tie+(nr(C-tie)*.006 if PT_ else 0),tie+[s*.004,-.030,.010],np.array([s*.060,tie[1]-.070,C[2]+.026]),np.array([s*.070,tie[1]-.115,C[2]+.062]),np.array([s*.066,tie[1]-Lp,C[2]+.076])]; from scipy.interpolate import CubicSpline; ks=np.array(ks); sp=np.r_[0,np.cumsum(np.linalg.norm(np.diff(ks,axis=0),axis=1))]; pc=CubicSpline(sp,ks)(np.linspace(0,sp[-1],n_)); 
         for _ in range(60):   # a string that hangs, and lies on jumper and pinafore
             pc[1:-1]=.5*pc[1:-1]+.25*(pc[:-2]+pc[2:])
             for i in range(6,n_):
@@ -92,7 +92,7 @@ def hair(parts,V,F,eye,cfg,ix,back,solid,first):
                 if abs(h)<.06: pc[i]+=nq*(np.clip(tk-h,0,.02) if i<60 else (tk-h)*(.6 if h>tk else 1))
         sl=np.r_[0,np.cumsum(np.linalg.norm(np.diff(pc,axis=0),axis=1))]; pc=np.stack([np.interp(np.linspace(0,sl[-1],n_),sl,pc[:,j]) for j in range(3)],1); tg=nr(np.gradient(pc,axis=0)); out=np.array([nr(p-np.array([0,p[1],C[2]-.01])) for p in pc]); out=nr(out-tg*(out*tg).sum(1)[:,None]); 
         for _ in range(12): out[1:-1]=nr(.5*out[1:-1]+.25*(out[:-2]+out[2:]))
-        sd_=np.cross(tg,out); f_=np.linspace(0,1,n_); wd=w0*(.95+.15*ss(f_,0,.12)-.42*ss(f_,.35,1)); phi=2*np.pi*np.cumsum(1/(wd*3.0*2))*sl[-1]/n_/1.0; phi=phi*1.0; nb=14; PV=[];PN=[];PU=[];PF=[];PT=[]
+        sd_=np.cross(tg,out); f_=np.linspace(0,1,n_); wd=w0*(.62+.48*ss(f_,0,.10)-.42*ss(f_,.35,1)); phi=2*np.pi*np.cumsum(1/(wd*3.0*2))*sl[-1]/n_/1.0; phi=phi*1.0; nb=14; PV=[];PN=[];PU=[];PF=[];PT=[]
         tz=int(n_*.90)
         for k in range(3):
             a_=phi[:tz]+2*np.pi*k/3; cx=np.sin(a_)*wd[:tz]*.62; cz=np.sin(2*a_)*wd[:tz]*.36; c=pc[:tz]+sd_[:tz]*cx[:,None]+out[:tz]*cz[:,None]; tt=nr(np.gradient(c,axis=0)); e1=nr(np.cross(tt,out[:tz])); e2=np.cross(e1,tt); ra=wd[:tz]*.52; rb=wd[:tz]*.44; g_=np.arange(nb+1)/nb*2*np.pi; P3=c[:,None]+e1[:,None]*(np.cos(g_)[None,:,None]*ra[:,None,None])+e2[:,None]*(np.sin(g_)[None,:,None]*rb[:,None,None]); le=np.r_[0,np.cumsum(np.linalg.norm(np.diff(c,axis=0),axis=1))]
@@ -115,5 +115,6 @@ def hair(parts,V,F,eye,cfg,ix,back,solid,first):
         for a_ in range(n1-1):
             for k in range(n2): x0=a_*n2+k; x1=a_*n2+(k+1)%n2; TF+=[[x0,x0+n2,x1],[x1,x0+n2,x1+n2]]
         J_=np.zeros((len(TV),4),int); J_[:,0]=ix[f'plait_{sd}_6']; W_=np.zeros((len(TV),4),'f4'); W_[:,0]=1; parts.append(dict(V=np.array(TV),N=np.array(TN),uv=np.array(TU),F=np.array(TF),J=J_,W=W_,name='maia_string_'+sd,rough=.9,col=cv2.imencode('.jpg',np.full((8,8,3),(52,56,62),'u1'))[1].tobytes(),two=True))
+        print('plait',sd,'middle',C.round(3),'tie',tie.round(3),pc[::17].round(3).tolist())
         first[sd]=pc[(np.linspace(0,1,7)*(n_-1)).astype(int)]
     return C,hz
