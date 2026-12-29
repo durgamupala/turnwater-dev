@@ -19,6 +19,9 @@ ui.title.start(); … ui.title.over; ui.title.stop(); const next = await front.e
 `here` (way.ts): `you`, `eye`, `floor(x, z)`, `yaw` of the camera, `half` of its angle from side to side, `busy` (talking, holding: standing about does not count), `light`.
 Settings that others obey: `ui.oneTap` (give it to `hands.oneTap`), `ui.shake`, and `settings()` in `src/ui/settings.ts` as before.
 
+### On the lead's page: `glass.ts`
+`PlayGlass` has the methods of `GreyGlass` (`draw`, `say`, `title`, `onSend`, `onDeed`) and wraps all of the above. New: `begin(scene, solids)`, `end()`, `onWhistle`, `onPause(on)`, `onStart(part)`, a third argument of `draw` (`here`, plus `walk` and `turned`), and `words`, the function that turns a line's id into his language (now the grey English).
+
 ## Rules
 - **Places** stand only in `spots.ts`. Whoever wants a button elsewhere changes the number there.
 - **The line** (`way.ts`): about 5 pixels wide, after 8 s of standing about, gone after 3.5 m on the way. `save.ts` remembers which parts were played to their end; those never show it by themselves. Then WHISTLE is offered after 8 s and brings it for 7 s. "Show the way" in the settings turns it on or off for good. If the way starts outside the picture, a small arrow stands at that side.
@@ -27,4 +30,4 @@ Settings that others obey: `ui.oneTap` (give it to `hands.oneTap`), `ui.shake`, 
 - **The name of the game** stands only in `words.ts` (`NAME`). A newcomer does not see it before the end of the letter.
 
 ## Checks
-`cd game && npx vite --port 5199`, then `node lab/inch_ui/check.cjs` (3,000 screens in twelve languages on six glasses, the line, the calls; about ten seconds) and `node lab/inch_ui/look.cjs URL OUT ar` for pictures. `inch_ui.html` is only a page to try this part with grey boxes.
+`cd game && npx vite --port 5199`, then `node lab/inch_ui/check.cjs` (3,000 screens in twelve languages on six glasses, the line, the calls; about ten seconds) and `node lab/inch_ui/look.cjs URL OUT ar` for pictures. `node lab/inch_ui/page.cjs` plays all seven scenes on the real page with their robots, then a newcomer's first minute. `inch_ui.html` is only a page to try this part with grey boxes.

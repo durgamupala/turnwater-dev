@@ -43,6 +43,16 @@ Catch what they throw|أمسك ما يرمونه|接住他们扔来的球|Atrapa
 Hold it with both hands|احملها بيديك الاثنتين|用两只手托住|Sujétala con las dos manos|Tiens-la à deux mains|Segure com as duas mãos|दोनों हाथों से थामो|দুই হাতে ধরে রাখো|दोन्ही हातांनी धरा|రెండు చేతులతో పట్టుకో|ரெண்டு கையாலயும் பிடி|બંને હાથે પકડી રાખો
 Take him home|أوصله إلى بيته|送他回家|Llévalo a casa|Ramène-le chez lui|Leve-o para casa|उसे घर पहुँचाओ|ওকে বাড়ি নিয়ে যাও|त्याला घरी न्या|అతన్ని ఇంటికి తీసుకెళ్ళు|அவனை வீட்டுக்குக் கொண்டுபோ|એને ઘરે લઈ જાઓ
 Read it|اقرأها|读一读|Léela|Lis-la|Leia|इसे पढ़ो|পড়ো|वाचा|చదువు|படி|વાંચો
+Set it down gently|أنزلها بهدوء|轻轻放下|Bájala con cuidado|Repose-la doucement|Abaixe com cuidado|धीरे से नीचे रखो|আস্তে নামাও|हळूच खाली ठेवा|నెమ్మదిగా దించు|மெதுவா கீழே இறக்கு|ધીમેથી નીચે મૂકો
+You|أنت|你|Tú|Toi|Você|तुम|তুমি|तुम्ही|నువ్వు|நீ|તમે
+Brothers|الأخوان|兄弟俩|Hermanos|Les frères|Irmãos|भाई|দুই ভাই|भाऊ|అన్నదమ్ములు|சகோதரர்கள்|ભાઈઓ
+Maia|مايا|玛雅|Maia|Maia|Maia|माया|মায়া|माया|మాయా|மாயா|માયા
+Adam|آدم|亚当|Adam|Adam|Adam|एडम|অ্যাডাম|ॲडम|ఆడమ్|ஆடம்|એડમ
+Theo|ثيو|西奥|Theo|Theo|Theo|थियो|থিও|थिओ|థియో|தியோ|થિયો
+Jonas|يوناس|约纳斯|Jonas|Jonas|Jonas|योनास|ইয়োনাস|योनास|యోనాస్|யோனாஸ்|યોનાસ
+Leo|ليو|莱奥|Leo|Leo|Leo|लियो|লিও|लिओ|లియో|லியோ|લિયો
+Lina|لينا|莉娜|Lina|Lina|Lina|लीना|লিনা|लीना|లీనా|லீனா|લીના
+Mr Brandt|السيد براندت|布兰特先生|Señor Brandt|M. Brandt|Seu Brandt|ब्रांट जी|ব্রান্ট সাহেব|ब्रांट साहेब|బ్రాంట్ గారు|பிராண்ட் ஐயா|બ્રાન્ટભાઈ
 The shell|القذيفة|炮弹|El proyectil|L’obus|O projétil|गोला|গোলা|तोफगोळा|ఫిరంగి గుండు|பீரங்கி குண்டு|તોપનો ગોળો
 Belmar at war|بلمار في الحرب|贝尔马开战了|Belmar en guerra|Belmar en guerre|Belmar em guerra|जंग में बेलमार|যুদ্ধে বেলমার|युद्धात बेलमार|యుద్ధంలో బెల్మార్|போரில் பெல்மார்|યુદ્ધમાં બેલમાર
 Three-ball|ثلاث كرات|三个球|Tres pelotas|Trois balles|Três bolas|तीन गेंदें|তিন বল|तीन चेंडू|మూడు బంతులు|மூணு பந்து|ત્રણ દડા

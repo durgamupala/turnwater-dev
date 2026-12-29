@@ -10,7 +10,7 @@ export class Title {
   el = layer('itt', CSS); t = -1; private c: HTMLCanvasElement; private h: HTMLElement;
   constructor() { this.el.innerHTML = `<canvas aria-hidden="true"></canvas><h1>${NAME}</h1>`; this.c = this.el.children[0] as HTMLCanvasElement; this.h = this.el.children[1] as HTMLElement; }
   start() { this.t = 0; this.el.classList.add('on'); this.draw(); } stop() { this.t = -1; this.el.classList.remove('on'); }
-  get over() { return this.t >= TITLE.end; }
+  get on() { return this.t >= 0; } get over() { return this.t >= TITLE.end; }
   step(dt: number) { if (this.t < 0) return; this.t += dt; this.draw(); }
   private draw() {
     const t = this.t, W = innerWidth, H = innerHeight, q = Math.min(2, devicePixelRatio || 1); if (this.c.width !== Math.round(W * q) || this.c.height !== Math.round(H * q)) { this.c.width = Math.round(W * q); this.c.height = Math.round(H * q); } const g = this.c.getContext('2d')!; g.setTransform(q, 0, 0, q, 0, 0); g.clearRect(0, 0, W, H); this.h.style.opacity = (soft(TITLE.name, TITLE.name + 1.3, t) * (1 - soft(TITLE.out + 0.5, TITLE.out + 1.6, t))).toFixed(3); if (t > TITLE.out + 0.6) return;

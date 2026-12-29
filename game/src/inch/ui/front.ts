@@ -34,6 +34,7 @@ const RUN = 'inch.run', note = (v: string | null) => { try { if (v) sessionStora
 class Front {
   el = layer('fr0', CSS); menu: Menu; private mid: HTMLElement; private low: HTMLElement; private dots: HTMLElement; private card = -1; private timer = 0; private pick: ((s: SceneId) => void) | null = null; private got = 0; private last = 0; private touched = false; private running = false;
   /** started from a link with ?scene=S3 (or by a check, ?manual): no questions, no touch needed */ readonly direct: SceneId | null;
+  private manual = new URLSearchParams(location.search).has('manual');
   constructor() {
     const q = new URLSearchParams(location.search), s = q.get('scene') as SceneId | null; this.direct = s && ORDER.includes(s) ? s : q.has('manual') ? 'S1' : null;
     this.el.innerHTML = `<select class="lang" aria-label="Language">${Object.entries(NAMES).map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select><div class="mid"></div><div class="dots"></div><div class="low"><div class="bar"><i></i></div><small></small><button class="go" type="button">${w('Tap to begin')}</button></div>`;
@@ -60,7 +61,7 @@ class Front {
   progress(k: number) { if (k <= this.got) return; this.got = Math.min(1, k); this.last = Date.now(); this.line(this.got); const s = this.low.querySelector<HTMLElement>('small')!; if (s.dataset.w !== 'Loading. The first time takes a little longer.') say(s, 'Loading. The first time takes a little longer.'); }
   private watch() { if (this.running || this.low.style.display === 'none' || this.el.classList.contains('may') || Date.now() - this.last < 25e3) return; say(this.low.querySelector('small')!, 'Nothing has come in for a while. Check your connection.'); }
   /** everything is there. Resolves when the world may begin */
-  async ready() { this.line(1); if (!this.direct && !this.touched) { this.el.classList.add('may'); await new Promise<void>((y) => { this.low.querySelector('.go')!.addEventListener('click', () => y(), { once: true }); }); this.touched = true; } this.cards(false); this.running = true; if (!this.direct) note('1'); this.el.classList.add('gone'); setTimeout(() => { if (this.running) { this.el.classList.add('off'); this.el.classList.remove('may'); this.mid.innerHTML = ''; } }, 950); }
+  async ready() { if (this.manual) { this.running = true; this.el.classList.add('off'); return; } this.line(1); if (!this.direct && !this.touched) { this.el.classList.add('may'); await new Promise<void>((y) => { this.low.querySelector('.go')!.addEventListener('click', () => y(), { once: true }); }); this.touched = true; } this.cards(false); this.running = true; if (!this.direct) note('1'); this.el.classList.add('gone'); setTimeout(() => { if (this.running) { this.el.classList.add('off'); this.el.classList.remove('may'); this.mid.innerHTML = ''; } }, 950); }
   /** black between two parts. The thin line comes only when it takes long */
   private late = 0; between(on: boolean) { clearTimeout(this.late); this.el.classList.toggle('gone', !on); if (on) { this.el.classList.remove('off', 'may'); this.mid.innerHTML = ''; this.low.style.display = 'none'; this.late = window.setTimeout(() => this.bar(), 2600); } else setTimeout(() => { if (this.el.classList.contains('gone')) this.el.classList.add('off'); }, 950); }
   /** it cannot go on. "Try again" loads the page anew */

@@ -9,7 +9,7 @@ export class Talk {
   el = layer('it', CSS); private cap: HTMLElement; private aim: HTMLElement; private left = 0; private goalLeft = 0;
   constructor() { this.el.innerHTML = '<p class="goal"></p><p class="cap" aria-live="off"><b></b><span></span></p>'; this.aim = this.el.children[0] as HTMLElement; this.cap = this.el.children[1] as HTMLElement; onLang(() => { this.left = 0; this.cap.classList.remove('on'); }); }
   /** `text` is already in his language (lines.ts); who = '' for a voice nobody sees. A new line takes the place of the old one */
-  say(who: string, text: string, seconds: number) { if (!prefs().captions || !text) return; this.cap.children[0].textContent = who; this.cap.children[1].textContent = text; this.left = Math.max(1.4, seconds + 0.5); this.cap.classList.add('on'); }
+  say(who: string, text: string, seconds: number) { if (!prefs().captions || !text) return; this.cap.children[0].textContent = who; /* the goal gives way on a small glass */ this.cap.children[1].textContent = text; this.left = Math.max(1.4, seconds + 0.5); this.cap.classList.add('on'); }
   hush() { this.left = 0; this.cap.classList.remove('on'); }
   /** what to do: there for six seconds, then only on the pause page */ goal(en: string | null) { if (!en) { this.goalLeft = 0; this.aim.classList.remove('on'); return; } say(this.aim, en); this.goalLeft = 6; this.aim.classList.add('on'); }
   step(dt: number) { if (this.left > 0 && (this.left -= dt) <= 0) this.cap.classList.remove('on'); if (this.goalLeft > 0 && (this.goalLeft -= dt) <= 0) this.aim.classList.remove('on'); }
