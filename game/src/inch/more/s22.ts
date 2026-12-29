@@ -3,6 +3,7 @@ import type { Use } from '../contract';
 import type { Fingers, MakeScene } from '../game';
 import type { Flyer } from '../hands';
 import { mark } from './hut21';
+import { airship } from '../places/airship';
 import { STALLS, house, houseEdges, market } from './market21';
 import { Rain, type Drop } from './rain';
 import { River } from './river';
@@ -10,15 +11,7 @@ import { Grips, Stage, V, clamp, dice, face, see } from './stage21';
 /* Nine airships. One hand holds the market up, the other catches. For two minutes you play what the General has been doing for a month; Maia says it once, and nobody else says it */
 type Phase = 'calm' | 'rope' | 'one' | 'three' | 'fall' | 'soft' | 'who' | 'let' | 'silk' | 'fly' | 'flower' | 'captain' | 'lost' | 'bun' | 'end';
 const ROPE = V(0.75, 1.25, 1.05), SHIPS: [number, number, number][] = [[-8, 17, 62], [9, 21, 70], [0, 27, 84], [-26, 24, 88], [27, 19, 84], [-16, 33, 112], [16, 35, 118], [-42, 30, 122], [42, 31, 120]], FLOUR = STALLS[0];
-/** an airship, 28 m long: doped linen over rings and long ribs, a cabin with lit windows, two engines, four fins. Its nose points to -z */
-const hulls = new WeakMap<Stage, { G: THREE.BufferGeometry; m: THREE.Material }>();
-export function ship(s: Stage, i: number) {
-  let H = hulls.get(s); if (!H) { const G = new THREE.SphereGeometry(1, 36, 30).rotateX(Math.PI / 2), p = G.getAttribute('position'), c = new Float32Array(p.count * 3), C = new THREE.Color(); for (let j = 0; j < p.count; j++) { const a = j % 37, b = Math.floor(j / 37), v = p.getZ(j), r = Math.hypot(p.getX(j), p.getY(j)), fat = Math.pow(r, v > 0 ? 1.12 : 0.86) / Math.max(r, 1e-4), low = -p.getY(j) / Math.max(r, 1e-4), sag = a % 4 === 2 && r > 0.2 ? 0.988 : 1; p.setXYZ(j, p.getX(j) * 4.3 * fat * sag, p.getY(j) * 4.3 * fat * sag, v * 14); C.set(b < 2 || b > 28 ? 0x6f6c60 : b % 5 === 0 ? 0x918d7e : a % 4 === 0 ? 0xa19d8d : 0xb3ae9d).multiplyScalar(1 - 0.16 * Math.max(0, low)); c.set([C.r, C.g, C.b], j * 3); } G.setAttribute('color', new THREE.BufferAttribute(c, 3)); G.computeVertexNormals(); H = { G, m: s.mat(0xffffff, { vertexColors: true, roughness: 0.62 }) }; hulls.set(s, H); }
-  const o = new THREE.Group(); o.name = `ship_${i}`; s.root.add(o); const hull = new THREE.Mesh(H.G, H.m); hull.name = `linen_${i}`; hull.receiveShadow = true; o.add(hull);
-  s.far(new THREE.BoxGeometry(1.7, 1.35, 5.4), 0x5d4a33, 0, -5.15, -2.4); s.far(new THREE.CylinderGeometry(0.68, 0.85, 1.35, 10, 1).scale(1, 1, 1.1), 0x5d4a33, 0, -5.15, -5.1); s.far(new THREE.BoxGeometry(1.9, 0.1, 6.6), 0x3c3226, 0, -4.45, -2.6); for (const k of [-1, 1]) { for (let q = 0; q < 5; q++) s.far(new THREE.BoxGeometry(0.03, 0.5, 0.62), 0xe8c98c, k * 0.86, -4.95, -4.5 + q * 1.02);
-    /* engines on their arms */ s.far(new THREE.CapsuleGeometry(0.42, 1.2, 4, 10).rotateX(Math.PI / 2), 0x565a5b, k * 3.1, -4.3, 3.2); s.far(new THREE.CylinderGeometry(0.07, 0.07, 2.4, 6).rotateZ(Math.PI / 2 - k * 0.55), 0x3a3d3f, k * 2.2, -3.75, 3.2); s.far(new THREE.BoxGeometry(0.16, 2.5, 0.05), 0x3b2f22, k * 3.1, -4.3, 4.35, 0); for (const z of [-4.4, -0.6]) s.far(new THREE.CylinderGeometry(0.035, 0.035, 1.6, 5).rotateZ(k * 0.35), 0x2f2c26, k * 1.05, -4.0, z); }
-  /* fins and rudders at the stern */ for (const a of [0, 1.5708, 3.1416, 4.7124]) { const F = new THREE.Shape([new THREE.Vector2(6.2, 1.2), new THREE.Vector2(9.6, 4.6), new THREE.Vector2(12.6, 4.9), new THREE.Vector2(13.2, 0.4)]); s.far(new THREE.ExtrudeGeometry(F, { depth: 0.16, bevelEnabled: false }).translate(0, 0, -0.08).rotateY(-Math.PI / 2).rotateZ(a), 0x8f8a78); s.far(new THREE.BoxGeometry(0.1, 4.0, 1.1).translate(0, 2.9, 13.2).rotateZ(a), 0x77705c); }
-  s.done(o, `hull_${i}`); return o; }
+export function ship(s: Stage, i: number) { const o = new THREE.Group(); o.name = `ship_${i}`; s.root.add(o); airship(s, i, o); o.rotation.y = Math.PI; return o; }
 export const make: MakeScene = (g) => {
   const s = new Stage(g, 'market'), M = market(g, s), rain = new Rain(g, s), rv = new River(g, 'put', 'PUT', true), h = g.h, grips = new Grips(g), P = (w: string) => g.people.get(w as 'maia')!; house(s); houseEdges(s); let at = 0, lean = 0, slip = 0, black = 1, wait = 1, n = 0, puts = 0, hits = 0, saved = false, woman: Flyer | null = null, throws = 0, wind = 0, flying = 0, eaten = 0, given = false, look: THREE.Vector3 | null = null, lost = 0, had: Flyer | null = null, blow = 1.2, late = 0; P('x_captain').root.visible = false; g.noSend = true; g.still = true; g.pace = 2.2; const fleet = SHIPS.map((p, i) => { const o = ship(s, i); o.position.set(...p); return o; });
   const rope = grips.add('market_rope', 'left', ROPE), end = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1, 8), s.mat(0xa8946e)); s.root.add(end); const ropeTo = V(13, 0.6, 6.4), hold = () => h.hand.left.has === rope;

@@ -7,6 +7,7 @@ import { alive } from '../moves/things';
 import { Stage, V, clamp, dice, leftOnly } from './stage21';
 import { layer } from '../ui/look';
 import { onLang } from '../ui/words';
+import { generalCamp } from '../places/camp';
 /* The hut with the light, S26 to S28, and the camp round it. North is +z. The door is in the south wall; her bed stands with its head to the north, he sits on its west side with his back to the door, the free chair is on its east side */
 export const HUT = { x: 2.3, z0: -2.9, z1: 2.8 }, CHEST = V(0.03, 0.86, 1.86), CHAIR = { x: 1.02, z: 1.3, yaw: -0.72 }, HIS = { x: -1.02, z: 1.12, yaw: 0.86 }, KITE = V(0.35, 1.78, 2.7);
 export function hut(g: Game, s: Stage, camp: boolean) {
@@ -22,7 +23,7 @@ export function hut(g: Game, s: Stage, camp: boolean) {
   const scrap = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape([new THREE.Vector2(0.05, 0.12), new THREE.Vector2(0.18, 0.05), new THREE.Vector2(0.1, -0.12), new THREE.Vector2(-0.02, -0.03)])), red); scrap.name = 'scrap'; scrap.visible = false; s.root.add(scrap);
   /* belt from the wall to his wrist */ const belt = s.box('belt', 0, 0, 0, 0.035, 1, 0.006, 0x4a3220, { soft: true }); const from = V(-HUT.x, 1.75, 1.75);
   const lamp = new THREE.PointLight(0xffc98a, 13, 9, 1.7); lamp.position.set(-1.6, 1.75, 0.1); lamp.castShadow = false; s.root.add(lamp); const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.17, 12), new THREE.MeshBasicMaterial({ color: 0xffdca6 })); glass.position.set(-2.12, 1.62, 0.1); s.root.add(glass); const fill = new THREE.PointLight(0xffb070, 4, 6, 1.8); fill.position.set(1.3, 0.8, -1.2); s.root.add(fill);
-  if (camp) { s.far(new THREE.PlaneGeometry(220, 220, 1, 1).rotateX(-Math.PI / 2), 0x4d4a3c, 0, -0.012, 0); let n = 0; for (const [X, Z, a] of [[-6.5, -9, 0.2], [6.8, -8, -0.3], [-7.2, -17, 0.1], [7, -17.5, 0.15], [-7.5, 1, 1.4], [8, 2, 1.7], [-15, -13, 0.4], [15, -14, -0.2], [0, 13, 0]]) { const t = new THREE.Shape([new THREE.Vector2(-1.7, 0), new THREE.Vector2(1.7, 0), new THREE.Vector2(0.06, 2.1), new THREE.Vector2(-0.06, 2.1)]); s.far(new THREE.ExtrudeGeometry(t, { depth: 4, bevelEnabled: false }).translate(0, 0, -2), dice(X) > 0.5 ? 0x8a8571 : 0x7d7a68, X, 0, Z, a); s.edge(`tent_${++n}`, X, 0, Z, 3.0, 2, 4, { turn: a }); } s.box('camp_crate1', 2.6, 0, -12.6, 0.9, 0.7, 0.7, 0x6b553b); s.box('camp_crate2', -2.9, 0, -8.3, 0.8, 0.6, 0.9, 0x6b553b); s.box('camp_barrel', 3.1, 0, -7.2, 0.56, 0.85, 0.56, 0x5a4631, { round: true }); for (let i = 0; i < 60; i++) s.far(new THREE.ConeGeometry(0.5 + dice(i), 5 + dice(i, 2) * 6, 6), 0x2f3a2b, -45 + dice(i, 3) * 90, 3, 22 + dice(i, 4) * 30); }
+  if (camp) generalCamp(s);
   s.done();
   const his = g.people.get('x_general')!, nora = g.people.get('x_nora')!; his.move('sit'); his.look(CHEST); his.pos.set(HIS.x, 0, HIS.z); his.yaw = HIS.yaw; nora.root.scale.setScalar(0.76); nora.pos.set(0, 0.12, 0.98); nora.yaw = Math.PI; nora.flat = 1; if (nora instanceof Lying) { nora.lies = true; Object.assign(nora.bed, { x: 0, y: 0.755, z: 0.93, yaw: 0 }); }
   let leafAt = 9; const wood = s.mat(0x4a4d50, { metalness: 0.5, roughness: 0.55 }), iron = new THREE.Mesh(new THREE.TetrahedronGeometry(0.021).scale(0.55, 1.7, 0.6), wood); iron.name = 'splinter'; iron.position.copy(CHEST); s.root.add(iron); const mid = V(), a = V();
