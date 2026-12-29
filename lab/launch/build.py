@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """The public copy of An Inch: python3 lab/launch/build.py OUT PER_SCENE.json [--feedback URL]
+Which scenes are in it: those of PER_SCENE.json. More than seven = the whole game is switched on (INCH_MORE).
 Takes the game as it is (nothing in game/ is changed), puts the network loading, the credits, the "early version" line and the feedback button into a copy of the source, and writes a folder that can lie at any address.
 PER_SCENE.json comes from lab/launch/perscene.cjs. Every replacement must fit exactly, else it stops."""
 import sys, os, re, json, hashlib, shutil, subprocess, tempfile, glob
 args = [a for a in sys.argv[1:]]; fb = ''
 if '--feedback' in args: i = args.index('--feedback'); fb = args[i + 1]; del args[i:i + 2]
-out, per = os.path.abspath(args[0]), json.load(open(args[1])); here = os.path.dirname(os.path.abspath(__file__)); root = os.path.dirname(os.path.dirname(here)); game = root + '/game'
+out, per = os.path.abspath(args[0]), json.load(open(args[1])); order, after = per['_order'], per['_next']; whole = len(order) > 7; here = os.path.dirname(os.path.abspath(__file__)); root = os.path.dirname(os.path.dirname(here)); game = root + '/game'
 assert not os.path.exists(out) or not os.listdir(out), out + ' is not empty'; os.makedirs(out + '/f', exist_ok=True)
 sha = subprocess.check_output(['git', '-C', root, 'log', '-1', '--format=%h', '--', 'game'], text=True).strip(); ver = sha + '-' + subprocess.check_output(['date', '-u', '+%d%b%H%M'], text=True).strip()
 src = game + '/launch_src'; shutil.rmtree(src, ignore_errors=True); shutil.copytree(game + '/src', src)
@@ -24,7 +25,7 @@ put('ui/front.ts',
     # the first line of the page: what this is
     ('<div class="mid"></div><div class="dots">', "${w('Early version', 'span', 'ev')}<div class=\"mid\"></div><div class=\"dots\">", 1),
     ('.fr0 .card{width', '.fr0 .ev{position:absolute;left:calc(env(safe-area-inset-left) + 24px);top:calc(env(safe-area-inset-top) + 12px);height:44px;display:flex;align-items:center;font-size:calc(17px*var(--s));color:#a9b4bc}.fr0 .pc{display:block;font-weight:600;font-size:calc(17px*var(--s));color:#c6cfd6;margin-bottom:2px;font-variant-numeric:tabular-nums}.fr0.may .pc{display:none}.fr0 .home{max-height:100%}.fr0 .home:has(#radio) h1{margin-bottom:18px;font-size:calc(42px*var(--s))}.fr0 .mid:has(#radio){top:calc(env(safe-area-inset-top) + 58px);bottom:calc(env(safe-area-inset-bottom) + 12px)}.fr0 .home:has(#radio) .t{min-height:50px;padding:6px 0}.fr0 .card{width', 1),
-    ("<h1>${v.whole ? NAME : ''}</h1>", "<h1>${v.whole ? NAME : ''}</h1>${v.whole ? '' : w('Early version: the first ten minutes of the story.', 'p', 'bad')}", 1),
+    ("<h1>${v.whole ? NAME : ''}</h1>", "<h1>${v.whole ? NAME : ''}</h1>" + ('' if whole else "${v.whole ? '' : w('Early version: the first ten minutes of the story.', 'p', 'bad')}"), 1),
     ("<button class=\"t\" id=\"set\">${w('Settings')}</button>", "<button class=\"t\" id=\"set\">${w('Settings')}</button>${canTell() ? `<button class=\"t\" id=\"fb\">${w('Tell us what you think')}</button>` : ''}", 1),
     ('</div>`; this.fell = false;', "</div>`; if (this.fell) try { localStorage.setItem('inch.light', '1'); } catch { /* private window */ } this.fell = false;", 1),
     # room for the number
@@ -55,16 +56,16 @@ js = open(tmp + '/p.js').read().replace('{}.url', 'document.baseURI').replace('{
 h = lambda b: hashlib.sha256(b).hexdigest()[:12]
 def lay(b, ext): n = 'f/' + h(b) + '.' + ext; open(out + '/' + n, 'wb').write(b); return n
 for w in re.findall(r'next/font/(bc\d+)\.woff2', js): js = js.replace(f'next/font/{w}.woff2', lay(open(f'{game}/public/next/font/{w}.woff2', 'rb').read(), 'woff2'))
-P = game + '/public/'; names = [l.strip() for l in open(root + '/lab/inch_lead/files.txt') if l.strip()]; names += [f for v in per.values() for f in v]; names += [os.path.relpath(f, P) for f in sorted(glob.glob(P + 'inch/talk/*')) if os.path.isfile(f)]
+P = game + '/public/'; names = [l.strip() for l in open(root + '/lab/inch_lead/files.txt') if l.strip()]; names += [f for s in order for f in per[s]]; names += [os.path.relpath(f, P) for f in sorted(glob.glob(P + 'inch/talk/*')) if os.path.isfile(f)]
 where, miss = {}, []
 for f in dict.fromkeys(names):
     if f.endswith('.woff2'): continue
     if not os.path.isfile(P + f): miss.append(f); continue
     b = open(P + f, 'rb').read(); where[f] = [lay(b, f.rsplit('.', 1)[1]), len(b)]
-order = ['S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7']; scenes = {s: [f for f in per[s] if f in where] for s in order}
+scenes = {s: [f for f in per[s] if f in where] for s in order}
 net = open(here + '/net.js').read()
-for a, b in (('@@W@@', json.dumps(where)), ('@@S@@', json.dumps(scenes)), ('@@N@@', json.dumps(dict(zip(order, order[1:])))), ('@@V@@', ver)): assert net.count(a) == 1; net = net.replace(a, b)
-flags = 'globalThis.INCH_TRY=true;globalThis.INCH_FEEDBACK=' + json.dumps(fb) + ';'; main = lay((flags + net + '\n' + js).encode(), 'js')
+for a, b in (('@@W@@', json.dumps(where)), ('@@S@@', json.dumps(scenes)), ('@@N@@', json.dumps({s: n for s, n in after.items() if n in order})), ('@@V@@', ver)): assert net.count(a) == 1; net = net.replace(a, b)
+flags = 'globalThis.INCH_TRY=true;' + ('globalThis.INCH_MORE=true;' if whole else '') + 'globalThis.INCH_FEEDBACK=' + json.dumps(fb) + ';'; main = lay((flags + net + '\n' + js).encode(), 'js')
 page = open(here + '/index.html').read(); assert page.count('@@MAIN@@') == 1; open(out + '/index.html', 'w').write(page.replace('@@MAIN@@', main).replace('@@V@@', ver))
 for f in glob.glob(here + '/still/*'): shutil.copy(f, out)
 shutil.copy(P + 'next/font/OFL.txt', out + '/font_licence.txt')
