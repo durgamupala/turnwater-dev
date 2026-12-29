@@ -53,4 +53,6 @@ Raju: "almost GTA 6", but the face looks flat, like a shield. Measured causes, a
 - One look was held for four seconds. In `face.ts` a feeling comes in full, sinks to `LOW` and swells again; both brows lift for a moment at a greeting; small brow moves are larger and come more often while talking.
 - Sun straight on the face wipes out its shadows. A film shot in street.cjs takes a tenth number, where she faces: -0.8 gives light from the side.
 - After adding a shape set `hd['mnames']` again, or the last shapes have no name in the file and silently never move.
-Open: in a very wide mouth (yawn) the upper teeth stand too far forward.
+Wide mouth (yawn): sideTeeth() in flesh.ts (movement thread) lets the side teeth give way inwards.
+- Behind the ears (`earback.py`): where front and side photo met, the skin picture had flat patches with hard edges, seen as a light loop under the lobe. Painted with real grain and a soft line of hair. Locks across the ear are taken away in barebind.py. Look at both ears from the side and from behind on every new person.
+- Eyes in daylight: a very dark brown iris shows more sky than brown and looks grey from two metres. `IRIS` in headparts.py (1.3 now; 2.5 is orange).
