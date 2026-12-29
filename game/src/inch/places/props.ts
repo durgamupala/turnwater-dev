@@ -20,8 +20,8 @@ export class Props {
   }
   /** the scanned wicker basket of the bakery, woven all round. (The street's own p_basket.glb was thinned out until only its two rims were left) */
   async basket(id: string) {
-    const S = await (this.wicker ??= thingSet('wicker', this.W.ktx)), t = this.thing(id), g = S.geo.get('basket_near')!.clone(); this.W.keep(S.col); this.W.keep(S.nor); g.computeBoundingBox(); const b = g.boundingBox!, s = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3());
-    if (s.x < s.z !== t.size[0] < t.size[2]) { g.rotateY(Math.PI / 2); g.computeBoundingBox(); g.boundingBox!.getSize(s); g.boundingBox!.getCenter(c); } g.translate(-c.x, -g.boundingBox!.min.y, -c.z).scale(t.size[0] / s.x, t.size[1] / s.y, t.size[2] / s.z); g.computeVertexNormals();
+    const S = await (this.wicker ??= thingSet('wicker', this.W.ktx)), t = this.thing(id), g = S.geo.get('basket_mid')!.clone(); this.W.keep(S.col); this.W.keep(S.nor); g.computeBoundingBox(); const b = g.boundingBox!, s = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3());
+    if (s.x < s.z !== t.size[0] < t.size[2]) { g.rotateY(Math.PI / 2); g.computeBoundingBox(); g.boundingBox!.getSize(s); g.boundingBox!.getCenter(c); } g.translate(-c.x, -g.boundingBox!.min.y, -c.z).scale(t.size[0] / s.x, t.size[1] / s.y, t.size[2] / s.z); g.computeVertexNormals(); { /* a point where the thinned twigs fold flat has no direction: that is a black dot on an iPhone */ const n = g.getAttribute('normal'); for (let i = 0; i < n.count; i++) if (!(Math.hypot(n.getX(i), n.getY(i), n.getZ(i)) > 0.5)) n.setXYZ(i, 0, 1, 0); }
     this.mats.wicker ??= new THREE.MeshStandardMaterial({ map: S.col, normalMap: S.nor, normalScale: new THREE.Vector2(1, -1), roughness: 0.85, side: THREE.DoubleSide, envMapIntensity: 0.9 }); return this.put(id, new THREE.Mesh(this.W.keep(g), this.mats.wicker));
   }
   /** one plank: sawn ends, edges a hair round, the grain along it */
