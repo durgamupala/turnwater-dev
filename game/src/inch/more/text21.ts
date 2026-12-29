@@ -43,6 +43,7 @@ S22.maia.8|The wind tore it! Look at the flags. Wait till they point at the ship
 S22.maia.9|Now! Now!
 S22.maia.10|It's like a flower.
 S22.x_captain.1|I can't see a thing. Is somebody going to help me down?
+S22.x_flour.1|There goes my stall. I'm still here, though. I keep checking.
 S22.maia.11|Here. Half.
 S23.maia.1|Higher. Only because it's so quiet up here.
 S23.maia.2|What's that?
