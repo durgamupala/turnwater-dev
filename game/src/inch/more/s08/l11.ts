@@ -27,7 +27,8 @@ export const l11: Partial<More> = {
     'S11.x_rosa.5': { who: 'x_rosa', en: 'Then I\u2019ve stopped.' },
     'S11.adam.4': { who: 'adam', en: 'What did we hit?' },
   }),
-  words: `Stop it|أوقفه|让它停下|Párala|Arrête-la|Pare-a|इसे रोको|ওটা থামাও|त्याला थांबवा|దాన్ని ఆపు|அதை நிறுத்து|એને રોકો
+  words: `Throw three things at it|ارمِ عليه ثلاثة أشياء|朝它扔三样东西|Lánzale tres cosas|Lance-lui trois choses|Jogue três coisas nela|उस पर तीन चीज़ें फेंको|ওটার দিকে তিনটা জিনিস ছোড়ো|त्यावर तीन वस्तू फेक|దాని మీదకి మూడు వస్తువులు విసురు|அதன் மேல் மூன்று பொருள்களை எறி|એના પર ત્રણ વસ્તુ ફેંક
+Stop it|أوقفه|让它停下|Párala|Arrête-la|Pare-a|इसे रोको|ওটা থামাও|त्याला थांबवा|దాన్ని ఆపు|அதை நிறுத்து|એને રોકો
 Hold the cup|أمسك الكوب|抓住杯子|Sujeta la taza|Tiens la tasse|Segure a xícara|प्याला पकड़ो|কাপটা ধরো|कप धर|కప్పు పట్టుకో|கோப்பையைப் பிடி|કપ પકડો
 See what it is|انظر ما هذا|去看看是什么|Mira qué es|Va voir ce que c’est|Veja o que é|देखो यह क्या है|দেখো ওটা কী|ते काय आहे ते बघ|అదేమిటో చూడు|அது என்னவென்று பார்|જુઓ એ શું છે
 Get inside|ادخل إليه|钻进里面去|Entra en ella|Entre dedans|Entre nela|अंदर घुसो|ভিতরে ঢোকো|आत शिर|లోపలికి వెళ్ళు|உள்ளே போ|અંદર જાઓ
