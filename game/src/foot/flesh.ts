@@ -34,3 +34,10 @@ export function creases(mesh: THREE.Mesh, tex: THREE.Texture, deep = 0.55) {
   };
   m.customProgramCacheKey = () => was + 'fold'; m.needsUpdate = true;
 }
+/** When the jaw opens wide the cheeks go in and lie on the side teeth. The rigid upper row stood 5 mm outside them there, as if it were pushed out of the mouth: with the opening its sides now give way inwards. Call it before the first picture */
+export function sideTeeth(teeth: THREE.Mesh): void {
+  const i = teeth.morphTargetDictionary?.mouth_open, g = teeth.geometry, p = g.getAttribute('position'), all = g.morphAttributes.position; if (i === undefined || !all?.[i] || !g.morphTargetsRelative) return;
+  const was = all[i], to = new Float32Array(p.count * 3); let wide = 0; for (let k = 0; k < p.count; k++) wide = Math.max(wide, Math.abs(p.getX(k)));
+  for (let k = 0; k < p.count; k++) { const x = was.getX(k), y = was.getY(k), z = was.getZ(k), upper = Math.hypot(x, y, z) < 0.0003, s = upper ? THREE.MathUtils.smoothstep(Math.abs(p.getX(k)) / wide, 0.15, 1) : 0; to.set([x - Math.sign(p.getX(k)) * 0.0035 * s, y, z - 0.0105 * s], k * 3); }
+  all[i] = new THREE.BufferAttribute(to, 3); g.computeBoundingBox(); g.computeBoundingSphere();
+}
