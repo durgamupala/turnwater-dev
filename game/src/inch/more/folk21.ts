@@ -5,6 +5,7 @@ import { Acts } from '../town/acts';
 import { body, Figure, freeBody, type Body } from '../town/figure';
 import { pictures } from './real21';
 import { Folk, type Cast } from './folk';
+import { nora } from '../people/nora';
 /* THE PEOPLE OF S21 TO S28 get bodies and clothes: the light figures of the living town, led by the scene (folk.ts, from the thread that builds S15 to S20; the General is the same man as there). Nora lies in her bed. */
 const BASE: Record<string, [string, string, string]> = { senior: ['armbands', 'armbands', 'base'], nurse: ['armbands', 'band1', 'base'], young: ['armbands', 'band2', 'base'], bram3: ['dogman', 'dogman', 'base'], tove: ['lina', 'lina', 'base'], pia: ['smoke', 'child', 'base'], soldier8: ['armbands', 'band2', 'base'] };
 const CAST: Record<string, Cast> = {
@@ -36,6 +37,7 @@ const bodies = new Map<string, Promise<Body>>(), files = new Map<string, Promise
 /** before the scene begins. Whoever does not load stays grey */
 export async function dress21(g: Game): Promise<void> {
   if (new URLSearchParams(location.search).has('grey')) return; const seen = pictures(g.gl); await Promise.all([seen, ...[...g.people].map(async ([w, old]) => { const c = CAST[w as string]; if (!c) return; try {
+    /* Nora has a figure of her own; hut21.ts puts her into the bed */ if ((w as string) === 'x_nora' && !new URLSearchParams(location.search).has('oldnora')) { const n = await nora({ renderer: g.gl }, { x: 0, y: 0.66, z: 1.45, yaw: 0 }); old.root.removeFromParent(); old.free(); g.people.set(w, Object.assign(n, { flat: 0, arms: () => undefined }) as unknown as typeof old); g.world.add(n.root); return; }
     const [file, who, act] = BASE[c.body], [B, A] = await Promise.all([kept(bodies, c.body, () => body(c.body, g.gl)), kept(files, file, () => Acts.read(`inch/town/acts/${file}.act`))]), n = new ((w as string) === 'x_nora' ? Lying : (w as string) === 'x_general' ? Nodding : Folk)(w as Who, new Figure(B, c.look, w), A, [who, act], old.pos, old.yaw, c); n.root.visible = old.root.visible; old.root.removeFromParent(); old.free(); g.people.set(w, n); g.world.add(n.root);
   } catch (e) { console.warn(w + ' stays grey', e); } })]);
 }
