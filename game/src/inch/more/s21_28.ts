@@ -14,16 +14,20 @@ const night: Outdoors = { ...evening, dir: toSun(150, 40), sun: { color: C(0.6, 
 const { north, south, east, west } = YAW, hers = { x: 0, z: 0.98, yaw: south }, his = { x: HIS.x, z: HIS.z, yaw: HIS.yaw };
 export const more: More = {
   scenes: {
+    S24: { name: 'Forty', day: 29, hour: 'evening, one lamp', load: ['kitchen', 'air'], like: 'S4', goal: null, begins: 'she packs for the sea', ends: 'you go out into the street', next: 'S24.5', minutes: 1.5 },
+    'S24.5': { name: 'Forty', day: 29, hour: 'night', load: ['street'], like: 'S2', goal: 'Catch them', begins: 'the first shell over the roofs', ends: 'Jonas with the cap', next: 'S26', minutes: 4 },
     S26: { name: 'The hut', day: 30, hour: 'night', load: [], goal: 'Get to the light', begins: 'the edge of the camp, the knife in your hand', ends: 'Oh! It\u2019s you!', next: 'S27', minutes: 4 },
     S27: { name: 'An inch', day: 31, hour: 'night', load: [], goal: null, begins: 'the same place, the same eyes', ends: 'he sleeps, your thumb stays where it is', next: 'S28', minutes: 5 },
     S28: { name: 'Let go', day: 31, hour: 'three nights', load: [], goal: 'Hold it', begins: 'on the free chair', ends: 'she points up', next: null, minutes: 7 },
   },
   spots: {
+    S24: { you: { x: 12.4, z: 11.85, yaw: south }, maia: { x: 11.9, z: 9.3, yaw: north }, adam: { x: 11.4, z: 5.6, yaw: north } },
+    'S24.5': { you: { x: 17, z: 0, yaw: east }, adam: { x: 6, z: 4.5, yaw: east }, jonas: { x: 5, z: 4.5, yaw: east }, x_woman: { x: 29, z: 2.5, yaw: west }, x_man: { x: 36, z: -2.5, yaw: west } },
     S26: { you: { x: 0, z: -21, yaw: north }, x_general: his, x_nora: hers, x_guard1: { x: 1.75, z: -16.4, yaw: 3.6 }, x_guard2: { x: -1.8, z: -12.6, yaw: 1.9 }, x_guard3: { x: 1.7, z: -9.1, yaw: south } },
     S27: { you: { x: 0, z: 0.2, yaw: north }, x_general: his, x_nora: hers }, S28: { you: { x: CHAIR.x, z: CHAIR.z, yaw: CHAIR.yaw }, x_general: his, x_nora: hers, adam: { x: 0, z: -7, yaw: north } },
   },
-  make: { S26: () => import('./s26'), S27: () => import('./s27'), S28: () => import('./s28') },
-  walked: { S26: [-6, 6, -24, 3], S27: [-3, 3, -3, 3], S28: [-3, 3, -3, 3] }, ground: { S26: 'boards', S27: 'boards', S28: 'boards' }, outdoors: { S26: night, S27: night, S28: night },
-  lines: LINES21, names: { x_general: 'The General', x_nora: 'Nora' },
+  make: { S24: () => import('./s24'), 'S24.5': () => import('./s24b'), S26: () => import('./s26'), S27: () => import('./s27'), S28: () => import('./s28') },
+  walked: { 'S24.5': [-9, 73, -21, 7.4], S26: [-6, 6, -24, 3], S27: [-3, 3, -3, 3], S28: [-3, 3, -3, 3] }, ground: { S24: 'boards', 'S24.5': 'cobble', S26: 'boards', S27: 'boards', S28: 'boards' }, outdoors: { 'S24.5': evening, S26: night, S27: night, S28: night },
+  lines: LINES21, names: { x_general: 'The General', x_nora: 'Nora', x_woman: 'A woman', x_man: 'A man' },
 };
-void high; void shade; void gold; void evening; void east; void west;
+void high; void shade; void gold; void east;

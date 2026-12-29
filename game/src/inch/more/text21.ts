@@ -49,15 +49,28 @@ S23.maia.2|What's that?
 S23.maia.3|That's it. That's number one.
 S23.you.1|Tomorrow.
 S23.maia.4|I'll just fetch some water for tomorrow.
+S24.maia.3|Towel. Half a loaf. The list. We've got everything.
+S24.you.1|Nearly. Something to drink.
+S24.maia.4|I'll just fetch some water to take along.
+S24.you.2|One, the sea. Two, a boat. Three, something with chocolate.
+S24.you.3|Don't talk. It's only a scratch.
+S24.you.4|That was the slow way. At least nobody lives in the river.
 S24.maia.1|It doesn't hurt. Don't make that face.
 S24.adam.1|Press. Harder. That's right.
 S24.maia.2|I only wanted the water.
 S24.adam.2|I've got it. Go.
-S24.lina.1|Lina's in there! She's on the stairs!
-S24.leo.1|Leo! Leave the bread, come out!
+S24.x_man.5|Lina's in there! She's on the stairs!
+S24.x_woman.5|Leo! Leave the bread, come out!
 S24.x_woman.1|The children first! Hand them down!
 S24.x_man.1|That's the Millers' house. Who's got the Millers?
 S24.x_woman.2|Mr Hale's still in bed! He can't hear it!
+S24.x_man.2|The ladder! Bring the ladder!
+S24.x_woman.3|Is the tailor out? Has anybody seen the tailor?
+S24.x_man.3|Lina's roof's gone. She's out. She's sitting on the kerb.
+S24.x_woman.4|Not that way, love. Come down the middle of the road.
+S24.x_man.4|Water! Two buckets, over here!
+S24.adam.6|He was asleep. The guns were further along.
+S24.adam.5|She'll live. She'll have a limp.
 S24.adam.3|They were asleep, most of them. The guns were further along.
 S24.adam.4|That one got away from you. Just past midnight.
 S24.jonas.1|He was sixteen. He came to the camp the day before.
@@ -156,4 +169,5 @@ S28.x_general.3|There aren't any ships.
 S28.adam.6|How heavy is a kitchen?
 `;
 const L = ['ar', 'zh', 'es', 'fr', 'pt', 'hi', 'bn', 'mr', 'te', 'ta', 'gu'];
-export const LINES21: Record<string, Line> = Object.fromEntries(TEXT.trim().split('\n').map((q) => { const [id, en, ...o] = q.split('|'); return [id, { who: id.split('.')[1], en, far: 3, ...(o.length ? { in: Object.fromEntries(o.map((t, i) => [L[i], t])) } : {}) } as Line]; }));
+/** the one number that Adam says */ const COUNT: Record<string, Line> = Object.fromEntries(Array.from({ length: 41 }, (_, i) => [`S24.adam.n${i + 1}`, { who: 'adam', en: i ? `${i + 1} people.` : 'One.', far: 3 } as Line]));
+export const LINES21: Record<string, Line> = { ...COUNT, ...Object.fromEntries(TEXT.trim().split('\n').map((q) => { const [id, en, ...o] = q.split('|'); return [id, { who: id.split('.')[1], en, far: 3, ...(o.length ? { in: Object.fromEntries(o.map((t, i) => [L[i], t])) } : {}) } as Line]; })) };
