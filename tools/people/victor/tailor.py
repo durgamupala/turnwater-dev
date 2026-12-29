@@ -40,12 +40,12 @@ cl=fold_collar(); part(cl,'adam_collar',cl.uvv,*LIN)
 CZ=cl.V[(np.abs(cl.V[:,0])<.022)&(cl.V[:,2]>ZC)]
 def cl_front(y): k=np.abs(CZ[:,1]-y)<.004; return CZ[k][:,2].max()+.0005 if k.any() else -9
 def tie():
-    y0=float(NKY(np.array(NK[2]+.062)))+.031; ys=np.r_[np.linspace(y0,y0-.034,7),np.linspace(y0-.0355,1.17,16)]; P=[]
+    y0=float(NKY(np.array(NK[2]+.062)))+.043; ys=np.r_[np.linspace(y0,y0-.040,7),np.linspace(y0-.0415,1.17,16)]; P=[]
     for i,y in enumerate(ys):
-        if i<7: t=i/6; w=.0185-.0065*t; h=.012*np.sin(np.pi*(.22+.62*t)); flat_=.0055
+        if i<7: t=i/6; w=.0205-.0085*t; h=.012*np.sin(np.pi*(.22+.62*t)); flat_=.0055
         else: t=(i-7)/15; w=.0135+.019*min(1,t*1.15); h=.0028+.0022*np.exp(-t*7); flat_=.0045
         row=[]
-        for u in np.linspace(-1,1,11): x=w*u; c=hS.front(x,y); zk=float(cl_front(y)); base=max(c[2],hS.front(0,min(y,y0-.022))[2]-.002,zk) ; e_=(1-abs(u)**(3 if i>=7 else 2.4)); dim=-.0022*np.exp(-(u/.22)**2)*(i>=7)*np.exp(-t*3); row.append([x,y,base+.0012+flat_*min(1,e_*3)+h*e_+dim])
+        for u in np.linspace(-1,1,11): x=w*u; c=hS.front(x,y); zk=float(cl_front(y)); base=max(c[2],hS.front(0,min(y,y0-.036))[2]-.002,zk) ; e_=(1-abs(u)**(3 if i>=7 else 2.4)); dim=-.0022*np.exp(-(u/.22)**2)*(i>=7)*np.exp(-t*3); row.append([x,y,base+.0012+flat_*min(1,e_*3)+h*e_+dim])
         P.append(row)
     P=np.array(P); P[:7,:,2]=np.maximum(P[:7,:,2],P[:7,:,2].max(0)*.6+P[:7,:,2]*.4)
     for _ in range(5): P[1:-1,:,2]=.5*P[1:-1,:,2]+.25*(P[:-2,:,2]+P[2:,:,2])
@@ -74,7 +74,7 @@ def lapels():
         for a in np.linspace(a0,np.pi,34)[1:]:
             k=ss(np.array(a),a0,a0+.75); l=l0*(1-k)+.015*k; rr=max(neckr(a*s_,.0),neckr(a*s_,.014))+.0135; r=r0*(1-k)+rr*k; x,zz=np.sin(a)*r*s_,np.cos(a)*r+ZC; P.append(np.array([x,float(NKY(np.array(zz)))+l,zz]))
         P=np.array(P); 
-        for _ in range(3): P[1:-1]=.5*P[1:-1]+.25*(P[:-2]+P[2:])
+        for _ in range(16): P[1:-1]=.5*P[1:-1]+.25*(P[:-2]+P[2:])
         n=len(P); T_=nr(np.gradient(P,axis=0)); ny=len(ys); yq=np.r_[ys,np.full(n-ny,9.)]; tb=np.clip((np.arange(n)-ny)/(n-ny-1),0,1)
         # width: runs out at the button, widest at the peak, a notch, then the collar
         w=np.where(yq<1.372,.004+.084*ss(yq,YB-.012,1.345)**.75,np.interp(yq,[1.372,1.3755,1.384,1.415],[.088,.046,.050,.052])); w=np.where(np.arange(n)>=ny,.052-.004*tb,w); S_=np.r_[0,.05,.14,.28,.46,.64,.82,1.]; rows=[]

@@ -5,7 +5,7 @@ import { human, type Human } from '../moves/human';
 /* VICTOR, 52: his own figure (tools/people/victor), moved like everybody else (moves/human.ts) with the movements fitted to a body of the same bones and size (Adam's). */
 export const VICTOR = { file: 'foot/victor.glb', fits: 'inch/adam_fits.bin', walks: 'man.bin' };
 export const victor = (kit: Kit, at: Spot, who = 'x_victor' as Who, file = VICTOR.file): Promise<Human> => human(kit, who, at, file, VICTOR.fits, VICTOR.walks);
-/** his umbrella, rolled up: 0.9 m, the handle at the top, its middle where the hand holds it (y = 0), the tip at y = -0.82 */
+/** his umbrella, rolled up, 0.9 m: the crook at y = 0.08, the tip at y = -0.82. h.holds(umbrella(), 'left') carries it by the middle, level with the ground */
 export function umbrella(): THREE.Group {
   const g = new THREE.Group(), black = new THREE.MeshStandardMaterial({ color: 0x16171a, roughness: 0.8 }), wood = new THREE.MeshStandardMaterial({ color: 0x4a2c17, roughness: 0.42 }), steel = new THREE.MeshStandardMaterial({ color: 0x9a9994, roughness: 0.35, metalness: 0.8 });
   /* the cloth, wound round the stick in eight folds */ const R = [[-0.13, 0.0085], [-0.15, 0.017], [-0.2, 0.021], [-0.24, 0.0165], [-0.26, 0.0165], [-0.34, 0.023], [-0.5, 0.0205], [-0.66, 0.0135], [-0.74, 0.0075]], n = 40, P: number[] = [], I: number[] = [];

@@ -11,7 +11,7 @@ def allD(m):
     for k,a in enumerate(m.n): o.D[ALL.index(a)]=m.D[k]; o.DN[ALL.index(a)]=m.DN[k]
     return o
 def adj(F,n): e=np.unique(np.sort(np.r_[F[:,[0,1]],F[:,[1,2]],F[:,[2,0]]],1),axis=0); a=sp.coo_matrix((np.ones(len(e)*2),(np.r_[e[:,0],e[:,1]],np.r_[e[:,1],e[:,0]])),shape=(n,n)).tocsr(); return sp.diags(1/np.maximum(np.asarray(a.sum(1)).ravel(),1))@a
-def belly(V): x,y,z=V.T; f=np.exp(-((y-1.075)/np.where(y>1.075,.110,.115))**2); ax=np.arctan2(x,z+.01); w=.5+.5*np.cos(np.clip(ax/1.9,-np.pi/2,np.pi/2)*2); d=np.stack([np.sin(ax),0*x,np.cos(ax)],1); return d*(f*(.006+.026*w)*(np.abs(x)<.21))[:,None]
+def belly(V): x,y,z=V.T; f=np.exp(-((y-1.075)/np.where(y>1.075,.110,.165))**2); ax=np.arctan2(x,z+.01); w=.5+.5*np.cos(np.clip(ax/1.9,-np.pi/2,np.pi/2)*2); d=np.stack([np.sin(ax),0*x,np.cos(ax)],1); return d*(f*(.006+.026*w)*(np.abs(x)<.21))[:,None]
 bs_=allD(st); bd=allD(body); pa=allD(pt)
 # --- the host: the shirt's net, its folds calmed, longer in the sleeves and over the hips
 def loops(F):
@@ -91,6 +91,6 @@ def grid(P,host,two=False,cup=None,**k):   # a net of points n x m as a surface 
     return m
 def thick(m,t,part_=None): b=back(m,t); e=edge(m,t); return join([m,b,e])
 wool=lambda m:shirt_uv(m)
-LIN=pic('tx_linen_col.png'),pic('tx_linen_nrm.png'); WO=pic('tx_wool_col.png'),pic('tx_wool_nrm.png')
+LIN=pic('tx_linen_col.png'),pic('tx_linen_nrm.png'); WO=pic('tx_wool_col.png'),pic('tx_wool_nrm.png'); wo_=cv2.imdecode(np.frombuffer(WO[0],'u1'),1).astype('f4'); wo_=wo_*.15+wo_.mean(2,keepdims=True)*np.array([1.03,1.,.99])*.85; WO=(cv2.imencode('.jpg',wo_.clip(0,255).astype('u1'),[1,93])[1].tobytes(),WO[1])
 exec(open(MY+'tailor.py').read())
 exec(open(MY+'finish.py').read())
