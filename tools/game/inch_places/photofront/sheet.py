@@ -1,5 +1,5 @@
-"""python3 -I sheet.py HOUSE.jpg WALL.jpg DOOR.jpg OUT.png [CHECK.jpg]: cuts a house front out of real photos into one sheet (1536 x 1024) for front.py.
-All three are CC0 (PD12M): HOUSE images/54592f5e-f503-5682-a37e-d39fd431ad42 (windows, stone, shutters), WALL and DOOR: see README.md. Colours are measured against the sunlit white wall in each photo, so the sun goes out; shade comes back from our own street (front.py)"""
+"""python3 -I sheet.py HOUSE.jpg WALL.jpg DOOR.jpg OUT.png STONE.jpg [CHECK.jpg]: cuts a house front out of real photos into one sheet (1536 x 1024) for front.py.
+All three are CC0 (PD12M): HOUSE images/54592f5e-f503-5682-a37e-d39fd431ad42 (shutters), WALL and DOOR: see README.md. Colours are measured against the sunlit white wall in each photo, so the sun goes out; STONE is Poly Haven's large_sandstone_blocks (CC0); shade comes back from our own street (front.py)"""
 import sys, json, numpy as np
 from PIL import Image, ImageDraw
 from scipy.ndimage import gaussian_filter as G, map_coordinates as MC
@@ -11,16 +11,11 @@ def put(n, a, x, y): S[y:y + a.shape[0], x:x + a.shape[1]] = a; RECT[n] = [x, y,
 ref = np.median(H[420:540, 40:900].reshape(-1, 3), 0); P = H / ref * WHITE
 def warp(c, w, h):  # four corners in the photo (tl, tr, br, bl) -> an upright piece
     c = np.array(c, 'f4'); u, v = np.meshgrid((np.arange(w) + .5) / w, (np.arange(h) + .5) / h); q = [(c[0][i] * (1 - u) + c[1][i] * u) * (1 - v) + (c[3][i] * (1 - u) + c[2][i] * u) * v for i in (0, 1)]; return np.dstack([MC(P[..., k], [q[1], q[0]], order=1) for k in range(3)])
-stone = lambda a: (lambda l: l + (a - l) * np.array([.42, .5, .6]))(a @ np.array([.3, .6, .1], 'f4')[:, None] * np.array([.98, 1., .90], 'f4'))  # red is the kite's alone: the sandstone goes towards buff
 SH = {'a1': [(157, 147), (229, 156), (224, 350), (154, 350)], 'a2': [(428, 147), (499, 136), (494, 343), (421, 343)], 'b1': [(535, 134), (616, 143), (613, 342), (533, 342)], 'b2': [(823, 137), (901, 129), (900, 340), (821, 340)], 'c1': [(964, 131), (1039, 141), (1043, 338), (964, 337)], 'c2': [(1249, 143), (1324, 131), (1329, 340), (1252, 340)], 'd1': [(130, 614), (207, 625), (207, 812), (128, 812)], 'd2': [(409, 625), (481, 614), (479, 863), (405, 863)], 'e1': [(524, 614), (609, 625), (607, 865), (523, 865)]}
-ARCH = {'d': [(196, 598), (302, 573), (425, 601), (236, 619), (318, 603), (392, 620)], 'e': [(593, 601), (704, 575), (838, 599), (636, 620), (712, 606), (800, 622)]}  # outer left, top, right; inner left, top, right
-JAMB = {'d': [(216, 664), (238, 664), (239, 812), (217, 812)], 'e': [(616, 668), (637, 668), (637, 794), (616, 794)], 'a': [(234, 197), (262, 197), (262, 308), (234, 308)], 'b': [(620, 186), (642, 186), (642, 284), (621, 284)]}
-SILL = {'e': [(594, 872), (770, 874), (770, 908), (594, 908)], 'a': [(330, 356), (402, 356), (402, 384), (330, 382)], 'd': [(335, 875), (402, 876), (402, 902), (335, 900)]}
-if len(sys.argv) > 5:
+if len(sys.argv) > 6:
     im = Image.open(sys.argv[1]).convert('RGB'); d = ImageDraw.Draw(im)
-    for D, col in ((SH, 'yellow'), (JAMB, 'lime'), (SILL, 'cyan')): [d.polygon(q, outline=col) for q in D.values()]
-    for q in ARCH.values(): d.line(q[:3], fill='red'); d.line(q[3:], fill='red')
-    im.crop((90, 90, 1360, 930)).resize((1905, 1260)).save(sys.argv[5])
+    for D, col in ((SH, 'yellow'),): [d.polygon(q, outline=col) for q in D.values()]
+    im.crop((90, 90, 1360, 930)).resize((1905, 1260)).save(sys.argv[6])
 # the wall: real pieces of three old walls sewn together along the lines where they differ least
 PX = 135; src = []
 def add(a, k, boxes, keep=1.):
@@ -64,10 +59,27 @@ wall[at + hfoot:] *= .5; put('wall', size(wall, 2 / 3), 0, 0)
 pl = sew([q[333:404] for q in (f[:, 2:80], f[:, 248:324][:, ::-1], f[:, 2:80][:, ::-1], f[:, 248:324])]); l = pl.mean(2, keepdims=True); put('plinth', size((l * np.array([1.05, 1., .9]) + (pl - l) * .45) * .52 + .02, 2 / 3), 0, 870)
 x = 1040
 for i, (n, c) in enumerate(SH.items()): put('sh_' + n, (lambda a: (lambda l: l + (a - l) * .62)(a @ np.array([.3, .6, .1], 'f4')[:, None]) * .92)(warp(c, 86, 262)), 694 + i % 9 * 92, 4)
-for i, (n, q) in enumerate(ARCH.items()):  # the arch lies straight in the sheet: along it, and from its outer to its inner line
-    w, h = 240, 34; t = (np.arange(w) + .5) / w; bow = lambda a, b, c: np.outer((1 - t) * (1 - 2 * t), a) + np.outer(4 * t * (1 - t), b) + np.outer(t * (2 * t - 1), c); o, n_ = bow(*map(np.array, q[:3])), bow(*map(np.array, q[3:])); v = ((np.arange(h) + .5) / h)[:, None, None]; xy = o[None] * (1 - v) + n_[None] * v; put('arch_' + n, stone(np.dstack([MC(P[..., k], [xy[..., 1], xy[..., 0]], order=1) for k in range(3)])), 694 + i * 250, 274)
-for i, (n, c) in enumerate(JAMB.items()): put('jamb_' + n, stone(warp(c, 34, 200)), 694 + i * 42, 316)
-for i, (n, c) in enumerate(SILL.items()): put('sill_' + n, stone(warp(c, 240, 34)), 870 + i % 2 * 250, 316 + i // 2 * 42)
+# the stone round the windows: every window its own blocks, cut out of a scanned wall of dressed sandstone (STONE), with the joints between them
+ST = rd(sys.argv[5]); BL = [(97, 103, 175, 188), (212, 103, 335, 188), (370, 105, 493, 188), (115, 198, 247, 245), (277, 198, 409, 248), (92, 255, 205, 338), (212, 255, 335, 338), (370, 255, 470, 338), (118, 346, 248, 398), (282, 346, 408, 398), (182, 405, 338, 455), (372, 405, 493, 458)]
+BLK = []
+for a, b, c, d in BL: q = size(ST[int(b * 4.137) + 14:int(d * 4.137) - 14, int(a * 4.137) + 14:int(c * 4.137) - 14], .30); BLK += [q, np.rot90(q)]
+def block(w, h):  # one stone, w along and h across
+    ok = [q for q in BLK if q.shape[1] >= w and q.shape[0] >= h]
+    if ok: q = ok[rng.randint(len(ok))]; a, b = rng.randint(0, q.shape[0] - h + 1), rng.randint(0, q.shape[1] - w + 1); q = q[a:a + h, b:b + w]
+    else: q = max(BLK, key=lambda q: min(q.shape[1] / w, 1) * q.shape[1]); q = np.dstack([q, q])[..., :3]; q = np.concatenate([q, q[:, ::-1]] * 3, 1); b = rng.randint(0, q.shape[1] - w + 1); q = q[:h, b:b + w] if q.shape[0] >= h else size(q[:, b:b + w], h / q.shape[0])[:h, :w]
+    q = q[::rng.choice([-1, 1]), ::rng.choice([-1, 1])]; l = q @ np.array([.3, .6, .1], 'f4'); m = np.median(l); t = q / np.maximum(l[..., None], .004); t = 1 + (t / np.median(t.reshape(-1, 3), 0) - 1) * .55; return np.clip((l / m)[..., None], .3, 1.9) ** .85 * t * np.array([.345, .303, .252]) * rng.uniform(.80, 1.16) * (1 + rng.uniform(-.03, .03, 3))
+def strip(w, h, cuts):  # stones in a row, w along; a joint of old mortar between them, the rims worn pale here and there
+    a = np.zeros((h, w, 3), 'f4'); at = [0, *[int(w * c) for c in cuts], w]; e = np.minimum(np.arange(h) + .5, h - np.arange(h) - .5)[:, None]; n = G(rng.rand(h, w), 2.2); n = (n - n.min()) / np.ptp(n)
+    for x0, x1 in zip(at, at[1:]): a[:, x0:x1] = block(x1 - x0, h)
+    a *= (1 + .34 * np.exp(-e / 1.1) * np.clip(n * 2.2 - .7, 0, 1))[..., None]
+    for x in at[1:-1]: j = np.exp(-((np.arange(w)[None] + .5 - x - (n - .5) * 2.4) / .85) ** 2)[..., None]; a = a * (1 - j) + j * (np.array([.40, .375, .32]) * (.55 + .5 * n[..., None])); k = np.exp(-((np.arange(w)[None] - .9 - x - (n - .5) * 2.4) / .7) ** 2)[..., None]; a *= 1 - .5 * k
+    return a
+slots = [(694, 274 + r * 40) for r in range(6)] + [(960, 274 + r * 40) for r in (0, 1)] + [(1226 + c * 0, 274 + r * 40) for r in range(6) for c in (0,)] + [(694 + c * 266, 826 + r * 40) for r in range(4) for c in range(3)]
+jy = lambda q: q + rng.uniform(-.05, .05)
+for i in range(8):
+    put(f'arch_{i}', strip(258, 34, [jy(.2), jy(.42), jy(.6), jy(.8)] if i % 3 else [jy(.33), jy(.68)]), *slots.pop(0))
+    a = strip(258, 36, [] if i % 4 else [jy(.6)]); a *= (1 - .45 * np.clip((np.arange(36) - 20) / 16, 0, 1) * np.clip(G(rng.rand(258), 6)[:] * 14 - 6.4, 0, 1)[:, None]).T[..., None]; put(f'sill_{i}', a, *slots.pop(0))
+    for k in (0, 1): put(f'jamb_{i}{k}', np.rot90(strip(284, 34, [jy(.3), jy(.66)] if (i + k) % 2 else [jy(.24), jy(.5), jy(.77)])), 694 + (2 * i + k) * 42, 532)
 g = np.clip(size(W64[300:1500, 60:640], .11)[:120, :60] / med, .5, 1.1); put('paint', g * np.array([.60, .585, .54]), 1130, 360); put('iron', np.full((16, 16, 3), .02, 'f4'), 1200, 360)
 Image.fromarray((np.clip(S, 0, 1) ** (1 / 2.2) * 255 + .5).astype('u1')).save(sys.argv[4]); json.dump(RECT, open(sys.argv[4][:-4] + '.json', 'w'))
 # grain for standing close: half a metre of DOOR's plaster, evened out, its edges meet
