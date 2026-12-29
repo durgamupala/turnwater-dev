@@ -14,10 +14,10 @@ if 'light' in what:   # sky and lamps are weighed here: SKY, LAMPS
         for d,w in((s,ws),(l,wl)): a=np.nan_to_num(d[k].astype('f4'));a=np.minimum(a,np.percentile(a[m],99.97));o=o+fill(np.maximum(clean(fill(a,m)),0),m)*w
         K=float(np.percentile(o[m],99.9));J['k_'+k]=K;save(cube(o,K),T+'/l.png');ktx([T+'/l.png'],f'{G}/air_light_{k}.ktx2');print(k,'K',K,'median',np.median(o[m],0))
 if 'ground' in what:
-    for n in('near','far'): Image.open(f'{W}/town/{n}.png').convert('RGB').resize((2048,2048),Image.LANCZOS).transpose(Image.FLIP_TOP_BOTTOM).save(T+'/g.png');ktx([T+'/g.png'],f'{G}/air_{n}.ktx2',True)
+    for n in('near','far'): Image.open(f'{W}/town/{n}.png').convert('RGB').resize((2048,2048),Image.LANCZOS).save(T+'/g.png');ktx([T+'/g.png'],f'{G}/air_{n}.ktx2',True)
 if 'walls' in what:
     L=['stone_wall_03','rustic_stone_wall','medieval_blocks_02','worn_plaster_wall','yellow_plaster','white_rough_plaster','brick_wall_006','clay_roof_tiles_02','clay_roof_tiles_03','roof_slates_02','grey_roof_tiles','weathered_planks','rock_face_03','rocky_terrain_02'];f=[]
-    for i,n in enumerate(L): p=f'{T}/w{i}.png';Image.open(f'{W}/ph/tex/{n}_col.jpg').convert('RGB').resize((512,512),Image.LANCZOS).transpose(Image.FLIP_TOP_BOTTOM).save(p);f.append(p)
+    for i,n in enumerate(L): p=f'{T}/w{i}.png';Image.open(f'{W}/ph/tex/{n}_col.jpg').convert('RGB').resize((512,512),Image.LANCZOS).save(p);f.append(p)
     Image.new('RGB',(512,512),'white').save(T+'/ww.png');ktx(f+[T+'/ww.png'],G+'/air_walls.ktx2',True,layers=len(L)+1)
 if 'sky' in what:   # the sky after sunset, all round
     def rgbe(p):
