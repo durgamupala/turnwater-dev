@@ -57,20 +57,18 @@ def finish(x, sr=24000, slow=1):
     S = np.abs(librosa.stft(x, n_fft=1024, hop_length=sr // 30, center=True)); fr = librosa.fft_frequencies(sr=sr, n_fft=1024); v = np.sqrt((S[(fr > 200) & (fr < 3000)] ** 2).sum(0)); v = np.clip((v / np.percentile(v, 95) - .08) / .92, 0, 1) ** .65
     return open(f'{V}/_p{TAG}.mp3', 'rb').read(), round(len(x) / sr, 2), ''.join(str(int(round(min(1, q) * 9))) for q in v)
 def ten(x, sr=24000):
-    """one to ten said in one go, cut at the nine longest pauses; a pause may be breathed through"""
-    return next((p for th in (.06, .1, .16, .24) if (p := ten_(x, sr, th))), None)
-def ten_(x, sr, th):
-    h = sr // 100; e = np.sqrt(np.convolve(x ** 2, np.ones(h * 2) / h / 2, 'same'))[::h]; q = e < th * np.percentile(e, 98); runs, i = [], 0
-    while i < len(q):
-        if q[i]:
-            j = i
-            while j < len(q) and q[j]: j += 1
-            if i > 0 and j < len(q): runs.append((j - i, (i + j) // 2))
-            i = j
-        else: i += 1
-    c = sorted(m for _, m in sorted(runs, reverse=True)[:9])
-    if len(c) < 9 or min(np.diff([0] + c + [len(e)])) < 14: return None
-    return [x[a * h:b * h] for a, b in zip([0] + c, c + [len(e)])]
+    """one to ten said in one go, cut at nine quiet places. They count in a steady beat, so of all quiet places those are taken that lie evenly: the best way over all nine together"""
+    h = sr // 100; e = np.sqrt(np.convolve(x ** 2, np.ones(h * 5) / h / 5, 'same'))[::h]; e = np.minimum(e / np.percentile(e, 95), 1); on = np.nonzero(e > .12)[0]; a, b = max(0, on[0] - 3), min(len(e), on[-1] + 6); q = e[a:b]; n = len(q); mean = n / 10
+    if mean < 20: return None
+    far = lambda d: ((d - mean) / mean) ** 2 * .5; best = np.full((10, n), 1e9); back = np.zeros((10, n), int); best[0, 0] = 0
+    for k in range(1, 10):
+        for t in range(int(k * mean * .5), n - 8):
+            c = np.arange(max(0, int(t - 2 * mean)), max(0, int(t - .45 * mean)))
+            if len(c): v = best[k - 1, c] + far(t - c); m = int(v.argmin()); best[k, t] = v[m] + q[t] * 1.5; back[k, t] = c[m]
+    end = best[9] + far(n - np.arange(n)); t = int(end.argmin()); cost = end[t]; c = []
+    for k in range(9, 0, -1): c.append(t); t = back[k, t]
+    c = c[::-1]
+    return [x[(a + u) * h:(a + v) * h] for u, v in zip([0] + c, c + [n])] if cost < 3 else None
 if __name__ == '__main__':
     again = []; os.makedirs(OUT, exist_ok=True)
     for l in sys.argv[1:]:
@@ -89,7 +87,7 @@ if __name__ == '__main__':
                 p = ten(x)
                 if p is None: poor.append('counting does not fall into ten'); again.append([l, k])
                 else:
-                    for i, y in enumerate(p): b, d, e = finish(y); out[f'S3.adam.{11 + i}'] = dict(t=re.split('[,，、،]', s)[i].strip(' .。।'), a=len(blob), n=len(b), d=d, e=e); blob += b
+                    for i, y in enumerate(p): b, d, e = finish(y); out[f'S3.adam.{11 + i}'] = dict(t=(lambda w: w[:1].upper() + w[1:] + s[-1])(re.split('[,，、،]', s)[i].strip(' .。।')), a=len(blob), n=len(b), d=d, e=e); blob += b
             b, d, e = finish(x, slow=float(np.clip(1.2 * mid / j['pace'], .84, 1))); out[k].update(a=len(blob), n=len(b), d=d, e=e); blob += b
         if os.environ.get('PACK') != '0': open(f'{OUT}/{l}.mp3', 'wb').write(blob); json.dump(out, open(f'{OUT}/{l}.json', 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':'))
         print(f'{l}: {sum("a" in v for v in out.values())} with sound, {len(poor)} doubtful, {len(blob) // 1000} KB, {sum(v["d"] for v in out.values()):.0f} s'); print('\n'.join('   ' + p for p in poor), flush=True)
