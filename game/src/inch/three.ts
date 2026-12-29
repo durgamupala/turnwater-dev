@@ -84,5 +84,5 @@ export class ThreeBall {
       case 'end': break;
     }
   }
-  private start() { this.go('game'); this.why = null; this.from = this.caught; const first = !this.told.has('S3.theo.16'); this.once('S3.theo.16'); this.you = this.them = 0; this.last = null; this.next = first ? 3.2 : 1.4; this.asked = false; }
+  private start() { this.go('game'); this.why = null; this.from = this.caught; const first = !this.told.has('S3.theo.16'); this.once('S3.theo.16'); this.you = this.them = 0; this.last = null; this.next = first ? 4.6 : 1.4; this.asked = false; }
 }
