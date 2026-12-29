@@ -78,6 +78,7 @@ for k_,(c_,w_) in src.items():
     w0=ext(img(W[k_]/tot)); own=ext(img((w_>.01).astype('f4') if k_!='ba' else np.ones(len(P),'f4'))); v=ext(img(c_)); fill=bl(v*own[...,None],24)/(bl(own,24)[...,None]+1e-3); have=ss(bl(own,24),.01,.05)[...,None]; last=np.where(own[...,None]>.5,v,fill*have+fb*(1-have)).astype('f4')
     for n_,s_ in enumerate((4,12,36)): B=bl(last,s_); ww=(w0 if n_==0 else bl(w0,s_/2.))[...,None]; num[n_]=num[n_]+(last-B)*ww; den[n_]=den[n_]+ww; last=B
     ww=bl(w0,30)[...,None]; num[3]=num[3]+last*ww; den[3]=den[3]+ww
-out=sum(x/(y+1e-6) for x,y in zip(num,den)).clip(0,255); cv2.imwrite(A_[2],out.astype('u1')); np.save('lmk/skin_bgr.npy',SKIN); print('done')
+out=sum(x/(y+1e-6) for x,y in zip(num,den)).clip(0,255); cl_=np.linalg.norm(d['body|key|eye-left-closure']+d['body|key|eye-right-closure'],axis=1)[vi]; cl_/=cl_.max(); dl,nl=cKDTree(V).query(P,k=4); ql=1/(dl+1e-5); cl_=(cl_[nl]*ql).sum(1)/ql.sum(1); cl_=G(img(ss(cl_,.30,.80)*(P[:,1]>a[[33,133,263,362],1].mean())),T/500); lidc=SKIN*np.array([.80,.80,.86]); g0=out.mean(2,keepdims=True); out=out*(1-.72*cl_[...,None])+(lidc*(.85+.15*g0/(G(g0[...,0].astype('f4'),12)[...,None]+1)))*(.72*cl_[...,None])   # the upper lid: in the photograph half in the shade of the lashes, yet seen when she blinks
+ cv2.imwrite(A_[2],out.astype('u1')); np.save('lmk/skin_bgr.npy',SKIN); print('done')
 # relief from the light and dark of the skin, weak
 g_=G(out.mean(2).astype('f4'),.8); hp=g_-G(g_,5); hp=np.clip(hp,-14,14)*ss(g_,55,85); nx=cv2.Sobel(hp,cv2.CV_32F,1,0,ksize=3)*.005; ny=cv2.Sobel(hp,cv2.CV_32F,0,1,ksize=3)*.005; n_=np.dstack([np.ones_like(nx),ny,-nx]); n_/=np.linalg.norm(n_,axis=2,keepdims=True); cv2.imwrite(A_[2].replace('.png','_n.png'),((n_*.5+.5)*255).astype('u1'))
