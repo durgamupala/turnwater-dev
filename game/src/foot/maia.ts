@@ -26,7 +26,7 @@ export class Worn {
   skirt: Skirt | null = null; readonly plaits: Tail[] = []; private readonly bones: Record<string, THREE.Object3D>;
   constructor(readonly she: Woman) {
     const bones = this.bones = she.bones; she.o.updateMatrixWorld(true); const worn = bones.maia_skirt as THREE.SkinnedMesh | undefined; if (worn) this.skirt = new Skirt(bones, worn, NET as number[][], LIMBS); for (const n of ['maia_breeches', 'maia_knees']) { const m = bones[n] as THREE.SkinnedMesh | undefined; if (m?.isMesh) { m.material = (m.material as THREE.Material).clone(); under(m.material); } }
-    const solid = solidParts(bones, she.skins); for (const s of ['l', 'r']) { const c = LINKS.map((k) => bones[`plait_${s}_${k}`]); if (c.every(Boolean)) { const t = new Tail(c, c[c.length - 1].position.clone(), bones, solid); t.swing = 0.984; this.plaits.push(t); } }
+    const solid = solidParts(bones, she.skins); for (const s of ['l', 'r']) { const c = LINKS.map((k) => bones[`plait_${s}_${k}`]); if (c.every(Boolean)) { const t = new Tail(c, c[c.length - 1].position.clone(), bones, solid); t.swing = 0.984; t.side = s === 'l' ? 0.047 : -0.047; this.plaits.push(t); } }
     this.wool(); (she as unknown as { body: { skirt?: { knees: number; elbows: number } } }).body.skirt = { knees: 0.13, elbows: 0.2 };
     const P = this.plaits, me = this; if (P.length) she.tail = { reset: () => { this.lies(); P.forEach((t) => t.reset()); this.skirt?.reset(); }, step: (dt: number) => { this.lies(); P.forEach((t) => t.step(dt)); }, set floor(y: number) { P.forEach((t) => (t.floor = y)); if (me.skirt) me.skirt.floor = y; } } as unknown as Tail;
   }
