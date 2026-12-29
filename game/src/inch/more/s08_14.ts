@@ -1,0 +1,6 @@
+import type { More } from './index';
+import { l8 } from './s08/l8'; import { l9 } from './s08/l9'; import { l10 } from './s08/l10'; import { l11 } from './s08/l11'; import { l12 } from './s08/l12'; import { l13 } from './s08/l13'; import { l14 } from './s08/l14';
+/* Scenes S8 to S14. This file belongs to the thread that builds them. Each scene's own list stands in s08/l8.ts and so on.
+   The order in which they are played: S8, then three times S9 (a battle) and S10 (an evening at the radio), S11, S12, S14 (first half), S13, S14 (second half). What was chosen on the way stands in story.ts. */
+const all = [l8, l9, l10, l11, l12, l13, l14], put = <T extends object>(f: (m: Partial<More>) => T | undefined) => Object.assign({}, ...all.map((m) => f(m) ?? {})) as T;
+export const more: More = { scenes: put((m) => m.scenes), spots: put((m) => m.spots), make: put((m) => m.make), ways: put((m) => m.ways), lines: put((m) => m.lines), names: { x_general: 'The General', x_guard: 'A guard', x_rosa: 'Rosa', x_nora: 'The girl on the radio', x_leo: 'Leo', x_lina: 'Lina', x_landlady: 'Landlady', ...put((m) => m.names) }, words: all.map((m) => m.words ?? '').filter(Boolean).join('\n'), walked: put((m) => m.walked), ground: put((m) => m.ground), outdoors: put((m) => m.outdoors) };
