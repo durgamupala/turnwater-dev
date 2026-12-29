@@ -35,7 +35,7 @@ export class ThreeBall {
   /** when a throw got to a busy brother and was too soft */ soft = -9;
   /** what the last point was for */ why: { who: 'you' | 'them'; by: 'theo' | 'adam'; t: number } | null = null;
   /** a hard throw gets past him now */ open(b: Bro) { return b.act !== 'fall' && b.act !== 'run' && (b.busy > 0.06 || b.has.length > 1); }
-  /** you go to the soup, or to the gate */ enough() { if (this.phase === 'rest' || this.phase === 'game') { this.go('soup'); this.talk('S3.theo.5', 'S3.adam.6', 'S3.maia.1', 'S3.theo.6'); } }
+  /** you go to the soup, or to the gate */ enough() { if (this.phase === 'rest' || this.phase === 'game') { this.go('soup'); this.talk('S3.theo.5', 'S3.adam.6', this.won ? 'S3.maia.3' : 'S3.maia.1', 'S3.theo.6'); } }
   private count(who: 'you' | 'them') {
     if (this.phase !== 'game') return; this[who]++; this.last = who; if (who === 'them') this.run = 0; if (this.you >= 3 || this.them >= 3) { if (this.you >= 3) { this.won++; this.round++; } else this.round = Math.max(0, this.round - 1); this.go('rest'); this.asked = false; this.talk(this.best === 41 ? 'S3.adam.5' : this.you >= 3 ? 'S3.theo.12' : 'S3.adam.9'); }
   }
@@ -82,5 +82,5 @@ export class ThreeBall {
       case 'end': break;
     }
   }
-  private start() { this.go('game'); this.you = this.them = 0; this.last = null; this.next = 1.4; this.asked = false; }
+  private start() { this.go('game'); const first = !this.told.has('S3.theo.16'); this.once('S3.theo.16'); this.you = this.them = 0; this.last = null; this.next = first ? 3.2 : 1.4; this.asked = false; }
 }
