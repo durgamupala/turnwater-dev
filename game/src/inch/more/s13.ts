@@ -22,7 +22,7 @@ export const make: MakeScene = (g) => {
   const cup = (id: string, x: number, z: number) => { const o = new THREE.Group(); o.name = id; const c = s.mesh(new THREE.CylinderGeometry(0.041, 0.034, 0.085, 20).translate(0, 0.0425, 0), 0xe4ddcb, o); void c; s.mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.004, 18).translate(0, 0.0855, 0), 0x2f1d12, o); const h = s.mesh(new THREE.TorusGeometry(0.024, 0.006, 8, 16), 0xe4ddcb, o); h.position.set(0.052, 0.045, 0); o.position.set(x, 1.03, z); s.root.add(o); return o; }, one = cup('cup_one', R.x + 0.18, R.z + 2.86), two = cup('cup_two', R.x + 2.2, R.z + 0.9); two.position.y = 0.85; const broom = new THREE.Group(); broom.name = 'broom'; { const p = s.mesh(new THREE.CylinderGeometry(0.014, 0.014, 1.35, 8).translate(0, 0.85, 0), TONE.wood, broom); p.name = 'broom_pole'; s.mesh(new THREE.BoxGeometry(0.34, 0.2, 0.07).translate(0, 0.1, 0), TONE.straw, broom); } broom.visible = false; s.root.add(broom);
   g.pace = 3.2; g.eye.yaw = Math.PI; let run = false;
   const S = { over: false, phase: 'start' as Phase,
-    step: (dt: number) => {
+    step: (dt: number) => { /* she listens while you tell it */ g.sound.keep('breath', 0.1);
       const go = (p: Phase) => { S.phase = p; at = 0; }, y = me.pos, A = ad.pos; at += dt; const inside = y.x < -43.6 && !morning; aiming = ['station', 'rifle', 'wait', 'letter'].includes(S.phase) || S.phase === 'down' && !lowered; if (!morning) inHands(); if (S.phase !== 'follow') s.wheel.rotation.x += dt * 0.6; g.sound.keep('wind', morning ? 0 : 0.18);
       const idle = g.thumbs.fingers.length === 0; g.noSend = true;
       switch (S.phase) {
