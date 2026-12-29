@@ -1,7 +1,7 @@
 # pack.py WORK GAMEDIR [name...] : pictures for the graphics chip (KTX2) and materials.json
 import json,sys,os,subprocess,hashlib,numpy as np,concurrent.futures as cf;from PIL import Image
 W,G=os.path.abspath(sys.argv[1]),os.path.abspath(sys.argv[2]);only=sys.argv[3:];os.makedirs(G,exist_ok=True);tab=json.load(open(W+'/materials.json'));K=W+'/ktx/bin/ktx';env=dict(os.environ,LD_LIBRARY_PATH=W+'/ktx/lib')
-SIZE={'wood_floor_worn':2048,'wood_table_worn':1024,'plastered_wall':1024,'wood_planks':1024,'rough_wood':1024,'rough_linen':512,'poly_wool_herringbone':512,'hessian_230':512,'shell':1024,'breads':1024,'cloths':1024,'wooden_cutting_board':1024,'wooden_broom':512,'wicker_basket_01':512,'crumb':512}
+SIZE={'clutter':2048,'floorscrub':2048,'coated_pine':1024,'pine':1024,'wood_floor_worn':2048,'wood_table_worn':1024,'plastered_wall':1024,'wood_planks':1024,'rough_wood':1024,'rough_linen':512,'poly_wool_herringbone':512,'hessian_230':512,'shell':1024,'breads':1024,'cloths':1024,'wooden_cutting_board':1024,'wooden_broom':512,'wicker_basket_01':512,'crumb':512}
 jobs={}
 def want(p,kind):
     b=os.path.basename(p);k=next((v for n,v in sorted(SIZE.items(),key=lambda q:-len(q[0])) if b.startswith(n)),512)

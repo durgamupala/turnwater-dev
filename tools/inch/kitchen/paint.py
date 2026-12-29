@@ -20,7 +20,7 @@ def painted(name,col,wear):
     c=c*(1-w[...,None])+wood*w[...,None];c*=(1-.25*S(nz(3)-2.2))[...,None];save(name+'_col',srgb(c));nor(name,st*.35+grain*.15-w*1.2,.35);arm(name,.48+.05*mid+.03*st+.3*w)
 painted('sage',(.235,.285,.225),2.0);painted('cream',(.60,.54,.42),2.3);painted('blue',(.105,.165,.205),1.75)
 # cast iron, blacked with polish
-a=nz(1.1);b=nz(30);f=.35*S((nz(9)-1.9)*1.2)*S(.5+nz(2.5));save('iron_col',srgb(C(.028,.027,.026)*(1+.18*b+.1*a)[...,None]*(1-f[...,None])+C(.09,.05,.03)*f[...,None]));nor('iron',a,.28);arm('iron',.46+.06*b+.03*a+.25*f,1-.5*f)
+a=nz(.9)*.35+nz(3.5)*.5;b=nz(30);f=.35*S((nz(9)-1.9)*1.2)*S(.5+nz(2.5));save('iron_col',srgb(C(.028,.027,.026)*(1+.18*b+.1*a)[...,None]*(1-f[...,None])+C(.09,.05,.03)*f[...,None]));nor('iron',a,.07);arm('iron',.46+.06*b+.03*a+.25*f,1-.5*f)
 # steel, brass, copper: rubbed
 def metal(name,col,ro):
     s=nz(1,1)*.4+G(r.standard_normal((N,N)),(.7,22),mode='wrap')*6;s/=s.std();b=nz(35);t=S((nz(14)-1)*.7)
