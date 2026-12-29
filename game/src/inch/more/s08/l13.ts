@@ -7,7 +7,7 @@ export const l13: Partial<More> = {
   make: { S13: () => import('../s13') }, ground: { S13: 'cobble' },
   lines: said({
     'S13.you.1': { who: 'you', en: "The rifle was gone from the workshop wall." }, 'S13.adam.1': { who: 'adam', en: "Two hundred and four. Two hundred and five.", far: 9 }, 'S13.adam.2': { who: 'adam', en: "Two hundred and thirty-one. Two hundred and thirty-two.", far: 9 }, 'S13.adam.3': { who: 'adam', en: "Two hundred and fifty-three.", far: 9 },
-    'S13.adam.4': { who: 'adam', en: "And tomorrow night?" }, 'S13.jonas.1': { who: 'jonas', en: "I'd be angry too. I've got a little brother. I'd like to write to him first, if that's all right." }, 'S13.adam.5': { who: 'adam', en: "The workshop's a mess." }, 'S13.adam.6': { who: 'adam', en: "Seven o'clock. Bring a broom." },
+    'S13.adam.4': { who: 'adam', en: "And tomorrow night?" }, 'S13.jonas.1': { who: 'jonas', en: "I'd be angry too. I've got a little brother. I'd like to write to him first, if that's all right." }, 'S13.adam.7': { who: 'adam', en: "I had a brother, too." }, 'S13.adam.5': { who: 'adam', en: "The workshop's a mess." }, 'S13.adam.6': { who: 'adam', en: "Seven o'clock. Bring a broom." },
   }),
   words: `Get there before Adam does|اِسبق آدم إلى هناك|赶在亚当之前到达|Llega antes que Adam|Arrive avant Adam|Chegue antes do Adam|एडम से पहले पहुँचो|অ্যাডামের আগে পৌঁছাও|अॅडमच्या आधी पोहोचा|ఆడమ్ కంటే ముందే చేరుకో|ஆடமுக்கு முன் அங்கே போ|એડમ પહેલાં પહોંચો
 Go into the station|ادخل المحطة|走进车站|Entra en la estación|Entre dans la gare|Entre na estação|स्टेशन के अंदर जाओ|স্টেশনের ভেতরে যাও|स्टेशनात जा|స్టేషన్ లోపలికి వెళ్ళు|நிலையத்துக்குள் போ|સ્ટેશનમાં જાઓ
