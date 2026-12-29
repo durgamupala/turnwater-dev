@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { skin } from '../places/skin';
 import type { Deed, Move, Use } from '../contract';
 import type { Fingers, Game, Scene } from '../game';
 import { greyPerson, type Grey } from '../grey';
@@ -21,7 +22,7 @@ export const LOOKS: Record<string, Looks> = {
 };
 export class Stage {
   root = new THREE.Group(); list: Thing[] = []; private mats = new Map<string, THREE.MeshStandardMaterial>(); private geos: THREE.BufferGeometry[] = []; private solid = new Map<string, ReturnType<Game['solids']['add']>>(); private want = new Map<string, number>(); private stood = new Map<string, number>(); private body = new Map<string, { x: number; z: number; r: number }>(); lights: THREE.Light[] = []; private n = 0;
-  constructor(public g: Game, name = 'x_late') { this.root.name = name; g.world.add(this.root); g.places.set(name as PlaceId, { root: this.root, free: () => { for (const q of this.geos) q.dispose(); for (const m of this.mats.values()) m.dispose(); } }); }
+  constructor(public g: Game, name = 'x_late') { this.root.name = name; g.world.add(this.root); const off = skin(g.gl, this.root); g.places.set(name as PlaceId, { root: this.root, free: () => { off(); for (const q of this.geos) q.dispose(); for (const m of this.mats.values()) m.dispose(); } }); }
   mat(c: number, glow = 0, clear = 1) { const k = `${c} ${glow} ${clear}`; let m = this.mats.get(k); if (!m) this.mats.set(k, m = new THREE.MeshStandardMaterial({ color: c, roughness: c === TONE.iron ? 0.55 : 0.9, metalness: c === TONE.iron ? 0.4 : 0, emissive: glow ? c : 0, emissiveIntensity: glow, transparent: clear < 1, opacity: clear })); return m; }
   /** middle of its foot; size wide (x), high, deep (z) */
   box(id: string, x: number, z: number, w: number, h: number, d: number, c: number, o: More = {}): THREE.Mesh {
@@ -54,11 +55,13 @@ export class Stage {
 export interface Beat { /** null takes the line away, undefined leaves it */ goal?: string | null; until: (t: number) => boolean; uses?: Use[]; /** where you are to go: the view turns there if nobody touches the glass */ to?: { x: number; z: number }; tick?: (dt: number, t: number) => void; /** the two fingers of a robot */ robot?: (r: Fingers, t: number, dt: number) => void }
 export type Script = Generator<Beat, void, void>;
 export const far = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
+/** would the page offer this button from where he stands (page.ts, `use`)? The robot may press only what a finger could */
+export const offered = (g: Game, u: Use) => { const d = far(u.at, g.you.pos), R = u.reach ?? 1.5, w = Math.atan2(u.at.x - g.you.pos.x, u.at.z - g.you.pos.z) - g.eye.yaw, off = Math.abs(Math.atan2(Math.sin(w), Math.cos(w))); return u.on() && d <= R && (R >= 9 || d <= 0.6 || off <= 1.25) && d + off * 0.6 + (R >= 9 ? 2 : 0) < 9; };
 export function play(g: Game, st: Stage, script: Script, more: { every?: (dt: number) => void; free?: () => void } = {}): Scene & { next?: string } {
   let b: Beat | null = null, t = 0; const nextBeat = () => { const n = script.next(); t = 0; b = n.done ? null : n.value; if (b && b.goal !== undefined) g.goal = b.goal; if (n.done) S.over = true; };
   const S: Scene & { next?: string; readonly beat: Beat | null } = { over: false, get beat() { return b; }, step: (dt) => { if (S.over) return; if (!b) nextBeat(); t += dt; /* nobody touches the glass for a while: the view turns by itself to what can be done, so that nobody searches for it */ { const u = b?.uses?.find((q) => q.on()), q = u && !g.led ? u.at : b?.to; if (q && !g.thumbs.fingers.length && g.thumbs.idle > 2.5 && t > 2.5) { const e = Math.atan2(q.x - g.you.pos.x, q.z - g.you.pos.z) - g.eye.yaw, w = Math.atan2(Math.sin(e), Math.cos(e)); if (Math.abs(w) > 0.12) g.eye.yaw += Math.max(-1, Math.min(1, w * 2)) * 0.9 * dt; } } b?.tick?.(dt, t); more.every?.(dt); for (let i = 0; i < 6 && b && b.until(t); i++) nextBeat(); },
     uses: () => b?.uses ?? [], things: () => st.list,
-    robot: (dt, r) => { if (!b) return; if (b.robot) { b.robot(r, t, dt); return; } const u = b.uses?.find((q) => q.on()); if (!u) return; /* only what the page would really offer (page.ts, `use`) */ const d = far(u.at, g.you.pos), R = u.reach ?? 1.5, w = Math.atan2(u.at.x - g.you.pos.x, u.at.z - g.you.pos.z), off = Math.atan2(Math.sin(w - g.eye.yaw), Math.cos(w - g.eye.yaw)); if (d <= (g.still ? R : R * 0.8)) { if (r.down('left')) r.lift('left'); if (R < 9 && d > 0.6 && Math.abs(off) > 1.2) r.turn(w); else if (t > 0.6) u.act(); } else if (!g.still) r.to(u.at.x, u.at.z, 0.4); }, free: more.free };
+    robot: (dt, r) => { if (!b) return; if (b.robot) { b.robot(r, t, dt); return; } const u = b.uses?.find((q) => q.on()); if (!u) return; /* only what the page would really offer (page.ts, `use`) */ const d = far(u.at, g.you.pos), R = u.reach ?? 1.5, w = Math.atan2(u.at.x - g.you.pos.x, u.at.z - g.you.pos.z), off = Math.atan2(Math.sin(w - g.eye.yaw), Math.cos(w - g.eye.yaw)); if (d <= (g.still ? R : R * 0.8)) { if (r.down('left')) r.lift('left'); if (R < 9 && d > 0.6 && Math.abs(off) > 1.2) r.turn(w); else if (t > 0.6 && offered(g, u)) u.act(); } else if (!g.still) r.to(u.at.x, u.at.z, 0.4); }, free: more.free };
   return S;
 }
 /** the beats that come again and again */

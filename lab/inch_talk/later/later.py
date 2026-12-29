@@ -3,11 +3,13 @@ import json, re, os, sys
 P='/mnt/project-files/turnwater/an_inch/talk/'; H='/home/user/turnwater-dev/lab/inch_talk/later/'; os.makedirs(H,exist_ok=True)
 ALL={}
 def norm(w): return {'jonas':'jonas','x_jonas':'jonas'}.get(w,w)
-a=json.load(open('/tmp/br/s08_14.json'))['lines']; T=json.load(open(P+'s08_14/lines.json')); ALL.update({k:{**T.get(k,{}),'who':v['who'],'en':v['en']} for k,v in a.items()})
-for d in ('s15_20','s21_28','s29_end'):
-    for k,v in json.load(open(P+d+'/lines.json')).items():
-        if k[0] in 'SEBC' and isinstance(v,dict): ALL[k]=v
-json.dump(ALL,open(H+'lines.json','w'),ensure_ascii=False,indent=1)
+if os.path.isdir('/tmp/br') and os.path.isdir(P):
+    a=json.load(open('/tmp/br/s08_14.json'))['lines']; T=json.load(open(P+'s08_14/lines.json')); ALL.update({k:{**T.get(k,{}),'who':v['who'],'en':v['en']} for k,v in a.items()})
+    for d in ('s15_20','s21_28','s29_end'):
+        for k,v in json.load(open(P+d+'/lines.json')).items():
+            if k[0] in 'SEBC' and isinstance(v,dict): ALL[k]=v
+    json.dump(ALL,open(H+'lines.json','w'),ensure_ascii=False,indent=1)
+else: ALL.update(json.load(open(H+'lines.json')))   # on another computer: as gathered here
 G=lambda k: 's08_14' if re.match(r'S(8|9|10|11|12|13|14)\.',k) else 's15_20' if re.match(r'S(15|16|17|18|19|20)\.',k) else 's21_28' if re.match(r'S2[1-8]',k) else 's29_end'
 REF={'x_jonas':'jonas','x_general':'general','x_nora':'nora','x_boy':'boy','x_oldman':'oldman','x_leo':'leo','leo':'leo','x_lina':'lina','lina':'lina','x_victor':'victor','x_rosa':'rosa','x_doctor':'doctor','x_cook':'cook','x_oldwoman':'oldwoman','x_nurse':'nurse','x_nurse2':'nurse2','x_guard':'guard3','x_guard1':'guard1','x_guard2':'guard2','x_guard3':'guard3','x_w1':'woman3','x_w2':'man3','x_w3':'nurse2','x_names':'armbands','x_l1':'man3','x_l2':'woman3','x_landlady':'ladder1','x_mother':'ladder2','x_cards1':'oldman','x_cards2':'brandt','x_leg':'man3','x_boots1':'guard2','x_boots2':'guard2','x_gunboy':'jonas','x_crowd1':'ladder1','x_crowd2':'man3','x_crowd3':'oldman','x_crowd4':'guard1','x_gate':'oldwoman','x_halden':'guard2','x_belmar':'guard1','x_flour':'ladder1','x_washer':'brandt','x_captain':'victor','x_woman':'woman3','x_man':'man3','x_bearer':'armbands'}
 def ref(who): return REF.get(who,who)

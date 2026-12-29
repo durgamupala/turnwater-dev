@@ -4,6 +4,7 @@ import { Tail } from './tail';
 import { solidParts } from './take';
 import { Cloud } from './cloth';
 import { Woman } from './woman';
+import { edges } from './rim';
 import type { Sees } from './eyes';
 import NET from './maia_net.json';
 /* Maia, ten years old. She moves by the same recordings, fitted to her own short legs; besides that she wears a pinafore whose skirt is real cloth (skirt.ts) and two plaits (tail.ts). */
@@ -36,6 +37,7 @@ export class Worn {
   skirt: Skirt | null = null; readonly plaits: Tail[] = []; private readonly bones: Record<string, THREE.Object3D>;
   constructor(readonly she: Woman) {
     she.o.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && /_(head|hands|knees)$/.test(m.name)) for (const x of [m.material].flat()) if (!x.userData.whole) { x.userData.whole = true; whole(x); } if (m.isMesh) for (const [n, a, b] of DIM) if (n.test(m.name)) { for (const x of [m.material].flat()) { if (x.userData.dimmed) continue; x.userData.dimmed = true; dim(x, a, b); if (n.source.includes("eyes")) gleam(x); } } }); if (she.face) she.face.ease0 = 0.16;
+    she.o.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && !/_(hair|fly|lash|eyes)/.test(m.name)) for (const x of [m.material].flat()) edges(x); });
     const bones = this.bones = she.bones; she.o.updateMatrixWorld(true); const worn = bones.maia_skirt as THREE.SkinnedMesh | undefined; if (worn) this.skirt = new Skirt(bones, worn, NET as number[][], LIMBS); for (const n of ['maia_breeches', 'maia_knees']) { const m = bones[n] as THREE.SkinnedMesh | undefined; if (m?.isMesh) { m.material = (m.material as THREE.Material).clone(); under(m.material); } }
     const solid = solidParts(bones, she.skins); for (const s of ['l', 'r']) { const c = LINKS.map((k) => bones[`plait_${s}_${k}`]); if (c.every(Boolean)) { const t = new Tail(c, c[c.length - 1].position.clone(), bones, solid); t.swing = 0.984; t.side = s === 'l' ? 0.047 : -0.047; this.plaits.push(t); } }
     this.wool(); (she as unknown as { body: { skirt?: { knees: number; elbows: number } } }).body.skirt = { knees: 0.13, elbows: 0.2 };

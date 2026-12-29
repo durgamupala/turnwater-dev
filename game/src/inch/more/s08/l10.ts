@@ -1,9 +1,10 @@
 import type { More } from '../index';
+import { said } from './said';
 /* what S10 brings along: three evenings, played after each S9 */
 export const l10: Partial<More> = {
   scenes: { S10: { name: 'Who\u2019s that?', day: 7, hour: 'evening, one lamp', load: ['kitchen'], like: 'S4', goal: null, begins: 'cold feet under the table', ends: 'click', next: 'S9', minutes: 2 } },
   spots: { S10: { you: { x: 12.4, z: 11.85, yaw: Math.PI }, maia: { x: 13.32, z: 10.6, yaw: -Math.PI / 2 } } }, make: { S10: () => import('../s10') }, ground: { S10: 'boards' }, names: { x_names: 'A man reads names' },
-  lines: {
+  lines: said({
     'S10.you.1': { who: 'you', en: 'Your feet are like fish!' }, 'S10.maia.1': { who: 'maia', en: 'They\u2019re warm on the inside.' }, 'S10.maia.2': { who: 'maia', en: 'When it\u2019s over I want seven things. Number one is the sea. You\u2019ll have to lift me over the waves.' }, 'S10.maia.3': { who: 'maia', en: 'Number two is a dog. Number three is a second dog, for the dog.' }, 'S10.maia.4': { who: 'maia', en: 'Number four is...' },
     'S10.names.1': { who: 'x_names', en: 'Arend, Peter. Brook, Anna. Dale, Simon, and his brother.' },
     'S10.nora.0': { who: 'x_nora', en: 'Hel...' }, 'S10.nora.1': { who: 'x_nora', en: 'Hello? Who\u2019s that?' }, 'S10.nora.2': { who: 'x_nora', en: 'Hello? Are you the one who knocks?' }, 'S10.you.2': { who: 'you', en: 'A friend.' }, 'S10.nora.3': { who: 'x_nora', en: 'I\u2019m not allowed to get up. I\u2019ve been in bed since the war started.' }, 'S10.nora.4': { who: 'x_nora', en: 'It\u2019s so boring. Do you know any jokes?' },
@@ -13,7 +14,7 @@ export const l10: Partial<More> = {
     'S10.you.dream1': { who: 'you', en: 'Of grass. As high as their ears.' }, 'S10.you.dream2': { who: 'you', en: 'Of being small again.' }, 'S10.you.dream3': { who: 'you', en: 'Of a day when nobody rides them.' }, 'S10.nora.13': { who: 'x_nora', en: 'I\u2019ll remember that.' }, 'S10.nora.14': { who: 'x_nora', en: 'Good night, friend.' },
     'S10.maia.6': { who: 'maia', en: 'The small moon\u2019s up. Do you think anybody lives there?' }, 'S10.maia.7': { who: 'maia', en: 'Wake me when it\u2019s over.' }, 'S10.nora.15': { who: 'x_nora', en: 'My mother\u2019s on the small moon. She\u2019s a doctor there.' }, 'S10.you.5': { who: 'you', en: 'When is she coming back?' }, 'S10.nora.16': { who: 'x_nora', en: 'There aren\u2019t any ships now.' }, 'S10.nora.17': { who: 'x_nora', en: 'Papa falls asleep over his soup, and he gets it in his beard.' }, 'S10.you.6': { who: 'you', en: 'Is he kind?' }, 'S10.nora.18': { who: 'x_nora', en: 'He\u2019s tired. He reads to me. All the people have the same voice.' },
     'S10.nora.19': { who: 'x_nora', en: 'He\u2019s coming. Papa\u2019s got to look after the guns tomorrow.' }, 'S10.nora.20': { who: 'x_nora', en: 'The big one\u2019s finished.' },
-  },
+  }),
   words: `Slide your right thumb to turn the knob|حرّك إبهامك الأيمن لتدير المقبض|滑动右拇指转动旋钮|Desliza el pulgar derecho para girar el mando|Glisse le pouce droit pour tourner le bouton|Deslize o polegar direito para girar o botão|घुंडी घुमाने के लिए दायाँ अँगूठा सरकाओ|নব ঘোরাতে ডান বুড়ো আঙুল সরাও|बटण फिरवायला उजवा अंगठा सरकव|నాబ్ తిప్పడానికి కుడి బొటనవేలు జరుపు|குமிழைத் திருப்ப வலது கட்டைவிரலை நகர்த்து|નોબ ફેરવવા જમણો અંગૂઠો સરકાવો
 Find the voice|ابحث عن الصوت|找到那个声音|Encuentra la voz|Trouve la voix|Encontre a voz|आवाज़ ढूँढो|গলাটা খুঁজে বের করো|आवाज शोध|ఆ గొంతును కనుగొను|குரலைக் கண்டுபிடி|અવાજ શોધ
 Tell the joke about the horse|احكِ نكتة الحصان|讲马的笑话|Cuenta el chiste del caballo|Raconte la blague du cheval|Conte a piada do cavalo|घोड़े वाला चुटकुला सुनाओ|ঘোড়ার কৌতুকটা বলো|घोड्याचा विनोद सांग|గుర్రం జోక్ చెప్పు|குதிரை நகைச்சுவையைச் சொல்|ઘોડાનો ટુચકો કહે
