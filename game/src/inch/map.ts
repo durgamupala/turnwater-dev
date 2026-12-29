@@ -60,4 +60,5 @@ export const WAYS: Record<string, P2[]> = {
   S2: [[12.8, 7], [12.8, 4.6], [24, 1.2], [45, 0.5], [59, -2], [62.4, -6.7], [62.4, -16.4], [60.8, -20.8]],
   S6: [[28.1, -20.0], [28.2, -21.0], [31.5, -21.0], [40, -20.4], [49.2, -20.4]],
 };
+/** the next corner of the way from here; null where a part has no way, or at its end */ export const ahead = (scene: string, x: number, z: number): P2 | null => { const w = WAYS[scene]; if (!w) return null; let best = 1e9, n = -1; for (let i = 1; i < w.length; i++) { const [ax, az] = w[i - 1], ux = w[i][0] - ax, uz = w[i][1] - az, k = Math.max(0, Math.min(1, ((x - ax) * ux + (z - az) * uz) / (ux * ux + uz * uz))), d = Math.hypot(ax + ux * k - x, az + uz * k - z); if (d < best) { best = d; n = i; } } if (n < 0) return null; if (Math.hypot(w[n][0] - x, w[n][1] - z) < 0.9 && n < w.length - 1) n++; return w[n]; };
 export const inside = (r: Rect, x: number, z: number, more = 0) => x >= r[0] - more && x <= r[1] + more && z >= r[2] - more && z <= r[3] + more;
