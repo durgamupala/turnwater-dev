@@ -1,6 +1,7 @@
 """Speaks lines with Maya 2 Native (Apache 2.0) on an ordinary processor: say_maya.py JOBS.json [{lang, ref, ref_text, text, out, seed, voice}].
    Their own engine needs a graphics card; this uses the plain decoder in their scripts/s2_serve_controls.py with the settings of the engine."""
 import sys, os, json, time, numpy as np, torch, soundfile as sf
+if all(os.path.exists(j['out']) for j in json.load(open(sys.argv[1]))): sys.exit()  # nothing to say, nothing to load
 R = '/tmp/vox/mayasrc'; sys.path[:0] = [R, R + '/scripts']
 from transformers import MimiModel
 from tts.data.packing_v2 import PackerV2
@@ -12,6 +13,10 @@ from maya3.prompt import Voice, V5Builder, NamedSpeakerBuilder
 from maya3 import guards as G
 torch.set_num_threads(1); BB = '/tmp/vox/maya/backbone'; dt = torch.bfloat16 if os.environ.get('DT', 'f32') == 'bf16' else torch.float32
 t = time.time(); m, _ = load_model_for_eval('/tmp/vox/maya', device='cpu', dtype=dt, cfg={'model': {'backbone': BB, 'attn': 'sdpa'}, 'data': {'max_tokens': 8192}}, config=R + '/configs/s3_fresh_v1.yaml', amortize_frac=1.0, require_anchor=True, verbose=False); m.eval()
+# whole numbers (int8) make the big network slur its words, so it stays as it is. The small one takes it well: a third faster
+for part in os.environ.get('PARTS', 'depth').split(): torch.ao.quantization.quantize_dynamic(getattr(m, part), {torch.nn.Linear}, torch.qint8, inplace=True)
+import gc, ctypes; gc.collect(); ctypes.CDLL('libc.so.6').malloc_trim(0)  # give back what the big numbers took, or there is no room for two
+Q = int(os.environ.get('Q', 16))  # sixteen of the 32 layers of sound, as their own server does: the rest is finer than a phone plays and takes most of the time
 packer = PackerV2(m.backbone.tokenizer, m.backbone.token_ids, max_tokens=8192); prior = S.load_prior(R + '/configs/text_frames_prior.json'); dur = G.DurationPrior(); mimi = MimiModel.from_pretrained('/tmp/vox/mimi').eval(); ec = Ecapa('/tmp/vox/ecapa', 'cpu'); print('loaded', round(time.time() - t), flush=True)
 voices = {}
 @torch.inference_mode()
@@ -46,7 +51,7 @@ for j in J[me::P]:
     t = time.time(); torch.manual_seed(j.get('seed', 1)); v = voice(j); text = j['text']
     with torch.inference_mode():
         ex = (v.builder or V5Builder()).example(packer, v, text, j['lang']); emb, _ = S.prompt_from_example(ex, m, 'cpu', dt, 32); ef, er = S.expected_frames(prior, j['lang'], len(text)); cap = max(int(ef * .5) + 8, dur.cap_frames(text, j['lang'], 2.2, 1.2))
-        codes, why = Ses(m, v.mem, v.rmask, q_serve=32, device='cpu').say(emb.to(dt), cap, max(4, int(.5 * ef)), j.get('temp', .9)); w = mimi.decode(codes[None].long())[0][0, 0].numpy()
-    sf.write(j['out'] + '.tmp.wav', w, 24000); os.rename(j['out'] + '.tmp.wav', j['out']); print(j['out'], round(len(w) / 24000, 2), 's', why, 'took', round(time.time() - t), flush=True)
+        codes, why = Ses(m, v.mem, v.rmask, q_serve=Q, device='cpu').say(emb.to(dt), cap, max(4, int(.5 * ef)), j.get('temp', .9)); w = mimi.decode(codes[None].long())[0][0, 0].numpy()
+    sf.write(j['out'] + '.tmp.wav', w, 24000); os.rename(j['out'] + '.tmp.wav', j['out']); print(j['out'], round(len(w) / 24000, 2), 's', why, 'took', round(time.time() - t), flush=True); del w, codes, emb, ex; gc.collect(); ctypes.CDLL('libc.so.6').malloc_trim(0)
 if me: os._exit(0)
 for _ in range(1, P): os.wait()

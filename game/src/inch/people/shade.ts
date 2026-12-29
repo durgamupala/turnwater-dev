@@ -1,0 +1,10 @@
+import * as THREE from 'three';
+/* A shadow on the ground needs no eyelids. For the shadow each shape of a person is drawn with a coarse list of triangles over the same points,
+   so it bends with the same bones: all points of one small cube of space become one. The person as you see them is not touched. */
+export function coarseShadow(root: THREE.Object3D, cube = 0.028) {
+  root.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh || !m.castShadow || m.userData.coarse || Array.isArray(m.material)) return; const g = m.geometry, full = g.index; if (!full || full.count < 2400) return;
+    const P = g.attributes.position, S = g.attributes.skinIndex, W = g.attributes.skinWeight, first = new Map<string, number>(), to = new Int32Array(P.count).fill(-1), v = new THREE.Vector3(); m.updateWorldMatrix(true, false); const k = 1 / cube;
+    const of = (i: number) => { if (to[i] >= 0) return to[i]; m.getVertexPosition(i, v).applyMatrix4(m.matrixWorld); /* a hand beside a hip is not sewn to it: points that hang on other bones stay apart */ let bone = 0, most = -1; if (S) for (let c = 0; c < 4; c++) if (W.getComponent(i, c) > most) { most = W.getComponent(i, c); bone = S.getComponent(i, c); } const key = `${Math.round(v.x * k)},${Math.round(v.y * k)},${Math.round(v.z * k)},${bone >> 1}`; let f = first.get(key); if (f === undefined) first.set(key, (f = i)); return (to[i] = f); };
+    const out: number[] = [], seen = new Set<string>(); for (let i = 0; i < full.count; i += 3) { const a = of(full.getX(i)), b = of(full.getX(i + 1)), c = of(full.getX(i + 2)); if (a === b || b === c || a === c) continue; const s = [a, b, c].sort((p, q) => p - q).join(); if (seen.has(s)) continue; seen.add(s); out.push(a, b, c); }
+    if (out.length > full.count * 0.7) return; const less = new THREE.BufferAttribute(P.count > 65535 ? new Uint32Array(out) : new Uint16Array(out), 1); m.userData.coarse = out.length / 3; m.onBeforeShadow = () => { g.index = less; }; m.onAfterShadow = () => { g.index = full; }; });
+}

@@ -1,0 +1,3 @@
+# go.sh SCRIPT.js OUT.jpg COLS : bind, pack, film (NOBIND=1: only film)
+cd /home/user/adam/man; [ -z "$NOBIND" ] && { /tmp/bpyv/bin/python bind.py fig.glb nodes.json cloth_c.npz > /tmp/bind.log 2>&1 || tail -4 /tmp/bind.log; (cd ../node; FAST=1 node build.mjs ../base.glb ../man/fig.glb ../man/adam.glb ../man/nodes.json >/dev/null 2>&1; node tone.mjs ../man/adam.glb >/dev/null); cp apron.json /home/user/inch/game/public/foot/adam_apron.json; }
+cp /home/user/turnwater-dev/game/src/inch/people/apron.ts /home/user/inch/game/src/inch/people/; cd /home/user/inch; WALKS=man.bin SIZE=${SIZE:-600} timeout 95 node lab/inch_moves/film.cjs /home/user/adam/man/adam.glb /tmp/ad.bin $1 $2 $3 2>&1 | tail -6 | cut -c1-500; convert $2 -resize 2000x ${2%.jpg}s.jpg

@@ -1,0 +1,5 @@
+# sport.py : her own body under plain running clothes, on the game's bones, as suit.npz (the ground for all bend work)
+import sys,numpy as np; src=open('bind.py').read().split('\n'); k=[i for i,l in enumerate(src) if l.startswith('# ---- pieces')][0]; sys.argv=['bind.py','ex.npz','x','x']; exec('\n'.join(src[:k+1]))
+exec('\n'.join(l for l in src if l.startswith('def weights') or l.startswith('    o=np.zeros((len(W),74)') or l.startswith('    for k,b in enumerate(bn): o')).replace('def weights(W,V):','def full(W):')+'\n    return o')
+g=(d['body|grp|HelperGeometry']<.01)&(d['body|grp|body']>.99); V=sc(d['body|V']); wr=np.load('wr.npz')['V']; Q=d['body|Q']; Q=Q[g[Q].all(1)]; u=np.unique(Q); r=np.zeros(len(V),int); r[u]=np.arange(len(u)); W=full(d['body|W'][u]); W/=W.sum(1,keepdims=True)
+np.savez('suit.npz',V=V[u],Vh=wr[u],Q=r[Q],W=W,B=B,names=np.array(nm),parent=np.array(par),src=u); print(len(u),len(Q)); print([(a,J[i].round(3).tolist()) for i,a in enumerate(nm) if not any(x in a for x in('_0','leaf','attach')) or 'spine' in a or 'neck' in a])

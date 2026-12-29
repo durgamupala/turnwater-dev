@@ -1,0 +1,2 @@
+const { Apron } = await import('/src/inch/people/apron.ts'); const cut = await (await fetch('/foot/adam_apron.json')).json(); const A = new Apron(h.body.o, h.bones, cut); A.floor = 0; each.push((dt) => A.step(dt)); run(.6); const V = (x,y,z) => new T.Vector3(x,y,z); const P=(n)=>h.bones[n].getWorldPosition(V(0,0,0));
+h.move('talk'); run(3.7); shot(-50,.6,P('spine_01')); shot(140,.6,P('spine_01')); shot(-30,.4,P('hand_r')); shot(60,.4,P('hand_r')); shot(150,.4,P('hand_r')); shot(20,.8,P('neck_01')); shot(-160,.8,P('neck_01')); shot(100,.8,P('neck_01'));

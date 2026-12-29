@@ -1,0 +1,1 @@
+cd /home/user/face; timeout 80 /tmp/bpyv/bin/python headtexa.py wr.npz h_col0.png h_uv.npz ${1:-2048} 2>&1 | grep -E "miss|Err|hairline"; timeout 60 /tmp/bpyv/bin/python mixa.py h_col0.png h_ro.png | tail -2; timeout 60 /tmp/bpyv/bin/python vt.py

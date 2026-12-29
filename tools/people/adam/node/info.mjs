@@ -1,0 +1,4 @@
+import { NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS } from '@gltf-transform/extensions'; import { MeshoptDecoder } from 'meshoptimizer';
+await MeshoptDecoder.ready; const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
+const d = await io.read(process.argv[2]); let t=0; for (const n of d.getRoot().listNodes()) { const m=n.getMesh(); if(!m) continue; for (const p of m.listPrimitives()) { const f=(p.getIndices()?.getCount()??p.getAttribute('POSITION').getCount())/3; t+=f; const M=p.getMaterial(); console.log(n.getName(), Math.round(f), 'v'+p.getAttribute('POSITION').getCount(), 'morph'+p.listTargets().length, p.listSemantics().join(','), M?.getName(), M?.getAlphaMode(), M?.getDoubleSided()?'2s':''); } } console.log('total', t);
+for (const x of d.getRoot().listTextures()) console.log(x.getName(), x.getMimeType(), x.getSize()?.join('x'), Math.round(x.getImage().byteLength/1024)+'kB');
