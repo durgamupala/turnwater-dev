@@ -15,7 +15,7 @@ S21.x_washer.2|Buy a map!
 S21.maia.10|There it is! It's hanging in the air!
 S21.maia.11|Slowly now. The plates are on the shelf.
 S21.x_gate.1|No guns past here. Everybody hangs up something.
-S21.x_gate.2|Pockets, please. And number forty-one, for your hands.
+S21.x_gate.2|Pockets, please. And number seven, for your hands.
 S21.maia.12|How do you hang up hands?
 S21.x_gate.3|You keep them in the pockets, love.
 S21.x_halden.1|There's always a queue. I don't mind. It's the best part of my week.
@@ -56,6 +56,7 @@ S24.maia.4|I'll just fetch some water to take along.
 S24.you.2|One, the sea. Two, a boat. Three, something with chocolate.
 S24.you.3|Don't talk. It's only a scratch.
 S24.you.4|That was the slow way. At least nobody lives in the river.
+S24.you.5|Back over the hill, where they're asleep. Or into the river, and that's slow.
 S24.maia.1|It doesn't hurt. Don't make that face.
 S24.adam.1|Press. Harder. That's right.
 S24.maia.2|I only wanted the water.
@@ -98,6 +99,7 @@ S27.x_general.1|I had to look after the gun on that hill. She came along to fly 
 S27.x_general.2|I caught this one. I didn't catch it soon enough.
 S27.you.1|It was me.
 S27.x_general.3|I know. There are only two of us. Who else could it have been?
+S27.x_general.15|On the first day I wanted to kill you. On the second day my arm got tired.
 S27.you.2|Can't I just send it out?
 S27.x_general.4|It's the cork in the bottle, and it has a hook on it. If it goes, she goes.
 S27.you.3|What do you need my hands for?
@@ -109,6 +111,10 @@ S27.x_general.7|I wrote to you. The first letter I put in the gate myself. After
 S27.x_general.8|He told me that you laughed at them.
 S27.you.6|I only got the first one. I read one line. Then I burnt it.
 S27.x_general.9|It got better further down.
+S27.x_general.16|I began to say it on the bridge. I shouted it on the train.
+S27.you.13|I heard you.
+S27.x_general.17|I told you on the mountain.
+S27.you.14|I heard that too.
 S27.you.7|Why did you go on shooting? You hit my sister.
 S27.x_general.10|Yes.
 S27.x_general.11|I thought, if there's nothing left of your town, then you'll have nowhere to go but here.
@@ -118,7 +124,7 @@ S27.you.8|Why didn't you tell your own soldiers?
 S27.x_general.13|Victor said that nobody fights for one man's child.
 S27.you.9|Nora. Does it hurt?
 S27.x_nora.2|Not when Papa's awake.
-S27.you.10|Give her to me.
+S27.you.10|Let me.
 S27.x_nora.3|Are you going to fight now? Only I'm rather tired.
 S27.you.11|I've got it. Let go.
 S27.x_general.14|I can't. They don't open any more. Wait. Wait.
@@ -158,7 +164,6 @@ S28.x_nora.22|Papa wins. He's been practising with me.
 S28.adam.1|He killed Theo.
 S28.you.9|Yes.
 S28.adam.2|Because of him my brother's dead. And you're sitting here, holding his child. Let go.
-S28.adam.7|You only have to lift your hand. Nobody would ever know.
 S28.x_nora.12|Papa...
 S28.x_nora.9|Is that the one who talked so much? Your brother? I know him. From the radio.
 S28.adam.3|He never shut up.
@@ -172,6 +177,6 @@ S28.adam.6|How heavy is a kitchen?
 `;
 /** how Adam's count is said: one, and more than one */ const ONE = ['واحد.', '一个。', 'Uno.', 'Un.', 'Um.', 'एक।', 'একজন।', 'एक.', 'ఒక్కరు.', 'ஒருத்தர்.', 'એક.'], MORE = ['العدد: #.', '#个人。', '# personas.', '# personnes.', '# pessoas.', '# लोग।', '# জন।', '# माणसं.', '# మంది.', '# பேர்.', '# લોકો.'];
 const L = ['ar', 'zh', 'es', 'fr', 'pt', 'hi', 'bn', 'mr', 'te', 'ta', 'gu'];
-/** the one number that Adam says */ const COUNT: Record<string, Line> = Object.fromEntries(Array.from({ length: 41 }, (_, i) => [`S24.adam.n${i + 1}`, { who: 'adam', en: i ? `${i + 1} people.` : 'One.', far: 3, in: Object.fromEntries(L.map((l, k) => [l, i ? MORE[k].replace('#', String(i + 1)) : ONE[k]])) } as Line]));
+/** the one number that Adam says */ const COUNT: Record<string, Line> = Object.fromEntries(Array.from({ length: 41 }, (_, i) => i).filter((i) => i !== 12 /* Raju never wants that number: who sent that many hears the next one */).map((i) => [`S24.adam.n${i + 1}`, { who: 'adam', en: i ? `${i + 1} people.` : 'One.', far: 3, in: Object.fromEntries(L.map((l, k) => [l, i ? MORE[k].replace('#', String(i + 1)) : ONE[k]])) } as Line]));
 const REST = Object.fromEntries(TONGUES21.trim().split('\n').map((q) => { const [id, ...o] = q.split('|'); return [id, o]; }));
 export const LINES21: Record<string, Line> = { ...COUNT, ...Object.fromEntries(TEXT.trim().split('\n').map((q) => { const [id, en] = q.split('|'), o = REST[id] ?? []; return [id, { who: id.split('.')[1], en, far: 3, ...(o.length ? { in: Object.fromEntries(o.map((t, i) => [L[i], t])) } : {}) } as Line]; })) };
