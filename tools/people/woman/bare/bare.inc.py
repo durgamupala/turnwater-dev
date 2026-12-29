@@ -6,7 +6,7 @@ nx0=6+nw; ns=MP.shape[1]
 def nrmv(P): n=np.zeros_like(P); f=np.cross(P[sT[:,1]]-P[sT[:,0]],P[sT[:,2]]-P[sT[:,0]]); [np.add.at(n,sT[:,c],f) for c in range(3)]; return nr(n+1e-12)
 from headfix import headfix; from lidskin import lidskin; hc_x=headfix(lidskin(__import__('earback').colour(cv2.imread('h_col.png'))),parts[0]['V'],parts[0]['F'],parts[0]['uv']); cv2.imwrite('/tmp/h_fix.png',hc_x); np.savez('/tmp/head_dbg.npz',V=parts[0]['V'],F=parts[0]['F'],uv=parts[0]['uv'])
 hm_=hc_x.copy(); hm_[np.abs(hc_x.astype(int)-np.array([26,24,46])).max(2)<16]=[12,11,34]; parts[0]['col']=jpg(cheek(parting(dim(hm_))),2048,92)   # the mouth's wall: dark red, not purple
-AcS=Ac; exec(open('sculpt.inc.py').read())
+AcS=Ac; exec(open(W1.BODY).read())
 AN=[i for i,a in enumerate(names) if a[:4] in('uppe','lowe','hand','inde','midd','ring','pink','thum') or a.startswith(('elbow','wrist','armr','armm','fore'))]
 ss3=lambda x,a,b:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1)); wa_=sW[:,AN].sum(1)
 def even(s,n=12):
@@ -37,7 +37,7 @@ mW=cv2.GaussianBlur(cv2.erode(mW,np.ones((9,9))),(0,0),7)[...,None]; bl_=cv2.Gau
 c3_=bl_[(hn_['uv'][hn_['F']].mean(1)[:,1].clip(0,1)*(HH-1)).astype(int),(hn_['uv'][hn_['F']].mean(1)[:,0].clip(0,1)*(HW-1)).astype(int)]; lm_=c3_.mean(1); nr_=dF_<.07; ref_=np.median(c3_[nr_&(lm_<np.percentile(lm_[nr_],45))],0); print('back of the hand',ref_.round(),'palm',np.median(c3_[nr_&(lm_>np.percentile(lm_[nr_],70))],0).round())
 for i_ in range(len(dF_)): cv2.fillConvexPoly(mP,tr_[i_],float(.30+.62*(1-ss3(dF_[i_],.012,.075))),8,3)
 mP=cv2.GaussianBlur(cv2.dilate(mP,np.ones((7,7))),(0,0),9)[...,None]; lb_=bl_.mean(2,keepdims=True); up_=ss3(lb_,ref_.mean()*1.02,ref_.mean()*1.25)*mP; hc2=hc2*(1+up_*(ref_/np.maximum(bl_,1)-1))   # the palm is a little lighter than the arm, and comes to it slowly
-hc2=hc2.clip(0,255).astype('u1'); hn_['col']=cv2.imencode('.jpg',dim(hc2),[1,93])[1].tobytes(); hn_['nrm']=cv2.imencode('.jpg',hn3.clip(0,255).astype('u1'),[1,93])[1].tobytes(); cv2.imwrite('/tmp/hand_w.png',hc2)
+hc2=hc2.clip(0,255).astype('u1'); hn_['col']=cv2.imencode('.jpg',dim(hc2),[1,93])[1].tobytes(); hn_['nrm']=cv2.imencode('.jpg',hn3.clip(0,255).astype('u1'),[1,93])[1].tobytes(); cv2.imwrite('hand_w.png',hc2)
 lv_=np.polyval(cf_,np.cos(az_(hd_['V'])))-.004-hd_['V'][:,1]; hd_['F']=hd_['F'][(lv_-.004)[hd_['F']].min(1)<0]; hd_['V']=hd_['V']-hd_['N']*(.0006*ss3(np.polyval(cf_,np.cos(az_(hd_['V'])))-hd_['V'][:,1],-.0035,-.0010)*(hd_['V'][:,1]>1.40)*(hd_['V'][:,1]<1.50))[:,None]; mor_=[k for k in('morph','mnorm') if k in hd_]
 Q_=np.c_[hd_['V'],hd_['N'],hd_['uv'],hd_['J'],hd_['W'],*[m for k in mor_ for m in hd_[k]]].astype('f8'); jj_=hd_['J']; Q2,a_,_,_=cut(Q_,hd_['F'],hd_['V'][:,1]-np.polyval(cf_,np.cos(az_(hd_['V'])))+.0035); n0_=len(Q_); src2=cKDTree(Q_[:,:3]).query(Q2[n0_:,:3])[1]; J2=np.r_[Q_[:,8:12],Q_[src2,8:12]].astype(int); W2=np.r_[Q_[:,12:16],Q_[src2,12:16]]; hd_.update(V=Q2[:,:3],N=nr(Q2[:,3:6]),uv=Q2[:,6:8],J=J2,W=W2,F=a_); hd_.pop('vi',None); o_=16
 ce_=np.abs(hd_['V'][:,1]-np.polyval(cf_,np.cos(az_(hd_['V'])))+.0035)<.0006; ce_&=np.hypot(hd_['V'][:,0],hd_['V'][:,2]-rc[1])<.12; mj_=ss3(cKDTree(hd_['V'][ce_]).query(hd_['V'])[0],.001,.020)[:,None]; print('at the join',ce_.sum())   # the face's movements end before the join, or an open mouth pulls the head off the neck

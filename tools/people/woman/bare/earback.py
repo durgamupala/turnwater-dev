@@ -1,6 +1,6 @@
 # earback.py : the skin behind the ears, where front and side photos met in flat patches with hard edges: real skin grain, a soft line of hair, no baked rim. Used by barebind.py on colour and relief
 import numpy as np,cv2
-POLY=[(246,60),(262,20),(286,60),(312,150),(334,250),(346,330),(352,430),(350,520),(338,580),(306,596),(276,572),(256,515),(240,455),(236,380),(240,250),(240,150)]   # in the picture's right half, from (1480,600); mirrored for the other ear
+import person as W1; POLY=W1.EARBACK   # in the picture's right half, from (1480,600); mirrored for the other ear
 def mask(S=2048):
     k=S/2048; m=np.zeros((S,S),'u1'); p=(np.array(POLY,float)+(1480,600))*k; cv2.fillPoly(m,[p.astype(int)],255); q=(np.array(POLY,float)+(1480,600)+np.array([[0,0]]*4+[[12,4],[18,6],[22,8],[22,10],[16,12],[0,12],[0,10]]+[[0,0]]*5))*k; q[:,0]=S-q[:,0]; cv2.fillPoly(m,[q.astype(int)],255); return m
 def soft(S=2048,seed=4):   # full inside, its edge broken up as hair and skin meet; lower down skin meets skin, softly

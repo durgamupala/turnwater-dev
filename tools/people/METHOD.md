@@ -2,7 +2,7 @@
 
 For threads that make the cast of "An Inch" (`turnwater/whole_game/final/cast.md`). It is the way the woman was made (`woman_28dec/her_jeans_v3.glb`, film `woman_28dec/films/woman_face_alive.mp4`). Details and causes: `tools/people/woman/README.md`, `.../bare/README.md` and `.../bends/HOW_TO.md` in turnwater-dev, branch `claude/project-thread-9q39di`.
 
-Do not start before Raju has said that she looks real enough. Paid steps need Raju's yes.
+Raju said on 29 Dec, 06:07 Dubai, that she looks real enough to start the others. Paid steps need Raju's own yes.
 
 ## What is measured and what is a guess
 | | Value | Basis |
@@ -23,8 +23,10 @@ Make **Adam** and **Maia** first, in two threads. Together they meet nearly ever
 ## The kit
 `kit.tar.gz` holds the scripts and every file they read (393 MB unpacked). Tested: it rebuilds her body bit for bit. Unpack into a new empty folder, look at it, then copy its `home/` and `tmp/` parts into place.
 - Needs Python 3.13 with bpy 5.3.1, numpy, scipy, opencv-python-headless, trimesh; Node with the packages in `node/package.json`; MPFB for new head and body shapes.
-- `cd /home/user/her; LONG=1 bash tools/bv.sh` builds. 13 scripts have `/home/user/her` written in them, so give each person an own container, or replace the path.
-- **Many numbers fit only her** (ear, hairline, neck, seat, in metres on her body). They are in `barebind.py`, `bare.inc.py`, `sculpt.inc.py`, `headparts.py`, `earback.py`, `creases.py`. Whoever goes first should move them into one settings file per person, before copying anything.
+- `LONG=1 bash bare.sh` in her folder builds; any folder will do. Tested 29 Dec: a copy in another folder and under another name is byte for byte the same.
+- **One settings file per person**: `people/woman.py` holds the numbers that fit only her (height, head, eyes, lids, hair, ears, skin tone, build). Copy it, rename it, build with `PERSON=thatname`. It also names two files each person needs of their own: `BODY` (`sculpt.inc.py`, the form of the body) and `OUTFIT` (`bare.inc.py`, the clothes). Those two still hold many places in metres on her body and must be written anew, not just copied.
+- A few places on her throat, lips, teeth and forearms are still written in `barebind.py`. They were not moved: look at those places first on a new person.
+- Paths outside the folder: `/home/user/mpfb_home`, `/home/user/dl`, `/tmp/mhr` (the same for everybody). Pictures for looking at go to `/tmp`: two people built at once on one machine overwrite those.
 
 ## Steps
 1. **Write the person down** in ten lines from cast.md: age, height, build, skin, hair, what is uneven in the face. Invented face, never a real person.
