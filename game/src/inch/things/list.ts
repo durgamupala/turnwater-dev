@@ -14,6 +14,7 @@ export interface Thing {
   /** the camera and flying things pass over or through it: a rail, a chair */ thin?: boolean;
   /** a barrel, a ball */ round?: boolean;
   /** free: part of a building with eaves, gable or sill. Its box says where a body stops, not how big it is drawn; lab/inch_street/edges.cjs compares the two point by point */ shape?: 'free';
+  /** how a `move` thing stands when it is open, one entry a leaf: turned about an upright edge at (x, z), or slid by (dx, dz). `wide`: of one leaf. Left out: a quarter turn about its west or north edge */ opens?: ({ x: number; z: number; turn: number; wide?: number } | { dx: number; dz: number })[];
   /** for whoever makes it */ note?: string;
 }
 export type Things = Record<PlaceId, Thing[]>;
