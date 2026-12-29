@@ -1,7 +1,7 @@
 # the two hours. One place for all numbers of the light, also read by the game (light.json)
 import bpy,math,mathutils,os,json
 W=os.environ.get('WORK','/home/user/w')
-HOURS={'morning':dict(sky='kloofendal_43d_clear_puresky',turn=0,sky_k=10.0,sun=(0.34,-.46,-.82),sun_e=15.0,sun_c=(1,.86,.68),hide=['window_plank','bowl3','bowl4','plate','kitchen_soup','lamp_flame'],lamp=0),
+HOURS={'morning':dict(sky='kloofendal_43d_clear_puresky',turn=0,sky_k=10.0,sun=(0.2,-.55,-1.0),sun_e=15.0,sun_c=(1,.86,.68),hide=['window_plank','bowl3','bowl4','plate','kitchen_soup','lamp_flame'],lamp=0),
  'evening':dict(sky='qwantani_dusk_2_puresky',turn=0,sky_k=1.2,sun=None,lamp=42,lamp_c=(1,.62,.30),hide=['shell','board','bread','knife','slice1','slice2','cup','front_door'])}
 def setup(h):
     d=HOURS[h];S=bpy.context.scene;S.render.engine='CYCLES';S.cycles.device='CPU';S.cycles.max_bounces=8;S.cycles.diffuse_bounces=6;S.cycles.sample_clamp_indirect=6;S.cycles.caustics_reflective=False
@@ -17,6 +17,10 @@ def setup(h):
         l=bpy.data.lights.new('lamp','POINT');l.energy=d['lamp'];l.color=d['lamp_c'];l.shadow_soft_size=.012;o=bpy.data.objects.new('lamp_light',l);p=bpy.data.objects['lamp_flame'].location;o.location=(p.x,p.y,p.z+.095);S.collection.objects.link(o)
         # the white inside of the shade throws the rest down
         l=bpy.data.lights.new('shade','AREA');l.shape='DISK';l.size=.2;l.energy=d['lamp']*.45;l.color=d['lamp_c'];o=bpy.data.objects.new('lamp_shade_light',l);o.location=(p.x,p.y,p.z+.165);S.collection.objects.link(o);o.visible_camera=False
+    # tells the tracer where the sky comes in: far less grain
+    for n,(x,y,z,w_,h_,turn) in (('window',(12.4,1.9,12.99,1.5,1.2,math.pi)),('door',(12.8,1.35,7.42,1.0,2.1,0))):
+        if n=='door' and 'front_door' not in d['hide']: continue
+        l=bpy.data.lights.new('portal_'+n,'AREA');l.shape='RECTANGLE';l.size=w_;l.size_y=h_;l.cycles.is_portal=True;o=bpy.data.objects.new('portal_'+n,l);o.location=(x,-z,y);o.rotation_euler=(math.pi/2,0,0) if n=='window' else (-math.pi/2,0,0);S.collection.objects.link(o)
     for n in d['hide']:
         if n in bpy.data.objects: bpy.data.objects[n].hide_render=True
     if 'lamp_glass' in bpy.data.objects:

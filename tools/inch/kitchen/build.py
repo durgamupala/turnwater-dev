@@ -13,6 +13,7 @@ MAT.update({
  'stoneware':md('stoneware',size=.3),'china':md('china',size=.3),'bowlblue':md('bowlblue',size=.3),'sinkglaze':md('sinkglaze',size=.6),'enamel':md('enamel',size=.35),'soot':md('soot',size=.4),'crumb':md('crumb',size=.17),'shell':md('shell',size=1,metalmap=1),
  'linen':dict(ph('rough_linen'),size=.35,grain='v',tint=(1.1,.98,.78)),'wool':dict(ph('poly_wool_herringbone'),size=.3,grain='v',tint=(.62,.72,.80)),'ticking':dict(ph('rough_linen'),size=.35,grain='v',tint=(1.25,1.12,.92)),
  'glass':dict(tint=(.9,.95,.93),rough=.05),'dial':dict(tint=(.75,.62,.38),rough=.4),'grille':dict(ph('hessian_230'),size=.12,grain='v',tint=(.55,.48,.38)),'ember':dict(tint=(.05,.02,.01),emit=(1,.22,.03),power=6),'flame':dict(tint=(0,0,0),emit=(1,.62,.25),power=40),'bark':dict(ph('rough_wood'),size=.5,grain='v',tint=(.45,.36,.28)),'jet':dict(tint=(.01,.01,.01),rough=.9),
+ 'gingham':dict(ph('gingham_check'),size=.42,grain='v',tint=(.95,.93,.86)),
  'wax':dict(tint=(.8,.74,.58),rough=.5),
 })
 STILL={} 
@@ -39,8 +40,8 @@ def slab(p,x0,x1,y0,y1,z0,z1,mat='plaster'): p.box(x0,x1,y0,y1,z0,z1,mat,b=0,gra
 D=.95; d=L['K']['door']; w=L['K']['window']; dx0,dx1=d['x']-d['w']/2,d['x']+d['w']/2; wx0,wx1=w['x']-w['w']/2,w['x']+w['w']/2; wy0,wy1=f+w['y0'],f+w['y1']
 def rail(p,x0,x1,z0,z1): 
     p.box(x0,x1,f+D-.02,f+D+.018,z0,z1,'sage',b=.005); p.box(x0,x1,f,f+.11,z0,z1,'sage',b=.004)
-p=part(); slab(p,X0-t,X0,f+D,TOP,Z0-t,Z1+t); slab(p,X0-t,X0-.02,f,f+D,Z0-t,Z1+t); boards(p,Z0,Z1,f,f+D,X0,'x',-1); rail(p,X0,X0+.014,Z0,Z1); still(p,'wall_west')
-p=part(); slab(p,X1,X1+t,f+D,TOP,Z0-t,Z1+t); slab(p,X1+.02,X1+t,f,f+D,Z0-t,Z1+t); boards(p,Z0,Z1,f,f+D,X1,'x',1); rail(p,X1-.014,X1,Z0,Z1); still(p,'wall_east')
+p=part(); slab(p,X0-t,X0,f+D,TOP,Z0,Z1); slab(p,X0-t,X0-.02,f,f+D,Z0,Z1); boards(p,Z0,Z1,f,f+D,X0,'x',-1); rail(p,X0,X0+.014,Z0,Z1); still(p,'wall_west')
+p=part(); slab(p,X1,X1+t,f+D,TOP,Z0,Z1); slab(p,X1+.02,X1+t,f,f+D,Z0,Z1); boards(p,Z0,Z1,f,f+D,X1,'x',1); rail(p,X1-.014,X1,Z0,Z1); still(p,'wall_east')
 for id,a,b in(('wall_door_left',X0,dx0),('wall_door_right',dx1,X1)):
     p=part(); slab(p,a,b,f+D,TOP,Z0-t,Z0); slab(p,a,b,f,f+D,Z0-t,Z0-.02); boards(p,a,b,f,f+D,Z0,'z',-1); rail(p,a,b if a==X0 else b,Z0,Z0+.014); still(p,id)
 p=part(); slab(p,dx0,dx1,f+d['h'],TOP,Z0-t,Z0); still(p,'wall_over_door')
@@ -201,6 +202,7 @@ b=T['kitchen_soup']; p=part(); p.lathe([(0,0),(.112,0),(.12,.008),(.122,.02),(.1
 exec(open(os.path.dirname(os.path.abspath(__file__))+'/scans.py').read())
 bpy.ops.wm.save_as_mainfile(filepath=OUT); print('objects',len(bpy.data.objects),'tris',sum(len(q.vertices)-2 for o in bpy.data.objects if o.type=='MESH' for q in o.data.polygons))
 # which pictures each material wants, for pack.py
+material('gingham')
 tab={}
 for m in bpy.data.materials:
     d=MAT.get(m.name)

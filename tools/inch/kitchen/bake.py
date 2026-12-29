@@ -27,7 +27,7 @@ def bake(name,samples,**k):
         for l in list(m.node_tree.links):
             if l.to_node==n: m.node_tree.links.remove(l)
     S.cycles.samples=samples;S.cycles.use_denoising=False;bpy.ops.object.bake(type='DIFFUSE',margin=0,use_clear=True,**k);a=np.empty(px*px*4,'f4');im.pixels.foreach_get(a);return a.reshape(px,px,4)
-bg=S.world.node_tree.nodes['Background'].inputs[1];k=bg.default_value;L_=[o for o in bpy.data.objects if o.type=='LIGHT']
+bg=S.world.node_tree.nodes['Background'].inputs[1];k=bg.default_value;L_=[o for o in bpy.data.objects if o.type=='LIGHT' and not o.name.startswith('portal')]
 for o in L_: o.hide_render=True
 sky=bake('sky',spp,pass_filter={'DIRECT','INDIRECT'});print('sky',time.time()-t0,flush=True)
 for o in L_: o.hide_render=False
