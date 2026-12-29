@@ -16,7 +16,7 @@ export const kitchen: Thing[] = [
   { id: 'sink', x: 11.1, z: 12.3, size: [0.6, 0.9, 0.6], kind: 'heavy', use: ['OPEN'], note: 'tap runs' },
   { id: 'dresser', x: 14.58, z: 10.4, size: [0.44, 0.9, 1.3], kind: 'heavy', use: ['OPEN'], note: 'drawers' }, { id: 'plate_shelf', x: 14.68, z: 10.4, y: f + 1.45, size: [0.24, 0.45, 1.3], kind: 'heavy', soft: true, note: 'on the wall over the dresser, plates in it' }, { id: 'radio', x: 14.55, z: 10.75, y: f + 0.9, size: [0.24, 0.26, 0.4], kind: 'loose', soft: true, note: 'on the dresser. Silent until S10' },
   { id: 'bed', x: 14.0, z: 8.15, size: [1.6, 0.55, 0.9], kind: 'heavy', note: 'the bed corner, with a curtain on a rail' }, { id: 'curtain', x: 13.4, z: 8.7, y: f + 0.3, size: [0.3, 1.8, 0.08], kind: 'move', use: ['OPEN'], soft: true, note: 'drawn aside' },
-  { id: 'lamp', x: 12.4, z: 10.6, y: f + 1.75, size: [0.26, 0.3, 0.26], kind: 'loose', soft: true, round: true, note: 'hangs over the table, swings in S4' },
+  { id: 'lamp', x: 12.4, z: 10.6, y: f + 1.98, size: [0.26, 0.3, 0.26], kind: 'loose', soft: true, round: true, note: 'hangs over the table, swings in S4' },
   // on the table and the stove
   { id: 'kettle', x: 11.27, z: 9.15, y: f + 0.85, size: [0.22, 0.22, 0.18], kind: 'loose', soft: true, use: ['TAKE'], note: 'sings from the first second' },
   { id: 'board', x: 12.4, z: 10.02, y: f + 0.75, size: [0.34, 0.02, 0.22], kind: 'loose', soft: true, in: ['S1'] }, { id: 'bread', x: 12.36, z: 10.02, y: f + 0.77, size: [0.26, 0.11, 0.14], kind: 'loose', soft: true, use: ['EAT'], in: ['S1'] }, { id: 'knife', x: 12.62, z: 10.0, y: f + 0.77, size: [0.03, 0.02, 0.28], kind: 'loose', soft: true, in: ['S1'] },
