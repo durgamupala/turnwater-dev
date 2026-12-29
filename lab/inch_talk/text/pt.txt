@@ -10,6 +10,7 @@ S1.maia.6|Posso contar pras pessoas?
 S1.you.4|Não.
 S1.maia.7|E pro Theo, posso?
 S1.you.5|Ele já deve ter ouvido.
+S1.maia.8|Tá todo mundo lá fora. Vem!
 S2.theo.1|Adam! Você viu isso?
 S2.theo.2|Entrou pela janela!
 S2.theo.3|Não, não vou descer, daqui eu vejo melhor!
@@ -27,6 +28,8 @@ S2.ladder2.1|O casamento era meu.
 S2.guard1.1|Hoje não. Vai pra casa e cuida da sua irmã.
 S2.guard2.1|Hoje não. Voltem pra casa, vocês dois.
 S2.maia.1|Foi você que disse pra não contar.
+S2.ladder1.2|Entrou pela janela da Maia. Eu vi.
+S2.ladder2.2|E quem foi que mandou de volta?
 S3.theo.1|Aí! O que foi que eu falei? Entrou e saiu de novo, e eu falei pro Adam, aquela é a janela da Maia, e ele me fala...
 S3.adam.1|Dezenove segundos. Entre entrar e sair.
 S3.theo.2|Ele contou! Começando uma guerra, e ele contando!
@@ -70,10 +73,12 @@ S4.theo.2|Amanhã, as tábuas. E depois de amanhã, a lua!
 S5.theo.1|E depois eu vou pintar a carroça de verde, não, de azul, Maia, o que você acha, e quando isso acabar, eu conto pra todo mundo o que eu boto de verdade na...
 S5.adam.1|Theo. Na quê?
 S5.jonas.1|Uma daquelas foi minha. Não sei qual.
+S5.maia.1|Theo? Levanta.
 S7.adam.1|É deles.
 S7.you.1|Eu sei pra que ele quer.
 S7.letter.1|Preciso das suas mãos.
 S7.adam.2|Tinha mais coisa atrás.
+S7.adam.3|Continua. Lê o resto.
 R.nora.1|Alô? Quem é?
 R.nora.2|Alô? Sou eu de novo. Você sabe alguma piada? Não me deixam rir, mas conta uma assim mesmo.
 R.nora.3|Se não te deixam falar, dá uma batidinha. Uma é sim.
