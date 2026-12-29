@@ -33,7 +33,7 @@ export class Walls {
   readonly gltf = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder); readonly ktx: KTX2Loader; readonly baked: Baked; private goods: Promise<THREE.Texture> | null = null; private across: Promise<THREE.Texture> | null = null; private extra: { dispose(): void }[] = [];
   constructor(private gl: THREE.WebGLRenderer, day: Outdoors) {
     this.ktx = new KTX2Loader().setTranscoderPath('basis/').detectSupport(gl); const b = this.baked = new Baked(this.gltf, this.ktx, 'street/');
-    b.from = (n) => (OWN.test(n) ? 'inch/' : DEEP.test(n) ? 'street_deep/' : 'street/'); b.real.value = new URLSearchParams(location.search).has('before') ? 0 : 1; b.film.value.set(0.08, 0.8, 0, day.walls.noon ? 1 : 0.95); b.hour.sky.value.copy(day.walls.sky); b.hour.noon.value = day.walls.noon; b.hour.lamps.value = day.walls.lamps;
+    b.from = (n) => (OWN.test(n) ? 'inch/' : DEEP.test(n) ? 'street_deep/' : 'street/'); if (!new URLSearchParams(location.search).has('before')) b.stack = 'inch/detail.ktx2'; b.real.value = new URLSearchParams(location.search).has('before') ? 0 : 1; b.film.value.set(0.08, 0.8, 0, day.walls.noon ? 1 : 0.95); b.hour.sky.value.copy(day.walls.sky); b.hour.noon.value = day.walls.noon; b.hour.lamps.value = day.walls.lamps;
   }
   /** a texture, shape or material of its own that goes when the place goes */ keep<T extends { dispose(): void }>(x: T): T { this.extra.push(x); return x; }
   /** `first`: changes the shape before it is parted into houses */ async piece(name: string, first?: (m: THREE.Mesh) => void): Promise<THREE.Mesh> {
