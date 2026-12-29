@@ -17,6 +17,22 @@ for kk_ in('morph','mnorm'): h0[kk_]=[np.array(x_)*(SQ_ if n_.startswith('squint
 mm=surf(P2_,h0['F'],W_,list(h0['mnames'])+body.n,np.concatenate([np.array(h0['morph'])*HS*(1-wb*.0)[None],rD*wb[None]]),np.concatenate([np.array(h0['mnorm']),rDN*wb[None]]),N2_)
 sh_=.0085*ss(np.abs(mm.V[:,0]),.055,.072)*(1-ss(nkl(mm.V),-.014,-.004)); mm.V=mm.V-mm.N*sh_[:,None]; print('neck skin sunk under the shirt, points',int((sh_>.001).sum())); keepH=keep; hd=sub(mm,keep); hu_=h0['uv'][np.unique(h0['F'][keep])]; part(hd,'adam_head',hu_,hlift(h0['col']),h0['nrm'],rough=1.,mr=h0['mr'])
 eg=np.load('/home/user/face/ex.npz')['body|grp|ears'][h0['vi']]>.5; EARS=[P2_[eg&(P2_[:,0]*s_>0)] for s_ in(1,-1)]
+def mouthroom(p):   # behind his lips there was nothing: when he spoke one saw the street beside a bright tongue that filled the mouth. The tongue lies lower and in its own shade, and round it is the dark room of the mouth; one part, one picture
+    im=cv2.imdecode(np.frombuffer(p['col'],'u1'),1).astype('f4'); h_,w_=im.shape[:2]; s_=max(8,w_//7); v_=np.linspace(0,1,h_)[:,None,None]**.8; strip=np.repeat(np.array([22.,24.,74.])*(1-v_)+np.array([5.,5.,9.])*v_,s_,1); im=np.concatenate([im*.50,strip],1); fx=w_/(w_+s_); q=dict(p); q['col']=cv2.imencode('.jpg',im.clip(0,255).astype('u1'),[1,94])[1].tobytes()
+    if p.get('nrm') is not None: nm=cv2.imdecode(np.frombuffer(p['nrm'],'u1'),1); s2=round(nm.shape[1]*s_/w_); q['nrm']=cv2.imencode('.png',np.concatenate([nm,np.repeat(np.repeat(np.array([[[255,128,128]]],'u1'),nm.shape[0],0),s2,1)],1))[1].tobytes()
+    V=np.array(h0['V'],float); D=np.array(h0['morph'])[list(h0['mnames']).index('mouth_open')]; l=np.linalg.norm(D,axis=1); low=np.where(l>.8*l.max())[0]; lip=low[(abs(V[low,0])<.006)&(V[low,2]>V[low,2].max()-.022)]; Y=V[lip,1].max(); d=D[lip].mean(0); d[0]=0; xs=np.arange(0,.031,.005); zf=np.array([V[(abs(V[:,1]-Y)<.004)&(abs(abs(V[:,0])-x)<.0025),2].max() for x in xs])
+    n_,r_=28,8; pts=[]; k=[]; vv=[]
+    for r in range(r_+1):
+        v=r/r_
+        for a in np.arange(n_)/n_*2*np.pi: s=np.sin(a); x=.0245*np.cos(a)*(1+.45*np.sin(min(1,v*1.7)*np.pi/2)-.75*max(0,v-.6)); e=np.sin(min(1,v*2.)*np.pi/2)*(1-.8*max(0,v-.6)); pts.append([x,Y+((.0015+.019*e)*s if s>0 else (.0012+.016*e)*s),np.interp(min(abs(x),.0245),xs,zf)-.0075-.075*v]); k.append(max(0,-s)**.5*(1-.55*v) if s<0 else 0); vv.append(v)
+    pts.append([0,Y,zf[0]-.088]); k.append(.25); vv.append(1.); B=np.array(pts); k=np.array(k); F=[]
+    for r in range(r_):
+        for a in range(n_): i=r*n_+a; j=r*n_+(a+1)%n_; F+=[[i,j,i+n_],[j,j+n_,i+n_]]
+    F+=[[r_*n_+a,r_*n_+(a+1)%n_,len(B)-1] for a in range(n_)]; F=np.array(F); fn=np.cross(B[F[:,1]]-B[F[:,0]],B[F[:,2]]-B[F[:,0]]); mid=np.array([0,Y,0])-B[F].mean(1); mid[:,2]=0; out=(fn*mid).sum(1)<0; F[out]=F[out][:,::-1]; fn=np.cross(B[F[:,1]]-B[F[:,0]],B[F[:,2]]-B[F[:,0]]); N=np.zeros_like(B)
+    for c in range(3): np.add.at(N,F[:,c],fn)
+    N/=np.linalg.norm(N,axis=1)[:,None]+1e-12; T=np.array(p['V'],float); fr=ss(T[:,2],.085,.120); T=T-np.stack([0*fr,.0045+.002*fr,.004+0*fr],1); n0=len(T); q['V']=np.concatenate([T,B]); q['N']=np.concatenate([p['N'],N]); q['F']=np.concatenate([p['F'],F+n0]); uv=np.array(p['uv'],float)*[fx,1]; q['uv']=np.concatenate([uv,np.stack([np.full(len(B),fx+(1-fx)*.55),np.clip(np.array(vv),.02,.98)],1)])
+    q['J']=np.concatenate([p['J'],np.repeat(p['J'][:1],len(B),0)]); q['W']=np.concatenate([p['W'],np.repeat(p['W'][:1],len(B),0)]); mo=[np.concatenate([np.array(m_),(k[:,None]*d if nm_=='mouth_open' else np.zeros_like(B))]) for nm_,m_ in zip(p['mnames'],p['morph'])]; q['morph']=mo; q['mnorm']=[np.concatenate([np.array(m_),np.zeros_like(B)]) for m_ in p['mnorm']]; q['rough']=.75; print('mouth: lips at',Y.round(4),'opens',d.round(4)); return q
+HP_['woman_tongue']=mouthroom(HP_['woman_tongue'])
 for a_ in('eyes','teeth','tongue','lash'):
     p=HP_['woman_'+a_]; n=len(p['V']); mo='morph' in p; m=surf(put(p['V'].astype(float)),p['F'],hw(p),p['mnames'] if mo else (),np.array(p['morph'])*HS if mo else None,np.array(p['mnorm']) if 'mnorm' in p else None,p['N']); part(m,'adam_'+a_,p['uv'],p['col'],p.get('nrm'),rough=p['rough'],**{k:p[k] for k in('two','alpha') if k in p})
 np.savez('/tmp/ears.npz',l=EARS[0],r=EARS[1])
