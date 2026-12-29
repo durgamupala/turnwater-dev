@@ -28,11 +28,11 @@ def hair(parts,V,F,eye,cfg,ix,back,solid,first):
         if getattr(cfg,'EARS',None) is not None: ear.append(cfg.EARS[0 if s>0 else 1]); continue
         k=(V[:,0]*s>0)&(np.abs(V[:,1]-eye[1])<.045)&(np.abs(V[:,2]-C[2])<.05); e=V[k][np.argsort(-V[k][:,0]*s)[:40]].mean(0); ear.append(e)
     print('middle of the skull',C.round(3),'ears',np.round(ear,3).tolist(),'crown above eyes',crown.round(3)); hz=eye[1]+getattr(cfg,'LINE',crown*.60); roots={}; png,nrmj=strands(cfg.HAIR)
-    H_,T_=56,40
+    H_,T_=56,40; LIFT=lambda x:.0026*ss(x,.25,.45)*(1-ss(x,.88,1))   # over the crown the skull is rounder than the net
     for s,sd,e in((1,'l',ear[0]),(-1,'r',ear[1])):
         P=cfg.PLAITS[sd]; root=nr(np.array([s*.052,eye[1]-.040,C[2]-.040])-C); eD=nr(e-C)
         # the parting: from the forehead over the crown down to the nape, a little crooked
-        a=np.linspace(0,1,H_); ph0=np.arctan2(hz-C[1],.075); ph=ph0+(np.pi+.80-ph0)*a; wob=.0035*np.sin(5*a+1)+.0018*np.sin(13*a+2); start=np.stack([wob/.08+s*.004,np.sin(ph),np.cos(ph)],1); G=np.zeros((H_,T_,3)); t=np.linspace(0,1,T_)
+        a=np.linspace(0,1,H_); ph0=np.arctan2(hz-C[1],.075); ph=ph0+(np.pi+.80-ph0)*a; wob=.0035*np.sin(5*a+1)+.0018*np.sin(13*a+2); start=np.stack([wob/.08+s*.009,np.sin(ph),np.cos(ph)],1); G=np.zeros((H_,T_,3)); Hh=np.zeros((H_,T_)); t=np.linspace(0,1,T_)
         up_=e[1]+.027; temple=nr(np.array([s*.070,up_+.006,e[2]+.022])-C); over=nr(np.array([s*.077,up_+.006,e[2]-.008])-C)
         for i in range(H_):
             p0=nr(start[i]); om=np.arccos(np.clip(p0@root,-1,1)); g=(np.sin((1-t)*om)[:,None]*p0+np.sin(t*om)[:,None]*root)/np.sin(om); w=(1-ss(a[i],0,.34))   # the front hairs go round by the temple and over the ear
@@ -41,8 +41,13 @@ def hair(parts,V,F,eye,cfg,ix,back,solid,first):
             g=nr(g*(1-w)+nr(fr)*w)
             for _ in range(3):   # the ear stays free
                 d_=g@eD; far=np.cos(.34); k=(d_>far)&(t<.93); away=nr(g-eD*d_[:,None]+np.array([0,.05,-.02])); g[k]=nr(eD*np.cos(.34)+away[k]*np.sin(.34)); g[1:-1]=nr(.5*g[1:-1]+.25*(g[:-2]+g[2:]))
-            h=.0012+.0075*ss(t,0,.35)*(1-.35*ss(t,.75,1))*(.35+.65*ss(a[i],0,.10)); h=h*(1+.10*np.sin(a[i]*60+3*t)); G[i]=on(g,h)
+            h=.0012+LIFT(a[i])+(.0075-LIFT(a[i]))*ss(t,0,.35)*(1-.35*ss(t,.75,1))*(.35+.65*ss(a[i],0,.10)); h=h*(1+.10*np.sin(a[i]*60+3*t)); G[i]=on(g,h); Hh[i]=h
         for _ in range(3): G[1:-1,1:-1]=.6*G[1:-1,1:-1]+.1*(G[:-2,1:-1]+G[2:,1:-1]+G[1:-1,:-2]+G[1:-1,2:])
+        for i in range(H_):   # smoothing must not draw the hair into the skull
+            l_=on(nr(G[i]-C),np.maximum(Hh[i],.0022+LIFT(a[i]))*.9); k=(np.linalg.norm(G[i]-C,axis=1)<np.linalg.norm(l_-C,axis=1))&(np.arange(T_)>0); G[i][k]=l_[k]
+        if s==1:   # the scalp in the parting, a thin pale line
+            ls=nr(np.stack([wob/.08,np.sin(ph),np.cos(ph)],1)); ls=nr(np.stack([np.interp(np.linspace(0,1,220),a,ls[:,j]) for j in range(3)],1)); wv=.0115+.004*np.sin(np.arange(220)*.9)*np.sin(np.arange(220)*.23); wv[-60:]*=np.linspace(1,.5,60); wv[:14]*=np.linspace(.1,1,14); E0=on(nr(ls+np.c_[wv,wv*0,wv*0]),np.array([.0011+LIFT(x) for x in np.linspace(0,1,220)])); E1=on(nr(ls-np.c_[wv,wv*0,wv*0]),np.array([.0011+LIFT(x) for x in np.linspace(0,1,220)])); Vs=np.stack([E0,E1],1).reshape(-1,3); Ns=np.repeat(nr((E0+E1)/2-C),2,0); q_=np.arange(219)*2; Fs=np.r_[np.c_[q_,q_+1,q_+2],np.c_[q_+1,q_+3,q_+2]]; sc=np.clip(np.random.default_rng(4).normal(0,9,(256,16,1))+np.array([92,120,158]),0,255).astype('u1')
+            parts.append(dict(V=Vs,N=Ns,uv=np.c_[np.tile([0.,1.],220),np.repeat(np.linspace(0,1,220),2)],F=Fs,bone='Head',name='maia_hair_parting',rough=.7,col=cv2.imencode('.jpg',sc)[1].tobytes(),two=True))
         tie=G[:,-1].mean(0); roots[sd]=tie; ar=np.r_[0,np.cumsum(np.linalg.norm(np.diff(G[:,T_//2],axis=0),axis=1))]; U=np.zeros((H_,T_,2)); U[...,0]=(.21+ar/.10)[:,None]; U[...,1]=t[None]*1.0; 
         v,f,n,u=gridnet(G,U,s<0); bad=(n*(v-C)).sum()<0; f=f[:,::-1] if bad else f; n=-n if bad else n; print('cap turned',bad); parts.append(dict(V=v,N=n,uv=u,F=f,bone='Head',name='maia_hair_cap_'+sd,rough=.62,col=png,nrm=nrmj,two=True))
         # loose layers over it: flat locks of single hairs, and short ones that grow out in front of the line where the hair begins
@@ -56,8 +61,12 @@ def hair(parts,V,F,eye,cfg,ix,back,solid,first):
                 for g_ in(0,1): PV.append(c[k]+sdv[k]*wd*(g_-.5)*(1-.5*k/m)); PN.append(nn[k]); PU.append([u0+.05*g_,k/(m-1)])
             for k in range(m-1): q=o+2*k; PF+=[[q,q+1,q+2],[q+1,q+3,q+2]]
         # baby hairs
-        for j in range(280):
-            k=rg.integers(1,int(T_*.62)); p=G[0,k]; q=G[2,min(k+5,T_-1)]; f_=nr(p-G[3,k]); un=nr(p-C); st=on([p+f_*rg.uniform(.001,.006)-C],.0004)[0]; d=nr(nr(q-st)+rg.normal(size=3)*.25); L=rg.uniform(.010,.024); m=4; c=np.array([on([st+d*L*x-C],.0004+.0014*x)[0] for x in np.linspace(0,1,m)]); sdv=nr(np.cross(np.gradient(c,axis=0),un)); o=len(PV); u0=rg.uniform(.005,.16); wd=rg.uniform(.002,.004)
+        # The line where the hair begins is no edge: single hairs grow out of the forehead back and then turn into the way of the combed hair
+        for j in range(1100):
+            x_=min(rg.beta(.8,1.25)*T_*.66,T_*.62); k=int(x_); fk=x_-k; row=lambda i,z:(lambda z0:G[i,z0]*(1-(z-z0))+G[i,z0+1]*(z-z0))(int(min(z,T_-2.01))); p=row(0,x_); f_=nr(p-row(3,x_)); un=nr(p-C); lead=rg.uniform(-.003,.0055)+.0035*np.exp(-(x_/2.2)**2); st=p+f_*lead; m=6; q1=row(int(rg.integers(1,4)),min(x_+rg.uniform(1.2,3.5),T_-2.1)); al=nr(q1-row(1,x_)); d0=nr(-f_*rg.uniform(.5,1.1)+al*rg.uniform(.35,1.)+rg.normal(size=3)*.10); L=rg.uniform(.012,.030); tt=np.linspace(0,1,m); c=np.array([st]); 
+            pts=[st]
+            for z in range(m-1): dd=nr(d0*(1-z/(m-1))+al*(.35+1.2*z/(m-1))); pts.append(pts[-1]+dd*L/(m-1))
+            c=np.array([on([p_-C],.0004+.0034*ss(z,0,.8)+rg.uniform(0,.0004))[0] for p_,z in zip(pts,tt)]); sdv=nr(np.cross(np.gradient(c,axis=0),un)); o=len(PV); u0=rg.uniform(.005,.16); wd=rg.uniform(.0016,.0036)
             for x in range(m):
                 for g_ in(0,1): PV.append(c[x]+sdv[x]*wd*(g_-.5)); PN.append(un); PU.append([u0+.03*g_,.45+.5*x/(m-1)])
             for x in range(m-1): qq=o+2*x; PF+=[[qq,qq+1,qq+2],[qq+1,qq+3,qq+2]]
@@ -92,6 +101,6 @@ def hair(parts,V,F,eye,cfg,ix,back,solid,first):
             for k in range(n2): q=k/n2*2*np.pi; n=rd*np.cos(q)+tg[i]*np.sin(q); TV.append(c+n*.0010); TN.append(n); TU.append([a_/4,k/n2])
         for a_ in range(n1-1):
             for k in range(n2): x0=a_*n2+k; x1=a_*n2+(k+1)%n2; TF+=[[x0,x0+n2,x1],[x1,x0+n2,x1+n2]]
-        J_=np.zeros((len(TV),4),int); J_[:,0]=ix[f'plait_{sd}_3']; W_=np.zeros((len(TV),4),'f4'); W_[:,0]=1; parts.append(dict(V=np.array(TV),N=np.array(TN),uv=np.array(TU),F=np.array(TF),J=J_,W=W_,name='maia_hair_string_'+sd,rough=.9,col=cv2.imencode('.jpg',np.full((8,8,3),(52,56,62),'u1'))[1].tobytes(),two=True))
+        J_=np.zeros((len(TV),4),int); J_[:,0]=ix[f'plait_{sd}_3']; W_=np.zeros((len(TV),4),'f4'); W_[:,0]=1; parts.append(dict(V=np.array(TV),N=np.array(TN),uv=np.array(TU),F=np.array(TF),J=J_,W=W_,name='maia_string_'+sd,rough=.9,col=cv2.imencode('.jpg',np.full((8,8,3),(52,56,62),'u1'))[1].tobytes(),two=True))
         first[sd]=pc[(np.array([0,1/3,2/3,1])*(n_-1)).astype(int)]
     return C,hz

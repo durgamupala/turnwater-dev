@@ -79,6 +79,11 @@ for k_,(c_,w_) in src.items():
     for n_,s_ in enumerate((4,12,36)): B=bl(last,s_); ww=(w0 if n_==0 else bl(w0,s_/2.))[...,None]; num[n_]=num[n_]+(last-B)*ww; den[n_]=den[n_]+ww; last=B
     ww=bl(w0,30)[...,None]; num[3]=num[3]+last*ww; den[3]=den[3]+ww
 out=sum(x/(y+1e-6) for x,y in zip(num,den)).clip(0,255); cl_=np.linalg.norm(d['body|key|eye-left-closure']+d['body|key|eye-right-closure'],axis=1)[vi]; cl_/=cl_.max(); dl,nl=cKDTree(V).query(P,k=4); ql=1/(dl+1e-5); cl_=(cl_[nl]*ql).sum(1)/ql.sum(1); cl_=G(img(ss(cl_,.30,.80)*(P[:,1]>a[[33,133,263,362],1].mean())),T/500); lidc=SKIN*np.array([.80,.80,.86]); g0=out.mean(2,keepdims=True); out=out*(1-.72*cl_[...,None])+(lidc*(.85+.15*g0/(G(g0[...,0].astype('f4'),12)[...,None]+1)))*(.72*cl_[...,None])   # the upper lid: in the photograph half in the shade of the lashes, yet seen when she blinks
+# behind, in the middle of the neck, the left and the right photograph meet: both sides go over into their mean
+ob=out[H]; bk_=(P[:,2]<P[:,2].min()*.5+w['a'][[234,454],2].mean()*.5)&(np.abs(P[:,0])<.03); yb=np.arange(P[bk_,1].min(),P[bk_,1].max(),.002)
+def lane(sg):
+    q=bk_&(P[:,0]*sg>.0005)&(P[:,0]*sg<.006); ix_=((P[q,1]-yb[0])/.002).astype(int).clip(0,len(yb)-1); n_=np.bincount(ix_,minlength=len(yb))[:,None]; c_=np.stack([np.bincount(ix_,ob[q][:,j],minlength=len(yb)) for j in range(3)],1); k_=np.exp(-(np.arange(-8,9)/3.5)**2); f=lambda x:np.stack([np.convolve(x[:,j],k_,'same') for j in range(x.shape[1])],1); return f(c_)/(f(n_.astype(float))+1e-6)
+dm=(lane(-1)-lane(1))/2; dy=np.stack([np.interp(P[bk_,1],yb+.001,dm[:,j]) for j in range(3)],1); x_=P[bk_,0]; ob[bk_]+=dy*(np.where(x_>0,1,-1)*(1-ss(np.abs(x_),0,.03)))[:,None]; out[H]=ob.clip(0,255); print('neck, step between left and right taken out, at most',np.abs(dm).max().round(1))
 cv2.imwrite(A_[2],out.astype('u1')); np.save('lmk/skin_bgr.npy',SKIN); print('done')
 # relief from the light and dark of the skin, weak
 g_=G(out.mean(2).astype('f4'),.8); hp=g_-G(g_,5); hp=np.clip(hp,-14,14)*ss(g_,55,85); nx=cv2.Sobel(hp,cv2.CV_32F,1,0,ksize=3)*.005; ny=cv2.Sobel(hp,cv2.CV_32F,0,1,ksize=3)*.005; n_=np.dstack([np.ones_like(nx),ny,-nx]); n_/=np.linalg.norm(n_,axis=2,keepdims=True); cv2.imwrite(A_[2].replace('.png','_n.png'),((n_*.5+.5)*255).astype('u1'))

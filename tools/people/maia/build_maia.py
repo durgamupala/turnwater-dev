@@ -125,18 +125,19 @@ def ribbon(C,w,name,g,b,t=.0018,uv0=0,**k):
     for r in range(70):
         C[1:-1]=.4*C[1:-1]+.3*(C[:-2]+C[2:]); C=over(C,g,b)
         for i_ in range(2,len(C)-2):   # a strap spans the hollow of the back, but the jumper is loose and fills most of it
-            q_=np.array(b.find_nearest(C[i_].tolist())[0][:]); w_=C[i_]-q_; l_=np.linalg.norm(w_); C[i_]-=w_/max(l_,1e-9)*max(0,l_-g-.0015)*.5
+            q_=np.array(b.find_nearest(C[i_].tolist())[0][:]); w_=C[i_]-q_; l_=np.linalg.norm(w_); C[i_]-=w_/max(l_,1e-9)*max(0,l_-g-.0008)*.85
     s=np.r_[0,np.cumsum(np.linalg.norm(np.diff(C,axis=0),axis=1))]; C=np.stack([np.interp(np.linspace(0,s[-1],len(C)),s,C[:,j]) for j in range(3)],1); T=nr(np.gradient(C,axis=0)); N=np.array([b.find_nearest(p.tolist())[1][:] for p in C])
     for _ in range(14): C[1:-1]=.4*C[1:-1]+.3*(C[:-2]+C[2:])   # a sewn strap runs in a calm line; what goes under is lifted out again below
     T=nr(np.gradient(C,axis=0))
     for _ in range(40): N[1:-1]=nr(.4*N[1:-1]+.3*(N[:-2]+N[2:]))
-    Sd=nr(np.cross(T,N)); m=7; Q_=np.stack([C+Sd*w*x/2 for x in np.linspace(-1,1,m)],1); V=over(Q_.reshape(-1,3),g,b); I=np.arange(len(V)).reshape(-1,m); q=np.stack([I[:-1,:-1],I[1:,:-1],I[1:,1:],I[:-1,1:]],-1).reshape(-1,4); F=tri(q); F=F if (nrm(V,F)*np.repeat(N,m,0)).sum()>0 else F[:,::-1]; W,M=onj(V); P2,F2,W2,M2,src=lip(V,F,W,M,t); u=np.stack([np.tile(np.linspace(-w/2,w/2,m),len(C)),np.repeat(np.linspace(0,s[-1],len(C)),m)],1)/.10; pack(P2,F2,nrm(P2,F2),(u+uv0)[src][F2],W2,M2,name,**(linen|k)); return C,N
+    Sd=nr(np.cross(T,N)); m=7; Q_=np.stack([C+Sd*w*x/2 for x in np.linspace(-1,1,m)],1); V=over(Q_.reshape(-1,3),g,b); V[-m*10:]-=np.repeat(N[-10:]*(np.linspace(0,1,10)*(g-.0012))[:,None],m,0)   # the end goes under the band
+    I=np.arange(len(V)).reshape(-1,m); q=np.stack([I[:-1,:-1],I[1:,:-1],I[1:,1:],I[:-1,1:]],-1).reshape(-1,4); F=tri(q); F=F if (nrm(V,F)*np.repeat(N,m,0)).sum()>0 else F[:,::-1]; W,M=onj(V); P2,F2,W2,M2,src=lip(V,F,W,M,t); u=np.stack([np.tile(np.linspace(-w/2,w/2,m),len(C)),np.repeat(np.linspace(0,s[-1],len(C)),m)],1)/.10; pack(P2,F2,nrm(P2,F2),(u+uv0)[src][F2],W2,M2,name,**(linen|k)); return C,N
 from scipy.interpolate import CubicSpline as CS
 bk=lambda x,y:np.array(JB.ray_cast((x,y,-.4),(0,0,1))[0][:]); fr=lambda x,y:np.array(JB.ray_cast((x,y,.4),(0,0,-1))[0][:])
 for s_ in(1,-1):
-    yt=np.array(JB.ray_cast((s_*.066,1.4,.012),(0,-1,0))[0][:]); kn_=np.array([fr(s_*.058,.968),fr(s_*.060,1.02),yt,bk(s_*.046,1.00),bk(0,.905),bk(-s_*.050,y0+.004)]); t=np.r_[0,np.cumsum(np.linalg.norm(np.diff(kn_,axis=0),axis=1))]; C=CS(t,kn_)(np.linspace(0,t[-1],110)); C,N=ribbon(C,.032,f'maia_strap{s_}',.0068 if s_>0 else .0088,bibB,uv0=.37*s_)
+    yt=np.array(JB.ray_cast((s_*.066,1.4,.012),(0,-1,0))[0][:]); kn_=np.array([fr(s_*.058,.968),fr(s_*.060,1.02),yt,bk(s_*.046,1.00),bk(0,.905),bk(-s_*.050,y0-.004)]); t=np.r_[0,np.cumsum(np.linalg.norm(np.diff(kn_,axis=0),axis=1))]; C=CS(t,kn_)(np.linspace(0,t[-1],110)); C,N=ribbon(C,.032,f'maia_strap{s_}',.0040 if s_>0 else .0062,bibB,uv0=.37*s_)
     # bone button on the bib, and one behind
-    for at in(4,104):
+    for at in(4,98):
         c=C[at]+N[at]*.0022; n=N[at]; a=nr(np.cross(n,[0,1.,0])); b_=np.cross(n,a); th=np.arange(24)/24*2*np.pi; V=[c+n*.0012]; [V.append(c+(a*np.cos(x)+b_*np.sin(x))*r+n*h) for r,h in((.0035,.0010),(.0055,.0016),(.0066,.0012),(.0068,.0),(.0066,-.0025)) for x in th]; F=[[0,1+k,1+(k+1)%24] for k in range(24)]+[f for i in range(4) for k in range(24) for f in([1+i*24+k,25+i*24+k,1+i*24+(k+1)%24],[1+i*24+(k+1)%24,25+i*24+k,25+i*24+(k+1)%24])]; V,F=np.array(V),np.array(F); F=F if (nrm(V,F)@n).sum()>0 else F[:,::-1]; w,m=onj(c[None]); pack(V,F,nrm(V,F),np.zeros((len(F),3,2)),np.repeat(w,len(V),0),np.repeat(m,len(V),0),f'maia_button{s_}_{at}',rough=.45,col=cv2.imencode('.jpg',np.full((8,8,3),(150,172,186),'u1'))[1].tobytes())
 # ---- skin where it shows
 dV=sc(d['body|V']); g=(d['body|grp|HelperGeometry']<.01)&(d['body|grp|body']>.99); dQ=d['body|Q']; dU=d['body|uv']; near,ni=tr.query(dV); W_=sW[ni]; M_=SH[ni]; fr_=lambda P:(np.c_[np.abs(P[:,0]),P[:,1:]]-E_)@(H_-E_)/((H_-E_)@(H_-E_)); tf=fr_(dV); isa=(np.abs(dV[:,0])>.24)&(dV[:,1]>.6); kny=float(D['kn'])
