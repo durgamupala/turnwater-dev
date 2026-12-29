@@ -1,0 +1,7 @@
+// Takes in one line of feedback from turnwater.app. Keeps no address and nothing that says who wrote. At most 500 a day, so that nobody can fill the project.
+import postgres from 'npm:postgres@3.4.7';
+const sql = postgres(Deno.env.get('SUPABASE_DB_URL')!, { prepare: false, max: 1 }), FROM = 'https://turnwater.app', H = { 'Access-Control-Allow-Origin': FROM, 'Access-Control-Allow-Headers': 'content-type', 'Access-Control-Allow-Methods': 'POST', 'Content-Type': 'application/json' };
+const no = (s: number) => new Response('{}', { status: s, headers: H }), cut = (v: unknown, n: number) => String(v ?? '').slice(0, n);
+Deno.serve(async (q) => { if (q.method === 'OPTIONS') return new Response(null, { status: 204, headers: H }); if (q.method !== 'POST' || q.headers.get('origin') !== FROM) return no(403); const raw = await q.text(); if (raw.length > 12000) return no(413);
+  try { const b = JSON.parse(raw), text = cut(b.text, 2000).trim(); if (text.length < 2) return no(400); const [{ n }] = await sql`select count(*)::int as n from an_inch.feedback where at > now() - interval '1 day'`; if (n >= 500) return no(429);
+    await sql`insert into an_inch.feedback (text, lang, part, done, version, phone, size) values (${text}, ${cut(b.lang, 5)}, ${cut(b.part, 6)}, ${Math.min(99, Number(b.done) | 0)}, ${cut(b.version, 40)}, ${cut(b.phone, 12)}, ${cut(b.size, 12)})`; return new Response('{"ok":true}', { headers: H }); } catch (e) { console.error(e); return no(500); } });
