@@ -49,7 +49,8 @@ export function reach(A: THREE.Object3D, B: THREE.Object3D, E: THREE.Object3D, t
   turn(A, b.clone().sub(a), K.clone().sub(a)); const b2 = at(B); turn(B, at(E).sub(b2), a.clone().addScaledVector(d, far).sub(b2)); face(E, keep);
 }
 /** turns a bone so that it faces the world this way */
-export function face(o: THREE.Object3D, w: THREE.Quaternion) { o.quaternion.copy(o.parent!.getWorldQuaternion(Q()).invert().multiply(w)); o.updateMatrixWorld(true); }
+const M0 = new THREE.Matrix4(); /** how a thing is turned in the world by the matrix it has: getWorldQuaternion works out all its parents anew, up to the scene */ export const turned = (o: THREE.Object3D, q = Q()) => q.setFromRotationMatrix(M0.extractRotation(o.matrixWorld));
+export function face(o: THREE.Object3D, w: THREE.Quaternion) { o.quaternion.copy(turned(o.parent!).invert().multiply(w)); o.updateMatrixWorld(true); }
 /** her steps are a little shorter than the recorded ones: heel to floor and hips high both at once would need longer legs */ const STRIDE = 0.965;
 /** a movement fitted to one body */
 /** a movement that needs a thing: a chair with its seat so high (m), or a box so wide, high and deep that is lifted from the ground */
