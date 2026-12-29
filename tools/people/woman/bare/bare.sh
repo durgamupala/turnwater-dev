@@ -1,0 +1,1 @@
+set -eo pipefail; cd /home/user/her; /tmp/bpyv/bin/python barebind.py ex.npz fig_b.glb nodes_b.json; cd node; FAST=${FAST-1} node build.mjs ../base.glb ../fig_b.glb ../bare.glb ../nodes_b.json | tail -1 | cut -c1-900

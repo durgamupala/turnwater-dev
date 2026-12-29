@@ -11,7 +11,7 @@ import { floor } from './voicebank';
 export interface Now { /** opening.ts */ beat: string; /** seconds in that beat */ t: number; day: number; last: number; /** in his own house */ room: boolean; /** in the bakery */ shop: boolean; fight: boolean; loaf: boolean; dusk: boolean; /** something else holds the picture: a film, the dark, sleep */ held: boolean; /** he asked for the bakery */ asked: number; /** since Pia had her say; below 0 before */ pia: number; tove: boolean; speed: number }
 export class HeroVoice extends Speaker<Line> {
   private said = new Set<Line>(); /** something he means to say: until when it still fits */ private plan: { id: Line; wait: number; until: number } | null = null; private since: Record<string, number> = {}; private day = 0;
-  constructor() { super('You', 'hero', SAID, MOOD); this.calm = [0.05, 0, 0, 0]; }
+  constructor() { super('You', 'hero', SAID, MOOD); this.calm = [0, 0, 0, 0]; }
   /** he means to say something */ get waiting() { return this.plan !== null || this.busy; }
   /** a new game */ fresh() { this.said.clear(); this.plan = null; this.since = {}; this.silence(); }
   /** `wait` seconds from now, but not later than `until` */

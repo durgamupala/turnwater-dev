@@ -1,0 +1,4 @@
+// colour.png and normal.png -> hand.ktx2 and hand_nrm.ktx2: node pictures.mjs FROM TO   (needs ktx2-encoder and sharp in a folder above)
+import { readFileSync, writeFileSync } from 'fs'; import { encodeToKTX2 } from 'ktx2-encoder'; import sharp from 'sharp';
+const [, , from, to] = process.argv, imageDecoder = async (b) => { const { data, info } = await sharp(b).ensureAlpha().raw().toBuffer({ resolveWithObject: true }); return { data: new Uint8Array(data), width: info.width, height: info.height }; };
+for (const [f, o, srgb] of [['colour', 'hand', true], ['normal', 'hand_nrm', false]]) { const k = await encodeToKTX2(readFileSync(`${from}/${f}.png`), { isUASTC: true, generateMipmap: true, isPerceptual: srgb, isNormalMap: !srgb, isSetKTX2SRGBTransferFunc: srgb, needSupercompression: true, enableRDO: true, rdoQualityLevel: 1, compressionLevel: 2, isYFlip: false, imageDecoder }); writeFileSync(`${to}/${o}.ktx2`, k); console.log(o, k.length); }

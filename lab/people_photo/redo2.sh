@@ -1,0 +1,8 @@
+(SOLID=.006 VOX=.0015 EX=.006 bv/bin/python bakedown.py head.npz head_lo.npz 9000 2048 0 >l5 2>&1;grep -E "hollow|rror" l5;bv/bin/python spots.py head.npz head_lo.npz .5|cut -c1-120; bv/bin/python faceproj.py head_lo.npz pics/head_front.png head_p.npz 2>&1 | tail -1; bv/bin/python headback.py head_p.npz head_q.npz)&
+(SOLID=.008 VOX=.0016 bv/bin/python bakedown.py cap.npz cp_lo.npz 1800 512 0 >l4 2>&1; grep -E "hollow|rror" l4; bv/bin/python spots.py cap.npz cp_lo.npz .15|cut -c1-120;bv/bin/python dye.py cp_lo.npz .8 74 68 61;bv/bin/python patch.py cp_lo.npz .003 1.819 .113 .019 .04 0 0 0 .75 .65)&
+(VOX=.003 bv/bin/python bakedown.py coat_b.npz coat_lo.npz 11500 1024 >l6 2>&1; grep -E "rror" l6 ; bv/bin/python spots.py coat_b.npz coat_lo.npz|cut -c1-140; bv/bin/python tint.py coat_lo.npz co2.npz .68 1.3 1.3 1.27)&
+(BLK=.3 EX=.003 bv/bin/python bakedown.py hands.npz hands_lo.npz 5600 1024 >l1 2>&1; bv/bin/python spots.py hands.npz hands_lo.npz .5|cut -c1-120; bv/bin/python relax.py hands_lo.npz hr.npz >/dev/null;bv/bin/python tint.py hr.npz hr2.npz .8 .9 .9 .9)&
+wait; bv/bin/python undercap.py head_q.npz cp_lo.npz; FING=hr.npz bv/bin/python pack.py f11.glb 1024 tr_lo.npz bt_lo.npz co2.npz head_q.npz hr2.npz:1 cp_lo.npz sc_lo.npz
+(AT=.0,1.66,.1,.2 bv/bin/python look.py t_a.jpg f11.glb 0,45,-45,-90 1 >/dev/null 2>&1)& (AT=.0,1.62,.0,.5 bv/bin/python look.py t_b.jpg f11.glb 0,45,180,-45 1 >/dev/null 2>&1)& wait; bv/bin/python -c "
+from PIL import Image
+a=Image.open('t_a.jpg');b=Image.open('t_b.jpg');o=Image.new('RGB',(a.width,1400));o.paste(a,(0,0));o.paste(b,(0,700));o.save('t2.jpg')"
