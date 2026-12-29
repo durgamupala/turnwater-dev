@@ -13,6 +13,9 @@ def shapes(V,a,mo,say=print):
     # pose that is left over: a plane through the still points
     A_=np.c_[a[rigid],np.ones(len(rigid))]; k_=ok[rigid]; M=np.linalg.lstsq(A_[k_],D[rigid][k_],rcond=None)[0]; 
     D[:,2]*=.8
+    import os
+    if os.path.exists('lmk/laughfix.npy'):   # what was still missing beside the photograph (laughfit.py): brows, lips, cheeks and chin, never the lids
+        x_=np.load('lmk/laughfix.npy')*.001; m_=(a[:,1]<a[[33,263],1].mean()-.010)*1.; m_[[70,63,105,66,107,55,65,52,53,46,300,293,334,296,336,285,295,282,283,276]]=1; m_[[136,365,172,397,58,288,132,361,93,323,234,454]]=0; m_[~ok]=0; D[:,:2]+=np.nan_to_num(x_)*m_[:,None]
     # both sides alike: a face half turned gives the far side its own errors
     mid=lambda y:np.interp(y,[a[152,1],a[13,1],a[1,1],a[168,1],a[10,1]],[a[152,0],a[13,0],a[1,0],a[168,0],a[10,0]]); X=a[:,:2].copy(); X[:,0]-=mid(a[:,1]); g=np.where(ok)[0]
     ups,los=set(UP),set(LO); isl=np.zeros(468,bool); pu=np.interp; ly=lambda x:np.interp(x,X[UP,0],(X[UP,1]+X[LO,1])/2); low=(X[:,1]<ly(X[:,0]))&(np.abs(X[:,0])<.045); 
