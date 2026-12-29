@@ -10,6 +10,7 @@ export class Talk {
   constructor() { this.el.innerHTML = '<p class="goal"></p><p class="cap" aria-live="off"><b></b><span></span></p>'; this.aim = this.el.children[0] as HTMLElement; this.cap = this.el.children[1] as HTMLElement; }
   /** `text` is already in his language (lines.ts); who = '' for a voice nobody sees. A new line takes the place of the old one */
   say(who: string, text: string, seconds: number) { if (!prefs().captions || !text) return; this.cap.children[0].textContent = who; this.cap.children[1].textContent = text; this.left = Math.max(1.4, seconds + 0.5); this.cap.classList.add('on'); this.under(); }
+  /** the same line in other words, also while it fades */ again(who: string, text: string) { this.cap.children[0].textContent = who; this.cap.children[1].textContent = text; this.under(); }
   hush() { this.left = 0; this.cap.classList.remove('on'); }
   /** what to do: there for six seconds, then only on the pause page */ goal(en: string | null) { if (!en) { this.goalLeft = 0; this.aim.classList.remove('on'); return; } say(this.aim, en); this.goalLeft = 6; this.aim.classList.add('on'); this.under(); }
   /** on foot you see yourself in the middle: there the captions stand up in the sky, below the goal and the score */ high(on: boolean) { this.el.classList.toggle('high', on); }

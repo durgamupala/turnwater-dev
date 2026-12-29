@@ -1,0 +1,3 @@
+// The dog has his sausages. He tells it what he thinks of that
+const g = await person('dogman', 'bram3', { x: 27.4, z: -3.55, yaw: Math.PI + 0.1 }); run(0.4); home(g);
+await act('base', { loop: true }, async () => { see(g, V(27.6, 0.4, -5.3)); run(0.4); mv(g, 'talk'); run(3); g.stoop = 0.3; put(g, 'r', [-0.12, 0.98, 0.52], [0.3, 1, 0], [0.1, -0.1, 1], 1); run(2.6); put(g, 'r', [-0.16, 1.08, 0.44], [0.3, 1, 0], [0.1, 0.25, 1], 0.7); run(0.9); put(g, 'r', [-0.12, 0.98, 0.52], [0.3, 1, 0], [0.1, -0.1, 1], 0.7); run(1.4); drop(g, 'r', 1.3); run(1); mv(g, 'talk'); run(3); see(g, V(24, 1.6, 0)); run(2); });
