@@ -23,7 +23,7 @@ for i in range(12): g.box((.1 + i * .2, .025, .12 + .88 + r.uniform(-.01, .01)),
 for y in (.42, 1.5): g.box((1.2, .046, y), (2.36, .01, .06), 'iron'); g.box((1.2, 0., y), (2.38, .02, .11), 'wood')
 g.box((1.95, .045, 1.05), (.16, .016, .05), 'iron'); g.X = I
 put(24.4, 23, (-1, 0), (0, -1), 4.4, 2.3, 'wall5', cop=.3); put(20, 16.6, (0, 1), (1, 0), 6.4, 2.3, 'wall5', cop=.3); put(24.4, 23, (0, -1), (-1, 0), 7, 2.3, 'wall5', cop=.3); put(22.6, 15.9, (1, 0), (0, 1), 1.8, 3.2, 'wall3'); put(20.2, 15.2, (0, 1), (1, 0), 1.7, 3.2, 'wall5', base=False)
-g.flat(20, 24.4, 16.2, 23, .015, 'mud', 1.5); put(23.2, 20.4, (-1, 0), (0, -1), 2.8, 1.7, 'board', [('door', 1.3, 0, .8, 1.4, 'gate1')], base=False)
+g.flat(19.8, 24.4, 14.9, 23, .015, 'mud', 1.5); put(23.2, 20.4, (-1, 0), (0, -1), 2.8, 1.7, 'board', [('door', 1.3, 0, .8, 1.4, 'gate1')], base=False)
 for a, b, m in ((0, 0, 'roof0'),): q = [P(20.2, 1.62, 20.2), P(23.4, 1.62, 20.2), P(23.4, 2.2, 22.6), P(20.2, 2.2, 22.6)]; g.__dict__.setdefault('sure', set()).add(len(g.f)); g.face(q if newell(q).z > 0 else q[::-1], m, [(0, 0), (3.2, 0), (3.2, 2.4), (0, 2.4)]); g.b(20.2, 23.4, 1.55, 1.62, 20.18, 20.22, 'wood')
 g.b(20.42, 20.46, 0, 1.75, 20.4, 22.9, 'board'); g.b(23.14, 23.18, 0, 1.75, 20.4, 22.9, 'board')
 # your own front: windows and door in the open holes of the old front. Behind the panes the shader draws a room
