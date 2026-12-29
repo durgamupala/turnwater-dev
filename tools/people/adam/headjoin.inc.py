@@ -12,6 +12,8 @@ for i in np.where((wn>0)&(lv<.06))[0]:   # straight out from the middle of the n
     if h[0] is not None: Pn[i]=np.array(h[0]); n_=np.array(h[1]); Nn[i]=n_*np.sign(n_@u or 1)
 wb=wn[:,None]; P2_=P*(1-wb)+Pn*wb; print('neck moved to his own, most mm',(np.linalg.norm(P2_-P,axis=1).max()*1000).round(1)); N2_=nr(N*(1-wb)+Nn*wb)
 rw,rD,rDN=ride(P2_,body); W_=hw(h0)*(1-wb)+rw*wb; k_=len(body.n); keep=((lv>-.012)&(np.hypot(P2_[:,0],P2_[:,2]-NK[2]-.005)<.135+np.maximum(lv-.03,0)*9))[h0['F']].all(1); print('head faces kept',keep.sum(),'of',len(keep))
+SQ_=1.6   # the lower lids of the scanned faces barely rise; in a smile his eyes stayed as wide as before
+for kk_ in('morph','mnorm'): h0[kk_]=[np.array(x_)*(SQ_ if n_.startswith('squint') else 1) for n_,x_ in zip(h0['mnames'],h0[kk_])]
 mm=surf(P2_,h0['F'],W_,list(h0['mnames'])+body.n,np.concatenate([np.array(h0['morph'])*HS*(1-wb*.0)[None],rD*wb[None]]),np.concatenate([np.array(h0['mnorm']),rDN*wb[None]]),N2_)
 keepH=keep; hd=sub(mm,keep); hu_=h0['uv'][np.unique(h0['F'][keep])]; part(hd,'adam_head',hu_,hlift(h0['col']),h0['nrm'],rough=1.,mr=h0['mr'])
 eg=np.load('/home/user/face/ex.npz')['body|grp|ears'][h0['vi']]>.5; EARS=[P2_[eg&(P2_[:,0]*s_>0)] for s_ in(1,-1)]

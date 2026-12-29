@@ -219,7 +219,7 @@ GL=GE.glasses(BB[74:76,:3,3],hV,hF,ears);
 for (v_g,n_g,f_g),nm_g,kw in zip(GL[:3],('adam_glasses','adam_glass','adam_glasses_wire'),(dict(col=flat((168,164,158)),rough=.30,metal=.45),dict(col=flat((235,240,240)),rough=.04,blend=[1,1,1,.10]),dict(col=flat((168,104,62)),rough=.36,metal=.85))): m=surf(v_g,f_g,wo(len(v_g)),N=n_g); part(m,nm_g,v_g[:,:2]*0+.5,kw.pop('col'),**kw)
 po,pd=GE.pencil(GE.groove(GE.Skin(hV,hF),ears[1],-1)[1],GL[3][1],hV,hF,-1); v_g,n_g,f_g,u_g=GE.pencil_mesh(po,pd,-1); pc=np.full((8,60,3),0,'u1'); pc[:,:12]=(70,120,150)[::1]; pc[:,12:36]=(120,168,205); pc[:,36:]=(58,56,54); part(surf(v_g,f_g,wo(len(v_g)),N=n_g),'adam_pencil',u_g,cv2.imencode('.png',pc)[1].tobytes(),rough=.55)
 exec(open(HERE+'facegl.inc.py').read())
-if os.environ.get('PHONE'): TUFTS,SINGLES,SEG,HAIRW=0,1700,3,2.8   # phones: fewer and thicker hairs over the photographed ones
+if os.environ.get('PHONE'): TUFTS,SINGLES,SEG,HAIRW=0,1540,3,2.9   # phones: fewer and thicker hairs over the photographed ones
 exec(open(HERE+'hair.inc.py').read())
 write(sys.argv[1],parts,names,BB,parent); T={}; loc={}
 for i,a in enumerate(nm): L=np.linalg.inv(BB[par[i]])@BB[i] if par[i]>=0 else BB[i]; loc[a]=L[:3,3].tolist()
