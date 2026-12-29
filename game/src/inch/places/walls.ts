@@ -37,7 +37,7 @@ export class Walls {
   /** a texture, shape or material of its own that goes when the place goes */ keep<T extends { dispose(): void }>(x: T): T { this.extra.push(x); return x; }
   /** `first`: changes the shape before it is parted into houses */ async piece(name: string, first?: (m: THREE.Mesh) => void): Promise<THREE.Mesh> {
     const m = await this.baked.load(name), u = (m.material as THREE.Material).userData.u as Record<string, THREE.IUniform>; if (OWN.test(name)) paint(m.material as THREE.Material); else if (name === 'ground') soil(m.material as THREE.Material); airOn(m);
-    if (/^(near|deep|home|rear|far|far2|bram)$/.test(name)) { u.uShop.value = 1; u.tGoods.value = await (this.goods ??= new THREE.TextureLoader().loadAsync('street_deep/goods.webp').then((t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return this.keep(t); })); }
+    if (/^(near|deep|home|rear|far|far2|bram)$/.test(name)) { u.uShop.value = 1; u.tGoods.value = await (this.goods ??= this.ktx.loadAsync('inch/rooms/goods.ktx2').then((t) => { /* packed for the graphics chip: a quarter of the memory */ t.anisotropy = 4; return this.keep(t); })); }
     first?.(m); if (name === 'ground') m.castShadow = false; if (m.userData.parts) houses(m); else if (/^(near|far)$/.test(name)) slices(m, 14); return m;
   }
   free(root: THREE.Object3D) {

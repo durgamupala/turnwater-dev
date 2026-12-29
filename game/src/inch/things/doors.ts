@@ -35,6 +35,9 @@ export function furniture(o: Door): Bit[] {
     B('peg_board', r.u0, r.u0 + 0.025, 1.6, 1.7, s - 0.05, s + 1.2, 'wood'); for (let i = 0; i < 5; i++) B('peg', r.u0 + 0.025, r.u0 + 0.1, 1.64, 1.66, s + 0.05 + i * 0.25, s + 0.07 + i * 0.25, 'brass');
     /* the row of pegs is one hard strip */ B('pegs', r.u0, r.u0 + 0.105, 1.62, 1.68, s + 0.04, s + 1.08, 'coat', true, true);
     for (let i = 1; i < 5; i += 2) if (dice(i, o.seed) >= 0.2) { const c = s + 0.06 + i * 0.25; B('coat', r.u0, r.u0 + 0.12, 1.64 - long(o, i), 1.68, c - 0.17, c + 0.17, 'coat', true, true); }
+    /* what people leave in a hall. Everything keeps to the side with the pegs: the way through stays free */ const G = (id: string, what: string, u: number, v0: number, d: number, w: number, h: number, t: number, hard = true) => B(id, u, u + w, v0, v0 + h, d - t / 2, d + t / 2, 'thing:' + what, hard, true), boots = (u: number, d: number) => { G('boots', 'boots', u, 0, d, 0.24, 0.31, 0.25, false); /* the shafts, and the feet before them */ B('boot_shafts', u, u + 0.115, 0, 0.3, d - 0.12, d + 0.12, 'coat', true, true); B('boot_feet', u + 0.115, u + 0.235, 0, 0.09, d - 0.12, d + 0.12, 'coat', true, true); };
+    if (k === 0) { boots(r.u0 + 0.04, s + 0.55); G('basket', 'potato_basket', r.u0 + 0.07, 0.46, s + 0.9, 0.2, 0.18, 0.3); } else if (k === 1) { boots(r.u0 + 0.03, s + 1.15); G('candlestick', 'candlestick', r.u0 + 0.14, 0.47, s + 0.75, 0.095, 0.21, 0.095); } else { boots(r.u0 + 0.03, s + 0.98); G('candlestick', 'candlestick', r.u0 + 0.08, 0.76, s + 0.25, 0.095, 0.21, 0.095); G('basket', 'potato_basket', r.u0 + 0.05, 0.76, s + 0.55, 0.2, 0.18, 0.3); }
+    G('picture', 'picture', w - 0.03, 1.42, r.d0 + 3.15, 0.03, 0.42, 0.32, false);
     B('rug', -0.42, 0.42, 0, 0.012, r.d0 + 1.25, r.d1 - 0.5, 'rug');
   } return l;
 }

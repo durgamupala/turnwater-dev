@@ -21,6 +21,7 @@ def fit(o,size,turn=0,keep=True):   # Blender axes: x, -z, y of the map; stands 
 def scan(n,tris,**k): d=fetch(f'{W}/ph/{n}/{n}.gltf',**k); o=join(list(d.values()),n) if len(d)>1 else list(d.values())[0]; slim(o,tris); [setattr(q,'name','scan_'+n) for q in o.data.materials]; return o
 def stand(o,name,x,y,z,lit): o.name=name; o.data.name=name; o['lit']=lit; o.location=(x,-z,y); return o
 def group(L,name,lit,at): 
+    bpy.context.view_layer.update()
     for o in L: o.data.transform(o.matrix_world); o.matrix_world=mathutils.Matrix()
     o=join(L,name); o.data.transform(mathutils.Matrix.Translation((-at[0],at[2],-at[1]))); o.location=(at[0],-at[2],at[1]); o['lit']=lit; return o
 def dup(o): q=o.copy(); q.data=o.data.copy(); bpy.context.scene.collection.objects.link(q); return q

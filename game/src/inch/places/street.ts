@@ -13,6 +13,7 @@ import { cut, Doors } from './cut';
 import { Leaves } from './leaves';
 import { OUTDOORS } from './light';
 import { Props } from './props';
+import { stock } from './rooms';
 import { Walls, shade } from './walls';
 /* Oven Street, S2. Houses, stones and church are the baked street of the old sample (tools/game/walkstreet), which already lies in map metres, cleaned of its story;
    town wall, gates, pump, cart, your windows and door are new (tools/game/inch_places/town.py). The bakery can be entered. */
@@ -38,7 +39,7 @@ export const make: MakePlace = async (kit) => {
   D.add(town.part.path_gate, 'path_gate', [{ x: 20.21, z: 6.95, turn: -1.5 }]); /* the slate behind his counter has English words on it: it is wiped clean */ const slate = new THREE.Mesh(W.keep(new THREE.BoxGeometry(0.5, 0.76, 0.006)), W.keep(new THREE.MeshBasicMaterial({ color: 0x23272a }))); slate.name = 'slate'; slate.position.set(14.285, 1.76, -10.556); root.add(town.root, beyond.root, o, leo.root, slate, P.done());
   const leaf = (n: string) => leo.root.getObjectByName(n)!, turn: Record<string, [THREE.Object3D, number]> = { bakery_door: [leaf('door_street'), 1.5] }, shut = Object.fromEntries(Object.entries(turn).map(([k, [q]]) => [k, q.quaternion.clone()])), up = new THREE.Vector3(0, 1, 0);
   /* by the names of the list */ leaf('door_street').name = 'bakery_door'; leaf('door_lane').name = 'bakery_back';
-  { const u = ((root.getObjectByName('near') as THREE.Mesh).material as THREE.Material).userData.u as Record<string, THREE.IUniform>; L.done(u.tDetail.value, u.tGoods.value, u.uSky as { value: THREE.Color }); root.add(L.root); }
+  { const u = ((root.getObjectByName('near') as THREE.Mesh).material as THREE.Material).userData.u as Record<string, THREE.IUniform>; L.done(await stock(W.ktx, (x) => W.keep(x)), u.tGoods.value, u.uSky as { value: THREE.Color }); root.add(L.root); }
   /* from far off nobody sees into the bakery: what stands in it is not drawn */ const inside = ['thing_ground', 'counter', 'brass', 'oven_door_r', 'oven_door_l', 'cellar_hatch', 'bakery_back', 'flame_ground'].map((n) => leo.root.getObjectByName(n)).filter((o) => !!o).concat(slate), look = () => { const far = Math.hypot(L.eye.x - 12.8, L.eye.z + 7) > 22; for (const o of inside) o.visible = !far; };
   shade(root, whole, OUTDOORS[kit.scene]!, W);
   return { root, open: (id, k) => { const t = turn[id]; if (t) t[0].quaternion.copy(shut[id]).multiply(new THREE.Quaternion().setFromAxisAngle(up, t[1] * k * k * (3 - 2 * k))); else if (L.has(id)) L.set(id, k); else D.set(id, k); }, step: (dt) => { time.value += dt; L.step(); look(); }, free: () => W.free(root) };
