@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-import { Baked } from '../../foot/baked';
+import { ACROSS, Baked } from '../../foot/baked';
 import { houses, slices } from '../../foot/slices';
 import { airOn } from '../../next/cine';
 import type { Outdoors } from './light';
@@ -38,8 +38,17 @@ export class Walls {
   /** a texture, shape or material of its own that goes when the place goes */ keep<T extends { dispose(): void }>(x: T): T { this.extra.push(x); return x; }
   /** `first`: changes the shape before it is parted into houses */ async piece(name: string, first?: (m: THREE.Mesh) => void): Promise<THREE.Mesh> {
     const m = await this.baked.load(name), u = (m.material as THREE.Material).userData.u as Record<string, THREE.IUniform>; if (OWN.test(name)) paint(m.material as THREE.Material); else if (name === 'ground') soil(m.material as THREE.Material); airOn(m);
-    if (/^(near|deep|home|rear|far|far2|bram)$/.test(name)) { u.uShop.value = 1; if (!noAcross) u.tAcross.value = await (this.across ??= this.ktx.loadAsync('inch/across.ktx2').then((t) => { t.wrapS = THREE.ClampToEdgeWrapping; t.anisotropy = 4; return this.keep(t); })); u.tGoods.value = await (this.goods ??= new THREE.TextureLoader().loadAsync('street_deep/goods.webp').then((t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return this.keep(t); })); }
+    if (/^(near|deep|home|rear|far|far2|bram)$/.test(name)) { u.uShop.value = 1; if (!noAcross) u.tAcross.value = await this.mirror(); u.tGoods.value = await (this.goods ??= new THREE.TextureLoader().loadAsync('street_deep/goods.webp').then((t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return this.keep(t); })); }
     first?.(m); if (name === 'ground') m.castShadow = false; if (m.userData.parts) houses(m); else if (/^(near|far)$/.test(name)) slices(m, 14); return m;
+  }
+  /** both rows of houses seen straight on, for whatever is glass */ mirror() { return (this.across ??= this.ktx.loadAsync('inch/across.ktx2').then((t) => { t.wrapS = THREE.ClampToEdgeWrapping; t.anisotropy = 4; return this.keep(t); })); }
+  /** a pane before a room that is really there: it shows the street, and by day the room behind it is dimmer than the street. x from..to, y from..to, its plane, which way it looks */
+  async pane(x0: number, x1: number, y0: number, y1: number, z: number, out: 1 | -1): Promise<THREE.Mesh> {
+    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { tA: { value: await this.mirror() }, uSky: this.baked.hour.sky }, vertexShader: 'varying vec3 p, n; void main() { vec4 w = modelMatrix * vec4(position, 1.0); p = w.xyz; n = mat3(modelMatrix) * normal; gl_Position = projectionMatrix * viewMatrix * w; }',
+      fragmentShader: `uniform sampler2D tA; uniform vec3 uSky; varying vec3 p, n; ${ACROSS} void main() { vec3 go = normalize(p - cameraPosition), N = normalize(n); vec2 cell = floor(vec2(p.x / 1.0, p.y / 0.95)); /* old glass is not quite flat, and no two panes hang alike */ N = normalize(N + vec3(sin(p.y * 5.0 + cell.x * 2.0) * 0.006 + sin(cell.x * 7.1 + cell.y * 3.3) * 0.010, sin(p.x * 4.0 + cell.y) * 0.006 + sin(cell.x * 3.7 + cell.y * 9.1) * 0.010, 0.0)); vec3 m = reflect(go, N); vec4 c = across(tA, p, m); float k = 0.16 + 0.84 * pow(max(1.0 - max(-dot(go, N), 0.0), 0.0), 3.0), near = smoothstep(0.6, 3.0, distance(p, cameraPosition)), dim = 0.52 * near; vec3 see = mix(c.rgb, vec3(0.62, 0.74, 0.92) * uSky, c.a) * k; float a = 1.0 - (1.0 - k) * (1.0 - dim); gl_FragColor = vec4(see / max(a, 0.001), a); #include <tonemapping_fragment>
+#include <colorspace_fragment>
+}`.replace('; #include', ';\n#include') });
+    const g = new THREE.Mesh(this.keep(new THREE.PlaneGeometry(x1 - x0, y1 - y0)), this.keep(m)); g.position.set((x0 + x1) / 2, (y0 + y1) / 2, z); if (out < 0) g.rotation.y = Math.PI; g.name = 'window_glass'; g.renderOrder = 2; return g;
   }
   free(root: THREE.Object3D) {
     const gone = new Set<{ dispose(): void }>(this.extra); const tex = (v: unknown) => { if (v && (v as THREE.Texture).isTexture) gone.add(v as THREE.Texture); };
