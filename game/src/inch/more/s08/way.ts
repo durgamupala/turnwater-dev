@@ -19,6 +19,7 @@ export class Way {
     const W = innerWidth, H = innerHeight; g.cam.updateMatrixWorld(); q.set(to.x, to.y + 0.75, to.z); p.copy(q).applyMatrix4(g.cam.matrixWorldInverse); const front = p.z < -0.2; q.project(g.cam); let x = (q.x * 0.5 + 0.5) * W, h = (0.5 - q.y * 0.5) * H, turn = 0; const m = 34;
     if (!front || x < m || x > W - m) { const right = p.x > 0; x = right ? W - m : m; h = H * 0.42; turn = right ? -90 : 90; } else h = clamp(h, 110, H * 0.62); const b = Math.sin(this.t * 5) * 5; this.css(`translate(${(x + (turn ? Math.sign(-turn) * b : 0)).toFixed(1)}px,${(h + (turn ? 0 : b)).toFixed(1)}px) rotate(${turn}deg)`);
   }
+  /** a mark that stands over something now, whatever else */ over(at: { x: number; y: number; z: number } | null, t = 0) { this.el.classList.toggle('on', !!at); if (!at) return; this.g.cam.updateMatrixWorld(); q.set(at.x, at.y, at.z).project(this.g.cam); this.css(`translate(${((q.x * 0.5 + 0.5) * innerWidth).toFixed(1)}px,${((0.5 - q.y * 0.5) * innerHeight - 40 + Math.sin(t * 5) * 5).toFixed(1)}px) scale(1.25)`); }
   /** the view goes there, softly; the way up and down comes back level */
   turn(dt: number, to: { x: number; z: number }, rate = 3, pitch = -0.05) { const g = this.g, y = g.you.pos, w = wrap(Math.atan2(to.x - y.x, to.z - y.z) - g.eye.yaw); g.eye.yaw += clamp(w * 3, -rate, rate) * dt; this.level(dt, pitch); return Math.abs(w); }
   /** after a flick the view does not stay in the sky */ level(dt: number, pitch = -0.05) { const e = this.g.eye; e.pitch += (pitch - e.pitch) * Math.min(1, dt * 3); }

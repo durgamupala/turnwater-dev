@@ -1,5 +1,6 @@
 /* What stands on the screen in S21 to S28: goals, buttons, scene names, names of new people. English|ar|zh|es|fr|pt|hi|bn|mr|te|ta|gu */
 export const WORDS21 = `
+Go to the General's hut|روح على كوخ الجنرال|去将军的小屋|Ve a la cabaña del general|Va à la cabane du général|Vá até a cabana do general|जनरल की झोंपड़ी तक जाओ|জেনারেলের কুঁড়েঘরে যাও|जनरलच्या झोपडीकडे जा|జనరల్ గుడిసెకు వెళ్ళు|தளபதியின் குடிசைக்குப் போ|જનરલની ઝૂંપડીએ જા
 Get to the light|اذهب إلى الضوء|走到灯光那里|Ve hacia la luz|Va vers la lumière|Vá até a luz|रोशनी तक जाओ|আলোর কাছে যাও|उजेडापर्यंत जा|వెలుగు దగ్గరికి వెళ్ళు|வெளிச்சத்துக்குப் போ|અજવાળા સુધી જાઓ
 Walk while his head sinks|امشِ حين يميل رأسه|他低头打盹时往前走|Camina mientras se le cae la cabeza|Marche quand sa tête tombe|Ande enquanto a cabeça dele cai|जब उसका सिर झुके, तब चलो|ওর মাথা ঝুঁকলে হাঁটো|त्याचं डोकं झुकलं की चाला|అతని తల వాలినప్పుడు నడువు|அவர் தலை சாயும்போது நட|એનું માથું ઢળે ત્યારે ચાલો
 Stand still|قف مكانك|站住别动|Quédate quieto|Ne bouge plus|Fique parado|रुक जाओ|নড়ো না|हलू नका|కదలకు|அசையாதே|હલશો નહીં

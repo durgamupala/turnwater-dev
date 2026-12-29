@@ -30,4 +30,5 @@ export function join(walked: More['walked'] & object, ground: More['ground'] & o
   }
   /* where one list stops the next one goes on; the two endings are the end */ const all = [a, b, c, d].map((m) => Object.keys(m.scenes) as SceneId[]).filter((q) => q.length); for (let i = 0; i < all.length - 1; i++) for (const s of all[i]) if (!SCENES[s].next) SCENES[s].next = all[i + 1][0];
   const after = ORDER[ORDER.indexOf('S7') + 1]; if (after) SCENES.S7.next = after;
+  /* one part of the story at a time: INCH_TO (or ?to=S11) is the last scene in this copy */ const to = ((globalThis as { INCH_TO?: string }).INCH_TO ?? new URLSearchParams(location.search).get('to')) as SceneId | null; if (to && ORDER.includes(to)) { ORDER.length = ORDER.indexOf(to) + 1; SCENES[to].next = null; }
 }
