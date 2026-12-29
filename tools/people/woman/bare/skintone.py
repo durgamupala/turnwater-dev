@@ -1,13 +1,13 @@
 # skintone.py : one tone for all her skin (head, hands, body), less orange, and the uneven red and shine that living skin has. Laid on by place on the body, not by place in the picture
-import numpy as np,cv2
+import person as W1,numpy as np,cv2
 ss=lambda x,a,b:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
 def lay(V,F,uv,w,S,soft):   # a value per point drawn into the picture, soft over the seams. S: height, width
     H_,W_=S; S=max(S); uv=uv*np.array([W_,H_])/S
     im=np.zeros((H_,W_),'f4'); on=np.zeros((H_,W_),'f4'); T=(uv[F]*S*16).round().astype('i4'); v=w[F].mean(1)
     for t,a in zip(T,v): cv2.fillConvexPoly(im,t,float(a),lineType=8,shift=4); cv2.fillConvexPoly(on,t,1.,lineType=8,shift=4)
     k=S*soft; return cv2.GaussianBlur(im,(0,0),k)/np.maximum(cv2.GaussianBlur(on,(0,0),k),.02)
-def grade(a,red,var,sat=.80):   # a: BGR float. red 0..1: blood near the surface; var: slow lighter and darker patches
-    lum=a@np.array([.114,.587,.299],'f4'); skin=ss(lum,60,95)[...,None]; m=lum[...,None]; b=m+(a-m)*sat; b=b*np.array([1.045,.992,1.0],'f4')
+def grade(a,red,var,sat=W1.SKIN_SAT):   # a: BGR float. red 0..1: blood near the surface; var: slow lighter and darker patches
+    lum=a@np.array([.114,.587,.299],'f4'); skin=ss(lum,60,95)[...,None]; m=lum[...,None]; b=m+(a-m)*sat; b=b*np.array(W1.SKIN_TONE,'f4')
     r=red[...,None]*.6; b=b*(1-r*np.array([.11,.15,.015],'f4')); b=b*(1+.045*var[...,None]); return a+(b-a)*skin
 def slow(P,seed,scale):
     r=np.random.default_rng(seed); o=np.zeros(len(P))
