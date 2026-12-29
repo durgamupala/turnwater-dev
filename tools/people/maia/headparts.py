@@ -20,7 +20,7 @@ def eyetex(S=512):
     f=ring(720,150); g=ring(720,40); iris=np.array([15,25,40.])*(1+.32*f[...,None]*ss(mm,2,3)[...,None]+.12*g[...,None]); iris+=np.array([5,12,21.])*(ss(mm,1.9,2.7)*(1-ss(mm,2.7,4.4)))[...,None]*(1+.35*f[...,None]); iris*=(1-.72*ss(mm+.12*g,4.9,6.05))[...,None]
     iris*=W1.IRIS*np.array(W1.IRIS_RGB)   # out of doors a dark brown iris mirrors more sky than it shows brown: from two metres it was grey
     k=ss(mm+.05*g,5.75,6.4)[...,None]; im=iris*(1-k)+scl*k; pu=ss(mm+.04*f,1.5,1.8)[...,None]; im=im*pu+np.array([6,6,7.])*(1-pu)
-    im*=(1-.45*ss(-v*np.pi/2*R*1000,1.8,5.2))[...,None]    # the upper lid's shade
+    ls=getattr(W1,'LIDSHADE',None); im*=(1-(.45*ss(-v*np.pi/2*R*1000,1.8,5.2) if ls is None else ls*ss(-v*np.pi/2*R*1000,.4,4.8)))[...,None]*(1 if ls is None else (1-.28*ss(np.abs(u)*np.pi/2*R*1000,6.5,11.5))[...,None])    # the upper lid's shade, and the corners'
     return jp(im)
 def eye(c,b,parts,out=0.):   # out: degrees by which the iris points outward of the line of sight, as in every real eye (about 4); without it a look at somebody near seems crossed
     n=36; m=22; V=[];U=[];F=[]

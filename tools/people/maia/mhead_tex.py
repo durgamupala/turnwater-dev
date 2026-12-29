@@ -88,7 +88,8 @@ dn_=cKDTree(P[pt==2][::5]).query(P)[0]
 for k_ in src: src[k_][1]=src[k_][1]*(pt!=2)*ss(dn_,.001,.020)   # the neck: the photographs' own shade under the jaw stood on it as a scar
 # the ear: from the front the photograph lies smeared and patched on it; only the photograph from its own side counts, and only where it looks at it
 eq_=(pt==1)&(cKDTree(V[ear]).query(P)[0]<=cKDTree(V[~ear]).query(P)[0]+.0002); src['fr'][1]=src['fr'][1]*np.where(eq_,0,1)
-for k_ in('sL','sR'): src[k_][1]=src[k_][1]*np.where(eq_,ss(np.abs(Nn[:,0]),.30,.62),1)
+for k_ in('sL','sR'): src[k_][1]=src[k_][1]*np.where(eq_,ss(np.abs(Nn[:,0]),.42,.74)*~(src[k_][0].mean(1)<58)*~((np.ptp(src[k_][0],axis=1)<52)&(src[k_][0].mean(1)>135)),1)   # nor the pale wall behind its rim
+
 src['ba']=[base.astype('f4'),np.full(len(P),.02,'f4')]
 from scipy.ndimage import distance_transform_edt as ed
 def img(v): o=np.zeros((T,T)+v.shape[1:],'f4'); o[H]=v; return o
@@ -99,7 +100,7 @@ for k_,(c_,w_) in src.items():
     w0=ext(img(W[k_]/tot)); own=ext(img((w_>.01).astype('f4') if k_!='ba' else np.ones(len(P),'f4'))); v=ext(img(c_)); fill=bl(v*own[...,None],24)/(bl(own,24)[...,None]+1e-3); have=ss(bl(own,24),.01,.05)[...,None]; last=np.where(own[...,None]>.5,v,fill*have+fb*(1-have)).astype('f4')
     for n_,s_ in enumerate((4,12,36)): B=bl(last,s_); ww=(w0 if n_==0 else bl(w0,s_/2.))[...,None]; num[n_]=num[n_]+(last-B)*ww; den[n_]=den[n_]+ww; last=B
     ww=bl(w0,30)[...,None]; num[3]=num[3]+last*ww; den[3]=den[3]+ww
-out=sum(x/(y+1e-6) for x,y in zip(num,den)).clip(0,255); cl_=np.linalg.norm(d['body|key|eye-left-closure']+d['body|key|eye-right-closure'],axis=1)[vi]; cl_/=cl_.max(); dl,nl=cKDTree(V).query(P,k=4); ql=1/(dl+1e-5); cl_=(cl_[nl]*ql).sum(1)/ql.sum(1); cl_=G(img(ss(cl_,.30,.80)*(P[:,1]>a[[33,133,263,362],1].mean())),T/500); lidc=SKIN*np.array([.80,.80,.86]); g0=out.mean(2,keepdims=True); out=out*(1-.50*cl_[...,None])+(lidc*(.85+.15*g0/(G(g0[...,0].astype('f4'),12)[...,None]+1)))*(.50*cl_[...,None])   # the upper lid: in the photograph half in the shade of the lashes, yet seen when she blinks
+out=sum(x/(y+1e-6) for x,y in zip(num,den)).clip(0,255); cl_=np.linalg.norm(d['body|key|eye-left-closure']+d['body|key|eye-right-closure'],axis=1)[vi]; cl_/=cl_.max(); dl,nl=cKDTree(V).query(P,k=4); ql=1/(dl+1e-5); cl_=(cl_[nl]*ql).sum(1)/ql.sum(1); cl_=G(img(ss(cl_,.30,.80)*(P[:,1]>a[[33,133,263,362],1].mean())),T/500); lidc=SKIN*np.array([.93,.93,.96]); g0=out.mean(2,keepdims=True); out=out*(1-.50*cl_[...,None])+(lidc*(.85+.15*g0/(G(g0[...,0].astype('f4'),12)[...,None]+1)))*(.50*cl_[...,None])   # the upper lid: in the photograph half in the shade of the lashes, yet seen when she blinks
 cw=np.linalg.norm(d['body|key|eye-left-closure']+d['body|key|eye-right-closure'],axis=1)[vi]; cw/=cw.max(); cw=(cw[nl]*ql).sum(1)/ql.sum(1); cw=G(img((ss(cw,.02,.12)*(P[:,1]>a[[33,133,263,362],1].mean()+.001)*(P[:,1]<a[[159,386],1].mean()+.012)).astype('f4')),T/400)[...,None]; lu=out.mean(2,keepdims=True); out=out*(1-cw)+cw*np.where(lu<115,lidc*(.80+.10*lu/115),out)   # the line of the lashes and the fold in the photograph would show on the closing lid as a black crack
 # behind, in the middle of the neck, the left and the right photograph meet: both sides go over into their mean
 ob=out[H]; bk_=(P[:,2]<P[:,2].min()*.5+w['a'][[234,454],2].mean()*.5)&(np.abs(P[:,0])<.03); yb=np.arange(P[bk_,1].min(),P[bk_,1].max(),.002)
@@ -111,18 +112,20 @@ sk_=img(((pt==1)&(hs<.05)).astype('f4'))*(1-hairy(out.reshape(-1,3)).reshape(T,T
 # the shine and the shade of the photograph's lamp, that both sides have alike: the game's own light makes them again
 a3_=out[:top_].astype('f4'); g3_=a3_.mean(2,keepdims=True); l3=G(g3_*m_,T/45)[...,None]/(G(m_[...,0],T/45)[...,None]+1e-3); md_=np.median(l3[m_[...,0]>.9]); out[:top_]=a3_*(1+(((md_+1)/(l3+1)).clip(.75,1.4)**.45-1)*ss_)
 # the back of the ear and its root lie in the shade of ear and hair
-oe=out[H]; en=(cKDTree(V[ear]).query(P)[0]<=cKDTree(V[~ear]).query(P)[0]+.001)&(pt==1); hn=cKDTree(P[(hs>.9)&(pt==1)][::7]).query(P)[0]; ek=en*np.maximum.reduce([.8*(cKDTree(V[~ear]).query(P)[0]<.004)*(P[:,2]<pts['eartop'][2]-.003)*(P[:,1]>pts['earlow'][1]+.002),.80*(1-ss(hn,.001,.005))*(P[:,2]<pts['eartop'][2]+.004),.55*ss(-Nn[:,2],.15,.6)]); ek=np.maximum(ek,.88*(~en)*(pt==1)*(np.abs(P[:,0])>.045)*(P[:,2]<pts['eartop'][2]-.001)*ss(P[:,2],pts['earback'][2]-.014,pts['earback'][2]-.004)*ss(P[:,1]+.001*mid,pts['earlow'][1]+.001,pts['earlow'][1]+.012)*(P[:,1]<pts['eartop'][1]+.004)); ek=G(img(ek.astype('f4')),2)[H]; oe=oe*(1-ek[:,None])+oe.clip(0,120)*np.array([.18,.18,.22])*ek[:,None]; out[H]=oe
+oe=out[H]; en=(cKDTree(V[ear]).query(P)[0]<=cKDTree(V[~ear]).query(P)[0]+.001)&(pt==1); hn=cKDTree(P[(hs>.9)&(pt==1)][::7]).query(P)[0]; ek=en*np.maximum.reduce([.8*(cKDTree(V[~ear]).query(P)[0]<.004)*(P[:,2]<pts['eartop'][2]-.003)*(P[:,1]>pts['earlow'][1]+.002),.80*(1-ss(hn,.001,.005))*(P[:,2]<pts['eartop'][2]+.004),.55*ss(-Nn[:,2],.15,.6)]); ek=np.maximum(ek,.88*(~en)*(pt==1)*(np.abs(P[:,0])>.045)*(P[:,2]<pts['eartop'][2]-.001)*ss(P[:,2],pts['earback'][2]-.014,pts['earback'][2]-.004)*ss(P[:,1]+.002*mid,pts['earlow'][1]-.003,pts['earlow'][1]+.018)*(P[:,1]<pts['eartop'][1]+.004)); ek=G(img(ek.astype('f4')),6)[H]; oe=oe*(1-ek[:,None])+oe.clip(0,120)*np.array([.18,.18,.22])*ek[:,None]; out[H]=oe
 # where the lips meet there is a soft dark line, no light one
-u1_=np.array([78,191,80,81,82,13,312,311,310,415,308]); q_=np.concatenate([a[u1_[i]]*(1-t_)+a[u1_[i+1]]*t_ for i in range(10) for t_ in np.linspace(0,1,30)[:,None,None]]); ds_=cKDTree(q_).query(P)[0]; se_=G(img((.80*np.exp(-(ds_/.0011)**2)*(pt==1)).astype('f4')),1.2)[H][:,None]; oe=out[H]; out[H]=oe*(1-se_)+np.array([34,32,62.])*se_
+u1_=np.array([78,191,80,81,82,13,312,311,310,415,308]); q_=np.concatenate([a[u1_[i]]*(1-t_)+a[u1_[i+1]]*t_ for i in range(10) for t_ in np.linspace(0,1,30)[:,None,None]]); ds_=cKDTree(q_).query(P)[0]; se_=G(img((.62*np.exp(-(ds_/.0009)**2)*(pt==1)).astype('f4')),1.2)[H][:,None]; oe=out[H]; out[H]=oe*(1-se_)+np.array([50,46,96.])*se_
 # inside the nostrils it is dark: skin there looks at skin a few millimetres away
 import bpy; from mathutils.bvhtree import BVHTree as BT_; bt_n=BT_.FromPolygons(V.tolist(),tris.tolist()); nb_=np.where((np.abs(V[:,0])<.022)&(np.abs(V[:,1]-a[2,1]-.003)<.013)&(V[:,2]>a[2,2]-.022))[0]; in_=np.zeros(len(V))
 for i in nb_:
     h_=[bt_n.ray_cast((V[i]+N[i]*.0006).tolist(),nr(N[i]+np.array(q_)).tolist(),.03)[3] for q_ in((0,0,0),(.6,0,0),(-.6,0,0),(0,0,.6),(0,0,-.6))]; in_[i]=np.mean([x is not None for x in h_])
-print('nostril points',(in_>.5).sum(),'x mm',np.round(V[in_>.5][:,0]*1000).tolist()[:12]); nd_=(in_[nl]*ql).sum(1)/ql.sum(1); nd_=G(img((ss(nd_,.22,.55)*(pt==1)).astype('f4')),2.5)[...,None]; out=out*(1-.93*nd_)+np.array([20,24,44.])*.93*nd_
+print('nostril points',(in_>.5).sum(),'x mm',np.round(V[in_>.5][:,0]*1000).tolist()[:12]); nd_=(in_[nl]*ql).sum(1)/ql.sum(1); nd_=G(img((ss(nd_,.08,.32)*(pt==1)).astype('f4')),2.5)[...,None]; out=out*(1-.93*nd_)+np.array([20,24,44.])*.93*nd_
 # her hair is black: the lamp of the photograph is in it already, the game's own light comes on top
 hb_=G(img((hairy(out[H])*(pt==1)*(hs>.02)).astype('f4')),2)[...,None]; out=out*(1-.24*hb_)
 # single dark crumbs on the skin below the ears and at the nape, left where a photograph's shade was cut away
 zo_=G(img(((P[:,1]<pts['earlow'][1]+.006)&(P[:,2]<a[152,2]-.012)).astype('f4')),4)[...,None]; o8_=out.clip(0,255).astype('u1'); cl8=cv2.morphologyEx(o8_,cv2.MORPH_CLOSE,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(27,27))).astype('f4'); sk8=ss(G(out.mean(2).astype('f4'),16),62,88)[...,None]; out=out*(1-zo_*sk8)+G(cl8,1.2)*zo_*sk8*.97
+# under the jaw and on the neck pieces of several photographs meet: their differences of tone go, the skin's own grain stays
+zn_=G(img(((P[:,1]<a[152,1]+.030)&(P[:,2]<a[152,2]-.020)&(pt==1)).astype('f4')),T/160); sk9=(G(out.mean(2).astype('f4'),6)>70).astype('f4'); wd9=lambda s:np.dstack([G(out[...,j].astype('f4')*sk9,s) for j in range(3)])/(G(sk9,s)[...,None]+1e-3); out=out*(1+((wd9(T/28)/(wd9(T/150)+1)).clip(.75,1.35)-1)*.75*(zn_*sk9)[...,None])
 # over the crown, where no photograph sees her, the drawn hairs go over into the photographed ones without a line
 # beside her photograph the drawn skin came out paler and greyer: the light of the room lies on it once more
 WARM=np.array([.93,.97,1.01]); wm_=G(img((ss(out[H][:,2]-out[H][:,0],18,45)).astype('f4')),1.5)[...,None]; out=(out*(1+(WARM-1)*wm_)).clip(0,255)
