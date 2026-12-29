@@ -1,3 +1,4 @@
+import { WORDS21 } from './words21';
 import * as THREE from 'three';
 import { OUTDOORS, toSun, type Outdoors } from '../places/light';
 import { YAW } from '../map';
@@ -39,6 +40,6 @@ export const more: More = {
   },
   make: { S21: () => import('./s21'), S23: () => import('./s23'), S25: () => import('./s25'), 'S25.5': () => import('./s25'), S22: () => import('./s22'), S24: () => import('./s24'), 'S24.5': () => import('./s24b'), S26: () => import('./s26'), S27: () => import('./s27'), S28: () => import('./s28') },
   walked: { S21: [-13, 29, -23, 6.4], S25: [-16, 14, -12, 23], S22: [-13, 29, -23, 6.4], 'S24.5': [-9, 73, -21, 7.4], S26: [-6, 6, -24, 3], S27: [-3, 3, -3, 3], S28: [-3, 3, -3, 3] }, ground: { S21: 'boards', S23: 'boards', S22: 'boards', S24: 'boards', 'S24.5': 'cobble', S26: 'boards', S27: 'boards', S28: 'boards' }, outdoors: { S21: high, S23: gold, S25: grey, 'S25.5': evening, S22: shade, 'S24.5': evening, S26: night, S27: night, S28: night },
-  lines: LINES21, names: { x_general: 'The General', x_nora: 'Nora', x_bearer: 'A bearer', x_halden: 'The man from Halden', x_belmar: 'The man from Belmar', x_gate: 'The woman at the entrance', x_washer: 'A man with washing', x_flour: 'The flour woman', x_captain: 'The captain', x_woman: 'A woman', x_man: 'A man' },
+  lines: LINES21, words: WORDS21, names: { x_general: 'The General', x_nora: 'Nora', x_bearer: 'A bearer', x_halden: 'The man from Halden', x_belmar: 'The man from Belmar', x_gate: 'The woman at the entrance', x_washer: 'A man with washing', x_flour: 'The flour woman', x_captain: 'The captain', x_woman: 'A woman', x_man: 'A man' },
 };
 

@@ -1,5 +1,5 @@
-import type { Line } from '../lines';
-/* Everything said in S21 to S28. ID|English|ar|zh|es|fr|pt|hi|bn|mr|te|ta|gu. A line with only English has not been put into the others yet */
+import type { Line } from '../lines'; import { TONGUES21 } from './tongues21';
+/* Everything said in S21 to S28. ID|English. The other eleven languages stand in tongues21.ts */
 const TEXT = `
 S21.maia.1|Up! Both of you! Both hands, I mean!
 S21.maia.2|Left!
@@ -170,6 +170,8 @@ S28.x_nora.13|Mama would know what to do.
 S28.x_general.3|There aren't any ships.
 S28.adam.6|How heavy is a kitchen?
 `;
+/** how Adam's count is said: one, and more than one */ const ONE = ['واحد.', '一个。', 'Uno.', 'Un.', 'Um.', 'एक।', 'একজন।', 'एक.', 'ఒక్కరు.', 'ஒருத்தர்.', 'એક.'], MORE = ['العدد: #.', '#个人。', '# personas.', '# personnes.', '# pessoas.', '# लोग।', '# জন।', '# माणसं.', '# మంది.', '# பேர்.', '# લોકો.'];
 const L = ['ar', 'zh', 'es', 'fr', 'pt', 'hi', 'bn', 'mr', 'te', 'ta', 'gu'];
-/** the one number that Adam says */ const COUNT: Record<string, Line> = Object.fromEntries(Array.from({ length: 41 }, (_, i) => [`S24.adam.n${i + 1}`, { who: 'adam', en: i ? `${i + 1} people.` : 'One.', far: 3 } as Line]));
-export const LINES21: Record<string, Line> = { ...COUNT, ...Object.fromEntries(TEXT.trim().split('\n').map((q) => { const [id, en, ...o] = q.split('|'); return [id, { who: id.split('.')[1], en, far: 3, ...(o.length ? { in: Object.fromEntries(o.map((t, i) => [L[i], t])) } : {}) } as Line]; })) };
+/** the one number that Adam says */ const COUNT: Record<string, Line> = Object.fromEntries(Array.from({ length: 41 }, (_, i) => [`S24.adam.n${i + 1}`, { who: 'adam', en: i ? `${i + 1} people.` : 'One.', far: 3, in: Object.fromEntries(L.map((l, k) => [l, i ? MORE[k].replace('#', String(i + 1)) : ONE[k]])) } as Line]));
+const REST = Object.fromEntries(TONGUES21.trim().split('\n').map((q) => { const [id, ...o] = q.split('|'); return [id, o]; }));
+export const LINES21: Record<string, Line> = { ...COUNT, ...Object.fromEntries(TEXT.trim().split('\n').map((q) => { const [id, en] = q.split('|'), o = REST[id] ?? []; return [id, { who: id.split('.')[1], en, far: 3, ...(o.length ? { in: Object.fromEntries(o.map((t, i) => [L[i], t])) } : {}) } as Line]; })) };
