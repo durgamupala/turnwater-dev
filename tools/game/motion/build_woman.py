@@ -36,7 +36,12 @@ def man(who):
     if who in MEN: return MEN[who]
     def still(f):
         m = bvh.load(f); i = m['names'].index; X = m['X']; d = X[:, i('LeftUpLeg')] - X[:, i('RightUpLeg')]; d[:, 1] = 0; d = d.mean(0); d /= np.linalg.norm(d); F = np.stack([d, [0, 1, 0], np.cross(d, [0, 1, 0])], 1); return F.T @ np.stack([R.from_matrix(m['G'][:, i(k)]).mean().as_matrix() for k in bvh.KEEP])
-    a, b = still(A[who + '_A01_Stand']), still(A['A01_Stand']); MEN[who] = {j: a[j].T @ b[j] for j in (0, 1, 2, 3, 4, 5, 6, 10)}; return MEN[who]
+    a, b = still(A[who + '_A01_Stand']), still(A['A01_Stand']); MEN[who] = {j: a[j].T @ b[j] for j in (0, 1, 2, 3, 4, 5, 6, 10)}
+    # their right arm is counted the other way round, and their thighs and shins do not lie along their own axes (5 degrees more: standing still their knees would stay bent 12)
+    for j in (11, 12, 13): MEN[who][j] = np.diag([-1.0, 1, -1])
+    m = bvh.load(A[who + '_A01_Stand'])
+    for j, k in ((14, 'LeftLeg'), (15, 'LeftFoot'), (18, 'RightLeg'), (19, 'RightFoot')): d = -m['off'][m['names'].index(k)]; d = d / np.linalg.norm(d); ax = np.cross([0, 1, 0], d); MEN[who][j] = R.from_rotvec(ax / np.linalg.norm(ax) * np.arccos(d[1])).as_matrix() @ R.from_euler('x', 2.5 if j in (14, 18) else -2.5, degrees=True).as_matrix()
+    return MEN[who]
 def person(f):
     """turns of the 22 joints, middle between the hip joints, ankles, balls, toes, leg length, 30 a second"""
     if f in A:
