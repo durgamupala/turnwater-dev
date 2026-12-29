@@ -55,6 +55,7 @@ export class Stage {
     this.g.people.set(who, p); this.g.world.add(p.root); this.g.solids.bodies.push(b); this.bodies.push(b); this.men.set(who, { p, r: b.r, b }); return p;
   }
   /** a finished figure made by the scene itself joins the others */ adopt(who: Who, p: Grey, r: number) { const b = { get x() { return p.pos.x; }, get z() { return p.pos.z; }, r }; this.g.people.set(who, p); this.g.world.add(p.root); this.g.solids.bodies.push(b); this.bodies.push(b); this.men.set(who, { p, r, b }); }
+  /** nobody stands in you: she gives way, softly */ apart(who: Who, least: number, dt: number) { const p = this.g.people.get(who)!, y = this.g.you.pos, dx = p.pos.x - y.x, dz = p.pos.z - y.z, d = Math.hypot(dx, dz); if (d >= least || Math.abs(p.pos.y - y.y) > 1.2) return; const k = Math.min(least - d, 3.5 * dt), a = d > 0.02 ? dx / d : 1, b = d > 0.02 ? dz / d : 0, x0 = p.pos.x, z0 = p.pos.z; this.g.solids.move(p.pos, 0.2, a * k, b * k); alive(p)?.nudge(p.pos.x - x0, p.pos.z - z0); }
   /** set down there at once */
   put(who: Who, x: number, z: number, yaw: number, y = this.g.solids.floor(x, z, 0.4)) { const p = this.g.people.get(who)!, h = alive(p); if (h) { h.floor = y; h.place(x, z, yaw); h.pos.y = y; for (let i = 0; i < 12; i++) h.step(1 / 30); } else { p.pos.set(x, y, z); p.yaw = yaw; p.step(0); } }
   /** walks there; true when he is there */

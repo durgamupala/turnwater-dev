@@ -9,7 +9,7 @@ export const l8: Partial<More> = {
   lines: {
     'S8.adam.1': { who: 'adam', en: 'One man.' }, 'S8.maia.1': { who: 'maia', en: 'Is he lost?' }, 'S8.guard.1': { who: 'x_guard1', en: 'Halt! Fire!', far: 9 },
     'S8.adam.2': { who: 'adam', en: 'Forty-one.' }, 'S8.adam.3': { who: 'adam', en: 'Halden\u2019s General himself.' }, 'S8.maia.2': { who: 'maia', en: 'Who makes all their shells?' }, 'S8.adam.4': { who: 'adam', en: 'Victor. Ours too.' },
-    'S8.general.1': { who: 'x_general', en: 'It\u2019s about my...', far: 9 }, 'S8.general.2': { who: 'x_general', en: 'Please.', far: 9 }, 'S8.adam.5': { who: 'adam', en: 'Run!' },
+    'S8.general.1': { who: 'x_general', en: 'It\u2019s about my...', far: 9 }, 'S8.general.2': { who: 'x_general', en: 'Please.', far: 9 }, 'S8.general.4': { who: 'x_general', en: 'Please.', far: 9 }, 'S8.adam.5': { who: 'adam', en: 'Run!' },
     'S8.maia.3': { who: 'maia', en: 'He stands still when his hand is full!' }, 'S8.adam.6': { who: 'adam', en: 'He\u2019s put them in a row!', far: 40 }, 'S8.general.3': { who: 'x_general', en: 'One moment, please.' }, 'S8.maia.4': { who: 'maia', en: 'Round by the lane, quick!' },
     'S8.adam.7': { who: 'adam', en: 'The wall! Maia!', far: 60 }, 'S8.maia.5': { who: 'maia', en: 'He held it up. For me.' },
     'S8.maia.6': { who: 'maia', en: 'He only used one hand.' }, 'S8.you.1': { who: 'you', en: 'Perhaps the other one\u2019s hurt.' }, 'S8.maia.7': { who: 'maia', en: 'Then why was it a fist?' }, 'S8.maia.8': { who: 'maia', en: 'This door!' },
