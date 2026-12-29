@@ -1,0 +1,2 @@
+run(.4); const V=(x,y,z)=>new T.Vector3(x,y,z); const b=h.bones, p=(n)=>b[n].getWorldPosition(V(0,0,0)); const c=()=>p('hand_l').lerp(p('middle_02_l'),.5); const d=()=>p('lowerarm_l').lerp(p('hand_l'),.6);
+shot(80,.42,c()); shot(10,.42,c()); shot(-90,.5,c()); shot(80,.5,d()); shot(150,.5,d()); shot(-10,.42,p('hand_r').lerp(p('middle_02_r'),.5)); h.move('talk'); run(2.2); shot(20,.55,c()); shot(-40,.55,p('hand_r')); shot(180,.55,p('hand_r'));

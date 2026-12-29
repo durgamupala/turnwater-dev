@@ -14,6 +14,16 @@ def run(f, a, k):
     with torch.autocast('cpu', torch.bfloat16): return f(*a, **k)
 whole = lambda r: tuple(whole(x) for x in r) if isinstance(r, tuple) else r.float() if torch.is_tensor(r) and r.is_floating_point() else r
 if os.environ.get('HALF', str(int('bf16' in open('/proc/cpuinfo').read()))) == '1': m.t3.inference = half(m.t3.inference); m.s3gen.flow.inference = half(m.s3gen.flow.inference)
+# twice as fast again: whole numbers in the big network, five seconds of the sample for the sound of the voice, eight steps in place of ten
+if os.environ.get('FAST', '1') == '1':
+    torch.ao.quantization.quantize_dynamic(m.t3.tfmr, {torch.nn.Linear}, torch.qint8, inplace=True); ChatterboxMultilingualTTS.DEC_COND_LEN = 5 * 24000; was = m.s3gen.inference; m.s3gen.inference = lambda *a, **k: was(*a, **{**k, 'n_cfm_timesteps': 8})
+# a word as short as No. trips the watcher that looks for repeats: then it goes on without it
+from chatterbox.models.t3.inference.alignment_stream_analyzer import AlignmentStreamAnalyzer as A; look = A.step
+def step(self, logits, *a, **k):
+    try: return look(self, logits, *a, **k)
+    except IndexError: return logits
+A.step = step
+most = 1000; t3 = m.t3.inference; m.t3.inference = lambda *a, **k: t3(*a, **{**k, 'max_new_tokens': most})
 ref = None; J = [j for j in json.load(open(sys.argv[1])) if not os.path.exists(j['out'])]
 # two at a time from one copy in memory: each takes every second line
 P = int(os.environ.get('P', 2)); me = 0
@@ -23,6 +33,7 @@ torch.set_num_threads(int(os.environ.get('N', 2)))
 for j in J[me::P]:
     t = time.time(); torch.manual_seed(j.get('seed', 1))
     if ref != j['ref']: ref = j['ref']; m.prepare_conditionals(ref, exaggeration=j.get('ex', .5))
+    most = int(60 + len(j['text'].encode()) * (3.4 if j['lang'] not in ('hi', 'ar', 'zh') else 2.6))   # 25 a second: when it mumbles on it is stopped
     w = m.generate(j['text'], j['lang'], exaggeration=j.get('ex', .5), cfg_weight=j.get('cfg', .4), temperature=j.get('temp', .7))
     ta.save(j['out'] + '.tmp.wav', w, m.sr); os.rename(j['out'] + '.tmp.wav', j['out']); print(j['out'], round(w.shape[1] / m.sr, 2), 's took', round(time.time() - t), flush=True); del w; gc.collect(); ctypes.CDLL('libc.so.6').malloc_trim(0)
 if me: os._exit(0)
