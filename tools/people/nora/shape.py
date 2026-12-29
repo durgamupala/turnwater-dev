@@ -66,7 +66,7 @@ im=cv2.imread(D+'maia_head_BaseColor.jpeg')[:,:,::-1]/255.; H=im.shape[0]; L=lin
 face=(yy<.72); hair=(cv2.GaussianBlur((lum<.045).astype(np.float32),(0,0),9)>.5)&(yy<.67)
 skin=lum>.06; wide=np.stack([cv2.GaussianBlur((L[:,:,c]*skin*face).astype(np.float32),(0,0),70) for c in range(3)],2)/(cv2.GaussianBlur((skin&face).astype(np.float32),(0,0),70)[:,:,None]+1e-4)
 base=np.array([.33,.175,.098]) # what the old picture is on the whole
-det=L/np.maximum(wide,.02); want=np.array([.190,.083,.046]); flat=np.clip(wide/base,.6,1.4)**.35; new=want*flat*det**np.array([.92,.98,1.0])
+det=L/np.maximum(wide,.02); want=np.array([.222,.100,.057]); flat=np.clip(wide/base,.6,1.4)**.35; new=want*flat*det**np.array([.92,.98,1.0])
 wall=(L[:,:,0]>L[:,:,1]*4.2)&(yy>.7); wall=cv2.GaussianBlur(wall.astype(np.float32),(0,0),2)[:,:,None]; low=(yy>.70)[:,:,None]
 n2=want*np.clip((L/np.array([.42,.19,.10])),.75,1.25)**.6; new=np.where(low,n2,new); new=new*(1-wall)+L*.8*wall
 # the lips: darker brown rose, a little dry
@@ -108,7 +108,7 @@ bm=np.clip(cv2.GaussianBlur(np.maximum(bm,cv2.resize(sc[:,:,0].astype(np.float32
 # hands: only the hands of that sheet are kept, all the rest becomes one even tone
 hd=lin(cv2.imread(D+'maia_hands_BaseColor.jpeg')[:,:,::-1]/255.); h=hd.shape[0]; yy,xx=np.mgrid[0:h,0:h]/h; used=np.zeros((h,h),np.uint8); q=g['maia_hands']; 
 for f in q['F']: cv2.fillConvexPoly(used,(q['uv'][f]*h).round().astype(np.int32),255)
-used=cv2.dilate(used,np.ones((9,9),np.uint8))>0; av=np.median(hd[used],axis=0); print('hands',av,used.mean()); hw=np.array([.178,.078,.043])*np.clip(hd/av,.45,2.3)**np.array([.8,.9,.95]); hw=np.where(used[:,:,None],hw,np.array([.178,.078,.043])); cv2.imwrite(O+'hands.png',cv2.resize((np.clip(srgb(hw),0,1)*255).astype(np.uint8)[:,:,::-1],(1024,1024),interpolation=cv2.INTER_AREA))
+used=cv2.dilate(used,np.ones((9,9),np.uint8))>0; av=np.median(hd[used],axis=0); print('hands',av,used.mean()); hw=np.array([.208,.094,.053])*np.clip(hd/av,.45,2.3)**np.array([.8,.9,.95]); hw=np.where(used[:,:,None],hw,np.array([.208,.094,.053])); cv2.imwrite(O+'hands.png',cv2.resize((np.clip(srgb(hw),0,1)*255).astype(np.uint8)[:,:,::-1],(1024,1024),interpolation=cv2.INTER_AREA))
 # grey eyes
 ey=cv2.resize(cv2.imread(D+'maia_eyes_BaseColor.jpeg')[:,:,::-1],(512,512))/255.; y,x=np.mgrid[0:512,0:512]; r=np.hypot(x-255.5,y-255.5)/512; a=np.arctan2(y-255.5,x-255.5); R=.147; fib=sum(np.sin(a*k+rng.uniform(0,6))*rng.uniform(.4,1) for k in (17,23,31,41,53,67))/4
 iris=np.stack([.335+.05*fib,.350+.05*fib,.345+.05*fib],2)*(1-.62*sm(.105,.147,r))[:,:,None]*(1+.22*np.exp(-((r-.062)/.014)**2))[:,:,None]; iris+=np.exp(-((r-.058)/.012)**2)[:,:,None]*np.array([.06,.03,-.03]); pup=(1-sm(.046,.053,r))[:,:,None]; iris=iris*(1-pup)+.018*pup; up=(1-.35*(1-sm(.36,.5,y/512)))[:,:,None]; mi=(1-sm(R-.006,R+.006,r))[:,:,None]; ey=ey*.80*(1-mi)+iris*up*mi; cv2.imwrite(O+'eyes.png',(np.clip(ey,0,1)*255).astype(np.uint8)[:,:,::-1])
@@ -154,7 +154,7 @@ def coils(img,z,n,root,L_,amp,wide_,wrap=False):
             for ox in ((-w,0,w) if wrap else (0,)):
                 for oy in ((-h,0,h) if wrap else (0,)):
                     a=(int((px[i]+ox)*16),int((py[i]+oy)*16)); b=(int((px[i+1]+ox)*16),int((py[i+1]+oy)*16)); cv2.line(img,a,b,float(v),w_,cv2.LINE_AA,4); cv2.line(z,a,b,1.,w_,cv2.LINE_AA,4)
-col=lambda v:np.array([.0085,.0055,.0042])+np.clip(v,0,1.4)[:,:,None]**1.6*np.array([.048,.027,.016])
+col=lambda v:np.array([.0100,.0068,.0052])+np.clip(v,0,1.4)[:,:,None]**1.5*np.array([.092,.054,.034])
 at=np.zeros((512,1024),np.float32); al=np.zeros_like(at)
 for k in range(8):
     i=np.zeros((256,256),np.float32); a=np.zeros_like(i); coils(i,a,11,lambda:(np.array([128+rng.normal(0,40),250]),-np.pi/2+rng.normal(0,.33)),170,33,6); a[:,:5]=0;a[:,-5:]=0;a[:5]=0; at[k//4*256:k//4*256+256,k%4*256:k%4*256+256]=i; al[k//4*256:k//4*256+256,k%4*256:k%4*256+256]=a
@@ -294,4 +294,4 @@ for i in range(7):
 f+=[[0,k,k+1] for k in range(1,7)]+[[56,57+k,56+k] for k in range(1,7)]; f=np.array(f); cen_=V[f].mean(1)-V.mean(0); nm2=np.cross(V[f[:,1]]-V[f[:,0]],V[f[:,2]]-V[f[:,0]]); f=np.where(((nm2*cen_*[1,0,1]).sum(1)<0)[:,None],f[:,::-1],f)
 P2=V[f].reshape(-1,3); F2=np.arange(len(P2)).reshape(-1,3); fc=np.repeat(r2.random(len(f)),3); cc=np.where((fc<.24)[:,None],[.115,.052,.030],np.array([.062,.060,.062])*(.55+fc[:,None])); ii=np.where(nek)[0][cKDTree(q).query(c)[1]]
 piece('nora_splinter',P2,P2[:,:2]*20,F2,np.tile(hx['j'][ii],(len(P2),1)),np.tile(hx['w'][ii],(len(P2),1))); new_['nora_splinter']['C']=cc.ravel().tolist(); print('splinter first point',P2[0])
-json.dump(dict(old=S,new=new_,jw=[np.array(m).tolist() for m in g['maia_head']['jw']]),open(D+'new.json','w'))
+json.dump(dict(old=S,new=new_,ib=[(np.array(m).reshape(4,4).T@np.linalg.inv(g['maia_head']['M'])).T.ravel().tolist() for m in g['maia_head']['ibs']]),open(D+'new.json','w'))
