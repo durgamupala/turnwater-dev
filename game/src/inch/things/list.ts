@@ -11,6 +11,7 @@ export interface Thing {
   /** what can be done with it */ use?: Deed[];
   /** only in these scenes */ in?: SceneId[];
   /** belongs to this other thing and may lie inside its box: a drawer in its dresser */ of?: string;
+  /** low, but nobody steps onto it: he walks round it */ step?: false;
   /** drawn but nobody bumps into it: lies on something, hangs high */ soft?: boolean;
   /** the camera and flying things pass over or through it: a rail, a chair */ thin?: boolean;
   /** a barrel, a ball */ round?: boolean;
