@@ -10,10 +10,10 @@ const WHO = {
   young: [['hero_lod0', 'hero_body', 4700, 1], ['hero_lod0', 'hero_head', 2600, 0], ['hero_lod1', 'hero_hair', 9999, 3]],
   nurse: [['nurse_lod0', 'nurse_body', 3700, 1], ['nurse_lod0', 'nurse_head', 2400, 0], ['nurse_lod1', 'nurse_hair', 9999, 3]],
   tove: [['tove_body_lod0', 'tove_body', 900, 1], ['tove_coat_lod0', 'tove_coat', 3300, 4], ['tove_lod0', 'tove_head', 3200, 0], ['tove_lod1', 'tove_hair', 9999, 3]],
-  /* Rosa: made by tools/people/rosa (her glb with everything in it), run with SRC=/tmp/rosa */ rosa: [['rosa_lod0', 'rosa_body', 3600, 1], ['rosa_over_lod0', 'rosa_over', 1300, 1], ['rosa_face_lod0', 'rosa_head', 3300, 0], ['rosa_eyes_lod0', 'rosa_eyes', 320, 0], ['rosa_teeth_lod0', 'rosa_teeth', 650, 0], ['rosa_hair_lod1', 'rosa_hair1', 9999, 3], ['rosa_lash_lod0', 'rosa_lash', 420, 3]],
+  /* Rosa: made by tools/people/rosa (her glb with everything in it), run with SRC=/tmp/rosa */ rosa: [['rosa_lod0', 'rosa_body', 3600, 1], ['rosa_over_lod0', 'rosa_over', 1300, 1], ['rosa_face_lod0', 'rosa_head', 3100, 0], ['rosa_mouth_lod0', 'rosa_mouth', 260, 0], ['rosa_eyes_lod0', 'rosa_eyes', 320, 0], ['rosa_teeth_lod0', 'rosa_teeth', 650, 0], ['rosa_hair_lod1', 'rosa_hair1', 9999, 3], ['rosa_lash_lod0', 'rosa_lash', 420, 3]],
   pia: [['pia_lod0', 'pia_body', 3600, 1], ['pia_face_lod0', 'pia_head', 2800, 0], ['pia_lod1', 'pia_hair', 9999, 3]],
 };
-/** pieces that need fewer or more from afar: far, speck */ const FEW = { rosa_body: [800, 420], rosa_over: [420, 220], rosa_eyes: [40, 8], rosa_teeth: [30, 4] };
+/** pieces that need fewer or more from afar: far, speck */ const FEW = { rosa_body: [800, 420], rosa_over: [420, 220], rosa_mouth: [60, 40], rosa_eyes: [40, 8], rosa_teeth: [30, 4] };
 /** triangles for both hands together, beside the body's */ const HANDS = { bram3: 1500, tove: 1500, young: 1500, senior: 1100, nurse: 1000, rosa: 1300 };
 (async () => { const name = process.argv[2], W = WHO[name]; const { p, close } = await open({ 'body.glb': `${SRC}/${name}.glb` });
   const r = await p.evaluate(async ([W]) => { const src = await (await fetch('/src/foot/woman.ts')).text(), imp = (n) => import(src.match(new RegExp('"(/node_modules/\\.vite/deps/[^"]*' + n + '[^"]*)"'))[1]), { GLTFLoader } = await imp('GLTFLoader'), { KTX2Loader } = await imp('KTX2Loader'), { MeshoptDecoder } = await imp('meshopt');

@@ -218,7 +218,7 @@ for i in range(k_):
         s0=i/(k_-1)*2-1; zz=np.sign(s0); # over the top it goes round, then hangs straight down in front and behind
         if abs(s0)<.42: a=s0/.42*np.pi/2; o_=np.array([xx_,1.40,.01])+np.array([0,np.cos(a),np.sin(a)])*.45; d_=-np.array([0,np.cos(a),np.sin(a)])
         else: yh=1.40-(abs(s0)-.42)/.58*(.20 if zz>0 else .15); o_=np.array([xx_,yh,.01+zz*.45]); d_=np.array([0,0,-zz])
-        t_=cast(sh,o_[None],d_[None])[0]; t_=t_ if np.isfinite(t_) and t_<.45 else .40; RP.append(o_+d_*(t_-.010-.004*np.sin(u[j]*5+i*.25)**2))
+        t_=cast(sh,o_[None],d_[None])[0]; t_=t_ if np.isfinite(t_) and t_<.45 else .40; RP.append(o_+d_*(t_-.019-.004*np.sin(u[j]*5+i*.25)**2))
 RP=np.array(RP).reshape(k_,m_,3); 
 for _ in range(3): RP[1:-1]=.5*RP[1:-1]+.25*(RP[2:]+RP[:-2])
 RP=RP.reshape(-1,3)
@@ -269,7 +269,7 @@ face['N'][:]=normals(face)
 cv2.imwrite('body.png',body_t2[...,::-1]); cv2.imwrite('body_n.png',nor2[...,::-1]); cv2.imwrite('face.png',np.clip(FA,0,255).astype('u1')[...,::-1]); cv2.imwrite('face_n.png',np.clip(FN,0,255).astype('u1')[...,::-1]); cv2.imwrite('hair.png',np.dstack([np.clip(HT[...,2::-1],0,255),HT[...,3]]).astype('u1'))
 def sub(p,keep):
     us,iv=np.unique(p['F'][keep],return_inverse=True); return {k:(iv.reshape(-1,3) if k=='F' else {a:c[us] for a,c in v.items()} if k=='m' else v[us]) for k,v in p.items()}
-nov=ne+OP[...,0].size; bmin=body['F'].min(1); isov=(bmin>=len(use0))&(bmin<len(use0)+nov); fl_=np.cumsum([0]+[len(q['F']) for q in parts]); fi=np.arange(len(face['F'])); PARTS=dict(body=sub(body,~isov),over=sub(body,isov),face=sub(face,fi<fl_[2]),eyes=sub(face,(fi>=fl_[2])&(fi<fl_[3])),teeth=sub(face,(fi>=fl_[3])&(fi<fl_[4])),lash=sub(face,fi>=fl_[4]),hair=hair,hair1=hair1)
+nov=ne+OP[...,0].size; bmin=body['F'].min(1); isov=(bmin>=len(use0))&(bmin<len(use0)+nov); fl_=np.cumsum([0]+[len(q['F']) for q in parts]); fi=np.arange(len(face['F'])); _fu=face['uv'][face['F']].mean(1)*A/1536; inner=(_fu[:,0]>.605)&(_fu[:,0]<1)&(_fu[:,1]>.715)&(_fu[:,1]<1); print('inner',inner[:fl_[2]].sum()); PARTS=dict(body=sub(body,~isov),over=sub(body,isov),face=sub(face,(fi<fl_[2])&~inner),mouth=sub(face,(fi<fl_[2])&inner),eyes=sub(face,(fi>=fl_[2])&(fi<fl_[3])),teeth=sub(face,(fi>=fl_[3])&(fi<fl_[4])),lash=sub(face,fi>=fl_[4]),hair=hair,hair1=hair1)
 json.dump(dict(joints=jn,jw=b['jw'],par=b['par'],parts={n:{k:(np.round(v,6).tolist() if k!='m' else {a:np.round(c,6).tolist() for a,c in v.items()}) for k,v in p.items()} for n,p in PARTS.items()}),open('rosa.json','w'))
 for nm_,(p_,f_) in dict(rag=(RP,RF),strap=ST[0][:2],bod=(OP.reshape(-1,3),OF),leg=(LG[0][0].reshape(-1,3),LG[0][1])).items():
     n_=np.cross(p_[f_[:,1]]-p_[f_[:,0]],p_[f_[:,2]]-p_[f_[:,0]]); c_=p_[f_].mean(1)-[p_[:,0].mean() if nm_!='bod' else 0,1.2 if nm_ in('rag','strap') else 0,.01]; c_[:,0]*=nm_ in('bod','leg'); c_[:,1]*=nm_ in('rag','strap'); print(nm_,'outward',((n_*c_).sum(1)>0).mean().round(2))
