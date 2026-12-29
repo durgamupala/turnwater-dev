@@ -118,13 +118,14 @@ def offball(m):   # near the eye nothing goes in towards the ball: several of th
     if not OFFBALL: return m   # the mixtures below keep the lids off the ball; this pushed the skin under the eye out to a ring
     for c in eyes: q=body-c; r=np.linalg.norm(q,axis=1); u=q/np.maximum(r,1e-6)[:,None]; k=(lambda t:t*t*(3-2*t))(np.clip((HP.R+.016-r)/.014,0,1))*(q[:,2]>-.002); m+=u*(np.maximum(-(m*u).sum(1),0)*k)[:,None]
     return m
-for nm_ in ('frown','worry','brow_up_L','brow_up_R','sneer','press','squint_L','squint_R'):
+mk['cheek_L']=mk['smile']*0; mk['cheek_R']=mk['smile']*0   # the apple of the cheek is a shape of its own: with it a smile is felt, without it only the mouth moves
+for nm_ in ('frown','worry','brow_up_L','brow_up_R','sneer','press','squint_L','squint_R','cheek_L','cheek_R'):
     m_=np.zeros_like(body); m_[vh]=fm_[nm_]
     if nm_.startswith('squint'): m_=m_+mk['blink_'+nm_[-1]]*.10
     m_=offball(m_)
     for c in eyes: T_=body+m_; r=np.linalg.norm(T_-c,axis=1); fr=(T_[:,2]>c[2])&(np.linalg.norm(m_,axis=1)>1e-5)&(r<HP.R+.0007); T_[fr]=c+(T_[fr]-c)*((HP.R+.0007)/r[fr])[:,None]; m_=T_-body
     mk[nm_]=m_
-m_=np.zeros_like(body); m_[vh]=fm_['cheeks']; mk['smile']=offball(mk['smile']+m_)
+SK=float(os.environ.get('SMK','.25')); m_=np.zeros_like(body); m_[vh]=fm_['smile']; mk['smile']=mk['smile']*SK+m_   # the scanned pull of the corners, which takes the cheek with it
 # under the lower lid the skin gathers softly: scanned movement on this net folds over itself there and drew a ring
 st_=lambda x,a,b:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
 for c in eyes:   # skin and the lining behind it take one and the same soft movement, by direction from the eye, so neither comes through the other
@@ -134,7 +135,7 @@ for c in eyes:   # skin and the lining behind it take one and the same soft move
         m_=mk[kk][vh[nb_]]; mk[kk][vh[nb_[t_i]]]=m_[t_i]*(1-w1)+(G_@m_)*w1
 HID=np.zeros(len(body),bool)
 # lids stay before the ball in every mixture and half way too, not just in each shape alone
-MIX=[dict(squint=.6,smile=1),dict(squint=1,smile=1),dict(squint=.3,smile=.5),dict(squint=1),dict(squint=.5),dict(smile=1),dict(blink=.5),dict(blink=.3,smile=1),dict(blink=.5,squint=.6,smile=1),dict(blink=1,smile=1),dict(blink=1,squint=.6,smile=1),dict(blink=.75),dict(blink=.4,squint=1,smile=1),dict(blink=1,brow_up=1),dict(blink=.5,brow_up=1),dict(worry=1,squint=.6),dict(frown=1,squint=.8),dict(frown=1,squint=1,blink=.4,press=1),dict(sneer=1,squint=1)]
+MIX=[dict(cheek=1,smile=1,squint=.44),dict(cheek=1,smile=1),dict(cheek=1),dict(cheek=.5,smile=.5,squint=.3),dict(cheek=1,smile=1,squint=.44,blink=.5),dict(cheek=1,smile=1,blink=1),dict(cheek=.6,squint=.44,frown=1),dict(squint=.6,smile=1),dict(squint=1,smile=1),dict(squint=.3,smile=.5),dict(squint=1),dict(squint=.5),dict(smile=1),dict(blink=.5),dict(blink=.3,smile=1),dict(blink=.5,squint=.6,smile=1),dict(blink=1,smile=1),dict(blink=1,squint=.6,smile=1),dict(blink=.75),dict(blink=.4,squint=1,smile=1),dict(blink=1,brow_up=1),dict(blink=.5,brow_up=1),dict(worry=1,squint=.6),dict(frown=1,squint=.8),dict(frown=1,squint=1,blink=.4,press=1),dict(sneer=1,squint=1)]
 for it_ in range(12):
     worst=0
     for i_,c in enumerate(eyes):
@@ -248,6 +249,7 @@ z=np.load('boots_low.npz'); bv,bn_,bu,bf=z['V'],z['N'],z['uv'],z['F']; bf=bf[bv[
 for s_,sg in(('l',-1),('r',1)):
     V=bv*[sg,1,1]; ca=np.radians(3.)*(-sg); Ry=np.array([[np.cos(ca),0,np.sin(ca)],[0,1,0],[-np.sin(ca),0,np.cos(ca)]]); V=V@Ry.T+[-sg*.176,0,-.046]; N=(bn_*[sg,1,1])@Ry.T; F=bf if sg>0 else bf[:,::-1]; zz=V[:,2]; y=V[:,1]; wb=ss_(zz,.112,.162)*(1-ss_(y,.075,.11)); wc=ss_(y,.10,.185)*.92*(1-wb); W=np.zeros((len(V),4),'f4'); Jj=np.zeros((len(V),4),int); Jj[:,0],Jj[:,1],Jj[:,2]=ix['foot_'+s_],ix['ball_'+s_],ix['calf_'+s_]; W[:,1]=wb; W[:,2]=wc; W[:,0]=1-wb-wc
     parts.append(dict(V=V,N=N,uv=bu,F=F,J=Jj,W=W,name='woman_boot_'+s_,rough=.5,col=z['col'].tobytes(),nrm=z['nrm'].tobytes(),two=True))
+hd['mnames']=list(mk); import creases as CR; CR.draw(hd['V'],hd['F'],hd['uv'],wr_['a']); np.savez('/tmp/cr_in.npz',V=hd['V'],F=hd['F'],uv=hd['uv'],a=wr_['a'])
 # the head at her true size: 22.5 cm from chin to crown, as in the full-length photograph
 def small(V): k=1-.073*ss_(V[:,1],1.43,1.53)[:,None]; o=np.array([0,1.435,.035]); return o+(V-o)*k,k
 for p in parts:

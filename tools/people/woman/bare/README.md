@@ -45,3 +45,12 @@ Raju's marks on the first 4K film, their causes and the cure:
 - **Eyes like grey glass from 2 m on**: the small blurred copies (mipmaps) of the eye picture mix the brown iris with the white. Eyes are drawn without them (woman.ts). Close-ups never show this: look at the eyes at film distance.
 - **Glass band and black cracks under the eyes in a smile**: lower lid drawn up too far; face.ts stops it at 0.44.
 - Full HD film of 24 s: 6 to 11 s a picture, about 50 minutes in two windows. Look at first and last picture of every shot before starting: head or feet left the frame three times.
+
+## A face that is alive (29 Dec)
+Raju: "almost GTA 6", but the face looks flat, like a shield. Measured causes, and what changed:
+- The cheeks rose 3 mm in a smile; in a scanned smile they rise 10 to 12. `cheek_L`, `cheek_R` are shapes of their own (facemoves.py), and `face.ts` moves them with every smile.
+- The forehead stood still under moving brows. The brow shapes are now at full scanned strength, and `creases.py` draws where skin folds (red: brows up, green: frown, blue: smile). `creases()` in `game/src/foot/flesh.ts` shows each fold only as far as that shape is there, left and right apart.
+- One look was held for four seconds. In `face.ts` a feeling comes in full, sinks to `LOW` and swells again; both brows lift for a moment at a greeting; small brow moves are larger and come more often while talking.
+- Sun straight on the face wipes out its shadows. A film shot in street.cjs takes a tenth number, where she faces: -0.8 gives light from the side.
+- After adding a shape set `hd['mnames']` again, or the last shapes have no name in the file and silently never move.
+Open: in a very wide mouth (yawn) the upper teeth stand too far forward.

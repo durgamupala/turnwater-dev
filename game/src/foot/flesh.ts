@@ -19,3 +19,18 @@ export function mouthShade(mesh: THREE.Mesh, back = 0.06) {
   mesh.geometry.setAttribute('color', new THREE.BufferAttribute(c, 3));
   const m = mesh.material as THREE.MeshStandardMaterial; m.vertexColors = true; m.envMapIntensity = 0.12; m.roughness = Math.max(m.roughness, 0.72); m.roughnessMap = null; m.normalScale.setScalar(0.35); m.needsUpdate = true;
 }
+/** Skin folds where a face moves: lines over the forehead when the brows go up, upright ones between them in a frown, folds beside the nose and at the
+ *  outer eye in a smile. `tex` holds the three kinds of fold in red, green and blue (tools/people/woman/bare/creases.py); each shows only as far as the
+ *  head has that shape just now, left and right apart. Without it a forehead stays a smooth shield whatever the brows do. */
+export function creases(mesh: THREE.Mesh, tex: THREE.Texture, deep = 0.55) {
+  const d = mesh.morphTargetDictionary, m = [mesh.material].flat()[0] as THREE.MeshStandardMaterial; if (!d || !mesh.morphTargetInfluences || !m.map) return; tex.colorSpace = THREE.NoColorSpace; tex.flipY = false; tex.anisotropy = 8; tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
+  const L = { value: new THREE.Vector3() }, R = { value: new THREE.Vector3() }, at = (n: string) => (d[n] === undefined ? 0 : mesh.morphTargetInfluences![d[n]]), was = m.customProgramCacheKey(), old = m.onBeforeCompile, before = mesh.onBeforeRender;
+  mesh.onBeforeRender = function (...a) { for (const [v, s] of [[L.value, 'L'], [R.value, 'R']] as const) v.set(Math.min(1.1, 0.05 + Math.max(0, at('brow_up_' + s) - 0.12) * 1.1 + at('worry') * 0.6), Math.min(1.1, 0.04 + at('frown') * 1.05 + at('sneer') * 0.35), Math.min(1, at('smile') * 0.45 + at('cheek_' + s) * 0.5 + at('squint_' + s) * 0.3 + at('sneer') * 0.3)); before.apply(this, a); };
+  m.onBeforeCompile = (s, r) => {
+    old?.call(m, s, r); Object.assign(s.uniforms, { tFold: { value: tex }, uFoldL: L, uFoldR: R, uFoldDeep: { value: deep } });
+    s.fragmentShader = s.fragmentShader.replace('#include <map_pars_fragment>', '#include <map_pars_fragment>\nuniform sampler2D tFold; uniform vec3 uFoldL, uFoldR; uniform float uFoldDeep;\nfloat foldAt( vec2 u ) { return dot( texture2D( tFold, u ).rgb - .5, mix( uFoldR, uFoldL, smoothstep( .47, .53, u.x ) ) ) * 2.4; }')
+      .replace('#include <map_fragment>', '#include <map_fragment>\nfloat fold0 = foldAt( vMapUv ); diffuseColor.rgb *= mix( vec3( 1. ), vec3( .74, .60, .56 ), clamp( -fold0 * uFoldDeep, 0., 1. ) );')
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n{ vec2 ux = dFdx( vMapUv ), uy = dFdy( vMapUv ); float k = .00055 * uFoldDeep; vec2 dH = vec2( foldAt( vMapUv + ux ) - fold0, foldAt( vMapUv + uy ) - fold0 ) * k; vec3 sx = dFdx( - vViewPosition ), sy = dFdy( - vViewPosition ), r1 = cross( sy, normal ), r2 = cross( normal, sx ); float q = dot( sx, r1 ) * faceDirection; normal = normalize( abs( q ) * normal - sign( q ) * ( dH.x * r1 + dH.y * r2 ) ); }');
+  };
+  m.customProgramCacheKey = () => was + 'fold'; m.needsUpdate = true;
+}
