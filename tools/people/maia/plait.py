@@ -105,7 +105,7 @@ def hair(parts,V,F,eye,cfg,ix,back,solid,first):
                 i=min(i0+int(L*x/(m-1)),n_-1); aa=an_+lean*x/m; f2=x/(m-1); rr=wd[i]*(r_+.16*np.sin(np.pi*f2)) if not br else wd[tz]*(.62+.55*np.sin(np.pi*min(f2*.8+.05,1)))*rg.uniform(.85,1.1); ds=out[i]*np.sin(aa)*.85+sd_[i]*np.cos(aa); p=pc[i]+ds*rr+(tg[i]*(.006*rg.uniform(0,1) if br and x==m-1 else 0)); w_=nr(np.cross(tg[i],ds))
                 for g_ in(0,1): PV.append((p+w_*wd_*(g_-.5)*(1-.6*f2)).tolist()); PN.append(nr(ds).tolist()); PU.append([u0+(.03 if not br else .05)*g_,.98*f2]); PT.append(f_[i])
             for x in range(m-1): q=o+2*x; PF+=[[q,q+1,q+2],[q+1,q+3,q+2]]
-        PT=np.array(PT); Jn_=np.zeros((len(PV),4),int); Wn=np.zeros((len(PV),4),'f4'); bones=[ix['Head']]+[ix[f'plait_{sd}_{k}'] for k in(1,2,3)]; x=PT*3; i0=np.minimum(x.astype(int),2); fr=x-i0; Jn_[:,0]=np.array(bones)[i0]; Jn_[:,1]=np.array(bones)[i0+1]; Wn[:,0]=1-fr; Wn[:,1]=fr
+        PT=np.array(PT); Jn_=np.zeros((len(PV),4),int); Wn=np.zeros((len(PV),4),'f4'); bones=[ix['Head']]+[ix[f'plait_{sd}_{k}'] for k in range(1,7)]; x=PT*6; i0=np.minimum(x.astype(int),5); fr=x-i0; fr=fr*fr*(3-2*fr)*.35+fr*.65; Jn_[:,0]=np.array(bones)[i0]; Jn_[:,1]=np.array(bones)[i0+1]; Wn[:,0]=1-fr; Wn[:,1]=fr
         parts.append(dict(V=np.array(PV),N=np.array(PN),uv=np.array(PU),F=np.array(PF),J=Jn_,W=Wn,name='maia_hair_plait_'+sd,rough=.62,col=png,nrm=nrmj,two=True,alpha=.42))
         # the string: four turns and two ends
         i=tz-2; TV=[];TN=[];TU=[];TF=[]; n1,n2=90,7; r_=wd[i]*.78; th=np.arange(n1)/n1*8*np.pi
@@ -114,6 +114,6 @@ def hair(parts,V,F,eye,cfg,ix,back,solid,first):
             for k in range(n2): q=k/n2*2*np.pi; n=rd*np.cos(q)+tg[i]*np.sin(q); TV.append(c+n*.0010); TN.append(n); TU.append([a_/4,k/n2])
         for a_ in range(n1-1):
             for k in range(n2): x0=a_*n2+k; x1=a_*n2+(k+1)%n2; TF+=[[x0,x0+n2,x1],[x1,x0+n2,x1+n2]]
-        J_=np.zeros((len(TV),4),int); J_[:,0]=ix[f'plait_{sd}_3']; W_=np.zeros((len(TV),4),'f4'); W_[:,0]=1; parts.append(dict(V=np.array(TV),N=np.array(TN),uv=np.array(TU),F=np.array(TF),J=J_,W=W_,name='maia_string_'+sd,rough=.9,col=cv2.imencode('.jpg',np.full((8,8,3),(52,56,62),'u1'))[1].tobytes(),two=True))
-        first[sd]=pc[(np.array([0,1/3,2/3,1])*(n_-1)).astype(int)]
+        J_=np.zeros((len(TV),4),int); J_[:,0]=ix[f'plait_{sd}_6']; W_=np.zeros((len(TV),4),'f4'); W_[:,0]=1; parts.append(dict(V=np.array(TV),N=np.array(TN),uv=np.array(TU),F=np.array(TF),J=J_,W=W_,name='maia_string_'+sd,rough=.9,col=cv2.imencode('.jpg',np.full((8,8,3),(52,56,62),'u1'))[1].tobytes(),two=True))
+        first[sd]=pc[(np.linspace(0,1,7)*(n_-1)).astype(int)]
     return C,hz
