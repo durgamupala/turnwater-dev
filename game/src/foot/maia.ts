@@ -16,7 +16,7 @@ export class Maia extends Woman {
   override async load(file: string, gl: THREE.WebGLRenderer) {
     await super.load(file, gl); this.o.updateMatrixWorld(true); const worn = this.bones.maia_skirt as THREE.SkinnedMesh | undefined; if (worn) this.skirt = new Skirt(this.bones, worn, NET as number[][], LIMBS); for (const n of ['maia_breeches', 'maia_knees']) { const m = this.bones[n] as THREE.SkinnedMesh | undefined; if (m?.isMesh) { m.material = (m.material as THREE.Material).clone(); under(m.material); } }
     const solid = solidParts(this.bones, this.skins); for (const s of ['l', 'r']) { const c = [1, 2, 3].map((k) => this.bones[`plait_${s}_${k}`]); if (c.every(Boolean)) this.plaits.push(new Tail(c, c[2].position.clone(), this.bones, solid)); }
-    this.wool();
+    this.wool(); (this as unknown as { body: { skirt?: { knees: number; elbows: number } } }).body.skirt = { knees: 0.13, elbows: 0.2 };
     const P = this.plaits; if (P.length) this.tail = { reset: () => { this.lies(); P.forEach((t) => t.reset()); this.skirt?.reset(); }, step: (dt: number) => { this.lies(); P.forEach((t) => t.step(dt)); }, set floor(y: number) { P.forEach((t) => (t.floor = y)); } } as unknown as Tail;
   }
   /** points of the jumper round the plaits, about a finger's breadth apart: the plaits lie on them */ private on: { m: THREE.SkinnedMesh; i: number }[] = []; private surf = { p: [] as THREE.Vector3[], n: [] as THREE.Vector3[] };
