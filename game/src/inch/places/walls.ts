@@ -7,6 +7,8 @@ import { Baked } from '../../foot/baked';
 import { houses, slices } from '../../foot/slices';
 import { airOn } from '../../next/cine';
 import type { Outdoors } from './light';
+/* The engine's own table for shine holds 0 where a face is seen exactly edge on, and it divides by that: 1 / 0, then times no light, is not a number. On an iPhone that is a black or pink dot. For every material of the page */
+{ const C = THREE.ShaderChunk as Record<string, string>, was = 'float EssMs = material.dfg.x + material.dfg.y;'; if (!C.lights_fragment_begin.includes(was)) { if (!C.lights_fragment_begin.includes('float EssMs = max(')) throw new Error('the engine has changed how it counts shine: look again whether it can divide by nothing'); } else C.lights_fragment_begin = C.lights_fragment_begin.replace(was, 'float EssMs = max( material.dfg.x + material.dfg.y, 0.01 );'); }
 /* What street, yard, lane and bridge share: baked pieces that lie in map metres already, the hour's light on them, and giving everything back. */
 const DEEP = /^(near|ground|deep|home|rear|far|far2|bram)$/, OWN = /^inch_/;
 /** what the houses of lane, yard and bridge are painted with: [from this x on, red, green, blue, 1 = yellowish brick]. Limewash gone grey, thin ochre, bare brick; nothing bright */
