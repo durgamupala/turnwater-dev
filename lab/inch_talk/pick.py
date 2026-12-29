@@ -43,6 +43,8 @@ def judge(f, l, k, text):
     t, _ = librosa.effects.trim(y, top_db=36); seen[key] = dict(ok=round(best['ok'], 2), said=best['said'].strip(), sim=round(float(emb(y if len(y) > 8000 else x) @ refs[r]), 2), beg=round(beg, 2), cut=round(cut, 2), pace=round(len(b) / (len(t) / 16000), 1)); json.dump(seen, open(C, 'w'), ensure_ascii=False); return seen[key]
 def finish(x, sr=24000):
     _, (a, b) = librosa.effects.trim(x, top_db=38); x = x[max(0, a - 900):b + 1900].copy(); n = 400; x[:n] *= np.linspace(0, 1, n); x[-1800:] *= np.linspace(1, 0, 1800)
+    # a dull take is made as clear as a real voice close by: from 1.2 kHz up, at most 7 dB, for the small speaker of a phone
+    F = np.fft.rfft(x); q = np.fft.rfftfreq(len(x), 1 / sr); P2 = np.abs(F) ** 2; low = 10 * np.log10(P2[(q > 1000) & (q < 4000)].sum() / P2[(q > 80) & (q < 1000)].sum()); g = np.clip(-10 - low, 0, 7); x = np.fft.irfft(F * 10 ** (g / 20 / (1 + (1200 / np.maximum(q, 1)) ** 3)), len(x))
     r = np.sqrt(np.mean(x[np.abs(x) > .02 * np.abs(x).max()] ** 2)); x = np.tanh(x * (.13 / r) / .9) * .9; sf.write(f'{V}/_p{TAG}.wav', np.concatenate([x, np.zeros(1200)]), sr); subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', f'{V}/_p{TAG}.wav', '-ac', '1', '-b:a', '56k', '-write_xing', '0', '-id3v2_version', '0', f'{V}/_p{TAG}.mp3'], check=True)
     S = np.abs(librosa.stft(x, n_fft=1024, hop_length=sr // 30, center=True)); fr = librosa.fft_frequencies(sr=sr, n_fft=1024); v = np.sqrt((S[(fr > 200) & (fr < 3000)] ** 2).sum(0)); v = np.clip((v / np.percentile(v, 95) - .08) / .92, 0, 1) ** .65
     return open(f'{V}/_p{TAG}.mp3', 'rb').read(), round(len(x) / sr, 2), ''.join(str(int(round(min(1, q) * 9))) for q in v)
