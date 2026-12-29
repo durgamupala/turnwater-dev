@@ -13,5 +13,6 @@ export async function adam(kit: Kit, at: Spot, file = ADAM.file): Promise<Human 
     /* on a chair nothing hangs through the seat: it is as high as the chair he was recorded on */ const seat = h.seated; if (seat === null) A.seat = null; else { const f = h.dir(0, 0, 1).multiplyScalar(0.03); A.seat = { box: new THREE.Box3(new THREE.Vector3(hip.x + f.x - 0.2, h.floor, hip.z + f.z - 0.2), new THREE.Vector3(hip.x + f.x + 0.2, h.floor + seat, hip.z + f.z + 0.2)) }; }
     A.step(dt);
   };
+  h.over1 = () => (h.seated === null ? A.net : null);
   return Object.assign(h, { apron: A });
 }
