@@ -6,12 +6,12 @@ import { V, clamp, type Stage } from './stage';
 /* The General in the open: he walks after you, stops with his left hand whatever comes at him, and puts it down beside the road. His right hand never leaves his coat.
    He has only the one: while something hangs before it, a second thing gets through. */
 export class General {
-  p: Grey; /** what hangs before his hand, and how long already */ has: { o: THREE.Object3D; t: number; to: THREE.Vector3; id: string } | null = null; hold = 0; /** s he stands and does nothing: he was hit */ stun = 0; caught = 0; hits = 0; /** m/s, before he hurries */ pace = 1.5; follow = true; /** s he stands there with it before he puts it down */ slow = 1.6;
+  p: Grey; /** what hangs before his hand, and how long already */ has: { o: THREE.Object3D; t: number; to: THREE.Vector3; id: string } | null = null; hold = 0; /** s he stands and does nothing: he was hit */ stun = 0; caught = 0; hits = 0; /** how many he has put beside the road */ row = 0; /** m/s, before he hurries */ pace = 1.5; follow = true; /** s he stands there with it before he puts it down */ slow = 1.6;
   constructor(readonly g: Game, readonly s: Stage, x: number, z: number, yaw: number, readonly road: { x0: number; x1: number }, y = 0) { this.p = s.person('x_general', x, z, yaw, y, { coat: 0x4a3b2c, tall: 1.86 }); /* the right hand is in his coat */ this.p.reach.right = V(); }
   /** he can't stop anything now */ get full() { return !!this.has || this.stun > 0; }
   get chest() { return V(this.p.pos.x, this.p.pos.y + 1.35, this.p.pos.z); }
   target(r = 0.5) { this.g.h.targets = [{ id: 'x_general', p: this.chest, r }]; }
-  private down() { const h = this.has!; this.has = null; this.g.sound.play('plank', h.o.position.clone()); }
+  private down() { const h = this.has!; this.has = null; { h.o.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(h.o), S = b.getSize(V()), c = b.getCenter(V()); this.s.hard(h.id + '_row', c.x, c.z, b.min.y, [S.x, S.y, S.z], { kind: 'loose' }); } this.row++; this.g.sound.play('plank', h.o.position.clone()); }
   step(dt: number, way?: { x: number; z: number }) {
     const { g, p } = this, y = g.you.pos, f = V(Math.sin(p.yaw), 0, Math.cos(p.yaw)); this.stun = Math.max(0, this.stun - dt); p.reach.right!.set(p.pos.x + f.x * 0.16 + f.z * 0.02, p.pos.y + 1.22, p.pos.z + f.z * 0.16 - f.x * 0.02); this.target(); p.look(V(y.x, y.y + 1.5, y.z));
     for (const q of [...g.h.things]) { if (q.by !== 'you' || q.state !== 'fly' || q.done) continue; const c = this.chest, d = Math.hypot(q.p.x - c.x, q.p.y - c.y, q.p.z - c.z), going = (c.x - q.p.x) * q.v.x + (c.z - q.p.z) * q.v.z > 0; if (d > 3.4 || !going) continue; const o = g.find(q.id); if (!o) continue;
