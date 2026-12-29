@@ -13,3 +13,5 @@ PLAITS=dict(l=dict(long=.215,wide=.0128),r=dict(long=.190,wide=.0112))
 SKIN=(.50,.50)                   # stand-in skin until the photographs come: shares of the dark and the light MakeHuman picture
 # what the kit's scripts ask for and a grown woman's numbers do not fit: to be set when the sculpted head is there
 HEAD=0.; TIE=(0,0); LOCKS=0; LOOSE=0
+# places read off the profile photograph (close_side), dots
+SIDEPX={'4':(226,508),'2':(258,548),'0':(252,592),'17':(268,650),'152':(318,741),'168':(268,385),'263':(363,413),'291':(316,622),'386':(337,398),'eartop':(640,368),'earlow':(598,550),'earback':(697,425)}
