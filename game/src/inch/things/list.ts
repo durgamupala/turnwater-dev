@@ -13,8 +13,11 @@ export interface Thing {
   /** drawn but nobody bumps into it: lies on something, hangs high */ soft?: boolean;
   /** the camera and flying things pass over or through it: a rail, a chair */ thin?: boolean;
   /** a barrel, a ball */ round?: boolean;
+  /** free: part of a building with eaves, gable or sill. Its box says where a body stops, not how big it is drawn; lab/inch_street/edges.cjs compares the two point by point */ shape?: 'free';
   /** for whoever makes it */ note?: string;
 }
 export type Things = Record<PlaceId, Thing[]>;
 /** shorthand: a wall from x0..x1, z0..z1, y0..y1 */
 export const wall = (id: string, x0: number, x1: number, z0: number, z1: number, y0: number, y1: number, more: Partial<Thing> = {}): Thing => ({ id, x: (x0 + x1) / 2, z: (z0 + z1) / 2, y: y0, size: [x1 - x0, y1 - y0, z1 - z0], kind: 'wall', ...more });
+/** marks the walls of a place out of doors as built, not boxed */
+export const built = (l: Thing[]): Thing[] => l.map((t) => (t.kind === 'wall' ? { ...t, shape: 'free' } : t));

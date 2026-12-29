@@ -129,10 +129,10 @@ def top(g, L, h, depth, rise, mat, dorm=0):
         if m == 'iron' and abs(b[2] - .3) < 1e-6: return
         if m == 'iron' and abs(a[1] - .62) < 1e-6: a, b = (a[0], .65, h - .02 - .6 * k), (b[0], .65, h - .6 * k)  # the gutter hangs under the last tile, also on a steep roof: no sky between them
         was(a, b, r0, r1, m, n)
-    def ends(q, m, uv=None):  # its end walls lay in the same plane as mine and took all light from them. Now: gables of the same stuff as the house, the rest 30 cm further in
+    def ends(q, m, uv=None):  # its end walls lay in the same plane as mine and took all light from them. Now: gables of the same stuff as the house, the rest 15 cm further in, inside the wall
         if m == 'wall0' and len(q) in (3, 4) and len({round(p[0], 4) for p in q}) == 1:
             u = q[0][0]; e = 1 if u else -1
-            if len(q) == 4: return face([(u - e * .3, *p[1:]) for p in q], own, uv)
+            if len(q) == 4: return face([(u - e * .15, *p[1:]) for p in q], own, uv)
             t = [(u, 0, h), (u, -depth, h), (u, -depth / 2, h + rise - .05)]; t = t if e > 0 else t[::-1]; N = newell([Vector(p) for p in t]); t = t if N.x * e > 0 else t[::-1]; sure.add(len(g.f)); return face(t[::-1] if flip else t, own, [(p[1], p[2]) for p in (t[::-1] if flip else t)])
         return face(q, m, uv)
     g.cyl, g.face = cyl, ends; roof(g, L, h, depth, rise, mat, dorm); del g.cyl, g.face; n = max(1, round(L / 2.))
