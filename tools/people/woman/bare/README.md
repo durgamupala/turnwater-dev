@@ -54,3 +54,4 @@ Raju: "almost GTA 6", but the face looks flat, like a shield. Measured causes, a
 - Sun straight on the face wipes out its shadows. A film shot in street.cjs takes a tenth number, where she faces: -0.8 gives light from the side.
 - After adding a shape set `hd['mnames']` again, or the last shapes have no name in the file and silently never move.
 Open: in a very wide mouth (yawn) the upper teeth stand too far forward.
+- Behind the ears (`earback.py`): where front and side photo met, the skin picture had flat patches with hard edges, seen as a light loop under the lobe. Painted with real grain and a soft line of hair. Locks across the ear are taken away in barebind.py. Look at both ears from the side and from behind on every new person.

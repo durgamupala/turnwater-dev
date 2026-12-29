@@ -182,7 +182,8 @@ F_all=lambda w:hd['F'][w[hd['F']].min(1)>0]
 def cheek(a):   # the inside of the mouth is wet red flesh, not a black hole
     m=(np.abs(cv2.imread('h_col.png').astype(int)-np.array([23,24,43])).max(2)<14).astype('f4'); yy_,xx_=np.mgrid[0:m.shape[0],0:m.shape[1]]/m.shape[0]; m=m*(((xx_>.60)&(yy_>.70))|((np.abs(xx_-.51)<.10)&(np.abs(yy_-.617)<.03))); m=cv2.GaussianBlur(m,(0,0),1.5)[...,None]; return (a*(1-m)+np.array([40,38,92.])*m).astype('u1')
 import lidskin as LK
-hd['F']=hd['F'][:]; parts[0].update(col=jpg(cheek(parting(dim(cv2.imread('h_col.png')))),2048,92),nrm=jpg(LK.lidflat(cv2.imread('h_nrm.png'),(255,128,128)),2048,92),mr=jpg(LK.lidflat(brow_dull(cv2.imread('h_ro.png'),cv2.imread('h_col.png')),(0,165,0)),1024,90),rough=1.)
+import earback as EB
+hd['F']=hd['F'][:]; parts[0].update(col=jpg(cheek(parting(dim(EB.colour(cv2.imread('h_col.png'))))),2048,92),nrm=jpg(LK.lidflat(EB.relief(cv2.imread('h_nrm.png')),(255,128,128)),2048,92),mr=jpg(LK.lidflat(brow_dull(cv2.imread('h_ro.png'),cv2.imread('h_col.png')),(0,165,0)),1024,90),rough=1.)
 HP.eye(eyes,BB,parts)
 mv=wr_['V'][vh]-body0[vh]; mt=cKDTree(body0[vh]); lipm=np.nanmedian(wr_['a'][[13,14,61,291]]-np.load('l3_mh.npy')[[13,14,61,291]],0); print('mouth moved',lipm.round(3))
 tv_=sc(d['teeth_base|V'])+lipm+[0,0,-.0075]; tv_[:,0]*=.94; te=piece('teeth_base',tv_)
@@ -257,6 +258,8 @@ for p in parts:
         p['V'],k_=small(p['V'])
         if 'morph' in p: p['morph']=[m*k_ for m in p['morph']]
 BB[74:79,:3,3]=small(BB[74:79,:3,3])[0]
+for p in parts:   # no lock lies across the ear: its ends came out as black specks in the shell
+    if p['name'] in('woman_hair','woman_hair_cap'): c_=p['V'][p['F']]; on_=((np.abs(c_[...,0])>.077)&(c_[...,1]<1.599)&(c_[...,1]>1.53)&(c_[...,2]>-.004)&(c_[...,2]<.045)|(np.abs(c_[...,0])>.058)&(c_[...,1]<1.597)&(c_[...,1]>1.53)&(c_[...,2]>.004)&(c_[...,2]<.045)|(np.abs(c_[...,0])>.046)&(c_[...,1]<1.562)&(c_[...,2]>-.014)&(c_[...,2]<.045)).any(1); print(p['name'],'over the ear taken away',on_.sum()); p['F']=p['F'][~on_]
 exec(open('bare.inc.py').read())
 write(sys.argv[2],parts,names,BB,parent)
 # the bones as they rest in the file: the hero's own directions, her lengths
