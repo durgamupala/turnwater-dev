@@ -26,8 +26,19 @@ export class Skirt {
     for (const b of ['thigh_l', 'thigh_r', 'calf_l', 'calf_r']) this.rest[b] = bones[b].getWorldQuaternion(new THREE.Quaternion());
     this.born = rest; const w = net.map((q) => V(...(q as [number, number, number]))); for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) { const k = r * COLS + c; this.down.push(r ? w[k].distanceTo(w[k - COLS]) : 0); this.round.push(w[k].distanceTo(w[r * COLS + ((c + 1) % COLS)])); this.p.push(V()); this.old.push(V()); }
     this.feel(true); this.stand = this.limbs.map((l) => [l.a.clone().applyMatrix4(I), l.b.clone().applyMatrix4(I)]); this.hips.setFromMatrixPosition(bones.thigh_l.matrixWorld).add(V().setFromMatrixPosition(bones.thigh_r.matrixWorld)).multiplyScalar(0.5).applyMatrix4(I);
-    this.tex = new THREE.DataTexture(this.data, COLS, ROWS, THREE.RGBAFormat, THREE.FloatType); this.uniforms = { uNet: { value: this.tex }, uUnit: { value: 1 / this.unit } }; this.dress(mesh.material as THREE.Material); const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); this.dress(d); mesh.customDepthMaterial = d; mesh.frustumCulled = false;
+    this.tex = new THREE.DataTexture(this.data, COLS, ROWS, THREE.RGBAFormat, THREE.FloatType); this.uniforms = { uNet: { value: this.tex }, uUnit: { value: 1 / this.unit } }; this.dress(mesh.material as THREE.Material); const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); this.dress(d); mesh.customDepthMaterial = d; mesh.frustumCulled = false; this.tell(mesh);
   }
+  /** whoever asks the mesh where a point is (the checks do) gets the place where it is drawn: the sums of the shader once more. Until the net lies for the first time: where the skin has it */
+  private tell(mesh: THREE.SkinnedMesh) {
+    const L = mesh.geometry.getAttribute('_linen'), own = mesh.getVertexPosition.bind(mesh), D = this.data, a: number[] = [], ad: number[] = [], b: number[] = [], bd: number[] = [], p = V(), du = V(), dv = V(), at = (c: number, r: number, k: number) => D[(r * COLS + ((c + COLS) % COLS)) * 4 + k];
+    const cr = (t: number, o: number[]) => { const t2 = t * t, t3 = t2 * t; o[0] = (-t + 2 * t2 - t3) / 2; o[1] = (2 - 5 * t2 + 3 * t3) / 2; o[2] = (t + 4 * t2 - 3 * t3) / 2; o[3] = (t3 - t2) / 2; }, crd = (t: number, o: number[]) => { const t2 = t * t; o[0] = (-1 + 4 * t - 3 * t2) / 2; o[1] = (-10 * t + 9 * t2) / 2; o[2] = (1 + 8 * t - 9 * t2) / 2; o[3] = (-2 * t + 3 * t2) / 2; };
+    mesh.getVertexPosition = (i: number, v: THREE.Vector3) => {
+      own(i, v); const y0 = L.getY(i); if (y0 <= 0 || !this.told) return v; const x0 = L.getX(i), X = Math.floor(x0); let Y = Math.floor(y0), fy = y0 - Y; if (Y >= ROWS - 1) { Y = ROWS - 2; fy = 1; } cr(x0 - X, a); crd(x0 - X, ad); cr(fy, b); crd(fy, bd); p.set(0, 0, 0); du.set(0, 0, 0); dv.set(0, 0, 0);
+      for (let y = 0; y < 4; y++) { const r = Y + y - 1; for (let k = 0; k < 3; k++) { let q = 0, qd = 0; for (let x = 0; x < 4; x++) { const c = X + x - 1, n = r < 0 ? 2 * at(c, 0, k) - at(c, 1, k) : r > ROWS - 1 ? 2 * at(c, ROWS - 1, k) - at(c, ROWS - 2, k) : at(c, r, k); q += a[x] * n; qd += ad[x] * n; } p.setComponent(k, p.getComponent(k) + b[y] * q); du.setComponent(k, du.getComponent(k) + b[y] * qd); dv.setComponent(k, dv.getComponent(k) + bd[y] * q); } }
+      const t = Math.min(1, y0 / 0.9); return v.lerp(p.addScaledVector(dv.cross(du).normalize(), L.getZ(i) / this.unit), t * t * (3 - 2 * t));
+    };
+  }
+  /** the net lies: its points can be asked for */ private told = false;
   private unit: number;
   private dress(m: THREE.Material) {
     const was = m.onBeforeCompile.bind(m), key = m.customProgramCacheKey(); m.side = THREE.DoubleSide;
@@ -104,7 +115,7 @@ vFold = mod(_linen.w, 2.);`);
       if (k > 2) for (let r = 1; r < ROWS; r++) for (let c = 0; c < COLS; c++) { /* a knee must not come through between two points either */ const i = r * COLS + c, j = r * COLS + ((c + 1) % COLS), g = i - COLS; for (const o of [j, g]) { m.copy(P[i]).add(P[o]).multiplyScalar(0.5); t.copy(m); if (this.hit(m, null, u, share, null, c, near[i])) { m.sub(t); P[i].add(m); if (o >= PIN) P[o].add(m); } } }
     }
   }
-  private show() { const I = this.mesh.matrixWorld.clone().invert(), q = V(); let S = this.p; /* on a chair the hem crumples where the seat ends: linen this stiff shows a calm line there. Only drawn so, the cloth itself stays as it is */
+  private show() { this.told = true; const I = this.mesh.matrixWorld.clone().invert(), q = V(); let S = this.p; /* on a chair the hem crumples where the seat ends: linen this stiff shows a calm line there. Only drawn so, the cloth itself stays as it is */
     if (this.boxes.some((b) => !b.aside)) for (let n = 0; n < 3; n++) S = S.map((x, i) => { const r = Math.floor(i / COLS), c = i % COLS, k = Math.min(1, Math.max(0, (r - 3) / 4)) * 0.5; return k ? x.clone().lerp(V().copy(S[r * COLS + ((c + 1) % COLS)]).add(S[r * COLS + ((c + COLS - 1) % COLS)]).multiplyScalar(0.5), k) : x; });
     for (let i = 0; i < this.p.length; i++) { q.copy(i < PIN ? this.c.copy(this.born[i]).applyMatrix4(this.pelvis.matrixWorld) : S[i]).applyMatrix4(I); this.data[i * 4] = q.x; this.data[i * 4 + 1] = q.y; this.data[i * 4 + 2] = q.z; } this.tex.needsUpdate = true; }
   /** deepest point of the net inside a limb without its room, m, for tests */ inside() { let m = 0; for (const q of this.p.slice(PIN)) for (const l of this.limbs) { if (l.arm) continue; const d = l.b.clone().sub(l.a), t = Math.min(1, Math.max(0, q.clone().sub(l.a).dot(d) / Math.max(1e-8, d.lengthSq()))); m = Math.max(m, l.ra + (l.rb - l.ra) * t - q.distanceTo(l.a.clone().addScaledVector(d, t))); } return m; }
