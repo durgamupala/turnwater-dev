@@ -123,6 +123,7 @@ const isLang = (c: string | null | undefined): c is Lang => !!c && c in NAMES;
 /** asked for in the address, else his own choice, else the first language of his phone that we have */
 function first(): Lang { const a = new URLSearchParams(location.search).get('lang'); if (isLang(a)) return a; try { const c = localStorage.getItem('tw.lang'); if (isLang(c)) return c; } catch { /* private window */ } for (const l of navigator.languages ?? [navigator.language]) { const c = l.slice(0, 2).toLowerCase(); if (isLang(c)) return c; } return 'en'; }
 let now: Lang = first();
+/** more words, for later scenes: English|ar|zh|es|fr|pt|hi|bn|mr|te|ta|gu, one a line */ export const addWords = (table: string) => { for (const l of table.trim().split('\n')) { const [en, ...x] = l.split('|'); if (en && !T.has(en)) T.set(en, x); } };
 /** these English words in the player's language */
 export function tr(en: string, l: Lang = now) { if (l === 'en') return en; return T.get(en)?.[ORDER.indexOf(l)] ?? en; }
 export const lang = () => now; const dress = () => { document.documentElement.lang = now; }; dress();

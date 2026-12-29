@@ -33,11 +33,10 @@ const CSS = `.fr0{position:fixed;inset:0;z-index:40;background:#07090c;touch-act
 const RUN = 'inch.run', note = (v: string | null) => { try { if (v) sessionStorage.setItem(RUN, v); else sessionStorage.removeItem(RUN); } catch { /* private window */ } };
 class Front {
   el = layer('fr0', CSS); menu: Menu; private mid: HTMLElement; private low: HTMLElement; private dots: HTMLElement; private card = -1; private timer = 0; private pick: ((s: SceneId) => void) | null = null; private got = 0; private last = 0; private touched = false; private running = false;
-  /** started from a link with ?scene=S3 (or by a check, ?manual): no questions, no touch needed */ readonly direct: SceneId | null;
+  /** started from a link with ?scene=S3 (or by a check, ?manual): no questions, no touch needed */ get direct(): SceneId | null { const q = new URLSearchParams(location.search), s = q.get('scene') as SceneId | null; return s && ORDER.includes(s) ? s : q.has('manual') ? 'S1' : null; }
   private manual = new URLSearchParams(location.search).has('manual');
   constructor() {
-    const q = new URLSearchParams(location.search), s = q.get('scene') as SceneId | null; this.direct = s && ORDER.includes(s) ? s : q.has('manual') ? 'S1' : null;
-    this.el.innerHTML = `<select class="lang" aria-label="Language">${Object.entries(NAMES).map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select><div class="mid"></div><div class="dots"></div><div class="low"><div class="bar"><i></i></div><small></small><button class="go" type="button">${w('Tap to begin')}</button></div>`;
+        this.el.innerHTML = `<select class="lang" aria-label="Language">${Object.entries(NAMES).map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select><div class="mid"></div><div class="dots"></div><div class="low"><div class="bar"><i></i></div><small></small><button class="go" type="button">${w('Tap to begin')}</button></div>`;
     this.mid = this.el.querySelector('.mid')!; this.low = this.el.querySelector('.low')!; this.dots = this.el.querySelector('.dots')!; const l = this.el.querySelector<HTMLSelectElement>('.lang')!; l.value = lang(); l.onchange = () => setLang(l.value); onLang(() => { l.value = lang(); });
     this.menu = new Menu({ hold: () => undefined, scene: () => null, start: (at) => this.choice(at) });
     this.mid.addEventListener('click', () => { /* the last page stays; when the game is there, a tap on it begins */ if (this.card >= 0 && this.card < CARDS.length - 1) this.turn(this.card + 1); else if (this.card >= 0 && this.el.classList.contains('may')) this.low.querySelector<HTMLElement>('.go')!.click(); }); setInterval(() => this.watch(), 1000);
