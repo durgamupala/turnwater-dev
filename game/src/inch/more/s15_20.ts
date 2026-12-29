@@ -1,3 +1,82 @@
 import type { More } from './index';
+import type { Game, MakeScene, MakeSceneSlow } from '../game';
+import { OUTDOORS } from '../places/light';
+import { train } from './s15_train';
+import { town } from './s16_town';
+import { words } from './s15_words';
+import { said } from './s15_lines';
+const P = Math.PI, day = { ...OUTDOORS.S5!, hills: null }, night = { ...day, sun: { color: day.sun.color.clone().setRGB(0.6, 0.72, 1), power: 0.5 }, env: 0.3, eye: 1.15, sky: { ...day.sky, zenith: day.sky.zenith.clone().setRGB(0.05, 0.07, 0.12), mid: day.sky.mid.clone().setRGB(0.08, 0.11, 0.17), low: day.sky.low.clone().setRGB(0.13, 0.17, 0.24), glow: day.sky.glow.clone().setRGB(0.16, 0.19, 0.25), cloudLit: day.sky.cloudLit.clone().setRGB(0.15, 0.18, 0.24), cloudDark: day.sky.cloudDark.clone().setRGB(0.06, 0.08, 0.12) }, air: { ...day.air, cool: day.air.cool.clone().setRGB(0.12, 0.16, 0.23), warm: day.air.warm.clone().setRGB(0.15, 0.18, 0.24) } };
+/** the scene's people get their bodies before it begins */ const worn = (load: () => Promise<{ make: MakeScene | MakeSceneSlow }>) => async () => { const [m, f] = await Promise.all([load(), import('./folk')]); return { make: async (g: Game) => { await f.dress(g); return m.make(g); } }; };
+const WORKERS = { x_w1: { x: -2.3, z: 3.4, yaw: -P / 2 }, x_w2: { x: 2.3, z: 3.4, yaw: P / 2 }, x_w3: { x: 2.3, z: 7, yaw: P / 2 }, x_w4: { x: -2.3, z: 10.6, yaw: -P / 2 }, x_w5: { x: 2.3, z: 10.6, yaw: P / 2 }, x_w6: { x: -5.4, z: 12.4, yaw: -P / 2 }, x_w7: { x: 2.3, z: 17.8, yaw: P / 2 }, x_oldman: { x: -2.3, z: 7, yaw: -P / 2 } };
 /* Scenes S15 to S20. This file belongs to the thread that builds them */
-export const more: More = { scenes: {}, spots: {}, make: {} };
+export const more: More = {
+  scenes: { S15: { name: 'The empty train', day: 17, hour: 'morning, sun', load: ['x_train'], goal: null, begins: 'a white train at full speed', ends: 'the radio goes dark', next: 'S16', minutes: 9 },
+    S16: { name: 'Into the snow', day: 22, hour: 'afternoon, snow', load: ['x_town'], goal: 'Get in without a sound', begins: 'the back door and its bell', ends: 'a snowball on your ear', next: 'S17', minutes: 6 },
+    S17: { name: 'Snowballs', day: 22, hour: 'the same', load: ['x_town'], goal: null, begins: 'he stands behind a wall of snow', ends: 'boots in the yard', next: 'S18', minutes: 4 },
+    S18: { name: 'They put down their tools', day: 23, hour: 'morning', load: ['x_town'], goal: 'Switch off your machine', begins: 'at a lathe among forty people', ends: 'a crack, and everybody looks up', next: 'S19', minutes: 4 },
+    S19: { name: 'What a mountain weighs', day: 23, hour: 'dusk to first light', load: ['x_town'], goal: 'Hold it', begins: 'the snow comes down', ends: 'you count them yourself', next: 'S20', minutes: 8 },
+    S20: { name: "She's nine", day: 24, hour: 'dawn', load: ['x_town'], goal: null, begins: 'the scarf in your hands', ends: 'black', next: null, minutes: 3 } },
+  spots: { S15: { you: { x: 3.1, z: 62, yaw: 0 }, x_general: { x: 0, z: 35, yaw: Math.PI }, x_nurse: { x: 0.15, z: 24, yaw: 0 }, x_nurse2: { x: 0.52, z: -3.4, yaw: 0 } },
+    S16: { you: { x: 0, z: -11.4, yaw: 0 }, x_guard: { x: 2.1, z: -3.6, yaw: -P / 2 }, x_cook: { x: -4.9, z: 24.75, yaw: -P / 2 }, x_boy: { x: 5.7, z: 23.4, yaw: -P / 2 }, x_inspector: { x: 0.4, z: 25.2, yaw: P }, ...WORKERS },
+    S17: { you: { x: 0, z: 31.6, yaw: 0 }, x_boy: { x: 0, z: 41.4, yaw: P } },
+    S18: { you: { x: -2.3, z: 14.2, yaw: -P / 2 }, x_boy: { x: 1.2, z: 22.4, yaw: P }, x_victor: { x: 0, z: 33, yaw: P }, x_oldwoman: { x: 5.9, z: 21.4, yaw: -P / 2 }, ...WORKERS },
+    S19: { you: { x: 0, z: 46, yaw: 0 }, x_general: { x: 1.5, z: 45.4, yaw: 0 }, x_oldman: { x: -3, z: 32, yaw: 0 }, x_w1: { x: -4, z: 60, yaw: P }, x_w2: { x: 5, z: 60, yaw: P }, x_w3: { x: 2, z: 60, yaw: P }, x_w4: { x: -5, z: 33, yaw: 0 }, x_w5: { x: 3, z: 32, yaw: 0 }, x_oldwoman: { x: 5, z: 33, yaw: 0 } },
+    S20: { you: { x: 0, z: 46, yaw: 0 }, x_general: { x: 0.3, z: 48.1, yaw: P } } },
+  make: { S15: worn(() => import('./s15')), S16: worn(() => import('./s16')), S17: worn(() => import('./s17')), S18: worn(() => import('./s18')), S19: worn(() => import('./s19')), S20: worn(() => import('./s20')) }, places: { x_train: () => import('./s15_train'), x_town: () => import('./s16_town') }, things: { x_train: train, x_town: town }, walked: { S15: [-2, 2, -8, 101], S16: [-7, 7, -12, 27], S17: [-7, 7, 28, 50], S18: [-7, 7, 0, 50], S19: [-7, 7, 40, 62], S20: [-7, 7, 40, 56] }, ground: { S15: 'boards', S16: 'boards' }, outdoors: { S15: OUTDOORS.S3!, S16: day, S17: day, S18: day, S19: night, S20: { ...day, env: 0.62, eye: 1.05, sun: { color: day.sun.color.clone().setRGB(1, 0.86, 0.72), power: 0.8 } } },
+  words,
+  names: { x_general: 'The General', x_nurse: 'Nurse', x_nurse2: 'Nurse', x_nora: 'Nora', x_rosa: 'Rosa', x_guard: 'Guard', x_oldman: 'The old man', x_cook: 'The cook', x_boy: 'The boy', x_victor: 'Victor', x_oldwoman: 'The old woman', x_w1: 'A woman', x_w2: 'A man', x_w3: 'A woman' },
+  lines: {
+    'S15.adam.1': { who: 'adam', en: 'Soldiers. Forty a carriage.' }, 'S15.adam.2': { who: 'adam', en: 'The ladder! Climb!' },
+    'S15.x_general.1': { who: 'x_general', en: '...Child!...', far: 30 }, 'S15.you.1': { who: 'you', en: 'Everybody says that in a war.' }, 'S15.x_general.2': { who: 'x_general', en: 'The bridge!', far: 30 }, 'S15.x_general.3': { who: 'x_general', en: 'Now. And now.', far: 20 }, 'S15.x_general.4': { who: 'x_general', en: 'Down. Gently.', far: 20 },
+    'S15.x_rosa.1': { who: 'x_rosa', en: 'You stopped it! With your hands!', far: 20 }, 'S15.x_nurse.1': { who: 'x_nurse', en: "Please don't shoot. There's nobody here." }, 'S15.you.2': { who: 'you', en: "Who's that for?" }, 'S15.x_nurse2.1': { who: 'x_nurse2', en: 'He never told us.' }, 'S15.x_nurse2.2': { who: 'x_nurse2', en: 'He only said that we should paint the train white, so that nobody would shoot at it.' },
+    'S15.x_nora.1': { who: 'x_nora', en: 'We were going to go to the coast on a train. Papa thought that one ship might still fly.' }, 'S15.you.3': { who: 'you', en: 'And?' }, 'S15.x_nora.2': { who: 'x_nora', en: "It isn't coming now." }, 'S15.you.4': { who: 'you', en: 'Trains are often late in a war.' },
+    'S16.adam.1': { who: 'adam', en: "That's where they make the shells. If they stop, he stops." },
+    'S16.x_guard.1': { who: 'x_guard', en: "Who's there?" },
+    'S16.x_guard.2': { who: 'x_guard', en: "Hm? Is somebody there?" },
+    'S16.x_oldman.1': { who: 'x_oldman', en: "Mind your sleeve." },
+    'S16.x_cook.1': { who: 'x_cook', en: "You've got soft hands. You don't work here." },
+    'S16.x_cook.2': { who: 'x_cook', en: "Eat. A loaf for every shell. This one's half a shell." },
+    'S16.x_boy.1': { who: 'x_boy', en: "I saw everything. From up here." },
+    'S16.x_boy.2': { who: 'x_boy', en: "Show me the thing with the case again. Or I'll whistle." },
+    'S16.x_boy.3': { who: 'x_boy', en: "Good. Now I'll show you something. Listen." },
+    'S16.x_boy.4': { who: 'x_boy', en: "It's for when the snow comes. So they can find you." },
+    'S17.x_boy.1': { who: 'x_boy', en: "One for me! You're slow for a grown-up!" },
+    'S17.x_boy.2': { who: 'x_boy', en: "That one didn't count. My eyes were shut." },
+    'S17.x_boy.3': { who: 'x_boy', en: "I've got more on the roof!" },
+    'S17.x_boy.4': { who: 'x_boy', en: "Victor's early." },
+    'S17.x_boy.5': { who: 'x_boy', en: "Keep it for me." },
+    'S17.x_boy.6': { who: 'x_boy', en: "One more! We're not done!" },
+    'S17.x_boy.7': { who: 'x_boy', en: "Loser carries the wood! One more!" },
+    'S18.x_oldman.1': { who: 'x_oldman', en: "Forty years. Nobody ever told me that it's so quiet in here." },
+    'S18.x_victor.1': { who: 'x_victor', en: "I'm sorry. Forty thousand people eat from this." },
+    'S18.x_victor.2': { who: 'x_victor', en: "You have ten minutes." },
+    'S18.x_w1.1': { who: 'x_w1', en: "My things!" },
+    'S18.you.1': { who: 'you', en: "Leave it! Outside!" },
+    'S18.x_oldwoman.1': { who: 'x_oldwoman', en: "I can't walk that fast, child." },
+    'S18.x_oldwoman.2': { who: 'x_oldwoman', en: "Thank you. Put me down here." },
+    'S18.x_boy.1': { who: 'x_boy', en: "My scarf! It's on my bed!" },
+    'S18.you.2': { who: 'you', en: "No! Come back!" },
+    'S19.you.1': { who: 'you', en: "Use the other one! We'll lose it!" },
+    'S19.x_general.1': { who: 'x_general', en: "I can't." },
+    'S19.x_general.2': { who: 'x_general', en: "I've got it." },
+    'S19.x_general.3': { who: 'x_general', en: "Quick." },
+    'S19.you.2': { who: 'you', en: "I've got it." },
+    'S19.x_w1.1': { who: 'x_w1', en: "Thank you. Both of you." },
+    'S19.x_w2.1': { who: 'x_w2', en: "Thank you. Thank you both." },
+    'S19.x_general.4': { who: 'x_general', en: "I've got it." },
+    'S19.you.3': { who: 'you', en: "What's wrong with your hand?" },
+    'S19.x_general.5': { who: 'x_general', en: "It isn't the hand." },
+    'S19.you.4': { who: 'you', en: "Fifty-seven. Fifty-eight. Fifty-nine." },
+    'S20.x_general.1': { who: 'x_general', en: "I've got a daughter. She's nine." },
+    'S20.x_general.2': { who: 'x_general', en: "She's ill. I need your hands." },
+    'S20.you.1': { who: 'you', en: "There was a boy under there. He was twelve." },
+    'S20.you.2': { who: 'you', en: "Whose war is that?" },
+    'S20.x_general.3': { who: 'x_general', en: "I've written it to you every day." },
+    'S20.you.3': { who: 'you', en: "If I go with you, who looks after my sister?" },
+    'S20.you.4': { who: 'you', en: "Everybody wants these hands. No." },
+    'S20.x_general.5': { who: 'x_general', en: "She's lost a tooth. She keeps it in a cup." },
+    'S20.x_general.4': { who: 'x_general', en: "I'm too tired today. I'll come again." },
+    'S20.x_nora.1': { who: 'x_nora', en: "Hello? ... Hello?" },
+  },
+};
+for (const [id, l] of Object.entries(more.lines!)) l.in = said[id];

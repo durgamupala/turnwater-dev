@@ -1,0 +1,4 @@
+const { chromium } = require('playwright'); const [,,s,sec,ev]=process.argv;
+(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const p=await(await b.newContext({viewport:{width:390,height:760},hasTouch:true,isMobile:true})).newPage();p.on('pageerror',e=>console.log('ERR',e.message));
+await p.goto(`http://127.0.0.1:5199/inch.html?manual&more&dpr=1&scene=${s}`);await p.waitForFunction(()=>window.__inch?.ready,null,{timeout:120000});
+console.log(await p.evaluate(([n,ev])=>{const d=window.__inch,o=[];for(let i=0;i<n*30;i++){d.robot();d.step(1/30,false);if(i%15==0)o.push((i/30).toFixed(1)+' '+d.play.phase+' '+d.game.you.pos.toArray().map(v=>v.toFixed(2))+' yaw '+d.game.eye.yaw.toFixed(2)+' '+d.game.still+d.game.led+' '+(ev?eval(ev):''))}return o.join('\n')},[+sec,ev]));await b.close()})()
