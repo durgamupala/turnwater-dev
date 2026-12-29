@@ -139,3 +139,10 @@ Put the figure in the street's sun beside the photos it was made from, both at t
 - Several such people at once on a phone: one phone version is 17 MB and 57 separate parts.
 
 Each of these should be tried once, by one thread, and then written here for everybody.
+
+## Learned on Adam's street film (29 Dec, afternoon)
+- Film at 30 pictures a second, never 24: the game steps 60 times a second, and 24 makes uneven steps that look like shaking.
+- Before showing, measure trembling in numbers (lab/inch_moves/shake.cjs), look at every hand at full size (thumb.js) and at the leather in many walks with sharp turns (adam/film/front.js, both numbers 0). The studio walk straight ahead hid all of these.
+- Heavy cloth goes along with the man (apron.ts, WITH = 0.8 of his way and turn); left in the world it flies out in turns. A leg that swings forward always carries the hide before it.
+- Speaking: h.talk() opens the lips by loudness (face.ts `words`). Behind the lips there must be something: mouthroom() and lowerteeth() in adam/headjoin.inc.py; look at the mouth at .15, .35, .6 open from the front and from 35 degrees. Fully open (1.0, never reached in speech) the lighter figure shows small light slits at the lower lip.
+- Do not let arms wave without words: use `stand` with a real spoken line.
