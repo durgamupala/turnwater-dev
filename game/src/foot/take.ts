@@ -74,7 +74,7 @@ export class Take {
   private sat: Float32Array | null = null; readonly slabs: Slab[] = []; /** where the chair stands: middle of the seat, the way it faces */ chair: { x: number; z: number; yaw: number; y: number } | null = null;
   /** the box, a picture each: middle x y z, heading, how far it leans, 1 = in her hands */ box: { size: [number, number, number]; way: Float32Array } | null = null;
   /** where recordings were joined, and how unlike the bodies were there */ readonly joins: string[]; readonly n: number; readonly fps: number; get long() { return (this.n - 1) / this.fps; }
-  /** 22 turns a picture, the hips, and the way over the ground: x, z, heading */ private q: Float32Array; private p: Float32Array; readonly way: Float32Array;
+  /** 22 turns a picture, the hips, and the way over the ground: x, z, heading */ readonly q: Float32Array; readonly p: Float32Array; readonly way: Float32Array;
   /** how the fit went, m: feet that had to move, the deepest point under the ground, how far a foot that lies still creeps in one picture */ deepest = ''; report = { moved: 0, under: 0, creep: 0, sunk: 0, inside: 0, left: 0, cloth: 0, clothLeft: 0, /** a hand in head or hair as recorded */ head: 0, hover: 0, turned: 0, hands: 0, handsLeft: 0 };
   /** 1 heel, 2 ball lies on the ground */ readonly down: { l: Uint8Array; r: Uint8Array };
   /** 0 to 1: this hand lies flat on the ground */ readonly palm: { l: Float32Array; r: Float32Array }; /** the heel of that hand is up, the fingers still flat: how far they bend back from the palm, rad */ readonly heel: { l: Float32Array; r: Float32Array } = { l: new Float32Array(0), r: new Float32Array(0) };
