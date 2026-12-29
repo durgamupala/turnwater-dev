@@ -27,7 +27,7 @@ export class ThreeBall {
   private windup(b: Bro, s = 0.42) { if (!b.has.length || b.wind > 0) return false; b.wind = s; b.busy = Math.max(b.busy, s); this.act(b, 'wind'); return true; }
   private toss(b: Bro) { const f = b.has.shift(); if (!f) return; const y = this.h.you, from = this.fore(b, y, 1.72), head = this.phase === 'third' || this.phase === 'one' && !this.caught ? 1.6 : 1.3 + (this.rnd() - 0.5) * 0.3; f.p = from; f.state = 'fly'; f.t = 0; f.done = false; f.side = null; f.hand = null; f.by = b.id; f.v = lob(from, { x: y.x, y: head, z: y.z }, this.phase === 'game' ? PACE(this.round + /* the longer nobody drops one, the harder they throw */ Math.min(7, this.run * 0.16)) : PACE(0), f.g); if (!this.h.things.includes(f)) this.h.things.push(f); b.busy = BUSY.threw; this.act(b, 'throw'); this.sound('throw', from); }
   /** one of them has everything, the other nothing: over it goes, past you */ private pass(b: Bro, o: Bro) { const f = b.has.pop()!; f.p = this.fore(b, o, 1.4); f.state = 'fly'; f.t = 0; f.side = null; f.hand = null; f.by = b.id; f.done = true; f.v = lob(f.p, this.chest(o), 6.5, f.g); this.h.things.push(f); this.passing.set(f, o); b.busy = 0.3; this.act(b, 'throw'); }
-  private passing = new Map<Flyer, Bro>();
+  passing = new Map<Flyer, Bro>();
   private give(b: Bro, f: Flyer) { this.passing.delete(f); this.h.drop(f); f.state = 'gone'; if (!b.has.includes(f)) b.has.push(f); b.after = null; }
   /** a round for the fun of it */ ask() { this.asked = true; }
   /** the lesson takes one who doesn't get two at once along as well: after this long they simply begin */ static LESSON = 60;
