@@ -78,5 +78,9 @@
   "S2 things | on the list but not drawn | church_portal2 | thing": {
     "cm": 3360,
     "why": "the inner side of the church doorway, behind the shut door"
+  },
+  "S1 contact | hand off gun | you | left hand | knife": {
+    "cm": 5,
+    "why": "the left hand holds the loaf, not the knife"
   }
 }
