@@ -33,10 +33,10 @@ export class Walls {
     b.from = (n) => (OWN.test(n) ? 'inch/' : DEEP.test(n) ? 'street_deep/' : 'street/'); b.film.value.set(0.08, 0.8, 0, day.walls.noon ? 1 : 0.95); b.hour.sky.value.copy(day.walls.sky); b.hour.noon.value = day.walls.noon; b.hour.lamps.value = day.walls.lamps;
   }
   /** a texture, shape or material of its own that goes when the place goes */ keep<T extends { dispose(): void }>(x: T): T { this.extra.push(x); return x; }
-  async piece(name: string): Promise<THREE.Mesh> {
+  /** `first`: changes the shape before it is parted into houses */ async piece(name: string, first?: (m: THREE.Mesh) => void): Promise<THREE.Mesh> {
     const m = await this.baked.load(name), u = (m.material as THREE.Material).userData.u as Record<string, THREE.IUniform>; if (OWN.test(name)) paint(m.material as THREE.Material); else if (name === 'ground') soil(m.material as THREE.Material); airOn(m);
     if (/^(near|deep|home|rear|far|far2|bram)$/.test(name)) { u.uShop.value = 1; u.tGoods.value = await (this.goods ??= new THREE.TextureLoader().loadAsync('street_deep/goods.webp').then((t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return this.keep(t); })); }
-    if (name === 'ground') m.castShadow = false; if (m.userData.parts) houses(m); else if (/^(near|far)$/.test(name)) slices(m, 14); return m;
+    first?.(m); if (name === 'ground') m.castShadow = false; if (m.userData.parts) houses(m); else if (/^(near|far)$/.test(name)) slices(m, 14); return m;
   }
   free(root: THREE.Object3D) {
     const gone = new Set<{ dispose(): void }>(this.extra); const tex = (v: unknown) => { if (v && (v as THREE.Texture).isTexture) gone.add(v as THREE.Texture); };

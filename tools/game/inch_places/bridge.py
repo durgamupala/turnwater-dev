@@ -15,6 +15,8 @@ put(-31, 94, (-1, 0), (0, 1), 6, 6, 'wall0', [('win', 3., 3.9, .9, 1.2)])
 for x, a in ((-49, (0, 1)), (-31, (0, 1))): put(x, 94 if x > -40 else 96, a, (1, 0) if x < -40 else (-1, 0), 4, 2.6, 'wall5', cop=.3)  # yards between them
 put(-43, 84, (-1, 0), (0, -1), 6, 6, 'wall1'); put(-37, 84, (1, 0), (0, -1), 6, 6, 'wall0')
 put(-43, 78, (0, 1), (1, 0), 6, 3., 'wall5', cop=.3); put(-37, 78, (0, 1), (-1, 0), 6, 3., 'wall5', cop=.3)
+# where the road comes from: a gatehouse across it, its two doors shut behind you
+put(-43, 78, (1, 0), (0, 1), 6, 6.4, 'wall3', [('big', 3., 0, 2.7, 2.9, 'gate2'), ('win', 1.2, 4.1, .9, 1.2), ('win', 3., 4.1, .9, 1.2), ('win', 4.8, 4.1, .9, 1.2)], 'roof2', 6, 2.3)
 # the wall over the gorge, posts of cut stone, the gate of iron bars: twelve centimetres between them, a hand goes through, nobody else
 put(-43, 107.6, (-1, 0), (0, -1), 20, 5, 'stone'); put(-37, 107.6, (1, 0), (0, -1), 20, 5, 'stone')
 put(-43, 108.4, (-1, 0), (0, 1), 20, 5, 'stone', base=False); put(-37, 108.4, (1, 0), (0, 1), 20, 5, 'stone', base=False)
