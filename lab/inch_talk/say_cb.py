@@ -16,7 +16,8 @@ whole = lambda r: tuple(whole(x) for x in r) if isinstance(r, tuple) else r.floa
 if os.environ.get('HALF', str(int('bf16' in open('/proc/cpuinfo').read()))) == '1': m.t3.inference = half(m.t3.inference); m.s3gen.flow.inference = half(m.s3gen.flow.inference)
 # twice as fast again: whole numbers in the big network, five seconds of the sample for the sound of the voice, eight steps in place of ten
 if os.environ.get('FAST', '1') == '1':
-    torch.ao.quantization.quantize_dynamic(m.t3.tfmr, {torch.nn.Linear}, torch.qint8, inplace=True); ChatterboxMultilingualTTS.DEC_COND_LEN = 5 * 24000; was = m.s3gen.inference; m.s3gen.inference = lambda *a, **k: was(*a, **{**k, 'n_cfm_timesteps': 8})
+    if os.environ.get('INT8', '0') == '1': torch.ao.quantization.quantize_dynamic(m.t3.tfmr, {torch.nn.Linear}, torch.qint8, inplace=True)   # only English stays clear with it, Arabic turned to mumbling
+    ChatterboxMultilingualTTS.DEC_COND_LEN = 5 * 24000; was = m.s3gen.inference; m.s3gen.inference = lambda *a, **k: was(*a, **{**k, 'n_cfm_timesteps': 8})
 # a word as short as No. trips the watcher that looks for repeats: then it goes on without it
 from chatterbox.models.t3.inference.alignment_stream_analyzer import AlignmentStreamAnalyzer as A; look = A.step
 def step(self, logits, *a, **k):
