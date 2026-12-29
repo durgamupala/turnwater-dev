@@ -127,8 +127,8 @@ def plband(al,s,pr):
     base=max(neckr(al,.0),neckr(al,.012)); o=[]
     for l,h in pr: rr=base+h+(.004*max(-l,0)/.012); x,z_=np.sin(al)*rr,np.cos(al)*rr+NK[2]-.012; o.append([x,NKY(z_)+l,z_])
     return np.array(o)
-lv_=nkl(st_.V); q_=st_.V-[0,0,NK[2]-.012]; rr_=np.hypot(q_[:,0],q_[:,2]); al_=np.arctan2(q_[:,0],q_[:,2]); kk_=np.where((lv_>-.030)&(lv_<.05)&(rr_<.15))[0]; tb_=np.linspace(-np.pi,np.pi,73); bs_=np.array([max(neckr(a,.0),neckr(a,.012)) for a in tb_]); lim=np.interp(al_[kk_],tb_,bs_)+np.interp(lv_[kk_],[-.012,-.010,.004,.05],[.0040,.0035,.0030,.0020]); w_=ss(lv_[kk_],-.019,-.011); cut_=np.maximum(rr_[kk_]-lim,0)*w_; st_.V[kk_]-=np.c_[q_[kk_,0],0*lim,q_[kk_,2]]/rr_[kk_][:,None]*cut_[:,None]; print('shirt drawn under the collar, most mm',round(cut_.max()*1000,1)); part(st_,'adam_shirt',shirt_uv(st_),*LIN)   # the tail ends just under the waistband: longer, it came out through the seat in a deep bend
-m=ring(body,pband,72,plband); part(m,'adam_collar',m.uvq*[5,.9],*LIN); collar=m
+lv_=nkl(st_.V); q_=st_.V-[0,0,NK[2]-.012]; rr_=np.hypot(q_[:,0],q_[:,2]); al_=np.arctan2(q_[:,0],q_[:,2]); kk_=np.where((lv_>-.030)&(lv_<.05)&(rr_<.15))[0]; tb_=np.linspace(-np.pi,np.pi,73); bs_=np.array([max(neckr(a,.0),neckr(a,.012)) for a in tb_]); lim=np.interp(al_[kk_],tb_,bs_)+np.interp(lv_[kk_],[-.012,-.010,.004,.05],[.0040,.0035,.0030,.0020]); w_=ss(lv_[kk_],-.019,-.011); cut_=np.maximum(rr_[kk_]-lim,0)*w_; st_.V[kk_]-=np.c_[q_[kk_,0],0*lim,q_[kk_,2]]/rr_[kk_][:,None]*cut_[:,None]; print('shirt drawn under the collar, most mm',round(cut_.max()*1000,1)); exec(open(HERE+'open.inc.py').read()); part(st_,'adam_shirt',shirt_uv(st_),*LIN)   # the tail ends just under the waistband: longer, it came out through the seat in a deep bend
+m=openband(); part(m,'adam_collar',m.uvq*[5,.9],*LIN); collar=m
 def strip(host,path,w,t,n=60,across=5,under=.0008,smooth=6):   # a flat band laid on a surface along a path; host may be a list, the first is the outermost
     hs=host if isinstance(host,list) else [host]; path=np.array(path,float); s=np.r_[0,np.cumsum(np.linalg.norm(np.diff(path,axis=0),axis=1))]; u=np.linspace(0,s[-1],n); P=np.stack([np.interp(u,s,path[:,c]) for c in range(3)],1); tm=[trimesh.Trimesh(h.V,h.F,process=False) for h in hs]
     def lay(Q):
@@ -147,12 +147,13 @@ def strip(host,path,w,t,n=60,across=5,under=.0008,smooth=6):   # a flat band lai
     uu=np.repeat(u[:,None],k,1); vv=np.repeat(np.r_[x,x[::-1]][None],n,0); m.uvp=np.c_[uu.ravel(),vv.ravel()]; m.mid,m.up,m.along=c+n_*(t+under),n_,tg; return m
 front=lambda host,x,y:host.V[np.argmin((host.V[:,0]-x)**2+(host.V[:,1]-y)**2+np.where(host.N[:,2]>.2,0,9))]
 bk=lambda host,x,y:host.V[np.argmin((host.V[:,0]-x)**2+(host.V[:,1]-y)**2+np.where(host.N[:,2]<-.2,0,9))]
-ytop=st.V[(np.abs(st.V[:,0])<.01)&(st.N[:,2]>.2)&(nkl(st.V)<-.012)][:,1].max(); pl=strip(st,[front(st,.0,y) for y in np.linspace(ytop-.002,1.14,14)],.034,.0012,40); part(pl,'adam_placket',pl.uvp[:,::-1]/TL,*LIN)
+pl=strip(st,[front(st,.0,y) for y in np.linspace(VB+.004,1.14,12)],.034,.0012,40,under=.0026); sides=[strip(st_o,[lip(s_,y) for y in np.linspace(VT+.011,VB-.002,16)],.015,.0011,30,under=.0010,smooth=1) for s_ in(1,-1)]; pl_uv=[q.uvp[:,::-1]/TL for q in[pl]+sides]; pl_all=join([pl]+sides); pl_all.up=pl.up; pl_all.mid=pl.mid
+part(pl_all,'adam_placket',np.concatenate(pl_uv),*LIN)
 def button(c,n_,up,host,R_=.0056,h=.0024):
     s_=nr(np.cross(up,n_)); up=np.cross(n_,s_); a=np.linspace(0,2*np.pi,18,endpoint=False); pr=((R_,0),(R_,h*.7),(R_*.88,h),(R_*.66,h*.72),(0.0005,h*.66)); V=np.concatenate([c+(np.cos(a)[:,None]*s_+np.sin(a)[:,None]*up)*x+n_*y for x,y in pr]); i=np.arange(90).reshape(5,18); F=T2(np.concatenate([np.stack([i[k],np.roll(i[k],-1),np.roll(i[k+1],-1),i[k+1]],-1) for k in range(4)])); m=on(V,F,host,k=1); m.W[:]=m.W.mean(0); m.D[:]=m.D.mean(1,keepdims=True); m.DN[:]=0
     if (m.N[72:]@n_).mean()<0: m.F=m.F[:,::-1]; m.N=-m.N
     return m
-yb=[ytop-.030,ytop-.105]; bs=[button(pl.mid[i],pl.up[i],np.array([0,1.,0]),pl) for i in[np.argmin(np.abs(pl.mid[:,1]-y)) for y in yb]]; bs=join(bs); part(bs,'adam_buttons',bs.V[:,:2]*0+.5,flat((172,150,118)),rough=.45)
+yb=[VB-.016,VB-.085]; bs=[button(pl.mid[i],pl.up[i],np.array([0,1.,0]),pl) for i in[np.argmin(np.abs(pl.mid[:,1]-y)) for y in yb]]; bs=join(bs); part(bs,'adam_buttons',bs.V[:,:2]*0+.5,flat((172,150,118)),rough=.45)
 # --- trousers
 WO=pic('tx_wool_col.png'),pic('tx_wool_nrm.png'); pt=G['pants']
 def pants_uv(m):
