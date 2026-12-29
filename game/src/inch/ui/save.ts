@@ -20,5 +20,5 @@ export const wayShows = (at: SceneId) => p.way ?? (!s.done.includes(at) && !s.wh
 export const keepBest = (n: number) => { if (n > (s.best ?? 0)) put({ best: n }); };
 /** his own calendar day */ export const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
 export const heardRadio = (n: number, knock = s.radio?.knock) => put({ radio: { n, day: today(), knock } });
-/** the message for today: a new day brings the next one, a day missed is not lost. 7 is the answer to a knock, not a day's message */
-export const radioNow = (): number => { const r = s.radio; if (!r) return 1; if (r.day === today()) return r.n; return r.n >= 6 ? 8 : r.n + 1; };
+/** the message for today: a new day brings the next one, a day missed is not lost. */
+export const radioNow = (): number => { const r = s.radio; if (!r) return 1; if (r.day === today()) return r.n; return Math.min(8, r.n + 1); };
