@@ -19,6 +19,8 @@ cand = {}; out = {}; blob = b''; poor = []; again = []
 for k, v in ALL.items():
     s = v.get(l)
     if not s: continue
+    # PART: which scenes get sound; the others stay as words until their part is made
+    if not re.match(os.environ.get('PART', ''), k): cand[k] = []; continue
     cand[k] = [(numbers_heard(k, pick.judge(f, l, k, make.said(s).replace('’', "'")), f), f) for f in sorted(glob.glob(f'{pick.V}/raw/later_{l}/{k}_[0-9].wav'))]
 mid = np.median([j['pace'] for c in cand.values() for j, _ in c] or [12])
 for k, c in cand.items():

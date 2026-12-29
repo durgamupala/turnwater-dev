@@ -4770,7 +4770,6 @@
   "who": "maia"
  },
  "S23.maia.1": {
-  "en": "Higher. Only because it's so quiet up here.",
   "ar": "أعلى. بس لأنو هون هدوء.",
   "zh": "再高点。只是因为上面这么安静。",
   "es": "Más alto. Solo porque aquí arriba hay tanto silencio.",
@@ -4782,7 +4781,8 @@
   "te": "ఇంకా పైకి. ఇక్కడ ఇంత నిశ్శబ్దంగా ఉంది, అందుకే.",
   "ta": "இன்னும் மேல. இங்க இவ்ளோ அமைதியா இருக்கு, அதான்.",
   "gu": "હજી ઉપર. અહીં આટલું શાંત છે, બસ એટલે.",
-  "who": "maia"
+  "who": "maia",
+  "en": "Higher. Only because it's so quiet up here."
  },
  "S23.maia.2": {
   "en": "What's that?",
@@ -6750,7 +6750,6 @@
   "who": "adam"
  },
  "S28.x_nora.13": {
-  "en": "Mama would know what to do.",
   "ar": "ماما بتعرف شو لازم نعمل.",
   "zh": "妈妈会知道该怎么办。",
   "es": "Mamá sabría qué hacer.",
@@ -6762,10 +6761,10 @@
   "te": "అమ్మకైతే ఏం చెయ్యాలో తెలుసు.",
   "ta": "அம்மாவுக்கு என்ன பண்ணணும்னு தெரியும்.",
   "gu": "મમ્મીને ખબર હોત શું કરવું.",
-  "who": "x_nora"
+  "who": "x_nora",
+  "en": "Mama would know what to do."
  },
  "S28.x_general.3": {
-  "en": "There aren't any ships.",
   "ar": "ما في ولا سفينة.",
   "zh": "一艘船也没有。",
   "es": "No hay ninguna nave.",
@@ -6777,7 +6776,8 @@
   "te": "ఓడలేవీ లేవు.",
   "ta": "கப்பல் எதுவும் இல்ல.",
   "gu": "એકેય જહાજ નથી.",
-  "who": "x_general"
+  "who": "x_general",
+  "en": "There aren't any ships."
  },
  "S28.adam.6": {
   "en": "How heavy is a kitchen?",
@@ -8325,7 +8325,6 @@
   "who": "x_general"
  },
  "S31.x_nora.6": {
-  "en": "He's cheating! I saw his hand!",
   "ar": "إنه يغشّ! رأيت يده!",
   "zh": "他作弊！我看见他的手了！",
   "es": "¡Hace trampas! ¡Le he visto la mano!",
@@ -8337,7 +8336,8 @@
   "te": "మోసం చేస్తున్నాడు! తన చెయ్యి చూశా!",
   "ta": "அவன் ஏமாத்தறான்! அவன் கையை நான் பாத்துட்டேன்!",
   "gu": "એ અંચઈ કરે છે! મેં એનો હાથ જોયો!",
-  "who": "x_nora"
+  "who": "x_nora",
+  "en": "He's cheating! I saw his hand!"
  },
  "S31.maia.4": {
   "en": "It went up! Did you see? It went up!",
