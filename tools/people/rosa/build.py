@@ -184,15 +184,15 @@ def plait(n,SD,q):
         a=np.arange(n);c=(a+1)%n;i0=cnt+j*n;i1=cnt+(j+1)*n; BF+= [np.stack([i0+a,i0+c,i1+a],1),np.stack([i0+c,i1+c,i1+a],1)]
     cnt+=(SD+1)*n
   return np.concatenate(BP),np.concatenate(BF),np.concatenate(BU)
-BP,BF,BU=plait(150,7,1); lp=plait(75,5,2)
+BP,BF,BU=plait(150,7,1); lp=plait(75,6,2)
 hw,hh=512,1024; ca=cv2.resize(img('her_woman_hair_cap_map_a.png')[...,0],(hw//2,hh)).astype(float); cl=cv2.resize(img('her_woman_hair_cap_map.png'),(hw//2,hh)).astype(float)@[.3,.59,.11]
 def strands(w,h,seed,g):
     r=np.random.default_rng(seed); a=np.zeros((h,w)); base=r.random(w); base=np.where(base<g,r.uniform(.35,.95,w),r.uniform(0,.13,w)); wob=(3*np.sin(np.linspace(0,7,h)+seed)).astype(int)
     for i in range(h): a[i]=np.roll(base,wob[i])
     return cv2.GaussianBlur(a,(3,1),.6)*(1+.15*cv2.GaussianBlur(r.normal(size=(h,w)),(1,31),0))
-HT=np.zeros((hh,hw,4)); g_=np.concatenate([strands(hw//2,hh,1,.24),strands(hw//2,hh,2,.30)],1); g_[:, :hw//2]*=.75+.5*np.clip(cl/ max(cl.mean(),1),0,2)*.5; HT[...,:3]=srgb(np.clip(np.array([.014,.012,.011])+g_[...,None]*np.array([.24,.228,.212]),0,1))*255; HT[...,3]=255; HT[:,:hw//2,3]=ca
+HT=np.zeros((hh,hw,4)); g_=np.concatenate([strands(hw//2,hh,1,.24)*.62,strands(hw//2,hh,2,.30)],1); g_[:, :hw//2]*=.75+.5*np.clip(cl/ max(cl.mean(),1),0,2)*.5; HT[...,:3]=srgb(np.clip(np.array([.014,.012,.011])+g_[...,None]*np.array([.24,.228,.212]),0,1))*255; HT[...,3]=255; HT[:,:hw//2,3]=ca
 hair=dict(P=np.concatenate([hp,BP]),F=np.concatenate([hc['F'],BF+len(hp)]),uv=np.concatenate([hc['uv']*[.5,1],BU])); hair['J']=np.zeros((len(hair['P']),4),int); hair['J'][:,0]=jn.index('Head'); hair['K']=np.zeros((len(hair['P']),4)); hair['K'][:,0]=1
-hcf,_=comps(hc['P'],hc['F']); un=np.unique(hcf); pick=np.random.default_rng(3).random(un.max()+1)<.36; hF=hc['F'][pick[hcf]]; print('strands',len(un),len(hF)); hair1=dict(P=np.concatenate([hp,lp[0]]),F=np.concatenate([hF,lp[1]+len(hp)]),uv=np.concatenate([hc['uv']*[.5,1],lp[2]])); us,iv=np.unique(hair1['F'],return_inverse=True); hair1=dict(P=hair1['P'][us],F=iv.reshape(-1,3),uv=hair1['uv'][us]); hair1['J']=np.zeros((len(us),4),int); hair1['J'][:,0]=jn.index('Head'); hair1['K']=np.zeros((len(us),4)); hair1['K'][:,0]=1
+hcf,_=comps(hc['P'],hc['F']); un=np.unique(hcf); pick=np.random.default_rng(3).random(un.max()+1)<.22; hF=hc['F'][pick[hcf]]; print('strands',len(un),len(hF)); hair1=dict(P=np.concatenate([hp,lp[0]]),F=np.concatenate([hF,lp[1]+len(hp)]),uv=np.concatenate([hc['uv']*[.5,1],lp[2]])); us,iv=np.unique(hair1['F'],return_inverse=True); hair1=dict(P=hair1['P'][us],F=iv.reshape(-1,3),uv=hair1['uv'][us]); hair1['J']=np.zeros((len(us),4),int); hair1['J'][:,0]=jn.index('Head'); hair1['K']=np.zeros((len(us),4)); hair1['K'][:,0]=1
 # ---- a rag over her left shoulder: a long strip that lies on what is under it
 def strip(cen_x,half,front,backl,off_,surf,m_,k_,wav=0):
     RP=[]; u=np.linspace(-1,1,m_)
@@ -260,14 +260,17 @@ for k,g in enumerate((1,-1)):
         if n_.endswith(ot): w0[:,a_]=0
     Ws.append(w0)
 Ws=np.concatenate(Ws); top4=np.argsort(-Ws,1)[:,:4]; K4=np.take_along_axis(Ws,top4,1); K4/=K4.sum(1,keepdims=True)
-use,inv=np.unique(F,return_inverse=True); body=dict(P=np.concatenate([P[use],EP]),F=np.concatenate([inv.reshape(-1,3),EF+len(use)]),uv=np.concatenate([buv[use],EU]),J=np.concatenate([b['J'][use],top4]),K=np.concatenate([b['K'][use],K4]))
+use,inv=np.unique(F,return_inverse=True); use0=use; body=dict(P=np.concatenate([P[use],EP]),F=np.concatenate([inv.reshape(-1,3),EF+len(use)]),uv=np.concatenate([buv[use],EU]),J=np.concatenate([b['J'][use],top4]),K=np.concatenate([b['K'][use],K4]))
 def normals(p):
     P,F=p['P'],p['F']; _,w=np.unique(np.round(P*1e4).astype(int),axis=0,return_inverse=True); w=w.ravel(); c=np.cross(P[F[:,1]]-P[F[:,0]],P[F[:,2]]-P[F[:,0]]); N=np.zeros((w.max()+1,3)); [np.add.at(N,w[F[:,i]],c) for i in range(3)]; N/=np.linalg.norm(N,axis=1)[:,None]+1e-15; return N[w]
 # cloth keeps the old lights where nothing was bent: the new normals only where the points moved
 for p in (body,face,hair,hair1): p['N']=normals(p)
 face['N'][:]=normals(face)
 cv2.imwrite('body.png',body_t2[...,::-1]); cv2.imwrite('body_n.png',nor2[...,::-1]); cv2.imwrite('face.png',np.clip(FA,0,255).astype('u1')[...,::-1]); cv2.imwrite('face_n.png',np.clip(FN,0,255).astype('u1')[...,::-1]); cv2.imwrite('hair.png',np.dstack([np.clip(HT[...,2::-1],0,255),HT[...,3]]).astype('u1'))
-json.dump(dict(joints=jn,jw=b['jw'],par=b['par'],parts={n:{k:(np.round(v,6).tolist() if k!='m' else {a:np.round(c,6).tolist() for a,c in v.items()}) for k,v in p.items()} for n,p in (('body',body),('face',face),('hair',hair),('hair1',hair1))}),open('rosa.json','w'))
+def sub(p,keep):
+    us,iv=np.unique(p['F'][keep],return_inverse=True); return {k:(iv.reshape(-1,3) if k=='F' else {a:c[us] for a,c in v.items()} if k=='m' else v[us]) for k,v in p.items()}
+nov=ne+OP[...,0].size; bmin=body['F'].min(1); isov=(bmin>=len(use0))&(bmin<len(use0)+nov); fl_=np.cumsum([0]+[len(q['F']) for q in parts]); fi=np.arange(len(face['F'])); PARTS=dict(body=sub(body,~isov),over=sub(body,isov),face=sub(face,fi<fl_[2]),eyes=sub(face,(fi>=fl_[2])&(fi<fl_[3])),teeth=sub(face,(fi>=fl_[3])&(fi<fl_[4])),lash=sub(face,fi>=fl_[4]),hair=hair,hair1=hair1)
+json.dump(dict(joints=jn,jw=b['jw'],par=b['par'],parts={n:{k:(np.round(v,6).tolist() if k!='m' else {a:np.round(c,6).tolist() for a,c in v.items()}) for k,v in p.items()} for n,p in PARTS.items()}),open('rosa.json','w'))
 for nm_,(p_,f_) in dict(rag=(RP,RF),strap=ST[0][:2],bod=(OP.reshape(-1,3),OF),leg=(LG[0][0].reshape(-1,3),LG[0][1])).items():
     n_=np.cross(p_[f_[:,1]]-p_[f_[:,0]],p_[f_[:,2]]-p_[f_[:,0]]); c_=p_[f_].mean(1)-[p_[:,0].mean() if nm_!='bod' else 0,1.2 if nm_ in('rag','strap') else 0,.01]; c_[:,0]*=nm_ in('bod','leg'); c_[:,1]*=nm_ in('rag','strap'); print(nm_,'outward',((n_*c_).sum(1)>0).mean().round(2))
 print({n:len(p['F']) for n,p in (('body',body),('face',face),('hair',hair))})
