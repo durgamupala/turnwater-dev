@@ -15,7 +15,7 @@ type Side = 'left' | 'right';
 /** seen with your own eyes: the wrist before you, m along the line to the thing, but always where you can see it, out to its side, and below */ const OWN = { far: 0.47, out: 0.05, down: 0.1 };
 let kept: Hero | null = null;
 /** loaded once, used in every scene */
-async function body(solids: Solids, gl: THREE.WebGLRenderer) { if (kept) { kept.solids = solids; return kept; } const h = new Hero(solids); await h.load(undefined, undefined, gl); cuffs(h.o.getObjectByName('hero_lod0_1') as THREE.SkinnedMesh, h.o.getObjectByName('coat2') as THREE.SkinnedMesh, (n) => h.bones[n]); return (kept = h); }
+async function body(solids: Solids, gl: THREE.WebGLRenderer) { if (kept) { kept.solids = solids; return kept; } const h = new Hero(solids); await h.load(undefined, undefined, gl); { const s = h.o.getObjectByName('hero_lod0_1'), c = h.o.getObjectByName('coat2'); /* the newer body has its own */ if (s && c) cuffs(s as THREE.SkinnedMesh, c as THREE.SkinnedMesh, (n) => h.bones[n]); } return (kept = h); }
 
 export async function you(solids: Solids, gl: THREE.WebGLRenderer, at: Spot, floor: number): Promise<Grey> {
   const h = await body(solids, gl), B = h.bones, root = h.o, pos = V(at.x, floor, at.z); root.name = 'you'; root.position.copy(pos); h.yaw = at.yaw; h.speed = 0;
