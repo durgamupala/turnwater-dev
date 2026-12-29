@@ -26,7 +26,7 @@ Any thread's computer has all it needs. Copy the folder, it is faster than runni
 | Name | What it finds |
 |---|---|
 | `contact` | plays the scene to its end: hands, bodies, clothes and held things in each other or in the world, hand not at real size, a held thing nobody touches, somebody jumps, sliding feet |
-| `walkat` | You walk against every thing from up to eight sides: is there a hard edge |
+| `walkat` | You walk against every thing from up to eight sides: is there a hard edge. The scene is played until you may walk, and you are only put where your feet can bring you |
 | `things` | each thing against the shared list: missing, not listed, not the listed size (2.5 cm), hangs in the air, lies in another one |
 | `sides` | sheets of pictures from eight sides at five moments, faces and hands close. Finds nothing by itself: somebody has to look |
 | `speed` | half of all steps under 16 ms, 95 of 100 under 33, none over 120, on a processor slowed four times; 350,000 triangles, 160 calls. **Run it alone** |
