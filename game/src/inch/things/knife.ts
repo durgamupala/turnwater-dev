@@ -7,5 +7,7 @@ export function knife(): THREE.Group {
   const h = new THREE.Shape(); h.moveTo(-0.0115, 0.004); h.lineTo(0.0115, 0.004); h.quadraticCurveTo(0.0155, -0.03, 0.0125, -0.06); h.quadraticCurveTo(0.012, -0.09, 0.0165, -0.108); h.quadraticCurveTo(0, -0.121, -0.0135, -0.108); h.quadraticCurveTo(-0.0125, -0.06, -0.0115, 0.004);
   const grip = new THREE.Mesh(new THREE.ExtrudeGeometry(h, { depth: 0.009, bevelEnabled: true, bevelSize: 0.0035, bevelThickness: 0.004, bevelSegments: 4, curveSegments: 10 }), wood); grip.position.z = -0.0045; root.add(blade, grip);
   for (const y of [-0.028, -0.08]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.0032, 0.0032, 0.0176, 14), brass); p.rotation.x = Math.PI / 2; p.position.set(0, y, 0); root.add(p); }
-  root.traverse((o) => { o.castShadow = o.receiveShadow = true; }); root.userData.grip = new THREE.Vector3(0, -0.055, 0); return root;
+  root.traverse((o) => { o.castShadow = o.receiveShadow = true; }); root.userData.grip = new THREE.Vector3(0, -0.055, 0);
+  /* its hard edge: a blade 2 mm thick, a handle with round sides */ const part = (x: number, y: number, z: number, hx: number, hy: number, hz: number, r: number) => { const a = Math.abs(x) - hx + r, b = Math.abs(y) - hy + r, c = Math.abs(z) - hz + r; return Math.min(Math.max(a, b, c), 0) + Math.hypot(Math.max(a, 0), Math.max(b, 0), Math.max(c, 0)) - r; };
+  root.userData.away = (q: THREE.Vector3) => Math.min(part(q.x, q.y - 0.095, q.z, 0.0125, 0.095, 0.001, 0.0005), part(q.x, q.y + 0.055, q.z, 0.0165, 0.0625, 0.0085, 0.007)); return root;
 }
