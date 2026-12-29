@@ -82,7 +82,7 @@ LX,RX,LM_,RM_=[np.array(x,float) for x in(LX,RX,LM_,RM_)]; lo_y=ys<eT+.004; j0=n
 xL,xR,mL,mR=[np.interp(P[:,1],ys,x) for x in(LX,RX,LM_,RM_)]; u_=(P[:,0]-mR)/(mL-mR); bx=xL+(1-u_)*(xR-xL) if False else xR+(u_)*(xL-xR); bx=512+(bx-512); by=top_b+(y1_-P[:,1])*k_y
 seen=ss(-Nn[:,2],.18,.55)*(pt==1)*(by<560); cb=take(imb,np.c_[bx,by]); plm=(by>385)&((bx<440)|(bx>612)); seen=seen*np.where(plm|clothy(cb)&(hairy(cb)<.3)&(cb.mean(1)<120)&(cb[:,1]>cb[:,2]),0,1)*np.where(np.ptp(cb,axis=1)<14,cb.mean(1)<110,1); src['hb']=[cb,seen.astype('f4')]; print('from behind: dots a metre',round(k_y),'seen',(seen>.1).mean().round(3))
 # loose hair, plait and shade in the photographs left dark specks on the jaw and under it: skin there is skin
-jw=(pt<=2)&(P[:,1]<a[[234,454],1].mean()-.030)&(np.abs(P[:,0])>.012)&(P[:,2]>w['a'][[234,454],2].mean()-.02)
+jw=~((np.abs(P[:,0])<.022)&(P[:,1]>a[2,1]-.006))&(pt<=2)&(P[:,1]<a[[234,454],1].mean()-.030)&(np.abs(P[:,0])>.012)&(P[:,2]>w['a'][[234,454],2].mean()-.02)
 for k_ in('fr','sL','sR'): c_=src[k_][0]; src[k_][1]=src[k_][1]*np.where(jw&(c_.mean(1)<62),0,1)
 dn_=cKDTree(P[pt==2][::5]).query(P)[0]
 for k_ in src: src[k_][1]=src[k_][1]*(pt!=2)*ss(dn_,.001,.020)   # the neck: the photographs' own shade under the jaw stood on it as a scar
@@ -108,9 +108,16 @@ sk_=img(((pt==1)&(hs<.05)).astype('f4'))*(1-hairy(out.reshape(-1,3)).reshape(T,T
 # the shine and the shade of the photograph's lamp, that both sides have alike: the game's own light makes them again
 a3_=out[:top_].astype('f4'); g3_=a3_.mean(2,keepdims=True); l3=G(g3_*m_,T/45)[...,None]/(G(m_[...,0],T/45)[...,None]+1e-3); md_=np.median(l3[m_[...,0]>.9]); out[:top_]=a3_*(1+(((md_+1)/(l3+1)).clip(.75,1.4)**.45-1)*ss_)
 # the back of the ear and its root lie in the shade of ear and hair
-oe=out[H]; en=(cKDTree(V[ear]).query(P)[0]<=cKDTree(V[~ear]).query(P)[0]+.001)&(pt==1); hn=cKDTree(P[(hs>.9)&(pt==1)][::7]).query(P)[0]; ek=en*np.maximum.reduce([.8*(cKDTree(V[~ear]).query(P)[0]<.004)*(P[:,2]<pts['eartop'][2]-.003)*(P[:,1]>pts['earlow'][1]+.002),.80*(1-ss(hn,.001,.005))*(P[:,2]<pts['eartop'][2]+.004),.55*ss(-Nn[:,2],.15,.6)]); ek=G(img(ek.astype('f4')),2)[H]; oe=oe*(1-ek[:,None])+oe.clip(0,120)*np.array([.18,.18,.22])*ek[:,None]; out[H]=oe
+oe=out[H]; en=(cKDTree(V[ear]).query(P)[0]<=cKDTree(V[~ear]).query(P)[0]+.001)&(pt==1); hn=cKDTree(P[(hs>.9)&(pt==1)][::7]).query(P)[0]; ek=en*np.maximum.reduce([.8*(cKDTree(V[~ear]).query(P)[0]<.004)*(P[:,2]<pts['eartop'][2]-.003)*(P[:,1]>pts['earlow'][1]+.002),.80*(1-ss(hn,.001,.005))*(P[:,2]<pts['eartop'][2]+.004),.55*ss(-Nn[:,2],.15,.6)]); ek=np.maximum(ek,.88*(~en)*(pt==1)*(np.abs(P[:,0])>.045)*(P[:,2]<pts['eartop'][2]-.001)*ss(P[:,2],pts['earback'][2]-.014,pts['earback'][2]-.004)*ss(P[:,1]+.001*mid,pts['earlow'][1]+.001,pts['earlow'][1]+.012)*(P[:,1]<pts['eartop'][1]+.004)); ek=G(img(ek.astype('f4')),2)[H]; oe=oe*(1-ek[:,None])+oe.clip(0,120)*np.array([.18,.18,.22])*ek[:,None]; out[H]=oe
 # where the lips meet there is a soft dark line, no light one
 u1_=np.array([78,191,80,81,82,13,312,311,310,415,308]); q_=np.concatenate([a[u1_[i]]*(1-t_)+a[u1_[i+1]]*t_ for i in range(10) for t_ in np.linspace(0,1,30)[:,None,None]]); ds_=cKDTree(q_).query(P)[0]; se_=G(img((.80*np.exp(-(ds_/.0011)**2)*(pt==1)).astype('f4')),1.2)[H][:,None]; oe=out[H]; out[H]=oe*(1-se_)+np.array([34,32,62.])*se_
+# inside the nostrils it is dark: skin there looks at skin a few millimetres away
+import bpy; from mathutils.bvhtree import BVHTree as BT_; bt_n=BT_.FromPolygons(V.tolist(),tris.tolist()); nb_=np.where((np.abs(V[:,0])<.022)&(np.abs(V[:,1]-a[2,1]-.003)<.013)&(V[:,2]>a[2,2]-.022))[0]; in_=np.zeros(len(V))
+for i in nb_:
+    h_=[bt_n.ray_cast((V[i]+N[i]*.0006).tolist(),nr(N[i]+np.array(q_)).tolist(),.03)[3] for q_ in((0,0,0),(.6,0,0),(-.6,0,0),(0,0,.6),(0,0,-.6))]; in_[i]=np.mean([x is not None for x in h_])
+print('nostril points',(in_>.5).sum(),'x mm',np.round(V[in_>.5][:,0]*1000).tolist()[:12]); nd_=(in_[nl]*ql).sum(1)/ql.sum(1); nd_=G(img((ss(nd_,.45,.85)*(pt==1)).astype('f4')),2.5)[...,None]; out=out*(1-.93*nd_)+np.array([20,24,44.])*.93*nd_
+# her hair is black: the lamp of the photograph is in it already, the game's own light comes on top
+hb_=G(img((hairy(out[H])*(pt==1)*(hs>.02)).astype('f4')),2)[...,None]; out=out*(1-.24*hb_)
 cv2.imwrite(A_[2],out.astype('u1')); np.save('lmk/skin_bgr.npy',SKIN); print('done')
 # relief from the light and dark of the skin, weak
 g_=G(out.mean(2).astype('f4'),.8); hp=g_-G(g_,5); hh_=1-ss(G(g_,6),30,55); hp=np.clip(hp,-14,14)*ss(g_,55,85)+np.clip(hp*.4,-3,3)*hh_; nx=cv2.Sobel(hp,cv2.CV_32F,1,0,ksize=3)*.003; ny=cv2.Sobel(hp,cv2.CV_32F,0,1,ksize=3)*.003; n_=np.dstack([np.ones_like(nx),ny,-nx]); n_/=np.linalg.norm(n_,axis=2,keepdims=True); cv2.imwrite(A_[2].replace('.png','_n.png'),((n_*.5+.5)*255).astype('u1'))
