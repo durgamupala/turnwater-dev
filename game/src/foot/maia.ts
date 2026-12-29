@@ -13,7 +13,7 @@ const V = () => new THREE.Vector3(), LINKS = [1, 2, 3, 4, 5, 6];
 const under = (m: THREE.Material) => { const was = m.onBeforeCompile.bind(m), key = m.customProgramCacheKey(); m.onBeforeCompile = (s, r) => { was(s, r); s.vertexShader = s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
 vec4 undr = projectionMatrix * vec4(mvPosition.xyz * (1. + ${UNDER} / max(.05, length(mvPosition.xyz))), 1.); gl_Position.z = undr.z / undr.w * gl_Position.w;`); }; m.customProgramCacheKey = () => key + 'under'; m.needsUpdate = true; };
 /** How much of the room's light a part gets that lies in a hollow or under lids, [mirrored, soft]. A material's own envMapIntensity does nothing when the light comes from scene.environment (three r163 on): eyes mirrored the whole sky and turned to milk */
-const DIM: [RegExp, number, number][] = [[/_eyes$/, 0.35, 0.5], [/_(teeth|tongue)$/, 0.45, 0.9], [/_lash$/, 0.05, 0.3], [/_fly_/, 0.05, 0.6], [/_hair_plait/, 0.7, 0.8]];
+const DIM: [RegExp, number, number][] = [[/_eyes$/, 0.3, 0.5], [/_teeth$/, 0.5, 1], [/_(tongue|inlip)$/, 0.12, 1], [/_lash$/, 0.05, 0.3], [/_fly_/, 0.05, 0.6], [/_hair_plait/, 0.35, 0.8]];
 export function dim(m: THREE.Material, mirror: number, soft: number) { const was = m.onBeforeCompile.bind(m), key = m.customProgramCacheKey(); m.onBeforeCompile = (s, r) => { was(s, r); s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
 #if defined( RE_IndirectDiffuse )
   irradiance *= ${soft.toFixed(3)}; iblIrradiance *= ${soft.toFixed(3)};

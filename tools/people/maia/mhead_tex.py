@@ -84,6 +84,7 @@ seen=ss(-Nn[:,2],.18,.55)*(pt==1)*(by<560); cb=take(imb,np.c_[bx,by]); plm=(by>3
 # loose hair, plait and shade in the photographs left dark specks on the jaw and under it: skin there is skin
 jw=(pt<=2)&(P[:,1]<a[[234,454],1].mean()-.030)&(np.abs(P[:,0])>.012)&(P[:,2]>w['a'][[234,454],2].mean()-.02)
 for k_ in('fr','sL','sR'): c_=src[k_][0]; src[k_][1]=src[k_][1]*np.where(jw&(c_.mean(1)<62),0,1)
+for k_ in src: src[k_][1]=src[k_][1]*(pt!=2)   # the neck: the photographs' own shade under the jaw stood on it as a scar
 src['ba']=[base.astype('f4'),np.full(len(P),.02,'f4')]
 from scipy.ndimage import distance_transform_edt as ed
 def img(v): o=np.zeros((T,T)+v.shape[1:],'f4'); o[H]=v; return o

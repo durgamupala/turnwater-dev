@@ -106,7 +106,16 @@ def hair(parts,V,F,eye,cfg,ix,back,solid,first):
                 for g_ in(0,1): PV.append((p+w_*wd_*(g_-.5)*(1-.6*f2)).tolist()); PN.append(nr(ds).tolist()); PU.append([u0+(.03 if not br else .05)*g_,.98*f2]); PT.append(f_[i])
             for x in range(m-1): q=o+2*x; PF+=[[q,q+1,q+2],[q+1,q+3,q+2]]
         PT=np.array(PT); Jn_=np.zeros((len(PV),4),int); Wn=np.zeros((len(PV),4),'f4'); bones=[ix['Head']]+[ix[f'plait_{sd}_{k}'] for k in range(1,7)]; x=PT*6; i0=np.minimum(x.astype(int),5); fr=x-i0; fr=fr*fr*(3-2*fr)*.35+fr*.65; Jn_[:,0]=np.array(bones)[i0]; Jn_[:,1]=np.array(bones)[i0+1]; Wn[:,0]=1-fr; Wn[:,1]=fr
-        parts.append(dict(V=np.array(PV),N=np.array(PN),uv=np.array(PU),F=np.array(PF),J=Jn_,W=Wn,name='maia_hair_plait_'+sd,rough=.62,col=png,nrm=nrmj,two=True,alpha=.42))
+        parts.append(dict(V=np.array(PV),N=np.array(PN),uv=np.array(PU),F=np.array(PF),J=Jn_,W=Wn,name='maia_hair_plait_'+sd,rough=.82,col=png,nrm=nrmj,two=True,alpha=.42))
+        # single hairs have worked loose along the plait
+        QV=[];QN=[];QF=[];QT=[]
+        for j in range(170):
+            i0=rg.integers(3,tz-14); L=rg.integers(8,24); m=6; an_=rg.uniform(0,2*np.pi); lean=rg.normal()*1.1; hh=rg.gamma(1.5,.0011); o=len(QV)
+            for x in range(m):
+                f2=x/(m-1); i=min(i0+int(L*f2),n_-1); aa=an_+lean*f2; ds=out[i]*np.sin(aa)*.85+sd_[i]*np.cos(aa); p=pc[i]+ds*(wd[i]*1.02+hh*np.sin(np.pi*min(1,f2*.8+.03))); w_=nr(np.cross(tg[i],ds))
+                for g_ in(-1,1): QV.append(p+w_*g_*.00008); QN.append(ds); QT.append(f_[i])
+            for x in range(m-1): k=o+2*x; QF+=[[k,k+1,k+2],[k+1,k+3,k+2]]
+        QT=np.array(QT)*6; i0=np.minimum(QT.astype(int),5); fr=QT-i0; Jq=np.zeros((len(QV),4),int); Wq=np.zeros((len(QV),4),'f4'); Jq[:,0]=np.array(bones)[i0]; Jq[:,1]=np.array(bones)[i0+1]; fr=fr*fr*(3-2*fr)*.35+fr*.65; Wq[:,0]=1-fr; Wq[:,1]=fr; parts.append(dict(V=np.array(QV),N=np.array(QN),uv=np.zeros((len(QV),2)),F=np.array(QF),J=Jq,W=Wq,name='maia_fly_plait_'+sd,rough=.8,col=cv2.imencode('.jpg',np.full((8,8,3),(26,24,25),'u1'))[1].tobytes(),two=True))
         # the string: four turns and two ends
         i=tz-2; TV=[];TN=[];TU=[];TF=[]; n1,n2=90,7; r_=wd[i]*.78; th=np.arange(n1)/n1*8*np.pi
         for a_ in range(n1):
