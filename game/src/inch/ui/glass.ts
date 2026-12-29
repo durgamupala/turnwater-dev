@@ -19,6 +19,7 @@ export class PlayGlass {
   /** it was played to its end */ end(next: SceneId | null) { this.ui.end(next); }
   private line = '';
   say(line: string, s: number) { this.line = line; this.ui.talk.say(tr(WHO[speaker(line)] ?? ''), this.words(line), s); }
+  /** what he should do, once more */ again() { this.ui.talk.again5(5); }
   title(on: boolean) { if (on) this.ui.title.start(); else this.ui.title.stop(); this.ui.buttons.hide(on); this.ui.talk.el.style.zIndex = on ? '39' : ''; }
   private set(k: string, v: string, f: (v: string) => void) { if (this.was[k] !== v) { this.was[k] = v; f(v); } }
   draw(g: Glass, dt: number, here?: Here & { walk?: boolean; turned?: boolean }) {

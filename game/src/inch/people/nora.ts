@@ -52,6 +52,7 @@ export class Nora implements Person {
     this.high = (at) => { const v = at.clone().sub(o), i = Math.round((v.dot(side) / W + 0.5) * (nx - 1)), j = Math.round((v.dot(long) - z1) / (z0 - z1) * (nz - 1)); let h = 0; for (let q = -2; q <= 2; q++) for (let k = -2; k <= 2; k++) if (i + q >= 0 && i + q < nx && j + k >= 0 && j + k < nz) h = Math.max(h, p.getY((j + k) * nx + i + q)); return h || B.y; };
     p.needsUpdate = true; G.computeVertexNormals(); this.made = this.up;
   }
+  /** after `bed` has changed: the blanket is laid anew at the next step */ redo() { this.made = -1; }
   step(dt: number) {
     this.t += dt; this.pose(); const b = this.bones; if (Math.abs(this.made - this.up) > 0.01) { this.cover(); this.pose(); }
     breathe(b, this.face.air, this.face.hard, this.spin, this.bed.yaw + Math.PI);
