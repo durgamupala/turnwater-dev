@@ -9,12 +9,12 @@ LANGS = ['en', 'ar', 'zh', 'es', 'fr', 'pt', 'hi', 'bn', 'mr', 'te', 'ta', 'gu']
 rd = lambda l: dict(x.split('|', 1) for x in open(f'{H}/text/{l}.txt', encoding='utf8').read().strip().split('\n'))
 who = lambda k: k.split('.')[1].replace('letter', 'you')  # you read it to yourself
 # how each one talks: feeling, how closely the pace of the sample is followed
-STYLE = {'theo': (.65, .35), 'maia': (.6, .4), 'adam': (.35, .45), 'jonas': (.4, .4), 'you': (.42, .4), 'brandt': (.7, .35), 'ladder1': (.65, .4), 'ladder2': (.6, .4)}
+STYLE = {'theo': (.52, .45), 'maia': (.55, .45), 'adam': (.35, .45), 'jonas': (.4, .4), 'you': (.42, .4), 'brandt': (.7, .35), 'ladder1': (.65, .4), 'ladder2': (.6, .4)}
 short = lambda s: len(re.sub(r'\W', '', s)) < 16
 def said(s): return re.sub('[«»“”"]', '', s)
 def job(l, k, s, n):
     j = dict(lang=l, ref=f'{V}/ref/{who(k)}.wav', text=said(s), out=f'{V}/raw/{l}/{k}_{n}.wav', seed=n * 11 + len(k)); ex, cfg = STYLE.get(who(k), (.5, .4))
-    return {**j, 'mode': 'spk', 'temp': .9 if n < 3 else .8} if l in MAYA else {**j, 'ex': ex if n < 3 else ex * .85, 'cfg': cfg if n % 2 else cfg - .1, 'temp': .7 if n < 3 else .6}
+    return {**j, 'mode': 'spk', 'temp': .9 if n < 3 else .8} if l in MAYA else {**j, 'ex': ex if n < 3 else ex * .75, 'cfg': cfg if n < 3 else .5, 'temp': .7 if n < 3 else .6}  # calmer when the first ones mumbled
 if __name__ == '__main__':
     what, L = sys.argv[1], sys.argv[2:]; E = rd('en')
     if what == 'check':

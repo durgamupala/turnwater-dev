@@ -6,7 +6,7 @@ import { adam } from './adam';
 import { dressed, make } from './stand_in';
 /* The finished figures round you. Each is loaded once and goes along from scene to scene, as you do. */
 const kept = new Map<Who, Promise<Human>>();
-export const finished = (w: Who) => w === 'adam' || dressed(w);
+/** Adam's body is ready, his head is not (29 Dec): he is only shown when asked for with &adam */ export const finished = (w: Who) => (w === 'adam' ? new URLSearchParams(location.search).has('adam') : dressed(w));
 export async function other(kit: Kit, who: Who, at: Spot, floor: number, solids: Solids): Promise<Human> {
   let p = kept.get(who); if (!p) { p = (who === 'adam' ? adam(kit, at) : make(kit, who, at)).then((h) => { (h as Human).stays = true; return h as Human; }); p.catch(() => kept.delete(who)); kept.set(who, p); }
   const h = await p; h.root.visible = true; h.floor = floor; h.pos.y = floor; h.enter(at, solids); h.pos.y = floor; for (let i = 0; i < 4; i++) h.step(1 / 30); return h;

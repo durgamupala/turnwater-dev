@@ -1,0 +1,2 @@
+const { Apron } = await import('/src/inch/people/apron.ts'); const cut = await (await fetch('/foot/adam_apron.json')).json(); const A = new Apron(h.body.o, h.bones, cut); A.floor = 0; each.push((dt) => A.step(dt)); run(.4); const V = (x,y,z) => new T.Vector3(x,y,z);
+h.move('kneel'); run(1.2); for (const a of [20,-60,180]) shot(a,2.4,V(h.pos.x,.8,h.pos.z)); run(1.2); for (const [a,d] of [[-60,1.0],[60,1.0],[-20,.9],[190,1.0],[140,1.0]]) shot(a,d,V(h.pos.x,.72,h.pos.z)); 
