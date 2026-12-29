@@ -39,13 +39,9 @@ def wall(g, L, top, mat, holes=(), base=True, foot='stone', gable=None):
     def face(q, m, uv=None):  # wound so that it looks out of the wall (local +y), or as given for the reveals; a mirrored frame turns it round
         sure.add(len(g.f)); g.face(q[::-1] if flip else q, m, uv)
     for v0, v1 in zip(VS, VS[1:]):
-        run = None
-        for u0, u1 in [*zip(US, US[1:]), (L, L)]:
-            solid = u1 > u0 and not any(a < (u0 + u1) / 2 < b and c < (v0 + v1) / 2 < d for a, b, c, d in H)
-            if solid and run is None: run = u0
-            if not solid and run is not None:
-                n = max(1, round((u0 - run) / 3.)); [face([(run + (u0 - run) * (k + 1) / n, 0, v0), (run + (u0 - run) * k / n, 0, v0), (run + (u0 - run) * k / n, 0, v1), (run + (u0 - run) * (k + 1) / n, 0, v1)], mat) for k in range(n)]; run = None
-    if gable: face([(L, 0, top), (0, 0, top), (L / 2, 0, top + gable)], mat)
+        for u0, u1 in zip(US, US[1:]):  # neighbours share their corners: the wall is one patch in the light picture, no jump of light at window height
+            if not any(a < (u0 + u1) / 2 < b and c < (v0 + v1) / 2 < d for a, b, c, d in H): face([(u1, 0, v0), (u0, 0, v0), (u0, 0, v1), (u1, 0, v1)], mat)
+    if gable: face([*[(u, 0, top) for u in US[::-1]], (L / 2, 0, top + gable)], mat)
     for (kind, u, v, w, h, *c), (a, b, _, d) in zip(holes, H):
         D = {'door': .16, 'win': .16, 'blind': .07, 'shut': .05, 'big': .14, 'way': .16, 'see': .16, 'open': .14}[kind]; c = c[0] if c else 'gate0'
         for q in ([(a, 0, v), (a, -D, v), (a, -D, d), (a, 0, d)], [(b, 0, d), (b, -D, d), (b, -D, v), (b, 0, v)], [(a, 0, d), (a, -D, d), (b, -D, d), (b, 0, d)], [(b, 0, v), (b, -D, v), (a, -D, v), (a, 0, v)]): face(q[::-1], mat)
@@ -63,7 +59,7 @@ def wall(g, L, top, mat, holes=(), base=True, foot='stone', gable=None):
         elif kind == 'shut':
             g.box((u, .01, v - .045), (w + .24, .09, .09), stone)
             for e in (-1, 1): leaf(g, u + e * w / 4, -D + .02, v, w / 2 - .01, h, c, 5)
-        elif kind == 'door': leaf(g, u, -D + .02, v, w, h, c, 7, True); g.box((u, .01, v - .05), (w + .1, .1, .1), 'step') if v > .06 else None
+        elif kind == 'door': leaf(g, u, -D + .02, v, w, h, c, 7, True); g.box((u, -D / 2, v + .003), (w, D, .006), 'step'); g.box((u, .01, v - .05), (w + .1, .1, .1), 'step') if v > .06 else None
         elif kind == 'big':
             for e in (-1, 1): leaf(g, u + e * w / 4, -D + .02, v, w / 2 - .012, h, c, max(4, round(w / .36)), e > 0)
     if base:
@@ -74,7 +70,7 @@ def wall(g, L, top, mat, holes=(), base=True, foot='stone', gable=None):
 def leaf(g, u, y, v, w, h, m, n=6, knob=False):
     """a door of upright boards, no two quite alike, with iron straps"""
     r = random.Random(int(u * 991 + v * 77)); 
-    for i in range(n): g.box((u + ((i + .5) / n - .5) * w, y + r.uniform(-.003, .003), v + h / 2 + .01), (w / n - .006, .04, h - .02), m)
+    for i in range(n): g.box((u + ((i + .5) / n - .5) * w, y + r.uniform(-.003, .003), v + h / 2 + .01), (w / n, .04, h - .02), m)
     g.box((u, y - .025, v + h / 2), (w - .01, .02, h - .03), 'dark')
     for q in (.2, .82): g.box((u, y + .026, v + h * q), (w * .9, .012, .055), 'iron')
     if knob: g.rod2 = None; g.cyl((u + w * .4, y + .02, v + h * .48), (u + w * .4, y + .075, v + h * .48), .012, .012, 'iron', 8); g.cyl((u + w * .4, y + .07, v + h * .48), (u + w * .4, y + .095, v + h * .48), .03, .026, 'iron', 10)

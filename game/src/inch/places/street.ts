@@ -42,6 +42,7 @@ export const make: MakePlace = async (kit) => {
   { const u = ((root.getObjectByName('near') as THREE.Mesh).material as THREE.Material).userData.u as Record<string, THREE.IUniform>; L.done(u.tDetail.value, u.tGoods.value, u.uSky as { value: THREE.Color }); root.add(L.root); }
   /* from far off nobody sees into the bakery: what stands in it is not drawn */ const inside = ['thing_ground', 'counter', 'brass', 'oven_door_r', 'oven_door_l', 'cellar_hatch', 'bakery_back', 'flame_ground'].map((n) => leo.root.getObjectByName(n)).filter((o) => !!o).concat(slate), look = () => { const far = Math.hypot(L.eye.x - 12.8, L.eye.z + 7) > 22; for (const o of inside) o.visible = !far; };
   if (!new URLSearchParams(location.search).has('before')) root.add(await plant(W, 'street', time), await W.pane(10.05, 14.05, 0.87, 2.77, -6.72, 1));
+  /* the church clock has hands */ const clock = W.baked.hands(); clock.set(9.4); root.add(clock.group);
   shade(root, whole, OUTDOORS[kit.scene]!, W);
   return { root, open: (id, k) => { const t = turn[id]; if (t) t[0].quaternion.copy(shut[id]).multiply(new THREE.Quaternion().setFromAxisAngle(up, t[1] * k * k * (3 - 2 * k))); else if (L.has(id)) L.set(id, k); else D.set(id, k); }, step: (dt) => { time.value += dt; L.step(); look(); }, free: () => W.free(root) };
 };

@@ -8,7 +8,7 @@ export const IVY: Ivy[] = [{ x0: 0.38, x1: 1.0, y1: 6.6, z: -6.71, out: 1, seed:
 export const POTS: Pot[] = [];
 export const GREEN: Record<'street' | 'yard' | 'lane' | 'bridge', { boxes?: Box[]; ivy: Ivy[]; pots: Pot[] }> = {
   street: { boxes: BOXES, ivy: IVY, pots: POTS },
-  yard: { ivy: [{ x0: -23.3, x1: -21.0, y1: 2.75, z: 65, out: -1, turn: true, seed: 2 }, { x0: 62.0, x1: 63.6, y1: 2.45, z: -31, out: 1, seed: 5 }], pots: [{ x: 58.0, z: -17.27, r: 0.16, h: 0.27 }, { x: 58.46, z: -17.24, r: 0.13, h: 0.22 }, { x: 58.92, z: -17.27, r: 0.15, h: 0.25 }] },
+  yard: { ivy: [{ x0: -23.3, x1: -21.0, y1: 2.5, z: 65, out: -1, turn: true, seed: 2 }, { x0: 62.0, x1: 63.6, y1: 2.2, z: -31, out: 1, seed: 5 }], pots: [{ x: 58.0, z: -17.27, r: 0.16, h: 0.27 }, { x: 58.46, z: -17.24, r: 0.13, h: 0.22 }, { x: 58.92, z: -17.27, r: 0.15, h: 0.25 }] },
   lane: { ivy: [{ x0: 38.3, x1: 39.5, y1: 4.6, z: -21.9, out: 1, seed: 4 }], pots: [] },
   bridge: { ivy: [{ x0: 91.5, x1: 92.3, y1: 5.0, z: -43, out: 1, turn: true, seed: 6 }], pots: [] },
 };
