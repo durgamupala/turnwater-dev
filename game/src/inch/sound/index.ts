@@ -111,5 +111,5 @@ export function makeSound(o: { ctx?: BaseAudioContext } = {}): InchSound {
     duck.gain.setTargetAtTime(talks ? .6 : 1, t, talks ? .08 : .4); // what is said close by is always understood
   }
   function free() { gone = true; turn++; hush(); for (const n of [...keeps.keys()]) keep(n, 0); want.clear(); for (const e of ['pointerup', 'touchend', 'keydown']) removeEventListener(e, tap, { capture: true }); document.removeEventListener('visibilitychange', seen); removeEventListener('tw:settings', set); removeEventListener('tw:lang', tongue); open.clear(); blob = voice = null; if (!o.ctx) void ac?.close?.().catch(() => { }); }
-  return { say, loud, hush, play, keep, world: setWorld, listen, free, wake, ready, log, words: (l) => talk[l]?.t ?? LINES[l]?.en ?? '', get ctx() { return ac; } };
+  return { say, loud, hush, play, keep, world: setWorld, listen, free, wake, ready, log, words: (l) => talk[l]?.t ?? LINES[l]?.in?.[lang()] ?? LINES[l]?.en ?? '', get ctx() { return ac; } };
 }

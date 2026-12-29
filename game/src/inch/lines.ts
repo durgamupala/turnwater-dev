@@ -2,7 +2,7 @@ import type { Who } from './map';
 /* What is said in S1 to S7. Written by lab/inch_talk/lines_ts.py from lab/inch_talk/text/en.txt: change it there, never here.
    A line is named scene.speaker.number. The words in the other eleven languages come with the voices (public/inch/talk/<code>.json); sound.words(line) gives them in the chosen one.
    added: asked for in first_ten.md but not written out there. far: metres at which it is still as loud as close by. S3.adam.11 to S3.adam.20 are one to ten, cut out of S3.adam.10. */
-export interface Line { who: Who; en: string; added?: true; far?: number }
+export interface Line { who: Who; en: string; added?: true; far?: number; /** later scenes: the same in the other languages, by code (ar, zh, es ...), until the voices bring it */ in?: Record<string, string> }
 export const LINES: Record<string, Line> = {
   'S1.maia.1': { who: 'maia', en: "Are they still at it?" },
   'S1.you.1': { who: 'you', en: "They'll get hungry." },
@@ -85,4 +85,16 @@ export const LINES: Record<string, Line> = {
   'S3.adam.18': { who: 'adam', en: 'Eight.', added: true },
   'S3.adam.19': { who: 'adam', en: 'Nine.', added: true },
   'S3.adam.20': { who: 'adam', en: 'Ten.', added: true },
+  'S7.adam.2': { who: 'adam', en: "There was more on the back.", added: true },
+  'S3.theo.16': { who: 'theo', en: "First to three, and I'll tell you what I put in the soup.", added: true },
+  'S3.maia.3': { who: 'maia', en: "You lost, Theo. What's in it?", added: true },
+  'S4.theo.2': { who: 'theo', en: "Planks tomorrow. And the day after, the moon!", added: true },
+  'R.nora.1': { who: 'x_nora', en: "Hello? Who's that?", added: true },
+  'R.nora.2': { who: 'x_nora', en: "Hello? It's me again. Do you know any jokes? I'm not allowed to laugh, but tell me one anyway.", added: true },
+  'R.nora.3': { who: 'x_nora', en: "I've lost a tooth. It's in a cup. I just wanted somebody to know.", added: true },
+  'R.nora.4': { who: 'x_nora', en: "Do horses have dreams? Nobody here will say.", added: true },
+  'R.nora.5': { who: 'x_nora', en: "I can hear you, you know. You breathe.", added: true },
+  'R.nora.6': { who: 'x_nora', en: "If you're not allowed to talk, knock. Once for yes.", added: true },
+  'R.nora.7': { who: 'x_nora', en: "Oh! You ARE there.", added: true },
+  'R.nora.8': { who: 'x_nora', en: "Good night, whoever you are.", added: true },
 };
