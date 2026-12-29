@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { carve, type Block } from './knife';
+import { DOORS } from '../things/doors';
+const EDGE = 0.31;
 import { Walls } from './walls';
 /* The front of house s4, made from photographs of real old houses (CC0): its stone, its shutters and its plaster are what the camera saw, on a solid shape with real depth.
    It lies in the shade all morning, so its light is one picture of shade worked out beforehand (tools/game/inch_places/photofront). */
@@ -17,7 +19,8 @@ export function clearFront(m: THREE.Mesh) {
   if (ON.includes('s4')) clearS4(m);
   const cut: Block[] = [], ends: Block[] = []; for (const h of ON) if (MORE[h]) { const q = MORE[h], [a, b] = q.x, lo = Math.min(...q.out.map((o) => o[2])); for (const [x0, x1, y0, y1] of q.out) cut.push({ lo: [x0, y0, -7.35], hi: [x1, y1, -6.2] }); /* beside the pipes only the wall goes */ cut.push({ lo: [a + 0.01, lo, -6.98], hi: [a + 0.12, q.top, -6.62] }, { lo: [b - 0.23, lo, -6.98], hi: [b - 0.01, q.top, -6.62] }); ends.push({ lo: [a - 0.005, lo - 0.1, -7.35], hi: [a + 0.13, q.top - 0.05, -6.3] }, { lo: [b - 0.24, lo - 0.1, -7.35], hi: [b - 0.005, q.top - 0.05, -6.3] }); }
   if (cut.length) { carve(m, cut); drop(m, 18, ends); }
-  if (ON.length) compact(m.geometry);
+  carve(m, DOORS.filter((d) => d.shop).map((d) => ({ lo: [d.span[0] + EDGE, 0.3, d.side > 0 ? 6.2 : -7.35], hi: [d.span[1] - EDGE, 3.4, d.side > 0 ? 7.35 : -6.2] })), 18); /* corner stones of the wall behind a shop front stood through its painted pillars */
+  compact(m.geometry);
 }
 /** takes the old front out, before the piece is parted into houses. Its doorway, roof, cornice and pipes stay */
 function clearS4(m: THREE.Mesh) { const B = (x0: number, x1: number, y0: number, y1 = TOP, z1 = -6.2): Block => ({ lo: [x0, y0, -7.35], hi: [x1, y1, z1] }); carve(m, [B(X0 + 0.12, 48.68, 0.14, 3.2), B(50.128, X1 - 0.23, 0.14, 3.2), B(X0 + 0.12, 48.3, 3.2, 3.72), B(50.5, X1 - 0.23, 3.2, 3.72), B(X0 + 0.12, X1 - 0.23, 3.72), /* the old band beside the hood of the door */ B(48.3, 48.56, 3.2, 3.72), B(50.24, 50.5, 3.2, 3.72), B(48.56, 48.72, 0.14, 3.72, -6.7), B(50.08, 50.24, 0.14, 3.72, -6.7), /* beside the pipes only the wall goes */ B(X0 + 0.01, X0 + 0.12, 0.14, TOP, -6.65), B(X1 - 0.23, X1 - 0.01, 0.14, TOP, -6.65)]); 
