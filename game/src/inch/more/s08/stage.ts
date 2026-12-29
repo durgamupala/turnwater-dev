@@ -7,6 +7,7 @@ import type { Game } from '../../game';
 import { greyPerson, type Grey } from '../../grey';
 import type { PlaceId, Who } from '../../map';
 import { alive } from '../../moves/things';
+import { near0, setOff, turnTo } from '../../moves/pace';
 import type { Thing } from '../../things/list';
 /* What scenes 8 to 14 build their own places from until the finished ones come: boxes of the right size, each with its hard edge and its line in the list, and people who walk. */
 export const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -66,9 +67,9 @@ export class Stage {
   put(who: Who, x: number, z: number, yaw: number, y = this.g.solids.floor(x, z, 0.4)) { const p = this.g.people.get(who)!, h = alive(p); if (h) { h.floor = y; h.place(x, z, yaw); h.pos.y = y; for (let i = 0; i < 12; i++) h.step(1 / 30); } else { p.pos.set(x, y, z); p.yaw = yaw; p.step(0); } }
   /** walks there; true when he is there */
   walk(who: Who, x: number, z: number, v: number, dt: number, near = 0.15) {
-    const M = this.men.get(who); if (!M) return this.g.go(who, x, z, v, dt, near); const p = M.p, d = Math.hypot(x - p.pos.x, z - p.pos.z); if (d < near) return true; M.b.r = -9; const s = Math.min(d, v * dt); let ux = (x - p.pos.x) / d, uz = (z - p.pos.z) / d; /* somebody or something stands in his way: he goes round it, first on one side, then on the other */ const k = (M.stuck ??= { t: 0, side: 1, go: 0 }); if (k.go > 0) { k.go -= dt; [ux, uz] = [ux * 0.25 + uz * k.side, uz * 0.25 - ux * k.side]; const l = Math.hypot(ux, uz); ux /= l; uz /= l; } const x0 = p.pos.x, z0 = p.pos.z; this.g.solids.move(p.pos, 0.27, ux * s, uz * s); if (Math.hypot(p.pos.x - x0, p.pos.z - z0) < s * 0.4) { k.t += dt; if (k.t > 0.4) { k.t = 0; k.side = -k.side; k.go = 0.9; } } else k.t = Math.max(0, k.t - dt); M.b.r = M.r; p.pos.y += (this.g.solids.floor(p.pos.x, p.pos.z, p.pos.y) - p.pos.y) * Math.min(1, dt * 14); this.turn(who, Math.atan2(x - p.pos.x, z - p.pos.z), dt); return false;
+    const M = this.men.get(who); if (!M) return this.g.go(who, x, z, v, dt, near); const p = M.p, d = Math.hypot(x - p.pos.x, z - p.pos.z); if (d < near) return true; M.b.r = -9; const s = Math.min(d, setOff(p, near0(p, x, z, v, d - near), dt)); let ux = (x - p.pos.x) / d, uz = (z - p.pos.z) / d; /* somebody or something stands in his way: he goes round it, first on one side, then on the other */ const k = (M.stuck ??= { t: 0, side: 1, go: 0 }); if (k.go > 0) { k.go -= dt; [ux, uz] = [ux * 0.25 + uz * k.side, uz * 0.25 - ux * k.side]; const l = Math.hypot(ux, uz); ux /= l; uz /= l; } const x0 = p.pos.x, z0 = p.pos.z; this.g.solids.move(p.pos, 0.27, ux * s, uz * s); if (Math.hypot(p.pos.x - x0, p.pos.z - z0) < s * 0.4) { k.t += dt; if (k.t > 0.4) { k.t = 0; k.side = -k.side; k.go = 0.9; } } else k.t = Math.max(0, k.t - dt); M.b.r = M.r; p.pos.y += (this.g.solids.floor(p.pos.x, p.pos.z, p.pos.y) - p.pos.y) * Math.min(1, dt * 14); this.turn(who, Math.atan2(x - p.pos.x, z - p.pos.z), dt); return false;
   }
-  turn(who: Who, yaw: number, dt: number, v = 5) { const p = this.g.people.get(who)!, e = wrap(yaw - p.yaw); p.yaw += clamp(e, -v * dt, v * dt); return Math.abs(e) < 0.04; }
+  turn(who: Who, yaw: number, dt: number, v = 5) { const p = this.g.people.get(who)!, e = wrap(yaw - p.yaw); turnTo(p, yaw, dt, 8, v); return Math.abs(e) < 0.04; }
   face(who: Who, at: { x: number; z: number }, dt: number) { const p = this.g.people.get(who)!; return this.turn(who, Math.atan2(at.x - p.pos.x, at.z - p.pos.z), dt); }
   free() { this.gone = true; for (const s of this.edge.values()) this.g.solids.remove(s); this.edge.clear(); for (const b of this.bodies) { const i = this.g.solids.bodies.indexOf(b); if (i >= 0) this.g.solids.bodies.splice(i, 1); } this.bodies = []; this.root.removeFromParent(); for (const q of this.geos) q.dispose(); for (const m of this.mats.values()) m.dispose(); this.geos.clear(); this.mats.clear(); }
 }
