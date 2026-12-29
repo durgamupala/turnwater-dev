@@ -64,9 +64,9 @@ for i, q in enumerate(solid):
     if q['kind'] in (1, 4):
         cc = bil(q['cp'], q['U'][src])[:, :3] if q['cp'] is not None else np.zeros((len(src), 3)); r_, g_, b_ = cc.T; warm = (r_ > 85) & (r_ > g_ * 1.12) & (g_ > b_ * 1.05) & (r_ < b_ * 2.4); nm = np.array(bones)[dom]
         for j, x in enumerate(nm):
-            if hand[dom[j]] or (warm[j] and any(w in x for w in ('lowerarm', 'neck', 'Head', 'spine_03', 'clavicle'))): T[j] = 0
+            if hand[dom[j]] or (J['name'] != 'young' and warm[j] and any(w in x for w in (('lowerarm', 'neck', 'Head') if J['name'] == 'bram3' else ('lowerarm', 'neck', 'Head', 'spine_03', 'clavicle')))): T[j] = 0
             elif any(w in x for w in ('thigh', 'calf', 'foot', 'ball', 'pelvis', 'hem')): T[j] = 2
-        if q['kind'] == 4: T[T > 0] = 4
+        if q['kind'] == 4: T[:] = 4
     push(P, N, uvn.astype('f4'), q['J'][src], q['K'][src], T, {m: a[src] for m, a in q['m'].items()}, f.astype('i8'))
 # colour runs out over the edges of each piece, so that small copies of the picture do not catch black
 for _ in range(10):
