@@ -17,7 +17,7 @@ const WHO: Record<string, Partial<Cast> & { body: string }> = {
 };
 const KINDS = ['young', 'bram3', 'senior', 'nurse', 'young', 'tove', 'bram3'], got = new Map<string, Body>(), acts = new Map<string, Acts>();
 export async function load29(g: Game): Promise<void> {
-  if (new URLSearchParams(location.search).has('grey')) return;
+  if (new URLSearchParams(location.search).has('grey') || new URLSearchParams(location.search).has('plain')) return;
   await Promise.all(['senior', 'nurse', 'young', 'bram3', 'tove', 'pia', 'soldier8'].map(async (k) => { try { const [B, A] = await Promise.all([kept(bodies, k, () => body(k, g.gl)), kept(files, BASE[k][0], () => Acts.read(`inch/town/acts/${BASE[k][0]}.act`))]); got.set(k, B); acts.set(k, A); } catch (e) { got.delete(k); console.warn(k + ' stays grey', e); } }));
 }
 function cast(who: string, l: Looks): Cast {
@@ -33,11 +33,11 @@ const M = new THREE.Matrix4(), T = new THREE.Matrix4(), v = new THREE.Vector3();
 class InBed extends Lying {
   frame: THREE.Object3D | null = null; heels = -0.6;
   override step(dt: number) {
-    const G = this.frame; if (!G) return; let on = true; for (let o: THREE.Object3D | null = G; o; o = o.parent) on &&= o.visible; this.root.visible = on; if (!on) return; G.updateWorldMatrix(true, false); v.set(0, 0.7, this.heels).applyMatrix4(G.matrixWorld); const e = G.matrixWorld.elements, yaw = Math.atan2(e[8], e[10]);
+    const G = this.frame; if (!G) return; let on = true; for (let o: THREE.Object3D | null = G; o; o = o.parent) on &&= o.visible; this.root.visible = on; if (!on) return; G.updateWorldMatrix(true, false); v.set(0, 0.755, this.heels).applyMatrix4(G.matrixWorld); const e = G.matrixWorld.elements, yaw = Math.atan2(e[8], e[10]);
     this.lies = true; Object.assign(this.bed, { x: v.x, y: v.y, z: v.z, yaw }); this.pos.copy(v); super.step(dt); M.makeTranslation(v.x, v.y, v.z).multiply(T.extractRotation(G.matrixWorld)).multiply(T.makeRotationY(-yaw)).multiply(T.makeTranslation(-v.x, -v.y, -v.z)); for (const o of this.fig.bones) o.matrixWorld.premultiply(M);
   }
 }
 /** lays her into this bed (its head is at +z); false: no body, the plain shapes stay */
 export function bedded(g: Game, who: string, bed: THREE.Object3D, long: number): boolean {
-  const c = cast(who, {}), B = got.get(c.body), A = acts.get(c.body); if (!B || !A) return false; const [, w, a] = BASE[c.body], id = (who + '_lies') as Who, p = new InBed(id, new Figure(B, c.look, id), A, [w, a], new THREE.Vector3(), 0, c); p.frame = bed; p.heels = long / 2 - 0.12 - c.tall!; g.people.get(id)?.root.removeFromParent(); g.people.set(id, p); g.world.add(p.root); return true;
+  const c = cast(who, {}), B = got.get(c.body), A = acts.get(c.body); if (!B || !A) return false; const [, w, a] = BASE[c.body], id = (who + '_lies') as Who, p = new InBed(id, new Figure(B, c.look, id), A, [w, a], new THREE.Vector3(), 0, c); p.frame = bed; p.heels = long / 2 - 0.12 - c.tall!; /* the pillow is under her head, not under her back */ bed.parent?.traverse((o) => { if (/_pillow$/.test(o.name)) { o.scale.z = 0.6; o.position.z = long / 2 - 0.14; } }); g.people.get(id)?.root.removeFromParent(); g.people.set(id, p); g.world.add(p.root); return true;
 }
