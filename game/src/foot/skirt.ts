@@ -2,12 +2,12 @@ import * as THREE from 'three';
 /* A skirt as real cloth. A coarse net of points (COLS round, ROWS down) hangs from the waistband, falls, swings and lies on thighs, knees, calves, arms and the ground;
    the fine mesh with its gathers and pockets is laid on that net in the vertex shader. Lengthwise the cloth does not stretch; round about the gathers open as far as they have cloth.
    Unlike hem.ts (a cone laid outside the legs) it also holds when she crouches, sits, crawls or lies. Points of the mesh carry
-   `_skirt` = place round, place down, how far the fold stands off, shade (+2: sewn on top) and `_skirtn` = their normal seen from the net. (tools/people/maia/build_maia.py) */
+   `_linen` = place round, place down, how far the fold stands off, shade (+2: sewn on top) and `_linenn` = their normal seen from the net. (tools/people/maia/build_maia.py) */
 export const COLS = 32, ROWS = 11; /** points sewn to the waistband */ const PIN = COLS, STEP = 1 / 120, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 /** this near above the seat her weight holds the cloth, m */ const /** so far the fine wool draws the lap out in one step, m */ PULL = 0.0025, PRESS = 0.02, /** and so much creeping it stops in one pass, m */ GRIP = 0.0007;
 /** gathers: how far the cloth opens round about */ const OPEN = (r: number) => 1.45 + 0.055 * r, /** from the limb to the middle of the cloth, room for the valley of a fold, m */ ROOM = 0.0125, /** slower than this against the limb the cloth does not slide, m in one step (0.08 m/s) */ HOLD = 0.0007, /** share of its length the cloth on a lap reaches towards the knee at least */ KEEP = 0.8;
 const GLSL = `
-attribute vec4 _skirt; attribute vec3 _skirtn; varying float vFold; uniform sampler2D uNet; uniform float uUnit;
+attribute vec4 _linen; attribute vec3 _linenn; varying float vFold; uniform sampler2D uNet; uniform float uUnit;
 vec3 net(int c, int r) { return texelFetch(uNet, ivec2((c + ${COLS}) % ${COLS}, clamp(r, 0, ${ROWS - 1})), 0).xyz; }
 vec4 cr(float t) { return .5 * vec4(-t + 2. * t * t - t * t * t, 2. - 5. * t * t + 3. * t * t * t, t + 4. * t * t - 3. * t * t * t, -t * t + t * t * t); }
 vec4 crd(float t) { return .5 * vec4(-1. + 4. * t - 3. * t * t, -10. * t + 9. * t * t, 1. + 8. * t - 9. * t * t, -2. * t + 3. * t * t); }
@@ -33,14 +33,14 @@ export class Skirt {
     const was = m.onBeforeCompile.bind(m), key = m.customProgramCacheKey(); m.side = THREE.DoubleSide;
     m.onBeforeCompile = (s, r) => { was(s, r); Object.assign(s.uniforms, this.uniforms); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + GLSL)
       .replace('#include <skinnormal_vertex>', `#include <skinnormal_vertex>
-vec3 skP, skU, skV; lay(_skirt.xy, skP, skU, skV); vec3 skN = normalize(cross(skV, skU)), skT = normalize(skU), skB = cross(skN, skT); float skK = smoothstep(.0, .9, _skirt.y);
-objectNormal = normalize(mix(objectNormal, skT * _skirtn.x + skN * _skirtn.y + skB * _skirtn.z, skK));`)
+vec3 skP, skU, skV; lay(_linen.xy, skP, skU, skV); vec3 skN = normalize(cross(skV, skU)), skT = normalize(skU), skB = cross(skN, skT); float skK = smoothstep(.0, .9, _linen.y);
+objectNormal = normalize(mix(objectNormal, skT * _linenn.x + skN * _linenn.y + skB * _linenn.z, skK));`)
       .replace('#include <skinning_vertex>', `#include <skinning_vertex>
 #ifndef USE_SKNORMAL
-vec3 skP2, skU2, skV2; lay(_skirt.xy, skP2, skU2, skV2); vec3 skN2 = normalize(cross(skV2, skU2)); float skK2 = smoothstep(.0, .9, _skirt.y);
-transformed = mix(transformed, skP2 + skN2 * _skirt.z * uUnit, skK2);
+vec3 skP2, skU2, skV2; lay(_linen.xy, skP2, skU2, skV2); vec3 skN2 = normalize(cross(skV2, skU2)); float skK2 = smoothstep(.0, .9, _linen.y);
+transformed = mix(transformed, skP2 + skN2 * _linen.z * uUnit, skK2);
 #endif
-vFold = mod(_skirt.w, 2.);`);
+vFold = mod(_linen.w, 2.);`);
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFold;').replace('#include <map_fragment>', `#include <map_fragment>\ndiffuseColor.rgb *= mix(.62, 1.05, smoothstep(.0, .85, vFold)) * (gl_FrontFacing ? 1. : .86);`); };
     m.customProgramCacheKey = () => key + 'skirt'; m.needsUpdate = true;
   }
