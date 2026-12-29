@@ -4,6 +4,7 @@ import { Tail } from './tail';
 import { solidParts } from './take';
 import { Cloud } from './cloth';
 import { Woman } from './woman';
+import { edges } from './rim';
 import type { Sees } from './eyes';
 import NET from './maia_net.json';
 /* Maia, ten years old. She moves by the same recordings, fitted to her own short legs; besides that she wears a pinafore whose skirt is real cloth (skirt.ts) and two plaits (tail.ts). */
@@ -31,15 +32,6 @@ export function gleam(m: THREE.Material) { const was = m.onBeforeCompile.bind(m)
 #endif
   vec3 gr = reflect(-geometryViewDir, normal); vec3 gx = normalize(cross(vec3(0., 1., 0.), gd)), gy = cross(gd, gx); vec2 gp = vec2(dot(gr, gx), dot(gr, gy)) / vec2(.15, .20);
   float gw = (1. - smoothstep(.75, 1.1, max(abs(gp.x), abs(gp.y)))) * step(0., dot(gr, gd)) * (1. - smoothstep(.12, .3, dot(diffuseColor.rgb, vec3(.333)))); reflectedLight.directSpecular += gw * ga; }`); }; m.customProgramCacheKey = () => key + 'gleam'; m.needsUpdate = true; }
-/** Where a fold of cloth turns away from the eye, single points of its far side win over the near one along the edge. They are lit from the wrong side: rows of tiny light and dark dots on skirt, straps and sleeves, as if one saw through. A side counts as the far one only when it clearly looks away */
-export function edges(m: THREE.Material) { if (m.userData.edges || !(m as THREE.MeshStandardMaterial).isMeshStandardMaterial) return; m.userData.edges = true; const was = m.onBeforeCompile.bind(m), key = m.customProgramCacheKey.bind(m); m.onBeforeCompile = (s, r) => { was(s, r); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
-#if defined( DOUBLE_SIDED ) && ! defined( FLAT_SHADED )
-if (!gl_FrontFacing && dot(normalize(vNormal), normalize(vViewPosition)) > -.3) { normal = nonPerturbedNormal = normalize(vNormal); faceDirection = 1.;
-#ifdef USE_NORMALMAP_TANGENTSPACE
-tbn[0] = -tbn[0]; tbn[1] = -tbn[1]; tbn[2] = normal;
-#endif
-}
-#endif`); }; m.customProgramCacheKey = () => key() + 'edges'; m.needsUpdate = true; }
 /** What lives on Maia's body by itself: the linen skirt and the two plaits. For any body that has her bones and meshes: `new Worn(woman)` once she is loaded, `step` when she stands as she will be seen (An Inch: Human.dress) */
 export class Worn {
   skirt: Skirt | null = null; readonly plaits: Tail[] = []; private readonly bones: Record<string, THREE.Object3D>;
