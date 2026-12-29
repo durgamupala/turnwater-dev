@@ -152,7 +152,7 @@ def curve(pts,w,d,taper=True):
     global H,D; soft=cv2.GaussianBlur(M,(0,0),w*.8); H-=d*soft; D+=d*soft
 for sg in (0,1):
     mx=lambda x:x if sg==0 else 652-x
-    curve([(mx(277),318),(mx(262),340),(mx(253),368),(mx(254),398)],8,1.7); curve([(mx(268),404),(mx(262),424),(mx(263),444)],6,1.0)
+    curve([(mx(277),318),(mx(262),340),(mx(253),368),(mx(254),398)],10,1.0); curve([(mx(268),404),(mx(262),424),(mx(263),444)],8,.5)
     for a in ([(190,228),(176,220),(163,208)],[(189,234),(172,234),(157,230)],[(191,241),(176,249),(163,257)],[(193,247),(181,260),(172,272)]): curve([(mx(x),y) for x,y in a],3,.75)
     curve([(mx(205),262),(mx(228),274),(mx(255),272),(mx(274),258)],6,1.1); curve([(mx(200),272),(mx(226),290),(mx(254),287)],5,.4); curve([(mx(318),186),(mx(316),200),(mx(320),214)],4,.7)
     curve([(mx(220),292),(mx(206),320),(mx(210),350)],8,.25)
@@ -169,10 +169,10 @@ for cx,cy in ((205,310),(447,310),(326,290)): e=np.exp(-(((xx-cx)/42)**2+((yy-cy
 strand=cv2.GaussianBlur(rng.normal(size=(A,A)).astype('f4'),(0,0),1.2); strand/=strand.std(); gr=np.clip(.30+.055*fine+.12*g0,0,1); grey=np.array([.15,.142,.132])*np.clip(.55+.09*fine,.15,2.2)[...,None]; temple=np.exp(-((xx-135)/45)**2)+np.exp(-((xx-517)/45)**2); kk=(hairm*np.clip(.18+.22*temple+.10*g0,0,.6))[...,None]; Lh=Lh*(1-kk)+grey*kk
 bm=(brow&(lum<105)); Lh[bm]=Lh[bm]*.8+.035*(strand[bm][:,None]>.6)
 Lh0=Lh; ht=srgb(np.clip(Lh,0,1))*255
-gy,gx=np.gradient(cv2.GaussianBlur(H,(0,0),1.2)); hn[...,0]-=np.clip(gx*1100,-75,75); hn[...,1]+=np.clip(gy*1100,-75,75); hn=np.clip(hn,0,255)
+gy,gx=np.gradient(cv2.GaussianBlur(H,(0,0),1.9)); hn[...,0]-=np.clip(gx*900,-75,75); hn[...,1]+=np.clip(gy*900,-75,75); hn=np.clip(hn,0,255)
 # one picture for the whole face: head 1536 left above, chest beside it, eyes, teeth, lashes
 FA=np.zeros((A,A,3)); FN=np.full((A,A,3),[128,128,255.]); boxes=[(0,0,1536,1536),(0,1536,512,512),(1536,0,512,512),(1536,512,256,1536),(1792,512,64,64)]
-sk_t=lin(img('her_woman_skin_map.png')/255.)*tone; ims=[ht,srgb(sk_t)*255,img('her_woman_eyes_map.png')*np.array([.95,.93,.88]),img('her_woman_teeth_map.png')*np.array([.93,.88,.76]),np.full((8,8,3),[16,12,10.])]; nms=[hn,img('her_woman_skin_normalMap.png'),None,None,None]
+sk_t=lin(img('her_woman_skin_map.png')/255.)*tone; ims=[ht,srgb(sk_t)*255,img('her_woman_eyes_map.png')*np.array([.95,.93,.88]),img('her_woman_teeth_map.png')*np.array([1.0,.97,.90]),np.full((8,8,3),[16,12,10.])]; nms=[hn,img('her_woman_skin_normalMap.png'),None,None,None]
 tq=rested('woman_tongue'); her['woman_tongue']=her['woman_tongue'] if 'woman_tongue' in her else dict(get(_h2['woman_tongue'])); tongue=headpart('woman_tongue')
 FINE=dict(head=dict(parts[0]),neck=dict(parts[1]),eyes=dict(parts[2]),teeth=dict(parts[3]),lash=dict(parts[4]),tongue=tongue)
 hands=rested('woman_hands'); hands['P']=armfit(hands['P'])
@@ -186,7 +186,7 @@ for k,g in enumerate((1,-1)):
     t_=np.linspace(-np.pi,np.pi,AN+1); W0=lambda v_:np.interp(t_,np.r_[ag[-1]-2*np.pi,ag,ag[0]+2*np.pi],np.r_[v_[-1],v_,v_[0]]); rx,ry,rz=[W0(rp[:,c]) for c in range(3)]; hc_=hands_t[np.clip((hands['uv'][rv,1]*1024).astype(int),0,1023),np.clip((hands['uv'][rv,0]*2048).astype(int),0,2047)]/255.; hc_=np.stack([W0(cv2.GaussianBlur(lin(hc_).astype('f4')[None],(1,1),0)[0][:,c]) for c in range(3)],1)
     rr_=np.hypot(ry-1.3835,rz-.0155); pr=[]
     for i in range(AL):
-        u_=max(i-1,0)/(AL-2); xv=np.abs(rx)*(1-u_)+.470*u_; e2=S(0,.55,u_); hw_=np.interp(u_,[0,.25,.55,.8,1],[0,.0375,.0475,.0505,.049]); hy_=np.interp(u_,[0,.25,.55,.8,1],[0,.0315,.043,.048,.047]); ell=1/np.sqrt((np.cos(t_)/max(hy_,1e-3))**2+(np.sin(t_)/max(hw_,1e-3))**2) if i>1 else rr_; rq=rr_*(1-e2)+ell*e2 if i>1 else rr_*(1 if i else .94); xv=xv if i else xv+.011; oy=.0035*np.sin(np.pi*u_); at_=np.arctan2(rz-.0155,ry-1.3835)*(1-e2)+t_*e2; cl_=np.interp(np.arctan2(np.sin(at_),np.cos(at_)),ct,RSC[g])-.0135; rq=rq+(np.minimum(rq,cl_)-rq)*S(.562,.546,xv); pr.append(np.stack([g*xv,1.3835+rq*np.cos(at_)-oy,.0155+rq*np.sin(at_)],1))
+        u_=max(i-1,0)/(AL-2); xv=np.abs(rx)*(1-u_)+.470*u_; e2=S(0,.55,u_); hw_=np.interp(u_,[0,.25,.55,.8,1],[0,.0375,.0475,.0505,.049]); hy_=np.interp(u_,[0,.25,.55,.8,1],[0,.0315,.043,.048,.047]); ell=1/np.sqrt((np.cos(t_)/max(hy_,1e-3))**2+(np.sin(t_)/max(hw_,1e-3))**2) if i>1 else rr_; rq=rr_*(1-e2)+ell*e2 if i>1 else rr_*(1 if i else .94); xv=xv if i else xv+.011; oy=.0035*np.sin(np.pi*u_); at_=np.arctan2(rz-.0155,ry-1.3835)*(1-e2)+t_*e2; cl_=np.interp(np.arctan2(np.sin(at_),np.cos(at_)),ct,RSC[g])-.0135; rq=rq+(np.minimum(rq,cl_)-rq)*S(.632,.550,xv); pr.append(np.stack([g*xv,1.3835+rq*np.cos(at_)-oy,.0155+rq*np.sin(at_)],1))
     pr=np.stack(pr); ix_=np.arange(AL*(AN+1)).reshape(AL,AN+1); q1=np.stack([ix_[:-1,:-1],ix_[:-1,1:],ix_[1:,:-1]],-1).reshape(-1,3); q2=np.stack([ix_[:-1,1:],ix_[1:,1:],ix_[1:,:-1]],-1).reshape(-1,3); f2=np.concatenate([q1,q2]); f2=f2 if g<0 else f2[:,::-1]
     AP.append(pr.reshape(-1,3));AF.append(f2+aoff);aoff+=AL*(AN+1);AU.append(np.stack([.5*k+.002+.496*np.tile(np.arange(AN+1)/AN,AL),.004+.992*np.repeat(np.arange(AL)/(AL-1),AN+1)],1)); ua=(np.repeat(np.arange(AL)/(AL-1),AN+1)); wl=np.interp(np.abs(pr.reshape(-1,3)[:,0]),[.655,J0['hand_l'][0]+.004],[1,.5]); AS.append(np.stack([wl,1-wl],1))
     pos_=np.stack([nd.map_coordinates(pr[...,c],np.meshgrid(np.linspace(0,AL-1,1024),np.linspace(0,AN,1024),indexing='ij'),order=1) for c in range(3)],-1); edge_=np.stack([np.interp(np.linspace(0,AN,1024),np.arange(AN+1),hc_[:,c]) for c in range(3)],1)[None]; ud=np.linspace(0,1,1024)[:,None,None]; under=S(-.2,.9,-np.cos(np.linspace(-np.pi,np.pi,1024)))[None,:,None]; far_=hue*np.array([.97,.99,1.0])*(1+.16*under*np.array([.9,1,1.05])); mixu=S(0,.42,ud); col_=edge_*(1-mixu)+far_*mixu
@@ -232,7 +232,7 @@ def strands(w,h,seed,g):
     r=np.random.default_rng(seed); a=np.zeros((h,w)); base=r.random(w); base=np.where(base<g,r.uniform(.35,.95,w),r.uniform(0,.13,w)); wob=(3*np.sin(np.linspace(0,7,h)+seed)).astype(int)
     for i in range(h): a[i]=np.roll(base,wob[i])
     return cv2.GaussianBlur(a,(3,1),.6)*(1+.15*cv2.GaussianBlur(r.normal(size=(h,w)),(1,31),0))
-HT=np.zeros((hh,hw,4)); g_=np.concatenate([strands(hw//2,hh,1,.24)*.62,strands(hw//2,hh,2,.30)],1); g_[:, :hw//2]*=.75+.5*np.clip(cl/ max(cl.mean(),1),0,2)*.5; HT[...,:3]=srgb(np.clip(np.array([.014,.012,.011])+g_[...,None]*np.array([.24,.228,.212]),0,1))*255; HT[...,3]=255; HT[:,:hw//2,3]=ca
+HT=np.zeros((hh,hw,4)); g_=np.concatenate([strands(hw//2,hh,1,.24)*.62,strands(hw//2,hh,2,.30)*.55],1); g_[:, :hw//2]*=.75+.5*np.clip(cl/ max(cl.mean(),1),0,2)*.5; HT[...,:3]=srgb(np.clip(np.array([.014,.012,.011])+g_[...,None]*np.array([.24,.228,.212]),0,1))*255; HT[...,3]=255; HT[:,:hw//2,3]=ca
 _cf,_=comps(hc['P'],hc['F']); _pk=np.random.default_rng(8).random(_cf.max()+1)<.5; hcF=hc['F'][_pk[_cf]]; hair=dict(P=np.concatenate([hp,BP]),F=np.concatenate([hcF,BF+len(hp)]),uv=np.concatenate([hc['uv']*[.5,1],BU])); hair['J']=np.zeros((len(hair['P']),4),int); hair['J'][:,0]=jn.index('Head'); hair['K']=np.zeros((len(hair['P']),4)); hair['K'][:,0]=1
 hcf,_=comps(hc['P'],hc['F']); un=np.unique(hcf); pick=np.random.default_rng(3).random(un.max()+1)<.22; hF=hc['F'][pick[hcf]]; print('strands',len(un),len(hF)); hair1=dict(P=np.concatenate([hp,lp[0]]),F=np.concatenate([hF,lp[1]+len(hp)]),uv=np.concatenate([hc['uv']*[.5,1],lp[2]])); us,iv=np.unique(hair1['F'],return_inverse=True); hair1=dict(P=hair1['P'][us],F=iv.reshape(-1,3),uv=hair1['uv'][us]); hair1['J']=np.zeros((len(us),4),int); hair1['J'][:,0]=jn.index('Head'); hair1['K']=np.zeros((len(us),4)); hair1['K'][:,0]=1
 # ---- a rag over her left shoulder: a long strip that lies on what is under it
@@ -249,7 +249,7 @@ def strip(cen_x,half,front,backl,off_,surf,m_,k_,wav=0):
     for _ in range(3): RP[1:-1]=.5*RP[1:-1]+.25*(RP[2:]+RP[:-2])
     ix=np.arange(k_*m_).reshape(k_,m_); return RP.reshape(-1,3),np.concatenate([np.stack([ix[:-1,:-1],ix[1:,:-1],ix[:-1,1:]],-1).reshape(-1,3),np.stack([ix[1:,:-1],ix[1:,1:],ix[:-1,1:]],-1).reshape(-1,3)]),np.stack([np.repeat(np.linspace(0,1,k_),m_),np.tile(np.linspace(.01,.99,m_),k_)],1)
 allF=np.concatenate([F,OF+len(P)]); allP=np.concatenate([P,OP.reshape(-1,3)]); sh0=ray(allF,allP)
-ST=[strip(lambda s0,g=g:g*(np.interp(s0,[-1,-.4,.3,1],[.062,.088,.100,.090])),.0185,.105,.185,.0105,sh0,5,40) for g in (1,-1)]
+ST=[strip(lambda s0,g=g:g*(np.interp(s0,[-1,-.4,.3,1],[.062,.088,.100,.090])),.0185,.105,.185,.0140,sh0,5,40) for g in (1,-1)]
 for p_,f_,u_ in ST: allF=np.concatenate([allF,f_+len(allP)]); allP=np.concatenate([allP,p_])
 sh=ray(allF,allP); m_=14; k_=46; u=np.linspace(-1,1,m_); RP=[]; x0=.152
 cen=np.array([x0,1.40,.01])
