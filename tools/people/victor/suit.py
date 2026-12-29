@@ -63,6 +63,12 @@ def seamsoft(X):   # where the net was carried on: no corner at the elbow or the
     for _ in range(70): X=X+(Af@X-X)*(w*.8)[:,None]
     return X
 X=seamsoft(X); H.V=X+belly(X); H.N=nrm(H.V,H.F); print('host',len(H.V),'points, y',H.V[:,1].min().round(3),H.V[:,1].max().round(3))
+def hangs(m):   # the skirt of the jacket belongs to the hips, not to the legs: sitting, it hangs beside the thigh instead of clinging to it
+    a=np.abs(np.arctan2(m.V[:,0],m.V[:,2]+.005)); s=ss(a,.55,1.35)*(.72-.34*ss(a,2.2,2.7))*ss(1.0-m.V[:,1],.02,.13)*(np.abs(m.V[:,0])<.235); L=[i for i,b in enumerate(names) if b[:-2] in('thigh','hip','thighroll','calf','knee')]; W=m.W.copy(); mv=(W[:,L]*s[:,None]); W[:,L]-=mv; W[:,names.index('pelvis')]+=mv.sum(1); m.W=W; m.D=m.D.copy()
+    for k,n_ in enumerate(m.n):
+        if n_.startswith('hip'): m.D[k]*=(1-s)[:,None]
+    return m
+hangs(H)
 def recalc(m):
     m.N=nrm(m.V,m.F); m.DN=np.array([nrm(m.V+d_,m.F)-m.N if np.abs(d_).max()>.0008 else 0*d_ for d_ in m.D]); return m
 def layer(off):   # the host, laid further out

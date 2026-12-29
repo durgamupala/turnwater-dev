@@ -1,7 +1,7 @@
 # tailor.py : the suit on the host H: shirt front, collar, tie, waistcoat, jacket with rolled lapels, pockets, buttons, watch chain
 rs=np.random.default_rng(52); az_=lambda V:np.arctan2(V[:,0],V[:,2]-NK[2]+.012); ZC=NK[2]-.012
 YB=1.150                                     # where the lapel ends
-def g(y): return np.interp(y,[.76,.86,1.00,1.10,YB,1.30,1.40,1.47],[.100,.082,.066,.056,.052,.064,.078,.084])   # half the opening of the jacket
+def g(y): return np.interp(y,[.76,.86,1.00,1.10,YB,1.30,1.40,1.47],[.100,.082,.066,.056,.052,.061,.0705,.075])   # half the opening of the jacket
 def wrinkle(V):   # wool worn by a man: shallow long folds, deeper in the crook of the elbow and under the arm
     o=np.zeros(len(V))
     for s_ in(1,-1):
@@ -12,21 +12,33 @@ def wrinkle(V):   # wool worn by a man: shallow long folds, deeper in the crook 
     return np.minimum(o,.0065)
 sho=lambda V:.007*ss(np.abs(V[:,0]),.10,.165)*(1-ss(np.abs(V[:,0]),.205,.27))*ss(H.N[:,1],.2,.8)   # the padded shoulder
 JK=layer(lambda V:.0115+sho(V)+wrinkle(V)); WC=layer(.0052); SH=layer(.0008)
+# the neckline is drawn in to his own neck; without it collar and knot stood off the throat
+PNr=lambda V:V[:,1]-NKY(V[:,2]); hn_=[p for p in parts if p['name']=='adam_head'][0]; nF=np.array(hn_['F']); nk_=(hn_['V'][nF][...,1].max(1)<1.60); ff_=body.F[(limb[body.F].max(1)<.3)&(body.V[body.F][...,1].min(1)>1.30)]
+T1=BVHTree.FromPolygons(hn_['V'].tolist(),nF[nk_].tolist()); T2b=BVHTree.FromPolygons(body.V.tolist(),ff_.tolist())
+def skinr(al,y):   # from the middle of the neck straight out: where his skin is at that height
+    d=(float(np.sin(al)),0.,float(np.cos(al))); o=(0.,float(y),float(ZC)); r=[h[3] for h in(T1.ray_cast(o,d,.16),T2b.ray_cast(o,d,.16)) if h[0] is not None]; return max(r) if r and max(r)<.105 else (min(r) if r else .062)
+AT=np.linspace(-np.pi,np.pi,73); YT=np.linspace(1.40,1.53,27); SKR=cv2.GaussianBlur(np.array([[skinr(a,y) for a in AT] for y in YT]).astype('f4'),(0,0),1.1,borderType=cv2.BORDER_REPLICATE)
+from scipy.interpolate import RegularGridInterpolator as RGI
+_sk=RGI((YT,AT),SKR,bounds_error=False,fill_value=None); sk=lambda al,y:float(_sk((np.clip(y,1.40,1.53),np.angle(np.exp(1j*al))))[()])
+def drawin(m,gap,a=-.045,b=-.006):
+    pn=PNr(m.V); k=np.where((pn>a)&(np.hypot(m.V[:,0],m.V[:,2]-ZC)<.15)&(np.abs(m.V[:,0])<.125))[0]; q=m.V[k]-[0,0,ZC]; rr=np.hypot(q[:,0],q[:,2]); al=np.arctan2(q[:,0],q[:,2]); lim=np.array([sk(x,y) for x,y in zip(al,m.V[k][:,1])])+gap; c=np.maximum(rr-lim,0)*ss(pn[k],a,b); m.V[k]-=np.c_[q[:,0]/rr,0*rr,q[:,2]/rr]*c[:,None]; print('neckline drawn in, most mm',(c.max()*1000).round(1)); return recalc(m)
+drawin(SH,.0045); drawin(WC,.0095); drawin(JK,.0165)
 hJ,hW,hS=Host(JK),Host(WC),Host(SH); fr_=lambda m:m.V[:,2]>ZC+.018
 PN=lambda V:np.where(np.abs(V[:,0])<.118,V[:,1]-NKY(V[:,2]),-9.)
 # --- white shirt: only what the waistcoat leaves open, and the cuffs
-f=np.minimum(np.minimum(.115-np.abs(SH.V[:,0]),SH.V[:,1]-1.18),np.where(SH.V[:,2]>ZC,1,-1)); f=np.minimum(f,-PN(SH.V)-.003); sh_v=clip(SH,f); WHITE=None; part(sh_v,'adam_shirt',shirt_uv(sh_v),*LIN)
+f=np.minimum(np.minimum(.115-np.abs(SH.V[:,0]),SH.V[:,1]-1.18),np.where(SH.V[:,2]>ZC,1,-1)); f=np.minimum(f,-PN(SH.V)+.010); sh_v=clip(SH,f); WHITE=None; part(sh_v,'adam_shirt',shirt_uv(sh_v),*LIN)
 def fold_collar():   # stand and fall in one: up inside, over, and down to two points
     n=64; out=[]; T_=np.linspace(0,1,n)
     for s_ in(1,-1):
         P=[]
         for t in T_:
-            top=np.pi*(1-t)+.055*t; bot=np.pi*(1-t)+(.055+.40*ss(np.array(t),.55,1.))*t; up0=.021*ss(np.array(t),.45,1.); hi=.030-.004*t+up0; fall=np.interp(t,[0,.5,.8,1],[.040,.044,.060,.092]); r0=max(neckr(top*s_,.0),neckr(top*s_,.014),neckr(top*s_,.026))*(1-ss(np.array(t),.5,1.))+(max(neckr(top*s_,.024),neckr(top*s_,.034))+.001)*ss(np.array(t),.5,1.)
+            top=np.pi*(1-t)+.055*t; bot=np.pi*(1-t)+(.055+.40*ss(np.array(t),.55,1.))*t; up0=.013*ss(np.array(t),.45,1.); hi=.030-.004*t+up0; fall=np.interp(t,[0,.5,.8,1],[.040,.044,.060,.092]); r0=max(neckr(top*s_,.0),neckr(top*s_,.014),neckr(top*s_,.026))*(1-ss(np.array(t),.5,1.))+(max(neckr(top*s_,.024),neckr(top*s_,.034))+.001)*ss(np.array(t),.5,1.)
             row=[]
-            for k,(l,h) in enumerate(((-.010,.0030),(.010,.0026),(hi-.003,.0026),(hi,.0040))): rr=r0+h; x,z_=np.sin(top*s_)*rr,np.cos(top*s_)*rr+ZC; row.append([x,NKY(z_)+l,z_])
+            for k,(l,h) in enumerate(((-.010,.0030),(.010,.0026),(hi-.003,.0026),(hi,.0040))): y_=float(NKY(np.array(np.cos(top)*.062+ZC)))+l; rr=sk(top*s_,y_)+h-.0006; x,z_=np.sin(top*s_)*rr,np.cos(top*s_)*rr+ZC; row.append([x,y_,z_]); ytop=y_
             for u in np.linspace(.08,1,7):
-                a=top+(bot-top)*u; rr=r0+.0062+.012*u; x,z_=np.sin(a*s_)*rr,np.cos(a*s_)*rr+ZC; q=np.array([x,NKY(z_)+hi-fall*u,z_]); c,n_=hS.near(q); d=(q-c)@n_
-                if d<.0042: q=c+n_*.0042
+                a=top+(bot-top)*u; yy_=ytop-fall*u; rr=max(sk(a*s_,yy_),sk(top*s_,ytop)-.002)+.0066+.004*u; x,z_=np.sin(a*s_)*rr,np.cos(a*s_)*rr+ZC; q=np.array([x,yy_,z_])
+                if PNr(q[None])[0]<.006:
+                    c,n_=hS.near(q); d=(q-c)@n_; q=c+n_*(.0042 if d<.0042 or u>.5 else d)
                 row.append(q.tolist())
             P.append(row)
         P=np.array(P); 
@@ -39,16 +51,20 @@ cl=fold_collar(); part(cl,'adam_collar',cl.uvv,*LIN)
 # --- the tie: a small tight knot, then flat down into the waistcoat
 CZ=cl.V[(np.abs(cl.V[:,0])<.022)&(cl.V[:,2]>ZC)]
 def cl_front(y): k=np.abs(CZ[:,1]-y)<.004; return CZ[k][:,2].max()+.0005 if k.any() else -9
+VW=1.262
 def tie():
-    y0=float(NKY(np.array(NK[2]+.062)))+.043; ys=np.r_[np.linspace(y0,y0-.040,7),np.linspace(y0-.0415,1.17,16)]; P=[]
+    fr0=cl.V[(np.abs(cl.V[:,0])<.03)&(cl.V[:,2]>ZC)]; y0=float(fr0[:,1].max())-.0015; ys=np.r_[np.linspace(y0,y0-.040,7),np.linspace(y0-.0415,1.225,22)]; P=[]
     for i,y in enumerate(ys):
         if i<7: t=i/6; w=.0205-.0085*t; h=.012*np.sin(np.pi*(.22+.62*t)); flat_=.0055
-        else: t=(i-7)/15; w=.0135+.019*min(1,t*1.15); h=.0028+.0022*np.exp(-t*7); flat_=.0045
+        else: t=(i-7)/21; w=.0135+.019*min(1,t*1.15); h=.0028+.0022*np.exp(-t*7); flat_=.0045
         row=[]
-        for u in np.linspace(-1,1,11): x=w*u; c=hS.front(x,y); zk=float(cl_front(y)); base=max(c[2],hS.front(0,min(y,y0-.036))[2]-.002,zk) ; e_=(1-abs(u)**(3 if i>=7 else 2.4)); dim=-.0022*np.exp(-(u/.22)**2)*(i>=7)*np.exp(-t*3); row.append([x,y,base+.0012+flat_*min(1,e_*3)+h*e_+dim])
+        for u in np.linspace(-1,1,11): x=w*u; c=hS.front(x,y) if i>=5 else np.array([x,y,-9.]); zk=ZC+sk(0,y)*float(np.cos(np.arcsin(min(.9,abs(x)/.055))))+.0045 if i<7 else -9.; base=max(c[2],(hS.front(0,y)[2]-.002 if i>=5 else -9.),zk) ; e_=(1-abs(u)**(3 if i>=7 else 2.4)); dim=-.0022*np.exp(-(u/.22)**2)*(i>=7)*np.exp(-t*3); row.append([x,y,base+.0012+flat_*min(1,e_*3)+h*e_+dim])
         P.append(row)
     P=np.array(P); P[:7,:,2]=np.maximum(P[:7,:,2],P[:7,:,2].max(0)*.6+P[:7,:,2]*.4)
     for _ in range(5): P[1:-1,:,2]=.5*P[1:-1,:,2]+.25*(P[:-2,:,2]+P[2:,:,2])
+    for i in range(7,len(P)):   # it goes down into the waistcoat, under its edges
+        y=P[i,0,1]; hw=float(np.interp(y,[VW-.001,VW,1.30,1.36,1.43,1.5],[-.05,.0,.020,.043,.072,.08]))
+        for j in range(11): x=P[i,j,0]; k=float(ss(np.array(hw-abs(x)),-.0005,.006)); P[i,j,2]=P[i,j,2]*k+(hS.front(x,y)[2]+.0016)*(1-k)
     m=grid(P,SH); uv=np.stack([P[...,0]/.05+.5+(P[...,1]-1.3)*0,(P[...,1])/.05],-1); uv[:7]=uv[:7]@np.array([[.9,.35],[-.35,.9]]); m.uvv=uv.reshape(-1,2); return m
 def silk():
     n=512; im=np.zeros((n,n,3),'f4'); im[:]=(52,46,24); yy,xx=np.mgrid[:n,:n]; im*=(1+.10*np.sin((xx+yy)*2*np.pi/8))[...,None]; 
@@ -72,9 +88,9 @@ def lapels():
         for y in ys: P.append(hJ.front(s_*g(y),y))
         p=P[-1]; a0=np.arctan2(abs(p[0]),p[2]-ZC); l0=float(p[1]-NKY(p[2])); r0=np.hypot(p[0],p[2]-ZC)
         for a in np.linspace(a0,np.pi,34)[1:]:
-            k=ss(np.array(a),a0,a0+.75); l=l0*(1-k)+.015*k; rr=max(neckr(a*s_,.0),neckr(a*s_,.014))+.0135; r=r0*(1-k)+rr*k; x,zz=np.sin(a)*r*s_,np.cos(a)*r+ZC; P.append(np.array([x,float(NKY(np.array(zz)))+l,zz]))
+            k=ss(np.array(a),a0-.25,a0+1.0); l=l0*(1-k)+.015*k; rr=sk(a*s_,float(NKY(np.array(np.cos(a)*.066+ZC)))+.012)+.0150; r=r0*(1-k)+rr*k; x,zz=np.sin(a)*r*s_,np.cos(a)*r+ZC; P.append(np.array([x,float(NKY(np.array(zz)))+l,zz]))
         P=np.array(P); 
-        for _ in range(16): P[1:-1]=.5*P[1:-1]+.25*(P[:-2]+P[2:])
+        for _ in range(40): P[1:-1]=.5*P[1:-1]+.25*(P[:-2]+P[2:])
         n=len(P); T_=nr(np.gradient(P,axis=0)); ny=len(ys); yq=np.r_[ys,np.full(n-ny,9.)]; tb=np.clip((np.arange(n)-ny)/(n-ny-1),0,1)
         # width: runs out at the button, widest at the peak, a notch, then the collar
         w=np.where(yq<1.372,.004+.084*ss(yq,YB-.012,1.345)**.75,np.interp(yq,[1.372,1.3755,1.384,1.415],[.088,.046,.050,.052])); w=np.where(np.arange(n)>=ny,.052-.004*tb,w); S_=np.r_[0,.05,.14,.28,.46,.64,.82,1.]; rows=[]
