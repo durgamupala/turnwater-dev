@@ -8,7 +8,7 @@ import { Stage, V, clamp, face, wrap } from './stage21';
 type Phase = 'camp' | 'steps' | 'found' | 'look' | 'friend' | 'end';
 const START = -7.2, NEAR = 0.15;
 export const make: MakeScene = (g) => {
-  const s = new Stage(g, 'hut'), h = hut(g, s, true), knife = new THREE.Group(); { const b = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.19, 0.004), s.mat(0xb7bcc0, { metalness: 0.6, roughness: 0.35 })), k = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.12, 0.02), s.mat(0x4a3422)); b.position.y = 0.155; knife.add(b, k); knife.name = 'knife'; s.root.add(knife); }
+  const s = new Stage(g, 'hut'), h = hut(g, s, true), knife = new THREE.Group(); { const b = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.19, 0.004), s.mat(0xb7bcc0, { metalness: 0.6, roughness: 0.35 })), k = new THREE.Mesh(new THREE.BoxGeometry(0.019, 0.12, 0.013), s.mat(0x4a3422)); b.position.y = 0.155; knife.add(b, k); knife.name = 'knife'; s.root.add(knife); }
   const me = alive(g.you), guards = ['x_guard1', 'x_guard2', 'x_guard3'] as const; for (const w of guards) g.people.get(w)!.look(null); let told = 0, at = 0, nod = 0, /** where he is in his short sleep, s */ cyc = 0, long = 3.4, awake = false, seen = 0, back = START, wrong = 0, count = 0, stir = 0; const looked = new Set<string>(); h.door(0.3); g.pace = 1.5; g.eye.yaw = 0; if (me) { knife.position.copy(me.hand('right')); knife.rotation.set(Math.PI / 2, 0, 0); knife.updateMatrixWorld(true); me.holds(knife, 'right'); }
   const S = { over: false, phase: 'camp' as Phase, get awake() { return awake; }, get nod() { return nod; },
     step: (dt: number) => {
