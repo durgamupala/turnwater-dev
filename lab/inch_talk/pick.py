@@ -41,7 +41,9 @@ def judge(f, l, k, text):
     y = x[int(beg * 16000):int(cut * 16000)]
     if len(y) < 1600: y = x; beg, cut = 0., len(x) / 16000
     t, _ = librosa.effects.trim(y, top_db=36); seen[key] = dict(ok=round(best['ok'], 2), said=best['said'].strip(), sim=round(float(emb(y if len(y) > 8000 else x) @ refs[r]), 2), beg=round(beg, 2), cut=round(cut, 2), pace=round(len(b) / (len(t) / 16000), 1)); json.dump(seen, open(C, 'w'), ensure_ascii=False); return seen[key]
-def finish(x, sr=24000):
+def finish(x, sr=24000, slow=1):
+    if slow < .985:   # said in a rush: slower, the voice stays as high as it was
+        sf.write(f'{V}/_s{TAG}.wav', x, sr); subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', f'{V}/_s{TAG}.wav', '-af', f'atempo={slow:.3f}', f'{V}/_t{TAG}.wav'], check=True); x = sf.read(f'{V}/_t{TAG}.wav')[0]
     _, (a, b) = librosa.effects.trim(x, top_db=38); x = x[max(0, a - 900):b + 1900].copy(); n = 400; x[:n] *= np.linspace(0, 1, n); x[-1800:] *= np.linspace(1, 0, 1800)
     # a dull take is made as clear as a real voice close by: from 1.2 kHz up, at most 7 dB, for the small speaker of a phone
     F = np.fft.rfft(x); q = np.fft.rfftfreq(len(x), 1 / sr); P2 = np.abs(F) ** 2; low = 10 * np.log10(P2[(q > 1000) & (q < 4000)].sum() / P2[(q > 80) & (q < 1000)].sum()); g = np.clip(-10 - low, 0, 7); x = np.fft.irfft(F * 10 ** (g / 20 / (1 + (1200 / np.maximum(q, 1)) ** 3)), len(x))
@@ -80,7 +82,7 @@ if __name__ == '__main__':
                 if p is None: poor.append('counting does not fall into ten'); again.append([l, k])
                 else:
                     for i, y in enumerate(p): b, d, e = finish(y); out[f'S3.adam.{11 + i}'] = dict(t=re.split('[,，、،]', s)[i].strip(' .。।'), a=len(blob), n=len(b), d=d, e=e); blob += b
-            b, d, e = finish(x); out[k].update(a=len(blob), n=len(b), d=d, e=e); blob += b
+            b, d, e = finish(x, slow=float(np.clip(1.2 * mid / j['pace'], .84, 1))); out[k].update(a=len(blob), n=len(b), d=d, e=e); blob += b
         if os.environ.get('PACK') != '0': open(f'{OUT}/{l}.mp3', 'wb').write(blob); json.dump(out, open(f'{OUT}/{l}.json', 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':'))
         print(f'{l}: {sum("a" in v for v in out.values())} with sound, {len(poor)} doubtful, {len(blob) // 1000} KB, {sum(v["d"] for v in out.values()):.0f} s'); print('\n'.join('   ' + p for p in poor), flush=True)
     json.dump(again, open(f'{V}/again{TAG}.json', 'w'), ensure_ascii=False)
