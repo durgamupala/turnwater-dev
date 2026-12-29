@@ -188,7 +188,7 @@ for r in range(R_):
     for k in range(3): rn[r,:,k]=np.interp(x_,c0_,rg[r,:,k])
     for k in range(2): un[r,:,k]=np.interp(x_,c0_,ug[r,:,k])
 rn=rn.reshape(-1,3); un=un.reshape(-1,2); print('hide wide at the hem cm',round(np.linalg.norm(np.diff(rn[-C_:],axis=0),axis=1).sum()*100,1))
-json.dump(dict(bind={a:np.round(BB[i].T.ravel(),6).tolist() for i,a in enumerate(names) if a in('pelvis','spine_01','spine_02','thigh_l','thigh_r','calf_l','calf_r','foot_l','foot_r')},rows=R_,cols=C_,thick=TH,rest=np.round(rn,5).ravel().tolist(),uv=np.round(un,5).ravel().tolist(),rim=i[:].tolist(),faces=F.ravel().tolist(),rimfaces=(s3.F).ravel().tolist()),open(HERE+'apron.json','w'))
+json.dump(dict(waist=round(float(wb.V[:,1].mean()),4),bind={a:np.round(BB[i].T.ravel(),6).tolist() for i,a in enumerate(names) if a in('pelvis','spine_01','spine_02','thigh_l','thigh_r','calf_l','calf_r','foot_l','foot_r')},rows=R_,cols=C_,thick=TH,rest=np.round(rn,5).ravel().tolist(),uv=np.round(un,5).ravel().tolist(),rim=i[:].tolist(),faces=F.ravel().tolist(),rimfaces=(s3.F).ravel().tolist()),open(HERE+'apron.json','w'))
 TAPE=pic('tx_drill_col.png'),pic('tx_drill_nrm.png'); yw=float(rowy[cutr]); hb=[ap,st]
 band=strip(hb,[(lambda a:(lambda p:p)(ap.V[cutr*nc+int(a)]))(a) for a in np.arange(0,nc,3)],.026,.0024,90,under=.0030); part(band,'adam_apron_band',np.c_[band.uvp[:,0]/.70,band.uvp[:,1]/.87+.5],*HD,rough=.5)
 ends=[ap.V[cutr*nc],ap.V[cutr*nc+nc-1]]; ends=ends if ends[0][0]>0 else ends[::-1]; aL=np.arctan2(ends[0][0],ends[0][2]); tie=[]
@@ -198,7 +198,7 @@ for x,L_,sw in((.012,.17,.018),(-.010,.13,-.022)): tie.append(strip([wb,pt],[mb+
 k_=np.linspace(0,1,9); blob=[]   # the knot: two flat loops and a wrap
 for s_ in(1,-1):
     a=np.linspace(0,2*np.pi,22,endpoint=False); cen=mb+un*.006; ly=np.array([0,1.,0]); lx=nr(np.cross(ly,un)); P=np.concatenate([cen+lx*(s_*(.024-.024*np.cos(a)))[:,None]+ly*(np.sin(a)*.011-.010*(1-np.cos(a))/2)[:,None]+un*(.0035*np.sin(a)+o_)[:,None]*1. for o_ in(0*a,0*a)]); w_=np.r_[-np.ones(22),np.ones(22)]*.0085; tn=nr(np.gradient(P[:22],axis=0)); sd=nr(np.cross(tn,un)*.35+un*.95); V=np.r_[P[:22]-sd*.007,P[:22]+sd*.007]; i=np.arange(22); j=np.roll(i,-1); F=np.r_[np.c_[i,j,j+22],np.c_[i,j+22,i+22]]; m=on(V,F,tie[0],k=1); m2=back(m,.0010); m.D*=0; m2.D=m.D; m.W[:]=m.W.mean(0); m2.W=m.W; e=join([m,m2]); e.uvp=np.r_[P[:22,:2],P[:22,:2]+.01]; e.uvp=np.r_[e.uvp,e.uvp]; blob.append(e)
-tie+=blob; tm_=join(tie); part(tm_,'adam_apron_tie',np.concatenate([a.uvp for a in tie])/TL,*TAPE)
+tie+=blob; tm_=join(tie); part(tm_,'adam_apron_tie',np.concatenate([a.uvp for a in tie])*[1/.70,1/.87]+[.3,.45],*HD,rough=.6)   # leather ties, as in his photograph
 c0,c1=[ap.V[int(nc*1+k)] for k in(5,nc-6)]; c0,c1=(c0,c1) if c0[0]>0 else (c1,c0); nape=bk(st,0,nkl(np.array([[0,0,-.075]]))[0]*0+NK[1]-.020); shd=lambda s_:st.V[np.argmin((st.V[:,0]-s_*.088)**2+(st.V[:,2]+.012)**2+np.where(st.N[:,1]>.5,0,9))]; mid_=lambda s_:st.V[np.argmin((st.V[:,0]-s_*.060)**2+(st.V[:,2]+.058)**2+np.where((st.N[:,1]>.0)&(st.V[:,1]>1.40),0,9))]
 apb=sub(ap,fr.max(1)<12); print('strap',[np.round(a,3).tolist() for a in(c0,shd(1),mid_(1),nape)]); neck=strip([apb,st],[c0+[0,-.030,0],c0,front(st,.100,1.36),shd(1),mid_(1),nape,mid_(-1),shd(-1),front(st,-.100,1.36),c1,c1+[0,-.030,0]],.024,.0022,150,under=.0012,smooth=30); part(neck,'adam_apron_strap',np.c_[neck.uvp[:,0]/.70,neck.uvp[:,1]/.87+.12],*HD,rough=.6)
 rv=[button(neck.mid[i],neck.up[i],np.array([0,1.,0]),neck,.0046,.0018) for i in(4,8,-9,-5)]; rv=join(rv); part(rv,'adam_rivets',rv.V[:,:2]*0+.5,flat((150,118,66)),rough=.38)
@@ -219,7 +219,7 @@ GL=GE.glasses(BB[74:76,:3,3],hV,hF,ears);
 for (v_g,n_g,f_g),nm_g,kw in zip(GL[:3],('adam_glasses','adam_glass','adam_glasses_wire'),(dict(col=flat((168,164,158)),rough=.30,metal=.45),dict(col=flat((235,240,240)),rough=.04,blend=[1,1,1,.10]),dict(col=flat((168,104,62)),rough=.36,metal=.85))): m=surf(v_g,f_g,wo(len(v_g)),N=n_g); part(m,nm_g,v_g[:,:2]*0+.5,kw.pop('col'),**kw)
 po,pd=GE.pencil(GE.groove(GE.Skin(hV,hF),ears[1],-1)[1],GL[3][1],hV,hF,-1); v_g,n_g,f_g,u_g=GE.pencil_mesh(po,pd,-1); pc=np.full((8,60,3),0,'u1'); pc[:,:12]=(70,120,150)[::1]; pc[:,12:36]=(120,168,205); pc[:,36:]=(58,56,54); part(surf(v_g,f_g,wo(len(v_g)),N=n_g),'adam_pencil',u_g,cv2.imencode('.png',pc)[1].tobytes(),rough=.55)
 exec(open(HERE+'facegl.inc.py').read())
-if os.environ.get('PHONE'): TUFTS,SINGLES,SEG,HAIRW=0,1700,3,2.8   # phones: fewer and thicker hairs over the photographed ones
+if os.environ.get('PHONE'): TUFTS,SINGLES,SEG,HAIRW=0,1540,3,2.9   # phones: fewer and thicker hairs over the photographed ones
 exec(open(HERE+'hair.inc.py').read())
 write(sys.argv[1],parts,names,BB,parent); T={}; loc={}
 for i,a in enumerate(nm): L=np.linalg.inv(BB[par[i]])@BB[i] if par[i]>=0 else BB[i]; loc[a]=L[:3,3].tolist()

@@ -9,7 +9,7 @@ const { chromium } = require('playwright'), fs = require('fs'), path = require('
     const h = window.__h = await human({ THREE: T, renderer: __gl, scene: pl.scene, now: () => t }, 'you', pl.start, '/foot/adam.glb', '/inch/adam_fits.bin', 'man.bin'); __scene.add(h.root); const mats = window.__mats = {};
     h.root.traverse((m) => { if (!m.isMesh) return; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; for (const a of [m.material].flat()) { const n = m.name + '|' + a.name; if (/(head|hand|skin|arm)/.test(n) && !/hair|lash|eye|apron|farm/.test(n)) { a.userData.skin = 1; flesh(a); } if (/lash/.test(n)) { a.roughness = 1; a.color.set(0x0b0807); } mats[n] = a; } });
     const A = new Apron(h.body.o, h.bones, await (await fetch('/foot/adam_apron.json')).json()), done = new Set(); const step = () => { h.pos.y = G(h.pos.x, h.pos.z); h.step(1 / 60); A.floor = h.pos.y; A.step(1 / 60); }; for (let i = 0; i < 40; i++) step();
-    while (t < when) { for (const d of pl.DO) if (t >= d[0] - 1e-6 && !done.has(d)) { done.add(d); d[1](h); } t += 1 / 60; step(); __step(1 / 60); }
+    window.adv = (w) => { while (t < w) { for (const d of pl.DO) if (t >= d[0] - 1e-6 && !done.has(d)) { done.add(d); d[1](h); } t += 1 / 60; step(); __step(1 / 60); } }; adv(when);
     window.shoot = (d = deg, D = dist, u = up, f = fov, bone = 'Head') => { const c = h.bones[bone].getWorldPosition(new T.Vector3()), a = d / 57.29578, y = c.y + u; __cam.fov = f; __cam.near = 0.05; __cam.updateProjectionMatrix(); return __at([c.x + Math.sin(a) * D, y, c.z + Math.cos(a) * D, c.x, y, c.z]); };
   }, [PLAN, +when, +fov, +dist, +up, +deg]);
   const names = await p.evaluate((V) => { window.__V = new Function(V)(); return Object.keys(window.__V); }, V);
