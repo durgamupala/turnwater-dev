@@ -1,3 +1,29 @@
+import * as THREE from 'three';
+import { OUTDOORS, toSun, type Outdoors } from '../places/light';
+import { YAW } from '../map';
 import type { More } from './index';
-/* Scenes S21 to S28. This file belongs to the thread that builds them */
-export const more: More = { scenes: {}, spots: {}, make: {} };
+import { CHAIR, HIS } from './hut21';
+import { LINES21 } from './text21';
+/* Scenes S21 to S28. This file belongs to the thread that builds them. S24 is two parts: the kitchen (S24) and the street (S24.5) */
+const C = (r: number, g: number, b: number) => new THREE.Color(r, g, b), base = OUTDOORS.S2!;
+/** high up at noon */ const high: Outdoors = { ...base, dir: toSun(200, 48), hills: null, air: { ...base.air, haze: 0.0022 }, sky: { ...base.sky, cover: 0.5, seed: 8.2 } };
+/** nine airships before the sun */ const shade: Outdoors = { ...high, sun: { color: C(1, 0.93, 0.82), power: 2.2 }, env: 0.72, sky: { ...high.sky, cover: 0.8, seed: 3.3 } };
+/** over the clouds, late */ const gold: Outdoors = { ...base, dir: toSun(262, 14), sun: { color: C(1, 0.82, 0.6), power: 4.6 }, hills: null, air: { cool: C(0.5, 0.55, 0.62), warm: C(0.75, 0.62, 0.5), haze: 0.0006, from: 0 }, sky: { ...base.sky, cover: 0.12, seed: 1.2, glow: C(1.3, 1.0, 0.72) } };
+/** the light is going */ const evening: Outdoors = { ...base, dir: toSun(250, 12), sun: { color: C(0.7, 0.75, 1), power: 0.35 }, env: 0.5, eye: 1.08, sky: { zenith: C(0.05, 0.07, 0.13), mid: C(0.11, 0.13, 0.2), low: C(0.27, 0.23, 0.24), glow: C(0.42, 0.29, 0.22), disc: C(0, 0, 0), cloudLit: C(0.2, 0.18, 0.2), cloudDark: C(0.06, 0.07, 0.1), ground: C(0.03, 0.03, 0.035), cover: 0.6, seed: 4.1, scale: 1 }, air: { cool: C(0.12, 0.13, 0.17), warm: C(0.2, 0.16, 0.14), haze: 0.004, from: 6 }, walls: { sky: C(0.3, 0.32, 0.4), noon: 0, lamps: 1.6 }, hills: null };
+const night: Outdoors = { ...evening, dir: toSun(150, 40), sun: { color: C(0.6, 0.7, 1), power: 0.5 }, env: 0.34, eye: 1.12, sky: { ...evening.sky, zenith: C(0.016, 0.025, 0.055), mid: C(0.03, 0.045, 0.085), low: C(0.07, 0.08, 0.12), glow: C(0.1, 0.1, 0.12) }, air: { cool: C(0.04, 0.05, 0.075), warm: C(0.05, 0.05, 0.07), haze: 0.006, from: 5 } };
+const { north, south, east, west } = YAW, hers = { x: 0, z: 0.98, yaw: south }, his = { x: HIS.x, z: HIS.z, yaw: HIS.yaw };
+export const more: More = {
+  scenes: {
+    S26: { name: 'The hut', day: 30, hour: 'night', load: [], goal: 'Get to the light', begins: 'the edge of the camp, the knife in your hand', ends: 'Oh! It\u2019s you!', next: 'S27', minutes: 4 },
+    S27: { name: 'An inch', day: 31, hour: 'night', load: [], goal: null, begins: 'the same place, the same eyes', ends: 'he sleeps, your thumb stays where it is', next: 'S28', minutes: 5 },
+    S28: { name: 'Let go', day: 31, hour: 'three nights', load: [], goal: 'Hold it', begins: 'on the free chair', ends: 'she points up', next: null, minutes: 7 },
+  },
+  spots: {
+    S26: { you: { x: 0, z: -21, yaw: north }, x_general: his, x_nora: hers, x_guard1: { x: 1.75, z: -16.4, yaw: 3.6 }, x_guard2: { x: -1.8, z: -12.6, yaw: 1.9 }, x_guard3: { x: 1.7, z: -9.1, yaw: south } },
+    S27: { you: { x: 0, z: 0.2, yaw: north }, x_general: his, x_nora: hers }, S28: { you: { x: CHAIR.x, z: CHAIR.z, yaw: CHAIR.yaw }, x_general: his, x_nora: hers, adam: { x: 0, z: -7, yaw: north } },
+  },
+  make: { S26: () => import('./s26'), S27: () => import('./s27'), S28: () => import('./s28') },
+  walked: { S26: [-6, 6, -24, 3], S27: [-3, 3, -3, 3], S28: [-3, 3, -3, 3] }, ground: { S26: 'boards', S27: 'boards', S28: 'boards' }, outdoors: { S26: night, S27: night, S28: night },
+  lines: LINES21, names: { x_general: 'The General', x_nora: 'Nora' },
+};
+void high; void shade; void gold; void evening; void east; void west;
