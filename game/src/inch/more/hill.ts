@@ -1,5 +1,6 @@
 import { bedded } from './folk29';
 import * as THREE from 'three';
+import { shell as steel } from '../things/shell';
 import { Stage, TONE as C, V } from './stage';
 /* The city on the hill as one street you can walk: the gate at z = 0, four streets of its own people one above the other, and at the top the hospital round the black hole. Up is +z, one metre in eighteen (feet higher than 9 m are lifted by moves/human.ts:157, let y = 9). River and mill lie below, at -z. */
 export const TOP = 92, RISE = 0.055, W = 3.6, WARD = { x0: -5, x1: 5, z0: 101, z1: 110, floor: 0.12 } as const, ROOF = { x: -7.5, z: 92, w: 7, d: 7, h: 3.2 } as const;
@@ -35,4 +36,4 @@ export function inBed(st: Stage, who: string, G: THREE.Object3D, long = 1.45) { 
 /** her kite, the only red thing in the game */
 export function kite(st: Stage) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0.6, 0, 0.42, 0.1, 0, 0, -0.6, 0, -0.42, 0.1, 0, 0, 0.1, 0.06], 3)); g.setIndex([0, 4, 1, 1, 4, 2, 2, 4, 3, 3, 4, 0]); g.computeVertexNormals(); const m = st.mesh('kite', g, 0xb3221c, V(), { shade: true }); (m.material as THREE.MeshStandardMaterial).side = THREE.DoubleSide; const s = new THREE.Line(new THREE.BufferGeometry().setFromPoints([V(), V()]), new THREE.LineBasicMaterial({ color: 0xd9d4c8 })); s.name = 'kite_string'; s.frustumCulled = false; st.root.add(s); return { o: m, /** flies at `at`, held at `hand` */ fly: (at: THREE.Vector3, hand: THREE.Vector3, tilt = 0) => { m.position.copy(at); m.rotation.set(-0.5, Math.atan2(hand.x - at.x, hand.z - at.z), tilt); const p = s.geometry.attributes.position; p.setXYZ(0, hand.x, hand.y, hand.z); p.setXYZ(1, at.x, at.y, at.z); p.needsUpdate = true; } }; }
 /** a shell, tip first along `v`. Its name is the name of its flyer */
-export function shellMesh(st: Stage, id: string, r = 0.06) { const g = new THREE.LatheGeometry([[0, 0], [r, 0], [r, r * 3.4], [r * 0.82, r * 5], [r * 0.45, r * 6.3], [0, r * 7]].map(([a, b]) => new THREE.Vector2(a, b - r * 3.5)), 20); g.rotateX(Math.PI / 2); return st.mesh(id, g, 0x767d84, V()); }
+export function shellMesh(st: Stage, id: string, r = 0.06) { const o = steel(), k = r / 0.055, m = st.mesh(id, o.geometry.clone().rotateY(Math.PI).scale(k, k, k), 0x767d84, V()); m.material = o.material as THREE.MeshStandardMaterial; return m; }

@@ -1,5 +1,6 @@
 import { OUTDOORS } from '../../places/light';
 import type { More } from '../index';
+import { said } from './said';
 import { worn } from './cast';
 /* what S11 brings along: its entry, places of the people, lines, words. The lines are numbered in the order they are spoken */
 export const l11: Partial<More> = {
@@ -7,10 +8,11 @@ export const l11: Partial<More> = {
   spots: { S11: { you: { x: 200, z: 301.1, yaw: Math.PI }, maia: { x: 200.35, z: 298.95, yaw: 0 }, adam: { x: 2.4, z: 21, yaw: Math.PI } } },
   make: { S11: worn(['x_general', 'x_rosa', 'x_bear1', 'x_bear2', 'x_bear3', 'x_bear4', 'x_folk1', 'x_folk2', 'x_folk3', 'x_folk7', 'x_folk5', 'x_folk6'], () => import('../s11')) },
   ground: { S11: 'cobble' }, outdoors: { S11: OUTDOORS.S5! },
-  lines: {
+  lines: said({
     'S11.maia.1': { who: 'maia', en: 'Your cup is going for a walk.' },
     'S11.maia.2': { who: 'maia', en: 'I\u2019m holding it. It still wants to go.' },
     'S11.maia.3': { who: 'maia', en: 'Now the windows are doing it too.' },
+    'S11.maia.4': { who: 'maia', en: 'Come and look!' },
     'S11.adam.1': { who: 'adam', en: 'It\u2019s higher than the church.' },
     'S11.you.1': { who: 'you', en: 'Then it\u2019s easy to hit.' },
     'S11.adam.2': { who: 'adam', en: 'Three hits. It hasn\u2019t noticed.' },
@@ -24,7 +26,7 @@ export const l11: Partial<More> = {
     'S11.x_rosa.4': { who: 'x_rosa', en: 'He\u2019s gone.' },
     'S11.x_rosa.5': { who: 'x_rosa', en: 'Then I\u2019ve stopped.' },
     'S11.adam.4': { who: 'adam', en: 'What did we hit?' },
-  },
+  }),
   words: `Stop it|أوقفه|让它停下|Párala|Arrête-la|Pare-a|इसे रोको|ওটা থামাও|त्याला थांबवा|దాన్ని ఆపు|அதை நிறுத்து|એને રોકો
 Hold the cup|أمسك الكوب|抓住杯子|Sujeta la taza|Tiens la tasse|Segure a xícara|प्याला पकड़ो|কাপটা ধরো|कप धर|కప్పు పట్టుకో|கோப்பையைப் பிடி|કપ પકડો
 See what it is|انظر ما هذا|去看看是什么|Mira qué es|Va voir ce que c’est|Veja o que é|देखो यह क्या है|দেখো ওটা কী|ते काय आहे ते बघ|అదేమిటో చూడు|அது என்னவென்று பார்|જુઓ એ શું છે

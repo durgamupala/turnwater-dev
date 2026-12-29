@@ -13,7 +13,7 @@ const lin = (c: number, k = 1): C3 => { const q = new THREE.Color(c); return [q.
 const WHO: Record<string, Partial<Cast> & { body: string }> = {
   x_general: CAST.x_general, x_victor: { ...CAST.x_victor, tall: 1.76 }, x_rosa: { body: 'nurse', tall: 1.68, look: { top: [0.2, 0.075, 0.04], low: [0.05, 0.05, 0.058], hair: [0.11, 0.05, 0.028, 0.85], skin: [0.92, 0.86, 0.82] } }, x_cook: CAST.x_cook, x_nurse: CAST.x_nurse,
   x_nora: { body: 'pia', tall: 1.3, look: { top: [0.3, 0.3, 0.28], low: [0.22, 0.22, 0.21], hair: [0.16, 0.1, 0.05, 0.85], skin: [1.08, 1.1, 1.12] } }, x_doctor: { body: 'senior', tall: 1.76, look: { top: [0.27, 0.27, 0.26], low: [0.05, 0.05, 0.055], hair: [0.3, 0.29, 0.28, 0.75], skin: [0.62, 0.58, 0.56] } },
-  x_mother: { body: 'tove' }, x_cards1: { body: 'senior' }, x_cards2: { body: 'bram3' }, x_leg: { body: 'young' }, x_boots1: { body: 'young' }, x_boots2: { body: 'bram3' }, x_gunboy: { body: 'young' }, x_c1: { body: 'nurse' }, x_c2: { body: 'bram3' }, x_c3: { body: 'senior' }, x_c4: { body: 'young' }, x_c5: { body: 'tove' }, x_c6: { body: 'senior' }, x_c7: { body: 'nurse' }, x_c8: { body: 'bram3' },
+  x_mother: { body: 'tove' }, x_cards1: { body: 'senior' }, x_cards2: { body: 'bram3' }, x_leg: { body: 'young' }, x_boots1: { body: 'young' }, x_boots2: { body: 'bram3' }, x_gunboy: { body: 'young' }, x_c1: { body: 'nurse' }, x_c2: { body: 'young' }, x_c3: { body: 'senior' }, x_c4: { body: 'bram3' }, x_c5: { body: 'tove' }, x_c6: { body: 'senior' }, x_c7: { body: 'nurse' }, x_c8: { body: 'bram3' },
 };
 const KINDS = ['young', 'bram3', 'senior', 'nurse', 'young', 'tove', 'bram3'], got = new Map<string, Body>(), acts = new Map<string, Acts>();
 export async function load29(g: Game): Promise<void> {
@@ -33,11 +33,11 @@ const M = new THREE.Matrix4(), T = new THREE.Matrix4(), v = new THREE.Vector3();
 class InBed extends Lying {
   frame: THREE.Object3D | null = null; heels = -0.6;
   override step(dt: number) {
-    const G = this.frame; if (!G) return; let on = true; for (let o: THREE.Object3D | null = G; o; o = o.parent) on &&= o.visible; this.root.visible = on; if (!on) return; G.updateWorldMatrix(true, false); v.set(0, 0.7, this.heels).applyMatrix4(G.matrixWorld); const e = G.matrixWorld.elements, yaw = Math.atan2(e[8], e[10]);
+    const G = this.frame; if (!G) return; let on = true; for (let o: THREE.Object3D | null = G; o; o = o.parent) on &&= o.visible; this.root.visible = on; if (!on) return; G.updateWorldMatrix(true, false); v.set(0, 0.755, this.heels).applyMatrix4(G.matrixWorld); const e = G.matrixWorld.elements, yaw = Math.atan2(e[8], e[10]);
     this.lies = true; Object.assign(this.bed, { x: v.x, y: v.y, z: v.z, yaw }); this.pos.copy(v); super.step(dt); M.makeTranslation(v.x, v.y, v.z).multiply(T.extractRotation(G.matrixWorld)).multiply(T.makeRotationY(-yaw)).multiply(T.makeTranslation(-v.x, -v.y, -v.z)); for (const o of this.fig.bones) o.matrixWorld.premultiply(M);
   }
 }
 /** lays her into this bed (its head is at +z); false: no body, the plain shapes stay */
 export function bedded(g: Game, who: string, bed: THREE.Object3D, long: number): boolean {
-  const c = cast(who, {}), B = got.get(c.body), A = acts.get(c.body); if (!B || !A) return false; const [, w, a] = BASE[c.body], id = (who + '_lies') as Who, p = new InBed(id, new Figure(B, c.look, id), A, [w, a], new THREE.Vector3(), 0, c); p.frame = bed; p.heels = long / 2 - 0.12 - c.tall!; g.people.get(id)?.root.removeFromParent(); g.people.set(id, p); g.world.add(p.root); return true;
+  const c = cast(who, {}), B = got.get(c.body), A = acts.get(c.body); if (!B || !A) return false; const [, w, a] = BASE[c.body], id = (who + '_lies') as Who, p = new InBed(id, new Figure(B, c.look, id), A, [w, a], new THREE.Vector3(), 0, c); p.frame = bed; p.heels = long / 2 - 0.12 - c.tall!; /* the pillow is under her head, not under her back */ bed.parent?.traverse((o) => { if (/_pillow$/.test(o.name)) { o.scale.z = 0.6; o.position.z = long / 2 - 0.14; } }); g.people.get(id)?.root.removeFromParent(); g.people.set(id, p); g.world.add(p.root); return true;
 }
