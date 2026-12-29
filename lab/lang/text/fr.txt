@@ -258,6 +258,7 @@ RECHARGER
 SIFFLE
 {n} pas
 Ensuite : {n}
+Soldat
 Pas aujourd’hui.
 C’est fini, Pia, n’aie pas peur. Mais reste en bas.
 Je l’ai renvoyé d’où il venait.

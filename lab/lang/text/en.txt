@@ -258,6 +258,7 @@ LOAD
 WHISTLE
 {n} steps
 Next: {n}
+Soldier
 Not today.
 It’s gone, Pia. Don’t be scared. Stay down there.
 Sent it right back to them.

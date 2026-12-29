@@ -258,6 +258,7 @@ RECARREGAR
 ASSOBIE
 {n} passos
 Agora: {n}
+Soldado
 Hoje não.
 Já foi, Pia, não precisa ter medo. Mas fica aí embaixo.
 Mandei de volta pra onde veio.

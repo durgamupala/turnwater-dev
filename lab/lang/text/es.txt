@@ -258,6 +258,7 @@ CARGAR
 SILBA
 {n} pasos
 Ahora: {n}
+Soldado
 Hoy no.
 Ya pasó, Pia, no tengas miedo. Pero quédate ahí abajo.
 La mandé de vuelta por donde vino.
