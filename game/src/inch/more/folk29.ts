@@ -13,7 +13,7 @@ const lin = (c: number, k = 1): C3 => { const q = new THREE.Color(c); return [q.
 const WHO: Record<string, Partial<Cast> & { body: string }> = {
   x_general: CAST.x_general, x_victor: { ...CAST.x_victor, tall: 1.76 }, x_rosa: { body: 'nurse', tall: 1.68, look: { top: [0.2, 0.075, 0.04], low: [0.05, 0.05, 0.058], hair: [0.11, 0.05, 0.028, 0.85], skin: [0.92, 0.86, 0.82] } }, x_cook: CAST.x_cook, x_nurse: CAST.x_nurse,
   x_nora: { body: 'pia', tall: 1.3, look: { top: [0.3, 0.3, 0.28], low: [0.22, 0.22, 0.21], hair: [0.16, 0.1, 0.05, 0.85], skin: [1.08, 1.1, 1.12] } }, x_doctor: { body: 'senior', tall: 1.76, look: { top: [0.27, 0.27, 0.26], low: [0.05, 0.05, 0.055], hair: [0.3, 0.29, 0.28, 0.75], skin: [0.62, 0.58, 0.56] } },
-  x_mother: { body: 'tove' }, x_cards1: { body: 'senior' }, x_cards2: { body: 'bram3' }, x_leg: { body: 'young' }, x_boots1: { body: 'young' }, x_boots2: { body: 'bram3' }, x_gunboy: { body: 'young' }, x_c1: { body: 'nurse' }, x_c2: { body: 'bram3' }, x_c3: { body: 'senior' }, x_c4: { body: 'young' }, x_c5: { body: 'tove' }, x_c6: { body: 'senior' }, x_c7: { body: 'nurse' }, x_c8: { body: 'bram3' },
+  x_mother: { body: 'tove' }, x_cards1: { body: 'senior' }, x_cards2: { body: 'bram3' }, x_leg: { body: 'young' }, x_boots1: { body: 'young' }, x_boots2: { body: 'bram3' }, x_gunboy: { body: 'young' }, x_c1: { body: 'nurse' }, x_c2: { body: 'young' }, x_c3: { body: 'senior' }, x_c4: { body: 'bram3' }, x_c5: { body: 'tove' }, x_c6: { body: 'senior' }, x_c7: { body: 'nurse' }, x_c8: { body: 'bram3' },
 };
 const KINDS = ['young', 'bram3', 'senior', 'nurse', 'young', 'tove', 'bram3'], got = new Map<string, Body>(), acts = new Map<string, Acts>();
 export async function load29(g: Game): Promise<void> {
