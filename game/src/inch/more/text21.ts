@@ -158,6 +158,7 @@ S28.x_nora.22|Papa wins. He's been practising with me.
 S28.adam.1|He killed Theo.
 S28.you.9|Yes.
 S28.adam.2|Because of him my brother's dead. And you're sitting here, holding his child. Let go.
+S28.adam.7|You only have to lift your hand. Nobody would ever know.
 S28.x_nora.12|Papa...
 S28.x_nora.9|Is that the one who talked so much? Your brother? I know him. From the radio.
 S28.adam.3|He never shut up.
