@@ -34,7 +34,7 @@ export class Props {
   async ball(id: string) {
     const t = this.thing(id), r = t.size[1] / 2, g = new THREE.SphereGeometry(r, 40, 24), P = g.getAttribute('position'), U = g.getAttribute('uv'), v = new THREE.Vector3(), c = new Float32Array(P.count * 3);
     for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i); const a = Math.atan2(v.z, v.x) / (Math.PI / 4), s = Math.abs(a - Math.round(a)) * Math.hypot(v.x, v.z) / r, k = Math.min(1, s / 0.05); v.multiplyScalar(1 - 0.012 * (1 - k)); P.setXYZ(i, v.x, v.y + r, v.z); c.fill(0.45 + 0.55 * k, i * 3, i * 3 + 3); U.setXY(i, U.getX(i) * 3, U.getY(i) * 1.5); }
-    g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.computeVertexNormals(); const m = (await this.mat('leather', new THREE.Color(1.1, 0.92, 0.72), 0.72)); (m as THREE.MeshStandardMaterial).vertexColors = true; return this.put(id, new THREE.Mesh(g, m));
+    g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.computeVertexNormals(); const m = (await this.mat('leather', new THREE.Color(0.62, 0.72, 0.74), 0.72)); (m as THREE.MeshStandardMaterial).vertexColors = true; return this.put(id, new THREE.Mesh(g, m));
   }
   /** iron pot with soup in it: rim, two ears, a wooden spoon */
   pot(id: string) {
