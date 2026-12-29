@@ -26,6 +26,7 @@ S2.ladder1.1|Essa escada é minha desde o casamento!
 S2.ladder2.1|O casamento era meu.
 S2.guard1.1|Hoje não. Vai pra casa e cuida da sua irmã.
 S2.guard2.1|Hoje não. Voltem pra casa, vocês dois.
+S2.maia.1|Foi você que disse pra não contar.
 S3.theo.1|Aí! O que foi que eu falei? Entrou e saiu de novo, e eu falei pro Adam, aquela é a janela da Maia, e ele me fala...
 S3.adam.1|Dezenove segundos. Entre entrar e sair.
 S3.theo.2|Ele contou! Começando uma guerra, e ele contando!
@@ -75,9 +76,13 @@ S7.letter.1|Preciso das suas mãos.
 S7.adam.2|Tinha mais coisa atrás.
 R.nora.1|Alô? Quem é?
 R.nora.2|Alô? Sou eu de novo. Você sabe alguma piada? Não me deixam rir, mas conta uma assim mesmo.
-R.nora.3|Caiu um dente meu. Tá numa xícara. Eu só queria que alguém soubesse.
-R.nora.4|Cavalo sonha? Aqui ninguém quer me dizer.
-R.nora.5|Eu tô te ouvindo, viu? Dá pra ouvir você respirar.
-R.nora.6|Se não te deixam falar, dá uma batidinha. Uma é sim.
-R.nora.7|Ah! Tem alguém aí mesmo!
+R.nora.3|Se não te deixam falar, dá uma batidinha. Uma é sim.
+R.nora.13|Ah! Tem alguém aí mesmo!
+R.nora.4|Caiu um dente meu. Já caiu algum seu?
+R.nora.14|Eu sabia que sim.
+R.nora.5|Cavalo sonha? Aqui ninguém quer me dizer.
+R.nora.15|Eu sabia!
+R.nora.6|Aí onde você tá também tá escuro?
+R.nora.16|Que bom. Então é o mesmo escuro.
+R.nora.7|Tá vindo alguém. Não bate.
 R.nora.8|Boa noite, seja lá quem for.

@@ -1,7 +1,7 @@
 """Writes game/src/inch/lines.ts from text/en.txt. The other languages, the lengths and the mouths lie in game/public/inch/talk/<code>.json (pick.py)."""
 import json, os, re
 import make
-ADDED = {'S7.adam.2', 'S4.theo.2', 'S3.maia.3', *(f'R.nora.{n}' for n in range(1, 9)), 'S2.theo.6', 'S2.theo.7', 'S2.guard2.1', 'S3.adam.10', 'S3.maia.2', 'S4.adam.2', *(f'S3.adam.{n}' for n in (7, 8, 9, 21, 22)), *(f'S3.theo.{n}' for n in range(7, 17))}
+ADDED = {'S7.adam.2', 'S4.theo.2', 'S3.maia.3', 'S2.maia.1', *(f'R.nora.{n}' for n in range(1, 17)), 'S2.theo.6', 'S2.theo.7', 'S2.guard2.1', 'S3.adam.10', 'S3.maia.2', 'S4.adam.2', *(f'S3.adam.{n}' for n in (7, 8, 9, 21, 22)), *(f'S3.theo.{n}' for n in range(7, 17))}
 # said across a street: from how far it is still as loud as beside you, m
 FAR = {**{f'S2.theo.{n}': 9 for n in range(1, 8)}, 'S3.brandt.1': 7, 'S2.ladder1.1': 3.5, 'S2.guard1.1': 3, 'S2.guard2.1': 3}
 WHO = {'nora': 'x_nora'}

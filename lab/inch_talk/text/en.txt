@@ -26,6 +26,7 @@ S2.ladder1.1|It's been my ladder since the wedding.
 S2.ladder2.1|It was my wedding.
 S2.guard1.1|Not today. Go home and look after your sister.
 S2.guard2.1|Not today. Go back home, both of you.
+S2.maia.1|You said not to tell.
 S3.theo.1|There! What did I tell you? It went in and it went out again, and I said to Adam, that's Maia's window, and he said...
 S3.adam.1|Nineteen seconds. Between in and out.
 S3.theo.2|He counted! There's a war starting, and he counts!
@@ -75,9 +76,13 @@ S7.letter.1|I need your hands.
 S7.adam.2|There was more on the back.
 R.nora.1|Hello? Who's that?
 R.nora.2|Hello? It's me again. Do you know any jokes? I'm not allowed to laugh, but tell me one anyway.
-R.nora.3|I've lost a tooth. It's in a cup. I just wanted somebody to know.
-R.nora.4|Do horses have dreams? Nobody here will say.
-R.nora.5|I can hear you, you know. You breathe.
-R.nora.6|If you're not allowed to talk, knock. Once for yes.
-R.nora.7|Oh! You are there!
+R.nora.3|If you're not allowed to talk, knock. Once for yes.
+R.nora.13|Oh! You are there.
+R.nora.4|I've lost a tooth. Have you ever lost one?
+R.nora.14|I thought so.
+R.nora.5|Do horses have dreams? Nobody here will say.
+R.nora.15|I knew it!
+R.nora.6|Is it dark where you are, too?
+R.nora.16|Good. Then it's the same dark.
+R.nora.7|Somebody's coming. Don't knock.
 R.nora.8|Good night, whoever you are.
