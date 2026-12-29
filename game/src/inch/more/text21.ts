@@ -43,6 +43,7 @@ S22.maia.8|The wind tore it! Look at the flags. Wait till they point at the ship
 S22.maia.9|Now! Now!
 S22.maia.10|It's like a flower.
 S22.x_captain.1|I can't see a thing. Is somebody going to help me down?
+S22.x_captain.2|I've got forty men up there who can't see. Where do we go?
 S22.x_flour.1|There goes my stall. I'm still here, though. I keep checking.
 S22.maia.11|Here. Half.
 S23.maia.1|Higher. Only because it's so quiet up here.
@@ -56,6 +57,7 @@ S24.maia.4|I'll just fetch some water to take along.
 S24.you.2|One, the sea. Two, a boat. Three, something with chocolate.
 S24.you.3|Don't talk. It's only a scratch.
 S24.you.4|That was the slow way. At least nobody lives in the river.
+S24.x_man.6|Safe!
 S24.adam.7|The river's safe. It takes you eleven seconds.
 S24.adam.8|Or back where it came from.
 S24.x_child.1|Two! I can see them from the roof! Two at once!
@@ -117,6 +119,7 @@ S27.x_general.16|I began to say it on the bridge. I shouted it on the train.
 S27.you.13|I heard you.
 S27.x_general.17|I told you on the mountain.
 S27.you.14|I heard that too.
+S27.x_general.18|You asked about her. Nobody else ever did.
 S27.you.7|Why did you go on shooting? You hit my sister.
 S27.x_general.10|Yes.
 S27.x_general.11|I thought, if there's nothing left of your town, then you'll have nowhere to go but here.
