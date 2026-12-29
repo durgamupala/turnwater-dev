@@ -4,16 +4,17 @@ import type { Solids } from '../../foot/solids';
 import type { Move, Person } from '../contract';
 import type { Grey } from '../grey';
 import type { Spot } from '../map';
+import { cuffs } from './cuff';
 /* You. The body and the walk are the finished figure's (foot/hero.ts); what is new is the power: a hand is held out to a thing far off and closes round it as if it were there.
    The arm points at the thing, never touches it, and shakes a little more the longer it holds. */
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), clamp = (a: number, l: number, h: number) => Math.max(l, Math.min(h, a)), ease = (k: number) => k * k * (3 - 2 * k);
 type Side = 'left' | 'right';
-/** how far each joint closes round the thing in the air, rad: knuckle, middle, tip */ const CLAW: Record<string, [number, number, number]> = { index: [0.34, 0.52, 0.3], middle: [0.42, 0.6, 0.34], ring: [0.46, 0.66, 0.36], pinky: [0.42, 0.66, 0.36] };
+/** how far each joint closes round the thing in the air, rad: knuckle, middle, tip */ const CLAW: Record<string, [number, number, number]> = { index: [0.34, 0.52, 0.3], middle: [0.42, 0.6, 0.34], ring: [0.44, 0.62, 0.35], pinky: [0.4, 0.58, 0.34] };
 /** and how wide the fingers stand while it does, rad to the thumb's side */ const WIDE: Record<string, number> = { index: 0.1, middle: 0.015, ring: -0.07, pinky: -0.17 };
 /** where the wrist is beside a thing close by, m from its middle */ const NEAR = { out: 0.135, fw: 0.02, up: -0.07 };
 let kept: Hero | null = null;
 /** loaded once, used in every scene */
-async function body(solids: Solids, gl: THREE.WebGLRenderer) { if (kept) { kept.solids = solids; return kept; } const h = new Hero(solids); await h.load(undefined, undefined, gl); return (kept = h); }
+async function body(solids: Solids, gl: THREE.WebGLRenderer) { if (kept) { kept.solids = solids; return kept; } const h = new Hero(solids); await h.load(undefined, undefined, gl); cuffs(h.o.getObjectByName('hero_lod0_1') as THREE.SkinnedMesh, h.o.getObjectByName('coat2') as THREE.SkinnedMesh, (n) => h.bones[n]); return (kept = h); }
 
 export async function you(solids: Solids, gl: THREE.WebGLRenderer, at: Spot, floor: number): Promise<Grey> {
   const h = await body(solids, gl), B = h.bones, root = h.o, pos = V(at.x, floor, at.z); root.name = 'you'; root.position.copy(pos); h.yaw = at.yaw; h.speed = 0;
@@ -30,7 +31,7 @@ export async function you(solids: Solids, gl: THREE.WebGLRenderer, at: Spot, flo
     /* far off: the arm is held out to it, palm before it. Close to your face, as the shell is: the hand stands beside it, as if to take it, and never touches it */
     const wrist = S.clone().addScaledVector(dir, L * 0.86); wrist.y -= 0.05; if (near > 0) wrist.lerp(w.to.clone().addScaledVector(out, NEAR.out).addScaledVector(fw, NEAR.fw).setY(w.to.y + NEAR.up), near); wrist.x += Math.sin(t * 43 + i) * shake; wrist.y += Math.sin(t * 37 + i * 2) * shake;
     h['bend'](i as 0 | 1, { p: wrist, k });
-    const F0 = wp('hand_' + s).sub(wp('lowerarm_' + s)).normalize(), was = frame(s).M, eye = w.to.clone().sub(wp('hand_' + s)).normalize(), d = UP.clone().multiplyScalar(0.66).addScaledVector(eye, 0.62).addScaledVector(out, -0.12).normalize(); if (near > 0) { d.lerp(fw.clone().multiplyScalar(0.8).addScaledVector(UP, 0.55), near).normalize(); eye.lerp(out.clone().negate(), near); } const N = eye.clone().addScaledVector(d, -eye.dot(d)).normalize();
+    const F0 = wp('hand_' + s).sub(wp('lowerarm_' + s)).normalize(), was = frame(s).M, eye = w.to.clone().sub(wp('hand_' + s)).normalize(), d = UP.clone().multiplyScalar(0.66).addScaledVector(eye, 0.62).addScaledVector(out, -0.12).normalize(); if (near > 0) { d.lerp(fw.clone().multiplyScalar(0.8).addScaledVector(UP, 0.55), near).normalize(); eye.lerp(out.clone().negate(), near); } /* a wrist folds only so far, else the skin leaves the sleeve */ { const a = d.angleTo(F0), most = 0.6; if (a > most) d.copy(F0).applyAxisAngle(F0.clone().cross(d.clone()).normalize(), most); } const N = eye.clone().addScaledVector(d, -eye.dot(d)).normalize();
     /* the forearm rolls with the palm, as the two bones in it do: turned in the wrist alone the cuff is wrung */ const a0 = was.addScaledVector(F0, -was.dot(F0)).normalize(), a1 = N.clone().addScaledVector(F0, -N.dot(F0)).normalize(), roll = Math.atan2(a0.clone().cross(a1).dot(F0), a0.dot(a1)); spin(B['upperarm_' + s], wp('lowerarm_' + s).sub(S).normalize(), 0); spin(B['lowerarm_' + s], F0, roll * 0.62 * k);
     h['flat'](i as 0 | 1, N, k, d);
     const f = frame(s), K = f.D.clone().cross(f.M).normalize(), tip = 0.18 + 0.82 * shut; for (const [n, c] of Object.entries(CLAW)) { const b = B[`${n}_01_${s}`], v = wp(`${n}_02_${s}`).sub(wp(`${n}_01_${s}`)).normalize(), e = K.clone().multiplyScalar(i ? -1 : 1), nowA = Math.atan2(v.dot(e), v.dot(f.D)); void nowA; if (!keep.has(b)) keep.set(b, b.quaternion.clone()); spin(b, f.M, (i ? 1 : -1) * WIDE[n] * k); c.forEach((r, j) => spin(B[`${n}_0${j + 1}_${s}`], K, r * tip * k)); }
