@@ -16,6 +16,8 @@ adam|(+)We're leaning. Pull it straight.
 adam|(+)It's black outside. And it's noon.
 adam|(+)Carry the candle along the walls. Where it bends, there's a hole.
 adam|(+)One more. I can hear it, and I can't see it.
+adam|(+)One.
+adam|(+)Two.
 maia|I don't sing.
 maia|(+)Another one! Higher!
 maia|(+)I forgot. Just now I forgot my leg.
