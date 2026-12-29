@@ -8,15 +8,18 @@ from scipy.ndimage import gaussian_filter1d
 from scipy.spatial.transform import Rotation as R
 import soma, bvh
 ACC, CMU, STY, OUT = sys.argv[1:5]; FPS = 30; soma.rest(f'{STY}/FW.npz'); HIP = np.array([0.13, -0.093, 0.025]); ANKLE = 0.082
-A = {os.path.basename(f)[8:-4]: f for f in glob.glob(f'{ACC}/**/*.bvh', recursive=True)}
-FREE = [(k, 'go') for k in A if k[0] == 'B' and not any(w in k for w in ('Box', 'Crouch', 'Hop', 'Leap', 'Skip', 'SideStep', 'Backward', 'WalkBack'))] + [(k, 'go') for k in ('C02_RunToStand', 'C03_Run', 'C04_RunToWalk1', 'C05_WalkToRun', 'C11_RunTurnLeft90', 'C12_RunTurnLeft45', 'C13_RunTurnLeft135', 'C14_RunTurnRight90', 'C15_RunTurnRight45', 'C16_RunTurnRight135', 'C18_RunChangeDirection')]
+def code(f):
+    """Female1_A01_Stand.bvh -> A01_Stand; Male2_A1_Stand.bvh -> M2_A01_Stand"""
+    who, c, *rest = os.path.basename(f)[:-4].split('_'); c = c[0] + c[1:].zfill(2) if who != 'Female1' and c[1:].isdigit() else c; return '_'.join(([] if who == 'Female1' else ['M' + who[-1]]) + [c, *rest])
+A = {code(f): f for f in sorted(glob.glob(f'{ACC}/**/*.bvh', recursive=True))}; MEN = {}
+FREE = [(k, 'go') for k in A if k[0] == 'B' and k[1] != '_' and not any(w in k for w in ('Box', 'Crouch', 'Hop', 'Leap', 'Skip', 'SideStep', 'Backward', 'WalkBack'))] + [(k, 'go') for k in ('C02_RunToStand', 'C03_Run', 'C04_RunToWalk1', 'C05_WalkToRun', 'C11_RunTurnLeft90', 'C12_RunTurnLeft45', 'C13_RunTurnLeft135', 'C14_RunTurnRight90', 'C15_RunTurnRight45', 'C16_RunTurnRight135', 'C18_RunChangeDirection')]
 FREE += [('A01_Stand', 'idle'), ('A02_Sway', 'idle'), ('A02_SwayT2', 'idle'), ('A04_Look', 'idle'), ('B22_SideStepLeft', 'side'), ('B23_SideStepRight', 'side'), ('B05_WalkBackwards', 'back')]
 # name in the game: (file, first second, last second)
 TAKES = {'sway': ('A02_Sway', 0, 99), 'look': ('A04_Look', 0, 99), 'wait': ('D2_Wait', 0, 99), 'talk': ('D3_ConversationGestures', 0, 25), 'turn': ('B15_WalkTurnAround180', 0, 99), 'walk': ('B03_Walk1', 0, 99), 'start': ('B01_StandToWalk', 0, 99), 'run': ('C05_WalkToRun', 0, 99), 'runstop': ('C02_RunToStand', 0, 99),
   'pickup': ('A05_PickUpBox', 0, 99), 'lift': ('A06_LiftBox', 0, 99), 'walkpick': ('B19_WalkToPickUpBox', 0, 99), 'walkbox': ('B20_WalkWithBox', 0, 99), 'putbox': ('B21_PutDownBoxToWalk', 0, 99), 'crouch': ('A07_Crouch', 0, 99), 'runcrouch': ('C26_RunToCrouch', 0, 99), 'crouchrun': ('C27_CrouchToRun1', 0, 99), 'stop': ('B02_WalkToStand', 0, 99), 'walkcrouch': ('B24_WalkToCrouch', 0, 99), 'crouchwalk': ('B25_CrouchToWalk', 0, 99), 'liedown': ('A08_CrouchToLie', 0, 99), 'getup': ('A10_LieToCrouch', 0, 99), 'crawl': ('A11_CrawlForward', 0, 10), 'leap': ('B18_WalkToLeapToWalk', 0, 99), 'skip': ('A13_Skipping', 0, 99), 'cartwheel': ('D6_CartWheel', 0, 99),
   'sit': ('113_15', 0, 99), 'floor': ('113_08', 0, 99), 'yawn': ('113_23', 0, 99), 'stairs': ('113_19', 0, 99), 'stepover': ('113_22', 0, 99), 'run113': ('113_07', 0, 99), 'walk113': ('113_25', 0, 99), 'bow': ('113_02', 0, 99), 'step': ('111_31', 0, 99), 'wave': ('113_27', 0, 99), 'stretch': ('114_16', 0, 99)}
 # other people and other takes: a list {name: [file, first second, last second]} as fifth argument; nothing for walking freely then
-if len(sys.argv) > 5: TAKES = {k: tuple(v) for k, v in json.load(open(sys.argv[5])).items()}; FREE = []
+if len(sys.argv) > 5: L = json.load(open(sys.argv[5])); FREE = [tuple(x) for x in L.pop('_free', [])]; TAKES = {k: tuple(v) for k, v in L.items()}
 SUBJECTS = sorted({f.split('_')[0] for f, _, _ in TAKES.values() if f[:1].isdigit()})
 def soft(x, s):
     n = min(len(x) - 1, int(s * 4)); a = 2 * x[0] - x[1:n + 1][::-1]; b = 2 * x[-1] - x[-n - 1:-1][::-1]
@@ -28,12 +31,22 @@ def stand():
     m = bvh.load(A['A01_Stand']); i = m['names'].index; G = m['G'][:, [i(k) for k in bvh.KEEP]]; return {j: R.from_matrix(np.einsum('nji,njk->nik', G[:, 3], G[:, j])).mean().as_matrix() for j in (6, 10)}
 REST = stand()
 HEAD = {}
+def man(who):
+    """the two men were measured with other axes in hips, back, neck, head and collar bones: what turns theirs into hers, from how each of them stands"""
+    if who in MEN: return MEN[who]
+    def still(f):
+        m = bvh.load(f); i = m['names'].index; X = m['X']; d = X[:, i('LeftUpLeg')] - X[:, i('RightUpLeg')]; d[:, 1] = 0; d = d.mean(0); d /= np.linalg.norm(d); F = np.stack([d, [0, 1, 0], np.cross(d, [0, 1, 0])], 1); return F.T @ np.stack([R.from_matrix(m['G'][:, i(k)]).mean().as_matrix() for k in bvh.KEEP])
+    a, b = still(A[who + '_A01_Stand']), still(A['A01_Stand']); MEN[who] = {j: a[j].T @ b[j] for j in (0, 1, 2, 3, 4, 5, 6, 10)}; return MEN[who]
 def person(f):
     """turns of the 22 joints, middle between the hip joints, ankles, balls, toes, leg length, 30 a second"""
     if f in A:
         m = bvh.load(A[f]); i = m['names'].index; g = [i(k) for k in bvh.KEEP]; G, X, leg = m['G'][:, g], m['X'], abs(m['off'][i('LeftLeg')][1] + m['off'][i('LeftFoot')][1]); a, b, c, e = ('UpLeg', 'Foot', 'ToeBase', 'ToeBase_end'); st = 1
         # in all 81 files her trunk leans 3 to 4 degrees back even when she stands still: the way the suit was measured, not the way she stands
-        X = X.copy(); side = G[:, 0, :, 0]; Q0 = R.from_rotvec(side * np.radians(3.5)).as_matrix(); G = G.copy()
+        X, G = X.copy(), G.copy()
+        if f[0] == 'M':
+            leg = np.linalg.norm(m['off'][i('LeftLeg')]) + np.linalg.norm(m['off'][i('LeftFoot')])
+            for j, C in man(f[:2]).items(): G[:, j] = G[:, j] @ C
+        side = G[:, 0, :, 0]; Q0 = R.from_rotvec(side * np.radians(3.5)).as_matrix(); G = G.copy()
         for j in (1, 2, 3, 6, 10): G[:, j] = Q0 @ G[:, j]
         for j, sg in ((6, -1), (10, 1)): G[:, j] = np.einsum('nij,njk,kl->nil', G[:, 3], np.einsum('nji,njk->nik', G[:, 3], G[:, j]), REST[j].T @ R.from_euler('z', sg * 7, degrees=True).as_matrix())
     else:
