@@ -8,12 +8,12 @@ from chatterbox.mtl_tts import ChatterboxMultilingualTTS
 torch.set_num_threads(1); M = '/tmp/vox/m'
 m = ChatterboxMultilingualTTS.from_local(M, 'cpu')
 if os.environ.get('V3', '1') == '1': s = load_file(M + '/t3_mtl23ls_v3.safetensors'); m.t3.load_state_dict(s); m.t3.eval()
-# half precision where the processor is made for it: 15 s a line instead of 36, the same voice
+# half precision only where the processor is made for it (avx512_bf16 or amx in lscpu): 15 s a line instead of 36, the same voice. Elsewhere it is slower
 half = lambda f: lambda *a, **k: whole(run(f, a, k))
 def run(f, a, k):
     with torch.autocast('cpu', torch.bfloat16): return f(*a, **k)
 whole = lambda r: tuple(whole(x) for x in r) if isinstance(r, tuple) else r.float() if torch.is_tensor(r) and r.is_floating_point() else r
-if os.environ.get('HALF', '1') == '1': m.t3.inference = half(m.t3.inference); m.s3gen.flow.inference = half(m.s3gen.flow.inference)
+if os.environ.get('HALF', str(int('bf16' in open('/proc/cpuinfo').read()))) == '1': m.t3.inference = half(m.t3.inference); m.s3gen.flow.inference = half(m.s3gen.flow.inference)
 ref = None; J = [j for j in json.load(open(sys.argv[1])) if not os.path.exists(j['out'])]
 # two at a time from one copy in memory: each takes every second line
 P = int(os.environ.get('P', 2)); me = 0

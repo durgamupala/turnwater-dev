@@ -1,6 +1,6 @@
 """The talk of An Inch (S1 to S7), from text/<code>.txt: one line each, NAME|words, the same names in all twelve.
    make.py check           are all names there in every language
-   make.py jobs LANG...    first takes: /tmp/vox/jobs_cb.json (Chatterbox) and jobs_maya.json (Maya 2 Native). English gets three takes of a short line at once, the others one: pick.py says which need more
+   make.py jobs LANG...    first takes: /tmp/vox/jobs_cb.json (Chatterbox) and jobs_maya.json (Maya 2 Native). English gets two takes of a short line at once, the others one: pick.py says which need more
    make.py again           two more takes of what pick.py doubted (/tmp/vox/again*.json)
 Then say_cb.py / say_maya.py speak them, pick.py listens and packs. Voices: ref/<voice>.wav, all invented, nobody's real voice."""
 import glob, json, os, re, sys
@@ -21,7 +21,7 @@ if __name__ == '__main__':
         for l in LANGS: t = rd(l); print(l, len(t), 'ok' if list(t) == list(E) and all(v and v == v.strip() for v in t.values()) else 'BAD')
     J = []
     if what == 'jobs':
-        for l in L: os.makedirs(f'{V}/raw/{l}', exist_ok=True); J += [job(l, k, s, n) for k, s in rd(l).items() for n in ((1, 2, 3) if l == 'en' and short(s) else (1,))]
+        for l in L: os.makedirs(f'{V}/raw/{l}', exist_ok=True); J += [job(l, k, s, n) for k, s in rd(l).items() for n in ((1, 2) if l == 'en' and short(s) else (1,))]
     if what == 'again':
         for f in glob.glob(f'{V}/again*.json'):
             for l, k in json.load(open(f)):
