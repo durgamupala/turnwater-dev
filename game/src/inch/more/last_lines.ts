@@ -1,3 +1,4 @@
+import { TONGUES } from './last_tongues';
 import type { Line } from '../lines';
 import type { Who } from '../map';
 /* What is said from S29 to the end, from whole_game/final/inch.md. Under each scene: who|words. The lines are numbered for each speaker by themselves: S29.adam.1, S29.adam.2.
@@ -190,12 +191,16 @@ adam|Maia!
 general|Go. That's your sister.
 doctor|I've nearly got it. Ten more seconds, and she'll live.
 doctor|(+)Four hands. If one of them opens, she dies.
+adam|(+)Shell! It's coming down on the roof!
+doctor|(+)Samuel. Left a little.
+doctor|(+)You. Don't breathe so loud.
 E1
 doctor|No.
 general|Is she all right? Your sister?
 you|Yes.
 general|Good. Then one of them's all right.
 doctor|I said I'd think about you later. I can't yet.
+doctor|(+)She's gone.
 E1b
 victor|Whose is that?
 boots1|They told me about him, up here. He was twelve. You tell me if he was useful.
@@ -208,6 +213,7 @@ you|Hello. Who's that?
 E2
 doctor|There. You can let go now. She's breathing.
 jonas|I know how it's done.
+doctor|(+)Oh. Your sister.
 E2b
 general|(+)It's burnt on one side.
 you|Come in, then. You're letting the cold in.
@@ -217,5 +223,6 @@ nora|Hello? Who's that?
 you|A friend.
 `;
 const KNOWN = new Set(['you', 'maia', 'adam', 'jonas']);
+const CODES = ['ar', 'zh', 'es', 'fr', 'pt', 'hi', 'bn', 'mr', 'te', 'ta', 'gu'];
 export const lines: Record<string, Line> = {};
-{ let s = ''; const n: Record<string, number> = {}; for (const r of TEXT.trim().split('\n')) { const i = r.indexOf('|'); if (i < 0) { s = r.trim(); continue; } const w = (KNOWN.has(r.slice(0, i)) ? '' : 'x_') + r.slice(0, i), t = r.slice(i + 1), k = `${s}.${w}`; n[k] = (n[k] ?? 0) + 1; lines[`${k}.${n[k]}`] = { who: w as Who, en: t.replace(/^\(\+\)/, ''), ...(t.startsWith('(+)') ? { added: true as const } : {}) }; } }
+{ let s = ''; const n: Record<string, number> = {}; for (const r of TEXT.trim().split('\n')) { const i = r.indexOf('|'); if (i < 0) { s = r.trim(); continue; } const w = (KNOWN.has(r.slice(0, i)) ? '' : 'x_') + r.slice(0, i), t = r.slice(i + 1), k = `${s}.${w}`; n[k] = (n[k] ?? 0) + 1; lines[`${k}.${n[k]}`] = { who: w as Who, en: t.replace(/^\(\+\)/, ''), ...(t.startsWith('(+)') ? { added: true as const } : {}), ...(TONGUES[`${k}.${n[k]}`] ? { in: Object.fromEntries(TONGUES[`${k}.${n[k]}`].split('|').map((v, j) => [CODES[j], v])) } : {}) }; } }
