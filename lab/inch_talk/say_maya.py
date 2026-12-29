@@ -1,6 +1,7 @@
 """Speaks lines with Maya 2 Native (Apache 2.0) on an ordinary processor: say_maya.py JOBS.json [{lang, ref, ref_text, text, out, seed, voice}].
    Their own engine needs a graphics card; this uses the plain decoder in their scripts/s2_serve_controls.py with the settings of the engine."""
 import sys, os, json, time, numpy as np, torch, soundfile as sf
+if all(os.path.exists(j['out']) for j in json.load(open(sys.argv[1]))): sys.exit()  # nothing to say, nothing to load
 R = '/tmp/vox/mayasrc'; sys.path[:0] = [R, R + '/scripts']
 from transformers import MimiModel
 from tts.data.packing_v2 import PackerV2
