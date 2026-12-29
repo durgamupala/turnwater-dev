@@ -28,6 +28,12 @@ Make **Adam** and **Maia** first, in two threads. Together they meet nearly ever
 - A few places on her throat, lips, teeth and forearms are still written in `barebind.py`. They were not moved: look at those places first on a new person.
 - Paths outside the folder: `/home/user/mpfb_home`, `/home/user/dl`, `/tmp/mhr` (the same for everybody). Pictures for looking at go to `/tmp`: two people built at once on one machine overwrite those.
 
+## Rule for every child
+Every picture of a child, also a close one and also a test, shows a fully dressed child in everyday clothes, closed up to the neck. Never bare shoulders, underwear, sleepwear or a scan suit. Garments are photographed with nobody in them. The base body is never shown. The old orders `pia_j1.json` and `pia_j2.json` break this rule: never run them.
+
+## Money and photos
+The woman's thread alone rents the machine and counts the money. Every other thread writes its photo texts into `people_kit/orders/NAME.md` and checks the photos before anything is sculpted. Sources for the bend shapes: `people_kit/bends_src/`.
+
 ## Steps
 1. **Write the person down** in ten lines from cast.md: age, height, build, skin, hair, what is uneven in the face. Invented face, never a real person.
 2. **Photos** (about 18): head from front, both sides, back; hands both sides; each garment alone. Even, soft light, no lamp shine, hair away from the jaw.

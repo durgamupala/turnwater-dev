@@ -99,6 +99,16 @@ for c,(c0,r0) in zip(eyes,E0):
     P0=body0[vh]; q0=np.linalg.norm(P0-c0,axis=1)-r0; fr=(P0[:,2]>c0[2]+r0*.35)&(np.linalg.norm(P0-c0,axis=1)<r0+.012); r=np.linalg.norm(body[vh]-c,axis=1); want=HP.R+np.clip(q0,.0004,.02); k=np.clip(1-(q0-.0008)/.0045,0,1)*fr; tgt=np.where(q0<.0045,want,np.maximum(r,HP.R+.0006)); r2=r+(tgt-r)*k; r2=np.where(fr,np.maximum(r2,HP.R+.0004),r2); body[vh]=c+(body[vh]-c)*(r2/r)[:,None]; print('lids moved to the ball, most mm',(np.abs(r2-r).max()*1000).round(1))
 SHUT=W1.SHUT; BLINK=W1.BLINK; cl=K('eye-left-closure')+K('eye-right-closure'); body=body+cl*SHUT-K('mouth-open')*float(os.environ.get('LIPS',.05)); mk['blink_L']=mk['blink_L']*(1-SHUT); mk['blink_R']=mk['blink_R']*(1-SHUT); hd['morph']=[m[hd['vi']] for m in mk.values()]
 for c in eyes: r=np.linalg.norm(body[vh]-c,axis=1); fr=(body[vh][:,2]>c[2]+.003)&(r<HP.R+.0007); body[vh[fr]]=c+(body[vh[fr]]-c)*((HP.R+.0007)/r[fr])[:,None]
+# the outer corner of the eye: the head laid over the sculpt left a small crumpled knot there, which stood out as a pale lump beside a closed lid
+_qn=d['body|Q'][g[d['body|Q']].all(1)]; _ed=np.unique(np.sort(np.concatenate([_qn[:,[i,(i+1)%4]] for i in range(4)]),1),axis=0); _ed=_ed[_ed[:,0]!=_ed[:,1]]
+def ease(X,k,n):   # X made even where k>0, n soft steps
+    for _ in range(n):
+        A_=np.zeros_like(X); n_=np.zeros(len(X)); np.add.at(A_,_ed[:,0],X[_ed[:,1]]); np.add.at(A_,_ed[:,1],X[_ed[:,0]]); np.add.at(n_,_ed[:,0],1); np.add.at(n_,_ed[:,1],1); X=X+(A_/np.maximum(n_,1)[:,None]-X)*(k*(n_>0))[:,None]
+    return X
+CORN={}
+for c in eyes:
+    m0=wr_['a'][263 if wr_['a'][263][0]*c[0]>0 else 33]; r=np.linalg.norm(body-c,axis=1); nn=(np.nan_to_num(normals(body,_qn))*(body-c)).sum(1)/np.maximum(r,1e-6); k=np.exp(-(np.linalg.norm(body-m0-[.0035*np.sign(c[0]),0,0],axis=1)/.0065)**4)*(nn>.05); CORN[c[0]>0]=(k*.6,m0); old=body.copy(); body=ease(body,k*.6*np.clip((r-HP.R-.0012)/.0015,0,1),W1.CORNER); print('corner of the eye evened mm',(np.linalg.norm(body-old,axis=1).max()*1000).round(2),'points',(k>.1).sum())
+LIDTH=float(os.environ.get('LIDTH',.35)); LIDW=float(os.environ.get('LIDW',.015)); LIDEVEN=float(os.environ.get('LIDEVEN',.9)); hgt0=lambda T,top,c,dq:np.clip((T[:,1]-(np.median(T[top,1])+.0008))/.002,0,1)*(np.abs(T[:,0]-c[0])<.020)
 # a blink closes the eye for good: the lids meet, and lie on the ball at the end of it. A squint is a part of it, with the lower lid
 for nm_,c in zip(('blink_L','blink_R') if eyes[0][0]>0 else ('blink_R','blink_L'),eyes):
     m_=mk[nm_]; full=K('eye-left-closure' if nm_[-1]=='L' else 'eye-right-closure'); a_=np.linalg.norm(full,axis=1); nz_=np.where(a_>2e-4)[0]; up=nz_[full[nz_,1]<0]; lo=nz_[full[nz_,1]>0]; top=up[a_[up]>np.percentile(a_[up],80)]; print(nm_,'falls mm',(a_[up].max()*1000).round(1),'rises',(a_[lo].max()*1000).round(1) if len(lo) else 0)
@@ -106,8 +116,16 @@ for nm_,c in zip(('blink_L','blink_R') if eyes[0][0]>0 else ('blink_R','blink_L'
     # the fold above the lid unrolls into one soft slope: left as it was it stood as a sharp ridge and drew a bright ring; the upper lid lies over the lower one
     qn=d['body|Q']; ed=np.unique(np.sort(np.concatenate([qn[:,[i,(i+1)%4]] for i in range(4)]),1),axis=0); ed=ed[ed[:,0]!=ed[:,1]]; dq=np.linalg.norm(T_-c,axis=1); zn=np.where((dq<HP.R+.012)&(T_[:,2]>c[2]+.002)&(T_[:,1]>c[1]-.0035))[0]; inz=np.zeros(len(T_)); inz[zn]=1
     edge_=np.zeros(len(T_),bool); edge_[top]=True; hgt=np.clip((T_[:,1]-(np.median(T_[top,1])+.0012))/.0025,0,1)*inz*np.clip((HP.R+.012-dq)/.004,0,1)
-    for _ in range(int(os.environ.get('LIDSM',14))):
+    # how far the skin stands off the ball runs evenly from the lashes to the bone round the eye; its place in the round stays. A few soft steps then take out what is left
+    import scipy.sparse as sL,scipy.sparse.linalg as sG
+    out0=(np.nan_to_num(normals(body,qn[g[qn].all(1)]))*(body-c)).sum(1)/np.maximum(np.linalg.norm(body-c,axis=1),1e-6)>.15   # skin, not the lining behind it
+    rn=np.linalg.norm(T_-c,axis=1); lk=np.where((full[:,1]<-1e-4)&(a_>2e-4)&(T_[:,2]>c[2])&(rn>HP.R+.0009))[0]; far=np.clip((T_[lk,1]-c[1]-.004)/.008,0,1); T_[lk]=c+(T_[lk]-c)*((HP.R+.0009+(rn[lk]-HP.R-.0009)*(LIDTH+(1-LIDTH)*far))/rn[lk])[:,None]; print('lid stood off the ball by mm',((rn[lk]-HP.R).max()*1000).round(1))   # a lid is a millimetre or two thick: drawn out straight by the blink it stood 3 mm off and looked like an egg
+    fz=np.where((dq<HP.R+LIDW)&(T_[:,2]>c[2]-.001)&(hgt0(T_,top,c,dq)>0)&out0&((full[:,1]<-1e-4)|(body[:,1]>c[1]+.005)))[0]; fz=np.intersect1d(fz,np.unique(ed)); rr_=np.linalg.norm(T_-c,axis=1); at=-np.ones(len(T_),int); at[fz]=np.arange(len(fz)); e2=np.r_[ed,ed[:,::-1]]; e2=e2[at[e2[:,0]]>=0]; ln=1/np.maximum(np.linalg.norm(T_[e2[:,0]]-T_[e2[:,1]],axis=1),2e-4); inn=at[e2[:,1]]>=0
+    rows=np.unique(np.r_[fz,e2[~inn,1][out0[e2[~inn,1]]&(T_[e2[~inn,1],1]>np.median(T_[top,1])+.004)]]); e3=np.r_[ed,ed[:,::-1]]; ro=-np.ones(len(T_),int); ro[rows]=np.arange(len(rows)); e3=e3[(ro[e3[:,0]]>=0)&(out0[e3[:,1]]|(at[e3[:,0]]>=0))]; dg=np.bincount(ro[e3[:,0]],minlength=len(rows)).astype(float)   # bends evenly, too: no edge where it meets the bone
+    L3=sL.csr_matrix((np.r_[np.full(len(rows),1.),-1/dg[ro[e3[:,0]]]],(np.r_[np.arange(len(rows)),ro[e3[:,0]]],np.r_[rows,e3[:,1]])),shape=(len(rows),len(T_))); kn_=rr_.copy(); kn_[fz]=0; Lf=L3[:,fz]; new=sG.spsolve((Lf.T@Lf+1e-9*sL.eye(len(fz))).tocsc(),-Lf.T@(L3@kn_)); T_[fz]=c+(T_[fz]-c)*((rr_[fz]+(new-rr_[fz])*LIDEVEN)/rr_[fz])[:,None]; print('lid evened, points',len(fz),'most mm',(np.abs(new-rr_[fz]).max()*1000).round(1))
+    for _ in range(int(os.environ.get('LIDSM',4))):
         A_=np.zeros_like(T_); n_=np.zeros(len(T_)); np.add.at(A_,ed[:,0],T_[ed[:,1]]); np.add.at(A_,ed[:,1],T_[ed[:,0]]); np.add.at(n_,ed[:,0],1); np.add.at(n_,ed[:,1],1); T_=T_+(A_/np.maximum(n_,1)[:,None]-T_)*(hgt*.6)[:,None]
+    T_=ease(T_,CORN[c[0]>0][0]*(full[:,1]<2e-4),W1.CORNER//2)
     lift=np.where((full[:,1]<0)&(a_>2e-4),.0011,.0007); r=np.linalg.norm(T_-c,axis=1); fr=(a_>2e-4)&(T_[:,2]>c[2])&(r<HP.R+lift); T_[fr]=c+(T_[fr]-c)*((HP.R+lift[fr])/r[fr])[:,None]; print('lid slope moved mm',(np.linalg.norm(T_-body-m_*F_[:,None],axis=1).max()*1000).round(2)); mk[nm_]=T_-body
     sq=mk[nm_]*np.where(full[:,1]>0,1.,.12)[:,None]; mk['squint_'+nm_[-1]]=sq+K('mouth-corner-puller')*0
 # frown, worry, raised brows, squint, wrinkled nose and pressed lips as scanned people do them
@@ -185,7 +203,7 @@ def cheek(a):   # the inside of the mouth is wet red flesh, not a black hole
     m=(np.abs(cv2.imread('h_col.png').astype(int)-np.array([23,24,43])).max(2)<14).astype('f4'); yy_,xx_=np.mgrid[0:m.shape[0],0:m.shape[1]]/m.shape[0]; m=m*(((xx_>.60)&(yy_>.70))|((np.abs(xx_-.51)<.10)&(np.abs(yy_-.617)<.03))); m=cv2.GaussianBlur(m,(0,0),1.5)[...,None]; return (a*(1-m)+np.array([40,38,92.])*m).astype('u1')
 import lidskin as LK
 import earback as EB
-hd['F']=hd['F'][:]; parts[0].update(col=jpg(cheek(parting(dim(EB.colour(cv2.imread('h_col.png'))))),2048,92),nrm=jpg(LK.lidflat(EB.relief(cv2.imread('h_nrm.png')),(255,128,128)),2048,92),mr=jpg(LK.lidflat(brow_dull(cv2.imread('h_ro.png'),cv2.imread('h_col.png')),(0,165,0)),1024,90),rough=1.)
+hd['F']=hd['F'][:]; parts[0].update(col=jpg(cheek(parting(dim(EB.colour(cv2.imread('h_col.png'))))),2048,92),nrm=jpg(LK.hairedge(LK.lidflat(EB.relief(cv2.imread('h_nrm.png')),(255,128,128)),cv2.imread('h_col.png'),(255,128,128)),2048,92),mr=jpg(LK.hairedge(LK.lidflat(brow_dull(cv2.imread('h_ro.png'),cv2.imread('h_col.png')),(0,165,0)),cv2.imread('h_col.png'),(0,232,0)),1024,90),rough=1.)
 HP.eye(eyes,BB,parts)
 mv=wr_['V'][vh]-body0[vh]; mt=cKDTree(body0[vh]); lipm=np.nanmedian(wr_['a'][[13,14,61,291]]-np.load('l3_mh.npy')[[13,14,61,291]],0); print('mouth moved',lipm.round(3))
 tv_=sc(d['teeth_base|V'])+lipm+[0,0,-.0075]; tv_[:,0]*=.94; te=piece('teeth_base',tv_)
@@ -216,6 +234,8 @@ for kk,m_ in mk.items():
 import trimesh as tr_; isk=np.ones(len(body),bool); isk[bg]=False; fh_=hd['vi'][hd['F']]; P_=body+mk['mouth_open']; fs_=fh_[isk[fh_].all(1)&(body[fh_][...,1].max(1)<1.60)]; tmk=tr_.Trimesh(P_,fs_,process=False); wbb=np.zeros(len(body)); wbb[bg]=wb_[:,0]; cand=np.where((~isk[fh_]).all(1)&(wbb[fh_].min(1)>.5))[0]; ptsk=np.concatenate([P_[fh_[cand]].mean(1),P_[fh_[cand]][:,0],P_[fh_[cand]][:,1],P_[fh_[cand]][:,2]]); qk,dk,tk_=tr_.proximity.closest_point(tmk,ptsk); sgk=((ptsk-qk)*tmk.face_normals[tk_]).sum(1).reshape(4,-1).max(0); dk=dk.reshape(4,-1).max(0); ybk=P_[fh_[cand]].mean(1); badk=cand[(sgk>-.0015)&(dk<.012)&(np.abs(ybk[:,0])>.022)]; print('lining through the cheek: faces',len(badk),'of',len(cand)); hd['F']=np.delete(hd['F'],badk,0)
 cS_=cv2.imread('h_col.png').astype(int)[(np.clip(hd['uv'][:,1],0,1)*2047).astype(int),(np.clip(hd['uv'][:,0],0,1)*2047).astype(int)]; stray_=(np.abs(cS_-np.array([23,24,43])).max(1)<30)[hd['F']].all(1)&(np.abs(body[hd['vi']][hd['F']][...,0]).min(1)>.040)&(body[hd['vi']][hd['F']][...,1].max(1)<1.545)&(body[hd['vi']][hd['F']][...,2].min(1)>.02); print('stray lining',stray_.sum(),body[hd['vi']][hd['F'][stray_]].mean(1).round(3)[:6].tolist()); hd['F']=hd['F'][~stray_]
 hd['morph']=[m[hd['vi']] for m in mk.values()]; N0_=normals(body,FQ_); hd['N']=N0_[hd['vi']] if False else hd['N']; hd['mnorm']=[np.nan_to_num(normals(body+m,FQ_)-N0_)[hd['vi']].astype('f4') for m in mk.values()]
+for q_,kk in enumerate(mk):   # the light on a closed lid is that of its true form: the light at rest is an older, softer one, and the difference stayed as a hard dark arc above the lid
+    if kk.startswith('blink'): w_=np.clip(np.linalg.norm(mk[kk],axis=1)/.0005,0,1)[hd['vi']][:,None]; hd['mnorm'][q_]=(hd['mnorm'][q_]+(np.nan_to_num(N0_)[hd['vi']]-hd['N'])*w_).astype('f4')
 ti_=rd('teeth/teeth_base/teeth.png')[...,:3].astype('f4'); import scipy.ndimage as N_i; hv_=N_i.binary_erosion(N_i.binary_opening(ti_.max(2)>14,iterations=1),iterations=2); i_=N_i.distance_transform_edt(~hv_,return_distances=False,return_indices=True); ti_=ti_[i_[0],i_[1]]   # each tooth stands on black in the picture: from afar the black ran into the enamel (found by the movement thread, lab/woman/checks/teethfix.py)
 rd_=np.clip((ti_[...,2]-ti_[...,1]-14)/22,0,1)[...,None]; ti_=ti_*np.array([1.,1.,1.15])*rd_*.75+np.clip(60+ti_.mean(2,keepdims=True)*1.05,0,232)*np.array([.90,.985,1.03])*.92*(1-rd_)
 te.update(name='woman_teeth',rough=.28,col=jpg(ti_.clip(0,255).astype('u1'),1024),mnames=list(mk),morph=tm_); parts.append(te)
@@ -261,8 +281,9 @@ for p in parts:
         if 'morph' in p: p['morph']=[m*k_ for m in p['morph']]
 BB[74:79,:3,3]=small(BB[74:79,:3,3])[0]
 for p in parts:   # no lock lies across the ear: its ends came out as black specks in the shell
-    if p['name'] in('woman_hair','woman_hair_cap'): c_=p['V'][p['F']]; on_=sum((np.abs(c_[...,0])>x)&(c_[...,1]>y0)&(c_[...,1]<y1)&(c_[...,2]>z0)&(c_[...,2]<z1) for x,y0,y1,z0,z1 in W1.EAR_CLEAR).astype(bool).any(1); print(p['name'],'over the ear taken away',on_.sum()); p['F']=p['F'][~on_]
+    if p['name'] in('woman_hair','woman_hair_cap'): c_=p['V'][p['F']]; on_=sum((np.abs(c_[...,0])>x)&(c_[...,1]>y0)&(c_[...,1]<y1)&(c_[...,2]>z0)&(c_[...,2]<z1) for x,y0,y1,z0,z1 in W1.EAR_CLEAR).astype(bool).any(1); print(p['name'],'over the ear taken away',on_.sum()); p['F']=p['F'][~on_]; f_=p['F']; _,l_=cc(coo_matrix((np.ones(len(f_)*2),(np.r_[f_[:,0],f_[:,1]],np.r_[f_[:,1],f_[:,2]])),(len(p['V']),)*2)); n_=np.bincount(l_[f_[:,0]],minlength=l_.max()+1); c_=p['V'][f_].mean(1); fa_=np.zeros(l_.max()+1,bool); fa_[l_[f_[(c_[:,1]<W1.CHEEK[0])&(c_[:,2]>W1.CHEEK[1]),0]]]=True; p['F']=f_[(n_[l_[f_[:,0]]]>=5)&~fa_[l_[f_[:,0]]]]; print('scraps of cut locks taken away',len(f_)-len(p['F']))   # what a cut leaves of a lock is a black tick on the skin
 exec(open(W1.OUTFIT).read())
+np.savez('/tmp/hair_dbg.npz',**{p['name']+'_'+k:p[k] for p in parts if p['name'] in('woman_hair','woman_hair_cap') for k in 'VF'})
 write(sys.argv[2],parts,names,BB,parent)
 # the bones as they rest in the file: the hero's own directions, her lengths
 T={}; loc={}

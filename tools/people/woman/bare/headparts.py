@@ -90,6 +90,17 @@ def fly(V,N,F,FU,parts,hb,n=W1.LOOSE):
             sd=np.cos(ro)*np.cross(tg[i],ns[i])+np.sin(ro)*ns[i]; w=wd*(1-.75*i/(k-1))
             for g in(-1,1): P_.append(pts[i]+sd*w*g/2); N_.append(ns[i]); U_.append([.30+.001*g,.2+.05*i])
         for i in range(k-1): a=o+2*i; F_+=[[a,a+1,a+2],[a+1,a+3,a+2]]
+    # down before the hairline: thin single hairs, each with its own root, length and way, so that hair begins little by little
+    dk=c[dark]; dt=cKDTree(dk); dist=dt.query(c)[0]; ar=np.linalg.norm(np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]),axis=1); q=np.where((dist<.013)&(L>W1.DARK)&(c[:,2]>.01)&(c[:,1]>W1.EAR_TOP-.004))[0]; pr=ar[q]*(np.exp(-(dist[q]/.0050)**2)+.14*np.exp(-(dist[q]/.010)**2)); nd=0
+    for j in rg.choice(q,W1.DOWN,p=pr/pr.sum()):
+        w3=rg.dirichlet([1,1,1]); p,nn=on((V[F[j]]*w3[:,None]).sum(0),0.); to=nr(dk[dt.query(p,k=24)[1]].mean(0)-p); a=np.clip((p[2]-.03)/.05,0,1); go=nr(to*.55+np.array([.55*np.sign(p[0]),.30,-.75])*a+nr(tie-p)*(1-a)+rg.normal(size=3)*.34); l=rg.uniform(.2,1)**1.3*(.024-.95*min(dist[j],.012)); cv=rg.normal(size=3)*.5; pts=[];ns=[]
+        for i in range(4): x,nn=on(p,.00008+.0011*(i/3)**1.4*rg.uniform(.6,1.4)); pts.append(x); ns.append(nn); go=nr(go+cv/3); go=nr(go-nn*(go@nn)); p=p+go*l/3
+        o=len(P_); pts=np.array(pts); tg=nr(np.gradient(pts,axis=0)); wd=rg.uniform(.00010,.00021); nd+=1
+        for i in range(4):
+            sd=np.cross(tg[i],ns[i])
+            for g in(-1,1): P_.append(pts[i]+sd*wd*(1-.7*i/3)*g/2); N_.append(ns[i]); U_.append([.30+.001*g,.2+.05*i])
+        for i in range(3): a=o+2*i; F_+=[[a,a+1,a+2],[a+1,a+3,a+2]]
+    print('down at the hairline',nd)
     h=[p for p in parts if p['name']=='woman_hair'][0]; o=len(h['V']); J=np.zeros((len(P_),4),int); J[:,0]=hb; W=np.zeros((len(P_),4),'f4'); W[:,0]=1; h.update(V=np.r_[h['V'],P_],N=np.r_[h['N'],N_],uv=np.r_[h['uv'],U_],F=np.r_[h['F'],np.array(F_)+o],J=np.r_[h['J'],J],W=np.r_[h['W'],W]); print('loose hairs',len(s),'faces',len(F_))
 def lashes(body,near,full,mk,c,parts,hb,seed):
     # real single lashes: rooted on the edge of the lid, curved, thin at the end; in a blink the upper ones turn down with the lid. near: body points of the head, full: how a blink moves them
@@ -135,9 +146,9 @@ def cap(V,N,F,FU,parts,hb,n=W1.LOCKS):
         for i in range(k-1): a=o+2*i; F_+=[[a,a+1,a+2],[a+1,a+3,a+2]]
     # short fine hairs that grow out of the skin before the hair begins: at the nape upwards, at the temples and the forehead backwards; so there is no line where hair starts
     sk=np.where(skin&(d<.0135)&(d>=0)&(c[:,1]>1.50))[0]; dd_=cKDTree(c[dark]).query(c[sk])[0]; dk=c[dark]; di=cKDTree(dk); sk2=np.where((dist:=di.query(c)[0])<.0125)[0]; sk2=sk2[(L[sk2]>W1.DARK)&(c[sk2][:,1]>1.505)&~((np.abs(c[sk2][:,0])>W1.EAR_X)&(c[sk2][:,1]<W1.EAR_TOP)&(np.abs(c[sk2][:,2]-.012)<.035))]
-    pr=ar[sk2]*np.exp(-(dist[sk2]/.008)**2)*~((np.abs(c[sk2][:,0])>.050)&(c[sk2][:,1]<1.60)); np_=(c[sk2][:,2]<0)&(c[sk2][:,1]<1.58); print('edge: nape',np_.sum(),'front',(~np_).sum()); pick=np.r_[rg.choice(sk2,170,p=pr*np_/(pr*np_).sum()),rg.choice(sk2,70,p=pr*~np_/(pr*~np_).sum())]; nb0=len(F_)
+    pr=ar[sk2]*np.exp(-(dist[sk2]/.008)**2)*~((np.abs(c[sk2][:,0])>.050)&(c[sk2][:,1]<1.60)); np_=(c[sk2][:,2]<0)&(c[sk2][:,1]<1.58); print('edge: nape',np_.sum(),'front',(~np_).sum()); pick=np.r_[rg.choice(sk2,170,p=pr*np_/(pr*np_).sum()),rg.choice(sk2,W1.BABY,p=pr*~np_/(pr*~np_).sum())]; nb0=len(F_)
     for j in pick:
-        p=on(c[j],0.)[0]; q0=dk[di.query(p,k=12)[1]].mean(0); fa=float(np.clip((p[2]-.02)/.03,0,1)); go=(nr(q0-p)*.55+nr(tie-p)*.6)*(1-fa)+nr(flow(p)+nr(q0-p)*.5)*fa+rg.normal(size=3)*(.22-.15*fa); l=rg.uniform(.013,.032); pts=[];ns=[]
+        p=on(c[j],0.)[0]; q0=dk[di.query(p,k=12)[1]].mean(0); fa=float(np.clip((p[2]-.02)/.03,0,1)); go=(nr(q0-p)*.55+nr(tie-p)*.6)*(1-fa)+nr(flow(p)+nr(q0-p)*.5)*fa+rg.normal(size=3)*(.22-.15*fa); l=rg.uniform(.013,.032)*(1-.25*fa); pts=[];ns=[]
         for i in range(4):
             q,nn=on(p,.0003+.0007*i/3); pts.append(q); ns.append(nn); g_=nr(go-nn*(go@nn)); p=p+g_*l/3; go=nr(go+.35*flow(p))
         o=len(P_); pts=np.array(pts); tg=nr(np.gradient(pts,axis=0)); wd=rg.uniform(.004,.008)
