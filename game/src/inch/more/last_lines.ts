@@ -114,7 +114,7 @@ rosa|(+)Next to him? I'd rather stand.
 rosa|(+)Hm. He eats like anybody else.
 rosa|Mind who you put next to me. I pull hard.
 general|Theo. Martin Hale. The Ferris boy. Nobody could tell me his first name.
-nora|He's cheating! I saw his hand!
+nora|That's cheating! I saw that hand!
 maia|(+)It went up! Did you see? It went up!
 mother|(+)I said I wouldn't get up for her. Then I was up.
 nurse|(+)She ate half a bowl. Half!
