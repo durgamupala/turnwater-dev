@@ -4,6 +4,11 @@ import type { Who } from './map';
    added: asked for in first_ten.md but not written out there. far: metres at which it is still as loud as close by. R = the radio in the kitchen after S7, one a day. S3.adam.11 to S3.adam.20 are one to ten, cut out of S3.adam.10. */
 export interface Line { who: Who; en: string; added?: true; far?: number; /** later scenes: the same in the other languages, by code (ar, zh, es ...), until the voices bring it */ in?: Record<string, string> }
 export const LINES: Record<string, Line> = {
+  'S2.ladder2.2': { who: 'ladder2', en: "And who sent it out again?", added: true },
+  'S2.ladder1.2': { who: 'ladder1', en: "It went in at Maia's window. I saw it.", added: true },
+  'S7.adam.3': { who: 'adam', en: "Go on. Read the rest.", added: true },
+  'S5.maia.1': { who: 'maia', en: "Theo? Get up.", added: true },
+  'S1.maia.8': { who: 'maia', en: "Everybody's outside. Come on!", added: true },
   'S1.maia.1': { who: 'maia', en: "Are they still at it?" },
   'S1.you.1': { who: 'you', en: "They'll get hungry." },
   'S1.maia.2': { who: 'maia', en: "Don't!" },

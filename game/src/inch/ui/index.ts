@@ -5,7 +5,7 @@ import { SCENES, type SceneId } from '../scenes';
 import type { Side } from '../thumbs';
 import { Buttons, type Show } from './buttons';
 import { Menu } from './menu';
-import { begins, ended, prefs } from './save';
+import { begins, ended, prefs, learnt } from './save';
 import { Talk } from './talk';
 import { Title } from './title';
 import { Way, type Here } from './way';
@@ -21,8 +21,9 @@ export class Ui {
   /** a part begins: remembers it, says the goal, looks for the way */
   begin(at: SceneId, solids: Solids) { this.at = at; begins(at); this.talk.hush(); this.talk.high(['S2', 'S3', 'S5', 'S6'].includes(at)); this.talk.goal(SCENES[at].goal); this.way.begin(at, solids); }
   /** a part has been played to its end: its line never shows by itself again */ end() { if (this.at) ended(this.at); this.talk.goal(null); }
+  /** he stands, s; how far he has walked himself, m */ private still = 0; private gone = 0; private was = { x: 1e9, z: 0, x0: 1e9, z0: 0 };
   /** once for each picture */
-  step(dt: number, s: Show, h: Here | null) { if (h) this.way.step(dt, h); this.buttons.step(dt, { ...s, whistle: s.whistle ?? this.way.offer, turn: s.turn ?? this.way.turn }); this.talk.step(dt); this.title.step(dt); }
+  step(dt: number, s: Show, h: Here | null) { if (h) { const q = this.was, d = Math.hypot(h.you.x - q.x, h.you.z - q.z); if (s.stick && s.walk && d < 0.5) { this.gone += d; if (this.gone > 1.5) learnt('walked'); } q.x = h.you.x; q.z = h.you.z; /* who stands about for long is told again what to do, and how to walk */ if (Math.hypot(h.you.x - q.x0, h.you.z - q.z0) > 0.9) { q.x0 = h.you.x; q.z0 = h.you.z; this.still = 0; } else if (!h.busy) this.still += dt; if (this.still > 5) this.talk.again5(); s = { ...s, stuck: this.still > 6 && !!this.at && ['S2', 'S5', 'S6'].includes(this.at) }; } if (h) this.way.step(dt, h); this.buttons.step(dt, { ...s, whistle: s.whistle ?? this.way.offer, turn: s.turn ?? this.way.turn }); this.talk.step(dt); this.title.step(dt); }
   /** a call, another app, fingers taken away */ pause() { if (this.at && !this.menu.on && !this.title.on) this.menu.open(); }
   get oneTap() { return prefs().oneTap; } get shake() { return prefs().shake; }
 }
