@@ -7,6 +7,7 @@ const things: Thing[] = [];
 export function far(o: THREE.Mesh, by: { from?: number; to?: number; cast?: number; moves?: boolean }) { if (o.layers.mask === 0) return; /* the whole of something cut in slices draws nothing */ things.push({ o, from: by.from ?? -1, to: by.to ?? 1e9, cast: by.cast, moves: by.moves, r: 0 }); }
 /** its shadow is chosen here */ export const weighed = (o: THREE.Object3D) => things.some((t) => t.o === o && t.cast !== undefined);
 /** others that choose by distance themselves */ export const also: ((eye: THREE.Vector3) => void)[] = [];
+/** a scene is put away: nobody asks for its loaves any more (else the whole old street stays in memory, 150 MB each time) */ export const forget = () => { also.length = 0; };
 export function weigh(eye: THREE.Vector3) {
   for (const f of also) f(eye);
   for (const t of things) {
