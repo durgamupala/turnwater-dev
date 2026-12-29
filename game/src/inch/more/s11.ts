@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import type { Use } from '../contract';
-import type { MakeScene } from '../game';
+import type { MakeSceneSlow } from '../game';
 import type { Flyer } from '../hands';
 import type { Who } from '../map';
 import { alive } from '../moves/things';
 import { FORT as F, ROOM, fort, room, shift, town } from './s08/fort';
 import { EndLine } from './s08/glass';
+import { houses, table } from './s08/real';
 import { Heavy } from './s08/heavy';
 import { PLACE, Radio } from './s08/radio';
 import { Stage, TONE, V, clamp, wrap, you } from './s08/stage';
@@ -13,8 +14,8 @@ import { Way } from './s08/way';
 import { keep, story } from './story';
 /* The iron fort. Nothing you throw stops it. You climb up while it rolls; a woman at the engine; on the roof he has one hand, and you know by now what to do with it */
 type Phase = 'cup' | 'window' | 'throw' | 'board' | 'climb' | 'walk' | 'duck' | 'aft' | 'inside' | 'lever' | 'up' | 'roof' | 'shout' | 'ball' | 'scream' | 'rosa' | 'carried' | 'night' | 'end';
-export const make: MakeScene = (g) => {
-  const W = town(g), B = fort(g), R = room(g), L = new Stage(g, 'x_fort_loose'), me = g.you, ad = g.people.get('adam')!, maia = g.people.get('maia')!, end = new EndLine(), way = new Way(g), START = -34; shift(B, START);
+export const make: MakeSceneSlow = async (g) => {
+  const W = town(g), B = fort(g), R = room(g), L = new Stage(g, 'x_fort_loose'), me = g.you, ad = g.people.get('adam')!, maia = g.people.get('maia')!, end = new EndLine(), way = new Way(g), START = -34; shift(B, START); await Promise.all([houses(W), table(R, 'room_table', (n) => n.startsWith('room_leg'))]);
   let at = 0, riding = false, base = START, gone = 0, sway = 0, caps = false, wins = 0, fade: { t: number; f: () => void; done: boolean } | null = null, climb: { a: THREE.Vector3; b: THREE.Vector3; t: number; d: number; yaw: number; then: Phase } | null = null; const uses: Use[] = [];
   // the kitchen: a cup that walks
   const cup = new THREE.Group(); cup.name = 'fort_cup'; const c0 = L.mesh(new THREE.CylinderGeometry(0.042, 0.034, 0.09, 20), 0xd9d3c4, cup); c0.position.y = 0; const h0 = L.mesh(new THREE.TorusGeometry(0.024, 0.007, 8, 16), 0xd9d3c4, cup); h0.position.set(0.055, 0, 0); cup.position.set(ROOM.x - 0.45, 0.793, ROOM.z + 0.2); L.root.add(cup); let cupF: Flyer | null = null, cupHeld = false; const radio = new Radio(g, L, V(ROOM.x, 0.745, ROOM.z - 0.1), 0); radio.o.visible = false; radio.there = false;
@@ -73,7 +74,7 @@ export const make: MakeScene = (g) => {
       if (fall) { fall.v.y -= 9.8 * dt; fall.o.position.addScaledVector(fall.v, dt); fall.o.rotation.x += dt * 0.7; if (fall.o.position.x > -6.2) fall.v.x -= dt * 9; if (fall.o.position.y < 0.9) { fall.o.position.y = 0.9; fall = null; g.sound.play('land', V(-6, 0, base + 9)); } } if (hit && bv && P !== 'carried') { bv.y -= 9.8 * dt; ball.position.addScaledVector(bv, dt); const low = F.deck + 0.075; if (ball.position.y < low) { ball.position.y = low; bv.y = Math.abs(bv.y) * 0.4; bv.x *= 0.7; bv.z *= 0.7; if (bv.length() < 0.2) bv = null; } ball.position.x = clamp(ball.position.x, -3.3, 3.3); ball.position.z = clamp(ball.position.z, base + 1.5, base + 9.8); }
     },
     uses: () => uses, things: () => [...W.list, ...B.list, ...R.list, ...L.list],
-    robot: (_dt: number, r: Parameters<ReturnType<MakeScene>['robot']>[1]) => {
+    robot: (_dt: number, r: Parameters<Awaited<ReturnType<MakeSceneSlow>>['robot']>[1]) => {
       if (fade || climb) return; const y = me.pos, P = S.phase, act = (id: string) => { const u = uses.find((q) => q.id === id)!; if (u.on()) u.act(); }, both = (q: Heavy, yaw: number) => { if (q.state === 'gone' || !q.on) { r.lift('left'); r.lift('right'); return; } if (q.hands < 2) { for (const s of ['left', 'right'] as const) if (!g.h.hand[s].has) { if (r.down(s)) r.lift(s); else r.press(s); } return; } wait += 1 / 30; if (r.turn(yaw) && wait > 1.2) { wait = 0; r.flick('right'); r.lift('left'); } };
       if (P === 'cup') { if (cupF?.state === 'fly') r.press('right'); } else if (P === 'window') { r.lift('right'); if (r.to(ROOM.x - 1.4, ROOM.z - 1.6, 0.5) || y.z < ROOM.z - 1.3) act('door'); }
       else if (P === 'throw') { const q = shots[shot]; if (q) both(q, Math.atan2(-y.x, nose() - y.z)); } else if (P === 'board' && nose() > 9) { const z = base + F.ladder1; if (r.to(5.7, z, 0.4) || uses.find((q) => q.id === 'ladder1')!.on() && Math.hypot(y.x - 5.3, y.z - z) < 1.2) { r.lift('left'); act('ladder1'); } }
