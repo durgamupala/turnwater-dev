@@ -31,7 +31,7 @@ export const BANK = 8, DIG = 10, WALL = 42;
 export function dig(raw: P[], k: 'wall' | 'path', streets: Street[], works: Work[]): P[] { let run = 0; const out: P[] = []; for (const p of even(raw, 2)) { const r = Math.hypot(p[0], p[1]); if (r < TOP + 3 || r > FOOT - 2 || streets.some((s) => s.houses.some((h) => len([h.x, h.y], p) < 5.4) || (k === 'wall' && s.line.some((q) => len(q, p) < 4))) || works.some((w) => w.line.some((q) => len(q, p) < 3))) { if (out.length > 3) break; out.length = 0; run = 0; continue; } if (out.length) run += len(out[out.length - 1], p); if (run > WALL) break; out.push(p); } return out; }
 /** does this wall lie between that house and the foot of the hill? */
 export const behind = (l: P[], x: number, y: number) => { const r = Math.hypot(x, y), a = Math.atan2(y, x); return l.some((p) => { let d = Math.abs(Math.atan2(p[1], p[0]) - a); d = Math.min(d, Math.PI * 2 - d); return Math.hypot(p[0], p[1]) > r && d * r < 5; }); };
-export const touches = (l: P[], s: Street) => touches(l, s);
+export const touches = (l: P[], s: Street) => l.some((p) => s.line.some((q) => len(p, q) < 11));
 export interface Work { k: 'wall' | 'path'; line: P[]; /** how many more shells a wall can take */ left?: number }
 /** somebody at your door: which evening, and what follows from yes and no. The words are in words.ts */
 export type Visit = 'night' | 'fever' | 'loaf' | 'supper' | 'boy' | 'offer' | 'lamps' | 'children';
@@ -108,7 +108,7 @@ export class Night {
   private hs(q: string) { const id = q.replace(/\d+$/, '') as StreetId; return this.city.street(id)!.houses[+q.slice(id.length)]; }
   private danger(q: string) { const h = this.hs(q); return this.radius(h.x, h.y) - Math.hypot(h.x, h.y); }
   /** people a second that a street lets up the hill */
-  flow(s: Street) { return (0.045 + 0.085 * (1 - s.across)) * (0.3 + 0.45 * s.step) * (this.city.between.some((b) => b.includes(s.id)) ? 1.15 : 1) * (this.paths.some((l) => l.some((p) => s.line.some((q) => len(p, q) < 11))) ? 1.8 : 1) * (this.city.lamps ? 1.35 : 1); }
+  flow(s: Street) { return (0.045 + 0.085 * (1 - s.across)) * (0.3 + 0.45 * s.step) * (this.city.between.some((b) => b.includes(s.id)) ? 1.15 : 1) * (this.paths.some((l) => touches(l, s)) ? 1.8 : 1) * (this.city.lamps ? 1.35 : 1); }
   /** your hand under a falling house */
   catch(hand: number, h: Hit) { if (this.hands[hand] || (this.call && this.hands[1 - hand]) || this.hands.includes(h) || !this.hits.includes(h)) return false; this.hands[hand] = h; this.ev.push({ k: 'hold' }); return true; }
   inside(id: StreetId) { return Object.keys(this.home).reduce((a, q) => a + (q.replace(/\d+$/, '') === id ? this.home[q] : 0), 0); }
