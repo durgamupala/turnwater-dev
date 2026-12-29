@@ -46,7 +46,7 @@ export class ThreeBall {
       if (e.k === 'caught') { this.caught++; this.run++; this.best = Math.max(this.best, this.run); /* Adam counts what you catch in a row, aloud, up to ten */ if (this.phase === 'game' && this.run >= 3 && this.run <= 10 && !this.talking) this.talk(`S3.adam.${10 + this.run}`); }
       if (e.k === 'hit') { this.blink = 1; this.sound('thud', e.f.p); if (this.phase === 'third') { if (!this.cap) this.cap = { x: y.x + Math.sin(h.yaw + 2.6) * 1.1, y: 0, z: y.z + Math.cos(h.yaw + 2.6) * 1.1 }; } if (e.f.by !== 'you') { if (this.phase === 'game') this.why = { who: 'them', by: e.f.by === 'adam' ? 'adam' : 'theo', t: this.t }; this.count('them'); } if (this.phase === 'game') this.once('S3.adam.8'); else if (this.phase === 'one' && this.at > 1) this.talk('S3.theo.13'); }
       if (e.k === 'sent') { this.sound('send', e.f.p); if (this.phase === 'blind') { /* without looking: over the wall it goes, into the glass */ e.f.v = lob(e.f.p, { x: 60 + (this.rnd() - 0.5) * 3, y: 0.5, z: -36 }, 13, e.f.g); this.go('glass'); } }
-      if (e.k === 'land') { if (e.at === 'glass_frames' || e.at === 'ground' && e.f.p.z < YARD[2] - 0.3) this.sound('glass', e.f.p); else this.sound('bounce', e.f.p, Math.min(1, (e.speed ?? 0) / 8)); }
+      if (e.k === 'land') { if (e.at === 'glass_frames') this.sound('glass', e.f.p); /* Mr Brandt's window, behind the wall */ else if (e.at === 'ground' && e.f.p.z < YARD[2] - 0.3) this.sound('glass_far', e.f.p); else this.sound('bounce', e.f.p, Math.min(1, (e.speed ?? 0) / 8)); }
     }
     for (const b of this.bros) {
       b.busy -= dt; b.at += dt; if (b.wind > 0) { b.wind -= dt; if (b.wind <= 0) this.toss(b); }
