@@ -2,6 +2,7 @@ import { Hem } from '../../foot/hem';
 import { cloth, Outline, inside, type Cloth, type Cloud } from '../../foot/cloth';
 import type { Solids } from '../../foot/solids';
 import * as THREE from 'three';
+import { gone } from '../../foot/sky';
 import { JOINTS } from '../../foot/motion';
 import { face, reach, turned } from '../../foot/take';
 import { Woman, type Playing } from '../../foot/woman';
@@ -264,7 +265,7 @@ export class Human implements Grey {
   /** begins a scene afresh: empty hands, standing, nothing left of the scene before */ enter(at: Spot, solids?: Solids) { this.leave(); this.entered?.(solids); this.place(at.x, at.z, at.yaw); for (let i = 0; i < 26; i++) this.step(1 / 30); return this; }
   /** where each palm was at the end of the last picture, seen from himself: between pictures the bones may stand as recorded */ private palmWas: Record<Side, THREE.Vector3> = { l: V(), r: V() };
   private leave() { this.arms(false); this.eyes = null; this.reach.left = this.reach.right = null; for (const s of SIDES) { this.power[s].on = false; Object.assign(this.goal[s], { g: null, last: null, k: 0, want: 0 }); Object.assign(this.fist[s], { to: null, k: 0, want: 0 }); } this.hang.length = 0; this.held.length = 0; this.both = null; this.kept.clear(); this.over = null; this.flat = 0; this.eye = null; this.words.t = 0; this.floor = 0; this.driven = 9; this.way = []; this.end = null; this.rising = false; this.old = null; this.u = 1; this.now = this.layer('walk'); this.want = 'stand'; this.pace = 1; this.body.face.calm(); }
-  free() { this.root.removeFromParent(); if (this.stays) { this.leave(); return; } this.root.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; m.geometry.dispose(); for (const a of [m.material].flat()) { for (const v of Object.values(a)) if ((v as THREE.Texture)?.isTexture) (v as THREE.Texture).dispose(); a.dispose(); } (m as THREE.SkinnedMesh).skeleton?.dispose(); }); }
+  free() { this.root.removeFromParent(); if (this.stays) { this.leave(); return; } gone(this.body.o); this.root.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; m.geometry.dispose(); for (const a of [m.material].flat()) { for (const v of Object.values(a)) if ((v as THREE.Texture)?.isTexture) (v as THREE.Texture).dispose(); a.dispose(); } (m as THREE.SkinnedMesh).skeleton?.dispose(); }); }
 }
 /** clothes lie in folds over themselves: single corners of the cloth threw black specks of shadow on the cloth beside them. The shadow is thrown from 4.5 cm further in */ const P0 = (h: Human) => h.bones.pelvis.getWorldPosition(new THREE.Vector3()).y - h.floor; const deeper = () => { const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); d.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\ngl_Position = projectionMatrix * vec4(mvPosition.xy, mvPosition.z - 0.045, 1.0);'); }; d.customProgramCacheKey = () => 'inch_deeper'; return d; };
 /** a person of the game: people/<name>.ts calls this with the figure and its fitted movements */
