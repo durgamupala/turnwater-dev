@@ -36,5 +36,5 @@ def shapes(V,a,mo,say=print):
     # what the marks are too few to say: the cheek swells and rises, and a soft fold runs from the wing of the nose past the corner of the mouth
     for sx_,ck,fo in((-1,50,(129,203,206,216,212)),(1,280,(358,423,426,436,432))):
         c=a[ck]+np.array([-sx_*.004,.003,0]); r=np.linalg.norm((V-c)*[1,1.15,.7],axis=1); u=np.array([sx_*.45,.35,.82]); smile=smile+u*(.0038*np.exp(-(r/.0135)**2))[:,None]*hold[:,None]
-        q=a[list(fo)]; q=np.concatenate([q[i]*(1-t)+q[i+1]*t for i in range(4) for t in np.linspace(0,1,12)[:,None,None]]); d_=cKDTree(q).query(V)[0]; smile=smile-np.array([sx_*.35,0,.93])*(.0031*np.exp(-(d_/.0034)**2))[:,None]*hold[:,None]*(1-inside)[:,None]
+        q=a[list(fo)]; q=np.concatenate([q[i]*(1-t)+q[i+1]*t for i in range(4) for t in np.linspace(0,1,12)[:,None,None]]); d_=cKDTree(q).query(V)[0]; smile=smile-np.array([sx_*.35,0,.93])*(.0042*np.exp(-(d_/.0036)**2))[:,None]*hold[:,None]*(1-inside)[:,None]
     out['smile']=smile; return out

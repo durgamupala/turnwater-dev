@@ -20,3 +20,8 @@ LINEUP=.022   # the net of hair begins this much above the line in the photograp
 BOOT=1.04; BOOTW=1.0; LEATHER=1.45   # boots against MakeHuman's laced shoe; the sculptor's leather came out too dark
 BITE=-.0004   # the row of teeth lies this much lower than MakeHuman's: with her lips just apart 2 to 3 mm of the front ones show
 LIDSHADE=.62   # share of the light the upper lid takes from the ball under it
+
+TFWD=(.0074,.0080)   # the rows stand this far before MakeHuman's place: 2 mm behind the lips, as in anybody. A centimetre back they floated in a hole
+JAWW=.030   # lower face wider
+CHEEK=(.0042,.040)   # how far the cheeks go out in a laugh, and where (m from the middle)
+LAUGHJAW=.62   # the lower teeth stand as near below the upper ones as in the photograph

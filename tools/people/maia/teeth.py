@@ -3,7 +3,7 @@
 import numpy as np,cv2
 ss=lambda x,a,b:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
 #        wide  high  edge (mm above the front ones), point
-UPPER=[(8.3,9.6,0.,0.),(5.7,8.1,1.7,.0),(5.9,8.1,1.7,.9),(6.4,7.6,2.4,.5),(7.2,7.0,3.0,.3)]
+UPPER=[(8.3,10.7,0.,0.),(5.7,9.2,1.7,.0),(5.9,9.1,1.7,.9),(6.4,8.4,2.4,.5),(7.2,7.6,3.0,.3)]
 LOWER=[(5.4,8.0,0.,0.),(5.6,7.8,.1,0.),(5.8,7.6,-.2,.7),(6.4,6.6,.2,.4),(7.4,6.2,.5,.3)]
 def arch(V):
     x=np.abs(V[:,0]); X=[];Z=[]
@@ -40,5 +40,5 @@ def make(V,low,lift=-.0010):
         put(P,F,np.concatenate(Uv)[F],lo,np.tile(1-.5*ss(np.abs(gx),.009,.021),len(prof))*np.repeat([.55,.8,1,1,1,.9,.5,.3],len(u)))
     V2,F2,U2,L2,A2=np.concatenate(OV),np.concatenate(OF),np.concatenate(OU),np.concatenate(OL),np.concatenate(OA); print('teeth',len(V2),'points',len(F2),'faces')
     H=512; y,x=np.mgrid[0:H,0:H]/H; t=np.clip((y-.03)/.94,0,1); nz=lambda s,k:(lambda a:a/a.std())(cv2.GaussianBlur(np.random.default_rng(k).normal(size=(H,H)).astype('f4'),(0,0),s)); tooth=np.array([196,212,222.])*(1-ss(t,0,.45))[...,None]+np.array([222,229,233.])*ss(t,0,.45)[...,None]; tooth+=np.array([4,-5,-12.])*ss(t,.80,1.)[...,None]; tooth*=(1+.008*nz(9,1)+.010*cv2.GaussianBlur(nz(2,2),(0,0),sigmaX=.1,sigmaY=14))[...,None]
-    gum=np.array([116,112,188.])*(1+.05*nz(3,3)+.06*nz(26,4))[...,None]+np.array([14,20,18.])*ss(t,.45,.8)[...,None]; im=np.where((x<.5)[...,None],tooth,gum).clip(0,255).astype('u1')
+    gum=np.array([116,112,188.])*(1+.05*nz(3,3)+.06*nz(26,4))[...,None]+np.array([10,14,8.])*ss(t,.1,.9)[...,None]; im=np.where((x<.5)[...,None],tooth,gum).clip(0,255).astype('u1')
     return V2,F2,U2,L2,A2,cv2.imencode('.jpg',im,[1,94])[1].tobytes()
