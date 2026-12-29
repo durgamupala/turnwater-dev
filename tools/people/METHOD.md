@@ -156,3 +156,5 @@ Skin and cloth were solid. Three other things made people look projected before 
 3. One-sided shapes: past an open lip, a collar or a pocket one saw the street. `lab/inch_moves/through.cjs WHO OUT.jpg face|mouth|body` paints such places red; it must say 0 "not drawn". Yellow in body views is the real gap between arm and trunk. Always look at an open mouth from the side (60 and 90 degrees), not only from the front. Behind the eyelids nothing may be drawn, or dark red teeth stand along the lids.
 
 A cloth colour that is too bright and pure beside real stone gives the same feeling.
+
+From close by (coordinator's look, 29 Dec): brows painted nearly black become a black wedge in sun, so keep the darkest hair at L 15 or more and let skin show between hairs, most of all at the lower rim. Hands photographed apart from the face need their own `tone`: compare blue to red in linear light with the neck (his arms had .36, the neck .28). A shaved lip is brown-grey, never lilac. A pencil lies on the ear. Order: bind.py, head7.py, look7.mjs, build.mjs, tone.mjs.
