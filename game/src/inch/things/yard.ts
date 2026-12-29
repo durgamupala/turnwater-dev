@@ -5,7 +5,7 @@ import { workshop } from './workshop';
 const [x0, x1, z0, z1] = Y;
 export const yard: Thing[] = [
   // door to the yard at (55, -21); inside: bench, forge, anvil, wheels, the window sill with their cups
-  ...workshop('ws_', 'yard'), wall('workshop_shed', 50, x0, z0, W.house[2], 0, 3), { id: 'workshop_door', x: 55.03, z: -21, size: [0.06, 2.1, 1.1], kind: 'move', use: ['OPEN'] },
+  ...workshop('ws_', 'yard'), wall('workshop_shed', 50, x0, z0, W.house[2], 0, 3), { id: 'workshop_door', x: 55.075, z: -21, size: [0.06, 2.1, 1.1], kind: 'move', use: ['OPEN'] },
   wall('yard_wall_back', 50, x1 + 0.25, z0 - 0.3, z0, 0, 2.3, { note: 'Mr Brandt\u2019s cucumbers behind it' }), wall('yard_wall_east', x1, x1 + 0.25, z0, z1, 0, 2.6), wall('yard_wall_front', x0, 60.4, z1, z1 + 0.25, 0, 2.8), wall('yard_wall_front2', 64.4, x1 + 0.25, z1, z1 + 0.25, 0, 2.8), { id: 'yard_gate', x: 62.4, z: z1 + 0.1, size: [4, 2.2, 0.08], kind: 'move', use: ['OPEN'], note: 'closes softly behind you in S3; OPEN leaves' },
   wall('glass_frames', 57, 63, -38, -34, 0, 0.5, { note: 'one pane breaks when a ball lands here' }), wall('brandt_house', 55, 65, -47, -43, 0, 6), wall('garden_wall', 49.7, 50, -41, -31.3, 0, 2.3), wall('house_east1', 66.6, 70, -36, -27, 0, 6.2), wall('house_east2', 66.2, 70, -26.4, -15.4, 0, 5.4),
   { id: 'yard_wheels', x: 64.86, z: -28.45, size: [0.2, 1.12, 2.24], kind: 'heavy', note: 'waiting for the carts' }, { id: 'soup_pipe', x: 60.2, z: -30.85, y: 0.44, size: [0.12, 0.12, 0.3], kind: 'heavy', soft: true },

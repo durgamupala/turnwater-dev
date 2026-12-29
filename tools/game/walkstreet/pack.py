@@ -67,8 +67,9 @@ for k in np.unique(lab[c][g]): v = np.flatnonzero((lab[c] == k) & g); w = np.ptp
 if not N.endswith('_gone') and os.path.exists(WORK + N + '_gone.npz'): VL.append(lit(np.load(WORK + N + '_gone.npz')))
 print(N, 'strips', int(thin.sum()), 'of', len(thin))
 def tex(a, f, *how): p = WORK + f + '.png'; Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype('u1')).save(p, compress_level=1); subprocess.run([TK, '--t2', '--genmipmap', *how, '--assign_primaries', 'none', f'{OUT}/{f}.ktx2', p], check=True); return os.path.getsize(f'{OUT}/{f}.ktx2')
-a = tex(np.dstack([np.sqrt(np.clip(light / K, 0, 1)), sun]), N + '_light', '--encode', 'etc1s', '--clevel', '2', '--qlevel', '220', '--assign_oetf', 'linear')
-b = tex(np.clip(tint, 0, 1) ** (1 / 2.2), N + '_tint', '--encode', 'etc1s', '--clevel', '2', '--qlevel', '255' if HOUSES else '200', '--assign_oetf', 'linear')
+FINE = ('--encode', 'uastc', '--uastc_quality', '2', '--zcmp', '10') if N.startswith('inch_') else None  # the small packing puts pink and green blocks on plain earth and painted doors
+a = tex(np.dstack([np.sqrt(np.clip(light / K, 0, 1)), sun]), N + '_light', *(FINE or ('--encode', 'etc1s', '--clevel', '2', '--qlevel', '220')), '--assign_oetf', 'linear')
+b = tex(np.clip(tint, 0, 1) ** (1 / 2.2), N + '_tint', *(FINE or ('--encode', 'etc1s', '--clevel', '2', '--qlevel', '255' if HOUSES else '200')), '--assign_oetf', 'linear')
 json.dump(dict(light=K, note='light = K * rgb * rgb; what leaves the wall = tint * photo * light. sun = a. tint is stored as c^(1/2.2). piece stands at (S0, Y, WC)', sun=[float(d['to'][1]) * -1, float(d['to'][2]), -float(d['to'][0])], fine=float(d['fine'])), open(f'{OUT}/{N}.json', 'w'))
 # the mesh: (x, -z, y) of Blender -> (z, y, -x) of the page
 P = d['pos']; P = np.stack([-P[:, 1], P[:, 2], -P[:, 0]], 1); Q = d['nor']; Q = np.stack([-Q[:, 1], Q[:, 2], -Q[:, 0]], 1); L = d['layer'].astype('f4'); P = (P * 1024).round() / 1024; V = np.concatenate([P, Q.round(3), (d['uv0'] * 2048).round() / 2048, d['uv1'], L[:, None], (VT * 255).round(), *[(v * 255).round() for v in VL]], 1).astype('f4'); V, inv = np.unique(V, axis=0, return_inverse=True); I = inv.reshape(-1)[T].reshape(-1); big = len(V) > 65535; bufs = []; views = []; acc = []

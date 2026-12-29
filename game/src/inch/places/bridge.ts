@@ -5,7 +5,7 @@ import { thingsIn } from '../things';
 import { cut, Doors } from './cut';
 import { OUTDOORS } from './light';
 import { Props } from './props';
-import { Walls } from './walls';
+import { Walls, shade } from './walls';
 /* The bridge gate, S7: early, mist in the gorge. The road, two houses, the gate of iron bars and the empty bridge behind it are one baked piece (tools/game/inch_places/bridge.py). */
 export const make: MakePlace = async (kit) => {
   const root = new THREE.Group(), W = new Walls(kit.renderer, OUTDOORS[kit.scene]!), list = thingsIn('bridge', kit.scene), P = new Props(W, list), D = new Doors(); root.name = 'bridge';
@@ -16,5 +16,6 @@ export const make: MakePlace = async (kit) => {
   const one = sheet(-0.07, 0.40, 0.52, 0.56); sheet(0.013, 0.46, 0.66, 0.54); sheet(0.08, 0.34, 0.42, 0.56); const eye = new THREE.Vector3(); one.onBeforeRender = (_r, _s, cam) => { eye.setFromMatrixPosition(cam.matrixWorld); F.rotation.y = Math.atan2(eye.x - basket.x, eye.z - basket.z); };
   const bed = new THREE.CircleGeometry(0.2, 20).rotateX(-Math.PI / 2).translate(0, 0.625, 0), U = bed.getAttribute('uv'); for (let i = 0; i < U.count; i++) U.setXY(i, 2.2 + U.getX(i) * 0.36, 0.08 + U.getY(i) * 0.4); F.add(new THREE.Mesh(bed, m)); const glow = new THREE.PointLight(0xff8a3c, 2.6, 6, 1.8); glow.name = 'flame'; glow.position.set(basket.x, 1.05, basket.z); root.add(F, glow);
   const flicker = () => { const t = kit.now(); glow.intensity = 2.5 + 0.35 * Math.sin(t * 9.1) + 0.3 * Math.sin(t * 14.7 + 1) + 0.25 * Math.sin(t * 5.3 + 2); };
+  shade(root, list, OUTDOORS[kit.scene]!, W);
   return { root, step: flicker, open: (id, k) => D.set(id, k), free: () => W.free(root) };
 };
