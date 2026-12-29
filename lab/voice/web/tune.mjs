@@ -1,0 +1,7 @@
+// sets the numbers of the sense on the tune set: node tune.mjs WEIGHTS
+import fs from 'fs'; import { makeEar, LANGS } from './ear.js'; import { learn, sense, RULE } from './sense.js';
+const ear = await makeEar(fs.readFileSync('./ear.wasm'), fs.readFileSync(process.argv[2]), fs.readFileSync('./bank.bin')), books = {}, H = [], J = JSON.parse(fs.readFileSync('../test/tune.json')).filter((_, i) => i % (+process.env.EACH || 3) === 0);
+for (const [f, l, kind, act] of J) { books[l] ??= learn(JSON.parse(fs.readFileSync(`./say_${l}.json`))); const b = fs.readFileSync('../test/wav/' + f); H.push({ r: ear.hear(new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)), LANGS.indexOf(l)), l, act, kind }); }
+const score = () => { let n = 0; for (const h of H) { const t = sense(h.r, books[h.l]); n += t[0]?.act === h.act ? 1 : t[1]?.act === h.act ? .3 : 0; } return 100 * n / H.length; };
+let best = score(); console.log('start', best.toFixed(1)); const step = { gain: [.8, 1.2, 1.6, 2, 2.5, 3, 3.6], floor: [-2.4, -3.2, -4.2, -5.5], miss: [.5, .9, 1.4, 2, 2.8, 3.6], extra: [0, .2, .45, .7, 1, 1.4] };
+for (let k = 0; k < 2; k++) for (const key of ['gain', 'extra', 'miss', 'floor']) { const old = RULE[key]; let w = old; for (const v of step[key]) { if (v === old) continue; RULE[key] = v; const s = score(); if (s > best + .05) { best = s; w = v; } } RULE[key] = w; console.log(key, w, best.toFixed(1)); }

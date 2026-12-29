@@ -1,0 +1,13 @@
+// node try.mjs WEIGHTS [part of] : every spoken order of the test through the ear and the sense, as on the phone
+import fs from 'fs'; import { makeEar, letters, LANGS } from './ear.js'; import { learn, sense, verdict } from './sense.js'; import { Worker, isMainThread, workerData, parentPort } from 'worker_threads';
+const at = (f) => new URL(f, import.meta.url), r = (f) => fs.readFileSync(at(f)), E = new URL('../test/', import.meta.url), P = +(process.env.P ?? 3);
+if (isMainThread) {
+  const all = JSON.parse(fs.readFileSync(new URL('jobs.json', E))).concat(fs.existsSync(new URL('chat.json', E)) ? JSON.parse(fs.readFileSync(new URL('chat.json', E))) : []);
+  const R = (await Promise.all(Array.from({ length: P }, (_, i) => new Promise((ok, no) => { const w = new Worker(at('./try.mjs'), { workerData: { w: process.argv[2], J: all.filter((_, k) => k % P === i) } }); w.on('message', ok); w.on('error', no); })))).flat();
+  fs.writeFileSync(new URL('heard.json', E), JSON.stringify(R)); const pc = (l, f) => l.length ? String(Math.round(100 * l.filter(f).length / l.length)).padStart(4) : '   -';
+  console.log('      NEW WORDS  right(1st) in first 2 | does it: right wrong | KNOWN right 1st  2 | does: right wrong | CHAT acted on | language found | ms');
+  for (const l of [...LANGS, 'all']) { const g = R.filter((x) => l === 'all' || x.l === l), n = g.filter((x) => x.kind === 'new'), k = g.filter((x) => x.kind === 'known'), c = g.filter((x) => x.kind === 'chat'); const one = (q) => [pc(q, (x) => x.top[0]?.act === x.act), pc(q, (x) => x.top.slice(0, 2).some((y) => y.act === x.act)), '|', pc(q, (x) => x.v === 'do' && x.top[0].act === x.act), pc(q, (x) => x.v === 'do' && x.top[0].act !== x.act)].join('  ');
+    console.log(l.padEnd(5), one(n), ' || ', one(k), ' || ', pc(c, (x) => x.v === 'do'), ' || ', pc([...n, ...k], (x) => x.found === x.l), Math.round(g.reduce((a, x) => a + x.ms, 0) / g.length)); }
+} else { const ear = await makeEar(r('./ear.wasm'), fs.readFileSync(workerData.w), r('./bank.bin')), books = {}; const o = [];
+  for (const [f, l, kind, act, text] of workerData.J) { books[l] ??= learn(JSON.parse(r(`./say_${l}.json`))); const b = fs.readFileSync(new URL('wav/' + f, E)), x = new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); const h = ear.hear(x, process.env.BLIND ? 12 : LANGS.indexOf(l)), h2 = process.env.LID ? ear.hear(x, 12) : h, top = sense(h, books[l]).slice(0, 4); o.push({ f, l, kind, act, text, heard: letters(h), top, v: verdict(top), found: LANGS[h2.lang.indexOf(Math.max(...h2.lang))], ms: h.ms, T: h.T }); }
+  parentPort.postMessage(o); }

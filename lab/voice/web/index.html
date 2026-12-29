@@ -1,0 +1,59 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Speak to Hearthlow</title>
+<meta name="claude:search" content="A test page for playing a game by voice. You choose one of twelve languages, tap a large round button, say what the hero should do, and see which action was understood. Dark, warm, set at a town door at night. A speech command tester; nothing you say leaves your phone.">
+<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Noto+Sans:wght@400;600&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}html{color-scheme:dark}body{margin:0;background:#171411;color:#f1e9dc;font:16px/1.5 'Noto Sans',system-ui,sans-serif;overflow-x:clip}
+main{max-width:620px;margin:auto;padding:22px max(18px,env(safe-area-inset-right)) 48px max(18px,env(safe-area-inset-left))}
+h1{font:600 34px/1.05 'Barlow Condensed',sans-serif;margin:0 0 6px}p{margin:0 0 14px;color:#cdbfaa}
+label{display:block;font-weight:600;margin:0 0 6px}select{width:100%;min-height:48px;font:inherit;font-size:17px;color:#f1e9dc;background:#2a241e;border:1px solid #5a4d3e;border-radius:10px;padding:0 12px}
+.places{display:flex;gap:8px;margin:16px 0 0;overflow-x:auto}.places button{flex:1 0 auto}
+button{font:600 16px/1.2 'Noto Sans',system-ui,sans-serif;color:#f1e9dc;background:#2a241e;border:1px solid #5a4d3e;border-radius:10px;min-height:46px;padding:8px 14px;cursor:pointer}button[aria-pressed=true]{background:#d9691e;border-color:#d9691e;color:#1b0f05}
+:focus-visible{outline:3px solid #ffd7a8;outline-offset:2px}
+.stage{display:grid;place-items:center;padding:30px 0 18px}#mic{position:relative;width:176px;height:176px;border-radius:50%;border:0;padding:0;background:#d9691e;color:#1b0f05;font:700 25px/1.05 'Barlow Condensed',sans-serif;box-shadow:0 0 0 calc(10px + var(--v,0)*46px) rgba(217,105,30,.24)}#mic:disabled{background:#4a3e32;color:#cdbfaa;box-shadow:none}#mic.on{background:#f6d9b0}
+#out{min-height:172px;text-align:center}#act{font:700 44px/1.1 'Barlow Condensed','Noto Sans',sans-serif;margin:0;color:#fff}#sub{margin:4px 0 14px}.two{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+h2{font:600 24px/1.1 'Barlow Condensed',sans-serif;margin:26px 0 8px}ul{margin:0;padding:0;list-style:none}#try li{padding:9px 0;border-top:1px solid #3a3129;font-size:18px}#log li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid #3a3129}#log span:last-child{color:#cdbfaa;text-align:end}
+small{display:block;margin-top:24px;font-size:14px;color:#cdbfaa}
+@media(prefers-reduced-motion:reduce){#mic{box-shadow:none}}
+</style></head><body><main>
+<h1>Speak to Hearthlow</h1><p>Choose your language, tap the round button and say what he should do. Your own words are fine: slang, half words, a slip.</p>
+<label for="lang">Language</label><select id="lang"></select>
+<div class="places" role="group" aria-label="Where he is now"></div>
+<div class="stage"><button id="mic" disabled>Loading</button></div>
+<section id="out" aria-live="polite"><p id="act"></p><p id="sub"></p><div class="two" id="two"></div></section>
+<h2>For example</h2><ul id="try"></ul>
+<h2>What you said so far</h2><ul id="log"><li><span>Nothing yet</span><span></span></li></ul>
+<small>What you say stays on your phone. It is not recorded and not sent anywhere, and it costs nothing. Taught with the FLEURS recordings (Google, CC BY 4.0) from the listening part of Whisper tiny (OpenAI, Apache 2.0).</small>
+</main><script type="module">
+import { LANGS } from './ear.js'; import { learn, sense, verdict } from './sense.js'; import { listen } from './listen.js';
+const $ = (i) => document.getElementById(i), el = (t, s) => { const e = document.createElement(t); e.textContent = s; return e; };
+const NAMES = { en: 'English', ar: 'العربية', zh: '中文', es: 'Español', fr: 'Français', pt: 'Português', hi: 'हिन्दी', bn: 'বাংলা', mr: 'मराठी', te: 'తెలుగు', ta: 'தமிழ்', gu: 'ગુજરાતી' };
+const DOES = { go: 'Walk on', back: 'Go back', left: 'Turn left', right: 'Turn right', run: 'Run', slow: 'Walk softly', stop: 'Stop', jump: 'Climb over', duck: 'Take cover', up: 'Stand up', sit: 'Sit down', look: 'Look around', open: 'Open', close: 'Close', take: 'Take it', drop: 'Put it down', give: 'Give it', throw: 'Throw', eat: 'Eat', drink: 'Drink', light: 'Light it', dark: 'Put out the light', sleep: 'Go to bed', talk: 'Talk', shoot: 'Shoot', reload: 'Reload', catch: 'Stop the bullets', send: 'Send them back', hit: 'Hit', kick: 'Kick', push: 'Push', help: 'Help', spare: 'Let him go', yes: 'Yes', no: 'No', hello: 'Hello', thanks: 'Thank you', sorry: 'Sorry', who: 'Who are you?', where: 'Where to?', what: 'What happened?', again: 'Say it again', home: 'Go home', leo: 'Go to Leo', lina: 'Go to Lina', pia: 'Go to Pia', pause: 'Pause', skip: 'Skip', louder: 'Louder', quieter: 'Quieter' };
+const ALWAYS = 'go back left right run slow stop look yes no help where what again home pause skip louder quieter'.split(' ');
+const PLACES = { 'Anywhere': null, 'At home': 'open close take drop give eat drink light dark sleep sit up talk hello thanks sorry pia', 'In the fight': 'shoot reload catch send hit kick push duck up jump throw spare take', 'In the street': 'leo lina pia open talk hello thanks sorry who jump take give' };
+const HINT = { 'Anywhere': ['open', 'run', 'take', 'pia'], 'At home': ['light', 'sleep', 'eat', 'open'], 'In the fight': ['catch', 'duck', 'shoot', 'spare'], 'In the street': ['leo', 'where', 'hello', 'lina'] };
+let lang = (() => { try { return localStorage.getItem('tw.lang'); } catch { return null; } })() ?? navigator.language.slice(0, 2), place = 'Anywhere', say = {}, book = [], busy = null, first = true; if (!NAMES[lang]) lang = 'en';
+for (const l of LANGS) { const o = el('option', NAMES[l]); o.value = l; $('lang').append(o); } $('lang').value = lang;
+const worker = new Worker('./worker.js', { type: 'module' }); let id = 0; const wait = new Map(); let readied; const ready = new Promise((r) => { readied = r; });
+worker.onmessage = ({ data: d }) => { if (d.ready) readied(); else if (wait.has(d.id)) { wait.get(d.id)(d); wait.delete(d.id); } else if (d.fail) fail('The ear could not start on this phone. ' + d.fail); };
+worker.onerror = () => fail('The ear could not start on this phone.');
+const hear = (x) => new Promise((r) => { wait.set(++id, r); worker.postMessage({ id, x, lang: LANGS.indexOf(lang) }); });
+function fail(t) { $('act').textContent = ''; $('sub').textContent = t; $('mic').textContent = 'Not ready'; $('mic').disabled = true; }
+async function bytes(f, seen) { const r = await fetch(f); if (!r.ok) throw Error(f); if (!r.body || !seen) return new Uint8Array(await r.arrayBuffer()); const g = r.body.getReader(), o = []; let n = 0; for (;;) { const { done, value } = await g.read(); if (done) break; o.push(value); n += value.length; seen(n); } const a = new Uint8Array(n); n = 0; for (const b of o) { a.set(b, n); n += b.length; } return a; }
+async function learnt() { const l = lang, s = await (await fetch(`./say_${l}.json`)).json(); if (l === lang) { say = s; book = learn(s); hints(); } }
+function hints() { $('try').replaceChildren(...HINT[place].map((a) => { const li = el('li', say[a]?.[1]?.[0] ?? ''); li.lang = lang; li.dir = 'auto'; return li; })); }
+function places() { document.querySelector('.places').replaceChildren(...Object.keys(PLACES).map((p) => { const b = el('button', p); b.setAttribute('aria-pressed', p === place); b.onclick = () => { place = p; places(); hints(); }; return b; })); }
+const own = (a) => say[a]?.[a === 'pia' || a === 'leo' || a === 'lina' ? 0 : 1]?.[0] ?? '';
+function log(a, note) { if (first) $('log').replaceChildren(); first = false; const li = document.createElement('li'); li.append(el('span', a), el('span', note)); $('log').prepend(li); }
+function did(a, note) { $('act').textContent = DOES[a]; $('sub').textContent = own(a); $('sub').lang = lang; $('two').replaceChildren(); log(DOES[a], note); }
+async function talk() { if (busy) { busy.abort(); return; } busy = new AbortController(); const m = $('mic'); $('act').textContent = $('sub').textContent = ''; $('two').replaceChildren(); m.classList.add('on'); m.textContent = 'Speak now';
+  let x = null; try { x = await listen({ signal: busy.signal, loud: (v) => m.style.setProperty('--v', v) }); } catch (e) { $('sub').textContent = e.name === 'NotFoundError' ? 'No microphone was found.' : 'The microphone is not allowed here. Open this page in Safari or Chrome, not inside the Claude app, and allow the microphone.'; m.classList.remove('on'); m.textContent = 'Tap and speak'; busy = null; return; }
+  m.classList.remove('on'); m.style.setProperty('--v', 0); if (!x) { $('sub').textContent = 'I heard nothing. Come a little closer and try again.'; m.textContent = 'Tap and speak'; busy = null; return; }
+  m.textContent = 'Thinking'; const d = await hear(x); busy = null; m.textContent = 'Tap and speak'; if (d.fail) { $('sub').textContent = 'That did not work. Please try again.'; return; }
+  const list = PLACES[place], here = list ? new Set([...ALWAYS, ...list.split(' ')]) : null, top = sense(d.r, book, here), v = verdict(top), note = `${(d.r.ms / 1000).toFixed(1)} s`;
+  if (v === 'do') { did(top[0].act, note); return; }
+  $('act').textContent = v === 'ask' ? 'Did you mean?' : 'Say it once more'; $('sub').textContent = v === 'ask' ? '' : 'That was not clear to me.'; if (v === 'lost') { log('Not understood', note); return; }
+  for (const t of top.slice(0, 2)) { const b = el('button', `${DOES[t.act]}  ${own(t.act)}`); b.onclick = () => did(t.act, 'after asking'); $('two').append(b); } }
+$('mic').onclick = talk; $('lang').onchange = () => { lang = $('lang').value; try { localStorage.setItem('tw.lang', lang); } catch {} learnt(); };
+places(); learnt(); window.__page = { hear, sense: (d) => sense(d.r, book), verdict };
+try { const [wasm, bank, weights] = await Promise.all([bytes('./ear.wasm'), bytes('./bank.bin'), bytes('./ear.bin', (n) => { $('mic').textContent = `Loading ${Math.min(99, Math.round(n / 77864))}%`; })]); worker.postMessage({ wasm, bank, weights }); await ready; $('mic').disabled = false; $('mic').textContent = 'Tap and speak'; } catch { fail('The page did not load fully. Check your connection and open it again.'); }
+</script></body></html>

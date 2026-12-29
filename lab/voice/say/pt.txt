@@ -1,0 +1,50 @@
+go: vai | anda | segue | vai em frente | bora | vamos | vai pra lá | continua
+back: volta | pra trás | recua | dá meia volta | vira pra trás | pro outro lado
+left: esquerda | pra esquerda | vira à esquerda | vai pela esquerda
+right: direita | pra direita | vira à direita | vai pela direita
+run: corre | mais rápido | rápido rápido | depressa | anda logo | mete o pé | acelera
+slow: devagar | com cuidado | em silêncio | sem barulho | devagarinho | na ponta do pé | quietinho
+stop: para | pare | espera | fica parado | não se mexe | peraí | calma aí
+jump: pula | salta | sobe | escala | pula por cima | dá um pulo
+duck: abaixa | se esconde | esconda-se | abaixa a cabeça | se protege | pro chão
+up: levanta | fica de pé | levanta daí | de pé
+sit: senta | sente-se | senta aí | descansa um pouco
+look: olha | olha em volta | o que tem ali | dá uma olhada | deixa eu ver | olha aquilo
+open: abre | abre a porta | abre aí | abre isso | abra
+close: fecha | fecha a porta | fecha aí | fecha isso | feche
+take: pega | pega isso | pega o pão | apanha | pega aí | leva o pão | pega a arma
+drop: larga | solta | larga isso | deixa aí | põe no chão | bota no chão
+give: dá pra ela | dá pra ele | entrega | dá o pão pra ele | toma isso
+throw: joga | atira a pedra | lança | arremessa | joga isso | taca nele
+eat: come | come alguma coisa | tô com fome | vamos comer | faz comida | rango
+drink: bebe | bebe água | tô com sede | toma um chá | dá um gole
+light: acende o fogo | acende a luz | acende | liga a luz | faz uma fogueira
+dark: apaga o fogo | apaga a luz | apaga | desliga isso | sopra a vela
+sleep: dorme | vai dormir | pra cama | tô com sono | deita | vamos dormir
+talk: fala com ele | fala com ela | pergunta pra ela | diz alguma coisa | conversa com ele
+shoot: atira | fogo | atira nele | mete bala | dispara | atira agora
+reload: recarrega | carrega a arma | mais balas | tô sem bala | acabou a munição
+catch: para as balas | segura as balas | levanta a mão | para com a mão | pega a bala
+send: devolve | manda de volta | devolve as balas | joga de volta neles
+hit: bate nele | dá um soco | soca ele | derruba ele | quebra a cara dele
+kick: chuta | dá um chute | chuta ele | chuta a porta | dá um pontapé
+push: empurra | empurra ele | dá um empurrão | tira isso daí
+help: socorro | me ajuda | ajuda | o que eu faço | tô perdido | preciso de ajuda
+spare: deixa ele ir | não mata ele | não atira | deixa ele em paz | poupa ele
+yes: sim | tá | claro | beleza | pode ser | com certeza | isso aí
+no: não | nem pensar | de jeito nenhum | nunca | não quero | isso não
+hello: oi | olá | e aí | bom dia | tudo bem | fala aí
+thanks: obrigado | obrigada | valeu | muito obrigado
+sorry: desculpa | foi mal | me perdoa | sinto muito
+who: quem é você | quem é esse | qual é o seu nome | quem é
+where: pra onde eu vou | onde fica | cadê | me mostra o caminho | pra que lado
+what: o que aconteceu | o que foi | o que é isso | o que tá acontecendo | me conta o que houve
+again: repete | de novo | o que você disse | fala outra vez | como é que é
+home: pra casa | vamos pra casa | volta pra casa | me leva pra casa | casa
+leo: vai no Leo | vai na padaria | fala com o Leo | cadê o padeiro | Leo
+lina: vai na Lina | fala com a velhinha | pergunta pra vizinha | fala com a Lina | Lina
+pia: vai na Pia | fala com a minha irmã | cadê minha irmã | acha a Pia | Pia
+pause: pausa | pausa o jogo | um minuto | abre o menu | configurações
+skip: pula isso | próximo | passa | já vi isso | avança
+louder: mais alto | aumenta o som | não tô ouvindo | aumenta o volume
+quieter: mais baixo | abaixa o som | tá muito alto | diminui o volume

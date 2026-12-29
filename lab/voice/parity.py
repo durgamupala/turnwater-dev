@@ -1,0 +1,10 @@
+import torch, numpy as np, soundfile as sf, glob, subprocess, json, sys
+from model import Ear, whisper; from prep import mel; torch.set_num_threads(1)
+if len(sys.argv) > 1: m = Ear(); m.load_state_dict(torch.load(sys.argv[1]))
+else: m = whisper(); torch.save(m.state_dict(), '/tmp/w.pt')
+p = sys.argv[1] if len(sys.argv) > 1 else '/tmp/w.pt'; print(subprocess.run(['python', 'pack.py', p, 'web/t.bin'], capture_output=True, text=True).stdout)
+x, _ = sf.read(sorted(glob.glob('../data/te_in/wav/test/*.wav'))[3], dtype='float32'); x = x[:16000 * 4]; x.astype('<f4').tofile('/tmp/x.f32')
+g = mel(x); g = np.maximum(g, g.max() - 8); g = torch.from_numpy((g + 4) / 4).T[None].float()
+m.eval(); o, n, l = m(g, torch.tensor([g.shape[2]]), torch.tensor([9])); lp = o.log_softmax(-1)[0].detach().numpy()
+r = json.loads(subprocess.run(['node', 'web/parity.mjs', './t.bin', '/tmp/x.f32'], capture_output=True, text=True, check=True).stdout); q = np.array(r['lp']).reshape(-1, 28)
+print('T', lp.shape, r['T'], 'ms', r['ms'], 'MB', r['mb'], 'largest difference', np.abs(q - lp[:100]).max(), 'mean', np.abs(q - lp[:100]).mean(), 'same letter', (q.argmax(1) == lp[:100].argmax(1)).mean(), r['text'])

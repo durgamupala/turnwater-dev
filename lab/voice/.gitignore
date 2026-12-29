@@ -1,0 +1,9 @@
+web/ear.bin
+web/t.bin
+web/bank.bin
+test/wav/
+test/tune/
+test/heard.json
+__pycache__/
+*.pt
+*.log

@@ -1,0 +1,144 @@
+en|open|can you please open the door for me
+en|open|um open the the door
+en|run|come on hurry hurry
+en|take|just take the bread man
+en|sleep|I wanna go to bed now
+en|shoot|shoot that guy
+en|help|please help me out here
+en|light|light up the fire please
+en|pia|I want to talk to Pia
+en|stop|stop stop stop
+en|where|so where do I go now
+en|spare|just let him go please
+es|open|oye abre la puerta por favor
+es|open|ábreme la puerta
+es|run|corre corre corre
+es|take|agarra el pan ya
+es|sleep|quiero irme a dormir
+es|shoot|dispara a ese
+es|help|ayúdame por favor
+es|light|enciende la lumbre
+es|pia|quiero hablar con Pia
+es|stop|para para para
+es|where|y a dónde voy ahora
+es|spare|déjalo que se vaya
+fr|open|tu peux ouvrir la porte
+fr|open|allez ouvre la porte
+fr|run|cours cours vite
+fr|take|prends donc le pain
+fr|sleep|je veux aller dormir
+fr|shoot|tire sur lui
+fr|help|aide-moi s'il te plaît
+fr|light|allume donc le feu
+fr|pia|je veux parler à Pia
+fr|stop|stop arrête-toi là
+fr|where|je dois aller où
+fr|spare|laisse-le s'en aller
+pt|open|abre essa porta aí
+pt|open|abre a porta por favor
+pt|run|corre corre corre
+pt|take|pega logo o pão
+pt|sleep|quero ir dormir
+pt|shoot|atira nesse cara
+pt|help|me ajuda por favor
+pt|light|acende logo esse fogo
+pt|pia|quero falar com a Pia
+pt|stop|para para para
+pt|where|pra onde que eu vou agora
+pt|spare|deixa ele ir embora
+ar|open|افتح الباب لو سمحت
+ar|open|يلا افتح هالباب
+ar|run|يلا اركض بسرعة
+ar|take|خذ رغيف الخبز
+ar|sleep|بدي روح نام
+ar|shoot|اطلق النار عليه
+ar|help|ساعدني من فضلك
+ar|light|ولع النار يلا
+ar|pia|بدي احكي مع بيا
+ar|stop|وقف وقف وقف
+ar|where|لوين لازم أروح
+ar|spare|خليه يروح بحاله
+zh|open|请你把门打开
+zh|open|快开门啊
+zh|run|快跑快跑
+zh|take|快把面包拿起来
+zh|sleep|我想去睡觉
+zh|shoot|快向他开枪
+zh|help|请帮帮我吧
+zh|light|把火点起来
+zh|pia|我想跟皮娅说话
+zh|stop|停停停
+zh|where|我现在该去哪儿
+zh|spare|让他走吧放他走
+hi|open|अरे दरवाज़ा खोलो ना
+hi|open|भाई गेट खोल दे
+hi|run|भागो भागो जल्दी
+hi|take|वो रोटी उठा लो
+hi|sleep|मुझे सोने जाना है
+hi|shoot|उस पर गोली चलाओ
+hi|help|कोई मेरी मदद करो
+hi|light|ज़रा आग जला दो
+hi|pia|मुझे पिया से बात करनी है
+hi|stop|रुको रुको रुको
+hi|where|अब मुझे कहाँ जाना है
+hi|spare|उसे जाने दो यार
+bn|open|এই দরজাটা একটু খোলো
+bn|open|ভাই দরজা খোল
+bn|run|দৌড়াও দৌড়াও তাড়াতাড়ি
+bn|take|ওই রুটিটা তুলে নাও
+bn|sleep|আমি ঘুমাতে যাব
+bn|shoot|ওকে গুলি করো
+bn|help|কেউ আমাকে সাহায্য করো
+bn|light|একটু আগুনটা জ্বালাও
+bn|pia|আমি পিয়ার সাথে কথা বলব
+bn|stop|থামো থামো থামো
+bn|where|এখন আমি কোথায় যাব
+bn|spare|ওকে ছেড়ে দাও যেতে দাও
+mr|open|अरे ते दार उघड ना
+mr|open|जरा दरवाजा उघडा
+mr|run|पळ पळ लवकर पळ
+mr|take|तो पाव उचलून घे
+mr|sleep|मला झोपायला जायचंय
+mr|shoot|त्याला गोळी मार
+mr|help|कोणीतरी मला मदत करा
+mr|light|जरा आग पेटव ना
+mr|pia|मला पियाशी बोलायचंय
+mr|stop|थांब थांब थांब
+mr|where|आता मी कुठे जाऊ
+mr|spare|त्याला जाऊ दे रे
+te|open|ఒరేయ్ తలుపు తెరువు రా
+te|open|కొంచెం డోర్ తీయవా
+te|run|పరిగెత్తు పరిగెత్తు త్వరగా
+te|take|ఆ రొట్టె తీసుకో
+te|sleep|నేను వెళ్ళి పడుకోవాలి
+te|shoot|వాడిని కాల్చెయ్ రా
+te|help|ఎవరైనా నాకు సాయం చెయ్యండి
+te|light|కొంచెం మంట వెలిగించు
+te|pia|నేను పియాతో మాట్లాడాలి
+te|stop|ఆగు ఆగు ఆగు
+te|where|ఇప్పుడు నేను ఎక్కడికి వెళ్ళాలి
+te|spare|పోనీలే వాడిని వదిలెయ్
+ta|open|டேய் கதவைத் திற டா
+ta|open|கொஞ்சம் கதவைத் திறங்க
+ta|run|ஓடு ஓடு சீக்கிரம் ஓடு
+ta|take|அந்த ரொட்டியை எடுத்துக்கோ
+ta|sleep|நான் போய் தூங்கணும்
+ta|shoot|அவனைச் சுட்டுடு
+ta|help|யாராவது எனக்கு உதவி பண்ணுங்க
+ta|light|கொஞ்சம் தீ மூட்டு
+ta|pia|நான் பியாகிட்ட பேசணும்
+ta|stop|நில்லு நில்லு நில்லு
+ta|where|இப்போ நான் எங்கே போகணும்
+ta|spare|பாவம் அவனை விட்டுடு
+gu|open|અરે બારણું ખોલ ને
+gu|open|જરા દરવાજો ખોલો
+gu|run|દોડ દોડ જલ્દી દોડ
+gu|take|પેલી રોટલી ઉપાડી લે
+gu|sleep|મારે સૂવા જવું છે
+gu|shoot|એને ગોળી માર
+gu|help|કોઈ મને મદદ કરો
+gu|light|જરા આગ સળગાવ ને
+gu|pia|મારે પિયા સાથે વાત કરવી છે
+gu|stop|થોભ થોભ થોભ
+gu|where|હવે મારે ક્યાં જવાનું છે
+gu|spare|એને જવા દે ને
