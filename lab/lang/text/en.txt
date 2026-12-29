@@ -180,7 +180,7 @@ A plain rifle. Six shots
 Two barrels. Strong close to them, weak far off
 A glass on top. Aim, and the world slows down
 You stopped it! Tap SEND to throw it back
-Tap STOP while it glows
+Tap HOLD while it glows
 Slide on SHOOT to aim yourself. Let go to fire
 You are hurt. Hide for a moment and it passes
 Close to them, SHOOT strikes and ROLL gets you away
@@ -255,6 +255,9 @@ The scatter gun reaches further
 Time slows more when you aim with the glass
 Your pistol shoots more and further
 LOAD
+WHISTLE
+{n} steps
+Next: {n}
 Not today.
 It’s gone, Pia. Don’t be scared. Stay down there.
 Sent it right back to them.

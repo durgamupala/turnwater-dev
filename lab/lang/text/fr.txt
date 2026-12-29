@@ -166,7 +166,7 @@ PROJETTE
 ATTRAPE
 COUP DE PIED
 PRENDS
-FIGE
+STOP
 SAUTE
 DEBOUT
 BAISSE-TOI
@@ -255,6 +255,9 @@ Le fusil à plombs porte plus loin
 Le temps ralentit plus quand tu vises à la lunette
 Ton pistolet tire plus, et plus loin
 RECHARGER
+SIFFLE
+{n} pas
+Ensuite : {n}
 Pas aujourd’hui.
 C’est fini, Pia, n’aie pas peur. Mais reste en bas.
 Je l’ai renvoyé d’où il venait.

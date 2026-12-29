@@ -166,7 +166,7 @@ JOGUE
 AGARRE
 CHUTE
 PEGUE
-CONGELE
+PARE
 SALTE
 LEVANTE
 ABAIXE
@@ -255,6 +255,9 @@ A espingarda alcança mais longe
 O tempo fica mais lento ao mirar com a luneta
 Sua pistola atira mais e mais longe
 RECARREGAR
+ASSOBIE
+{n} passos
+Agora: {n}
 Hoje não.
 Já foi, Pia, não precisa ter medo. Mas fica aí embaixo.
 Mandei de volta pra onde veio.

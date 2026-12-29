@@ -1,7 +1,7 @@
 /* What he must do now, in one plain line, for somebody who has never seen this game. The gold mark says where, this says what. It is said in full when it
    changes, then stands small in the corner, and it comes back, with what his thumbs can do about it, when he stands still or gets no nearer.
    The pause page shows it with the reason (menu.ts). Nothing here changes the game: walk.ts tells it which step it is. */
-import { onLang, tr } from '../ui/lang';
+import { lang, onLang, tr } from '../ui/lang';
 export type StepId = 'shell' | 'door' | 'fight' | 'bakery' | 'loaf' | 'home' | 'bed' | 'gone' | 'pia' | 'tove' | 'bed2';
 interface Step { /** in full */ say: string; /** what stays in the corner */ short: string; /** for the pause page */ why: string; /** when he is stuck */ help: string }
 /** help in the fight, when his thumbs have done nothing for a while */ const IN_FIGHT = { far: 'Slide your left thumb to walk to the soldiers. The white arrow points at them.', gun: 'Tap SHOOT to fire. Slide on it to aim yourself.', hand: 'When the hand glows, tap it: it stops their bullets. Tap again to send them back.' };
@@ -36,7 +36,7 @@ export class Mission {
   }
   /** the opening's own lines that say the same in fewer words */ says(t: string) { return /^Push it back|thumb to (walk|look)/.test(t); }
   /** for the pause page */ page() { const s = this.step && STEPS[this.step]; return s ? { say: tr(s.say), why: tr(s.why) } : null; }
-  private put(mode: string, text = '') { const k = mode + text; if (k === this.mode) return; this.mode = k; this.o.className = 'mis' + (mode ? ' on ' + mode : ''); if (mode) this.text.textContent = tr(text); const L = mode.startsWith('big'); document.body.classList.toggle('misbig', L); if (L) document.documentElement.style.setProperty('--mis', this.o.offsetHeight + 'px'); }
+  private put(mode: string, text = '') { const k = mode + text; if (k === this.mode) return; this.mode = k; this.o.className = 'mis' + (mode ? ' on ' + mode : ''); if (mode) { const w = tr(text); this.text.textContent = mode === 'small' ? tr('Next: {n}').replace('{n}', /^(en|es|fr|pt)$/.test(lang()) ? w[0].toLowerCase() + w.slice(1) : w) : w; } const L = mode.startsWith('big'); document.body.classList.toggle('misbig', L); if (L) document.documentElement.style.setProperty('--mis', this.o.offsetHeight + 'px'); }
   /** a thumb that shows the movement on the glass itself */ private show(k: '' | 'walk' | 'look') { if (k === this.hand) return; this.hand = k; this.thumb.className = 'mth' + (k ? ` ${k} on` : ''); this.cap.className = 'mcap' + (k ? ` ${k} on` : ''); if (k) this.cap.textContent = tr(k === 'walk' ? 'Left thumb to walk' : 'Right thumb to look'); }
   update(dt: number, n: Now) {
     if (n.walks) this.walked += dt; if (n.turned) this.looked += dt;

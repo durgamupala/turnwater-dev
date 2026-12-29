@@ -166,7 +166,7 @@ TIRA
 AGARRA
 PATEA
 TOMA
-CONGELA
+PARA
 SALTA
 ARRIBA
 AGÁCHATE
@@ -255,6 +255,9 @@ La escopeta llega más lejos
 El tiempo va más lento al apuntar con la mira
 Tu pistola dispara más y más lejos
 CARGAR
+SILBA
+{n} pasos
+Ahora: {n}
 Hoy no.
 Ya pasó, Pia, no tengas miedo. Pero quédate ahí abajo.
 La mandé de vuelta por donde vino.
