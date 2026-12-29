@@ -7,7 +7,7 @@ import { alive } from '../moves/things';
 /* Carrying Theo home. The ordinary way: two hands, a slow walk, nobody speaks */
 export const make: MakeScene = (g) => {
   const P = g.people, th = P.get('theo')!, jo = P.get('jonas')!, ma = P.get('maia')!, ad = P.get('adam')!; let k = 0, on = false, leg = 1, dir = 0; const trail: THREE.Vector3[] = []; th.move('lie'); th.yaw = Math.PI; jo.move('kneel'); g.room('theo', -9); g.goal = null; g.pace = 1.4;
-  const me = alive(g.you), hTheo = alive(th), hJonas = alive(jo), whole = !!(me && hTheo && hJonas), stood = whole ? standing(hTheo!) : null; let carry: Carry | null = null; if (whole) { new Sink(hTheo!, { x: 27.5, z: -18.9 }, 1); for (let i = 0; i < 3; i++) hTheo!.step(1 / 30); }
+  const me = alive(g.you), hTheo = alive(th), hJonas = alive(jo), whole = !!(me && hTheo && hJonas), stood = whole ? standing(hTheo!) : null; let carry: Carry | null = null; if (whole) { new Sink(hTheo!, { x: 27.5, z: -18.9 }, 1); for (let i = 0; i < 5; i++) hTheo!.step(1 / 30); }
   /** Adam goes ahead and opens; at the door it grows dark */ const goOn = (dt: number) => { const y = g.you.pos; if (k >= 1) { { g.room('adam', -9); if (g.go('adam', 48.9, -20.4, 0.95, dt)) { g.open('lane_door', true); } } } if (y.x > 47.6) { g.dark = Math.min(1, g.dark + dt / 1.2); if (g.dark >= 1) S.over = true; } };
   const S = { over: false,
     step: (dt: number) => {
