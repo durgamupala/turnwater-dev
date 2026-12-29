@@ -1,0 +1,5 @@
+# gtex.py : the garments' own pictures: even colour, relief from the picture
+import numpy as np,cv2; G=lambda im,s:cv2.GaussianBlur(im,(0,0),s)
+for n,tone,k in(('jumper',(52,70,66),2.0),('trousers',(66,74,82),.9)):
+    im=cv2.imdecode(np.load(f's_{n}.npz')['col'],1).astype('f4'); im=cv2.resize(im,(2048,2048),interpolation=cv2.INTER_AREA); L=im.mean(2); used=L>3; med=np.median(im[used],0); lum=np.median(L[used]); low=G(L*used,24)/(G(used.astype('f4'),24)+1e-3); rel=np.log(np.maximum(L,4)/np.maximum(low,4)).clip(-.7,.7); broad=(np.maximum(low,4)/lum)**.45; c=np.array(tone,'f4')*(np.exp(rel*1.25)*broad.clip(.7,1.25))[...,None]; ch=(im/np.maximum(L,4)[...,None])/(med/lum); c=c*(1+.15*(ch.clip(.8,1.2)-1)); cv2.imwrite(f'g_{n}_col.png',c.clip(0,255).astype('u1'))
+    hp=(G(L,.8)-G(L,5))/lum; hp=np.where(used,hp,0).clip(-.4,.4)*k; hp=hp.astype('f4'); gx=cv2.Sobel(hp,cv2.CV_32F,1,0)/4; gy=cv2.Sobel(hp,cv2.CV_32F,0,1)/4; q=np.dstack([-gx*1.6,gy*1.6,np.ones_like(gx)]); q/=np.linalg.norm(q,axis=2,keepdims=True); cv2.imwrite(f'g_{n}_nrm.png',((q[...,::-1]*.5+.5)*255).astype('u1')); print(n,med,lum)

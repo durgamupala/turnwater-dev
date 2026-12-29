@@ -1,0 +1,1 @@
+export PLAIN=1; set -eo pipefail; cd "$(dirname "$(readlink -f "$0")")"; /tmp/bpyv/bin/python gymbind.py ex.npz fig_p.glb nodes_p.json; cd node; FAST=${FAST-1} node build.mjs ../base.glb ../fig_p.glb ../plain.glb ../nodes_p.json | tail -1 | cut -c1-900

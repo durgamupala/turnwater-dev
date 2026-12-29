@@ -1,0 +1,1 @@
+set -e; cd /home/user/maia; PY=/tmp/bpyv/bin/python; $PY mhead_fit.py sc/maia_head_px.npz lmk/s3_head.npy fit_head.npz | grep -E "ear|skull|crown|opening"; $PY mhead_tex.py fit_head.npz fit_col.png fit_uv.npz 2048 | grep -E "miss"; mv fit_col_n.png fit_nrm.png
