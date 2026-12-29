@@ -1,5 +1,6 @@
 /* Goals, titles, names and the one answer of S15 to S20: English|ar|zh|es|fr|pt|hi|bn|mr|te|ta|gu */
 export const words = `
+Missed|لم تصب|没打中|Fallaste|Raté|Errou|चूक गया|ফসকে গেল|चुकलं|తప్పింది|தவறிடுச்சு|ચૂકી ગયા
 No|لا|不|No|Non|Não|नहीं|না|नाही|వద్దు|முடியாது|ના
 Lower it: slide your thumb down, slowly|أنزله: حرّك إبهامك إلى أسفل ببطء|把它放低：拇指慢慢往下滑|Bájalo: desliza el pulgar hacia abajo, despacio|Descends-le : glisse le pouce vers le bas, lentement|Abaixe: deslize o polegar para baixo, devagar|नीचे रखो: अंगूठा धीरे-धीरे नीचे सरकाओ|নামাও: বুড়ো আঙুল আস্তে নিচে সরাও|खाली ठेवा: अंगठा हळूहळू खाली सरकवा|కిందికి దించు: బొటనవేలు మెల్లగా కిందికి జరుపు|கீழே இறக்கு: கட்டைவிரலை மெதுவா கீழே நகர்த்து|નીચે મૂકો: અંગૂઠો ધીમેથી નીચે સરકાવો
 First to five hits wins|من يصيب خمس مرات أولًا يفوز|先打中五次的赢|Gana el primero con cinco aciertos|Le premier à cinq touches gagne|Quem acertar cinco primeiro ganha|जो पहले पाँच बार मारे, वही जीते|যে আগে পাঁচবার লাগাবে, সে জিতবে|जो आधी पाच वेळा मारेल, तो जिंकेल|ముందు ఐదు సార్లు తగిలించినవాళ్లే గెలుస్తారు|முதல்ல அஞ்சு தடவை அடிக்கிறவங்க ஜெயிப்பாங்க|જે પહેલાં પાંચ વાર મારે તે જીતે
