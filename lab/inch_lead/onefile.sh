@@ -4,6 +4,6 @@ set -e; cd "$(dirname "$0")/../../game"; T=$(mktemp -d); npx rolldown src/inch/p
 python3 - "$T/p.js" "$1" <<'P'
 import sys
 h=open('inch.html').read(); j=open(sys.argv[1]).read().replace('</script','<\\/script'); a='<script type="module" src="/src/inch/page.ts"></script>'; assert a in h
-open(sys.argv[2],'w').write(h.replace(a,'<script type="module">'+j+'</script>'))
+open(sys.argv[2],'w').write(h.replace(a,'<script>INCH_ALL=true</script><script type="module">'+j+'</script>'))
 P
 ls -la "$1"
