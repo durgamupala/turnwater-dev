@@ -16,11 +16,11 @@ const KEY = 'next.light', SLOW = 21, WINDOW = 40;
 export interface Parts { cine: Cine; sun: THREE.DirectionalLight; crowd: () => Crowd | null | undefined; /** small plants that can be thinned */ grass?: THREE.InstancedMesh[]; /** things whose shadow falls far from the action */ far?: () => THREE.Object3D[] }
 export class Pace {
   level = 0; private n = 0; private seen: number[] = []; private skip = 45; private first = 0; private from = 0; private sum = 0; private good = 0; private climbed = false; private fixed = false; private full: { dpr: number; shadow: number; shafts: number; grass: number[] }; private men: { of: Crowd; heroes: number; far: number } | null = null; private shaded = new Set<THREE.Object3D>();
-  constructor(private p: Parts) {
+  constructor(private p: Parts, /** where it remembers its step: every game its own */ private key = KEY) {
     this.full = { dpr: p.cine.dpr, shadow: p.sun.shadow.mapSize.x, shafts: p.cine.grade.shafts, grass: (p.grass ?? []).map((g) => g.count) };
     const q = new URLSearchParams(location.search), l = q.get('light'); if (l !== null) { this.fixed = true; this.apply(Number(l) || 0); return; } if (q.has('shot')) { this.fixed = true; return; }
     // what this phone needed in the last part of the day, so the next one does not start over
-    try { const [l, at, cap] = JSON.parse(localStorage.getItem(KEY) ?? '[0,0,0]') as number[], age = (Date.now() - at) / 3.6e6; if (age < (cap ? 1 : 24)) { this.from = l; this.fixed = !!cap; this.apply(l); } } catch { /* private */ }
+    try { const [l, at, cap] = JSON.parse(localStorage.getItem(this.key) ?? '[0,0,0]') as number[], age = (Date.now() - at) / 3.6e6; if (age < (cap ? 1 : 24)) { this.from = l; this.fixed = !!cap; this.apply(l); } } catch { /* private */ }
   }
   apply(level: number) {
     this.level = Math.max(0, Math.min(STEPS.length - 1, Math.round(level))); const s = STEPS[this.level], { cine, sun } = this.p, f = this.full, dpr = Math.min(f.dpr, s.dpr), map = Math.min(f.shadow, s.shadow);
@@ -29,6 +29,7 @@ export class Pace {
   }
   private thin() { const m = this.men!, s = STEPS[this.level]; m.of.ease = s.men; m.of.heroes = Math.round(m.heroes * s.heroes); m.of.shadowFar = m.far * s.far; }
   private shade() { const on = STEPS[this.level].trees; if (on) { for (const o of this.shaded) o.castShadow = true; this.shaded.clear(); } else for (const o of this.p.far?.() ?? []) if (o.castShadow) { o.castShadow = false; this.shaded.add(o); } }
+  /** a new scene brought its own light: this step holds there too, and its first pictures do not count */ anew() { this.full.shafts = this.p.cine.grade.shafts; this.skip = 45; this.seen = []; this.sum = 0; this.first = 0; this.apply(this.level); }
   /** once a frame, before drawing. ms = since the last one */
   frame(ms: number) {
     const c = this.p.crowd(); if (c && this.men?.of !== c) { this.men = { of: c, heroes: c.heroes, far: c.shadowFar }; this.thin(); this.shade(); }
@@ -39,5 +40,5 @@ export class Pace {
     if (this.level < STEPS.length - 1) { this.apply(this.level + (mid > 45 ? 2 : 1)); this.skip = 8; this.save(this.level); }
     else { /* if nothing helped, it was never the drawing (a phone saving power shows 30 pictures a second whatever we do): give the look back */ this.fixed = true; if (this.from < 2 && mid > this.first * 0.88) { this.apply(1); this.save(1, 1); } }
   }
-  private save(l: number, cap = 0) { try { localStorage.setItem(KEY, JSON.stringify([l, Date.now(), cap])); } catch { /* private */ } }
+  private save(l: number, cap = 0) { try { localStorage.setItem(this.key, JSON.stringify([l, Date.now(), cap])); } catch { /* private */ } }
 }
