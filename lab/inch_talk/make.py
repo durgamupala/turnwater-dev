@@ -5,7 +5,7 @@
 Then say_cb.py / say_maya.py speak them, pick.py listens and packs. Voices: ref/<voice>.wav, all invented, nobody's real voice."""
 import glob, json, os, re, sys
 H = os.path.dirname(os.path.abspath(__file__)); V = '/tmp/vox'
-LANGS = ['en', 'ar', 'zh', 'es', 'fr', 'pt', 'hi', 'bn', 'mr', 'te', 'ta', 'gu']; MAYA = ('bn', 'mr', 'te', 'ta', 'gu')
+LANGS = ['en', 'ar', 'zh', 'es', 'fr', 'pt', 'hi', 'bn', 'mr', 'te', 'ta', 'gu']; MAYA = ('hi', 'bn', 'mr', 'te', 'ta', 'gu')  # Hindi too: Chatterbox mumbled in it
 rd = lambda l: dict(x.split('|', 1) for x in open(f'{H}/text/{l}.txt', encoding='utf8').read().strip().split('\n'))
 who = lambda k: k.split('.')[1].replace('letter', 'you')  # you read it to yourself
 # how each one talks: feeling, how closely the pace of the sample is followed
