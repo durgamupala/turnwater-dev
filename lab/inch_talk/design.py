@@ -50,7 +50,7 @@ V={
 'doctor':('Woman of forty. Calm, clear, precise voice, a surgeon, warm but tired, thinks before she speaks, medium low pitch, everyday accent, natural, close microphone, dry recording without echo.',
  "Hold the lamp a little higher. Good. You don't have to look. Most people don't look, and that's quite all right. Tell me about the weather instead.")}
 torch.set_num_threads(4)
-m=Qwen3TTSModel.from_pretrained('/tmp/vox/qwen',device_map='cpu',dtype=torch.bfloat16 if os.environ.get('BF') else torch.float32,attn_implementation='sdpa')
+m=Qwen3TTSModel.from_pretrained('/tmp/vox/qwen',device_map=os.environ.get('DEV','cpu'),dtype=torch.bfloat16 if os.environ.get('BF') else torch.float32,attn_implementation='sdpa')
 for s in map(int,os.environ.get('SEEDS','1').split(',')):
     for n,(d,t) in V.items():
         if len(sys.argv)>1 and n not in sys.argv[1:]: continue
