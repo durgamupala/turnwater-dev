@@ -1,5 +1,10 @@
 /* Goals, titles, names and the one answer of S15 to S20: English|ar|zh|es|fr|pt|hi|bn|mr|te|ta|gu */
 export const words = `
+Too soon|باكرًا جدًا|太早了|Demasiado pronto|Trop tôt|Cedo demais|बहुत जल्दी|বেশি তাড়াতাড়ি|खूप लवकर|మరీ ముందే|ரொம்ப சீக்கிரம்|બહુ વહેલું
+Too late|متأخر جدًا|太晚了|Demasiado tarde|Trop tard|Tarde demais|बहुत देर|দেরি হয়ে গেল|खूप उशीर|ఆలస్యమైంది|ரொம்ப லேட்|બહુ મોડું
+Get closer|اقترب أكثر|靠近一点|Acércate más|Approche-toi|Chegue mais perto|और पास जाओ|আরও কাছে যাও|आणखी जवळ जा|ఇంకా దగ్గరికి వెళ్ళు|இன்னும் பக்கத்துல போ|વધુ નજીક જાઓ
+Duck!|انحنِ!|低头！|¡Agáchate!|Baisse-toi !|Abaixe-se!|झुको!|মাথা নিচু করো!|खाली वाका!|వంగు!|குனி!|નીચા નમો!
+Jump down|اقفز إلى الأرض|跳下去|Salta abajo|Saute à terre|Pule para o chão|नीचे कूदो|নিচে লাফ দাও|खाली उडी मारा|కిందికి దూకు|கீழே குதி|નીચે કૂદો
 Stop the train|أوقف القطار|让火车停下|Detén el tren|Arrête le train|Pare o trem|ट्रेन रोको|ট্রেন থামাও|ट्रेन थांबवा|రైలు ఆపు|ரயிலை நிறுத்து|ટ્રેન રોકો
 Jump on|اقفز إليه|跳上去|Salta al tren|Saute dessus|Pule no trem|चढ़ने को कूदो|লাফিয়ে ওঠো|उडी मारून चढा|ఎక్కడానికి దూకు|ஏற குதி|કૂદીને ચડો
 Send it at him|أرسلها نحوه|朝他送过去|Mándaselo a él|Envoie-le sur lui|Mande nele|उसकी ओर भेजो|ওর দিকে পাঠাও|त्याच्याकडे पाठवा|అతని వైపు పంపు|அவன் மேல அனுப்பு|એની તરફ મોકલો
