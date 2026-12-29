@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { MakePlace, Place } from '../contract';
 import type { Game } from '../game';
 import type { Thing } from '../things/list';
@@ -38,13 +39,20 @@ export class Paints {
 }
 /** how a thing is drawn when it is more than a box: gets the box's size, gives back something centred on the middle of its foot */
 export type Shape = (t: Thing, p: Paints) => THREE.Object3D;
-export interface Own { things: () => Thing[]; look: (id: string) => Look; shape?: (id: string) => Shape | undefined; /** what is not solid: ground, sky line, snow */ more?: (root: THREE.Group, p: Paints) => ((dt: number) => void) | void }
+export interface Own { things: () => Thing[]; look: (id: string) => Look; shape?: (id: string) => Shape | undefined; /** things that never move, drawn together: all with the same word become one mesh for each stuff */ still?: (id: string) => string | undefined; /** what is not solid: ground, sky line, snow */ more?: (root: THREE.Group, p: Paints) => ((dt: number) => void) | void }
+/** one drawing for many still things. The things stay as they are for whoever asks what is solid (layer 31), only the copy is drawn */
+function together(root: THREE.Group, of: (id: string) => string | undefined, p: Paints) {
+  const by = new Map<string, { mat: THREE.MeshStandardMaterial; shade: boolean; l: THREE.BufferGeometry[] }>(); root.updateMatrixWorld(true);
+  for (const o of root.children) { const w = of(o.name); if (!w) continue; o.traverse((q) => { const m = q as THREE.Mesh, a = m.material as THREE.MeshStandardMaterial; if (!m.isMesh) return; const k = `${w}|${a.map?.uuid ?? 'glass'}|${a.roughness}|${m.castShadow}`; let b = by.get(k); if (!b) { const mat = a.clone(); mat.color.set(0xffffff); mat.vertexColors = true; by.set(k, b = { mat, shade: m.castShadow, l: [] }); }
+    const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(); g.applyMatrix4(m.matrixWorld); const n = g.getAttribute('position').count, c = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.color.toArray(c, i * 3); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); b.l.push(g); m.layers.set(31); }); }
+  let i = 0; for (const [k, b] of by) { const g = mergeGeometries(b.l)!; for (const q of b.l) q.dispose(); p.geos.push(g); const m = new THREE.Mesh(g, b.mat); m.name = `still_${k.split('|')[0]}_${i++}`; m.userData.copy = true; m.castShadow = b.shade; m.receiveShadow = true; root.add(m); }
+}
 /** a place of our own from its list. A door turns on its side; a round thing is round */
 export const placeOf = (o: Own): MakePlace => async (kit): Promise<Place> => {
   const root = new THREE.Group(), p = new Paints(), hinge = new Map<string, THREE.Object3D>();
   for (const t of o.things()) { if (t.in && !t.in.includes(kit.scene)) continue; const own = o.shape?.(t.id), y = t.y ?? 0; let m: THREE.Object3D; if (own) { m = own(t, p); m.position.set(t.x, y, t.z); } else if (t.round) { const s = Math.min(...t.size) === Math.max(...t.size); m = p.mesh(s ? new THREE.SphereGeometry(t.size[0] / 2, 18, 12) : new THREE.CylinderGeometry(t.size[0] / 2, t.size[0] / 2, t.size[1], 20), o.look(t.id)); m.position.set(t.x, y + t.size[1] / 2, t.z); } else { m = p.box(...t.size, o.look(t.id)); m.position.set(t.x, y + t.size[1] / 2, t.z); }
     m.name = t.id; m.rotation.y = t.turn ?? 0; if (t.kind === 'move' && t.size[1] > 1.5) { const long = t.size[0] > t.size[2], h = new THREE.Group(), o1 = t.opens?.[0], T = (long ? t.size[2] : t.size[0]) / 2 + 0.001, L = (long ? t.size[0] : t.size[2]) / 2 - T, hx = o1 && 'x' in o1 ? o1.x : t.x - (long ? L : 0), hz = o1 && 'x' in o1 ? o1.z : t.z - (long ? 0 : L); h.position.set(hx, m.position.y, hz); m.position.set(t.x - hx, 0, t.z - hz); h.userData.turn = o1 && 'x' in o1 ? o1.turn : -Math.PI / 2; h.add(m); root.add(h); hinge.set(t.id, h); } else root.add(m); }
-  const step = o.more?.(root, p) ?? undefined;
+  if (o.still) together(root, o.still, p); const step = o.more?.(root, p) ?? undefined;
   return { root, open: (id, k) => { const h = hinge.get(id); if (h) h.rotation.y = (h.userData.turn as number) * k; }, step, free: () => { p.free(); root.traverse((q) => { const m = q as THREE.Mesh; if (m.isMesh || (q as THREE.Points).isPoints) { m.geometry.dispose(); const k = m.material as THREE.Material; if (!Array.isArray(k)) k.dispose(); } }); } };
 };
 /** height of soft hills: a few waves laid over each other */
