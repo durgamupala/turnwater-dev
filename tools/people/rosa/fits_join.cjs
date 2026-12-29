@@ -1,0 +1,5 @@
+// joins two fits files of one body: node join.cjs A.bin B.bin OUT.bin [names to leave out...]
+const fs=require('fs'),K=22,[,,a,b,out,...no]=process.argv,R=(f)=>{const u=fs.readFileSync(f),l=u.readUInt32LE(0),h=JSON.parse(u.subarray(4,4+l)),o=4+l;return{h,q:u.subarray(o,o+h.n*K*8),f:u.subarray(o+h.n*K*8,o+h.n*(K*8+24)),b:u.subarray(o+h.n*(K*8+24),o+h.n*(K*8+30))}};
+if(out==='list'){for(const f of [a,b])console.log(f,R(f).h.body,R(f).h.clips.map(c=>c.name).join(' '));process.exit()}
+const q=[],f=[],y=[],clips=[];let n=0,H;for(const x of [a,b].map(R)){H??=x.h;for(const c of x.h.clips){if(no.includes(c.name))continue;const s=(B,w)=>B.subarray(c.at*w,(c.at+c.n)*w);q.push(s(x.q,K*8));f.push(s(x.f,24));y.push(s(x.b,6));clips.push({...c,at:n});n+=c.n}}
+const t=JSON.stringify({fps:H.fps,n,body:H.body,clips}),h=Buffer.from(t+' '.repeat((4-t.length%4)%4)),l=Buffer.alloc(4);l.writeUInt32LE(h.length);fs.writeFileSync(out,Buffer.concat([l,h,...q,...f,...y]));console.log(out,clips.length,'movements',(fs.statSync(out).size/1048576).toFixed(2),'MB');
