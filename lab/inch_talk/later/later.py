@@ -3,7 +3,7 @@ import json, re, os, sys
 P='/mnt/project-files/turnwater/an_inch/talk/'; H='/home/user/turnwater-dev/lab/inch_talk/later/'; os.makedirs(H,exist_ok=True)
 ALL={}
 def norm(w): return {'jonas':'jonas','x_jonas':'jonas'}.get(w,w)
-a=json.load(open('/tmp/br/s08_14.json'))['lines']; ALL.update({k:dict(who=v['who'],en=v['en'],**v.get('in',{})) for k,v in a.items()})
+a=json.load(open('/tmp/br/s08_14.json'))['lines']; T=json.load(open(P+'s08_14/lines.json')); ALL.update({k:{**T.get(k,{}),'who':v['who'],'en':v['en']} for k,v in a.items()})
 for d in ('s15_20','s21_28','s29_end'):
     for k,v in json.load(open(P+d+'/lines.json')).items():
         if k[0] in 'SEBC' and isinstance(v,dict): ALL[k]=v
