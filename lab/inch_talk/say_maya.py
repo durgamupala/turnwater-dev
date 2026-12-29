@@ -12,6 +12,10 @@ from maya3.prompt import Voice, V5Builder, NamedSpeakerBuilder
 from maya3 import guards as G
 torch.set_num_threads(1); BB = '/tmp/vox/maya/backbone'; dt = torch.bfloat16 if os.environ.get('DT', 'f32') == 'bf16' else torch.float32
 t = time.time(); m, _ = load_model_for_eval('/tmp/vox/maya', device='cpu', dtype=dt, cfg={'model': {'backbone': BB, 'attn': 'sdpa'}, 'data': {'max_tokens': 8192}}, config=R + '/configs/s3_fresh_v1.yaml', amortize_frac=1.0, require_anchor=True, verbose=False); m.eval()
+# whole numbers in both networks: half the memory and about twice as fast on an ordinary processor
+if os.environ.get('FAST', '1') == '1':
+    for part in (m.backbone, m.depth): torch.ao.quantization.quantize_dynamic(part, {torch.nn.Linear}, torch.qint8, inplace=True)
+Q = int(os.environ.get('Q', 16))  # sixteen of the 32 layers of sound, as their own server does: the rest is finer than a phone plays and takes most of the time
 packer = PackerV2(m.backbone.tokenizer, m.backbone.token_ids, max_tokens=8192); prior = S.load_prior(R + '/configs/text_frames_prior.json'); dur = G.DurationPrior(); mimi = MimiModel.from_pretrained('/tmp/vox/mimi').eval(); ec = Ecapa('/tmp/vox/ecapa', 'cpu'); print('loaded', round(time.time() - t), flush=True)
 voices = {}
 @torch.inference_mode()
@@ -46,7 +50,7 @@ for j in J[me::P]:
     t = time.time(); torch.manual_seed(j.get('seed', 1)); v = voice(j); text = j['text']
     with torch.inference_mode():
         ex = (v.builder or V5Builder()).example(packer, v, text, j['lang']); emb, _ = S.prompt_from_example(ex, m, 'cpu', dt, 32); ef, er = S.expected_frames(prior, j['lang'], len(text)); cap = max(int(ef * .5) + 8, dur.cap_frames(text, j['lang'], 2.2, 1.2))
-        codes, why = Ses(m, v.mem, v.rmask, q_serve=32, device='cpu').say(emb.to(dt), cap, max(4, int(.5 * ef)), j.get('temp', .9)); w = mimi.decode(codes[None].long())[0][0, 0].numpy()
+        codes, why = Ses(m, v.mem, v.rmask, q_serve=Q, device='cpu').say(emb.to(dt), cap, max(4, int(.5 * ef)), j.get('temp', .9)); w = mimi.decode(codes[None].long())[0][0, 0].numpy()
     sf.write(j['out'] + '.tmp.wav', w, 24000); os.rename(j['out'] + '.tmp.wav', j['out']); print(j['out'], round(len(w) / 24000, 2), 's', why, 'took', round(time.time() - t), flush=True)
 if me: os._exit(0)
 for _ in range(1, P): os.wait()

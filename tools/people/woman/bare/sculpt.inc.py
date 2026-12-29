@@ -24,14 +24,14 @@ for a_,sg in(('l',1),('r',-1)):
 WRI=.0042; wrist_=lambda th:WRI*S3(th,-.115,-.020)*(1-S3(th,.004,.040))
 for a_ in 'lr':
     el_,wr_h=[np.array(B[ix[k+a_],:3,3]) for k in('lowerarm_','hand_')]; ax=nr((wr_h-el_)[None])[0]; th=(sV-wr_h)@ax; r=np.linalg.norm(sV-wr_h-th[:,None]*ax,axis=1); base+=wrist_(th)*(r<.06)*(np.abs(sV[:,0])>.3)*(sV[:,1]>.8)
-SEAT=float(os.environ.get('SEAT','1')); zb_=S3(-sV[:,2],-.015,.045)
+SEAT=W1.SEAT; zb_=S3(-sV[:,2],-.015,.045)
 for s in(1,-1): base+=SEAT*zb_*(np.abs(sV[:,0])<.2)*(.0170*bump([s*.078,.868,-.10],[.062,.062,.09])-.0035*bump([s*.075,.780,-.09],[.060,.020,.09]))   # seat_
 ft_=S3(sV[:,2],.02,.06)*S3(sN[:,2],-.1,.4); bk2=S3(-sN[:,2],.1,.6)*(sV[:,1]>.95)
 for s in(1,-1): base+=SEAT*ft_*(.0080*bump([s*.082,1.222,.10],[.052,.048,.08])-.0020*bump([s*.080,1.165,.10],[.055,.018,.08])); base+=SEAT*bk2*(.0042*bump([s*.082,1.300,-.10],[.026,.050,.06])+.0012*bump([s*.038,1.10,-.09],[.024,.090,.06]))   # an ordinary bust, shoulder blades, the two cords beside the spine
 base-=SEAT*bk2*.0030*G1(sV[:,0],.024)*S3(sV[:,1],.97,1.03)*(1-S3(sV[:,1],1.30,1.38))
 base+=SEAT*.0055*np.exp(-((sV[:,1]-.862)/.062)**2)*(np.abs(sV[:,0])<.22)*S3(np.abs(sN[:,0]),.35,.85)*(sV[:,0]*sN[:,0]>0)   # hips, at their widest
 base-=SEAT*.0070*np.exp(-((sV[:,1]-1.080)/.052)**2)*(np.abs(sV[:,0])<.20)*S3(np.abs(sN[:,0]),.3,.8)
-CAPW=float(os.environ.get('CAPW','1')); ARM=float(os.environ.get('ARM','1'))   # Raju, 28 Dec: arms a little fuller. Muscle in shoulder, upper arm and the top of the forearm; elbow and wrist stay narrow
+CAPW=W1.CAPW; ARM=W1.ARM   # Raju, 28 Dec: arms a little fuller. Muscle in shoulder, upper arm and the top of the forearm; elbow and wrist stay narrow
 def girth(P,c,ax,r=.075):   # round a limb, by a plane through c
     s=(P-c)@ax; w=np.linalg.norm(P-c-s[:,None]*ax,axis=1); T=sT[(np.abs(s[sT]).max(1)<.03)&(w[sT].max(1)<r)]; o=[]
     for t in T[(s[T].min(1)<0)&(s[T].max(1)>=0)]:
