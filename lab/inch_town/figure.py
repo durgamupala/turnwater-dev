@@ -1,12 +1,13 @@
 # Second half of figure.cjs: a thinned shape gets a new unwrapping, and the pictures and folds of the full figure are painted onto it from the nearest place of the old surface.
-import json, struct, sys, numpy as np, xatlas, open3d as o3d
+import json, os, struct, sys, numpy as np, xatlas, open3d as o3d
 from PIL import Image
-D, OUT = sys.argv[1:3]; J = json.load(open(D + '/parts.json')); W, H, HAIR = 2048, 1024, 512
+D, OUT = sys.argv[1:3]; J = json.load(open(D + '/parts.json')); W, H, HAIR = 2048, 1024, 512; BIG = bool(os.environ.get('BIG')); GR = 2048 if BIG else 1024
+if BIG: W, H, HAIR = 2560, 2048, 0 # the fine figure's clothes: no hair beside them
 rd = lambda f, t: np.fromfile(f'{D}/{f}', t)
 P0 = []
 for k, p in enumerate(J['parts']):
     q = dict(p, k=k, P=rd(f'{k}_P.f32', 'f4').reshape(-1, 3), N=rd(f'{k}_N.f32', 'f4').reshape(-1, 3), L=rd(f'{k}_L.f32', 'f4').reshape(-1, 3), U=rd(f'{k}_U.f32', 'f4').reshape(-1, 2), J=rd(f'{k}_J.u8', 'u1').reshape(-1, 4), K=rd(f'{k}_K.f32', 'f4').reshape(-1, 4), lo=rd(f'{k}_low.u32', 'u4').reshape(-1, 3), hi=rd(f'{k}_hi.u32', 'u4').reshape(-1, 3)); q['m'] = {m: rd(f'{k}_m_{m}.f32', 'f4').reshape(-1, 3) for m in p['morph']}
-    q['cp'] = rd(f'{k}_col.u8', 'u1').reshape(1024, 1024, 4) if p['col'] else None; q['np'] = rd(f'{k}_nor.u8', 'u1').reshape(1024, 1024, 4) if p['nor'] else None; P0.append(q)
+    q['cp'] = rd(f'{k}_col.u8', 'u1').reshape(GR, GR, 4) if p['col'] else None; q['np'] = rd(f'{k}_nor.u8', 'u1').reshape(GR, GR, 4) if p['nor'] else None; P0.append(q)
 bones = [b['n'] for b in J['bones']]; hand = np.array([any(w in n for w in ('hand', 'index', 'middle', 'ring', 'pinky', 'thumb')) for n in bones])
 solid = [q for q in P0 if q['kind'] != 3]; solid += [dict(q, lo=rd(f"{q['k']}_{w}.u32", 'u4').reshape(-1, 3), far=n) for n, w in ((1, 'far'), (2, 'speck')) for q in solid]; at = xatlas.Atlas()
 for q in solid:
@@ -21,8 +22,8 @@ def pack(tpu):
     po.texels_per_unit = tpu; at.generate(co, po); return at.width, at.height
 # as many points as fit into the room beside the hair, whatever the shape xatlas likes: the packed square is turned into the room
 best = None
-for tpu in (520, 470, 430, 390, 360, 330, 300, 270, 240):
-    po.texels_per_unit = tpu; po.resolution = 0; po.max_chart_size = 1000; w, h = pack(tpu)
+for tpu in ((820, 740, 660, 600, 560) if BIG else ()) + (520, 470, 430, 390, 360, 330, 300, 270, 240):
+    po.texels_per_unit = tpu; po.resolution = 0; po.max_chart_size = 2000 if BIG else 1000; w, h = pack(tpu)
     if w * h <= RW * RH * 1.02 or (w <= RW and h <= RH): best = (tpu, w, h); break
 tpu, w, h = best or (tpu, w, h); sx, sy = RW / w, RH / h
 col = np.zeros((H, W, 4), 'f4'); nor = np.zeros((H, W, 3), 'f4'); nor[..., 2] = 1; done = np.zeros((H, W), bool)
@@ -97,7 +98,7 @@ if hairs:
         _, same = np.unique((P * 1e4).round().astype(int), axis=0, return_inverse=True); same = same.ravel(); top = np.zeros(same.max() + 1); np.maximum.at(top, same, out); out = top[same]; P += N * np.maximum(out - .006, 0)[:, None]; hairy = (out[f] > 0).sum(1) >= 2; g = f[hairy].ravel(); at0 = n0 - 0
         C0 = [i for i, a in enumerate(V['P']) if len(a) == len(P) and np.allclose(a, q['V'][0])][-1]; V['P'][C0] = P; base = sum(len(a) for a in V['P'][:C0]); k3 = next(i for i, a in enumerate(I3) if len(a) == len(f) and a.min() >= base and a.max() < base + len(P)); I3[k3] = I3[k3][~hairy]
         push(P[g], N[g], np.tile(spot, (len(g), 1)), q['J'][src][g], q['K'][src][g], np.full(len(g), 3), {}, np.arange(len(g)).reshape(-1, 3), 2); print('hairy', hairy.sum(), 'of', len(f))
-Image.fromarray(col.clip(0, 255).round().astype('u1'), 'RGBA').save(D + '/col.png'); nn = nor / np.maximum(np.linalg.norm(nor, axis=2, keepdims=True), 1e-6); Image.fromarray(((nn * .5 + .5) * 255).round().clip(0, 255).astype('u1'), 'RGB').resize((1024, 512), Image.BOX).save(D + '/nor.png')
+Image.fromarray(col.clip(0, 255).round().astype('u1'), 'RGBA').save(D + '/col.png'); nn = nor / np.maximum(np.linalg.norm(nor, axis=2, keepdims=True), 1e-6); Image.fromarray(((nn * .5 + .5) * 255).round().clip(0, 255).astype('u1'), 'RGB').resize((1280, 1024) if BIG else (1024, 512), Image.BOX).save(D + '/nor.png')
 C = {k: np.concatenate(V[k]) for k in ('P', 'N', 'U', 'J', 'K', 'T')}; I = np.concatenate(I).ravel(); I2 = np.concatenate(I2).ravel(); arr, blob = [], b''
 def add(k, a, f):
     global blob
