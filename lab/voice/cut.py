@@ -9,7 +9,7 @@ def align(lp, t):
     for i in range(1, T):
         b = np.r_[-1e9, a[:-1]]; c = np.where(skip, np.r_[-1e9, -1e9, a[:-2]], -1e9); m = np.maximum(np.maximum(a, b), c); bp[i] = np.where(m == a, 0, np.where(m == b, 1, 2)); a = (m + e[i]).astype(np.float32)
     s = S - 1 if a[S - 1] > a[S - 2] else S - 2; score = a[s] / T; at = np.zeros(T, int)
-    for i in range(T - 1, -1, -1): at[i] = s; s -= bp[i, s]
+    for i in range(T - 1, -1, -1): at[i] = s; s -= int(bp[i, s])
     return at, score
 def pieces(a):
     lp, (off, n, t), l, sd = a; r = random.Random(sd); at, sc = align(lp, t); ws = []; p = 0

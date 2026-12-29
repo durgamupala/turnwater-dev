@@ -7,10 +7,13 @@ def load(s):
     o = []
     for l in LANGS:
         if os.path.exists(f'{D}{l}_{s}.json'):
-            mm = np.memmap(f'{D}{l}_{s}.u8', np.uint8, 'r').reshape(-1, 80); o += [(mm, a, n, t, LANGS.index(l)) for a, n, t in json.load(open(f'{D}{l}_{s}.json'))]
+            mm = np.memmap(f'{D}{l}_{s.replace("_cut", "")}.u8', np.uint8, 'r').reshape(-1, 80); o += [(mm, a, n, t, LANGS.index(l)) for a, n, t in json.load(open(f'{D}{l}_{s}.json'))]
     return o
 def get(e, aug):
     mm, a, n, t, l = e; m = mm[a:a + n].astype(np.float32) / 18 - 10
+    if aug and n < 500 and random.random() < .75:                 # quiet before and after, as between the tap and the word
+        lo = np.sort(m, 0)[:max(2, n // 12)].mean(0) - random.uniform(0, .6); u = lambda k: lo + np.random.normal(0, .2, (k, 80)).astype(np.float32)
+        m = np.concatenate([u(random.randint(0, 45)), m, u(random.randint(0, 80))]).astype(np.float32); n = len(m)
     if aug:
         if random.random() < .3 and 100 < n < 2300:                      # said faster or slower, voice higher or lower
             k = random.uniform(.85, 1.2); i = np.linspace(0, n - 1, max(int(n * k), 2 * len(t) + 20)); j = i.astype(int); f = (i - j)[:, None]; m = m[j] * (1 - f) + m[np.minimum(j + 1, n - 1)] * f
@@ -53,14 +56,15 @@ def check(model, es, told=True):
                 h = greedy(o[i, :n2[i]].float()); w = b[i][3]; q = r[LANGS[l[i]]]; q[0] += cer(h, w); q[1] += len(w); q[2] += int(lid[i].argmax() == l[i]); q[3] += 1
     model.train(); return {l: (round(100 * a / b, 1), round(100 * c / d)) for l, (a, b, c, d) in r.items() if b}
 if __name__ == '__main__':
-    TR = load('train'); DV = load('dev'); random.shuffle(DV); keep = {}; DV = [e for e in DV if keep.setdefault(e[4], []).append(1) or len(keep[e[4]]) <= 25]
+    FULL = load('train'); PCS = load('train_cut'); TR = FULL + PCS; DV = load('dev'); random.shuffle(DV); keep = {}; DV = [e for e in DV if keep.setdefault(e[4], []).append(1) or len(keep[e[4]]) <= 25]
     model = whisper()
     if START != '-': model.load_state_dict(torch.load(START))
     ps = [p for p in model.parameters() if p.requires_grad]; new = [p for k, p in model.named_parameters() if k.split('.')[0] in ('out', 'lang', 'lid')]; old = [p for p in ps if not any(p is q for q in new)]
     opt = torch.optim.AdamW([{'params': old, 'k': 1}, {'params': new, 'k': 1 if START != '-' else 10}], lr=LR, weight_decay=.01, betas=(.9, .98)); t0 = time.time(); step = 0; tot = au = 0; last = t0; done = False
     print(len(TR), 'recordings', round(sum(e[2] for e in TR) / 360000, 1), 'h', flush=True)
     while not done:
-        for b in batches(TR , 7000):
+        random.shuffle(FULL)
+        for b in batches(FULL[:len(FULL) // 2] + random.sample(PCS, len(PCS) * 2 // 3), 7000):
             f = (time.time() - t0) / 3600 / HOURS
             if f >= 1: done = True; break
             pass
