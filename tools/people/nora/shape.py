@@ -35,12 +35,12 @@ def warp(X):
 S={}
 def put(name,o,X=None,T=None,**k):
     X=o['X'] if X is None else X; inv=np.linalg.inv(o['M']); r=dict(P=(X@inv[:3,:3].T+inv[:3,3]).ravel().tolist(),N=normals(X,o['F']).ravel().tolist(),**k)
-    if T is not None: r['T']={n:(t@inv[:3,:3].T).ravel().tolist() for n,t in T.items()}
+    if T is not None: r['T']={n:(t@inv[:3,:3].T).ravel().tolist() for n,t in T.items()}; N0=normals(X,o['F']); r['TN']={n:(normals(X+t,o['F'])-N0).ravel().tolist() for n,t in T.items()}
     S[name]=r
 for n in ('maia_head','maia_eyes','maia_teeth','maia_tongue','maia_inlip','maia_lash'):
     o=g[n]; T=dict(o['T']); open_=np.zeros_like(o['X'])
     for s in 'LR':
-        if 'blink_'+s in T: b=T['blink_'+s]; open_-=.13*b; T['blink_'+s]=b*1.13
+        if 'blink_'+s in T: b=T['blink_'+s]; open_-=.06*b; T['blink_'+s]=b*1.06
     if n in('maia_teeth','maia_tongue'): W=lambda X:X  # whole teeth are never bent
     else: W=warp
     A=W(o['X']+open_); T={k:W(o['X']+open_+t)-A for k,t in T.items()}; o['Y']=A; put(n,o,A,T)
@@ -74,11 +74,11 @@ for s,x0 in ((1,.355),(-1,.645)):
     smo=np.stack([cv2.GaussianBlur(new[:,:,c].astype(np.float32),(0,0),3) for c in range(3)],2); src=want*np.clip(flat,.8,1.15); no=(rng.normal(0,1,(H,H))); no=cv2.GaussianBlur(no,(0,0),1.6)*.10+cv2.GaussianBlur(no,(0,0),7)*.35; new=new*(1-m)+m*src*(1+no[:,:,None])*1.02
 br=np.zeros((H,H),np.float32)
 for s in (1,-1):
-    for _ in range(560):
-        t=rng.random()**.85; bx=.5+s*(-.070-.150*t); arch=.300-.030*np.sin(np.pi*min(1,t*.62+.12))+.014*sm(.7,1,t); w=.0125*(1-t*.72)*(sm(-.05,.12,t)*.5+.5); by=arch+rng.uniform(-1,1)*w; a=np.deg2rad((68*(1-t)**2+12)+rng.normal(0,9)+(25 if by<arch else -8)); l=.017*(1-.35*t)*rng.uniform(.7,1.2)
-        p0=np.array([bx,by]); p1=p0+np.array([-s*np.cos(a),-np.sin(a)])*l*(1 if by>=arch else .6); one=np.zeros((H,H),np.uint8) if False else None
+    for _ in range(620):
+        t=rng.random()**.85; bx=.5+s*(-.070-.150*t); arch=.300-.030*np.sin(np.pi*min(1,t*.62+.12))+.014*sm(.7,1,t); w=.0135*(1-t*.75)*(sm(-.05,.12,t)*.5+.5); by=arch+rng.uniform(-1,1)*w; a=np.deg2rad(62*(1-t)**2-14*t+4+rng.normal(0,8)-(by-arch)/w*-14); l=.019*(1-.3*t)*rng.uniform(.7,1.2)
+        p0=np.array([bx,by]); p1=p0+np.array([-s*np.cos(a),-np.sin(a)])*l; p0=p0-(p1-p0)*.4; p1=p1-(p1-p0)*.28
         cv2.line(br,tuple(int(v*H*16) for v in p0),tuple(int(v*H*16) for v in p1),float(rng.uniform(.35,.8)),1,cv2.LINE_AA,4)
-br=cv2.GaussianBlur(br,(0,0),.8)*.85+cv2.GaussianBlur(br,(0,0),7)*.55; br=np.clip(br,0,.86)[:,:,None]; new=new*(1-br)+br*np.array([.017,.010,.007])
+br=cv2.GaussianBlur(br,(0,0),.7)*.70+cv2.GaussianBlur(br,(0,0),9)*.42; br=np.clip(br,0,.80)[:,:,None]; new=new*(1-br)+br*np.array([.017,.010,.007])
 # scalp under the curls
 sc=cv2.GaussianBlur((hair|(yy<.17)&(yy<.72)).astype(np.float32),(0,0),14)[:,:,None]; sc=np.clip(sc*1.5,0,1); new=new*(1-sc)+sc*np.array([.014,.009,.006])*(1+.5*cv2.GaussianBlur(rng.normal(0,1,(H,H)),(0,0),2)[:,:,None])
 cv2.imwrite(O+'head.png',(np.clip(srgb(new),0,1)*255).astype(np.uint8)[:,:,::-1])
@@ -93,18 +93,21 @@ for f in q['F']: cv2.fillConvexPoly(used,(q['uv'][f]*h).round().astype(np.int32)
 used=cv2.dilate(used,np.ones((9,9),np.uint8))>0; av=np.median(hd[used],axis=0); print('hands',av,used.mean()); hw=np.array([.178,.078,.043])*np.clip(hd/av,.45,2.3)**np.array([.8,.9,.95]); hw=np.where(used[:,:,None],hw,np.array([.178,.078,.043])); cv2.imwrite(O+'hands.png',cv2.resize((np.clip(srgb(hw),0,1)*255).astype(np.uint8)[:,:,::-1],(1024,1024),interpolation=cv2.INTER_AREA))
 # grey eyes
 ey=cv2.resize(cv2.imread(D+'maia_eyes_BaseColor.jpeg')[:,:,::-1],(512,512))/255.; y,x=np.mgrid[0:512,0:512]; r=np.hypot(x-255.5,y-255.5)/512; a=np.arctan2(y-255.5,x-255.5); R=.147; fib=sum(np.sin(a*k+rng.uniform(0,6))*rng.uniform(.4,1) for k in (17,23,31,41,53,67))/4
-iris=np.stack([.44+.05*fib,.49+.05*fib,.51+.05*fib],2)*(1-.62*sm(.105,.147,r))[:,:,None]*(1+.22*np.exp(-((r-.062)/.014)**2))[:,:,None]; iris+=np.exp(-((r-.058)/.012)**2)[:,:,None]*np.array([.06,.03,-.03]); pup=(1-sm(.046,.053,r))[:,:,None]; iris=iris*(1-pup)+.018*pup; up=(1-.35*(1-sm(.36,.5,y/512)))[:,:,None]; mi=(1-sm(R-.006,R+.006,r))[:,:,None]; ey=ey*(1-mi)+iris*up*mi; cv2.imwrite(O+'eyes.png',(np.clip(ey,0,1)*255).astype(np.uint8)[:,:,::-1])
+iris=np.stack([.335+.05*fib,.350+.05*fib,.345+.05*fib],2)*(1-.62*sm(.105,.147,r))[:,:,None]*(1+.22*np.exp(-((r-.062)/.014)**2))[:,:,None]; iris+=np.exp(-((r-.058)/.012)**2)[:,:,None]*np.array([.06,.03,-.03]); pup=(1-sm(.046,.053,r))[:,:,None]; iris=iris*(1-pup)+.018*pup; up=(1-.35*(1-sm(.36,.5,y/512)))[:,:,None]; mi=(1-sm(R-.006,R+.006,r))[:,:,None]; ey=ey*.80*(1-mi)+iris*up*mi; cv2.imwrite(O+'eyes.png',(np.clip(ey,0,1)*255).astype(np.uint8)[:,:,::-1])
 # ---------- new pieces, all in metres, bones by name
 J=g['maia_head']['joints']; new_={}
 def piece(name,X,uv,F,j,w,N=None): new_[name]=dict(P=np.asarray(X).ravel().tolist(),N=(normals(np.asarray(X),np.asarray(F)) if N is None else N).ravel().tolist(),uv=np.asarray(uv).ravel().tolist(),F=np.asarray(F).ravel().tolist(),j=np.asarray(j).ravel().tolist(),w=np.asarray(w).ravel().tolist()); print(name,len(F),'faces')
 rig=lambda n,b:(np.tile([J.index(b),0,0,0],(n,1)),np.tile([1.,0,0,0],(n,1)))
 # curls: a thick shell from the painted hair, then tufts all over it
-o=g['maia_head']; X=o['Y']; F=o['F']; u=o['uv']; N=normals(X,F); hb=cv2.GaussianBlur(np.clip(hair|(np.mgrid[0:H,0:H][0]/H<.105),0,1).astype(np.float32),(0,0),6); px=np.clip((u*H).astype(int),0,H-1); hv=(hb[px[:,1],px[:,0]]>.45)&(u[:,1]<.69)
-hv|=(X[:,1]>1.334); hv&=~((np.abs(X[:,0])>.083)&(X[:,1]<1.255)&(X[:,2]>.018)&(X[:,2]<.07)); _,wd=np.unique(np.round(X,5),axis=0,return_inverse=True); wd=wd.ravel(); any_=np.zeros(wd.max()+1); np.maximum.at(any_,wd,(~hv).astype(float)); 
+o=g['maia_head']; X=o['Y']; F=o['F']; u=o['uv']; N=normals(X,F); hb=cv2.GaussianBlur(np.clip(hair|(np.mgrid[0:H,0:H][0]/H<.105),0,1).astype(np.float32),(0,0),6); px=np.clip((u*H).astype(int),0,H-1); fo=(np.abs(X[F].mean(1)[:,0])<.075)&(X[F].mean(1)[:,1]>1.27)&(X[F].mean(1)[:,2]>.02)&(u[F].max(1)[:,1]<.7)
+for _ in range(1): # finer over the forehead, so that the hairline can bend
+    Fo=F[fo]; n0=len(X); ab=np.stack([Fo[:,[0,1]],Fo[:,[1,2]],Fo[:,[2,0]]],1).reshape(-1,2); X=np.vstack([X,X[ab].mean(1)]); m_=N[ab].mean(1); N=np.vstack([N,m_/np.linalg.norm(m_,axis=1,keepdims=True)]); u=np.vstack([u,u[ab].mean(1)]); m_=(n0+np.arange(len(ab))).reshape(-1,3); Fn=np.vstack([np.stack([Fo[:,0],m_[:,0],m_[:,2]],1),np.stack([m_[:,0],Fo[:,1],m_[:,1]],1),np.stack([m_[:,2],m_[:,1],Fo[:,2]],1),m_]); F=np.vstack([F[~fo],Fn]); fo=np.arange(len(F))>=len(F)-len(Fn)
+px=np.clip((u*H).astype(int),0,H-1); hv=(hb[px[:,1],px[:,0]]>.45)&(u[:,1]<.69)
+hv|=(X[:,1]>1.334)|((X[:,1]>1.324-.10*np.abs(X[:,0]))&(np.abs(X[:,0])<.055)&(X[:,2]>.03)); hv&=~((np.abs(X[:,0])>.083)&(X[:,1]<1.255)&(X[:,2]>.018)&(X[:,2]<.07)); _,wd=np.unique(np.round(X,5),axis=0,return_inverse=True); wd=wd.ravel(); any_=np.zeros(wd.max()+1); np.maximum.at(any_,wd,(~hv).astype(float)); 
 KN=cKDTree(X[(~hv)&(u[:,1]<.72)]); d=KN.query(X)[0]; Ff=F[hv[F].all(1)]; use=np.unique(Ff); back={v:i for i,v in enumerate(use)}
-left=sm(.03,.075,X[:,0])*sm(1.20,1.24,X[:,1]); bk=sm(.02,-.04,-0*X[:,0]+X[:,2]) if False else 1-sm(-.045,.01,X[:,2]); T_=.025*(1-.52*left)*(1-.38*bk)
+left=sm(.03,.075,X[:,0])*sm(1.20,1.24,X[:,1]); bk=sm(.02,-.04,-0*X[:,0]+X[:,2]) if False else 1-sm(-.045,.01,X[:,2]); T_=.031*(1-.55*left)*(1-.42*bk)
 nz=sum(np.sin(X@rng.normal(0,1,3)*k+rng.uniform(0,6)) for k in (90,110,140,170,210,260))/6
-th=np.minimum(d*1.05+.0012,T_*(1-np.exp(-d/.012)*.35))*(1+.30*nz); top=X+N*th[:,None]; c0=np.array([0,1.268,.035]); q=top-c0; rr=np.linalg.norm(q,axis=1); suv=np.stack([np.arctan2(q[:,0],q[:,2])*.105/.075,-np.arcsin(q[:,1]/rr)*.105/.075],1); 
+th=np.minimum(d*1.0+.0012,T_*(1-np.exp(-d/.012)*.35))*(1+.30*nz); top=X+N*th[:,None]; c0=np.array([0,1.268,.035]); q=top-c0; rr=np.linalg.norm(q,axis=1); suv=np.stack([np.arctan2(q[:,0],q[:,2])*.105/.075,-np.arcsin(q[:,1]/rr)*.105/.075],1); 
 sF=np.array([[back[i] for i in f] for f in Ff]); # the seam of the turn at the back
 bad=np.ptp(suv[use][sF][:,:,0],axis=1)>3; SX=top[use]; SU=suv[use].copy(); per=2*np.pi*.105/.075
 ex=[];eu=[]
@@ -115,9 +118,9 @@ for fi in np.where(bad)[0]:
 if ex: SX=np.vstack([SX,ex]); SU=np.vstack([SU,eu])
 piece('nora_shell',SX,SU,sF,*rig(len(SX),'Head'))
 SN=normals(SX,sF); A=np.linalg.norm(np.cross(SX[sF[:,1]]-SX[sF[:,0]],SX[sF[:,2]]-SX[sF[:,0]]),axis=1); edge=KN.query(SX[sF].mean(1))[0]; pr=A*np.where(edge<.02,2.6,1.)*np.where(SX[sF].mean(1)[:,2]>.02,1.35,.8); pr/=pr.sum(); CX=[];CU=[];CF=[];CN=[]
-for fi in rng.choice(len(sF),2300,p=pr):
+for fi in rng.choice(len(sF),2050,p=pr):
     b=rng.dirichlet([1,1,1]); p=b@SX[sF[fi]]; n=b@SN[sF[fi]]; n/=np.linalg.norm(n)+1e-9; e=KN.query(p)[0]; small=sm(.004,.026,e); t=np.cross(n,rng.normal(0,1,3)); t/=np.linalg.norm(t); 
-    out=rng.uniform(.10,.75)*(.25+.75*small); go=t*np.sqrt(1-out*out)+n*out; side=np.cross(go,n); side/=np.linalg.norm(side); W=rng.uniform(.013,.021)*(.45+.55*small); l=W*rng.uniform(1.05,1.4); k=rng.integers(8); i0=len(CX); p=p-n*.004*small-go*l*.25
+    out=rng.uniform(.25,.95)*(.25+.75*small); go=t*np.sqrt(1-out*out)+n*out; side=np.cross(go,n); side/=np.linalg.norm(side); W=rng.uniform(.020,.030)*(.42+.58*small); l=W*rng.uniform(1.0,1.3); k=rng.integers(8); i0=len(CX); p=p-n*.004*small-go*l*.25
     for r in range(3):
         a=r/2; m=p+go*l*a-n*l*.18*a*a
         for s in (-.5,.5): CX.append(m+side*W*s); CU.append([(k%4+.5+s*.96)/4,(k//4+1-a*.97-.015)/2]); nn=n*1.0+go*.25*a+side*s*.5; CN.append(nn/np.linalg.norm(nn))
@@ -132,12 +135,12 @@ def coils(img,z,n,root,L_,amp,wide_,wrap=False):
             for ox in ((-w,0,w) if wrap else (0,)):
                 for oy in ((-h,0,h) if wrap else (0,)):
                     a=(int((px[i]+ox)*16),int((py[i]+oy)*16)); b=(int((px[i+1]+ox)*16),int((py[i+1]+oy)*16)); cv2.line(img,a,b,float(v),w_,cv2.LINE_AA,4); cv2.line(z,a,b,1.,w_,cv2.LINE_AA,4)
-col=lambda v:np.array([.0085,.0055,.0042])+np.clip(v,0,1.4)[:,:,None]**1.4*np.array([.062,.036,.022])
+col=lambda v:np.array([.0085,.0055,.0042])+np.clip(v,0,1.4)[:,:,None]**1.6*np.array([.048,.027,.016])
 at=np.zeros((512,1024),np.float32); al=np.zeros_like(at)
 for k in range(8):
-    i=np.zeros((256,256),np.float32); a=np.zeros_like(i); coils(i,a,30,lambda:(np.array([128+rng.normal(0,34),246]),-np.pi/2+rng.normal(0,.36)),165,17,3.2); a[:,:5]=0;a[:,-5:]=0;a[:5]=0; at[k//4*256:k//4*256+256,k%4*256:k%4*256+256]=i; al[k//4*256:k//4*256+256,k%4*256:k%4*256+256]=a
+    i=np.zeros((256,256),np.float32); a=np.zeros_like(i); coils(i,a,11,lambda:(np.array([128+rng.normal(0,40),250]),-np.pi/2+rng.normal(0,.33)),170,33,6); a[:,:5]=0;a[:,-5:]=0;a[:5]=0; at[k//4*256:k//4*256+256,k%4*256:k%4*256+256]=i; al[k//4*256:k//4*256+256,k%4*256:k%4*256+256]=a
 rgba=np.dstack([srgb(col(at))[:,:,::-1],np.clip(al,0,1)]); cv2.imwrite(O+'curls.png',(np.clip(rgba,0,1)*255).astype(np.uint8))
-t=np.zeros((1024,1024),np.float32); z=np.zeros_like(t); coils(t,z,1500,lambda:(rng.uniform(0,1024,2),rng.uniform(0,6.28)),150,24,5,True); cv2.imwrite(O+'shell.png',(np.clip(srgb(col(t*.8)),0,1)*255).astype(np.uint8)[:,:,::-1])
+t=np.zeros((1024,1024),np.float32); z=np.zeros_like(t); coils(t,z,520,lambda:(rng.uniform(0,1024,2),rng.uniform(0,6.28)),260,46,9,True); cv2.imwrite(O+'shell.png',(np.clip(srgb(col(t*.8)),0,1)*255).astype(np.uint8)[:,:,::-1])
 def nrm(hh_,k): gx=np.roll(hh_,-1,1)-np.roll(hh_,1,1); gy=np.roll(hh_,-1,0)-np.roll(hh_,1,0); n=np.dstack([-gx*k,-gy*k,np.ones_like(hh_)]); n/=np.linalg.norm(n,axis=2,keepdims=True); return ((n*.5+.5)*255).astype(np.uint8)[:,:,::-1]
 cv2.imwrite(O+'shell_n.png',cv2.resize(nrm(cv2.GaussianBlur(t,(0,0),2),2.2),(512,512)))
 # ---------- the nightshirt: the soft folds stay, the knitting goes
@@ -147,29 +150,40 @@ for n,sz in (('maia_knit',1024),('maia_breeches',512)):
     k=lin(cv2.resize(cv2.imread(D+n+'_BaseColor.jpeg'),(sz,sz))[:,:,::-1]/255.).mean(2); s=cv2.GaussianBlur(k.astype(np.float32),(0,0),9*sz/1024); s=np.clip(s/np.median(s),.6,1.25)**.55; c=np.array([.50,.455,.375])*s[:,:,None]*(1+linen(sz,1))[:,:,None]; cv2.imwrite(O+n+'.png',(np.clip(srgb(c),0,1)*255).astype(np.uint8)[:,:,::-1])
     m=cv2.resize(cv2.imread(D+n+'_Normal.jpeg'),(sz,sz)).astype(np.float32); m=cv2.GaussianBlur(m,(0,0),7*sz/1024); cv2.imwrite(O+n+'_n.png',m.astype(np.uint8))
 c=np.array([.52,.475,.39])*(1+linen(256,1))[:,:,None]; cv2.imwrite(O+'collar.png',(np.clip(srgb(c),0,1)*255).astype(np.uint8)[:,:,::-1])
-kn=g['maia_knit']; KT=cKDTree(kn['X']); nk=g['maia_knit_neck']['X']; an=np.arctan2(nk[:,0],nk[:,2]-.02); 
+kn=g['maia_knit']; hx=g['maia_head']; nq=(hx['uv'][:,1]>.72)&(np.abs(hx['Y'][:,0])<.045)&(hx['Y'][:,2]>.02)&(hx['Y'][:,1]<1.15); KS=cKDTree(hx['Y'][nq][:,:2]); kx=kn['X'].copy(); n_=0
+for i in np.where((kx[:,2]>.03)&(np.abs(kx[:,0])<.03)&(kx[:,1]>1.05))[0]:
+    x,y,z=kx[i]; v=np.clip((y-1.074)/.030,0,1.4)*.017; k=float(np.clip((v-abs(x))/.004+.5,0,1))*(y>1.074)
+    if k>0: kx[i,2]=z*(1-k)+k*(hx['Y'][nq][KS.query([x,y])[1]][2]-.006); n_+=1
+print('shirt opened',n_); Tk=kn['T']; put('maia_knit',kn,kx); KT=cKDTree(kn['X']); nk=g['maia_knit_neck']['X']; an=np.arctan2(nk[:,0],nk[:,2]-.02); 
 def ring(a):
     w=np.exp(-((np.angle(np.exp(1j*(an-a))))/.16)**2)*(nk[:,1]); near=np.abs(np.angle(np.exp(1j*(an-a))))<.22; q=nk[near]; hi=q[:,1].max(); r=np.hypot(q[:,0],q[:,2]-.02).mean(); return r,hi
 th_=np.linspace(-np.pi,np.pi,97); RR=np.array([ring(a) for a in th_]); pad=np.vstack([RR[-13:-1],RR,RR[1:13]]); ker=np.exp(-np.linspace(-2,2,13)**2); ker/=ker.sum(); RR=np.stack([np.convolve(pad[:,k],ker,'same')[12:-12] for k in (0,1)],1); print('ring r,y front',RR[48].round(4),'side',RR[72].round(4),'back',RR[0].round(4))
-A0=.42; th2=np.linspace(A0,2*np.pi-A0,57); rows=[(-.0030,-.020),(-.0020,-.006),(.0000,.0055),(.0035,.0075),(.0070,.0045),(.0120,-.006),(.0175,-.0185)]; V=[];U=[]
+A0=.36; th2=np.linspace(A0,2*np.pi-A0,57); rows=[(-.0030,-.020),(-.0020,-.006),(.0000,.0055),(.0035,.0075),(.0070,.0045),(.0125,-.004),(.0200,-.0150)]; V=[];U=[]
 for i,a in enumerate(th2):
     r=np.interp(np.angle(np.exp(1j*a)),th_,RR[:,0]); y=np.interp(np.angle(np.exp(1j*a)),th_,RR[:,1]); f=np.exp(-(min(a-A0,2*np.pi-A0-a)/.28)**2); s=np.sign(np.sin(a))
     for k,(dr,dy) in enumerate(rows):
         o_=max(0,(k-3)/3); R_=r+dr+.004*f*o_; dy2=dy-.012*f*o_; p=np.array([np.sin(a)*R_,y+dy2-.010*f*(1-o_)*0,.02+np.cos(a)*R_]); p[0]-=s*0.006*f*o_
-        if k>=5:
-            # the turned-down leaf lies on the shirt and never in it
-            dd,ii=KT.query(p,k=6); nn=normals(kn['X'],kn['F']) if 'NN' not in kn else kn['NN']; kn['NN']=nn; m=nn[ii].mean(0); m/=np.linalg.norm(m); h_=((p-kn['X'][ii])@m).max(); p=p+m*max(0,.0035-((p-kn['X'][ii])@m).min()) if ((p-kn['X'][ii])@m).min()>-.03 else p
         V.append(p); U.append([i*.25,k*.12])
-nr=len(rows); FF=[]
+nr=len(rows); FF=[]; V=np.array(V); from scipy.interpolate import LinearNDInterpolator as LI, NearestNDInterpolator as NI
+from scipy.ndimage import gaussian_filter1d as gf
+kq=kn['X']; se=(kq[:,1]>1.02)&(np.abs(kq[:,0])<.16); hf=LI(kq[se][:,[0,2]],kq[se][:,1]); hn=NI(kq[se][:,[0,2]],kq[se][:,1]); r0=np.hypot(V[4::nr][:,0],V[4::nr][:,2]-.02); y0=V[4::nr][:,1].copy(); last=y0
+for k,dl in ((5,.0075),(6,.0165)): # the leaf lies on the shirt as on a hill round the neck
+    R_=r0+dl; x=np.sin(th2)*R_; z=.02+np.cos(th2)*R_; hh_=hf(x,z); hh_=np.where(np.isnan(hh_),hn(x,z),hh_); y=np.clip(hh_+.0045,y0-(.013 if k==5 else .030),last-.003); y=gf(y,1.6,mode='nearest'); V[k::nr]=np.stack([x,y,z],1); last=y
+for k in range(nr): V[k::nr]=gf(V[k::nr],.8,axis=0,mode='nearest')
 for i in range(len(th2)-1):
     for k in range(nr-1): a=i*nr+k; FF+=[[a,a+nr,a+nr+1],[a,a+nr+1,a+1]]
 V=np.array(V); FF=np.array(FF); cen=V[FF].mean(1); nn=np.cross(V[FF[:,1]]-V[FF[:,0]],V[FF[:,2]]-V[FF[:,0]]); outw=np.zeros_like(nn); 
 if (nn[5::12]@np.array([0,1,0])).mean()<0 and False: FF=FF[:,::-1]
 ii=KT.query(V)[1]; piece('nora_collar',V,U,FF,kn['j'][ii],kn['w'][ii]); 
 kj=kn['joints']; print('same bones',kj==J)
+gy=np.linspace(.815,.115,26); V=[];U=[];j=[];w=[]; legs=dict(l=[J.index('thigh_l'),J.index('calf_l')],r=[J.index('thigh_r'),J.index('calf_r')]); pe=J.index('pelvis'); sp=J.index('spine_01')
+for a_,y in enumerate(gy):
+    t_=(.815-y)/.70; rx=.128+.050*sm(0,.35,t_)+.030*t_; rz=.084-.012*sm(.4,.8,t_)
+    for i in range(41):
+        a=i/40*2*np.pi; fo_=1+.05*t_*np.sin(a*11+1)+.02*np.sin(a*5); x=np.sin(a)*rx*fo_; V.append([x,y,.016+.022*sm(.75,.38,y)+np.cos(a)*rz*fo_]); U.append([i/8,t_*4]); L_=sm(-.09,.09,x); hipw=sm(.62,.80,y); kn_=1-sm(.30,.45,y); cand=[(pe,hipw),(legs['l'][0],(1-hipw)*(1-kn_)*L_),(legs['l'][1],(1-hipw)*kn_*L_),(legs['r'][0],(1-hipw)*(1-kn_)*(1-L_)),(legs['r'][1],(1-hipw)*kn_*(1-L_))]; cand=sorted(cand,key=lambda c_:-c_[1])[:4]; tot=sum(c_[1] for c_ in cand); j.append([c_[0] for c_ in cand]); w.append([c_[1]/tot for c_ in cand])
+FF=[[p_,p_+41,p_+42] for a_ in range(25) for p_ in range(a_*41,a_*41+40)]+[[p_,p_+42,p_+1] for a_ in range(25) for p_ in range(a_*41,a_*41+40)]; piece('nora_gown',V,U,FF,j,w)
 # button strip and buttons down the front, on the shirt
-fr=(kn['X'][:,2]>.05)&(np.abs(kn['X'][:,0])<.05); from scipy.interpolate import LinearNDInterpolator as LI, NearestNDInterpolator as NI
-zf=LI(kn['X'][fr][:,:2],kn['X'][fr][:,2]); zn=NI(kn['X'][fr][:,:2],kn['X'][fr][:,2])
+fr=(kn['X'][:,2]>.05)&(np.abs(kn['X'][:,0])<.05); zf=LI(kn['X'][fr][:,:2],kn['X'][fr][:,2]); zn=NI(kn['X'][fr][:,:2],kn['X'][fr][:,2])
 def zz(x,y): v=zf(x,y); return float(v if v==v else zn(x,y))
 ytop=RR[48][1]-.030; V=[];U=[];FF=[]; ys=np.linspace(ytop,.80,30); xs=[-.0125,-.0118,-.0100,0,.0100,.0118,.0125]; hs=[-.002,.0014,.0019,.0019,.0019,.0014,-.002]
 for i,y in enumerate(ys):
@@ -190,7 +204,7 @@ for nm_,L_ in (('nora_buttons',[.030,.150]),('nora_button_odd',[.090])):
         y=ytop-dy+.012; c=np.array([0,y,zz(0,y)+.0030]); n=np.array([0,zz(0,y-.008)-zz(0,y+.008),.016]); n/=np.linalg.norm(n); P,f=disc(c,n,.0052 if nm_=='nora_buttons' else .0062,.0024); FF+=(f+sum(map(len,PP))).tolist(); PP.append(P); i=KT.query(c)[1]; jj.append(np.tile(kn['j'][i],(len(P),1))); ww.append(np.tile(kn['w'][i],(len(P),1)))
     PP=np.vstack(PP); piece(nm_,PP,PP[:,:2]*20,FF,np.vstack(jj),np.vstack(ww))
 # the splinter at the open collar, on a clean strip of linen: dark iron
-hx=g['maia_head']; nek=(hx['uv'][:,1]>.72)&(np.abs(hx['Y'][:,0])<.03)&(hx['Y'][:,2]>.03); q=hx['Y'][nek]; ysp=RR[48][1]-.012; zs=q[np.argmin(np.abs(q[:,1]-ysp)+np.abs(q[:,0]))][2]; print('splinter at',ysp,zs)
+hx=g['maia_head']; nek=(hx['uv'][:,1]>.72)&(np.abs(hx['Y'][:,0])<.03)&(hx['Y'][:,2]>.03); q=hx['Y'][nek]; ysp=1.0935; zs=q[np.argmin(np.abs(q[:,1]-ysp)+np.abs(q[:,0]))][2]; print('splinter at',ysp,zs)
 c=np.array([.001,ysp,zs]); P=np.array([[0,.0075,.001],[.0033,.001,.0005],[.0008,-.0085,.0005],[-.0030,-.001,.0005],[.0006,.0008,.0042],[0,0,-.003]])+c; f=[[0,3,4],[3,2,4],[2,1,4],[1,0,4],[0,5,3],[3,5,2],[2,5,1],[1,5,0]]
 P2=np.vstack([P[i] for i in f]); F2=np.arange(24).reshape(8,3); ii=np.where(nek)[0][cKDTree(q).query(c)[1]]; piece('nora_splinter',P2,P2[:,:2]*20,F2,np.tile(hx['j'][ii],(24,1)),np.tile(hx['w'][ii],(24,1)))
 json.dump(dict(old=S,new=new_,jw=[np.array(m).tolist() for m in g['maia_head']['jw']]),open(D+'new.json','w'))
