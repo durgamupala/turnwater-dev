@@ -4,6 +4,7 @@ export const WHAT: Record<string, string> = { ball: 'Fast. Rolls away soon.', bu
 export interface Info { title: string; where: string; rule: string }
 export const BATTLE: Record<string, Info> = {
   B1: { title: 'Adam', where: 'The workshop yard', rule: 'Adam plays alone now. He doesn\'t go to the place on the far right. That was Theo\'s.' },
+  B1both: { title: 'Adam and Theo', where: 'The workshop yard', rule: 'Two against one, as always. Theo is on the right, Adam on the left.' },
   B2: { title: 'The sergeant', where: 'The mill', rule: 'The mill wheel turns. It carries away whatever lies in its way, one place after another.' },
   B3: { title: 'Soldiers with a hand truck', where: 'The station', rule: 'Rails run through the two outer places. What lands there comes round again, to the other side.' },
   B4: { title: 'The guards', where: 'The bridge, at night', rule: 'You only see what the lamp shines on. Everything else you see at the last moment.' },
