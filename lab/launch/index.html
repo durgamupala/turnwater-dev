@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>An Inch</title>
+<meta name="description" content="A story game for your phone. Your two thumbs are your two hands. Early version: the first ten minutes.">
+<meta name="theme-color" content="#07090c">
+<meta name="color-scheme" content="dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="An Inch">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no">
+<meta property="og:title" content="An Inch">
+<meta property="og:description" content="Your two thumbs are your two hands. Early version: the first ten minutes.">
+<meta property="og:type" content="website">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#07090c;overscroll-behavior:none;touch-action:none;-webkit-touch-callout:none}canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}#wait{position:fixed;left:28px;right:28px;bottom:calc(env(safe-area-inset-bottom) + 90px);height:1.5px;max-width:340px;margin:0 auto;background:rgba(242,246,248,.14);overflow:hidden}#wait i{display:block;height:100%;width:30%;background:#f2f6f8;animation:w 1.6s ease-in-out infinite alternate}@keyframes w{to{transform:translateX(233%)}}#noplay{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:0 32px;text-align:center;color:#d6dde2;font:600 19px/1.4 "Arial Narrow",system-ui,sans-serif}</style>
+</head>
+<body>
+<div id="wait"><i></i></div><div id="noplay"></div>
+<noscript><p style="color:#d6dde2;padding:32px;font:19px/1.4 system-ui">An Inch needs JavaScript to run.</p></noscript>
+<script>
+/* version @@V@@. The game's own code: asked for again until it comes */
+(function () { var n = 0, ok = false, say = function (t) { var e = document.getElementById('noplay'); e.textContent = t; e.style.display = 'flex'; document.getElementById('wait').style.display = 'none'; };
+  try { var c = document.createElement('canvas'), g = c.getContext('webgl2'); if (!g) { say('This phone or browser cannot show the game. Please try a newer one.'); return; } var x = g.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } catch (e) { say('This phone or browser cannot show the game. Please try a newer one.'); return; }
+  (function go() { var s = document.createElement('script'); s.type = 'module'; s.src = '@@MAIN@@' + (n ? '?again=' + n : ''); s.onload = function () { ok = true; var w = document.getElementById('wait'); if (w) w.remove(); }; s.onerror = function () { s.remove(); n++; setTimeout(go, Math.min(5000, 500 * n)); }; document.head.append(s); })();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+// which files each scene asks for: node perscene.cjs URL OUT.json LANG
+const { chromium } = require('playwright'), fs = require('fs'); (async () => { const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); const p = await b.newPage({ viewport: { width: 200, height: 300 } }); let now = 'boot'; const R = {}; p.on('pageerror', (e) => console.log('ERR', e.message));
+  p.on('response', (r) => { const u = new URL(r.url()); if (u.protocol === 'http:' && r.status() === 200 && /\.\w+$/.test(u.pathname) && !/\.(ts|js|html|css|mjs)$/.test(u.pathname)) (R[now] ??= new Set()).add(u.pathname.slice(1)); if (r.status() >= 400) console.log(r.status(), u.pathname); });
+  now = 'S1'; await p.goto(process.argv[2] + '&manual&scene=S1&dpr=.3', { timeout: 120000 }); await p.waitForFunction(() => window.__inch?.ready, null, { timeout: 180000 });
+  for (const s of ['S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7']) { now = s; await p.evaluate(async (s) => { await __inch.start(s); for (let i = 0; i < 40; i++) { __inch.robot(); __inch.step(1 / 30, i > 38); } }, s); await p.waitForTimeout(1500); console.log(s, R[s]?.size); }
+  const o = {}; for (const k in R) o[k] = [...R[k]]; fs.writeFileSync(process.argv[3], JSON.stringify(o)); await b.close(); })();

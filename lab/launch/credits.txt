@@ -1,0 +1,11 @@
+All spoken voices in this game are machine generated. No real person is speaking. Some faces, pictures and voices were made with AI; the people are invented.
+Movement: Open Motion Project by ACCAD, The Ohio State University, CC BY 3.0 (creativecommons.org/licenses/by/3.0/), refitted to our figures.
+Movement: 100STYLE by Ian Mason, Sebastian Starke and Taku Komura, CC BY 4.0 (creativecommons.org/licenses/by/4.0/), refitted to our figures.
+Some movement data was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
+Fire: cut and recoloured from "Feuer.webm" by Brützlschnätz, Wikimedia Commons, CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0/). The flame pictures made from it are offered under the same licence.
+Surfaces, objects and skies: Poly Haven (polyhaven.com), CC0. House front: public domain photographs from the PD12M collection.
+Sounds and footsteps: CC0 recordings from freesound.org, OpenGameArt and VSCO 2 Community Edition.
+Bodies: started from MakeHuman and MPFB (CC0). Body bends and expressions: Momentum Human Rig by Meta, Apache-2.0. Hands: SOMA-X by NVIDIA, Apache-2.0.
+Speech made with Chatterbox by Resemble AI (MIT) and Maya 2 Native by Maya Research (Apache-2.0), with the Mimi codec by Kyutai (CC BY 4.0); voices invented with Qwen3-TTS (Apache-2.0).
+Font: Barlow, Copyright 2017 The Barlow Project Authors, SIL Open Font License 1.1.
+Code: three.js, three-mesh-bvh and meshoptimizer, MIT licence. Basis Universal transcoder by Binomial LLC, Apache-2.0.
