@@ -37,7 +37,7 @@ export interface Block { kind: Kind; left: number; id: number }
 export interface Fly { thing: Thing; to: 0 | 1; x0: number; x1: number; t: number; T: number }
 export interface Side { spec: SideSpec; blocks: (Block | null)[]; bodies: Body[]; deck: string[]; smoke: number }
 export interface Ev { e: string; side?: number; body?: number; place?: number; kind?: string; id?: number; n?: number; why?: string }
-export type Cmd = { c: 'shut' | 'open'; h: number } | { c: 'walk'; to: number } | { c: 'send'; h: number; dir: number };
+export type Cmd = { c: 'shut'; h: number } | { c: 'open'; h: number } | { c: 'walk'; to: number } | { c: 'send'; h: number; dir: number };
 
 export function rngOf(seed: number) { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
@@ -64,7 +64,7 @@ export class Duel {
     const h = b.hands[c.h]; if (!h) return;
     if (c.c === 'shut') { if (h.shut || h.rest > 0) return; h.shut = true; h.t = 0; this.takeOwn(si, bi, c.h); }
     else if (c.c === 'open') { h.shut = false; h.grip = null; if (h.thing) this.drop(si, bi, c.h, 'open'); }
-    else if (h.thing) this.send(si, bi, c.h, c.dir);
+    else if (c.c === 'send' && h.thing) this.send(si, bi, c.h, c.dir);
   }
   reach() { return this.level.reach ?? TUNE.reach; }
   coming(si: number, b: Body, within: number) { return this.fly.some((f) => f.to === si && f.T - f.t < within && Math.abs(b.x - f.x1) <= this.reach()); }
@@ -136,7 +136,7 @@ export class Duel {
       s.bodies.forEach((b, bi) => {
         b.tied = Math.max(0, b.tied - dt);
         if (!b.tied) { const g = this.stand(s, b, b.goal), v = (b.spec.speed ?? TUNE.walk) * dt; b.x += Math.max(-v, Math.min(v, g - b.x)); }
-        b.hands.forEach((h) => { h.rest = Math.max(0, h.rest - dt); if (h.shut && !h.thing) { h.t += dt; if (h.t > 1.3 && !h.grip) { h.shut = false; } } });
+        b.hands.forEach((h) => { h.rest = Math.max(0, h.rest - dt); if (h.shut && !h.thing) { h.t += dt; if (h.t > 2.6 && !h.grip) { h.shut = false; } } });
         const done = new Set<Thing>();
         b.hands.forEach((h, hi) => { const th = h.thing; if (!th || done.has(th)) return; done.add(th); th.t += dt; if (th.t >= (th.kind.melts ?? hold)) this.drop(si, bi, hi, 'long'); });
         b.slots.forEach((sl, i) => {
