@@ -6,5 +6,61 @@
   "S1 contact | gun in thing | you | knife | kitchen/bread": {
     "cm": 19,
     "why": "he cuts the bread: the blade has to go into it"
+  },
+  "S1 things | drawn where no thing is | behind_walls | shape | more than one point in a hundred": {
+    "cm": 1,
+    "why": "dark boards 5 cm behind the walls, nobody can touch them"
+  },
+  "S1 things | drawn where no thing is | house_front | shape | more than one point in a hundred": {
+    "cm": 1,
+    "why": "picture of the front, 1 cm before the wall, seen from far"
+  },
+  "S1 things | a thing that is not drawn | drawer1 | shape | more than one point in a hundred": {
+    "cm": 1,
+    "why": "what is inside a shut drawer"
+  },
+  "S1 things | a thing that is not drawn | drawer2 | shape | more than one point in a hundred": {
+    "cm": 1,
+    "why": "what is inside a shut drawer"
+  },
+  "S1 things | a thing that is not drawn | drawer3 | shape | more than one point in a hundred": {
+    "cm": 1,
+    "why": "what is inside a shut drawer"
+  },
+  "S1 things | a thing that is not drawn | wall_east | shape | more than one point in a hundred": {
+    "cm": 1,
+    "why": "filling in the corners inside the walls"
+  },
+  "S1 things | a thing that is not drawn | wall_west | shape | more than one point in a hundred": {
+    "cm": 1,
+    "why": "filling in the corners inside the walls"
+  },
+  "S4 things | drawn where no thing is | behind_walls | shape | more than one point in a hundred": {
+    "cm": 1,
+    "why": "dark boards 5 cm behind the walls, nobody can touch them"
+  },
+  "S4 things | drawn where no thing is | house_front | shape | more than one point in a hundred": {
+    "cm": 1,
+    "why": "picture of the front, 1 cm before the wall, seen from far"
+  },
+  "S4 things | a thing that is not drawn | drawer1 | shape | more than one point in a hundred": {
+    "cm": 1,
+    "why": "what is inside a shut drawer"
+  },
+  "S4 things | a thing that is not drawn | drawer2 | shape | more than one point in a hundred": {
+    "cm": 1,
+    "why": "what is inside a shut drawer"
+  },
+  "S4 things | a thing that is not drawn | drawer3 | shape | more than one point in a hundred": {
+    "cm": 1,
+    "why": "what is inside a shut drawer"
+  },
+  "S4 things | a thing that is not drawn | wall_east | shape | more than one point in a hundred": {
+    "cm": 1,
+    "why": "filling in the corners inside the walls"
+  },
+  "S4 things | a thing that is not drawn | wall_west | shape | more than one point in a hundred": {
+    "cm": 1,
+    "why": "filling in the corners inside the walls"
   }
 }

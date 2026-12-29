@@ -7,7 +7,7 @@ Any thread's computer has all it needs. Copy the folder, it is faster than runni
 
     cp -r /mnt/project-files/turnwater/an_inch/checks /tmp/checks; export NODE_PATH=$(npm root -g); cd /tmp/checks
 
-`node check.cjs self` plants 23 faults in a small example room and shows that each one is found (about 2 minutes).
+`node check.cjs self` plants 24 faults in a small example room and shows that each one is found (about 2 minutes).
 
 ## The commands
 | You made | Run | Takes |
@@ -73,3 +73,6 @@ On a page whose `solids` has `touches` and `floor`, `things` goes everywhere you
 Walls and heavy things are then no longer compared with the size on the list. Things that can be opened or taken still are.
 `speed` counts the drawing calls of the heaviest look of the whole run, all passes and shadows together.
 Figures whose root stays at nought are found by their pelvis.
+
+## Many things drawn in one call
+Draw the merged shape with `userData.copy = true` and leave each thing's own shape in the scene on a layer nobody draws (31). `things` then asks the own shapes, and compares both: `drawn where no thing is` and `a thing that is not drawn` mean the two differ by more than 1 cm. A shape hidden on purpose (the inside of a shut drawer) goes into `allowed.json` with its reason.
