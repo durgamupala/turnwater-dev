@@ -2,6 +2,7 @@ import type { More } from './index';
 import { OUTDOORS } from '../places/light';
 import { train } from './s15_train';
 import { town } from './s16_town';
+import { words } from './s15_words';
 const P = Math.PI, day = { ...OUTDOORS.S5!, hills: null }, night = { ...day, sun: { color: day.sun.color.clone().setRGB(0.6, 0.72, 1), power: 0.5 }, env: 0.3, eye: 1.15, sky: { ...day.sky, zenith: day.sky.zenith.clone().setRGB(0.05, 0.07, 0.12), mid: day.sky.mid.clone().setRGB(0.08, 0.11, 0.17), low: day.sky.low.clone().setRGB(0.13, 0.17, 0.24), glow: day.sky.glow.clone().setRGB(0.16, 0.19, 0.25), cloudLit: day.sky.cloudLit.clone().setRGB(0.15, 0.18, 0.24), cloudDark: day.sky.cloudDark.clone().setRGB(0.06, 0.08, 0.12) }, air: { ...day.air, cool: day.air.cool.clone().setRGB(0.12, 0.16, 0.23), warm: day.air.warm.clone().setRGB(0.15, 0.18, 0.24) } };
 const WORKERS = { x_w1: { x: -2.3, z: 3.4, yaw: -P / 2 }, x_w2: { x: 2.3, z: 3.4, yaw: P / 2 }, x_w3: { x: 2.3, z: 7, yaw: P / 2 }, x_w4: { x: -2.3, z: 10.6, yaw: -P / 2 }, x_w5: { x: 2.3, z: 10.6, yaw: P / 2 }, x_w6: { x: -5.4, z: 12.4, yaw: -P / 2 }, x_w7: { x: 2.3, z: 17.8, yaw: P / 2 }, x_oldman: { x: -2.3, z: 7, yaw: -P / 2 } };
 /* Scenes S15 to S20. This file belongs to the thread that builds them */
@@ -19,6 +20,7 @@ export const more: More = {
     S19: { you: { x: 0, z: 46, yaw: 0 }, x_general: { x: 1.5, z: 45.4, yaw: 0 }, x_oldman: { x: -3, z: 32, yaw: 0 }, x_w1: { x: -4, z: 60, yaw: P }, x_w2: { x: 5, z: 60, yaw: P }, x_w3: { x: 2, z: 60, yaw: P }, x_w4: { x: -5, z: 33, yaw: 0 }, x_w5: { x: 3, z: 32, yaw: 0 }, x_oldwoman: { x: 5, z: 33, yaw: 0 } },
     S20: { you: { x: 0, z: 46, yaw: 0 }, x_general: { x: 0.3, z: 48.1, yaw: P } } },
   make: { S15: () => import('./s15'), S16: () => import('./s16'), S17: () => import('./s17'), S18: () => import('./s18'), S19: () => import('./s19'), S20: () => import('./s20') }, places: { x_train: () => import('./s15_train'), x_town: () => import('./s16_town') }, things: { x_train: train, x_town: town }, walked: { S15: [-2, 2, -8, 101], S16: [-7, 7, -12, 27], S17: [-7, 7, 28, 50], S18: [-7, 7, 0, 50], S19: [-7, 7, 40, 62], S20: [-7, 7, 40, 56] }, ground: { S15: 'boards', S16: 'boards' }, outdoors: { S15: OUTDOORS.S3!, S16: day, S17: day, S18: day, S19: night, S20: { ...day, env: 0.62, eye: 1.05, sun: { color: day.sun.color.clone().setRGB(1, 0.86, 0.72), power: 0.8 } } },
+  words,
   names: { x_general: 'The General', x_nurse: 'Nurse', x_nurse2: 'Nurse', x_nora: 'Nora', x_rosa: 'Rosa', x_guard: 'Guard', x_oldman: 'The old man', x_cook: 'The cook', x_boy: 'The boy', x_victor: 'Victor', x_oldwoman: 'The old woman', x_w1: 'A woman', x_w2: 'A man', x_w3: 'A woman', x_radio: '...' },
   lines: {
     'S15.adam.1': { who: 'adam', en: 'Soldiers. Forty a carriage.' }, 'S15.adam.2': { who: 'adam', en: 'The ladder! Climb!' },
