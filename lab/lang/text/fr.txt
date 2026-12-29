@@ -257,7 +257,7 @@ Ton pistolet tire plus, et plus loin
 RECHARGER
 SIFFLE
 {n} pas
-Ensuite : {n}
+À faire : {n}
 Soldat
 Pas aujourd’hui.
 C’est fini, Pia, n’aie pas peur. Mais reste en bas.
