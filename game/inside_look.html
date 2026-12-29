@@ -1,0 +1,6 @@
+<!doctype html><meta charset="utf8"><style>body{margin:0;background:#000}canvas{position:fixed;inset:0;width:100vw;height:100vh}</style><script type="module">
+import * as THREE from 'three'; import { Film } from '/src/inch/film.ts'; import { inside } from '/src/inch/places/inside.ts';
+const q=new URLSearchParams(location.search),s=new THREE.Scene(),f=new Film(s,1),cam=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.05,500);
+const r=await inside({THREE,renderer:f.gl,scene:'S4',now:()=>0},q.get('n'));s.add(r.root);f.set('S3');f.fit?.();r.people=()=>JSON.parse(q.get('who')||'[]').map(p=>({pos:{x:p[0],y:p[1],z:p[2]}}));
+window.shot=(x,y,z,a,b,c)=>{cam.position.set(x,y,z);cam.lookAt(a,b,c);cam.updateMatrixWorld();r.step(0);f.draw(cam,cam.position);f.draw(cam,cam.position);return [f.gl.info.render.triangles,f.gl.info.render.calls]};window.ok=1;
+</script>
