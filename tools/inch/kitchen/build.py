@@ -6,10 +6,10 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 ph=lambda n,nr='nor':dict(col=f'{W}/ph/tex/{n}_col.jpg',nor=f'{W}/ph/tex/{n}_nor.jpg',arm=f'{W}/ph/tex/{n}_arm.jpg')
 md=lambda n,**k:dict(col=f'{W}/made/{n}_col.png',nor=f'{W}/made/{n}_nor.png',arm=f'{W}/made/{n}_arm.png',**k)
 MAT.update({
- 'floor':dict(ph('wood_floor_worn'),size=2.2,grain='u',tint=(.62,.60,.60)),'plaster':dict(ph('plastered_wall'),size=1.7,grain='u',tint=(1.22,1.17,1.05)),
- 'ceiling':dict(ph('wood_planks'),size=1.6,grain='u',tint=(1.45,1.45,1.45)),'beam':dict(ph('rough_wood'),size=1.1,grain='v',tint=(.52,.42,.33)),'oak':dict(ph('wood_table_worn'),size=1.0,grain='u',tint=(1.25,1.2,1.12)),'plank':dict(ph('rough_wood'),size=.9,grain='v',tint=(1.1,1,.88)),
+ 'floor':dict(dict(ph('wood_floor_worn'),col=f'{W}/made/floorscrub_col.png'),size=2.2,grain='u',tint=(.92,.92,.95)),'plaster':dict(ph('plastered_wall'),size=1.7,grain='u',tint=(1.22,1.17,1.05)),
+ 'ceiling':dict(ph('wood_planks'),size=1.6,grain='u',tint=(1.45,1.45,1.45)),'beam':dict(ph('rough_wood'),size=1.1,grain='v',tint=(.52,.42,.33)),'oak':dict(dict(ph('coated_pine'),col=f'{W}/made/pine_col.png'),size=1.1,grain='u',tint=(1,1,1)),'dark':dict(dict(ph('coated_pine'),col=f'{W}/made/pine_col.png'),size=.7,grain='u',tint=(.30,.21,.155)),'pinepeg':dict(tint=(.52,.40,.26),rough=.8),'plank':dict(ph('rough_wood'),size=.9,grain='v',tint=(1.1,1,.88)),
  'stone':dict(ph('plastered_wall'),size=.9,grain='u',tint=(.55,.53,.50)),'sage':md('sage',size=.7,grain='v'),'cream':md('cream',size=.7,grain='v'),'blue':md('blue',size=.7,grain='v'),
- 'iron':md('iron',size=.4,metalmap=1),'steel':md('steel',size=.3,metalmap=1),'brass':md('brass',size=.3,metalmap=1),'copper':md('brass',size=.3,metalmap=1),'grey_steel':md('grey_steel',size=.3,metalmap=1),
+ 'iron':md('iron',size=.4),'steel':md('steel',size=.3,metalmap=1),'brass':md('brass',size=.3,metalmap=1),'copper':md('brass',size=.3,metalmap=1),'grey_steel':md('grey_steel',size=.3,metalmap=1),
  'stoneware':md('stoneware',size=.3),'china':md('china',size=.3),'bowlblue':md('bowlblue',size=.3),'sinkglaze':md('sinkglaze',size=.6),'enamel':md('enamel',size=.35),'soot':md('soot',size=.4),'crumb':md('crumb',size=.17),'shell':md('shell',size=1,metalmap=1),
  'linen':dict(ph('rough_linen'),size=.35,grain='v',tint=(1.1,.98,.78)),'wool':dict(ph('poly_wool_herringbone'),size=.3,grain='v',tint=(1.5,1.6,1.62)),'ticking':dict(ph('rough_linen'),size=.35,grain='v',tint=(1.25,1.12,.92)),
  'glass':dict(tint=(.9,.95,.93),rough=.05),'dial':dict(tint=(.75,.62,.38),rough=.4),'grille':dict(ph('hessian_230'),size=.12,grain='v',tint=(.55,.48,.38)),'ember':dict(tint=(.05,.02,.01),emit=(1,.22,.03),power=6),'flame':dict(tint=(0,0,0),emit=(1,.62,.25),power=40),'bark':dict(ph('rough_wood'),size=.5,grain='v',tint=(.45,.36,.28)),'jet':dict(tint=(.01,.01,.01),rough=.9),
@@ -103,10 +103,10 @@ for sx in(10.86,11.42):
     for sz in(z0+.07,z1-.07): p.tube([(sx,f+.13,sz),(sx+(.012 if sx>11 else -.012),f+.06,sz),(sx+(.02 if sx>11 else -.02),f+.012,sz)],[.024,.015,.02],I,10); p.lathe([(0,0),(.026,0),(.024,.012),(0,.014)],I,14,at=(sx+(.02 if sx>11 else -.02),f,sz))
 for zz in(8.86,9.15):   # plates on top, level with it, a groove round them
     p.lathe([(.108,.8502),(.106,.8478),(.100,.8478),(.098,.8504),(0,.8506)],I,36,at=(11.26,f,zz)); p.lathe([(.055,.8508),(.053,.8494),(.049,.8494),(.047,.8508)],I,30,at=(11.26,f,zz))
-p.lathe([(.10,.85),(.098,.862),(.075,.868),(.072,.90),(.07,.90)],I,24,at=(10.9,f,9.0))
 p.tube([(11.478,f+.755,z0+.03),(11.478,f+.755,z1-.03)],.0085,'brass',12); [p.tube([(F,f+.755,q),(11.478,f+.755,q)],.006,'brass',8) for q in(z0+.06,z1-.06)]
 p.box(F,F+.006,f+.16,f+.225,z0+.12,z1-.12,I,b=.002); [p.ball((F+.012,f+.192,q),.012,'brass',12) for q in(z0+.25,z1-.25)]
 for k in range(7): q=R.uniform(zf0+.02,zf1-.02); p.lathe([(0,-.02),(.018,-.012),(.024,0),(.016,.013),(0,.019)],'ember' if k%2 else 'soot',9,at=(R.uniform(11.05,11.36),yf0+.002,q),wob=.2)
+[p.box(10.90,11.40,f+y_,f+y_+.018,q,q+.006,I,b=.002) for q in(z0+.0245,z1-.0305) for y_ in(.17,.72)]; [p.box(x_,x_+.018,f+.188,f+.72,q,q+.006,I,b=.002) for q in(z0+.0245,z1-.0305) for x_ in(10.90,11.382)]
 still(p,'stove')
 def lids(id,z0,z1,y0,y1,h):   # hinge on one side, knob on the other
     q=part(); q.box(F+.0005,F+.0125,y0-.012,y1+.012,z0-.012,z1+.012,I,b=.003); q.box(F+.0125,F+.0155,y0+.03,y1-.03,z0+.03,z1-.03,I,b=.0015); q.box(F-.012,F,y0+.006,y1-.006,z0+.006,z1-.006,'soot',b=.002)
@@ -116,7 +116,7 @@ lids('stove_door',zf0,zf1,yf0,yf1,zf0); lids('oven_door',zo0,zo1,yo0,yo1,zo1)
 p=part(); 
 for k in range(4): zz=zf0+.045+k*.05; p.tube([(11.02,yf0+.035+.03*(k%2),zz+R.uniform(-.02,.02)),(11.36,yf0+.035+.02*(k%2),zz+R.uniform(-.02,.02))],[.021,.019],'bark',9)
 still(p,'stove_logs')
-b=T['stove_pipe']; p=part(); p.tube([(10.9,f+.86,9.0),(10.9,f+1.6,9.0)],.062,I,24); p.tube([(10.9,f+1.6,9.0),(10.9,TOP,9.0)],.0595,I,24); p.lathe([(.0625,-.02),(.066,-.018),(.066,.018),(.0625,.02)],I,24,at=(10.9,f+1.6,9.0)); p.lathe([(.07,0),(.07,-.006),(.063,-.012)],I,24,at=(10.9,TOP,9.0)); still(p,'stove_pipe')
+b=T['stove_pipe']; p=part(); p.lathe([(.10,.85),(.098,.862),(.075,.868),(.072,.90),(.07,.90)],I,24,at=(10.9,f,9.0)); p.tube([(10.9,f+.86,9.0),(10.9,f+1.6,9.0)],.062,I,24); p.tube([(10.9,f+1.6,9.0),(10.9,TOP,9.0)],.0595,I,24); p.lathe([(.0625,-.02),(.066,-.018),(.066,.018),(.0625,.02)],I,24,at=(10.9,f+1.6,9.0)); p.lathe([(.07,0),(.07,-.006),(.063,-.012)],I,24,at=(10.9,TOP,9.0)); still(p,'stove_pipe')
 # ---------- sink, its stand, the tap
 p=part(); x0,x1,z0,z1=10.8,11.4,12.0,12.6; G='sinkglaze'; y0,y1=f+.64,f+.9; h=.04
 p.box(x0,x1,y0,y0+.04,z0,z1,G,b=.01); [p.box(*q,G,b=.012) for q in((x0,x0+h,y0+.03,y1,z0,z1),(x1-h,x1,y0+.03,y1,z0,z1),(x0+.02,x1-.02,y0+.03,y1,z0,z0+h),(x0+.02,x1-.02,y0+.03,y1,z1-h,z1))]
@@ -164,7 +164,7 @@ b=T['shelf_west']; p=part(); y=b['y']; p.box(10.8,10.98,y+.0,y+.022,9.95,11.25,'
 for zz,m,pr in((10.08,'stoneware',[(0,0),(.05,0),(.058,.01),(.06,.15),(.048,.172),(.044,.18),(.05,.186),(.05,.196),(0,.2)]),(10.24,'stoneware',[(0,0),(.042,0),(.048,.01),(.05,.11),(.04,.128),(.044,.136),(.042,.146),(0,.15)]),(10.62,'enamel',[(0,0),(.05,0),(.052,.005),(.052,.12),(.054,.125),(.054,.142),(.01,.152),(.008,.162),(.012,.17),(0,.174)]),(10.75,'enamel',[(0,0),(.044,0),(.046,.005),(.046,.1),(.048,.104),(.048,.12),(.01,.13),(.008,.138),(.011,.146),(0,.15)])): p.lathe(pr,m,28,at=(10.89,y+.022,zz))
 still(p,'shelf_west')
 # ---------- bed: posts, boards, mattress; pillow and blanket fall on it below
-p=part(); x0,x1,z0,z1=13.2,14.8,7.7,8.6; O='oak'
+p=part(); x0,x1,z0,z1=13.2,14.8,7.7,8.6; O='dark'
 [p.box(a,a+.05,f,f+h,c,c+.05,O,b=.008,grain='y') for a,h in((x0,.5),(x1-.05,.55)) for c in(z0,z1-.05)]; [p.box(x0+.05,x1-.05,f+.2,f+.31,c,c+.025,O,b=.004,grain='x') for c in(z0+.012,z1-.037)]; [p.box(a,a+.022,f+.22,f+h,z0+.05,z1-.05,O,b=.004,grain='z') for a,h in((x0+.014,.46),(x1-.036,.52))]; p.box(x0+.03,x1-.03,f+.26,f+.28,z0+.03,z1-.03,O,b=0)
 still(p,'bed_frame')
 # ---------- radio: a small wooden case, round at the top
@@ -174,7 +174,7 @@ def slabp(p,pr,xa,xb,mat,k=1.):
     c=np.mean(V,0); G_=[]
     for q in F: P=np.array([V[i] for i in q]); N=np.cross(P[1]-P[0],P[2]-P[0]); G_.append(q if N@(P.mean(0)-c)>0 else q[::-1])
     sz=MAT[mat]['size'] if 'size' in MAT[mat] else 1; UV=[[((V[i][1]+(V[i][0] if len(q)==4 else 0))/sz,V[i][2]/sz) for i in q] for q in G_]; p.add(V,G_,UV,mat)
-slabp(p,prof,x-.10,x+.115,'oak'); slabp(p,[(a*.93,(c-.13)*.93+.13) for a,c in prof],x-.108,x-.10,'oak'); slabp(p,[(.115*math.cos(a),.165+.062*math.sin(a)) for a in np.linspace(0,2*np.pi,25)[:-1]],x-.1095,x-.108,'grille'); p.box(x-.105,x+.11,y,y+.012,z-.2,z+.2,'oak',b=.004,grain='z'); p.box(x-.1095,x-.108,y+.066,y+.094,z-.055,z+.055,'dial',b=0); [p.box(x-.112,x-.108,y+q,y+q+.004,z-.06,z+.06,'brass',b=.001) for q in(.062,.094)]; [p.box(x-.112,x-.1085,y+.035+.0,y+.23,z+q-.004,z+q+.004,'oak',b=.0015) for q in()]
+slabp(p,prof,x-.10,x+.115,'dark'); slabp(p,[(a*.93,(c-.13)*.93+.13) for a,c in prof],x-.108,x-.10,'dark'); slabp(p,[(.115*math.cos(a),.165+.062*math.sin(a)) for a in np.linspace(0,2*np.pi,25)[:-1]],x-.1095,x-.108,'grille'); p.box(x-.105,x+.11,y,y+.012,z-.2,z+.2,'dark',b=.004,grain='z'); p.box(x-.1095,x-.108,y+.066,y+.094,z-.055,z+.055,'dial',b=0); [p.box(x-.112,x-.108,y+q,y+q+.004,z-.06,z+.06,'brass',b=.001) for q in(.062,.094)]; [p.box(x-.112,x-.1085,y+.035+.0,y+.23,z+q-.004,z+q+.004,'dark',b=.0015) for q in()]
 still(p,'radio')
 for k,s in enumerate((-.105,.105)): q=part(); q.lathe([(0,.02),(.013,.02),(.0165,.016),(.0175,0)],'jet',20,at=(0,0,0),rot=[[0,-1,0],[1,0,0],[0,0,1]]); q.box(-.0215,-.0195,-.001,.014,-.001,.001,'brass',b=0); o=loose(q,f'radio_knob{k+1}',(0,0,0),semi=1); o.location=(x-.108,-(z+s),y+.055)
 # ---------- lamp over the table, hangs from the beam. Its own zero is the hook
@@ -200,6 +200,7 @@ p.lathe(q,'shell',48,uvk=(1,1),rot=[[1,0,0],[0,0,1],[0,-1,0]]); V=np.array(p.V);
 for i,q in enumerate(p.V): pass
 b=T['kitchen_soup']; p=part(); p.lathe([(0,0),(.112,0),(.12,.008),(.122,.02),(.122,.175),(.126,.18),(.126,.186),(.121,.186),(.117,.18),(.117,.02),(0,.012)],'copper',40); p.lathe([(0,.142),(.1168,.142)],'crumb',30); [p.tube([(s*.121,.15,-.03),(s*.129,.152,-.02),(s*.13,.153,0),(s*.129,.152,.02),(s*.121,.15,.03)],.0045,'iron',8) for s in(-1,1)]; at0(p,'kitchen_soup')
 exec(open(os.path.dirname(os.path.abspath(__file__))+'/scans.py').read())
+exec(open(os.path.dirname(os.path.abspath(__file__))+'/clutter.py').read())
 bpy.ops.wm.save_as_mainfile(filepath=OUT); print('objects',len(bpy.data.objects),'tris',sum(len(q.vertices)-2 for o in bpy.data.objects if o.type=='MESH' for q in o.data.polygons))
 # which pictures each material wants, for pack.py
 material('gingham')

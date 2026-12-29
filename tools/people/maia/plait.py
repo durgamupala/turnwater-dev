@@ -45,11 +45,12 @@ def hair(parts,V,F,eye,cfg,ix,back,solid,first):
         for _ in range(3): G[1:-1,1:-1]=.6*G[1:-1,1:-1]+.1*(G[:-2,1:-1]+G[2:,1:-1]+G[1:-1,:-2]+G[1:-1,2:])
         for i in range(H_):   # smoothing must not draw the hair into the skull
             l_=on(nr(G[i]-C),np.maximum(Hh[i],.0022+LIFT(a[i]))*.9); k=(np.linalg.norm(G[i]-C,axis=1)<np.linalg.norm(l_-C,axis=1))&(np.arange(T_)>0); G[i][k]=l_[k]
-        if s==1:   # the scalp in the parting, a thin pale line
+        PT_=getattr(cfg,'PAINTED',False)
+        if s==1 and not PT_:   # the scalp in the parting, a thin pale line
             ls=nr(np.stack([wob/.08,np.sin(ph),np.cos(ph)],1)); ls=nr(np.stack([np.interp(np.linspace(0,1,220),a,ls[:,j]) for j in range(3)],1)); wv=.0115+.004*np.sin(np.arange(220)*.9)*np.sin(np.arange(220)*.23); wv[-60:]*=np.linspace(1,.5,60); wv[:14]*=np.linspace(.1,1,14); E0=on(nr(ls+np.c_[wv,wv*0,wv*0]),np.array([.0011+LIFT(x) for x in np.linspace(0,1,220)])); E1=on(nr(ls-np.c_[wv,wv*0,wv*0]),np.array([.0011+LIFT(x) for x in np.linspace(0,1,220)])); Vs=np.stack([E0,E1],1).reshape(-1,3); Ns=np.repeat(nr((E0+E1)/2-C),2,0); q_=np.arange(219)*2; Fs=np.r_[np.c_[q_,q_+1,q_+2],np.c_[q_+1,q_+3,q_+2]]; sc=np.clip(np.random.default_rng(4).normal(0,9,(256,16,1))+np.array([92,120,158]),0,255).astype('u1')
             parts.append(dict(V=Vs,N=Ns,uv=np.c_[np.tile([0.,1.],220),np.repeat(np.linspace(0,1,220),2)],F=Fs,bone='Head',name='maia_hair_parting',rough=.7,col=cv2.imencode('.jpg',sc)[1].tobytes(),two=True))
         tie=G[:,-1].mean(0); roots[sd]=tie; ar=np.r_[0,np.cumsum(np.linalg.norm(np.diff(G[:,T_//2],axis=0),axis=1))]; U=np.zeros((H_,T_,2)); U[...,0]=(.21+ar/.10)[:,None]; U[...,1]=t[None]*1.0; 
-        v,f,n,u=gridnet(G,U,s<0); bad=(n*(v-C)).sum()<0; f=f[:,::-1] if bad else f; n=-n if bad else n; print('cap turned',bad); parts.append(dict(V=v,N=n,uv=u,F=f,bone='Head',name='maia_hair_cap_'+sd,rough=.62,col=png,nrm=nrmj,two=True))
+        v,f,n,u=gridnet(G,U,s<0); bad=(n*(v-C)).sum()<0; f=f[:,::-1] if bad else f; n=-n if bad else n; print('cap turned',bad); PT_ or parts.append(dict(V=v,N=n,uv=u,F=f,bone='Head',name='maia_hair_cap_'+sd,rough=.62,col=png,nrm=nrmj,two=True))
         # loose layers over it: flat locks of single hairs, and short ones that grow out in front of the line where the hair begins
         PV=[];PN=[];PU=[];PF=[]
         for j in range(420):
@@ -70,9 +71,20 @@ def hair(parts,V,F,eye,cfg,ix,back,solid,first):
             for x in range(m):
                 for g_ in(0,1): PV.append(c[x]+sdv[x]*wd*(g_-.5)); PN.append(un); PU.append([u0+.03*g_,.45+.5*x/(m-1)])
             for x in range(m-1): qq=o+2*x; PF+=[[qq,qq+1,qq+2],[qq+1,qq+3,qq+2]]
-        parts.append(dict(V=np.array(PV),N=np.array(PN),uv=np.array(PU),F=np.array(PF),bone='Head',name='maia_hair_loose_'+sd,rough=.62,col=png,nrm=nrmj,two=True,alpha=.42))
+        if not PT_: parts.append(dict(V=np.array(PV),N=np.array(PN),uv=np.array(PU),F=np.array(PF),bone='Head',name='maia_hair_loose_'+sd,rough=.62,col=png,nrm=nrmj,two=True,alpha=.42))
+        if PT_:   # a few single hairs stand off the combed head, as on every head
+            FV=[];FN=[];FF=[]
+            for j in range(150):
+                i=rg.uniform(1,H_-8); t0=rg.uniform(.02,.62); L=rg.uniform(.10,.34); m=9; tt=np.linspace(t0,min(t0+L,.97),m)*(T_-1); ii=np.clip(i+np.linspace(0,1,m)*rg.normal()*2.5,0,H_-1.01); a0=ii.astype(int); b0=np.minimum(tt.astype(int),T_-2); fa=(ii-a0)[:,None]; fb=(tt-b0)[:,None]; c=(G[a0,b0]*(1-fa)+G[a0+1,b0]*fa)*(1-fb)+(G[a0,b0+1]*(1-fa)+G[a0+1,b0+1]*fa)*fb
+                q=np.linspace(0,1,m); hh=rg.gamma(1.6,.0011)*(np.sin(np.pi*np.minimum(q*.95+.02,1)) if rg.random()<.75 else q**1.5*1.6); u=nr(c-C); r0=np.linalg.norm(on(c-C,0)-C,axis=1)
+                if np.abs(np.diff(r0,2)).max()>.0035 or (nr(c-C)@eD).max()>np.cos(.42): continue   # not over the ear
+                c=on(c-C,0)+u*(.0006+hh)[:,None]; sdv=nr(np.cross(np.gradient(c,axis=0),u)); o=len(FV)
+                for x in range(m):
+                    for g_ in(-1,1): FV.append(c[x]+sdv[x]*g_*.00008*(1-.6*q[x])); FN.append(u[x])
+                for x in range(m-1): k=o+2*x; FF+=[[k,k+1,k+2],[k+1,k+3,k+2]]
+            parts.append(dict(V=np.array(FV),N=np.array(FN),uv=np.zeros((len(FV),2)),F=np.array(FF),bone='Head',name='maia_fly_'+sd,rough=.8,col=cv2.imencode('.jpg',np.full((8,8,3),(26,24,25),'u1'))[1].tobytes(),two=True))
         # the plait: down beside the neck, over the front of the shoulder, onto the chest. It lies on what is under it
-        n_=170; Lp=P['long']; w0=P['wide']; ks=[tie+[0,0,0],tie+[s*.006,-.030,.012],np.array([s*.055,tie[1]-.070,C[2]+.030]),np.array([s*.064,tie[1]-.115,C[2]+.070]),np.array([s*.060,tie[1]-Lp,C[2]+.080])]; from scipy.interpolate import CubicSpline; ks=np.array(ks); sp=np.r_[0,np.cumsum(np.linalg.norm(np.diff(ks,axis=0),axis=1))]; pc=CubicSpline(sp,ks)(np.linspace(0,sp[-1],n_)); 
+        n_=170; Lp=P['long']; w0=P['wide']; ks=[tie+(nr(C-tie)*.006 if PT_ else 0),tie+[s*.006,-.030,.012],np.array([s*.055,tie[1]-.070,C[2]+.030]),np.array([s*.064,tie[1]-.115,C[2]+.070]),np.array([s*.060,tie[1]-Lp,C[2]+.080])]; from scipy.interpolate import CubicSpline; ks=np.array(ks); sp=np.r_[0,np.cumsum(np.linalg.norm(np.diff(ks,axis=0),axis=1))]; pc=CubicSpline(sp,ks)(np.linspace(0,sp[-1],n_)); 
         for _ in range(60):   # a string that hangs, and lies on jumper and pinafore
             pc[1:-1]=.5*pc[1:-1]+.25*(pc[:-2]+pc[2:])
             for i in range(6,n_):
@@ -86,8 +98,9 @@ def hair(parts,V,F,eye,cfg,ix,back,solid,first):
             a_=phi[:tz]+2*np.pi*k/3; cx=np.sin(a_)*wd[:tz]*.62; cz=np.sin(2*a_)*wd[:tz]*.36; c=pc[:tz]+sd_[:tz]*cx[:,None]+out[:tz]*cz[:,None]; tt=nr(np.gradient(c,axis=0)); e1=nr(np.cross(tt,out[:tz])); e2=np.cross(e1,tt); ra=wd[:tz]*.52; rb=wd[:tz]*.44; g_=np.arange(nb+1)/nb*2*np.pi; P3=c[:,None]+e1[:,None]*(np.cos(g_)[None,:,None]*ra[:,None,None])+e2[:,None]*(np.sin(g_)[None,:,None]*rb[:,None,None]); le=np.r_[0,np.cumsum(np.linalg.norm(np.diff(c,axis=0),axis=1))]
             U=np.zeros((tz,nb+1,2)); U[...,0]=.22+k*.13+.5*np.abs(((np.arange(nb+1)/nb*2)%2)-1)[None]; U[...,1]=(le/.16)[:,None]; v,f,n,u=gridnet(P3,U); n=n if (n*(v-np.repeat(c,nb+1,0))).sum()>0 else -n; f=f if (np.cross(v[f[:,1]]-v[f[:,0]],v[f[:,2]]-v[f[:,0]])*n[f[:,0]]).sum()>0 else f[:,::-1]; o=len(PV); PV+=v.tolist(); PN+=n.tolist(); PU+=u.tolist(); PF+=(f+o).tolist(); PT+=np.repeat(f_[:tz],nb+1).tolist()
         # hairs that have worked loose, and the brush under the string
-        for j in range(150+80):
-            br=j>=150; i0=rg.integers(4,tz-12) if not br else tz-3; m=6; L=rg.integers(8,16) if not br else n_-tz+3; an_=rg.uniform(0,2*np.pi); o=len(PV); u0=rg.uniform(.005,.15) if not br else rg.uniform(.02,.9); r_=rg.uniform(1.0,1.18); lean=rg.normal()*.8; wd_=rg.uniform(.002,.005)
+        NL=0 if PT_ else 150
+        for j in range(NL+80):
+            br=j>=NL; i0=rg.integers(4,tz-12) if not br else tz-3; m=6; L=rg.integers(8,16) if not br else n_-tz+3; an_=rg.uniform(0,2*np.pi); o=len(PV); u0=rg.uniform(.005,.15) if not br else rg.uniform(.02,.9); r_=rg.uniform(1.0,1.10); lean=rg.normal()*.8; wd_=rg.uniform(.0012,.003)
             for x in range(m):
                 i=min(i0+int(L*x/(m-1)),n_-1); aa=an_+lean*x/m; f2=x/(m-1); rr=wd[i]*(r_+.16*np.sin(np.pi*f2)) if not br else wd[tz]*(.62+.55*np.sin(np.pi*min(f2*.8+.05,1)))*rg.uniform(.85,1.1); ds=out[i]*np.sin(aa)*.85+sd_[i]*np.cos(aa); p=pc[i]+ds*rr+(tg[i]*(.006*rg.uniform(0,1) if br and x==m-1 else 0)); w_=nr(np.cross(tg[i],ds))
                 for g_ in(0,1): PV.append((p+w_*wd_*(g_-.5)*(1-.6*f2)).tolist()); PN.append(nr(ds).tolist()); PU.append([u0+(.03 if not br else .05)*g_,.98*f2]); PT.append(f_[i])
