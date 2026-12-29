@@ -5,6 +5,7 @@ import { hills } from '../foot/grass';
 import { weigh } from '../foot/weigh';
 import { around } from './air';
 import { OUTDOORS, toSun, type Outdoors } from './places/light';
+import { ROOM_LIGHT, type Kitchen } from './places/kitchen';
 import type { SceneId } from './scenes';
 /* Sun, sky, air and the last film grade of every scene, once for all: what lies out of doors comes from places/light.ts, a room has its own quieter light. */
 const C = (r: number, g: number, b: number) => new THREE.Color(r, g, b);
@@ -21,12 +22,13 @@ export class Film {
     const s = this.sun; s.castShadow = true; s.shadow.bias = -0.0003; s.shadow.normalBias = 0.03; s.shadow.mapSize.setScalar(1792); scene.fog = new THREE.FogExp2(0xffffff, 0.001); scene.add(this.all, s, s.target, this.dome.o);
   }
   /** the light of this scene; `doors` = its rooms are real and bring their own lamps */
-  set(id: SceneId) {
+  set(id: SceneId, real?: Partial<Kitchen>) {
     const day = OUTDOORS[id] ?? dusk, room = ROOM[id], sun = this.sun; let s = this.skies.get(day); if (!s) this.skies.set(day, s = paintSky(this.gl, { sun: day.dir, ...day.sky })); this.dome.set(s.back); this.dir.copy(day.dir); this.cine.sun.copy(day.dir);
     AIR.uAirSun.value.copy(day.dir); AIR.uAirCool.value.copy(day.air.cool); AIR.uAirWarm.value.copy(day.air.warm); AIR.uAirD.value.set(day.air.haze, 0.02, 0, 9); AIR.uAirFrom.value = day.air.from;
-    if (this.hill) { this.hill.removeFromParent(); this.hill = null; } if (day.hills) this.scene.add(this.hill = hills(day.hills[0], day.hills[1], new THREE.Vector3(34, 0, 0), this.gl));
-    if (room) { this.scene.environment = around(this.gl, id === 'S4' ? 'dusk' : 'in'); this.scene.environmentIntensity = room.env; this.all.intensity = room.all; sun.color.copy(day.sun.color); sun.intensity = room.sun; this.dir.set(...room.dir).normalize(); this.wide = 9; } else { this.scene.environment = s.env; this.scene.environmentIntensity = day.env; this.all.intensity = 0; sun.color.copy(day.sun.color); sun.intensity = day.sun.power; this.wide = 26; }
-    const k = sun.shadow.camera; k.left = k.bottom = -this.wide; k.right = k.top = this.wide; k.near = 1; k.far = 190; k.updateProjectionMatrix(); sun.castShadow = sun.intensity > 0.6; this.cine.grade = GRADE({ ...FINISH, exposure: day.eye }); this.cine.far.set(...LENS[room ? 'in' : 'out']);
+    if (this.hill) { this.hill.removeFromParent(); this.hill = null; } if (day.hills && !real?.view) this.scene.add(this.hill = hills(day.hills[0], day.hills[1], new THREE.Vector3(34, 0, 0), this.gl));
+    if (room) { this.scene.environment = around(this.gl, id === 'S4' ? 'dusk' : 'in'); this.scene.environmentIntensity = room.env; this.all.intensity = room.all; sun.color.copy(day.sun.color); sun.intensity = room.sun; this.dir.set(...room.dir).normalize(); this.wide = 9;
+      /* the finished kitchen knows its own light */ if (real?.probe) { const R = ROOM_LIGHT[id === 'S4' ? 'S4' : 'S1']; this.scene.environment = real.probe; /* the bright window alone would leave whoever turns his back to it black: walls and floor give light back */ this.scene.environmentIntensity = R.bake * 0.36; this.all.color.set(id === 'S4' ? 0xffd9b0 : 0xf3e6d4); this.all.groundColor.set(0xa58a6c); this.all.intensity = id === 'S4' ? 0.9 : 2.0; sun.color.set(R.sunColour || 0xffffff); sun.intensity = R.sun; this.dir.set(R.dir[0], R.dir[1], R.dir[2]).normalize(); this.wide = 4; } } else { this.scene.environment = s.env; this.scene.environmentIntensity = day.env; this.all.intensity = 0; sun.color.copy(day.sun.color); sun.intensity = day.sun.power; this.wide = 26; }
+    const k = sun.shadow.camera; k.left = k.bottom = -this.wide; k.right = k.top = this.wide; k.near = 1; k.far = 190; k.updateProjectionMatrix(); sun.castShadow = sun.intensity > 0.6; this.cine.grade = GRADE({ ...FINISH, exposure: day.eye, /* by lamplight the eye takes most of the orange away by itself */ ...(id === 'S4' && real?.probe ? { gain: C(0.86, 1.02, 1.42), sat: 0.94, exposure: 0.92 } : {}) }); this.cine.far.set(...LENS[room ? 'in' : 'out']);
   }
   /** a camera that belongs to nobody can be drawn too (the checks) */
   draw(cam: THREE.PerspectiveCamera, at: THREE.Vector3) {
