@@ -28,6 +28,10 @@ export class ThreeBall {
   private passing = new Map<Flyer, Bro>();
   private give(b: Bro, f: Flyer) { this.passing.delete(f); this.h.drop(f); f.state = 'gone'; if (!b.has.includes(f)) b.has.push(f); b.after = null; }
   /** a round for the fun of it */ ask() { this.asked = true; }
+  /** the lesson takes one who doesn't get two at once along as well: after this long they simply begin */ static LESSON = 60;
+  /** when a throw got to a busy brother and was too soft */ soft = -9;
+  /** what the last point was for */ why: { who: 'you' | 'them'; by: 'theo' | 'adam'; t: number } | null = null;
+  /** a hard throw gets past him now */ open(b: Bro) { return b.act !== 'fall' && b.act !== 'run' && (b.busy > 0.06 || b.has.length > 1); }
   /** you go to the soup, or to the gate */ enough() { if (this.phase === 'rest' || this.phase === 'game') { this.go('soup'); this.talk('S3.theo.5', 'S3.adam.6', 'S3.maia.1', 'S3.theo.6'); } }
   private count(who: 'you' | 'them') {
     if (this.phase !== 'game') return; this[who]++; this.last = who; if (who === 'them') this.run = 0; if (this.you >= 3 || this.them >= 3) { if (this.you >= 3) { this.won++; this.round++; } else this.round = Math.max(0, this.round - 1); this.go('rest'); this.asked = false; this.talk(this.best === 41 ? 'S3.adam.5' : this.you >= 3 ? 'S3.theo.12' : 'S3.adam.9'); }
@@ -37,7 +41,7 @@ export class ThreeBall {
     if (this.lines.length && this.lines[0].at <= this.t) { const l = this.lines.shift()!, s = this.say(l.id), late = s - 0.55; for (const q of this.lines) q.at += late; this.free = Math.max(this.free + late, this.t + s); }
     for (const e of h.ev) {
       if (e.k === 'caught') { this.caught++; this.run++; this.best = Math.max(this.best, this.run); /* Adam counts what you catch in a row, aloud, up to ten */ if (this.phase === 'game' && this.run >= 3 && this.run <= 10 && !this.talking) this.talk(`S3.adam.${10 + this.run}`); }
-      if (e.k === 'hit') { this.blink = 1; this.sound('thud', e.f.p); if (this.phase === 'third') { if (!this.cap) this.cap = { x: y.x + Math.sin(h.yaw + 2.6) * 1.1, y: 0, z: y.z + Math.cos(h.yaw + 2.6) * 1.1 }; } if (e.f.by !== 'you') this.count('them'); if (this.phase === 'game') this.once('S3.adam.8'); else if (this.phase === 'one' && this.at > 1) this.talk('S3.theo.13'); }
+      if (e.k === 'hit') { this.blink = 1; this.sound('thud', e.f.p); if (this.phase === 'third') { if (!this.cap) this.cap = { x: y.x + Math.sin(h.yaw + 2.6) * 1.1, y: 0, z: y.z + Math.cos(h.yaw + 2.6) * 1.1 }; } if (e.f.by !== 'you') { if (this.phase === 'game') this.why = { who: 'them', by: e.f.by === 'adam' ? 'adam' : 'theo', t: this.t }; this.count('them'); } if (this.phase === 'game') this.once('S3.adam.8'); else if (this.phase === 'one' && this.at > 1) this.talk('S3.theo.13'); }
       if (e.k === 'sent') { this.sound('send', e.f.p); if (this.phase === 'blind') { /* without looking: over the wall it goes, into the glass */ e.f.v = lob(e.f.p, { x: 60 + (this.rnd() - 0.5) * 3, y: 0.5, z: -36 }, 13, e.f.g); this.go('glass'); } }
       if (e.k === 'land') { if (e.at === 'glass_frames' || e.at === 'ground' && e.f.p.z < YARD[2] - 0.3) this.sound('glass', e.f.p); else this.sound('bounce', e.f.p, Math.min(1, (e.speed ?? 0) / 8)); }
     }
@@ -45,7 +49,7 @@ export class ThreeBall {
       b.busy -= dt; b.at += dt; if (b.wind > 0) { b.wind -= dt; if (b.wind <= 0) this.toss(b); }
       if (b.at > (b.act === 'fall' ? 1.6 : b.act === 'run' || b.act === 'stand' || b.act === 'stir' || b.act === 'wind' ? 1e9 : 0.55)) this.act(b, 'stand');
       // something of yours, or something you let go, comes by him
-      for (const f of h.things) if (f.state === 'fly' && !f.done && f.t > 0.08 && (f.by === 'you' || f.t > 0.2 && f.was !== f.v && f.by !== b.id)) { const c = this.chest(b), near = Math.hypot(f.p.x - c.x, (f.p.y - c.y) * 0.6, f.p.z - c.z); if (near > 0.62) continue; if (f.by !== 'you') continue; if (this.phase === 'send') { /* he gets it, and the bucket gets him */ this.give(b, f); b.busy = 1.8; this.act(b, 'fall'); this.sound('bucket', c); continue; } if ((b.busy <= 0 || Math.hypot(f.v.x, f.v.z) < SOFT) && b.act !== 'fall' && b.has.length < 2) { this.give(b, f); b.busy = BUSY.caught; this.act(b, 'catch'); this.sound('catch', c); } else { f.done = true; f.v.x *= 0.4; f.v.z *= 0.4; f.v.y = 2.2; b.busy = 0.6; this.act(b, 'miss'); this.sound('thud', c); h.ev.push({ k: 'pass', f, at: b.id }); this.count('you'); this.once(b.id === 'adam' ? 'S3.theo.10' : 'S3.theo.11'); } }
+      for (const f of h.things) if (f.state === 'fly' && !f.done && f.t > 0.08 && (f.by === 'you' || f.t > 0.2 && f.was !== f.v && f.by !== b.id)) { const c = this.chest(b), near = Math.hypot(f.p.x - c.x, (f.p.y - c.y) * 0.6, f.p.z - c.z); if (near > 0.62) continue; if (f.by !== 'you') continue; if (this.phase === 'send') { /* he gets it, and the bucket gets him */ this.give(b, f); b.busy = 1.8; this.act(b, 'fall'); this.sound('bucket', c); continue; } if ((b.busy <= 0 || Math.hypot(f.v.x, f.v.z) < SOFT) && b.act !== 'fall' && b.has.length < 2) { if (b.busy > 0.06) this.soft = this.t; this.give(b, f); b.busy = BUSY.caught; this.act(b, 'catch'); this.sound('catch', c); } else { f.done = true; f.v.x *= 0.4; f.v.z *= 0.4; f.v.y = 2.2; b.busy = 0.6; this.act(b, 'miss'); this.sound('thud', c); h.ev.push({ k: 'pass', f, at: b.id }); if (this.phase === 'game') this.why = { who: 'you', by: b.id, t: this.t }; this.count('you'); this.once(b.id === 'adam' ? 'S3.theo.10' : 'S3.theo.11'); } }
       for (const [f, o] of this.passing) if (o === b) { const c = this.chest(b); if (Math.hypot(f.p.x - c.x, f.p.y - c.y, f.p.z - c.z) < 0.5) { this.give(b, f); this.act(b, 'catch'); this.sound('catch', c); } else if (f.t > 1.6 || f.state !== 'fly') this.passing.delete(f); }
       { const o = this.bros.find((q) => q !== b)!; if (b.has.length > 1 && !o.has.length && b.busy <= 0.3 && b.wind <= 0 && o.busy < -0.9 && b.act !== 'run' && b.act !== 'fall' && o.act === 'stand' && !this.passing.size && (this.phase === 'game' || this.phase === 'two')) this.pass(b, o); }
       // a lost ball: he runs for it, and then home again
@@ -59,6 +63,7 @@ export class ThreeBall {
   private held(f: Flyer) { return f.state === 'held'; }
   private play(dt: number) {
     const h = this.h, n = this.balls.filter((f) => this.held(f)).length, flying = h.things.filter((f) => f.state === 'fly' && !f.done && f.by !== 'you').length, quiet = !this.talking, { theo, adam } = this, far = (b: Bro) => D(b, h.you) < 14; void far;
+    if (this.t > ThreeBall.LESSON && quiet && ['one', 'send', 'two', 'third', 'let'].includes(this.phase)) { this.cap = null; for (const f of this.balls) if (this.held(f)) h.send(h.hand.left.has === f ? 'left' : 'right'); this.start(); return; }
     switch (this.phase) {
       case 'hello': if (quiet && !this.lines.length) this.go('one'); break;
       case 'one': if (n >= 1) { this.go('send'); break; } if (!flying && theo.has.length && theo.busy <= 0 && this.at > 0.4 && this.step1 <= this.t) { this.talk('S3.theo.7'); this.windup(theo, 0.7); this.step1 = this.t + 2.6; } break;
