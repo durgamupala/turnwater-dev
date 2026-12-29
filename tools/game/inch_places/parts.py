@@ -50,14 +50,16 @@ def wall(g, L, top, mat, holes=(), base=True, foot='stone', gable=None):
         D = {'door': .16, 'win': .16, 'blind': .07, 'shut': .05, 'big': .14, 'way': .16, 'see': .16, 'open': .14}[kind]; c = c[0] if c else 'gate0'
         for q in ([(a, 0, v), (a, -D, v), (a, -D, d), (a, 0, d)], [(b, 0, d), (b, -D, d), (b, -D, v), (b, 0, v)], [(a, 0, d), (a, -D, d), (b, -D, d), (b, 0, d)], [(b, 0, v), (b, -D, v), (a, -D, v), (a, 0, v)]): face(q[::-1], mat)
         stone = 'trim' if mat != 'stone' else 'ashlar'
-        if kind not in ('way', 'see', 'open'): g.box((u, .012, d + .11), (w + .34, .06, .22), stone)
+        if kind not in ('way', 'see', 'open'): g.box((u, .002, d + .11), (w + .34, .05, .22), stone)
         if kind in ('win', 'see'):
             if kind == 'win': g.box((u, -D - .015, v + h / 2), (w, .03, h), 'glass')
             g.box((u, .01, v - .045), (w + .24, .09, .09), stone)
             for e in (-1, 1): g.box((u + e * (w / 2 - .03), -D + .03, v + h / 2), (.06, .06, h), 'frame')
             for y in (.03, h * .5, h - .03): g.box((u, -D + .03, v + y), (w, .06, .06), 'frame')
             g.box((u, -D + .035, v + h / 2), (.04, .06, h), 'frame')
-        elif kind == 'blind': g.box((u, -D - .02, v + h / 2), (w, .05, h), 'wall5')
+        if kind == 'blind': g.box((u, -D - .02, v + h / 2), (w, .05, h), 'wall5')
+        if kind in ('shut', 'big', 'door'): g.box((u, -D - .03, v + h / 2), (w, .02, h), 'iron')  # behind the boards it is dark, not sky
+        if kind == 'blind': pass
         elif kind == 'shut':
             g.box((u, .01, v - .045), (w + .24, .09, .09), stone)
             for e in (-1, 1): leaf(g, u + e * w / 4, -D + .02, v, w / 2 - .01, h, c, 5)

@@ -11,6 +11,8 @@ D, OUT = sys.argv[1] + '/', sys.argv[2]; files = []
 for i in range(21):
     if i == 12:
         a = np.asarray(Image.open(D + 'pave_d.png').resize((1024, 1024), Image.LANCZOS), 'f4') / 255; c = a[..., :3] ** 2.2; l = c.mean(2, keepdims=True); c = l + (c - l) * .75; c /= c.mean((0, 1)); h = np.clip((a[..., 3] - .10) / .42, 0, 1); r = np.dstack([np.sqrt(np.clip(c / 4, 0, 1)), .06 + .86 * h ** .8])
+    elif i == 14:  # trodden yard: Poly Haven gravel_ground_01 (CC0), GRAVEL_Diffuse.jpg and _Displacement.jpg
+        G = os.environ['GRAVEL']; c = np.asarray(Image.open(G + '_Diffuse.jpg').convert('RGB'), 'f4') / 255; c = c ** 2.2; c /= c.mean((0, 1)); l = c.mean(2, keepdims=True); c = np.clip(l + (c - l) * .45, .02, 4); h = np.asarray(Image.open(G + '_Displacement.jpg').convert('L'), 'f4'); lo, hi = np.percentile(h, (1, 99)); r = np.dstack([np.sqrt(np.clip(c / 4, 0, 1)), np.clip((h - lo) / (hi - lo), 0, 1)])
     elif i == 15: r = louvres()
     else: r = np.dstack([np.asarray(Image.open(f'{D}L{i}c.png').convert('RGB'), 'f4'), np.asarray(Image.open(f'{D}L{i}a.png').convert('L'), 'f4')]) / 255
     p = f'{D}s{i:02}.png'; Image.fromarray((r * 255 + .5).astype('u1'), 'RGBA').save(p, compress_level=1); files.append(p)

@@ -25,7 +25,7 @@ function without(m: THREE.Mesh, out: (x: number, y: number, z: number) => boolea
   g.setIndex(P.count > 65535 ? new THREE.Uint32BufferAttribute(keep, 1) : new THREE.Uint16BufferAttribute(keep, 1));
 }
 export const make: MakePlace = async (kit) => {
-  const root = new THREE.Group(), W = new Walls(kit.renderer, OUTDOORS[kit.scene]!), list = thingsIn('street', kit.scene), P = new Props(W, list), D = new Doors(), L = new Leaves(W), time = { value: 0 }; root.name = 'street'; LOOKS.at = [9, 18, 34]; /* people need their share of the triangles too */
+  const root = new THREE.Group(), W = new Walls(kit.renderer, OUTDOORS[kit.scene]!), list = thingsIn('street', kit.scene), P = new Props(W, list), D = new Doors(), L = new Leaves(W), time = { value: 0 }; root.name = 'street'; LOOKS.at = (new URLSearchParams(location.search).get("looks") ?? "14,26,44").split(",").map(Number); /* people need their share of the triangles too */
   const gate = yard.filter((t) => t.id === 'yard_gate').map((t) => ({ ...t, id: 'beyond_gate' })), leo = new Bakery(kit.renderer);
   const [town, beyond, wash] = await Promise.all([
     W.piece('inch_town').then((m) => cut(m, 'street_new', list.filter((t) => t.kind !== 'wall' /* walls are one draw; nobody has to find them by name */))), W.piece('inch_yard').then((m) => { /* the yard's own view of the street is not needed in the street */ without(m, (_x, _y, z) => z > -16.66); return cut(m, 'beyond', gate); }),
