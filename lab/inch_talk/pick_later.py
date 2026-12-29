@@ -4,6 +4,11 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'lat
 l = sys.argv[1]; ALL = json.load(open(later.H + 'lines.json')); OUT = pick.OUT + '/later'; os.makedirs(OUT, exist_ok=True)
 make.who = lambda k: later.ref(ALL[k]['who'])
 radio = lambda k: later.ref(ALL[k]['who']) == 'nora' and re.match(r'S(10|14|15|20)\.', k) is not None
+ONE = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(); TEN = 'twenty thirty forty fifty sixty seventy eighty ninety'.split()
+say = lambda n: ONE[n] if n < 20 else TEN[n // 10 - 2] + ('' if n % 10 == 0 else ' ' + ONE[n % 10]) if n < 100 else ONE[n // 100] + ' hundred' + ('' if n % 100 == 0 else ' and ' + say(n % 100)) if n < 1000 else str(n)
+class Num(dict):
+    def get(self, n, d=None): return say(n)
+if l == 'en': pick.nums['en'] = Num({i: say(i) for i in range(1, 11)})
 cand = {}; out = {}; blob = b''; poor = []; again = []
 for k, v in ALL.items():
     s = v.get(l)

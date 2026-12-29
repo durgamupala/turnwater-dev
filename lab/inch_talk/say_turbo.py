@@ -5,7 +5,7 @@ if all(os.path.exists(j['out']) for j in json.load(open(sys.argv[1]))): sys.exit
 import torch, torchaudio as ta, soundfile as sf, librosa
 import chatterbox.models.t3.t3 as T; T.tqdm = lambda x, **k: x
 from chatterbox.tts_turbo import ChatterboxTurboTTS as C
-torch.set_num_threads(4); m = C.from_local('/tmp/vox/turbo', 'cpu')
+torch.set_num_threads(1); m = C.from_local('/tmp/vox/turbo', 'cpu')
 if os.environ.get('INT8', '0') == '1': torch.ao.quantization.quantize_dynamic(m.t3.tfmr, {torch.nn.Linear}, torch.qint8, inplace=True)
 C.DEC_COND_LEN = 6 * 24000; gc.collect(); most = 400; inf = m.t3.inference_turbo; m.t3.inference_turbo = lambda *a, **k: inf(*a, **{**k, 'max_gen_len': most})
 J = [j for j in json.load(open(sys.argv[1])) if not os.path.exists(j['out'])]; P = int(os.environ.get('P', 2)); me = 0; ref = None; J.sort(key=lambda j: 0)
