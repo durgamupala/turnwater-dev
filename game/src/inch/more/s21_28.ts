@@ -3,9 +3,11 @@ import * as THREE from 'three';
 import { OUTDOORS, toSun, type Outdoors } from '../places/light';
 import { YAW } from '../map';
 import type { More } from './index';
+import type { Game, MakeScene, MakeSceneSlow } from '../game';
 import { CHAIR, HIS } from './hut21';
 import { LINES21 } from './text21';
 /* Scenes S21 to S28. This file belongs to the thread that builds them. S24 is two parts: the kitchen (S24) and the street (S24.5) */
+/** the scene's people get their bodies before it begins */ const worn = (load: () => Promise<{ make: MakeScene | MakeSceneSlow }>) => async () => { const [m, f] = await Promise.all([load(), import('./folk21')]); return { make: async (g: Game) => { await f.dress21(g); return m.make(g); } }; };
 const C = (r: number, g: number, b: number) => new THREE.Color(r, g, b), base = OUTDOORS.S2!;
 /** high up at noon */ const high: Outdoors = { ...base, dir: toSun(200, 48), hills: null, air: { ...base.air, haze: 0.0022 }, sky: { ...base.sky, cover: 0.5, seed: 8.2 } };
 /** nine airships before the sun */ const shade: Outdoors = { ...high, sun: { color: C(1, 0.93, 0.82), power: 2.2 }, env: 0.72, sky: { ...high.sky, cover: 0.8, seed: 3.3 } };
@@ -40,7 +42,7 @@ export const more: More = {
     S26: { you: { x: 0, z: -21, yaw: north }, x_general: his, x_nora: hers, x_guard1: { x: 1.75, z: -16.4, yaw: 3.6 }, x_guard2: { x: -1.8, z: -12.6, yaw: 1.9 }, x_guard3: { x: 1.7, z: -9.1, yaw: south } },
     S27: { you: { x: 0, z: 0.2, yaw: north }, x_general: his, x_nora: hers }, S28: { you: { x: CHAIR.x, z: CHAIR.z, yaw: CHAIR.yaw }, x_general: his, x_nora: hers, adam: { x: 0, z: -7, yaw: north } },
   },
-  make: { S21: () => import('./s21'), S23: () => import('./s23'), S25: () => import('./s25'), 'S25.5': () => import('./s25'), S22: () => import('./s22'), S24: () => import('./s24'), 'S24.5': () => import('./s24b'), 'S24.6': () => import('./s24c'), S26: () => import('./s26'), S27: () => import('./s27'), S28: () => import('./s28') },
+  make: { S21: worn(() => import('./s21')), S23: worn(() => import('./s23')), S25: worn(() => import('./s25')), 'S25.5': worn(() => import('./s25')), S22: worn(() => import('./s22')), S24: worn(() => import('./s24')), 'S24.5': worn(() => import('./s24b')), 'S24.6': worn(() => import('./s24c')), S26: worn(() => import('./s26')), S27: worn(() => import('./s27')), S28: worn(() => import('./s28')) },
   walked: { S21: [-13, 29, -23, 6.4], S25: [-16, 14, -12, 23], S22: [-13, 29, -23, 6.4], 'S24.5': [-9, 73, -21, 7.4], S26: [-6, 6, -24, 3], S27: [-3, 3, -3, 3], S28: [-3, 3, -3, 3] }, ground: { S21: 'boards', S23: 'boards', S22: 'boards', S24: 'boards', 'S24.5': 'cobble', 'S24.6': 'boards', S26: 'boards', S27: 'boards', S28: 'boards' }, outdoors: { S21: high, S23: gold, S25: grey, 'S25.5': evening, S22: shade, 'S24.5': evening, 'S24.6': evening, S26: night, S27: night, S28: night },
   lines: LINES21, words: WORDS21, names: { x_general: 'The General', x_nora: 'Nora', x_bearer: 'A bearer', x_halden: 'The man from Halden', x_belmar: 'The man from Belmar', x_gate: 'The woman at the entrance', x_washer: 'A man with washing', x_flour: 'The flour woman', x_captain: 'The captain', x_woman: 'A woman', x_man: 'A man' },
 };

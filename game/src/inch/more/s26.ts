@@ -3,13 +3,13 @@ import type { Use } from '../contract';
 import type { Fingers, MakeScene } from '../game';
 import { alive } from '../moves/things';
 import { CHEST, HIS, HUT, KITE, hut } from './hut21';
-import { Stage, V, clamp, face, wrap } from './stage21';
+import { Stage, V, clamp, face, wrap, inHand } from './stage21';
 /* The hut. No guards who walk in circles: everybody is asleep on his feet. You walk while his head sinks, and stand still when the belt jerks him awake */
 type Phase = 'camp' | 'steps' | 'found' | 'look' | 'friend' | 'end';
 const START = -7.2, NEAR = 0.15;
 export const make: MakeScene = (g) => {
   const s = new Stage(g, 'hut'), h = hut(g, s, true), knife = new THREE.Group(); { const b = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.19, 0.004), s.mat(0xb7bcc0, { metalness: 0.6, roughness: 0.35 })), k = new THREE.Mesh(new THREE.BoxGeometry(0.019, 0.12, 0.013), s.mat(0x4a3422)); b.position.y = 0.155; knife.add(b, k); knife.name = 'knife'; s.root.add(knife); }
-  const me = alive(g.you), guards = ['x_guard1', 'x_guard2', 'x_guard3'] as const; for (const w of guards) g.people.get(w)!.look(null); let told = 0, at = 0, nod = 0, /** where he is in his short sleep, s */ cyc = 0, long = 3.4, awake = false, seen = 0, back = START, wrong = 0, count = 0, stir = 0; const looked = new Set<string>(); h.door(0.3); g.pace = 1.5; g.eye.yaw = 0; if (me) { knife.position.copy(me.hand('right')); knife.rotation.set(Math.PI / 2, 0, 0); knife.updateMatrixWorld(true); me.holds(knife, 'right'); }
+  const me = alive(g.you), guards = ['x_guard1', 'x_guard2', 'x_guard3'] as const; for (const w of guards) g.people.get(w)!.look(null); let told = 0, at = 0, nod = 0, /** where he is in his short sleep, s */ cyc = 0, long = 3.4, awake = false, seen = 0, back = START, wrong = 0, count = 0, stir = 0; const looked = new Set<string>(); h.door(0.3); g.pace = 1.5; g.eye.yaw = 0; if (me) { inHand(me, knife, 0.0075, V(0, 0, 1)); }
   const S = { over: false, phase: 'camp' as Phase, get awake() { return awake; }, get nod() { return nod; },
     step: (dt: number) => {
       const y = g.you.pos, go = (p: Phase) => { S.phase = p; at = 0; }; at += dt; s.step(dt); g.sound.keep('wind', 0.16); g.sound.keep('fire', S.phase === 'camp' ? 0.1 : 0.3, V(1.75, 0.6, -1.7)); if (!me) knife.position.copy(g.you.hand('right')); y.x = clamp(y.x, -5, 5); y.z = Math.max(y.z, -22);

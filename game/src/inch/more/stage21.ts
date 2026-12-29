@@ -1,3 +1,4 @@
+import { alive } from '../moves/things';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Game } from '../game';
@@ -53,3 +54,6 @@ export function camera(g: Game, put: (cam: THREE.PerspectiveCamera, dt: number) 
 export function leftOnly(g: Game, id: string) { const h = g.h, was = h.close.bind(h), send = h.send.bind(h); h.close = (s, f) => { if (s === 'right' && f.id === id) { h.hand.right.pressed = null; return; } was(s, f); }; h.send = (s) => { const q = h.hand[s]; if (q.has?.id === id) { /* a flick is only a thumb that came up */ if (!g.thumbs.fingers.some((f) => f.side === s)) { q.finger = -1; q.let = 0.2; } return; } send(s); }; }
 /** no SEND over this hand, whatever it holds */
 export function noSendButton(side: Side, off: boolean) { const e = document.querySelector('.ib')?.children[side === 'left' ? 3 : 4] as HTMLElement | undefined; if (e) e.style.display = off ? 'none' : ''; }
+
+/** something slender lies in the hand: before the palm, across the roots of the fingers, not in the flesh. `r` = half as thick as it is, `up` = where its own y points; `at` = the place on it that is held */
+export function inHand(me: NonNullable<ReturnType<typeof alive>>, o: THREE.Object3D, r: number, up: THREE.Vector3, at = 0) { const s = 'r', P = (n: string) => V().setFromMatrixPosition(me.bones[`${n}_${s}`].matrixWorld), root = P('middle_01'), wrist = P('hand'), along = root.clone().sub(wrist).normalize(), side = P('index_01').sub(P('pinky_01')).normalize(), n = along.clone().cross(side).normalize(), curl = P('middle_03').sub(root); if (curl.dot(n) < 0) n.negate(); o.quaternion.setFromUnitVectors(V(0, 1, 0), up.clone().normalize()); o.position.copy(root).addScaledVector(along, -0.012).addScaledVector(n, 0.0155 + r).addScaledVector(up.clone().normalize(), -at); o.updateMatrixWorld(true); me.holds(o, 'right'); }

@@ -4,7 +4,7 @@ import { Stage, V, clamp, see } from './stage21';
 /* S24.6, after the forty: the workshop, seven in the morning. Two cups on the sill, a broom, nobody. Nothing to do: that is the point. Far off, by the river, one light */
 type Phase = 'cups' | 'broom' | 'light' | 'end';
 export const make: MakeScene = (g) => {
-  const s = new Stage(g, 'seven'), CUPS = V(54.7, 1.0, -23.36), FAR = V(73.5, 9.6, -57); let at = 0, black = 1.4; g.own = 1; g.still = true; g.noSend = true; g.eye.yaw = Math.PI / 2; g.eye.pitch = -0.1;
+  const s = new Stage(g, 'seven'), CUPS = V(54.7, 1.0, -23.36), FAR = V(93.6, 9.4, -66.9); let at = 0, black = 1.4; g.own = 1; g.still = true; g.noSend = true; g.eye.yaw = Math.PI / 2; g.eye.pitch = -0.1;
   const broom = new THREE.Group(); { const h = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.013, 1.25, 10), s.mat(0x9a7a52)), k = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.08, 10), s.mat(0x4a3a28)), b = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.12, 0.3, 26, 3).scale(1, 1, 0.55), s.mat(0x8f7440)); { const p = b.geometry.getAttribute('position'); for (let i = 0; i < p.count; i++) if (i % 2) { p.setX(i, p.getX(i) * 0.86); p.setZ(i, p.getZ(i) * 0.86); } b.geometry.computeVertexNormals(); } h.position.y = 0.86; k.position.y = 0.31; b.position.y = 0.15; broom.add(h, k, b); broom.name = 'broom'; for (const m of [h, k, b]) m.castShadow = m.receiveShadow = true; s.root.add(broom); } broom.position.set(54.52, 0, -22.28); broom.rotation.set(0, 0, -0.1);
   /* one light by the river */ const far = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffd08a, fog: false })); far.name = 'far_light'; far.position.copy(FAR); s.root.add(far);
   const S = { over: false, phase: 'cups' as Phase,
