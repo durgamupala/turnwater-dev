@@ -4,6 +4,8 @@ import type { Human, Side } from './human';
 import { shapeOf } from './grip';
 /* Things that lie on a body or need both hands: the plank on the shoulder, a rifle, a sheet of paper. Call with(...) once; it lasts until end(). Each is stepped by the person's own step. */
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), clamp = THREE.MathUtils.clamp, smooth = THREE.MathUtils.smoothstep;
+/** the finished figure, or null while a grey one stands in */
+export const alive = (p: object): Human | null => ('fistTo' in p ? (p as Human) : null);
 export interface Held { o: THREE.Object3D; /** lets go: the thing stays where it is */ end: () => void }
 /** writes a place in the world to a thing, whatever it hangs in */
 export function lay(o: THREE.Object3D, at: THREE.Vector3, q: THREE.Quaternion) { const P = o.parent; if (P) { P.updateWorldMatrix(true, false); o.position.copy(P.worldToLocal(at.clone())); o.quaternion.copy(P.getWorldQuaternion(Q()).invert().multiply(q)); } else { o.position.copy(at); o.quaternion.copy(q); } o.updateMatrixWorld(true); }
@@ -33,9 +35,9 @@ export function rifle(h: Human, o: THREE.Object3D, to: () => THREE.Vector3 | nul
 
 const mirror = (s: Side) => (s === 'l' ? 1 : -1), other = (s: Side): Side => (s === 'l' ? 'r' : 'l');
 /** A sheet of paper (its thin side is z, y is up on it) read in both hands: the fingers behind it, the thumbs before. let(side) lets one hand go. */
-export function sheet(h: Human, o: THREE.Object3D): Held & { let: (s: Side) => void } {
+export function sheet(h: Human, o: THREE.Object3D, /** m before the middle of his body, and how high as a share of his height */ ahead = 0.36, high = 0.745): Held & { let: (s: Side) => void } {
   const { size } = shapeOf(o), at = V(), q = Q(), has = { l: true, r: true }; let on = true, drop = 0, last = h.clock; const calm = (a: number) => 0.0012 * Math.sin(h.clock * a);
-  const place = () => { const dt = h.clock - last; last = h.clock; drop += ((has.l && has.r ? 0 : 1) - drop) * Math.min(1, dt * 3); const n = h.dir(0, 0.62, -0.78), y = h.dir((has.r ? 0.25 : -0.25) * drop, 0.78, 0.62); const X = y.clone().addScaledVector(n, -y.dot(n)).normalize().cross(n); q.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, n.clone().cross(X), n)); at.copy(h.beside((has.l ? 0.12 : -0.12) * drop + calm(1.9), h.height * 0.745 + 0.006 * Math.sin(h.clock * 1.3) + calm(3.1), 0.36)); };
+  const place = () => { const dt = h.clock - last; last = h.clock; drop += ((has.l && has.r ? 0 : 1) - drop) * Math.min(1, dt * 3); const n = h.dir(0, 0.62, -0.78), y = h.dir((has.r ? 0.25 : -0.25) * drop, 0.78, 0.62); const X = y.clone().addScaledVector(n, -y.dot(n)).normalize().cross(n); q.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, n.clone().cross(X), n)); at.copy(h.beside((has.l ? 0.12 : -0.12) * drop + calm(1.9), h.height * high + 0.006 * Math.sin(h.clock * 1.3) + calm(3.1), ahead)); };
   for (const s of ['l', 'r'] as const) { const k = mirror(s), n = () => V(0, 0, 1).applyQuaternion(q), x = () => V(-k, 0, 0).applyQuaternion(q), y = () => V(0, 1, 0).applyQuaternion(q); h.kept.add(s); h.send(s, { time: 0.7, at: () => { place(); return at.clone().addScaledVector(x(), size.x / 2 + 0.018).addScaledVector(y(), -size.y * 0.24).addScaledVector(n(), -h.plump(s) * 0.4 - 0.004); }, palm: () => n().addScaledVector(x(), -0.35), fingers: () => x().multiplyScalar(-0.8).addScaledVector(y(), 0.6), elbow: () => h.dir(k * 0.5, -1, -0.2) }); }
   h.look(at); const pre = h.over; let shut = false; h.over = () => { pre?.(); if (!on) return; place(); lay(o, at, q); if (!shut && h.settled('l') && h.settled('r')) { shut = true; const f = shapeOf(o).shape; h.close('l', f); h.close('r', f); } }; h.held.push(o);
   const go = (s: Side) => { has[s] = false; h.kept.delete(s); h.send(s, null); h.open(s); };
