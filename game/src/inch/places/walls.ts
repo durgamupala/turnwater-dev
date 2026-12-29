@@ -28,16 +28,17 @@ export function shade(root: THREE.Object3D, list: Thing[], day: Outdoors, W: Wal
   const P: number[] = [], m = new THREE.Matrix4(), v = new THREE.Vector3(), box = new THREE.BoxGeometry(1, 1, 1).toNonIndexed(), B = box.getAttribute('position'); for (const t of list) { if (t.kind !== 'wall' || t.size[1] < 1.6 || t.id.startsWith('front_') || Math.max(t.size[0], t.size[2]) < 0.6) continue; const w = Math.max(0.05, t.size[0] - 0.24), d = Math.max(0.05, t.size[2] - 0.24), h = t.size[1] - 0.12; m.makeRotationY(t.turn ?? 0).setPosition(t.x, (t.y ?? 0) + h / 2, t.z).scale(v.set(w, h, d)); for (let i = 0; i < B.count; i++) P.push(...v.fromBufferAttribute(B, i).applyMatrix4(m).toArray()); } box.dispose();
   const o = new THREE.Mesh(W.keep(new THREE.BufferGeometry()), W.keep(new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }))); o.geometry.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); o.name = 'sun_shade'; o.castShadow = true; root.add(o);
 }
+const noAcross = new URLSearchParams(location.search).has('noacross');
 export class Walls {
-  readonly gltf = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder); readonly ktx: KTX2Loader; readonly baked: Baked; private goods: Promise<THREE.Texture> | null = null; private extra: { dispose(): void }[] = [];
+  readonly gltf = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder); readonly ktx: KTX2Loader; readonly baked: Baked; private goods: Promise<THREE.Texture> | null = null; private across: Promise<THREE.Texture> | null = null; private extra: { dispose(): void }[] = [];
   constructor(private gl: THREE.WebGLRenderer, day: Outdoors) {
     this.ktx = new KTX2Loader().setTranscoderPath('basis/').detectSupport(gl); const b = this.baked = new Baked(this.gltf, this.ktx, 'street/');
-    b.from = (n) => (OWN.test(n) ? 'inch/' : DEEP.test(n) ? 'street_deep/' : 'street/'); b.film.value.set(0.08, 0.8, 0, day.walls.noon ? 1 : 0.95); b.hour.sky.value.copy(day.walls.sky); b.hour.noon.value = day.walls.noon; b.hour.lamps.value = day.walls.lamps;
+    b.from = (n) => (OWN.test(n) ? 'inch/' : DEEP.test(n) ? 'street_deep/' : 'street/'); b.real.value = new URLSearchParams(location.search).has('before') ? 0 : 1; b.film.value.set(0.08, 0.8, 0, day.walls.noon ? 1 : 0.95); b.hour.sky.value.copy(day.walls.sky); b.hour.noon.value = day.walls.noon; b.hour.lamps.value = day.walls.lamps;
   }
   /** a texture, shape or material of its own that goes when the place goes */ keep<T extends { dispose(): void }>(x: T): T { this.extra.push(x); return x; }
   /** `first`: changes the shape before it is parted into houses */ async piece(name: string, first?: (m: THREE.Mesh) => void): Promise<THREE.Mesh> {
     const m = await this.baked.load(name), u = (m.material as THREE.Material).userData.u as Record<string, THREE.IUniform>; if (OWN.test(name)) paint(m.material as THREE.Material); else if (name === 'ground') soil(m.material as THREE.Material); airOn(m);
-    if (/^(near|deep|home|rear|far|far2|bram)$/.test(name)) { u.uShop.value = 1; u.tGoods.value = await (this.goods ??= new THREE.TextureLoader().loadAsync('street_deep/goods.webp').then((t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return this.keep(t); })); }
+    if (/^(near|deep|home|rear|far|far2|bram)$/.test(name)) { u.uShop.value = 1; if (!noAcross) u.tAcross.value = await (this.across ??= this.ktx.loadAsync('inch/across.ktx2').then((t) => { t.wrapS = THREE.ClampToEdgeWrapping; t.anisotropy = 4; return this.keep(t); })); u.tGoods.value = await (this.goods ??= new THREE.TextureLoader().loadAsync('street_deep/goods.webp').then((t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return this.keep(t); })); }
     first?.(m); if (name === 'ground') m.castShadow = false; if (m.userData.parts) houses(m); else if (/^(near|far)$/.test(name)) slices(m, 14); return m;
   }
   free(root: THREE.Object3D) {
