@@ -1,5 +1,11 @@
 /* Goals, titles, names and the one answer of S15 to S20: English|ar|zh|es|fr|pt|hi|bn|mr|te|ta|gu */
 export const words = `
+No|لا|不|No|Non|Não|नहीं|না|नाही|వద్దు|முடியாது|ના
+Lower it: slide your thumb down, slowly|أنزله: حرّك إبهامك إلى أسفل ببطء|把它放低：拇指慢慢往下滑|Bájalo: desliza el pulgar hacia abajo, despacio|Descends-le : glisse le pouce vers le bas, lentement|Abaixe: deslize o polegar para baixo, devagar|नीचे रखो: अंगूठा धीरे-धीरे नीचे सरकाओ|নামাও: বুড়ো আঙুল আস্তে নিচে সরাও|खाली ठेवा: अंगठा हळूहळू खाली सरकवा|కిందికి దించు: బొటనవేలు మెల్లగా కిందికి జరుపు|கீழே இறக்கு: கட்டைவிரலை மெதுவா கீழே நகர்த்து|નીચે મૂકો: અંગૂઠો ધીમેથી નીચે સરકાવો
+First to five hits wins|من يصيب خمس مرات أولًا يفوز|先打中五次的赢|Gana el primero con cinco aciertos|Le premier à cinq touches gagne|Quem acertar cinco primeiro ganha|जो पहले पाँच बार मारे, वही जीते|যে আগে পাঁচবার লাগাবে, সে জিতবে|जो आधी पाच वेळा मारेल, तो जिंकेल|ముందు ఐదు సార్లు తగిలించినవాళ్లే గెలుస్తారు|முதல்ல அஞ்சு தடவை அடிக்கிறவங்க ஜெயிப்பாங்க|જે પહેલાં પાંચ વાર મારે તે જીતે
+Walk to the door|امشِ إلى الباب|走到门口去|Camina hasta la puerta|Marche jusqu’à la porte|Ande até a porta|दरवाज़े तक चलो|দরজা পর্যন্ত হাঁটো|दारापर्यंत चाला|తలుపు దగ్గరికి నడువు|கதவு வரைக்கும் நட|બારણા સુધી ચાલો
+Quick, he can't hold it much longer|بسرعة، لن يصمد طويلًا|快，他撑不了多久了|Rápido, no aguantará mucho más|Vite, il ne tiendra plus longtemps|Rápido, ele não aguenta muito mais|जल्दी, वह ज़्यादा देर नहीं थाम सकता|তাড়াতাড়ি, ও আর বেশিক্ষণ পারবে না|लवकर, तो फार वेळ धरू शकणार नाही|త్వరగా, అతను ఎక్కువసేపు పట్టుకోలేడు|சீக்கிரம், அவரால ரொம்ப நேரம் தாங்க முடியாது|જલદી, એ વધારે વાર પકડી નહીં શકે
+Tell me about her|احكِ لي عنها|跟我说说她|Háblame de ella|Parle-moi d’elle|Me fale dela|मुझे उसके बारे में बताओ|ওর কথা বলো আমাকে|मला तिच्याबद्दल सांगा|ఆమె గురించి చెప్పు|அவளைப் பத்திச் சொல்லு|મને એના વિશે કહો
 Too soon|باكرًا جدًا|太早了|Demasiado pronto|Trop tôt|Cedo demais|बहुत जल्दी|বেশি তাড়াতাড়ি|खूप लवकर|మరీ ముందే|ரொம்ப சீக்கிரம்|બહુ વહેલું
 Too late|متأخر جدًا|太晚了|Demasiado tarde|Trop tard|Tarde demais|बहुत देर|দেরি হয়ে গেল|खूप उशीर|ఆలస్యమైంది|ரொம்ப லேட்|બહુ મોડું
 Get closer|اقترب أكثر|靠近一点|Acércate más|Approche-toi|Chegue mais perto|और पास जाओ|আরও কাছে যাও|आणखी जवळ जा|ఇంకా దగ్గరికి వెళ్ళు|இன்னும் பக்கத்துல போ|વધુ નજીક જાઓ

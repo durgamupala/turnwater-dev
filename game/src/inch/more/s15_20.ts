@@ -74,6 +74,7 @@ export const more: More = {
     'S20.x_general.3': { who: 'x_general', en: "I've written it to you every day." },
     'S20.you.3': { who: 'you', en: "If I go with you, who looks after my sister?" },
     'S20.you.4': { who: 'you', en: "Everybody wants these hands. No." },
+    'S20.x_general.5': { who: 'x_general', en: "She counts everything. Stairs. Days." },
     'S20.x_general.4': { who: 'x_general', en: "I'm too tired today. I'll come again." },
     'S20.x_nora.1': { who: 'x_nora', en: "Hello? ... Hello?" },
   },
