@@ -3,11 +3,12 @@ import type { Use } from '../contract';
 import type { Fingers, MakeScene } from '../game';
 import { lob, type Flyer } from '../hands';
 import type { Folk } from './folk';
-import { dice, face, Later, near, V } from './s15_kit';
+import { dice, face, Later, near, V, winter } from './s15_kit';
 /* S17, SNOWBALLS: the gentle battle B5, on foot in the yard, in the numbers of B5: a ball melts in your hand after two seconds, everybody throws slowly, nobody gets hurt.
    First to five. From three on he fetches from his store on the roof and throws two at once. It ends in the middle of a throw: boots in the yard. */
 const BALLS = ['snow1', 'snow2', 'snow3', 'snow4'], MELT = 2.2, WIN = 5;
 export const make: MakeScene = (g) => {
+  const sky = winter(g, 'snow');
   const boy = g.people.get('x_boy')!, you = g.you.pos, later = new Later(), r = dice(17); g.room('x_boy', -1); g.pace = 2.4; let at = 0, next = 2.6, mine = 0, his = 0, dodge = 0, side = 0, phase: 'play' | 'win' | 'stop' | 'cup' = 'play', duck = 0, took = 0, way = 0, arm = 0, freeT = 0; const own: THREE.Object3D[] = [];
   const store = BALLS.map((id) => ({ id, f: null as Flyer | null }));
   /* white puffs where a ball bursts */ const puffG = new THREE.IcosahedronGeometry(0.05, 1), puffM = new THREE.MeshStandardMaterial({ color: 0xf4f7fa, roughness: 1 }), puffs = Array.from({ length: 24 }, () => { const m = new THREE.Mesh(puffG, puffM); m.visible = false; m.name = 'far_puff'; g.world.add(m); own.push(m); return { m, v: V(), t: 9 }; }); const burst = (p: { x: number; y: number; z: number }) => { let n = 0; for (const q of puffs) if (q.t > 1 && n++ < 9) { q.t = 0; q.m.visible = true; q.m.position.set(p.x, p.y, p.z); q.v.set(r() * 2.4 - 1.2, r() * 2, r() * 2.4 - 1.2); } g.sound.play('ball_floor', V(p.x, p.y, p.z), 0.35); };
@@ -25,7 +26,7 @@ export const make: MakeScene = (g) => {
     },
     uses: (): Use[] => [{ id: 'cup', deed: 'TAKE', at: V(you.x, 1.1, you.z + 0.6), reach: 9, on: () => phase === 'cup' && !took && near(you, boy.pos) < 1.35, act: () => { took = 0.01; g.goal = null; g.sound.play('cup_roll', you, 0.3); } }],
     robot: (_dt: number, q: Fingers) => { if (phase === 'cup') { q.lift('left'); q.lift('right'); const u = S.uses().find((o) => o.on()); if (u && at > 3) u.act(); return; } if (phase !== 'play') { q.lift('left'); q.lift('right'); return; } for (const s of ['left', 'right'] as const) { const h = g.h.hand[s]; if (h.has) { if (h.long > 0.5 + r() * 0.8 && duck <= 0) q.flick(s); } else if (h.ring && g.h.glow(s) >= 1) { if (!q.down(s)) q.press(s); } else q.lift(s); } },
-    free: () => { for (const o of own) o.removeFromParent(); puffG.dispose(); puffM.dispose(); g.sound.keep('wind', 0); } };
+    free: () => { sky(); for (const o of own) o.removeFromParent(); puffG.dispose(); puffM.dispose(); g.sound.keep('wind', 0); } };
   function gone(s: (typeof store)[number]) { if (s.f) g.h.drop(s.f); s.f = null; g.find(s.id)!.position.y = -30; }
   function hurl(dx: number) { const s = store.find((q) => !q.f); if (!s) return; arm = 0.45; duck = 0; const a = V(boy.pos.x - 0.3 + dx, 1.5, boy.pos.z - 0.35), b = V(you.x + dx * 0.4, 1.25, you.z), v = lob(a, b, 7 + (mine + his) * 0.25, 5); s.f = g.h.add(s.id, a, v, 'x_boy', { g: 5, r: 0.055 }); g.find(s.id)!.scale.setScalar(1); g.sound.play('ball', a, 0.4); }
   function check() { if (mine < WIN && his < WIN) return; phase = 'win'; at = 0; for (const s of store) gone(s); g.talk(mine >= WIN ? 'S17.x_boy.6' : 'S17.x_boy.7'); }
