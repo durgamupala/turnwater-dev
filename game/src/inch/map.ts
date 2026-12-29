@@ -47,7 +47,7 @@ export interface Spot { x: number; z: number; yaw: number; note?: string }
 const at = (x: number, z: number, yaw: number, note?: string): Spot => ({ x, z, yaw, note });
 const { north, east, south, west } = YAW;
 export const SPOTS: Record<string, Partial<Record<Who, Spot>>> = {
-  S1: { you: at(12.348, 9.515, north, 'at the short end of the table, cutting bread, facing the window'), maia: at(12.4, 10.75, north, 'under the table, boots towards you') },
+  S1: { you: at(12.345, 9.425, north, 'at the short end of the table, cutting bread, facing the window'), maia: at(12.4, 10.75, north, 'under the table, boots towards you') },
   S2: { you: at(12.8, 7.0, south, 'on your own doorstep'), maia: at(13.5, 6.7, south, 'holds your sleeve'), leo: at(12.8, -6.2, north, 'in the bakery door'), lina: at(23.5, 5.6, south, 'taking in washing'), armbands: at(33, -2.2, west, 'washing basket at the feet'), ladder1: at(41, 4.9, east), ladder2: at(43.4, 4.9, west, 'the ladder is between them'), guard1: at(-7.6, 0.8, east, 'at the wall'), guard2: at(71.5, -1.2, west, 'before the church') },
   S3: { you: at(60.8, -20.8, south, 'just inside the yard'), maia: at(63.8, -18.2, south, 'on the pile of planks'), theo: at(58.7, -28.3, north), adam: at(62.4, -28.7, north), brandt: at(60, -34, north, 'behind the wall, only his voice') },
   S4: { you: at(12.4, 11.85, south, 'behind the table, facing the front door'), maia: at(13.32, 10.6, west), adam: at(11.48, 10.6, east), theo: at(13.38, 8.95, north, 'stands with his bowl, beside the door frame, the doorway stays free to look out') },

@@ -38,4 +38,4 @@ export function greyPerson(who: Who, at: Spot, floor: number): Person {
     free: () => { for (const g of geos) g.dispose(); coat.dispose(); skin.dispose(); dark.dispose(); },
   }; P.step(0); return P;
 }
-export type Grey = ReturnType<typeof greyPerson> & { reach: Record<'left' | 'right', THREE.Vector3 | null>; /** 1 = carried lying on his back */ flat: number; /** seen with your own eyes: only the arms are left */ arms: (on: boolean) => void };
+export type Grey = ReturnType<typeof greyPerson> & { reach: Record<'left' | 'right', THREE.Vector3 | null>; /** 1 = carried lying on his back */ flat: number; /** seen with your own eyes: only the arms are left */ arms: (on: boolean) => void; /** where your own eyes are, while the picture is seen with them: the hand is held where you see it */ eyes?: { at: THREE.Vector3; yaw: number; pitch: number } | null };
