@@ -5,7 +5,7 @@ import { workshop } from './workshop';
 const [x0, x1, z0, z1] = L;
 export const lane: Thing[] = built([
   wall('lane_wall_bakery', x0, CUTS.mid[0], z1, z1 + 2.4, 0, 7, { note: 'back walls; the bakery\u2019s back door at x = 12.8' }), wall('lane_wall_mid', CUTS.mid[0], 29.6, z1, z1 + 0.4, 0, 3, { note: 'Theo sits against this one' }), wall('lane_gate', 29.6, CUTS.mid[1], z1 - 0.037, z1 + 0.07, -0.04, 2.395, { kind: 'move', note: 'shut; the handcart stands before it' }), wall('lane_wall_south', CUTS.mid[1], x1, z1, z1 + 2.4, 0, 7), wall('lane_wall_north', x0, x1, z0 - 3, z0, 0, 6),
-  ...workshop('lane_ws_', 'lane'), { id: 'lane_door', x: x1 - 0.066, z: -20.4, y: -0.03, size: [0.078, 2.133, 1.106], kind: 'move', use: ['OPEN'], note: 'Adam goes in first in S6' },
+  ...workshop('lane_ws_', 'lane'), { opens: [{ dx: 0, dz: 0.95 }], id: 'lane_door', x: x1 - 0.066, z: -20.4, y: -0.03, size: [0.078, 2.133, 1.106], kind: 'move', use: ['OPEN'], note: 'Adam goes in first in S6' },
   wall('corner_wall_west', C[0] - 0.4, C[0], C[2], C[3] + 0.4, 0, 6), wall('corner_wall_south', C[0] - 0.4, C[1], C[3], C[3] + 0.4, 0, 6, { note: 'the six come from the north, z = -30, round the corner at (10, -21.9)' }),
   // where they come from: the way goes on to z = -34 and turns off to the west
   wall('corner_wall_east', C[1], C[1] + 4, -34, z0 - 3, 0, 6), wall('corner_wall_north', -5, C[1] + 4, -34.4, -34, 0, 6.4), wall('corner_way_south', -5, C[0] - 0.4, C[2], C[2] + 0.4, 0, 6), wall('corner_way_end', -5.4, -5, -34, C[2], 0, 6),
