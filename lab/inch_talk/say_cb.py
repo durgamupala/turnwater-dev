@@ -33,7 +33,7 @@ torch.set_num_threads(int(os.environ.get('N', 2)))
 for j in J[me::P]:
     t = time.time(); torch.manual_seed(j.get('seed', 1))
     if ref != j['ref']: ref = j['ref']; m.prepare_conditionals(ref, exaggeration=j.get('ex', .5))
-    most = int(60 + len(j['text'].encode()) * (3.4 if j['lang'] not in ('hi', 'ar', 'zh') else 2.6))   # 25 a second: when it mumbles on it is stopped
+    most = int(50 + len(j['text'].encode()) * {'hi': 1.2, 'ar': 1.7, 'zh': 2.4}.get(j['lang'], 3))   # 25 a second: when it mumbles on it is stopped
     w = m.generate(j['text'], j['lang'], exaggeration=j.get('ex', .5), cfg_weight=j.get('cfg', .4), temperature=j.get('temp', .7))
     ta.save(j['out'] + '.tmp.wav', w, m.sr); os.rename(j['out'] + '.tmp.wav', j['out']); print(j['out'], round(w.shape[1] / m.sr, 2), 's took', round(time.time() - t), flush=True); del w; gc.collect(); ctypes.CDLL('libc.so.6').malloc_trim(0)
 if me: os._exit(0)

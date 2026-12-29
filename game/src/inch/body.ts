@@ -23,3 +23,14 @@ export function pushed(who: Limbs, solids: Solids, free: { l: boolean; r: boolea
 const known = new WeakMap<THREE.Object3D, { a: THREE.Vector3; b: THREE.Vector3; long: number; thick: number }>();
 function length(o: THREE.Object3D) { let l = known.get(o); if (l) return l; o.updateWorldMatrix(true, true); const box = new THREE.Box3(), back = o.matrixWorld.clone().invert(), m4 = new THREE.Matrix4(); o.traverse((q) => { const m = q as THREE.Mesh; if (!m.isMesh) return; m.geometry.computeBoundingBox(); box.union(m.geometry.boundingBox!.clone().applyMatrix4(m4.multiplyMatrices(back, m.matrixWorld))); });
   const s = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3()), k = s.x >= s.y && s.x >= s.z ? 'x' : s.y >= s.z ? 'y' : 'z', w = [s.x, s.y, s.z].sort((p, q) => p - q), a = c.clone(), e = c.clone(), t = w[1] / 2; a[k] -= Math.max(0, w[2] / 2 - t * 0.5); e[k] += Math.max(0, w[2] / 2 - t * 0.5); l = { a, b: e, long: w[2], thick: t }; known.set(o, l); return l; }
+
+/** the limbs a loose ball bounces off: from, to, how thick with clothes on */
+const LIMBS: [string, string, number][] = [['pelvis', 'spine_03', 0.17], ['spine_03', 'Head', 0.12], ...(['l', 'r'] as const).flatMap((s): [string, string, number][] => [['thigh_' + s, 'calf_' + s, 0.09], ['calf_' + s, 'foot_' + s, 0.07], ['foot_' + s, 'ball_' + s, 0.06], ['upperarm_' + s, 'lowerarm_' + s, 0.065], ['lowerarm_' + s, 'hand_' + s, 0.05]])];
+const c = new THREE.Vector3(), n = new THREE.Vector3(), HEAD = 0.12;
+/** a ball that flies, rolls or lies there never goes into somebody: it is put before the limb and springs back a little. True if it touched */
+export function off(who: Limbs, f: { p: { x: number; y: number; z: number }; v: { x: number; y: number; z: number }; r: number }): boolean {
+  if (Math.hypot(f.p.x - who.pos.x, f.p.z - who.pos.z) > 1.7) return false; let hit = false;
+  for (const [u, w, r] of LIMBS) { const A = who.bones[u], B = who.bones[w]; if (!A || !B) continue; a.setFromMatrixPosition(A.matrixWorld); b.setFromMatrixPosition(B.matrixWorld); if (w === 'Head') { n.copy(b).sub(a).normalize(); b.addScaledVector(n, HEAD); } c.set(f.p.x, f.p.y, f.p.z); n.copy(b).sub(a); const k = Math.max(0, Math.min(1, c.clone().sub(a).dot(n) / (n.lengthSq() || 1))); n.multiplyScalar(k).add(a).negate().add(c); const d = n.length(), R = r + f.r; if (d >= R) continue;
+    if (d < 1e-4) n.set(1, 0, 0); else n.divideScalar(d); if (n.y < -0.3) { n.y = 0; if (n.lengthSq() < 1e-4) n.set(1, 0, 0); n.normalize(); } f.p.x += n.x * (R - d); f.p.y += n.y * (R - d); f.p.z += n.z * (R - d); const v = f.v.x * n.x + f.v.y * n.y + f.v.z * n.z; if (v < 0) { f.v.x -= 1.35 * v * n.x; f.v.y -= 1.35 * v * n.y; f.v.z -= 1.35 * v * n.z; } hit = true; }
+  return hit;
+}
