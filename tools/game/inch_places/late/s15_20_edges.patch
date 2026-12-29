@@ -1,0 +1,13 @@
+diff --git a/game/src/inch/places/snowtown.ts b/game/src/inch/places/snowtown.ts
+index 4a8ae1722..9d308aded 100644
+--- a/game/src/inch/places/snowtown.ts
++++ b/game/src/inch/places/snowtown.ts
+@@ -71,7 +71,7 @@ const doorAt = (h: House) => { const u = -h.w / 2 + h.w * (h.door + 0.5) / h.low
+ const wall = (id: string, x0: number, x1: number, z0: number, z1: number, h: number): Thing => ({ id, x: (x0 + x1) / 2, y: 0, z: (z0 + z1) / 2, size: [x1 - x0, h, z1 - z0], kind: 'wall', shape: 'free' });
+ const DRIFTS: [string, number, number, number, number, number][] = [['drift_w', -12.6, -12.1, 26.3, 58, 0.5], ['drift_e', 12.1, 12.6, 26.3, 58, 0.5], ['drift_n1', -12.1, -2.3, 26.3, 26.75, 0.42], ['drift_n2', 2.3, 12.1, 26.3, 26.75, 0.42]];
+ /** hard edges of what is new here: a step before every door, drifts, the two walls that close the yard beside the works, the tall chimney */
+-export const townMore: Thing[] = [...HOUSES.map((h, i): Thing => { const a = doorAt(h), t = Math.abs(Math.sin(h.yaw)) > 0.5; return { id: `step${i}`, x: a.x, y: 0, z: a.z, size: t ? [0.46, 0.15, 1.3] : [1.3, 0.15, 0.46], kind: 'wall' }; }), ...DRIFTS.map((q) => wall(...q)), wall('yard_sw', -13, -7.3, 26, 26.3, 1.5), wall('yard_se', 7.3, 13, 26, 26.3, 1.5), wall('works_chimney', -12.1, -9.9, 12.9, 15.1, 20)];
++export const townMore: Thing[] = [...HOUSES.map((h, i): Thing => { const a = doorAt(h), t = Math.abs(Math.sin(h.yaw)) > 0.5; return { id: `step${i}`, x: a.x, y: 0, z: a.z, size: t ? [0.46, 0.15, 1.3] : [1.3, 0.15, 0.46], kind: 'wall' }; }), ...DRIFTS.map(([id, x0, x1, z0, z1, h]) => /* the hard part is the half at the wall, the thin foot gives way */ wall(id, id === 'drift_e' ? x1 - 0.24 : x0, id === 'drift_w' ? x0 + 0.24 : x1, z0, id.startsWith('drift_n') ? z0 + 0.22 : z1, h * 0.7)), wall('yard_sw', -13, -7.3, 26, 26.3, 1.5), wall('yard_se', 7.3, 13, 26, 26.3, 1.5), wall('works_chimney', -12.1, -9.9, 12.9, 15.1, 20)];
+ /** drawn here and not from the list: the thing itself stays for whoever asks what is solid */
+ export const drawnHere = (id: string) => /^(house\d|hall_|lodge_[wesr]|lodge_snow|yard_|drift_|works_chimney|step\d)/.test(id);
+ export const standIn = (t: Thing): THREE.Object3D => { const o = new THREE.Group(), m = new THREE.Mesh(new THREE.BoxGeometry(...t.size)); m.position.y = t.size[1] / 2; m.layers.set(31); o.add(m); return o; };
