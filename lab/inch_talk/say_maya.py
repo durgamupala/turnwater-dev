@@ -12,9 +12,9 @@ from maya3.prompt import Voice, V5Builder, NamedSpeakerBuilder
 from maya3 import guards as G
 torch.set_num_threads(1); BB = '/tmp/vox/maya/backbone'; dt = torch.bfloat16 if os.environ.get('DT', 'f32') == 'bf16' else torch.float32
 t = time.time(); m, _ = load_model_for_eval('/tmp/vox/maya', device='cpu', dtype=dt, cfg={'model': {'backbone': BB, 'attn': 'sdpa'}, 'data': {'max_tokens': 8192}}, config=R + '/configs/s3_fresh_v1.yaml', amortize_frac=1.0, require_anchor=True, verbose=False); m.eval()
-# whole numbers in both networks: half the memory and about twice as fast on an ordinary processor
-if os.environ.get('FAST', '1') == '1':
-    for part in (m.backbone, m.depth): torch.ao.quantization.quantize_dynamic(part, {torch.nn.Linear}, torch.qint8, inplace=True)
+# whole numbers (int8) make the big network slur its words, so it stays as it is. The small one takes it well: a third faster
+for part in os.environ.get('PARTS', 'depth').split(): torch.ao.quantization.quantize_dynamic(getattr(m, part), {torch.nn.Linear}, torch.qint8, inplace=True)
+import gc, ctypes; gc.collect(); ctypes.CDLL('libc.so.6').malloc_trim(0)  # give back what the big numbers took, or there is no room for two
 Q = int(os.environ.get('Q', 16))  # sixteen of the 32 layers of sound, as their own server does: the rest is finer than a phone plays and takes most of the time
 packer = PackerV2(m.backbone.tokenizer, m.backbone.token_ids, max_tokens=8192); prior = S.load_prior(R + '/configs/text_frames_prior.json'); dur = G.DurationPrior(); mimi = MimiModel.from_pretrained('/tmp/vox/mimi').eval(); ec = Ecapa('/tmp/vox/ecapa', 'cpu'); print('loaded', round(time.time() - t), flush=True)
 voices = {}
