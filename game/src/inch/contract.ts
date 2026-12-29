@@ -18,7 +18,7 @@ export interface Place {
 export type MakePlace = (kit: Kit) => Promise<Place>;
 
 /** the moves scenes ask for by name. A person who has not got one stands or walks */
-export type Move = 'stand' | 'walk' | 'run' | 'cut' | 'throw' | 'catch' | 'miss' | 'fall' | 'stir' | 'sit' | 'kneel' | 'plank' | 'aim' | 'lie' | 'carry' | 'hold1' | 'hold2' | 'laugh' | 'point' | 'give';
+export type Move = 'stand' | 'walk' | 'run' | 'cut' | 'throw' | 'catch' | 'miss' | 'fall' | 'stir' | 'sit' | 'kneel' | 'plank' | 'aim' | 'lie' | 'carry' | 'hold1' | 'hold2' | 'laugh' | 'point' | 'give' | 'under';
 /** A person. One file game/src/inch/people/<name>.ts with `export const make: MakePerson`. Until then a grey one of the same height stands there */
 export interface Person {
   who: Who; root: THREE.Object3D; /** feet, map metres */ pos: THREE.Vector3; yaw: number; /** m, floor to crown */ height: number;
