@@ -1,5 +1,7 @@
 import { wear } from './cast';
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { Solid } from '../../../foot/solids';
 import type { Game } from '../../game';
 import { greyPerson, type Grey } from '../../grey';
@@ -37,6 +39,10 @@ export class Stage {
     const m = this.mesh(o.round ? new THREE.CylinderGeometry(size[0] / 2, size[0] / 2, size[1], 18) : new THREE.BoxGeometry(...size), c); m.name = id; m.position.set(x, y + size[1] / 2, z); m.rotation.y = o.turn ?? 0; if (o.hidden) m.visible = false; this.hard(id, x, z, y, size, o); return m;
   }
   wall(id: string, x0: number, x1: number, z0: number, z1: number, y0: number, y1: number, c: number, o: More = {}) { return this.box(id, (x0 + x1) / 2, (z0 + z1) / 2, y0, [x1 - x0, y1 - y0, z1 - z0], c, { kind: 'wall', ...o }); }
+  /** a yard broom: pole, wooden back and a hundred bristles. Its middle is where the bristles meet the floor */
+  broom(name: string) { const o = new THREE.Group(); o.name = name; const p = this.mesh(new THREE.CylinderGeometry(0.013, 0.014, 1.35, 10).translate(0, 0.85, 0), TONE.wood, o); p.name = name + '_pole'; this.mesh(new RoundedBoxGeometry(0.32, 0.045, 0.062, 2, 0.012).translate(0, 0.182, 0), TONE.wood, o); const b: THREE.BufferGeometry[] = []; for (let i = 0; i < 26; i++) for (let j = 0; j < 4; j++) { const x = (i / 25 - 0.5) * 0.3, z = (j / 3 - 0.5) * 0.042, q = Math.sin(i * 12.9 + j * 78.2) * 0.5; b.push(new THREE.CylinderGeometry(0.0045, 0.0028, 0.162, 4).translate(0, 0.081, 0).rotateZ(q * 0.05).rotateX(q * 0.06).translate(x, 0, z)); } this.mesh(mergeGeometries(b), 0xa98c55, o); for (const g of b) g.dispose(); return o; }
+  /** a bed along x, its head at the small x: boards, mattress, pillow, a grey blanket. `id` is its hard edge */
+  bed(id: string, x: number, z: number, L = 2, W = 0.9) { this.box(id, x, z, 0, [L, 0.4, W], TONE.cloth, { thin: true }); const add = (n: string, w: number, h: number, d: number, px: number, py: number, pz: number, c: number, r = 0.012) => { const m = this.mesh(new RoundedBoxGeometry(w, h, d, 3, r), c); m.name = `${id}_${n}`; m.position.set(x + px, py, z + pz); return m; }; add('head', 0.04, 0.86, W + 0.06, -L / 2 - 0.021, 0.43, 0, TONE.wood); add('foot', 0.04, 0.56, W + 0.06, L / 2 + 0.021, 0.28, 0, TONE.wood); for (const s of [-1, 1]) { add('rail' + (s + 1), L, 0.17, 0.028, 0, 0.25, s * (W / 2 + 0.015), TONE.wood); add('low' + (s + 1), L, 0.17, 0.012, 0, 0.085, s * (W / 2 + 0.007), TONE.dark, 0.004); } add('pillow', 0.34, 0.11, W * 0.76, -L / 2 + 0.23, 0.456, 0, TONE.cloth, 0.05); add('blanket', L * 0.68, 0.035, W + 0.012, L * 0.155, 0.418, 0, 0x6d5f4e, 0.015); }
   /** only the edge, for what is drawn otherwise */
   hard(id: string, x: number, z: number, y: number, size: [number, number, number], o: More = {}) { this.list.push({ id, x, z, y, size, kind: o.kind ?? 'heavy', turn: o.turn, soft: o.soft, thin: o.thin, round: o.round, step: o.step }); if (!o.soft) this.edge.set(id, this.g.solids.add({ id, x, z, turn: o.turn ?? 0, hx: size[0] / 2, hz: size[2] / 2, y0: y, y1: y + size[1], thin: o.thin, round: o.round ? size[0] / 2 : undefined, small: o.kind === 'loose' })); }
   /** something thin on a wall, drawn already: only its line in the list */ flat(o: THREE.Object3D) { o.updateWorldMatrix(true, true); const b = new THREE.Box3().setFromObject(o), S = b.getSize(V()), c = b.getCenter(V()); this.list.push({ id: o.name, x: c.x, z: c.z, y: b.min.y, size: [S.x, S.y, S.z], kind: 'heavy', soft: true }); }
