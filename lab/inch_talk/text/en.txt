@@ -10,6 +10,7 @@ S1.maia.6|Can I tell people?
 S1.you.4|No.
 S1.maia.7|Can I tell Theo?
 S1.you.5|He'll have heard.
+S1.maia.8|Everybody's outside. Come on!
 S2.theo.1|Adam! Did you see that?
 S2.theo.2|It went in at the window!
 S2.theo.3|No, I'm not coming down, I can see better from here.
@@ -27,6 +28,8 @@ S2.ladder2.1|It was my wedding.
 S2.guard1.1|Not today. Go home and look after your sister.
 S2.guard2.1|Not today. Go back home, both of you.
 S2.maia.1|You said not to tell.
+S2.ladder1.2|It went in at Maia's window. I saw it.
+S2.ladder2.2|And who sent it out again?
 S3.theo.1|There! What did I tell you? It went in and it went out again, and I said to Adam, that's Maia's window, and he said...
 S3.adam.1|Nineteen seconds. Between in and out.
 S3.theo.2|He counted! There's a war starting, and he counts!
@@ -70,10 +73,12 @@ S4.theo.2|Planks tomorrow. And the day after, the moon!
 S5.theo.1|And after that I'm going to paint the cart green, no, blue, Maia, what do you think, and when this is over, I'll tell you all what I really put in the...
 S5.adam.1|Theo. In the what?
 S5.jonas.1|One of those was mine. I don't know which.
+S5.maia.1|Theo? Get up.
 S7.adam.1|From them.
 S7.you.1|I know what he wants them for.
 S7.letter.1|I need your hands.
 S7.adam.2|There was more on the back.
+S7.adam.3|Go on. Read the rest.
 R.nora.1|Hello? Who's that?
 R.nora.2|Hello? It's me again. Do you know any jokes? I'm not allowed to laugh, but tell me one anyway.
 R.nora.3|If you're not allowed to talk, knock. Once for yes.
