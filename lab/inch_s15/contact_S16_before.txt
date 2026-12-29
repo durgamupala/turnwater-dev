@@ -1,0 +1,17 @@
+FAULT  S16 contact: jumps | you | whole body | another place: 1091.8 cm, 3 times, worst at 23.7 s
+FAULT  S16 contact: body in thing | you | right through | far_snow: 13.2 cm, 2 times, worst at 24.4 s
+FAULT  S16 contact: body in thing | you | right through | far_floor: 8.5 cm, 4 times, worst at 24.4 s
+FAULT  S16 contact: body in thing | x_boy | thigh_r | case2: 4.2 cm, 41 times, worst at 53.6 s
+FAULT  S16 contact: body in thing | x_boy | calf_r | case2: 4.2 cm, 40 times, worst at 53.8 s
+FAULT  S16 contact: body in thing | you | thigh_r | far_snow: 3.8 cm, worst at 24.4 s
+FAULT  S16 contact: cloth through hand | you | left hand | own clothes: 3.4 cm, 21 times, worst at 38.0 s
+FAULT  S16 contact: body in thing | you | hand_l | far_snow: 3.4 cm, 2 times, worst at 24.0 s
+FAULT  S16 contact: cloth through hand | you | right hand | own clothes: 3.1 cm, 8 times, worst at 38.2 s
+FAULT  S16 contact: body in thing | x_guard | foot_l | keys: 2.6 cm, 11 times, worst at 4.4 s
+FAULT  S16 contact: body in thing | x_guard | right through | keys: 2.6 cm, worst at 5.4 s
+FAULT  S16 contact: hand in own body | you | left hand | own body: 2.5 cm, worst at 40.2 s
+FAULT  S16 contact: body in thing | x_guard | ball_l | keys: 2.4 cm, 10 times, worst at 3.0 s
+FAULT  S16 contact: body in thing | you | hand_r | far_snow: 2.1 cm, worst at 24.2 s
+       pictures: /tmp/chk/S16/S16_contact_faults.jpg
+
+NOT YET: 14 faults (404 s, everything in /tmp/chk/S16)

@@ -1,0 +1,29 @@
+FAULT  S18 contact: jumps | x_w7 | whole body | another place: 1651.2 cm, worst at 58.0 s
+FAULT  S18 contact: jumps | x_w5 | whole body | another place: 1296.2 cm, worst at 58.0 s
+FAULT  S18 contact: jumps | x_oldwoman | whole body | another place: 1294.6 cm, 4 times, worst at 58.0 s
+FAULT  S18 contact: jumps | x_victor | whole body | another place: 1286.1 cm, 2 times, worst at 58.0 s
+FAULT  S18 contact: jumps | x_w2 | whole body | another place: 1264.7 cm, worst at 58.0 s
+FAULT  S18 contact: jumps | x_w4 | whole body | another place: 1170.5 cm, worst at 58.0 s
+FAULT  S18 contact: jumps | x_w6 | whole body | another place: 1036.0 cm, worst at 58.0 s
+FAULT  S18 contact: jumps | x_w3 | whole body | another place: 1033.9 cm, worst at 58.0 s
+FAULT  S18 contact: jumps | x_w1 | whole body | another place: 1014.5 cm, worst at 58.0 s
+FAULT  S18 contact: jumps | you | whole body | another place: 1007.9 cm, worst at 58.0 s
+FAULT  S18 contact: jumps | x_oldman | whole body | another place: 818.2 cm, worst at 58.0 s
+FAULT  S18 contact: jumps | x_w6 | hand_l | another place: 104.4 cm, worst at 49.4 s
+FAULT  S18 contact: jumps | x_w6 | hand_r | another place: 84.4 cm, worst at 49.4 s
+FAULT  S18 contact: jumps | x_w2 | hand_r | another place: 78.6 cm, worst at 45.1 s
+FAULT  S18 contact: jumps | x_w2 | hand_l | another place: 73.3 cm, worst at 45.1 s
+FAULT  S18 contact: jumps | x_w5 | hand_r | another place: 69.6 cm, worst at 40.5 s
+FAULT  S18 contact: jumps | x_w1 | hand_r | another place: 69.5 cm, worst at 44.9 s
+FAULT  S18 contact: jumps | x_w4 | hand_r | another place: 68.5 cm, worst at 39.5 s
+FAULT  S18 contact: jumps | x_w3 | hand_r | another place: 65.5 cm, worst at 43.1 s
+FAULT  S18 contact: jumps | x_w7 | hand_l | another place: 64.0 cm, worst at 48.6 s
+FAULT  S18 contact: jumps | x_w7 | hand_r | another place: 63.0 cm, worst at 48.6 s
+FAULT  S18 contact: jumps | x_w4 | hand_l | another place: 61.3 cm, worst at 39.5 s
+FAULT  S18 contact: jumps | x_w1 | hand_l | another place: 60.6 cm, worst at 44.9 s
+FAULT  S18 contact: jumps | x_w3 | hand_l | another place: 60.1 cm, worst at 43.1 s
+FAULT  S18 contact: jumps | x_w5 | hand_l | another place: 57.2 cm, worst at 40.5 s
+       and 65 more
+       pictures: /tmp/chk/S18/S18_contact_faults.jpg
+
+NOT YET: 90 faults (473 s, everything in /tmp/chk/S18)
