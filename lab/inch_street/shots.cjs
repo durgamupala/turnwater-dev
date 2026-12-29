@@ -1,0 +1,7 @@
+/* node shots.cjs OUT SCENE[:places] "name=x,y,z,tx,ty,tz[,fov]; ..." [extra query] : pictures of a place of An Inch. U = the dev server */
+const { chromium } = require('playwright'); const [, , OUT, SC, LIST, MORE = ''] = process.argv, U = process.env.U ?? 'http://127.0.0.1:5199/', [sc, p] = SC.split(':'), S = (process.env.SIZE ?? '1200x750').split('x').map(Number);
+(async () => { require('fs').mkdirSync(OUT, { recursive: true }); const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), g = await b.newPage({ viewport: { width: S[0], height: S[1] } }); const bad = []; g.on('pageerror', (e) => bad.push(String(e))); g.on('console', (m) => { if (m.type() === 'error') bad.push(m.text().slice(0, 600)); });
+  await g.goto(`${U}inch_place.html?shot&scene=${sc}${p ? '&p=' + p : ''}${MORE}`); await g.waitForFunction(() => window.__ready || window.__failed, null, { timeout: 280000, polling: 500 });
+  const f = await g.evaluate(() => window.__failed); if (f) console.log('FAILED', f);
+  else for (const q of LIST.split(';').map((x) => x.trim()).filter(Boolean)) { const [n, v] = q.split('='), c = v.split(',').map(Number); const r = await g.evaluate(([c]) => { if (c[6]) { window.__cam.fov = c[6]; window.__cam.updateProjectionMatrix(); } window.__at(c); return window.__at(c); }, [c]); await g.screenshot({ path: `${OUT}/${n}.jpg`, quality: 88, type: 'jpeg' }); console.log(n, JSON.stringify(r)); }
+  console.log([...new Set(bad)].slice(0, 8).join('\n')); await b.close(); })();

@@ -27,6 +27,7 @@ Settings that others obey: `ui.oneTap` (give it to `hands.oneTap`), `ui.shake`, 
 - **The line** (`way.ts`): about 5 pixels wide, after 8 s of standing about, gone after 3.5 m on the way. `save.ts` remembers which parts were played to their end; those never show it by themselves. Then WHISTLE is offered after 8 s and brings it for 7 s. "Show the way" in the settings turns it on or off for good. If the way starts outside the picture, a small arrow stands at that side.
 - **A new deed**: a word in `deeds.ts` (lead), a picture in `icons.ts`, one line in `words.ts`.
 - **A new word**: one line in `words.ts`, twelve languages. `tr('English')`, or `w('English')` in a page, so that it changes with the language.
+- **Captions** stand at the lower middle, but in S2, S3, S5 and S6 (upright phone) at the top below goal and score, off the player and what he holds. `check.cjs` also reads every `g.goal =` in the scenes and fails when one is missing in `words.ts`.
 - **The name of the game** stands only in `words.ts` (`NAME`). A newcomer does not see it before the end of the letter.
 
 ## Checks

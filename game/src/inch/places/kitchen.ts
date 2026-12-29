@@ -24,6 +24,7 @@ export interface Kitchen extends Place {
   /** everything that can be done here now, without what belongs to the story */ uses: () => Use[];
   /** the shell comes through: glass flies, falls and lies still */ shatter: () => void; /** the glass as it lies afterwards */ broken: () => void;
   /** what a thing or a person in this room is lit by */ probe: THREE.Texture;
+  /** how the page should light people and moving things in here: its sun, and the sky from `probe` */ light: (typeof ROOM_LIGHT)['S1'] | (typeof ROOM_LIGHT)['S4'];
   /** S1 only: garden, towns, hill and kite in the window, the street in the door. view.kite; view.hit() = the shell strikes the hill */ view: View | null;
   /** a slice less, true while there is any */ eat: () => boolean;
   /** 1 = the lamp burns as usual */ lamp: (k: number) => void;
@@ -69,7 +70,7 @@ export async function make(kit: Kit): Promise<Kitchen> {
   }
   const ids = new Map<string, THREE.Object3D>();
   const solid: THREE.BufferGeometry[] = [];
-  for (const [n, l] of parts) { const g = keep(mergeGeometries(l.map((p) => p.g))!), m = new THREE.Mesh(g, mat(n.split('|')[0], n.split('|')[1] ?? '', true)); m.name = 'still_' + n; m.receiveShadow = true; m.frustumCulled = false; root.add(m); if (!/floor|ceiling|china|bowlblue|dial|ember|jet|grille/.test(n)) solid.push(g); let at = 0; for (const p of l) { const c = p.g.index!.count, q = keep(new THREE.BufferGeometry()); for (const [k, a] of Object.entries(g.attributes)) q.setAttribute(k, a); q.setIndex(g.index); q.setDrawRange(at, c); p.g.computeBoundingBox(); p.g.computeBoundingSphere(); q.boundingBox = p.g.boundingBox; q.boundingSphere = p.g.boundingSphere; at += c; const s = new THREE.Mesh(q, m.material); s.name = 'part_' + p.id; s.layers.set(31); s.userData.still = true; let o = ids.get(p.id); if (!o) { o = new THREE.Group(); o.name = p.id; ids.set(p.id, o); root.add(o); things.set(p.id, o); } o.add(s); p.g.dispose(); } }
+  for (const [n, l] of parts) { const g = keep(mergeGeometries(l.map((p) => p.g))!), m = new THREE.Mesh(g, mat(n.split('|')[0], n.split('|')[1] ?? '', true)); m.name = 'still_' + n; m.receiveShadow = true; m.frustumCulled = false; if (n.endsWith('|doorstep')) { const o = new THREE.Group(); o.name = 'doorstep'; m.name = 'part_doorstep'; o.add(m); root.add(o); things.set('doorstep', o); continue; } root.add(m); if (!/floor|ceiling|doorstep|china|bowlblue|dial|ember|jet|grille/.test(n)) solid.push(g); let at = 0; for (const p of l) { const c = p.g.index!.count, q = keep(new THREE.BufferGeometry()); for (const [k, a] of Object.entries(g.attributes)) q.setAttribute(k, a); q.setIndex(g.index); q.setDrawRange(at, c); p.g.computeBoundingBox(); p.g.computeBoundingSphere(); q.boundingBox = p.g.boundingBox; q.boundingSphere = p.g.boundingSphere; at += c; const s = new THREE.Mesh(q, m.material); s.name = 'part_' + p.id; s.layers.set(31); s.userData.still = true; let o = ids.get(p.id); if (!o) { o = new THREE.Group(); o.name = p.id; ids.set(p.id, o); root.add(o); things.set(p.id, o); } o.add(s); p.g.dispose(); } }
   for (const o of nodes) for (const m of meshes(o)) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); }
   // every still shadow in one drawing
   { const g = keep(mergeGeometries(solid.map((q) => { const o = new THREE.BufferGeometry(); o.setAttribute('position', q.attributes.position); o.setIndex(q.index); return o; }))!), m = new THREE.Mesh(g, keep(new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }))); m.name = 'still_shadows'; m.castShadow = true; m.frustumCulled = false; root.add(m); }
@@ -118,7 +119,7 @@ export async function make(kit: Kit): Promise<Kitchen> {
   ];
   const eat = () => { if (bites >= 4) return false; const s = slices[bites]; if (s) s.visible = false; bites++; return true; };
   root.updateMatrixWorld(true); for (const c of cloths) c.c.set(0); step(0); kt.dispose();
-  return { root, probe, sounds, view, uses, eat, step, shatter: () => pane.go(), broken: () => pane.end(), lamp: (k) => { burn = k; if (flame) flame.visible = k > 0.05; },
+  return { root, probe, light: R, sounds, view, uses, eat, step, shatter: () => pane.go(), broken: () => pane.end(), lamp: (k) => { burn = k; if (flame) flame.visible = k > 0.05; },
     open: (id, k) => { if (id === 'front_door') doorTo = k; else if (id in MOVES) want.set(id, k); else { const c = cloths.find((q) => q.id === id); if (c) c.to = 1 - k; } },
     free: () => { root.removeFromParent(); for (const l of lights) l.dispose(); glow.dispose(); for (const x of trash) x.dispose(); trash.length = 0; } };
 }

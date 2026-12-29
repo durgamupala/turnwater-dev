@@ -1,0 +1,3 @@
+import { encodeToKTX2 } from 'ktx2-encoder'; import sharp from 'sharp'; import fs from 'node:fs'; const [, , i, o, lin] = process.argv, srgb = !lin;
+const imageDecoder = async (b) => { const { data, info } = await sharp(b).ensureAlpha().raw().toBuffer({ resolveWithObject: true }); return { width: info.width, height: info.height, data: new Uint8Array(data) }; };
+fs.writeFileSync(o + '.part', await encodeToKTX2(new Uint8Array(fs.readFileSync(i)), { isUASTC: true, generateMipmap: true, isPerceptual: srgb, isSetKTX2SRGBTransferFunc: srgb, needSupercompression: true, enableRDO: true, rdoQualityLevel: 1.5, compressionLevel: 2, isYFlip: false, imageDecoder })); fs.renameSync(o + '.part', o);

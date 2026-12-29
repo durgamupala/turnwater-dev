@@ -1,0 +1,323 @@
+{
+ "note": "The sounds of An Inch are cut from these recordings. All CC0 1.0 but the fiddle. Read through the Hugging Face mirrors benjamin-paine/freesound-laion-640k and MoamenElSayed/freesound-commercial-50k, rows marked CC0 only.",
+ "recordings": [
+  {
+   "title": "Pushbroom; sweeping 1-2.",
+   "author": "domrodrig",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/domrodrig/sounds/119095/"
+  },
+  {
+   "title": "Glove Catch 1 FF014.",
+   "author": "martinimeniscus",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/martinimeniscus/sounds/164499/"
+  },
+  {
+   "title": "Glove Catch 12 FF003.",
+   "author": "martinimeniscus",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/martinimeniscus/sounds/164536/"
+  },
+  {
+   "title": "Excalibur Howitzer Shot.",
+   "author": "qubodup",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/qubodup/sounds/175430/"
+  },
+  {
+   "title": "Sparrows near Waterloo.",
+   "author": "surrey_film",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/surrey_film/sounds/181891/"
+  },
+  {
+   "title": "bread slice serrated knife cut and rip.",
+   "author": "spanrucker",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/spanrucker/sounds/272223/"
+  },
+  {
+   "title": "Whoosh Swipe Fight Sounds Sword Air.",
+   "author": "benniknop",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/benniknop/sounds/317849/"
+  },
+  {
+   "title": "Small Water Spill.",
+   "author": "Braleven",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/Braleven/sounds/319418/"
+  },
+  {
+   "title": "Boiling Pot.",
+   "author": "Uzbazur",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/Uzbazur/sounds/370933/"
+  },
+  {
+   "title": "Glass Bottle Rolling on Wood.",
+   "author": "krnash",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/krnash/sounds/389797/"
+  },
+  {
+   "title": "cloth flap.",
+   "author": "ssierra1202",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/ssierra1202/sounds/391945/"
+  },
+  {
+   "title": "tea kettle whistling.",
+   "author": "reconsider59",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/reconsider59/sounds/434760/"
+  },
+  {
+   "title": "G16-12-Marketplace Ambience.",
+   "author": "craigsmith",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/craigsmith/sounds/438136/"
+  },
+  {
+   "title": "G24-11-Single Body Fall on Wood.",
+   "author": "craigsmith",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/craigsmith/sounds/438311/"
+  },
+  {
+   "title": "G26-07-Windows Breaking.",
+   "author": "craigsmith",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/craigsmith/sounds/438324/"
+  },
+  {
+   "title": "G27-10-General Wooden Creak.",
+   "author": "craigsmith",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/craigsmith/sounds/438356/"
+  },
+  {
+   "title": "G27-11-Ship Creaks.",
+   "author": "craigsmith",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/craigsmith/sounds/438357/"
+  },
+  {
+   "title": "G29-44-Fight Crowd Yelling.",
+   "author": "craigsmith",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/craigsmith/sounds/438404/"
+  },
+  {
+   "title": "G31-02-Wooden Door Open and Slam.",
+   "author": "craigsmith",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/craigsmith/sounds/438440/"
+  },
+  {
+   "title": "G33-12-Shrill Explosion.",
+   "author": "craigsmith",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/craigsmith/sounds/438518/"
+  },
+  {
+   "title": "G35-01-Distant Rifle Shots.",
+   "author": "craigsmith",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/craigsmith/sounds/438565/"
+  },
+  {
+   "title": "G39-19-Parachute Swish Snap.",
+   "author": "craigsmith",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/craigsmith/sounds/438636/"
+  },
+  {
+   "title": "G53-21-River Water.",
+   "author": "craigsmith",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/craigsmith/sounds/438832/"
+  },
+  {
+   "title": "G55-09-Weather-Wind.",
+   "author": "craigsmith",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/craigsmith/sounds/438863/"
+  },
+  {
+   "title": "Unfold a map.",
+   "author": "Breviceps",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/Breviceps/sounds/447931/"
+  },
+  {
+   "title": "window small trailer rv glass smash with an axe debris fall metal grill close and nearby bg.",
+   "author": "kyles",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/kyles/sounds/452669/"
+  },
+  {
+   "title": "footsteps-wood-bridge-03-walking.",
+   "author": "audioninja001",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/audioninja001/sounds/455064/"
+  },
+  {
+   "title": "Iron gate courtyard abbey gardens open close latch mono.",
+   "author": "nickmaysoundmusic",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/nickmaysoundmusic/sounds/460556/"
+  },
+  {
+   "title": "Match Strike.",
+   "author": "Fission9",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/Fission9/sounds/464052/"
+  },
+  {
+   "title": "chew 2.",
+   "author": "Luthien22",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/Luthien22/sounds/467625/"
+  },
+  {
+   "title": "R01-53-Medium-Sized Dog Barking.",
+   "author": "craigsmith",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/craigsmith/sounds/479630/"
+  },
+  {
+   "title": "R15-52-Man Breathing In and Out.",
+   "author": "craigsmith",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/craigsmith/sounds/481743/"
+  },
+  {
+   "title": "R19-09-Putting Objects onto Wooden Table.",
+   "author": "craigsmith",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/craigsmith/sounds/481870/"
+  },
+  {
+   "title": "R15-17-Series of Slaps.",
+   "author": "craigsmith",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/craigsmith/sounds/483246/"
+  },
+  {
+   "title": "R15-19-Muffled Body Fall.",
+   "author": "craigsmith",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/craigsmith/sounds/483248/"
+  },
+  {
+   "title": "R09-59-Clicking Fire.",
+   "author": "craigsmith",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/craigsmith/sounds/483305/"
+  },
+  {
+   "title": "R29-31-Slow Wood Floor Creaks.",
+   "author": "craigsmith",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/craigsmith/sounds/483356/"
+  },
+  {
+   "title": "Wooden Chair Dragged Across Floor 2 1.",
+   "author": "Joao_Janz",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/Joao_Janz/sounds/485143/"
+  },
+  {
+   "title": "R12-09-Rifle Shots, Natural Reverb.",
+   "author": "craigsmith",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/craigsmith/sounds/486063/"
+  },
+  {
+   "title": "R28-36-Handling and Rattling Rifle.",
+   "author": "craigsmith",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/craigsmith/sounds/486075/"
+  },
+  {
+   "title": "R27-17-Drop Object on Hard Surface.",
+   "author": "craigsmith",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/craigsmith/sounds/487133/"
+  },
+  {
+   "title": "Tearing an envelope.",
+   "author": "16HPanskaTyllova_Terezie",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/16HPanskaTyllova_Terezie/sounds/497337/"
+  },
+  {
+   "title": "Tossing a Baseball up and down with one hand.",
+   "author": "Elijahman",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/Elijahman/sounds/533487/"
+  },
+  {
+   "title": "Wooden Planks 01.",
+   "author": "Tim_Verberne",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/Tim_Verberne/sounds/537755/"
+  },
+  {
+   "title": "bucket iron.",
+   "author": "cupido-1",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/cupido-1/sounds/554585/"
+  },
+  {
+   "title": "Plate Break 2.",
+   "author": "jc.sg",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/jc.sg/sounds/565641/"
+  },
+  {
+   "title": "Plate Break 1.",
+   "author": "jc.sg",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/jc.sg/sounds/565642/"
+  },
+  {
+   "title": "break03.",
+   "author": "Johnny97",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/Johnny97/sounds/566446/"
+  },
+  {
+   "title": "Sfx - Whoosh High 1 (12).",
+   "author": "Sheyvan",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/Sheyvan/sounds/568290/"
+  },
+  {
+   "title": "Wood Impact Multiple Planks 1 11.",
+   "author": "Sheyvan",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/Sheyvan/sounds/569716/"
+  },
+  {
+   "title": "Tea Kettle.",
+   "author": "BennettFilmTeacher",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/BennettFilmTeacher/sounds/608155/"
+  },
+  {
+   "title": "Church Bell.",
+   "author": "Kalomina",
+   "licence": "CC0 1.0",
+   "url": "https://freesound.org/people/Kalomina/sounds/611469/"
+  },
+  {
+   "title": "Klunkelåtten (tender), Hardanger fiddle, traditional tune. Cut, made mono and quieter",
+   "author": "HF2 Hardanger Fiddle Dataset, University of Oslo",
+   "licence": "CC BY 4.0",
+   "url": "https://huggingface.co/datasets/Bots4M/HF2-Hardanger-fiddle-dataset"
+  }
+ ]
+}

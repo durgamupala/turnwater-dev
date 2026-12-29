@@ -19,7 +19,7 @@ export class Ui {
     /* a call, another app: time stops, and no hand opens */ document.addEventListener('visibilitychange', () => { if (document.hidden) this.pause(); });
   }
   /** a part begins: remembers it, says the goal, looks for the way */
-  begin(at: SceneId, solids: Solids) { this.at = at; begins(at); this.talk.hush(); this.talk.goal(SCENES[at].goal); this.way.begin(at, solids); }
+  begin(at: SceneId, solids: Solids) { this.at = at; begins(at); this.talk.hush(); this.talk.high(['S2', 'S3', 'S5', 'S6'].includes(at)); this.talk.goal(SCENES[at].goal); this.way.begin(at, solids); }
   /** a part has been played to its end: its line never shows by itself again */ end() { if (this.at) ended(this.at); this.talk.goal(null); }
   /** once for each picture */
   step(dt: number, s: Show, h: Here | null) { if (h) this.way.step(dt, h); this.buttons.step(dt, { ...s, whistle: s.whistle ?? this.way.offer, turn: s.turn ?? this.way.turn }); this.talk.step(dt); this.title.step(dt); }
