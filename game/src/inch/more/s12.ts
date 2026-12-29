@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import type { Use } from '../contract';
-import type { MakeScene } from '../game';
+import type { MakeSceneSlow } from '../game';
 import type { Who } from '../map';
 import { alive } from '../moves/things';
+import { houses } from './s08/real';
 import { EndLine } from './s08/glass';
 import { GUN, HILL, LANE, Pair, Rain, Tent, WALL, hill, lane, swing, type Door } from './s08/hill';
 import { Stage, TONE, V, clamp, wrap, you } from './s08/stage';
@@ -10,11 +11,12 @@ import { keep } from './story';
 /* THE LOSERS. Rosa and thirty people in the rain. Three doors, a hill nobody shoots at, a tent the wind takes, a red scrap of paper, the first wall */
 type Phase = 'rain' | 'doors' | 'leave' | 'bread' | 'tent1' | 'flies' | 'tent2' | 'gun' | 'build' | 'evening' | 'last' | 'black';
 const FOLK = 8;
-export const make: MakeScene = (g) => {
+export const make: MakeSceneSlow = async (g) => {
   const s = new Stage(g, 'x_losers'), D = lane(s), H = hill(s), rain = new Rain(s), me = g.you, end = new EndLine(), folk = Array.from({ length: FOLK }, (_, i) => `x_l${i + 1}` as Who), COATS = [0x5d6470, 0x6f5e4c, 0x4f5a50, 0x71675c, 0x59505c, 0x66705f, 0x7a6a58, 0x4c5560];
+  await houses(s);
   const rosa = s.person('x_rosa', 0.95, 2.6, 0, 0, { coat: 0x7a4636, tall: 1.7 }); [[-1.5, 2.6], [-0.5, 1.4], [1.7, 1.9], [-2.4, 3.2], [0.4, 0.5], [-1.4, 0.5], [2.0, 4.2], [-2.5, 2.2]].forEach(([x, z], i) => s.person(folk[i], x, z, -x * 0.12, 0, { coat: COATS[i], tall: 1.55 + (i * 0.37 % 1) * 0.28 }));
   const maia = g.people.get('maia')!, beds: { o: THREE.Object3D; who: Who }[] = []; const carry = (who: Who, c: number) => { const o = s.mesh(new THREE.BoxGeometry(0.75, 0.16, 1.75), c); o.name = 'bed_' + who; beds.push({ o, who }); }; carry(folk[1], 0xa89c86); carry(folk[3], 0x9aa0a8); carry(folk[5], 0xb0a58d);
-  const sack = s.mesh(new THREE.CapsuleGeometry(0.17, 0.24, 6, 14), TONE.cloth); sack.name = 'sack'; sack.visible = false; sack.scale.set(1, 1, 0.8);
+  const sack = s.mesh(new THREE.LatheGeometry([[0, -0.27], [0.1, -0.265], [0.17, -0.22], [0.195, -0.12], [0.185, 0], [0.15, 0.1], [0.09, 0.17], [0.045, 0.2], [0.05, 0.225], [0.085, 0.27], [0.075, 0.275], [0, 0.22]].map(([a, b]) => new THREE.Vector2(a, b)), 22), 0x9b8a68); sack.name = 'sack'; sack.visible = false; sack.scale.set(1, 1, 0.8);
   // the doors
   const men: [Door, Who, string[]][] = [[D.leo, 'leo', ['S12.you.1', 'S12.leo.1']], [D.lina, 'lina', ['S12.you.2', 'S12.lina.1']], [D.land, 'x_landlady', ['S12.you.3', 'S12.x_landlady.1', 'S12.maia.1']]], K = men.map(([d, who]) => { s.person(who, d.x - d.side * 0.85, d.z + 0.1, d.side * Math.PI / 2, 0, { r: 0.2, coat: who === 'leo' ? 0xd8d2c4 : who === 'lina' ? 0x6d5f78 : 0x4f4a55, tall: who === 'leo' ? 1.76 : 1.6 }); return { t: 0, state: 0 as 0 | 1 | 2 }; }); const line = new THREE.Group(); line.name = 'peg_on_string'; s.mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.55, 5).translate(0, -0.275, 0), TONE.straw, line); s.mesh(new THREE.CylinderGeometry(0.018, 0.008, 0.24, 8).translate(0, -0.66, 0), TONE.wood, line); line.visible = false; s.root.add(line); let outs = 0, credit = 0, bread = 0;
   // the hill
@@ -62,7 +64,7 @@ export const make: MakeScene = (g) => {
       { id: 'scrap', deed: 'TAKE', at: H.scrap.position, reach: 2.6, on: () => S.phase === 'gun' && !taken, act: () => { taken = true; at = 0; keep({ scrap: true }); g.sound.play('paper', H.scrap.position.clone()); } },
       { id: 'first_wall', deed: 'BUILD', at: V(WALL.x, 1, WALL.z), reach: 3.4, on: () => S.phase === 'build', act: () => { S.phase = 'evening'; at = 0; g.sound.play('plank', V(WALL.x, 1, WALL.z)); } }],
     things: () => s.list,
-    robot: (_dt: number, r: Parameters<ReturnType<MakeScene>['robot']>[1]) => {
+    robot: (_dt: number, r: Parameters<Awaited<ReturnType<MakeSceneSlow>>['robot']>[1]) => {
       robotic = true; const y = me.pos, U = S.uses(), use = (id: string) => { const u = U.find((q) => q.id === id); if (u?.on()) u.act(); }; if (blink) return; const near = (x: number, z: number, d: number) => Math.hypot(x - y.x, z - y.z) < d;
       if (S.phase === 'doors') { const i = K.findIndex((k) => k.state === 0); if (K.some((k) => k.state === 1)) { r.lift('left'); use('sack'); return; } if (!credit && K[0].state === 2) { if (r.to(-2.4, 8.2)) use('credit'); return; } if (credit === 1 || i < 0) { r.lift('left'); return; } const d = men[i][0]; if (r.to(d.x + d.side * 1.2, d.z)) use(d.id); }
       else if (S.phase === 'leave') r.to(0, 34.8); else if (S.phase === 'bread') { const i = [0, 1, 2].find((q) => !gave.has(q)); if (i === undefined) { r.lift('left'); return; } const p = g.people.get(folk[i])!.pos; r.to(p.x, p.z, 1.3); if (near(p.x, p.z, 1.6)) use(folk[i]); }

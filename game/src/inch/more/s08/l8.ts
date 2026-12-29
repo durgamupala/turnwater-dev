@@ -1,10 +1,11 @@
 import { OUTDOORS } from '../../places/light';
 import type { More } from '../index';
+import { worn } from './cast';
 /* what S8 brings along: its entry, places of the people, lines, words. The lines are numbered in the order they are spoken */
 export const l8: Partial<More> = {
   scenes: { S8: { name: 'The man with one hand', day: 5, hour: 'early, mist', load: ['bridge'], like: 'S7', goal: null, begins: 'steps in the mist', ends: 'why was it a fist?', next: 'S9', minutes: 6 } },
   spots: { S8: { you: { x: -40.4, z: 101.5, yaw: 0 }, adam: { x: -41.5, z: 101.8, yaw: 0 }, maia: { x: -39.5, z: 101, yaw: 0 } } },
-  make: { S8: () => import('../s8') }, walked: { S8: [-44, -36, -9, 110] }, ground: { S8: 'cobble' }, outdoors: { S8: { ...OUTDOORS.S7!, air: { ...OUTDOORS.S7!.air, haze: 0.03 } } },
+  make: { S8: worn(['x_general', 'x_guard1', 'x_guard2'], () => import('../s8')) }, walked: { S8: [-44, -36, -9, 110] }, ground: { S8: 'cobble' }, outdoors: { S8: { ...OUTDOORS.S7!, air: { ...OUTDOORS.S7!.air, haze: 0.03 } } },
   lines: {
     'S8.adam.1': { who: 'adam', en: 'One man.' }, 'S8.maia.1': { who: 'maia', en: 'Is he lost?' }, 'S8.guard.1': { who: 'x_guard1', en: 'Halt! Fire!', far: 9 },
     'S8.adam.2': { who: 'adam', en: 'Forty-one.' }, 'S8.adam.3': { who: 'adam', en: 'Halden\u2019s General himself.' }, 'S8.maia.2': { who: 'maia', en: 'Who makes all their shells?' }, 'S8.adam.4': { who: 'adam', en: 'Victor. Ours too.' },

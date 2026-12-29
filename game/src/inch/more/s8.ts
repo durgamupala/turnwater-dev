@@ -1,12 +1,13 @@
 import * as THREE from 'three';
 import type { Use } from '../contract';
 import type { MakeSceneSlow, Scene } from '../game';
+import type { Grey } from '../grey';
 import type { Flyer } from '../hands';
+import { makeRifle } from '../moves/things';
 import { General } from './s08/general';
 import { EndLine } from './s08/glass';
 import { Heavy } from './s08/heavy';
-import { dress } from './s08/real';
-import { oldman } from './s08/oldman';
+import { dress, table } from './s08/real';
 import { HOME, ROAD, realRoad, road } from './s08/road';
 import { TONE, V, clamp, you } from './s08/stage';
 import { Way } from './s08/way';
@@ -15,9 +16,9 @@ import { Way } from './s08/way';
 type Phase = 'mist' | 'tug' | 'walk' | 'down' | 'cart' | 'through' | 'road' | 'caught' | 'wall' | 'home' | 'door' | 'end';
 const HINGE = -37.05, WALLZ = 10, LONG = 4.7, STOP = 0.86;
 export const make: MakeSceneSlow = async (g) => {
-  const s = road(g), ad = g.people.get('adam')!, ma = g.people.get('maia')!, me = g.you; await oldman(g, s, -40, 136, Math.PI); const G = new General(g, s, -40, 136, Math.PI, ROAD), last = new EndLine(), way = new Way(g), loose: THREE.Object3D[] = []; G.follow = false; g.room('maia', -9);
+  const s = road(g), ad = g.people.get('adam')!, ma = g.people.get('maia')!, me = g.you; const G = new General(g, s, -40, 136, Math.PI, ROAD), last = new EndLine(), way = new Way(g), rifles: [Grey, THREE.Object3D][] = [], loose: THREE.Object3D[] = []; G.follow = false; g.room('maia', -9);
   for (const id of ['envelope', 'letter']) { const o = g.find(id); if (o) o.visible = false; }
-  for (const [w, x, z] of [['x_guard1', -42.3, 106.7], ['x_guard2', -37.75, 106.9]] as const) { const p = s.person(w, x, z, 0, 0, { coat: 0x57708a }); p.move('aim'); p.reach.right = V(x + (x < -40 ? 0.1 : -0.1), 1.35, z + 0.7); p.reach.left = V(x, 1.35, z + 0.95); const r = s.mesh(new THREE.BoxGeometry(0.05, 0.08, 1.15), TONE.dark); r.name = 'rifle_' + w; r.position.set(x, 1.38, z + 0.75); p.root.attach(r); loose.push(r); }
+  for (const [w, x, z] of [['x_guard1', -42.3, 106.7], ['x_guard2', -37.75, 106.9]] as const) { const p = s.person(w, x, z, 0, 0, { coat: 0x57708a }); p.move('aim'); p.reach.right = V(x + (x < -40 ? 0.1 : -0.1), 1.35, z + 0.7); p.reach.left = V(x, 1.35, z + 0.95); const r = makeRifle(); s.root.add(r); r.name = 'rifle_' + w; r.position.set(x, 1.38, z + 0.75); rifles.push([p, r]); }
   /* the gate as it is drawn, both leaves in one piece, with the bullets that stay in it */
   const gate = new THREE.Group(); gate.name = 'gate_flying'; gate.position.set(-40, 0, 108); g.world.add(gate); gate.updateMatrixWorld(true); const dots = new THREE.InstancedMesh(new THREE.SphereGeometry(0.022, 8, 6), new THREE.MeshStandardMaterial({ color: 0x8a6a34, metalness: 0.7, roughness: 0.4 }), 41), M = new THREE.Matrix4(); dots.count = 0; for (let i = 0; i < 41; i++) dots.setMatrixAt(i, M.makeTranslation(-1.75 + ((i * 0.6180339) % 1) * 3.5, 0.45 + ((i * 0.7548777) % 1) * 2.1, 0.07)); gate.add(dots);
   const tear = () => { for (const id of ['gate_left', 'gate_right']) { const o = g.find(id); if (o) gate.attach(o); const e = g.edge.get(id); if (e) e.off = true; } g.sound.play('ladder', V(-40, 1.5, 108)); g.sound.play('bang', undefined, 0.35); g.eye.jolt(0.5); };
@@ -25,7 +26,7 @@ export const make: MakeSceneSlow = async (g) => {
   const bcart = s.cart(); bcart.name = 'bridge_cart'; bcart.position.set(-41.7, 0.62, 97.2); s.root.add(bcart); s.hard('bridge_cart', -41.7, 97.77, 0, [1.6, 1.05, 3.3], { kind: 'loose' });
   const ladder = new THREE.Group(); ladder.name = 'road_ladder'; for (const x of [-0.22, 0.22]) s.mesh(new THREE.BoxGeometry(0.06, 3.4, 0.05), TONE.straw, ladder).position.set(0, 0, x); for (let i = 0; i < 9; i++) s.mesh(new THREE.BoxGeometry(0.04, 0.04, 0.42), TONE.straw, ladder).position.set(0, -1.4 + i * 0.35, 0); ladder.position.set(-42.72, 1.78, 38); ladder.rotation.z = 0.13; s.root.add(ladder); s.hard('road_ladder', -42.72, 38, 0.12, [0.5, 3.3, 0.5], { kind: 'loose' });
   const cart = new Heavy(g, 'bridge_cart', bcart, { x: -40, z: 98, r: 7 }, true, 0.8, 13), H = [new Heavy(g, 'road_barrel', s.barrel, { x: -40, z: 68, r: 5 }, false, 0.4, 14), new Heavy(g, 'road_cart', s.cartObj, { x: -40, z: 56, r: 5.5 }, true, 0.8, 13), new Heavy(g, 'road_bench', s.bench, { x: -40, z: 45, r: 4 }, false, 0.5, 14), new Heavy(g, 'road_ladder', ladder, { x: -40, z: 37, r: 4 }, false, 0.5, 14), new Heavy(g, 'road_chimney', s.chimney, { x: -40, z: 27, r: 5.5 }, true, 0.6, 13)], chimney = H[4], all = [cart, ...H], off = new Set<string>(); for (const h of all) h.on = false;
-  await Promise.all([realRoad(s), dress(s, bcart, 'p_cart', Math.PI / 2), dress(s, ladder, 'p_ladder', Math.PI / 2)]);
+  await Promise.all([realRoad(s), table(s, 'hall_table', (n) => n.startsWith('hall_leg')), dress(s, bcart, 'p_cart', Math.PI / 2), dress(s, ladder, 'p_ladder', Math.PI / 2)]);
   /* the wall that comes down: it turns about its foot */
   const slab = new THREE.Group(); slab.name = 'falling_wall'; slab.position.set(HINGE, 0.12, WALLZ); { const m = s.mesh(new THREE.BoxGeometry(0.3, LONG, 4.6).translate(0.15, LONG / 2, 0), TONE.plaster, slab); m.name = 'falling_wall_front'; for (const z of [-1.3, 1.3]) { const w = s.mesh(new THREE.BoxGeometry(0.02, 1.3, 0.9), 0x39424a, slab); w.position.set(-0.012, 2.6, z); } } slab.visible = false; s.root.add(slab); let lean = 0;
   const f: Flyer[] = [], offer = (names: [string, string], at: (i: number) => THREE.Vector3) => { if (!f.length) for (let i = 0; i < 2; i++) f.push(g.h.add(names[i], at(i), { x: 0, y: 0, z: 0 }, 'thing', { g: 0, hang: 0, r: 0.05, side: i ? 'right' : 'left' })); f.forEach((q, i) => { Object.assign(q.p, at(i)); if (q.state === 'fly') { q.hang = 0; q.v = { x: 0, y: 0, z: 0 }; q.done = false; q.t = 0; q.by = 'thing'; } }); return f.filter((q) => q.state === 'held').length; }, letGo = () => { for (const q of f) g.h.drop(q); f.length = 0; };
@@ -34,9 +35,9 @@ export const make: MakeSceneSlow = async (g) => {
   const uses: Use[] = [], go = (p: Phase) => { S.phase = p; at = 0; }, near = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
   const S: Scene & { phase: Phase } = { over: false, phase: 'mist',
     step: (dt) => {
-      const y = me.pos, P = G.p.pos; at += dt; soft = Math.max(0, soft - dt); g.sound.keep('river', y.z > 78 ? 0.6 : 0.08, V(-40, -30, 118)); s.wheel.rotation.x += dt * 0.6;
+      const y = me.pos, P = G.p.pos; at += dt; /* the rifle stays before the shoulder of its man, both hands at it */ for (const [p, r] of rifles) { const c = Math.cos(p.yaw), n = Math.sin(p.yaw), at0 = (q: THREE.Vector3, side: number, up: number, on: number) => q.set(p.pos.x + n * on - c * side, p.pos.y + up, p.pos.z + c * on + n * side); if (S.phase === 'mist' || S.phase === 'tug') { at0(r.position, 0.13, 1.45, 0.6); r.rotation.set(0, p.yaw, 0); at0(p.reach.right!, 0.15, 1.41, 0.43); at0(p.reach.left!, 0.12, 1.39, 0.87); } else { /* they go back with it slanting before the chest */ p.move('stand'); at0(r.position, 0, 1.2, 0.33); r.rotation.set(-0.75, p.yaw + Math.PI / 2, 0, 'YXZ'); at0(p.reach.right!, 0.13, 1.1, 0.32); at0(p.reach.left!, -0.18, 1.34, 0.32); } } soft = Math.max(0, soft - dt); g.sound.keep('river', y.z > 78 ? 0.6 : 0.08, V(-40, -30, 118)); s.wheel.rotation.x += dt * 0.6;
       if (S.phase === 'cart' || S.phase === 'through' || S.phase === 'road') { G.step(dt); for (const h of all) { h.step(dt); if (h.state === 'lies' || off.has(h.id)) continue; off.add(h.id); s.lift(h.id); } }
-      if (y.z > 78 && S.phase !== 'mist') { y.z = Math.min(y.z, S.phase === 'tug' ? 104.2 : 101); if (!past) for (const w of ['x_guard1', 'x_guard2'] as const) if (at > 1.5 && S.phase !== 'tug') s.walk(w, w === 'x_guard1' ? -42.5 : -37.5, 90, 2.2, dt); }
+      if (y.z > 78 && S.phase !== 'mist') { y.z = Math.min(y.z, S.phase === 'tug' ? 104.2 : 101); if (!past) for (const w of ['x_guard1', 'x_guard2'] as const) if (at > 1.5 && S.phase !== 'tug') s.walk(w, w === 'x_guard1' ? -42.5 : -37.5, 90, 1.5, dt); }
       /* Maia keeps by your side; Adam goes ahead */
       if (['mist', 'tug', 'walk', 'down', 'cart', 'through'].includes(S.phase) && !blink) { const m = { x: y.x + 0.75, z: y.z - 0.7 }; if (S.phase === 'through') { /* she knows the door and points at it */ if (near(ma.pos, { x: -41.2, z: 79.3 }) > 0.4 && at < 14) s.walk('maia', -41.2, 79.3, 3.4, dt, 0.3); else { s.face('maia', DOOR, dt); ma.reach.right = V(-40.6, 1.25, 78.9); g.talk('S8.maia.8'); } } else if (near(ma.pos, m) > 0.5) s.walk('maia', m.x, m.z, 2.8, dt, 0.35); else s.face('maia', P, dt); if (S.phase === 'through') { if (ad.pos.z > 80.2) s.walk('adam', -38.4, 80, 3, dt); } else ad.look(V(P.x, 1.6, P.z)); }
       switch (S.phase) {
@@ -64,7 +65,7 @@ export const make: MakeSceneSlow = async (g) => {
       if (S.phase === 'road' && !blink) { const m = { x: clamp(y.x + 0.8, -42, -38), z: y.z - 1.1 }; if (near(ma.pos, m) > 0.4) s.walk('maia', m.x, m.z, 3.2, dt, 0.3); if (near(P, y) < 1.8 && !G.full && !soft) { g.h.clear(); for (const h of H) if (h.state !== 'gone') h.state = 'back'; go('caught'); } }
       if (blink) { blink += dt; g.dark = blink < 0.5 ? blink / 0.5 : Math.max(0, 1 - (blink - 0.7) / 0.5);
         if (blink > 0.5 && S.phase === 'through') { past = true; ma.reach.right = null; { const b = g.places.get('bridge'); if (b) b.root.visible = false; } cart.free(); you(g, -40, 75.6, Math.PI, 0); s.put('maia', -39.2, 74.6, Math.PI, 0); s.put('adam', -36.2, 47, -Math.PI / 2, 9.9); s.put('x_general', -40, 90, Math.PI, 0); G.has = null; G.follow = true; go('road'); G.p.root.visible = false; }
-        if (blink > 0.5 && S.phase === 'home' && !inside) { inside = true; you(g, HOME.x, HOME.z - 1.55, 0, 0.01); s.put('maia', HOME.x + 1.25, HOME.z - 3.2, -0.6, 0.01); ma.move('under'); s.put('x_general', -40, 6, Math.PI, 0); G.p.look(null); g.own = 1; g.pace = 0.8; s.home.rotation.y = 0; go('door'); }
+        if (blink > 0.5 && S.phase === 'home' && !inside) { inside = true; you(g, HOME.x, HOME.z - 1.55, 0, 0.01); s.put('maia', HOME.x + 1.2, HOME.z - 2.5, -0.75, 0.01); ma.move('under'); s.put('x_general', -40, 6, Math.PI, 0); G.p.look(null); g.own = 1; g.pace = 0.8; s.home.rotation.y = 0; go('door'); }
         if (blink > 1.3) { blink = 0; g.dark = 0; g.still = false; if (S.phase === 'road') { G.p.root.visible = true; s.put('x_general', -40, 77, Math.PI, 0); G.stun = 3.5; s.door.visible = false; g.sound.play('bang', undefined, 0.4); g.eye.jolt(0.3); } else g.sound.play('door_shut', V(HOME.x, 1, HOME.z)); } }
       way.step(dt, S.phase, blink ? null : S.phase === 'through' ? DOOR : S.phase === 'road' && !G.full && !H.some((h) => h.state === 'held') ? V(-40, 1.2, Math.max(24, y.z - 14)) : S.phase === 'wall' && fell && !taken ? V(ma.pos.x, 0.9, ma.pos.z) : S.phase === 'home' ? (y.z > 6.5 ? V(-42.4, 1.2, 5.5) : V(HOME.x, 1.6, HOME.z)) : null, S.phase === 'through' ? 3.5 : 5);
       if (inside) g.own = 1; void safe;

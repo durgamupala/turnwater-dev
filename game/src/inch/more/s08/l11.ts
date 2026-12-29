@@ -1,10 +1,11 @@
 import { OUTDOORS } from '../../places/light';
 import type { More } from '../index';
+import { worn } from './cast';
 /* what S11 brings along: its entry, places of the people, lines, words. The lines are numbered in the order they are spoken */
 export const l11: Partial<More> = {
   scenes: { S11: { name: 'The iron fort', day: 12, hour: 'grey noon, then night', load: [], goal: null, begins: 'your cup walks across the table', ends: 'nobody at her place on the radio', next: 'S12', minutes: 9 } },
   spots: { S11: { you: { x: 200, z: 301.1, yaw: Math.PI }, maia: { x: 200.35, z: 298.95, yaw: 0 }, adam: { x: 2.4, z: 21, yaw: Math.PI } } },
-  make: { S11: () => import('../s11') },
+  make: { S11: worn(['x_general', 'x_rosa', 'x_bear1', 'x_bear2', 'x_bear3', 'x_bear4', 'x_folk1', 'x_folk2', 'x_folk3', 'x_folk4', 'x_folk5', 'x_folk6'], () => import('../s11')) },
   ground: { S11: 'cobble' }, outdoors: { S11: OUTDOORS.S5! },
   lines: {
     'S11.maia.1': { who: 'maia', en: 'Your cup is going for a walk.' },
