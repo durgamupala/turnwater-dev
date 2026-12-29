@@ -19,6 +19,7 @@ US = sorted({0, W, *[q for h in holes for q in h[:2]]}); VS = sorted({PL - .02, 
 for u0, u1 in zip(US, US[1:]):
     for v0, v1 in zip(VS, VS[1:]):
         if not any(a < (u0 + u1) / 2 < b and c < (v0 + v1) / 2 < d for a, b, c, d in holes): quad([(u0, v0, 0), (u1, v0, 0), (u1, v1, 0), (u0, v1, 0)], [wuv(u0, v0), wuv(u1, v0), wuv(u1, v1), wuv(u0, v1)])
+for a, b, k in ((3.045, 3.1, 0), (4.5, 4.555, 1)): t = rect('sill_a', .02, .08, .98, .92, flip=k); box(a, b, .3, 3.22, -.03, .125, t[1:] + t[:1])  # a clean stone side behind each post of the old doorway, whose own cut side is ragged
 for a, b in ((0, du - dw), (du + dw, W)): t = rect('plinth', a / W, 0, b / W, 1); box(a, b, -.05, PL, -.02, .045, t)
 # the sheet's strip along a curve
 def arch(w):
