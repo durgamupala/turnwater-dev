@@ -1,0 +1,1 @@
+export default { root: '/home/user/turnwater-dev/game', cacheDir: '/tmp/vc3', base: './', define: { __TW_VERSION__: '"t"' }, build: { target: 'es2022', assetsInlineLimit: 0, outDir: '/tmp/inch_dist2', emptyOutDir: true, rollupOptions: { input: '/home/user/turnwater-dev/game/inch.html' } } };
