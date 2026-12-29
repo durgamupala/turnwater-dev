@@ -8,7 +8,7 @@ import type { Sees } from './eyes';
 import NET from './maia_net.json';
 /* Maia, ten years old. She moves by the same recordings, fitted to her own short legs; besides that she wears a pinafore whose skirt is real cloth (skirt.ts) and two plaits (tail.ts). */
 const V = () => new THREE.Vector3(), LINKS = [1, 2, 3, 4, 5, 6];
-/** her limbs in stocking and breeches, half as thick as they are, m */ const LIMBS: Legs = { hip: 0.078, thigh: 0.071, knee: 0.056, calf: 0.046, ankle: 0.044, foot: 0.036, arm: 0.032, hand: 0.018, middle: [[-0.011, 0.015], [-0.004, 0.009], [0.006, -0.014], [0.006, -0.012]] };
+/** her limbs in stocking and breeches, half as thick as they are, m */ const LIMBS: Legs = { hip: 0.078, thigh: 0.072, knee: 0.063, calf: 0.049, ankle: 0.044, foot: 0.036, arm: 0.032, hand: 0.018, middle: [[-0.011, 0.015], [-0.004, 0.009], [0.006, -0.014], [0.006, -0.012]] };
 /** what lies under the skirt counts for the eye as this much further away (m), so that a thigh does not show through the drawn folds of the cloth lying on it */ const UNDER = 0.028;
 const under = (m: THREE.Material) => { const was = m.onBeforeCompile.bind(m), key = m.customProgramCacheKey(); m.onBeforeCompile = (s, r) => { was(s, r); s.vertexShader = s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
 vec4 undr = projectionMatrix * vec4(mvPosition.xyz * (1. + ${UNDER} / max(.05, length(mvPosition.xyz))), 1.); gl_Position.z = undr.z / undr.w * gl_Position.w;`); }; m.customProgramCacheKey = () => key + 'under'; m.needsUpdate = true; };
