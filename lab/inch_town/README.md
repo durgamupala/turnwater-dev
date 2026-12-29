@@ -11,3 +11,9 @@ Twenty stand-in neighbours. Each group is rehearsed once with the full moving bo
 - check.cjs also asks: `gun` (rifle in the coat), `sleeve` (rifle in a lower arm), `lies` (who lies: how far under the stones).
 - The page's own touch check looks 16 m far. The five stand 20 m off: in a copy of the checks set both 16s in touch.js to 32, or it says nothing about them.
 - For the rehearsal: scale.cjs makes the bodies of their heights; bodies and fits lie in the project files, handed_in/soldiers_s5/sources.
+
+## Three shapes in every body (29 Dec)
+`figure.cjs` (with figure.py) writes a fine shape (about 10,000 triangles), a far-off one (2,000 to 3,000, from 7.5 m) and a speck (820, from 12 m and for every shadow), one behind the other in the same file. Each has its own place in the picture; the far ones are painted from what lies outermost on the full figure. Hands are thinned by themselves (HANDS), or they become spikes. `FAR=1` and `FAR=2` in look.cjs show the other two. Which one is drawn is decided by the camera that draws, not by the player's.
+
+## Jonas
+town/jonas.ts sews the sixth boy (BOYS.jonas) onto the bones of foot/bram3.glb and gives him to moves/human.ts: a whole Human with his old movements. town/jonas_rifle.ts holds, aims, kicks and lays down his rifle; the holds are those of roles/soldiers.js.

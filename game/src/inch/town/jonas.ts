@@ -1,0 +1,26 @@
+import * as THREE from 'three';
+import { body, Figure } from './figure';
+import { BOYS, soldierBody } from './soldier';
+/* JONAS, nineteen, one of Halden's boys. He is seen from close by, kneels, takes Theo's feet: so he is a whole Human (moves/human.ts), not a light figure. Here he gets his body: the soldiers' coat, boots, belt and a head of his own,
+   sewn onto the very bones that his movements were made for (foot/bram3.glb: the same as the boys', 0.955 as large, with broader shoulders). */
+/** what is different in those bones: place in the parent (m) and turn */
+const OWN: Record<string, [number, number, number, number, number, number, number]> = {
+  clavicle_l: [0.02439, 0.24705, 0.11142, -0.53415, -0.34153, -0.41702, 0.65126], upperarm_l: [0.06973, 0.1749, -0.02983, 0.14539, 0.69202, -0.14493, 0.69207], clavicle_r: [-0.02213, 0.24317, 0.1119, -0.53416, 0.34152, 0.417, 0.65127], upperarm_r: [-0.06705, 0.17666, -0.02662, 0.14541, -0.69202, 0.14495, 0.69207],
+};
+export async function boy(gl: THREE.WebGLRenderer): Promise<THREE.Object3D> {
+  const B0 = await body('young', gl), B = soldierBody(B0, 'jonas'), g0 = B.geo, brow0 = B0.geo.userData.brow as Int16Array | undefined, names = B.head.bones.map((b) => b.n), tall = BOYS.jonas.tall;
+  // ---- the bones: where each stands with his shoulders, and how far that is from where the skin thinks it is
+  const was = B.inverse.map((m) => m.clone().invert()), local = B.head.bones.map((b, i) => { const o = OWN[b.n]; if (o) return new THREE.Matrix4().compose(new THREE.Vector3(o[0], o[1], o[2]), new THREE.Quaternion(o[3], o[4], o[5], o[6]).normalize(), new THREE.Vector3(1, 1, 1)); const m = new THREE.Matrix4().fromArray(b.m); return m.setPosition(B.at[i * 3], B.at[i * 3 + 1], B.at[i * 3 + 2]); }), world: THREE.Matrix4[] = []; B.head.bones.forEach((b, i) => world.push(b.p < 0 ? local[i].clone() : world[b.p].clone().multiply(local[i])));
+  const by = world.map((m, i) => new THREE.Vector3().setFromMatrixPosition(m).sub(new THREE.Vector3().setFromMatrixPosition(was[i])));
+  // ---- only the fine shape: everything that measures him asks every corner there is
+  const all = g0.index!, to = new Map<number, number>(), index: number[] = []; for (let i = 0; i < B.fine; i++) { const v = all.getX(i); let k = to.get(v); if (k === undefined) to.set(v, (k = to.size)); index.push(k); } const n = to.size, geo = new THREE.BufferGeometry(), take = (name: string, make: (len: number) => THREE.TypedArray, norm = false) => { const a = g0.getAttribute(name) as THREE.BufferAttribute, s = a.itemSize, o = make(n * s), src = a.array; for (const [v, k] of to) for (let c = 0; c < s; c++) o[k * s + c] = src[v * s + c]; const r = new THREE.BufferAttribute(o, s, norm); geo.setAttribute(name, r); return r; };
+  const P = take('position', (l) => new Float32Array(l)), J = take('skinIndex', (l) => new Uint8Array(l)), K = take('skinWeight', (l) => new Uint8Array(l), true); take('normal', (l) => new Int8Array(l), true); take('uv', (l) => new Float32Array(l)); const T = take('part', (l) => new Float32Array(l)); geo.setIndex(index);
+  for (let i = 0; i < n; i++) { let x = 0, y = 0, z = 0; for (let c = 0; c < 4; c++) { const w = K.getComponent(i, c), d = by[J.getComponent(i, c)]; x += d.x * w; y += d.y * w; z += d.z * w; } P.setXYZ(i, P.getX(i) + x, P.getY(i) + y, P.getZ(i) + z); }
+  // ---- the face moves by shapes, as everybody's does (foot/face.ts)
+  const still = () => new Float32Array(n * 3), zero = new THREE.BufferAttribute(new Int16Array(n * 3), 3, true); for (const k of ['f_blink', 'f_open', 'f_smile']) geo.setAttribute(k, zero); const f0 = (k: string) => (g0.getAttribute(k) as THREE.BufferAttribute).array as Float32Array, shape = (get: (v: number, c: number) => number, side = 0) => { const o = still(); for (const [v, k] of to) { const x = P.getX(k), m = side ? THREE.MathUtils.smoothstep(x * side, -0.004, 0.004) : 1; for (let c = 0; c < 3; c++) o[k * 3 + c] = get(v, c) * m; } return new THREE.BufferAttribute(o, 3); }, blink = (v: number, c: number) => f0('f_blink')[v * 3 + c] * UNIT, brow = (v: number, c: number) => ((brow0?.[v * 3 + c] ?? 0) / 1e5) * tall, S: Record<string, THREE.BufferAttribute> = { blink_L: shape(blink, 1), blink_R: shape(blink, -1), brow_up_L: shape(brow, 1), brow_up_R: shape(brow, -1), mouth_open: shape((v, c) => f0('f_open')[v * 3 + c] * UNIT) };
+  geo.morphAttributes.position = Object.values(S); geo.morphTargetsRelative = true; geo.boundingSphere = g0.boundingSphere!.clone(); geo.boundingBox = g0.boundingBox!.clone(); void T;
+  // ---- one mesh on real bones, in the soldiers' cloth
+  const F = new Figure({ ...B, geo, inverse: world.map((m) => m.clone().invert()), fine: index.length, coarse: 0, speck: 0 }, BOYS.jonas.look, 'jonas_body'); F.near = F.speck = 1e9; F.mesh.onBeforeShadow = F.mesh.onAfterShadow = () => { /* shade.ts makes his shadow */ }; F.mesh.morphTargetDictionary = Object.fromEntries(Object.keys(S).map((k, i) => [k, i])); F.mesh.morphTargetInfluences = Object.keys(S).map(() => 0);
+  F.bones.forEach((b, i) => { b.matrixAutoUpdate = b.matrixWorldAutoUpdate = true; local[i].decompose(b.position, b.quaternion, b.scale); }); g0.dispose(); B0.geo.dispose(); F.root.updateMatrixWorld(true); void names; return F.root;
+}
+/** f_ shapes come as parts of 0.32767 m */ const UNIT = 0.32767;
