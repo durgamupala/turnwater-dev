@@ -4,7 +4,8 @@ R = json.load(open(sys.argv[1])); L = json.load(open(os.path.join(os.path.dirnam
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; F = []; GL = []; rnd = random.Random(3)
 def rect(n, a=0., b=0., c=1., d=1., flip=False):  # part of a piece of the sheet, from its lower left (0, 0) to its upper right (1, 1)
     x0, y0, x1, y1 = R[n]; x0 += 1.5; y0 += 1.5; x1 -= 1.5; y1 -= 1.5; f = (lambda s, t: ((x0 + (x1 - x0) * ((1 - s) if flip else s)) / W0, 1 - (y1 - (y1 - y0) * t) / H0)); return [f(a, b), f(c, b), f(c, d), f(a, d)]
-def quad(p, uv): F.append((p, uv))
+TINT = []; now = [(1, 1, 1)]
+def quad(p, uv): F.append((p, uv)); TINT.append(now[0])
 def box(u0, u1, v0, v1, d0, d1, uv, side=None, full='', slant=(0, 0)):  # full: 'sides' or 'top' wear a whole piece of the sheet instead of a stretched rim
     """front face from the sheet; the edges take the strip of the sheet that lies next to them"""
     a, b, c, d = uv; e = .035; mix = lambda p, q, t: (p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t); vl, vr = v1 + slant[0], v1 + slant[1]
@@ -53,12 +54,15 @@ for i, w in enumerate(L['windows']):
     # shutters: open against the wall, never quite alike, or shut
     sw = hw + .005
     for e, k in ((-1, w['sl']), (1, w['sr'])):
-        fl = (k[1] == '2') == (e < 0); uv = rect('sh_' + k, flip=fl); low = -.05
+        fl = (k[1] == '2') == (e < 0); uv = rect('sh_' + k, flip=fl); low = -.05; g_ = (.70, .98, .84, 1.12, .78, 1.0, .9)[(i * 2 + (e > 0) * 3) % 7]; f_ = rnd.uniform(0, .10); now[0] = (g_ * (1 + f_), g_ * (1 + f_ * .5), g_ * (1 - f_ * .3))  # paint faded and dirtied, each its own way
         if w.get('shut'): a, b = sorted((u + e * .004, u + e * sw)); box(a, b, v0 + .012, v1 + .05, -.03, .012 + .004 * (e > 0), uv, slant=(low, 0) if e < 0 else (0, low)); X = u + e * (hw - .0)
         else:
-            a, b = sorted((u + e * (hw + .085), u + e * (hw + .085 + sw))); z = .062 + rnd.uniform(0, .012); lean = rnd.choice((.0, .012, .03, .055)); n0 = len(F); box(a, b, v0 - .01 + rnd.uniform(-.006, .006), v1 + .055, z, z + .034, uv, slant=(0, low) if e < 0 else (low, 0)); F[n0:] = [([(x, y, d + lean * abs(x - (u + e * (hw + .085))) / sw) for x, y, d in p], t) for p, t in F[n0:]]  # hangs a little off the wall
-        for h in (.2, .82): y = v0 + w['h'] * h; a, b = sorted((u + e * (hw + .03), u + e * (hw + .1))); box(a, b, y - .025, y + .025, .02, .072, ir, side=ir)
-me = bpy.data.meshes.new('front'); V = [p for q, _ in F for p in q]; me.from_pydata([(u, -d, v) for u, v, d in V], [], [tuple(range(i * 4, i * 4 + 4)) for i in range(len(F))]); a = me.uv_layers.new(name='UVMap'); a.data.foreach_set('uv', [x for _, t in F for p in t for x in p]); b = me.uv_layers.new(name='shade'); o = bpy.data.objects.new('photo_front', me); sc.collection.objects.link(o)
+            a, b = sorted((u + e * (hw + .085), u + e * (hw + .085 + sw))); z = .062 + rnd.uniform(0, .012); lean = rnd.choice((.0, .012, .03, .055)) if (i, e) != (5, 1) else .24; n0 = len(F); box(a, b, v0 - .01 + rnd.uniform(-.006, .006), v1 + .055, z, z + .034, uv, slant=(0, low) if e < 0 else (low, 0)); F[n0:] = [([(x, y, d + lean * abs(x - (u + e * (hw + .085))) / sw) for x, y, d in p], t) for p, t in F[n0:]]  # hangs a little off the wall
+        now[0] = (1, 1, 1)
+        for h in (.2, .82):
+            y = v0 + w['h'] * h; a, b = sorted((u + e * (hw + .055), u + e * (hw + .095))); box(a, b, y - .035, y + .035, .02, .072, ir, side=ir); a, b = sorted((u + e * (hw + .03), u + e * (hw + .06))); box(a, b, y - .012, y + .012, .02, .045, ir, side=ir)  # the pin in the stone
+            if not w.get('shut'): s0 = u + e * (hw + .085); a, b = sorted((s0, s0 + e * sw * .72)); n0 = len(F); box(a, b, y - .017, y + .017, z + .03, z + .040, ir, side=ir); F[n0:] = [([(x, y_, d + lean * abs(x - s0) / sw) for x, y_, d in p], t) for p, t in F[n0:]]  # its strap along the boards
+me = bpy.data.meshes.new('front'); V = [p for q, _ in F for p in q]; me.from_pydata([(u, -d, v) for u, v, d in V], [], [tuple(range(i * 4, i * 4 + 4)) for i in range(len(F))]); a = me.uv_layers.new(name='UVMap'); a.data.foreach_set('uv', [x for _, t in F for p in t for x in p]); b = me.uv_layers.new(name='shade'); ca = me.color_attributes.new('Color', 'BYTE_COLOR', 'CORNER'); ca.data.foreach_set('color', [x for t in TINT for _ in range(4) for x in (*[min(1., c / 1.25) for c in t], 1.)]); o = bpy.data.objects.new('photo_front', me); sc.collection.objects.link(o)
 # places in the picture of shade
 bpy.context.view_layer.objects.active = o; o.select_set(True); me.uv_layers.active_index = 1; bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5); bm.to_mesh(me); bm.free(); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=math.radians(50), island_margin=.002, correct_aspect=False, scale_to_bounds=False); bpy.ops.uv.average_islands_scale(); bpy.ops.uv.pack_islands(margin=.002); bpy.ops.object.mode_set(mode='OBJECT'); print('faces', len(me.polygons))
 m = bpy.data.materials.new('white'); m.use_nodes = True; nt = m.node_tree; nt.nodes['Principled BSDF'].inputs['Base Color'].default_value = (.5, .5, .5, 1); im = bpy.data.images.new('ao', 1024, 1024, float_buffer=True); im.colorspace_settings.name = 'Non-Color'; t = nt.nodes.new('ShaderNodeTexImage'); t.image = im; nt.nodes.active = t; me.materials.append(m)
@@ -72,4 +76,4 @@ A = np.array(im.pixels[:], 'f4').reshape(1024, 1024, 4)[::-1, :, 0]; print('shad
 for i in WL: q = np.array([b_[i * 4 + k].uv[:] for k in range(4)]).mean(0); mid.append(A[int((1 - q[1]) * 1023), int(q[0] * 1023)])
 K = np.median(mid) / .60; print('wall', np.median(mid), 'over', (A / K > 1).mean()); A = gaussian_filter(A, .45); Image.fromarray((np.clip(A / K, 0, 1) ** .5 * 255 + .5).astype('u1')).save(sys.argv[3])
 g = bpy.data.meshes.new('glass'); g.from_pydata([(u, -d, v) for q in GL for u, v, d in q], [], [tuple(range(i * 4, i * 4 + 4)) for i in range(len(GL))]); go = bpy.data.objects.new('photo_glass', g); sc.collection.objects.link(go); bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); go.select_set(True); me.materials.clear()
-bpy.ops.export_scene.gltf(filepath=sys.argv[2], use_selection=True, export_format='GLB', export_materials='NONE', export_yup=True)
+bpy.ops.export_scene.gltf(filepath=sys.argv[2], use_selection=True, export_format='GLB', export_materials='NONE', export_vertex_color='ACTIVE', export_yup=True)

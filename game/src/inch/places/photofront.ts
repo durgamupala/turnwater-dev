@@ -13,8 +13,8 @@ function drop(m: THREE.Mesh, layer: number, blocks: Block[]) { const g = m.geome
 export async function photoFront(W: Walls): Promise<THREE.Object3D> {
   const [g, map, shade, grain, pane] = await Promise.all([W.gltf.loadAsync('inch/photofront/front.glb'), W.ktx.loadAsync('inch/photofront/sheet.ktx2'), W.ktx.loadAsync('inch/photofront/shade.ktx2'), W.ktx.loadAsync('inch/photofront/grain.ktx2'), W.pane(0, 1, 0, 1, FACE, 1)]);
   map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; shade.anisotropy = 2; grain.wrapS = grain.wrapT = THREE.RepeatWrapping; grain.anisotropy = 4; for (const t of [map, shade, grain]) W.keep(t);
-  const o = g.scene, m = W.keep(new THREE.MeshBasicMaterial({ map })); o.position.set(X0, 0, FACE); o.name = 'photo_front_s4';
-  m.onBeforeCompile = (s) => { s.uniforms.tShade = { value: shade }; s.uniforms.tGrain = { value: grain }; s.uniforms.uDay = { value: new THREE.Color(0.56, 0.555, 0.545) };
+  const o = g.scene, m = W.keep(new THREE.MeshBasicMaterial({ map, vertexColors: true })); o.position.set(X0, 0, FACE); o.name = 'photo_front_s4';
+  m.onBeforeCompile = (s) => { s.uniforms.tShade = { value: shade }; s.uniforms.tGrain = { value: grain }; s.uniforms.uDay = { value: new THREE.Color(0.56, 0.555, 0.545).multiplyScalar(1.25) /* the tints in the points go up to 1.25 */ };
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 uv1; varying vec2 vS; varying vec3 vAt, vN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvS = uv1; vAt = position; vN = normal;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tShade, tGrain; uniform vec3 uDay; varying vec2 vS; varying vec3 vAt, vN;').replace('#include <map_fragment>', `#include <map_fragment>
 { float s = texture2D(tShade, vS).r; vec2 q = abs(vN.x) > 0.7 ? vAt.zy : abs(vN.y) > 0.7 ? vAt.xz : vAt.xy; float a = texture2D(tGrain, q * 2.0).r - 0.5, b = texture2D(tGrain, q * 0.61 + 0.3).r - 0.5; diffuseColor.rgb *= (1.0 + 0.34 * a + 0.22 * b) * s * s * uDay; }`); };

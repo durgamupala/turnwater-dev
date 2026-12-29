@@ -55,6 +55,15 @@ for i, w in enumerate(layout['windows']):
 top = np.clip(wave(X, (5., 1.), (13., 1.), (31., .6)) * 2.2 - .7, 0, 1); d_ = (Y.max() - Y)[:, None]; dark += np.exp(-d_ / (.12 + .8 * top[None])) * (.10 + .30 * top[None]); wall = wall * np.exp(-G(dark, 1.0)[..., None] * np.array([.80, .92, 1.10]))
 # the foot: damp and moss as they are on DOOR, the wall above its plinth
 f = size(W64, PX / 1100 * 1.0); med = np.median(f[60:200, 6:80].reshape(-1, 3), 0); f = f / med; L_, R_ = f[270:326, 2:84], f[270:326, 246:326]; row = sew([L_, R_[:, ::-1], L_[:, ::-1], R_]); hfoot = row.shape[0]; at = gh - int(.52 * PX) - hfoot; mix = np.clip(np.arange(hfoot) / 34, 0, 1)[:, None, None]; wall[at:at + hfoot] = wall[at:at + hfoot] * (1 - mix + mix * np.clip(row, .12, 1.15))
+
+# a few cracks, from the corners of openings as they run in real walls
+def crack(u, v, du, dv, n, deep):
+    x, y, a = u, v, np.arctan2(dv, du); a0 = a
+    for i in range(n):
+        a = a0 + (a - a0) * .86 + rng.normal(0, .42); x += np.cos(a) * .012; y += np.sin(a) * .012; c, d = x * PX, gh - y * PX; k = deep * (1 - i / n) ** .6
+        X0, Y0 = int(c), int(d)
+        if 1 < X0 < gw - 2 and 1 < Y0 < gh - 2: wall[Y0, X0] *= 1 - k; wall[Y0 + 1, X0] *= 1 - k * .45; wall[Y0, X0 + 1] *= 1 - k * .45
+crack(6.3 + .70, 1.22, .35, -1, 34, 0.39); crack(1.3 - .70, 4.45, -.3, -1, 60, 0.35); crack(3.8 + .7, 5.95, .5, 1, 75, 0.35); crack(6.3 - .72, 5.95, -.45, 1, 90, 0.32); crack(3.05, 3.3, -.8, .7, 70, 0.39); crack(1.3 + .7, 7.35, .6, -1, 55, 0.28)
 wall[at + hfoot:] *= .5; put('wall', size(wall, 2 / 3), 0, 0)
 pl = sew([q[333:404] for q in (f[:, 2:80], f[:, 248:324][:, ::-1], f[:, 2:80][:, ::-1], f[:, 248:324])]); l = pl.mean(2, keepdims=True); put('plinth', size((l * np.array([1.05, 1., .9]) + (pl - l) * .45) * .52 + .02, 2 / 3), 0, 870)
 x = 1040
@@ -62,7 +71,7 @@ for i, (n, c) in enumerate(SH.items()): put('sh_' + n, (lambda a: (lambda l: l +
 # the stone round the windows: every window its own blocks, cut out of a scanned wall of dressed sandstone (STONE), with the joints between them
 ST = rd(sys.argv[5]); BL = [(97, 103, 175, 188), (212, 103, 335, 188), (370, 105, 493, 188), (115, 198, 247, 245), (277, 198, 409, 248), (92, 255, 205, 338), (212, 255, 335, 338), (370, 255, 470, 338), (118, 346, 248, 398), (282, 346, 408, 398), (182, 405, 338, 455), (372, 405, 493, 458)]
 BLK = []
-for a, b, c, d in BL: q = size(ST[int(b * 4.137) + 14:int(d * 4.137) - 14, int(a * 4.137) + 14:int(c * 4.137) - 14], .30); BLK += [q, np.rot90(q)]
+for a, b, c, d in BL: q = size(ST[int(b * 4.137) + 14:int(d * 4.137) - 14, int(a * 4.137) + 14:int(c * 4.137) - 14], .30); l = G(q @ np.array([.3, .6, .1], 'f4'), .7); gx, gy = np.abs(np.diff(l, axis=1)).mean(), np.abs(np.diff(l, axis=0)).mean(); BLK += [q, np.rot90(q)] if max(gx, gy) / min(gx, gy) < 1.32 else []; print('stone', a, b, round(float(gx / gy), 2))  # chiselled lines read as wood grain: those stones are left out
 def block(w, h):  # one stone, w along and h across
     ok = [q for q in BLK if q.shape[1] >= w and q.shape[0] >= h]
     if ok: q = ok[rng.randint(len(ok))]; a, b = rng.randint(0, q.shape[0] - h + 1), rng.randint(0, q.shape[1] - w + 1); q = q[a:a + h, b:b + w]
