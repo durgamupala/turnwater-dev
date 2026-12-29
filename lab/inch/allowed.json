@@ -62,5 +62,21 @@
   "S4 things | a thing that is not drawn | wall_west | shape | more than one point in a hundred": {
     "cm": 1,
     "why": "filling in the corners inside the walls"
+  },
+  "S4 things | on the list but not drawn | air_belmar | thing": {
+    "cm": 32000,
+    "why": "the town from above, drawn in pieces under other names"
+  },
+  "S2 things | on the list but not drawn | yard_way | thing": {
+    "cm": 240,
+    "why": "an opening, nothing is drawn on purpose"
+  },
+  "S2 things | on the list but not drawn | church_portal1 | thing": {
+    "cm": 3360,
+    "why": "the inner side of the church doorway, behind the shut door"
+  },
+  "S2 things | on the list but not drawn | church_portal2 | thing": {
+    "cm": 3360,
+    "why": "the inner side of the church doorway, behind the shut door"
   }
 }

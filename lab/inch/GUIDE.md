@@ -7,7 +7,7 @@ Any thread's computer has all it needs. Copy the folder, it is faster than runni
 
     cp -r /mnt/project-files/turnwater/an_inch/checks /tmp/checks; export NODE_PATH=$(npm root -g); cd /tmp/checks
 
-`node check.cjs self` plants 24 faults in a small example room and shows that each one is found (about 2 minutes).
+`node check.cjs self` plants 25 faults in a small example room and shows that each one is found (about 2 minutes).
 
 ## The commands
 | You made | Run | Takes |
