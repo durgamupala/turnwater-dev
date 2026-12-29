@@ -292,3 +292,6 @@ inch/inch_bridge_tint.ktx2
 inch/inch_bridge_light.ktx2
 inch/inch_bridge.glb
 inch/inch_bridge_lamp.ktx2
+inch/adam_fits.bin
+foot/adam.glb
+foot/adam_apron.json
