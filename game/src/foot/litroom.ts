@@ -68,8 +68,8 @@ export function chimney(mid: THREE.Vector3, tall: number): THREE.Material {
   m.customProgramCacheKey = () => 'litroom_chimney'; return m;
 }
 /** a fire that moves: sheets of filmed flames one behind the other (the same film as in the fireplace at home), and between dark coals (uv.x over 2) the glowing bed */
-function fire(): THREE.Material {
-  const film = new THREE.TextureLoader().load('next/home/fire.webp'); film.colorSpace = THREE.SRGBColorSpace;
+export function fire(/** s */ now = () => performance.now() / 1000, film_ = 'next/home/fire.webp'): THREE.Material {
+  const film = new THREE.TextureLoader().load(film_); film.colorSpace = THREE.SRGBColorSpace;
   const u = { uTime: { value: 0 }, t: { value: film } }, m = new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
     vertexShader: 'varying vec2 vUv; varying float vOwn; void main() { vUv = uv; vOwn = fract(position.z * 7.31) * 48.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: `varying vec2 vUv; varying float vOwn; uniform float uTime; uniform sampler2D t;
@@ -82,7 +82,7 @@ function fire(): THREE.Material {
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }` });
-  m.onBeforeRender = () => { u.uTime.value = (performance.now() / 1000) % 600; }; return m;
+  m.onBeforeRender = () => { u.uTime.value = now() % 600; }; return m;
 }
 /** the river seen from high above: dark green water, long streaks that drift with the stream (glb z), pale foam where it runs round the piers (each 22 m along x) */
 function water(tint: { value: THREE.Color }): THREE.Material {

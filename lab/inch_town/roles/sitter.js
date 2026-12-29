@@ -1,0 +1,3 @@
+// An old man sits before his house on a kitchen chair, as every morning
+const g = await person('sitter', 'senior', { x: 36.2, z: 6.05, yaw: Math.PI }), o = thing('chair_1', props.chair('chair_1')); o.position.set(0, -5, 0); g.move('sit'); run(4); const c = g.now.fit.clip.chair, L = g.now, s = Math.sin(L.oyaw), k = Math.cos(L.oyaw); log.push('seat ' + JSON.stringify(c) + ' floor ' + g.floor); setAt(o, V(L.ox + c.x * k + c.z * s, g.floor, L.oz + c.z * k - c.x * s), V(Math.cos(L.oyaw + c.yaw), 0, -Math.sin(L.oyaw + c.yaw)), V(0, 1, 0)); log.push('chair at ' + o.position.toArray().map((x) => x.toFixed(2))); home(g);
+await act('base', { loop: true }, async () => { see(g, V(33, 1.4, 0)); run(5); see(g, V(38.5, 1.3, 3)); run(5); see(g, null); run(3); });
