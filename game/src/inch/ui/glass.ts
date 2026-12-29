@@ -6,7 +6,7 @@ import type { Side } from '../thumbs';
 import type { Glass, HandGlass } from '../ui_grey';
 import { Ui, type Here } from './index';
 import { layer } from './look';
-import { tr } from './words';
+import { onLang, tr } from './words';
 /* What the glass shows, finished: the same two hands of the page as GreyGlass (draw, say, title, onSend, onDeed), and with them the way, the pause, the whistle and the saved place. */
 const CSS = `.dk0{position:fixed;inset:0;z-index:4;background:#000;opacity:0;pointer-events:none}.sc0{position:fixed;z-index:19;left:80px;right:80px;top:calc(env(safe-area-inset-top) + 20px);display:flex;justify-content:center;gap:12px;pointer-events:none;font-size:calc(17px*var(--s));text-shadow:0 0 3px #05080c,0 1px 8px rgba(5,8,12,.95);opacity:0;transition:opacity .4s}.sc0.on{opacity:1}.sc0 span{flex:1;text-align:end}.sc0 span:last-child{text-align:start}.sc0 b{font-weight:800;font-size:calc(24px*var(--s));line-height:.95;direction:ltr}`;
 /** who speaks. A voice whose name you cannot know yet has none */ const WHO: Record<string, string> = { you: 'You', maia: 'Maia', adam: 'Adam', theo: 'Theo', jonas: 'Jonas', leo: 'Leo', lina: 'Lina', brandt: 'Mr Brandt' };
@@ -14,10 +14,11 @@ export class PlayGlass {
   ui: Ui; onSend: (s: Side) => void = () => undefined; onDeed: () => void = () => undefined; onWhistle: () => void = () => undefined; /** the pause page opened or closed: the world stops or goes on */ onPause: (on: boolean) => void = () => undefined; /** a part was chosen on the pause page */ onStart: (at: SceneId) => void = () => undefined;
   /** the words of a line in his language: the talk thread's list takes the place of the grey one */ words: (line: string) => string = (l) => GREY[l] ?? '';
   private dk = layer('dk0', CSS); private sc = layer('sc0'); private was: Record<string, string> = {};
-  constructor(scene: THREE.Object3D) { this.ui = new Ui(scene, { hold: (on) => { this.sc.style.display = on ? 'none' : ''; this.onPause(on); }, start: (at) => this.onStart(at), send: (s) => this.onSend(s), deed: () => this.onDeed(), whistled: () => this.onWhistle() }); }
+  constructor(scene: THREE.Object3D) { this.ui = new Ui(scene, { hold: (on) => { this.sc.style.display = on ? 'none' : ''; this.onPause(on); }, start: (at) => this.onStart(at), send: (s) => this.onSend(s), deed: () => this.onDeed(), whistled: () => this.onWhistle() }); /* another language in the middle of a line: name and words change at once */ onLang(() => { const t = this.ui.talk.left; if (t > 0) this.say(this.line, t - 0.5); }); }
   /** a part begins */ begin(at: SceneId, solids: Solids) { this.was = {}; this.dk.style.opacity = '0'; this.sc.classList.remove('on'); this.ui.title.stop(); this.ui.begin(at, solids); }
   /** it was played to its end */ end() { this.ui.end(); }
-  say(line: string, s: number) { this.ui.talk.say(tr(WHO[speaker(line)] ?? ''), this.words(line), s); }
+  private line = '';
+  say(line: string, s: number) { this.line = line; this.ui.talk.say(tr(WHO[speaker(line)] ?? ''), this.words(line), s); }
   title(on: boolean) { if (on) this.ui.title.start(); else this.ui.title.stop(); this.ui.buttons.hide(on); }
   private set(k: string, v: string, f: (v: string) => void) { if (this.was[k] !== v) { this.was[k] = v; f(v); } }
   draw(g: Glass, dt: number, here?: Here & { walk?: boolean; turned?: boolean }) {
