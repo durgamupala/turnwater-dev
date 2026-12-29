@@ -174,7 +174,11 @@ kx=J[ix['calf_l']][0]; print('scabs',[dab(fk(kx+a,kny+b),r_,(118,62,48),m*.8,s,n
 dn_=nr(np.array(B[ix['hand_r'],:3,3])-J[ix['middle_01_r']]); [dab(J[ix[k]]+nr(J[ix[k]]-J[ix[k.replace('03','02')]])*.006+f_*.0055,r_,(44,50,78),m,s,f_) for k,r_,m,s,f_ in(('index_03_r',.0052,.42,11,dn_),('middle_03_r',.0062,.55,12,np.array([0,1.,0])),('thumb_03_r',.0055,.45,14,np.array([0,1.,0])))]   # ink: a smudge on one side of three finger ends, where a pen is held; bands all round them looked like rings
 sk=cv2.imencode('.jpg',skin.clip(0,255).astype('u1'),[1,93])[1].tobytes()
 # ---- her own face: form out of the sculpt, colour out of the photographs (mhead_fit.py, mhead_tex.py)
-fh=np.load('fit_head.npz'); fu=np.load('fit_uv.npz'); vO=sc(d['body|V']); moved=fh['V']-vO; dV=dV+moved; dU=dU.astype(float).copy(); dU[fu['fm']]=np.stack([fu['O'][...,0],1-fu['O'][...,1]],-1); hsk=cv2.imencode('.jpg',cv2.imread('fit_col.png'),[1,93])[1].tobytes(); hnr=cv2.imencode('.jpg',cv2.imread('fit_nrm.png'),[1,92])[1].tobytes()
+fh={k:v.copy() for k,v in np.load('fit_head.npz').items()}
+def lower(Q_,a=fh['a'].copy()):   # beside the photograph nose, mouth and chin sat 2 mm too high and the jaw was a little narrow: the lower face goes down and out, softly from the eyes to the neck
+    ye=a[[33,263],1].mean(); w=ss(ye-Q_[:,1],.004,.040)*(1-ss(a[152,1]-Q_[:,1],.002,.040))*ss(Q_[:,2],a[152,2]-.075,a[152,2]-.030); wj=ss(a[13,1]+.012-Q_[:,1],0,.022)*(1-ss(a[152,1]-Q_[:,1],.0,.035)); q=Q_.copy(); q[:,1]-=.0023*w; q[:,0]*=1+W1.JAWW*w*wj; return q
+_v=fh['V'].copy(); fh['V']=lower(_v); nn_=~np.isnan(fh['a'][:,0]); fh['a'][nn_]=lower(fh['a'][nn_])
+fu=np.load('fit_uv.npz'); vO=sc(d['body|V']); moved=fh['V']-vO; dV=dV+moved; dU=dU.astype(float).copy(); dU[fu['fm']]=np.stack([fu['O'][...,0],1-fu['O'][...,1]],-1); hsk=cv2.imencode('.jpg',cv2.imread('fit_col.png'),[1,93])[1].tobytes(); hnr=cv2.imencode('.jpg',cv2.imread('fit_nrm.png'),[1,92])[1].tobytes()
 fh_t=cKDTree(vO[g]); fh_i=np.where(g)[0]
 def follow(V): dd,nn_=fh_t.query(V,k=6); q=1/(dd+1e-3); return V+(moved[fh_i[nn_]]*q[...,None]).sum(1)/q.sum(1)[:,None]   # lashes, teeth: with the skin beside them
 # the balls first: they lie as deep behind the lids as on the clean head, and no lid may be nearer to the ball than there
@@ -199,18 +203,62 @@ def sub(k):
 gq=g[dQ].all(1); yq=dV[dQ][...,1]; cen=dV[dQ].mean(1); kh=gq&(yq.min(1)>1.0)&((yq-col[dQ]).min(1)>-.034)&(np.abs(cen[:,0])<.105)&fu['fm']; F,U=sub(kh); full_n=nrm(P,tri(dQ[gq]))
 Kq=lambda a:d['body|key|'+a]*S; mk={'blink_L':Kq('eye-left-closure')*fh['open_'][1],'blink_R':Kq('eye-right-closure')*fh['open_'][0],'brow_up_L':Kq('eyebrows-left-up'),'brow_up_R':Kq('eyebrows-right-up'),'mouth_open':Kq('mouth-open'),'smile':Kq('mouth-corner-puller'),'pucker':Kq('mouth-pursing'),'worry':Kq('eyebrows-left-inner-up')+Kq('eyebrows-right-inner-up'),'frown':Kq('eyebrows-left-down')+Kq('eyebrows-right-down'),'squint_L':Kq('eye-left-slit')*.5,'squint_R':Kq('eye-right-slit')*.5,'sneer':Kq('nose-compression'),'press':Kq('mouth-compression')}
 for k_ in('blink_L','blink_R'): mk[k_]=mk[k_]*(1+OPEN*(mk[k_][:,1:2]<0))
-import photosmile; sm_=photosmile.shapes(dV,fh['a'],mk['mouth_open']); mk['smile']=sm_['smile']; mk['laugh']=sm_['laugh']; mk['squint_L']=sm_['lids_L']/.25; mk['squint_R']=sm_['lids_R']/.25   # face.ts gives the lids .32 in a full smile
+MDEEP0=np.load('lmk/mouth_deep.npy'); mo_=mk['mouth_open']; mo_[:,2]*=.60   # the jaw turns about its joint before the ear: a front tooth goes back half as far as it goes down, not three quarters
+import photosmile; sm_=photosmile.shapes(dV,fh['a'],mk['mouth_open']); mk['smile']=sm_['smile']; mk['laugh']=sm_['laugh']; lr_=mo_[:,1]/np.percentile(mo_[:,1],.5); lr_=np.clip(lr_,0,1)*(dV[:,1]>1.10); mk['laugh']=mk['laugh']+np.array([0,0,.0030])*lr_[:,None]; a_=fh['a']; ul_=np.exp(-(((dV[:,0]-a_[13,0])/.016)**2+((dV[:,1]-a_[13,1]-.004)/.0055)**2))*(lr_<.2)*(dV[:,2]>a_[13,2]-.022); mk['laugh']=mk['laugh']-np.array([0,0,.0016])*ul_[:,None];
+for s_ in(1,-1):   # in a laugh the cheeks fill out to the side as well: from the front her lower face is widest at the corners of the mouth
+    c_=np.array([s_*W1.CHEEK[1],a_[13,1]+.004,a_[[234,454],2].mean()+.052]); r_=np.linalg.norm((dV-c_)*[1,.85,.8],axis=1); mk['laugh']=mk['laugh']+np.array([s_*1.,.10,.30])*(W1.CHEEK[0]*np.exp(-(r_/.0185)**2)*(dV[:,2]>a_[[234,454],2].mean()+.004)*(np.isnan(MDEEP0)))[:,None]
+# seen from the side: lower lip and chin had slid back 3 mm too far, the upper lip stood off the teeth
+mk['squint_L']=sm_['lids_L']/.25; mk['squint_R']=sm_['lids_R']/.25   # face.ts gives the lids .32 in a full smile
+# the left corner of her mouth opened like the end of a box, the right one runs to a point as in the photograph: the left side does what the right one does, nearly
+cm_=cKDTree(vO[g]); mg_=np.where(g)[0]; far_,im_=cm_.query(vO*[-1,1,1]); im_=mg_[im_]; wm_=(dV[:,0]>0)*(1-ss(np.linalg.norm((dV-fh['a'][13])*[.8,1,.6],axis=1),.034,.052))*(far_<.0015); wm_=wm_*ss(dV[:,0],0,.008)
+for k_ in('smile','laugh'): mk[k_]=mk[k_]*(1-.88*wm_[:,None])+mk[k_][im_]*[-1,1,1]*.88*wm_[:,None]
 # along the edge of the jaw, where the moving chin meets the still neck, neighbours go alike: a single corner left behind stood out as a pale notch
 ej_=np.r_[dQ[gq][:,[0,1]],dQ[gq][:,[1,2]],dQ[gq][:,[2,3]],dQ[gq][:,[3,0]]]; ej_=ej_[ej_[:,0]!=ej_[:,1]]; Aj_=coo_matrix((np.ones(2*len(ej_)),(np.r_[ej_[:,0],ej_[:,1]],np.r_[ej_[:,1],ej_[:,0]])),(len(dV),)*2).tocsr(); dj_=np.maximum(np.asarray(Aj_.sum(1)).ravel(),1)[:,None]; cy_=fh['a'][152,1]; wj_=((1-ss(dV[:,1],cy_+.010,cy_+.026))*np.maximum(ss(np.abs(dV[:,0]),.010,.020),1-ss(dV[:,1],cy_-.004,cy_+.004))*(dV[:,1]>1.0))[:,None]
 for k_ in('smile','laugh'):
     for _ in range(40): mk[k_]=mk[k_]*(1-.6*wj_)+.6*wj_*(Aj_@mk[k_])/dj_
+# below the eye the cheek pushed the skin so far up that it folded over itself: one saw its grey inner side as a short line. Neighbours go alike there
+ue_=np.zeros(len(dV))
+for i_ in(0,1): e_=(dV-EYES[i_]); ue_=np.maximum(ue_,(1-ss(np.abs(e_[:,0]),.018,.028))*ss(-e_[:,1],.0045,.0075)*(1-ss(-e_[:,1],.022,.034))*(e_[:,2]>-.004))
+for k_ in('smile','laugh','squint_L','squint_R'):
+    for _ in range(30): mk[k_]=mk[k_]*(1-.7*ue_[:,None])+.7*ue_[:,None]*(Aj_@mk[k_])/dj_
+np.savez('/tmp/lid.npz',V=dV,Q=dQ[gq],bL=mk['blink_L'],bR=mk['blink_R'],E=EYES,R=HP.R,sL=mk['squint_L'])
+# a lid goes in a straight line from open to shut, the ball under it is round: half way the ball came through the lid as a grey crescent. The lid goes round it, also in a laugh
+for i_,(b_,q_) in enumerate((('blink_L','squint_L'),('blink_R','squint_R'))):
+    c_=EYES[i_]; near_=np.where(g&(np.linalg.norm(dV-c_,axis=1)<HP.R+.0065)&(dV[:,2]>c_[2]+.001))[0]; Pn=cKDTree(dV[near_]); dn9,nn9=Pn.query(dV[near_],k=9); w9=np.exp(-(dn9/.0013)**2); first=0
+    for turn_ in range(6):
+        worst=0.
+        for base_ in (0*dV,.32*mk[q_],mk['smile']+mk['laugh']+.32*mk[q_]):
+            for k9 in(.25,.45,.65,.85,1.):
+                v_=dV[near_]+base_[near_]+k9*mk[b_][near_]-c_; r_=np.linalg.norm(v_,axis=1); mv_=np.linalg.norm(mk[b_][near_],axis=1)>.0004; need=np.clip(HP.R+.0009-r_,0,.004)*mv_*(v_[:,2]>.002); worst=max(worst,need.max()); need=np.maximum(need,(need[nn9]*w9).sum(1)/w9.sum(1)); mk[b_][near_]+=v_/r_[:,None]*(need/k9)[:,None]
+        first=first or worst
+    print('lid through the eye, mm: before',round(first*1000,2),'after',round(worst*1000,2))
+LIDON=1; LIDREST=.28; LIDN=np.zeros((len(dV),3)); LIDW=np.zeros(len(dV))
+for i_,b_ in enumerate(('blink_L','blink_R')):   # shut, the lid is one even curtain: what lay in the fold is spread evenly between its edge and the brow (it stood up in a point there)
+    B_=mk[b_]; mv_=np.linalg.norm(B_,axis=1); y0_=dV[:,1]-EYES[i_][1]; up_=(B_[:,1]<0)&(mv_>.0002)&(y0_>.002)
+    top_=np.zeros(len(dV)); ii_=np.where(up_)[0]; T_=cKDTree(dV[ii_][:,:1]); 
+    for j_,k_ in zip(ii_,T_.query_ball_point(dV[ii_][:,:1],.0012)): top_[j_]=mv_[ii_[k_]].max()
+    in_=np.zeros(len(dV)); cn_=nrm(dV+B_,tri(dQ[gq])); fr_=(cn_*nr(dV+B_-EYES[i_])).sum(1)>.35; in_[ii_]=(mv_[ii_]<.93*top_[ii_])&fr_[ii_]; in_*=np.asarray(Aj_.sum(1)).ravel()>0; X_=dV+B_
+    for _ in range(60): X_=X_+(.6*in_)[:,None]*((Aj_@X_)/dj_-X_)
+    v_=X_-EYES[i_]; r_=np.linalg.norm(v_,axis=1); X_=X_+v_/r_[:,None]*(np.clip(HP.R+.0012-r_,0,.004)*in_)[:,None]; mk[b_]=X_-dV
+    # Open she had been pulled so wide that the edge of the lid stood 5 mm above its inner side: between lashes and brow one saw the inside of the lid, grey. Now the edge comes down to where the eye begins
+    Y_=dV+LIDREST*(X_-dV); fn_=nrm(X_,tri(dQ[gq])); w_=ss(np.linalg.norm(X_-dV,axis=1),.0003,.0012)*up_*(np.abs(dV[:,0]-EYES[i_][0])<.024)*in_; LIDN+=fn_*w_[:,None]; LIDW=np.maximum(LIDW,w_)
+    print('lid laid flat, points',int(in_.sum())); mk[b_]=X_-Y_; P=P+Y_-dV; dV=Y_
+full_n=nrm(P,tri(dQ[gq]))
+def folded(P_,w_):   # faces that turned over against the resting skin
+    T_=tri(dQ[gq]); f0=np.cross(dV[T_[:,1]]-dV[T_[:,0]],dV[T_[:,2]]-dV[T_[:,0]]); f1=np.cross(P_[T_[:,1]]-P_[T_[:,0]],P_[T_[:,2]]-P_[T_[:,0]]); b_=((f0*f1).sum(1)<0)&np.isnan(MDEEP0)[T_].any(1); c_=dV[T_].mean(1)[b_]; return b_.sum(),[(np.linalg.norm(c_-e,axis=1)<.03).sum() for e in EYES]
+print('faces turned over: laugh',folded(dV+mk['smile']+mk['laugh']+.32*(mk['squint_L']+mk['squint_R']),0),'blink',folded(dV+mk['blink_L']+mk['blink_R'],0),'half blink',folded(dV+.5*(mk['blink_L']+mk['blink_R']),0),'blink in laugh',folded(dV+mk['smile']+mk['laugh']+.8*(mk['blink_L']+mk['blink_R']),0))
 hc_=cv2.GaussianBlur(cv2.resize(cv2.imread('fit_col.png'),(1024,1024),interpolation=cv2.INTER_AREA).astype('f4'),(0,0),2.5); hw_=1-ss(hc_.mean(2),40,66); mrh=cv2.imencode('.jpg',np.dstack([hw_*0,(.66+.26*hw_)*255,hw_*0+255]).astype('u1'),[1,92])[1].tobytes()   # combed hair: its sheen is in the photograph already, a second one from the lamp made grey patches
 def small(P,F,N,U,W,name,mk=None,**k):   # a part made of the body's own points
     u=np.unique(F); r=np.zeros(len(P),int); r[u]=np.arange(len(u)); p=pack(P[u],r[F],N[u],U,W[u],None,name,**k)
     if mk:
-        t=cKDTree(P[u]); i=u[t.query(p['V'])[1]]; T_=tri(dQ[gq]); p['morph']=[m[i].astype('f4') for m in mk.values()]; p['mnorm']=[(nrm(P+m,T_)-full_n)[i].astype('f4') for m in mk.values()]; p['mnames']=list(mk)
+        t=cKDTree(P[u]); i=u[t.query(p['V'])[1]]; T_=tri(dQ[gq]); p['morph']=[m[i].astype('f4') for m in mk.values()]; p['mnorm']=[]
+        for k_,m in mk.items():   # the fold of the lid carries the light of the shut lid from the start: only its own blink may change it
+            x_=nrm(P+m,T_)-full_n
+            if name=='maia_head': own_=(LIDW>0)&(dV[:,0]*(1 if k_=='blink_L' else -1)*(1 if EYES[0][0]>0 else -1)>0) if k_[:5]=='blink' else np.zeros(len(P),bool); x_=np.where(own_[:,None],nrm(P+m,T_)-hn_,x_*(1-LIDW)[:,None])
+            p['mnorm'].append(x_[i].astype('f4'))
+        p['mnames']=list(mk)
     return p
-small(P,F,full_n,U,W_,'maia_head',mk,rough=1.,col=hsk,nrm=hnr,mr=mrh)
+PHEAD=P.copy(); hn_=nr(full_n*(1-LIDW)[:,None]+LIDN) if LIDON else full_n; small(P,F,hn_,U,W_,'maia_head',mk,rough=1.,col=hsk,nrm=hnr,mr=mrh)
 gone=lambda k,sel:(k&sel)
 ka=gq&(isa[dQ].all(1))&(tf[dQ].min(1)>.22); F,U=sub(ka); u=np.unique(F); r=np.zeros(len(P),int); r[u]=np.arange(len(u)); pack(P[u],r[F],full_n[u],U,W_[u],M_[u],'maia_hands',rough=.55,col=sk)
 sockR,sockL=kny-.045,kny-.150; P3=P.copy()
@@ -272,7 +320,7 @@ for k_,nme,f_,al in(('teeth_base','maia_teeth','teeth/teeth_base/teeth.png',None
     if k_=='eyelashes01':   # and shorter
         rt=dV_o[g][bt_o.query(V)[1]]; V=rt+(V-rt)*.62
     V=follow(V) if k_[:5]!='teeth' else V+(fh['a'][[13,14,61,291]]-fh['b'][[13,14,61,291]]).mean(0)-[0,W1.BITE,0]+(V-V.mean(0))*[-.03,0,-.05]-np.c_[0*V[:,:2],.0004+.0030*ss(np.abs(V[:,0]),.008,.019)]; V=V+(LID[gi[bt_.query(V)[1]]] if k_[:3]=='eye' else 0)+(nn[gi[bt_.query(V)[1]]]*.0006 if k_[:4]=='eyeb' else 0); TP=None
-    if k_=='teeth_base': import teeth; V,F,U,lowV,TA,TP=teeth.make(V,lowV); W=np.repeat(W[:1],len(V),0)
+    if k_=='teeth_base': import teeth; V,F,U,lowV,TA,TP=teeth.make(V*[1.05,1,1],lowV); V[:,2]+=np.where(lowV>.5,W1.TFWD[1],W1.TFWD[0]); W=np.repeat(W[:1],len(V),0)
     p=pack(V,F,nrm(V,F),U,W,None,nme,rough=.30 if al is None else .8,two=al is not None,col=TP if TP else (lambda a:cv2.imencode('.jpg',(a.astype('f4')*[1.07,1.10,1.12]).clip(0,255).astype('u1'),[1,93])[1].tobytes())(cv2.imread(tex(f_))) if al is None else (lambda a:cv2.imencode('.png',np.dstack([np.full(a.shape[:2]+(3,),(30,40,58) if 'brow' in f_ else (12,14,18),'u1'),np.clip(cv2.GaussianBlur(a[...,3].astype('f4'),(0,0),.7)*1.0,0,255).astype('u1')]))[1].tobytes())(cv2.imread(tex(f_),-1)),**({'alpha':al} if al else {}))
     i=gi[bt_.query(p['V'])[1]]; m=[x[i].astype('f4') for x in mk.values()]
     if k_=='eyelashes01':   # a lash is stiff: it goes with its root on the rim of the lid, and turns down when the lid shuts
@@ -282,19 +330,20 @@ for k_,nme,f_,al in(('teeth_base','maia_teeth','teeth/teeth_base/teeth.png',None
         LROOT={s_:q_[np.unique(rt_[q_[:,0]*s_>0])] for s_ in(1,-1)}
         rm=gi[bt_.query(q_[rt_]-[0,.0004,0])[1]]; m=[x[rm].astype('f4') for x in mk.values()]; v_=q_-q_[rt_]; tn=np.c_[0*v_[:,0],-1.5*np.maximum(v_[:,1],0)-.25*np.maximum(v_[:,2],0),0*v_[:,0]]
         for z,s_ in((0,1),(1,-1)): m[z]=(m[z]+tn*(q_[:,0]*s_>0)[:,None]).astype('f4')
-    if al is None: low=lowV[p['vi']][:,None]; m=[x[i]*0 for x in mk.values()]; mo=Kq('mouth-open')[g]; ch=mo[np.argsort(mo[:,1])[:60]].mean(0); m[4]=(np.repeat(ch[None]*.95,len(i),0)*low).astype('f4'); m[-1]=m[4]*sm_['jaw']*.79; p['ao']=TA[p['vi']]
+    if al is None: low=lowV[p['vi']][:,None]; m=[x[i]*0 for x in mk.values()]; mo=Kq('mouth-open')[g]; ch=mo[np.argsort(mo[:,1])[:60]].mean(0); m[4]=(np.repeat(ch[None]*.95,len(i),0)*low).astype('f4'); m[-1]=m[4]*sm_['jaw']*W1.LAUGHJAW; p['ao']=TA[p['vi']]
     p['morph']=[np.asarray(x,'f4') for x in m]; p['mnorm']=[np.zeros_like(p['V'],'f4') for _ in m]; p['mnames']=list(mk)
     if al is None: import tongue; tongue.add(parts,p,low[:,0]); parts[-1]['name']='maia_tongue'
 # the wet inner side of the lower lip: it stands behind the slit between the lips and goes with the lower lip, so no tooth and no dark shows through a closed mouth
 hF_=tri(dQ[gq]); fa_=fh['a']; UPi=[78,191,80,81,82,13,312,311,310,415,308]; sx=np.linspace(-.0150,.0150,41); o_=np.argsort(fa_[UPi,0]); sy=np.interp(sx,fa_[UPi,0][o_],fa_[UPi,1][o_]); sz=np.interp(sx,fa_[UPi,0][o_],fa_[UPi,2][o_]); lowi=np.where(g&(lw_>.6)&(np.abs(dV[:,1]-1.1755)<.005)&(dV[:,2]>.118))[0]; tl_=cKDTree(dV[lowi]); IV=np.array([[x,y+h,z-b] for h,b in((.0013,.0019),(.0004,.0009),(-.0006,.0009),(-.0020,.0014)) for x,y,z in zip(sx,sy,sz)]); I_=np.arange(len(IV)).reshape(4,-1); q_=np.stack([I_[:-1,:-1],I_[1:,:-1],I_[1:,1:],I_[:-1,1:]],-1).reshape(-1,4); IF=tri(q_); IN=nrm(IV,IF)
 if IN[:,2].mean()<0: IF=IF[:,::-1]; IN=-IN
-ip=pack(IV,IF,IN,np.zeros((len(IF),3,2)),np.repeat((np.arange(NW)==nx['Head'])[None].astype('f4'),len(IV),0),None,'maia_inlip',rough=.6,two=True,col=cv2.imencode('.jpg',np.full((8,8,3),(78,76,142),'u1'))[1].tobytes()); wq,wi=tl_.query(ip['V'],k=6); wq=1/(wq+1e-4); ip['morph']=[((x[lowi[wi]]*wq[...,None]).sum(1)/wq.sum(1)[:,None]).astype('f4') for x in mk.values()]; ip['mnorm']=[np.zeros_like(ip['V'],'f4') for _ in mk]; ip['mnames']=list(mk)
+ip=pack(IV,IF,IN,np.zeros((len(IF),3,2)),np.repeat((np.arange(NW)==nx['Head'])[None].astype('f4'),len(IV),0),None,'maia_inlip',rough=.6,two=True,col=cv2.imencode('.jpg',np.full((8,8,3),(78,76,142),'u1'))[1].tobytes()); wq,wi=tl_.query(ip['V'],k=6); wq=1/(wq+1e-4); ip['morph']=[((x[lowi[wi]]*wq[...,None]).sum(1)/wq.sum(1)[:,None]).astype('f4') for x in mk.values()]; ip['mnorm']=[np.zeros_like(ip['V'],'f4') for _ in mk]; ip['mnames']=list(mk); [ip['morph'].__setitem__(j,(ip['morph'][j]+np.array([0,-.0035,.0012])*k_).astype('f4')) for j,k_ in((4,1.),(6,1.),(-1,1.))]   # as soon as she opens her mouth it goes down into the lip
 # her lashes: single fine hairs along the rim of the upper lid, longer towards the outside
 lp=next(p for p in parts if p['name']=='maia_lash'); parts[:]=[x_ for x_ in parts if x_ is not lp]; rl=np.random.default_rng(6); LVv=[];LFf=[];LNn=[];LM=[[] for _ in mk]; LJ=[]
 for s_ in(1,-1):
     q_=LROOT[s_]; q_=q_[np.argsort(np.abs(q_[:,0]))]; x_=np.abs(q_[:,0]); xs=np.linspace(x_[0]+.0006,x_[-1]-.0004,9); ys=np.array([np.median(q_[np.argsort(np.abs(x_-x))[:4]],0) for x in xs]); ys=np.stack([np.polyval(np.polyfit(xs,ys[:,c],4),xs) for c in range(3)],1); ys[:,0]=xs*s_; cu=CS(xs,ys)
     # every lash goes with the rim of the lid: of the points near its root the one that falls furthest, and neighbours alike. Single lashes that held on to the skin above stood across the closed lid
     bl_=mk['blink_L' if s_>0 else 'blink_R']; fg=np.linspace(0,1,60); rg_=np.array([cu(xs[0]+f*(xs[-1]-xs[0])) for f in fg]); nb_=[gi[bt_.query_ball_point(r-[0,.0004,0],.0022) or [bt_.query(r)[1]]] for r in rg_]; ib_=np.array([n[np.argmin(bl_[n][:,1])] for n in nb_]); kr=np.exp(-(np.arange(-9,10)/4.)**2); kr/=kr.sum(); sm1=lambda x:np.stack([np.convolve(np.pad(x[:,c],9,'edge'),kr,'valid') for c in range(3)],1); DL=[sm1(x[ib_]) for x in mk.values()]
+    print('lashes fall mm',(DL[list(mk).index('blink_L' if s_>0 else 'blink_R')][::8,1]*1000).round(1),'root from the eye mm',((rg_[::8]-EYES[0 if s_>0 else 1])*1000).round(1).tolist(),'rim falls',[round(float(bl_[n][:,1].min())*1000,1) for n in nb_[::8]])
     ob_=len(LVv)   # where they stand close at the root they make one dark line, which goes with the rim
     for j in range(60):
         r_=cu(xs[0]+fg[j]*(xs[-1]-xs[0])); th=.00019*min(1,6*fg[j]+.25,8*(1-fg[j])+.25)
@@ -323,6 +372,7 @@ for p in parts:
     if 'bone' in p: p['J']=np.zeros((len(p['V']),4),int); p['J'][:,0]=nx[p.pop('bone')]; p['W']=np.zeros((len(p['V']),4),'f4'); p['W'][:,0]=1
 print('waist radius',np.hypot(G[0,:,0],G[0,:,2]-zc).mean().round(3),'hem y',G[-1,:,1].min().round(3),G[-1,:,1].max().round(3))
 # Where cloth lies near cloth and skin near cloth, less light gets in: under the chin, in the collar, below straps and arms, under the skirt. Without it she stood there like something lit from inside
+MDEEP=np.load('lmk/mouth_deep.npy'); HT_=cKDTree(PHEAD); assert len(PHEAD)==len(MDEEP)
 def shade(parts,far=.16,rays=44):
     r=np.random.default_rng(8); no=('lap','lash','inlip','eyes','teeth','fly','string'); oc=[p for p in parts if not any(x in p['name'] for x in no) and 'plait' not in p['name']]; o=0; VV=[];FF=[]
     for p in oc: VV.append(p['V']); FF.append(p['F']+o); o+=len(p['V'])
@@ -337,7 +387,10 @@ def shade(parts,far=.16,rays=44):
                 if q is not None: h+=1-q/far
             ao[i]=h/rays
         d_,n_=cKDTree(np.c_[V[a],N[a]*.012]).query(np.c_[V,N*.012],k=6); w_=1/(d_+.002); oo=(ao[n_]*w_).sum(1)/w_.sum(1); k_=.30+.62*ss(oo,.62,.85) if 'head' in p['name'] else .85; k_=np.minimum(k_,.42+.5*ss(V[:,1],fh['a'][152,1]-.012,fh['a'][152,1]+.004)) if 'head' in p['name'] else k_   # the neck under the jaw: her photograph shows it hardly darker than the face
-        fl_=.18 if 'head' not in p['name'] else np.where((np.abs(V[:,0])<.026)&(np.abs(V[:,1]-fh['a'][14,1])<.028)&(V[:,2]<fh['a'][14,2]-.009),.55,.18); p['ao']=np.clip(1-k_*oo*1.15,fl_,1);
+        fl_=.18 if 'head' not in p['name'] else np.where((np.abs(V[:,0])<.026)&(np.abs(V[:,1]-fh['a'][14,1])<.028)&(V[:,2]<fh['a'][14,2]-.009),.55,.18); p['ao']=np.clip(1-k_*oo*1.15,fl_,1) if 'tongue' not in p['name'] else np.full(len(V),.42);
+        if p['name'].endswith('_head'): md_=MDEEP[HT_.query(V)[1]]; in_=~np.isnan(md_); p['ao'][in_]=np.interp(md_[in_]*1000,[0,3,6,10,16,40],[1,.88,.60,.32,.17,.12])   # inside the mouth the light falls off with the depth
+        if p['name'].endswith('_head'):   # the fold of the upper lid lies in the dark while the eye is open and comes out when it shuts: its shade is the lid's own, not painted on, or a grey patch comes down with every blink
+            i_=HT_.query(V)[1]; mv_=np.maximum(np.linalg.norm(mk['blink_L'],axis=1),np.linalg.norm(mk['blink_R'],axis=1))[i_]; p['ao']=np.maximum(p['ao'],.84*ss(mv_,.0004,.0016))
         if p['name'].endswith('_head'): d_=fh['a'][14,1]-V[:,1]; n_=np.clip((d_-.035)/.03,0,1); p['ao']=1-(1-p['ao'])*(1-.45*n_)   # the neck: in the photograph light from below, from the pale floor, reaches it
         t0+=len(a); print('shade',p['name'],len(a),p['ao'].min().round(2),p['ao'].mean().round(2))
 shade(parts); write(OUT,parts,names,BB,parent)

@@ -59,7 +59,7 @@ for k_,(c_,s_,f_) in dict(fr=fr,sL=sL,sR=sR).items():
     if k_!='fr': w_*=np.where((P[:,1]<a[152,1]+.030)&(hairy(c_)>.12),0,1)
     else: w_*=np.where((P[:,1]<a[152,1]+.012)&(hairy(c_)>.3),0,1)
     im=np.zeros((T,T),'f4'); im[H]=w_; im=np.minimum(im,cv2.erode(im,np.ones((T//110,)*2))); im=np.minimum(im,G(im,T/170)); src[k_]=[c_,im[H]]
-F,wF=src['fr']; core=(np.linalg.norm((P-a[[4,10,152,234,454]].mean(0))*[1,1,.6],axis=1)<.06)&(wF>.6)&(hairy(F)<.05); SKIN=np.median(F[core],0); print('skin blue green red',SKIN.round())
+RAWF=src['fr'][1].copy(); F,wF=src['fr']; core=(np.linalg.norm((P-a[[4,10,152,234,454]].mean(0))*[1,1,.6],axis=1)<.06)&(wF>.6)&(hairy(F)<.05); SKIN=np.median(F[core],0); print('skin blue green red',SKIN.round())
 for k_ in('sL','sR'):
     c_,w_=src[k_]; m=(w_>.15)&(wF>.15)&(hairy(c_)<.05)&(hairy(F)<.05); r=(np.median(F[m],0)/np.median(c_[m],0)).clip(.82,1.22); print(k_,'tone',r.round(3),m.sum()); hh=hairy(c_)[:,None]; src[k_][0]=c_*(r*(1-hh)+hh)
 rg=np.random.default_rng(2); nz=rg.normal(size=(T,T)).astype('f4'); fine=G(nz,1.3); fine/=fine.std(); mid=G(nz,9); mid/=mid.std(); fine,mid=fine[H],mid[H]
@@ -114,7 +114,7 @@ a3_=out[:top_].astype('f4'); g3_=a3_.mean(2,keepdims=True); l3=G(g3_*m_,T/45)[..
 # the back of the ear and its root lie in the shade of ear and hair
 oe=out[H]; en=(cKDTree(V[ear]).query(P)[0]<=cKDTree(V[~ear]).query(P)[0]+.001)&(pt==1); hn=cKDTree(P[(hs>.9)&(pt==1)][::7]).query(P)[0]; ek=en*np.maximum.reduce([.8*(cKDTree(V[~ear]).query(P)[0]<.004)*(P[:,2]<pts['eartop'][2]-.003)*(P[:,1]>pts['earlow'][1]+.002),.80*(1-ss(hn,.001,.005))*(P[:,2]<pts['eartop'][2]+.004),.55*ss(-Nn[:,2],.15,.6)]); ek=np.maximum(ek,.88*(~en)*(pt==1)*(np.abs(P[:,0])>.045)*(P[:,2]<pts['eartop'][2]-.001)*ss(P[:,2],pts['earback'][2]-.014,pts['earback'][2]-.004)*ss(P[:,1]+.002*mid,pts['earlow'][1]-.003,pts['earlow'][1]+.018)*(P[:,1]<pts['eartop'][1]+.004)); ek=G(img(ek.astype('f4')),6)[H]; oe=oe*(1-ek[:,None])+oe.clip(0,120)*np.array([.18,.18,.22])*ek[:,None]; out[H]=oe
 # where the lips meet there is a soft dark line, no light one
-u1_=np.array([78,191,80,81,82,13,312,311,310,415,308]); q_=np.concatenate([a[u1_[i]]*(1-t_)+a[u1_[i+1]]*t_ for i in range(10) for t_ in np.linspace(0,1,30)[:,None,None]]); ds_=cKDTree(q_).query(P)[0]; se_=G(img((.62*np.exp(-(ds_/.0009)**2)*(pt==1)).astype('f4')),1.2)[H][:,None]; oe=out[H]; out[H]=oe*(1-se_)+np.array([50,46,96.])*se_
+u1_=np.array([78,191,80,81,82,13,312,311,310,415,308]); q_=np.concatenate([a[u1_[i]]*(1-t_)+a[u1_[i+1]]*t_ for i in range(10) for t_ in np.linspace(0,1,30)[:,None,None]]); ds_=cKDTree(q_).query(P)[0]; se_=G(img((.40*np.exp(-(ds_/.0009)**2)*(pt==1)).astype('f4')),1.2)[H][:,None]; oe=out[H]; out[H]=oe*(1-se_)+np.array([58,52,112.])*se_
 # inside the nostrils it is dark: skin there looks at skin a few millimetres away
 import bpy; from mathutils.bvhtree import BVHTree as BT_; bt_n=BT_.FromPolygons(V.tolist(),tris.tolist()); nb_=np.where((np.abs(V[:,0])<.022)&(np.abs(V[:,1]-a[2,1]-.003)<.013)&(V[:,2]>a[2,2]-.022))[0]; in_=np.zeros(len(V))
 for i in nb_:
@@ -129,6 +129,22 @@ zn_=G(img(((P[:,1]<a[152,1]+.030)&(P[:,2]<a[152,2]-.020)&(pt==1)).astype('f4')),
 # over the crown, where no photograph sees her, the drawn hairs go over into the photographed ones without a line
 # beside her photograph the drawn skin came out paler and greyer: the light of the room lies on it once more
 WARM=np.array([.93,.97,1.01]); wm_=G(img((ss(out[H][:,2]-out[H][:,0],18,45)).astype('f4')),1.5)[...,None]; out=(out*(1+(WARM-1)*wm_)).clip(0,255)
-cv2.imwrite(A_[2],out.astype('u1')); np.save('lmk/skin_bgr.npy',SKIN*WARM); print('done')
-# relief from the light and dark of the skin, weak
-g_=G(out.mean(2).astype('f4'),.8); hp=g_-G(g_,5); hh_=1-ss(G(g_,6),30,55); hp=np.clip(hp,-14,14)*ss(g_,55,85)+np.clip(hp*.14,-1,1)*hh_; nx=cv2.Sobel(hp,cv2.CV_32F,1,0,ksize=3)*.003; ny=cv2.Sobel(hp,cv2.CV_32F,0,1,ksize=3)*.003; n_=np.dstack([np.ones_like(nx),ny,-nx]); n_/=np.linalg.norm(n_,axis=2,keepdims=True); cv2.imwrite(A_[2].replace('.png','_n.png'),((n_*.5+.5)*255).astype('u1'))
+# round the opening of the lips the photograph sees nothing (the lips are shut and turn in there): the skin goes on evenly from the last places it does see, and turns into the wet red of the inside at the rim
+lx_=np.where((pt==1)&(np.abs(P[:,0]-a[13,0])<.036)&(P[:,1]-a[13,1]<min(.024,a[2,1]-a[13,1]-.005))&(P[:,1]-a[13,1]>-.024)&(P[:,2]>a[[61,291],2].min()-.012))[0]; ly_,lxx_=np.where(hit); ly_,lxx_=ly_[lx_],lxx_[lx_]; b0,b1,c0,c1=ly_.min()-3,ly_.max()+4,lxx_.min()-3,lxx_.max()+4
+def cut(v): o=img(np.asarray(v,'f4')); return o[b0:b1,c0:c1].copy()
+gd=cut((pt==1)*(RAWF>.22)); lm8=out[b0:b1,c0:c1].mean(2).astype('f4'); md8=(G(lm8*gd,9)/(G(gd,9)+1e-3)); nr_=cut(np.exp(-(cKDTree(V[np.intersect1d(np.unique(Q[mouth]),np.unique(Q[head]))]).query(P)[0]/.0045)**2)*(pt==1)); gd=gd*(1-(lm8<.80*md8)*(nr_>.25)); gd=cv2.erode(gd,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(13,13))); in1=cut(pt==1)>.5; ri=cut((pt==1)*(cKDTree(V[np.intersect1d(np.unique(Q[mouth]),np.unique(Q[head]))]).query(P)[0]<.0009))>.5
+RIMC=np.array([86,90,150.],'f4'); X8=out[b0:b1,c0:c1].astype('f4'); fx8=(gd>.5)|ri; Y8=np.where(ri[...,None],RIMC,X8); no8=Y8*fx8[...,None]; W8=fx8.astype('f4'); cur=None
+for s8 in (48,24,12,6,3,1.5):
+    n8=np.dstack([G(no8[...,j],s8) for j in range(3)]); w8=G(W8,s8)[...,None]; est=n8/(w8+1e-4); cur=est if cur is None else cur*(1-ss(w8,.02,.25))+est*ss(w8,.02,.25)
+for _ in range(250): cur=np.where(fx8[...,None],Y8,cur); cur=cv2.blur(cur,(3,3))
+cur*=(1+.014*cut(fine)[...,None]+.02*cut(mid)[...,None]); al8=G((1-gd).astype('f4'),2.2); al8=np.maximum(al8,(1-gd))[...,None]; ed8=np.ones(al8.shape[:2],'f4'); ed8[:12]=0; ed8[-12:]=0; ed8[:,:12]=0; ed8[:,-12:]=0; al8=al8*G(ed8,5)[...,None]; out=np.asarray(out); out[b0:b1,c0:c1]=X8*(1-al8)+cur*al8; em8=~in1; lo8=G((em8&(cut(np.ones(len(P)))<.5)).astype('f4'),1.)>0; print('round the lips: seen',round(float(gd[in1].mean()),2))
+# the inside of the lips and the mouth: it begins in the colour of the lip beside it, is wet and red behind it and dark only far inside. One flat dark colour from the edge on made every open mouth look torn off at the lips
+from scipy.sparse import coo_matrix as CO_; from scipy.sparse.csgraph import dijkstra as DJ_
+mq_=Q[mouth]; e_=np.r_[mq_[:,[0,1]],mq_[:,[1,2]],mq_[:,[2,3]],mq_[:,[3,0]]]; e_=e_[e_[:,0]!=e_[:,1]]; e_=np.unique(np.sort(e_,1),axis=0); L_=np.linalg.norm(V[e_[:,0]]-V[e_[:,1]],axis=1)+1e-7; rim_=np.intersect1d(np.unique(mq_),np.unique(Q[head])); mdep=DJ_(CO_((L_,(e_[:,0],e_[:,1])),(len(V),)*2),directed=False,indices=rim_,min_only=True); print('inside of the mouth: rim',len(rim_),'deep mm',np.round(np.percentile(mdep[np.unique(mq_)],[10,50,90,100])*1000,1)); full_=np.full(len(w['V']),np.nan); mi_=np.unique(mq_); full_[vi[mi_]]=mdep[mi_]; np.save('lmk/mouth_deep.npy',full_)
+ip_=pt==3; dm_=np.zeros(len(P)); lipc=np.array([86,90,150.]); rimP=V[rim_]
+oc_=O[mouth].reshape(-1,2)*T-.5; ov_=Q[mouth].ravel(); oy_,ox_=np.where(hit); dd_,ni_=cKDTree(oc_).query(np.c_[ox_,oy_][ip_],k=12); qq_=1/(dd_+.3)**2; dm_[ip_]=(mdep[ov_][ni_]*qq_).sum(1)/qq_.sum(1)*1000   # in the picture, not in the room: folds of the mouth lie against each other there
+hp_=(pt==1)&(cKDTree(rimP).query(P)[0]<.0030)&(cKDTree(rimP).query(P)[0]>.0012); hc_=out[H][hp_]; rb_=lambda q:(lambda D,I:(hc_[I]/(D[...,None]+1e-3)).sum(1)/(1/(D+1e-3)).sum(1)[:,None])(*cKDTree(P[hp_]).query(q,k=40)); edge_=rb_(P[ip_]); print('lip beside the rim',np.median(hc_,0).round())
+x_=dm_[ip_]; ty=lambda v:np.stack([np.interp(x_,[0,2.5,6,14,30,60],[r[j] for r in v]) for j in range(3)],1); inn=ty([lipc,(86,86,154),(84,82,152),(72,68,134),(52,46,100),(34,30,66)]); k_=(1-ss(x_,.0,2.2))[:,None]; oe=out[H].copy(); oe[ip_]=(edge_*k_+inn*(1-k_))*(1+.03*mid[ip_])[:,None]; rk_=G(img((ip_).astype('f4')),.1); out[H]=oe
+# the picture goes on a few points past the edge of the piece, or its rim takes the colour of the empty paper
+fill_=(pid_img:=img(ip_.astype('f4')))>.5; ys_,xs_=np.where(fill_); y0_,y1_m,x0_,x1_m=ys_.min()-12,ys_.max()+12,xs_.min()-12,xs_.max()+12; sub_=out[y0_:y1_m,x0_:x1_m]; fs_=fill_[y0_:y1_m,x0_:x1_m]; from scipy.ndimage import distance_transform_edt as EDT_; id_=EDT_(~fs_,return_distances=False,return_indices=True); sub_[:]=sub_[id_[0],id_[1]]
+np.save('lmk/skin_bgr.npy',SKIN*WARM); np.savez('/tmp/tex_state.npz',out=out.astype('f4'),hit=hit,P=P,pt=pt,Nn=Nn,hs=hs,a=a,V=V,ear=ear,skin=SKIN*WARM,eartop=pts['eartop'],earlow=pts['earlow'],earback=pts['earback'],name=A_[2]); print('done')
