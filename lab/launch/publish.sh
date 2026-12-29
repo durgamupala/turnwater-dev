@@ -7,7 +7,7 @@
 set -e; S=/home/user/site; R=$(cd "$(dirname "$0")/../.." && pwd); A=$1; N=$2; [[ "$N" =~ ^[a-z0-9-]+$ ]] || { echo "name?"; exit 1; }
 git -C "$R" fetch -q --depth 5 origin gh-pages; [ -d $S ] || git -C "$R" worktree add -q --detach $S FETCH_HEAD; git -C $S reset -q --hard; git -C $S clean -qfd; git -C $S checkout -q --detach "$(git -C "$R" rev-parse FETCH_HEAD)"; WAS=$(git -C $S rev-parse HEAD)
 if [ "$A" = back ]; then C=$(git -C $S log -1 --format=%H --grep="^An Inch:" -- $N); [ -n "$C" ] || { echo "nothing to take back"; exit 1; }; git -C $S revert --no-edit $C >/dev/null
-else [ -f "$A/index.html" ] && [ -f "$A/version.json" ] || { echo "$A is no built copy"; exit 1; }; V=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['version'])" "$A/version.json")
+else [ -f "$A/index.html" ] && [ -f "$A/version.json" ] || { echo "$A is no built copy"; exit 1; }; ! grep -q '127\.0\.0\.1' "$A"/index.html $(ls "$A"/f/*.js) || { echo "a test copy, not for the public"; exit 1; }; V=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['version'])" "$A/version.json")
  if [ -f $S/$N/version.json ]; then python3 - $S/$N "$A" <<'P'
 import sys,re,os
 site,new=sys.argv[1:]; main=re.search(r"s\.src = '([^']+)'",open(site+'/index.html').read())[1]; need=set(re.findall(r'f/[0-9a-f]{12}\.\w+',open(f'{site}/{main}').read()))|{main}
