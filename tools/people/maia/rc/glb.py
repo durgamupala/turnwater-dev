@@ -50,6 +50,7 @@ def write(path,parts,names,Bind,parent):
         mats.append(m)
         A={'POSITION':add(p['V'].astype('<f4'),'VEC3',5126,34962,True),'NORMAL':add(p['N'].astype('<f4'),'VEC3',5126,34962),'TEXCOORD_0':add(p['uv'].astype('<f4'),'VEC2',5126,34962),
            'JOINTS_0':add(p['J'].astype('u1'),'VEC4',5121,34962),'WEIGHTS_0':add(p['W'].astype('<f4'),'VEC4',5126,34962)}
+        if 'ao' in p: A['COLOR_0']=add(np.repeat(p['ao'][:,None],3,1).astype('<f4'),'VEC3',5126,34962)   # how much of the sky each point sees
         if 'skirt' in p: A['_LINEN']=add(p['skirt'].astype('<f4'),'VEC4',5126,34962); A['_LINENN']=add(p['skirtn'].astype('<f4'),'VEC3',5126,34962)   # hem.ts
         meshes.append({'name':p['name'],'primitives':[{'attributes':A,'indices':add(p['F'].astype('<u4').ravel(),'SCALAR',5125,34963),'material':len(mats)-1}]})
         if p.get('morph') is not None:   # face shapes: moves added to the points
