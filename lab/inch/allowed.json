@@ -98,5 +98,13 @@
   "S2 things | not on the list | door_n1_dark | thing": {
     "cm": 210,
     "why": "a dark sheet behind a shut door, so that no light comes through its joints"
+  },
+  "S2 things | not on the list | house_n4_room | thing": {
+    "cm": 370,
+    "why": "the room behind a door the helpers open; its furniture and walls are listed one by one"
+  },
+  "S2 things | not on the list | house_s3b_room | thing": {
+    "cm": 370,
+    "why": "the room behind a door the helpers open; its furniture and walls are listed one by one"
   }
 }
