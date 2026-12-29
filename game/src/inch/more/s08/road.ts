@@ -1,9 +1,12 @@
 import * as THREE from 'three';
+import { dress, houses } from './real';
 import { Stage, TONE, V } from './stage';
 import type { Game } from '../../game';
 /* STATION ROAD, from the gatehouse at the bridge (z 77.6) down to your own corner (z 0). Mill on the east side, station on the west side, houses between. Seen in S8, S9 and S13. Stand-in: right sizes, plain colours. */
 export const ROAD = { x0: -43, x1: -37, z0: -3, z1: 77.6 }, MILL = { x: -37, z: 47 }, STATION = { x: -43, z: 24, inside: [-53, -43, 17, 31] as const }, HOME = { x: -40, z: -3 };
 export interface Road extends Stage { chimney: THREE.Object3D; cartObj: THREE.Object3D; houses: string[]; burn: (id: string) => void; wheel: THREE.Object3D; barrel: THREE.Object3D; bench: THREE.Object3D; door: THREE.Object3D; /** your own door, turned about its hinge */ home: THREE.Object3D }
+/** the houses, cart, barrel and bench the game already has, in place of the boxes */
+export async function realRoad(s: Road) { await Promise.all([houses(s), dress(s, s.cartObj, 'p_cart', Math.PI / 2), dress(s, s.barrel, 'p_barrel'), dress(s, s.bench, 'p_bench', Math.PI / 2)]); }
 export function road(g: Game, night = false): Road {
   const s = new Stage(g, 'x_station_road') as Road, { x0, x1, z0, z1 } = ROAD; s.houses = ['road_w1', 'road_w2', 'road_e1', 'road_e2', 'road_w4'];
   s.ground(-75, -5, -20, z1, TONE.mud, -0.03); s.ground(x0 + 0.9, x1 - 0.9, z0, z1, TONE.road);
@@ -26,7 +29,7 @@ export function road(g: Game, night = false): Road {
   { const o = new THREE.Group(); o.name = 'road_chimney'; const m = s.mesh(new THREE.BoxGeometry(0.8, 1.7, 0.8), TONE.brick, o); m.position.y = 0; for (const x of [-0.2, 0.2]) s.mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.4, 10), 0x9a5f45, o).position.set(x, 1.05, 0); o.position.set(x1 + 1.3, 8.3, 29); s.root.add(o); s.chimney = o; }
   s.barrel = s.box('road_barrel', -42.0, 69.5, 0.12, [0.62, 0.9, 0.62], TONE.wood, { round: true, kind: 'loose' }); s.bench = s.box('road_bench', -37.75, 43.5, 0.12, [0.42, 0.46, 1.7], TONE.wood, { kind: 'loose' });
   // lamps
-  for (const [i, z] of [68, 40, 12].entries()) { s.box('road_lamp' + i, x0 + 0.5, z, 0, [0.12, 3.1, 0.12], TONE.iron, { round: true, thin: true }); const l = s.mesh(new THREE.BoxGeometry(0.26, 0.36, 0.26), s.mat(0xffe2b0, { emissive: 0xffb860, emissiveIntensity: night ? 2.2 : 0.2 })); l.position.set(x0 + 0.5, 3.3, z); l.name = 'road_lamp_glass'; if (night) { const p = new THREE.PointLight(0xffc07a, 14, 15, 1.7); p.position.set(x0 + 1, 3.1, z); s.root.add(p); } }
+  for (const [i, z] of [68, 40, 20].entries()) { s.box('road_lamp' + i, x0 + 0.5, z, 0, [0.12, 3.1, 0.12], TONE.iron, { round: true, thin: true }); const l = s.mesh(new THREE.BoxGeometry(0.26, 0.36, 0.26), s.mat(0xffe2b0, { emissive: 0xffb860, emissiveIntensity: night ? 2.2 : 0.2 })); l.position.set(x0 + 0.5, 3.3, z); l.name = 'road_lamp_glass'; if (night) { const p = new THREE.PointLight(0xffc07a, 14, 15, 1.7); p.position.set(x0 + 1, 3.1, z); s.root.add(p); } }
   /** the fire has been here: black front, no roof, beams */ s.burn = (id) => { s.root.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh || !o.name.startsWith(id)) return; if (o.name === id + '_roof') o.visible = false; else m.material = s.mat(TONE.burnt); }); };
   void V; return s;
 }

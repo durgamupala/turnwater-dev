@@ -1,15 +1,15 @@
 import * as THREE from 'three';
 import type { Use } from '../contract';
-import type { MakeScene } from '../game';
+import type { MakeScene, MakeSceneSlow } from '../game';
 import { makeRifle, rifle, alive } from '../moves/things';
-import { STATION, road } from './s08/road';
+import { STATION, realRoad, road } from './s08/road';
 import { TONE, V, clamp, wrap, you } from './s08/stage';
 import { keep } from './story';
 /* SEVEN O'CLOCK. You follow Adam, who counts his steps in the dark, to the station. You could take the rifle out of his hands. You take your thumbs away instead. */
 type Phase = 'start' | 'follow' | 'station' | 'rifle' | 'wait' | 'letter' | 'down' | 'morning' | 'cups' | 'end';
 const ADAM = { x: -47.2, z: 24.3 }, BED = { x: -50.75, z: 22.85 }, ROOM = { x: -200, z: 0 };
-export const make: MakeScene = (g) => {
-  const s = road(g, true), me = g.you, ad = g.people.get('adam')!, jo = g.people.get('jonas')!, hA = alive(ad), hJ = alive(jo); let at = 0, took = false, given = false, n = 0, calm = 0, wrote = 0, blink = 0, morning = false, lowered = false, tried = false, swept = 0; const v = V();
+export const make: MakeSceneSlow = async (g) => {
+  const s = road(g, true); await realRoad(s); const me = g.you, ad = g.people.get('adam')!, jo = g.people.get('jonas')!, hA = alive(ad), hJ = alive(jo); let at = 0, took = false, given = false, n = 0, calm = 0, wrote = 0, blink = 0, morning = false, lowered = false, tried = false, swept = 0; const v = V();
   const lamp = new THREE.PointLight(0xffc583, 11, 13, 1.6); lamp.position.set(-49.6, 3.0, 25.6); s.root.add(lamp); { const b = s.mesh(new THREE.SphereGeometry(0.09, 12, 10), s.mat(0xffe2b0, { emissive: 0xffc070, emissiveIntensity: 2.6 })); b.position.set(-49.6, 3.2, 25.6); b.name = 'station_lamp'; const w = s.mesh(new THREE.CylinderGeometry(0.008, 0.008, 1.1, 6), TONE.dark); w.position.set(-49.6, 3.8, 25.6); }
   const gun = makeRifle(); gun.name = 'adams_rifle'; s.root.add(gun); let aiming = false; const aimAt = () => (aiming ? V(jo.pos.x, 1.05, jo.pos.z) : null); let held = hA ? rifle(hA, gun, aimAt) : null; const inHands = () => { if (held) return; const f = V(Math.sin(ad.yaw), 0, Math.cos(ad.yaw)), up = !!aimAt(); gun.position.set(ad.pos.x + f.x * 0.45, up ? 1.38 : 1.05, ad.pos.z + f.z * 0.45); gun.rotation.set(up ? 0 : -0.6, ad.yaw, 0, 'YXZ'); ad.reach.right = gun.position.clone().addScaledVector(f, -0.12); ad.reach.left = gun.position.clone().addScaledVector(f, 0.22); };
   const sheet = s.mesh(new THREE.BoxGeometry(0.15, 0.004, 0.2), 0xe9e4d6); sheet.name = 'jonas_letter'; sheet.visible = false; const pencil = s.mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.15, 6), 0xc99a35); pencil.name = 'pencil'; pencil.visible = false;
