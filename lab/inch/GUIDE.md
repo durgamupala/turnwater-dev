@@ -64,3 +64,12 @@ J runs it again, looks at the pictures, and lets somebody who has not seen it be
 `window.__inch`, with `?manual` in the address: THREE, scene, cam, renderer, ready, scenes, start(name), over(), step(seconds, draw), robot(), people(), place(x, z, yaw), walk(x, y), uses(), lang(code), and `things` = the shared list for the present scene. If the page draws through its own film grade: `draw(cam)`. Whatever is missing is reported as NOT CHECKED. An example that has it all: `lab/inch/bench.ts`.
 
 Source: turnwater-dev `lab/inch` on `claude/project-thread-wu5a1l`, `bash lab/inch/build.sh` makes this folder.
+
+## Hard edges of a real place
+On a page whose `solids` has `touches` and `floor`, `things` goes everywhere your feet can reach (every 20 cm) and says:
+- `an edge with nothing there`: you stop, and nothing drawn is within half a metre
+- `no hard edge`: you can stand in something drawn
+- `he walks out of the drawn world`: you get to a spot with no ground drawn under it
+Walls and heavy things are then no longer compared with the size on the list. Things that can be opened or taken still are.
+`speed` counts the drawing calls of the heaviest look of the whole run, all passes and shadows together.
+Figures whose root stays at nought are found by their pelvis.

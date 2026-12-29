@@ -1,1 +1,10 @@
-{}
+{
+  "S1 contact | gun in thing | you | knife right through | kitchen/bread": {
+    "cm": 19,
+    "why": "he cuts the bread: the blade has to go into it"
+  },
+  "S1 contact | gun in thing | you | knife | kitchen/bread": {
+    "cm": 19,
+    "why": "he cuts the bread: the blade has to go into it"
+  }
+}
