@@ -55,9 +55,13 @@ for y in np.arange(1.462,1.70,.017):
         p,q_=outmost(BX,o_,d_),outmost(B,o_,d_)
         if p is None or q_ is None or np.linalg.norm(p[0]-q_[0])>.07: continue
         th_=(.0008+.0036*float(ss(y,1.50,1.60))); gs.append(p[0]); gd.append(q_[0]-d_*th_)
-for a_,b_ in((x,z_) for x in np.linspace(-.05,.05,5) for z_ in np.linspace(-.05,.06,6)):
-    p=BX.ray_cast((a_,1.95,b_),(0,-1,0))[0]; q_=[B.ray_cast((a_+e_,1.95,b_+f__),(0,-1,0))[0] for e_ in(-.004,0,.004) for f__ in(-.004,0,.004)]; q_=[h for h in q_ if h is not None]; q_=(a_,max(h[1] for h in q_),b_) if q_ else None
-    if p is not None and q_ is not None: gs.append(np.array(p)); gd.append(np.array(q_)-[0,.0045,0])
+co_=np.array([0,1.615,.035])
+for el in np.radians(np.arange(8,91,9)):
+    for az in np.radians(np.arange(0,360,max(12,int(12/max(np.cos(el),.12))))):
+        if np.degrees(el)<62 and abs(np.degrees(az)-180)>95: continue
+        d_=np.array([np.sin(az)*np.cos(el),np.sin(el),np.cos(az)*np.cos(el)]); p=outmost(BX,co_,d_); hs_=[outmost(B,co_+np.array(o__),d_) for o__ in((0,0,0),(.004,0,0),(-.004,0,0),(0,.004,.004),(0,-.004,-.004))]; hs_=[h[0]@d_ for h in hs_ if h is not None]
+        if p is None or not hs_: continue
+        gs.append(p[0]); gd.append(co_+d_*(np.median(hs_)-co_@d_-.0045))
 gs,gd=np.array(gs),np.array(gd); dv_=gd-gs; nn_=cKDTree(gs).query(gs,k=8)[1]; okg=np.linalg.norm(dv_-np.median(dv_[nn_],1),axis=1)<.008; print('odd guides',(~okg).sum()); gs,gd=gs[okg],gd[okg]; print('guides at the back',len(gs)); src=np.r_[src,gs]; dst=np.r_[dst,gd]
 _,ui=np.unique(src.round(5),axis=0,return_index=True); f=RBF(src[ui],dst[ui]-src[ui],kernel='thin_plate_spline',smoothing=2e-6); D=f(X); q=ss(np.linalg.norm((X-[0,1.56,.11])*[1,.9,1],axis=1),.17,.09)[:,None]
 # far from the marks (back of the head, neck) the pull becomes the plain move of the whole head
