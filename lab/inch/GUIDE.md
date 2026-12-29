@@ -26,6 +26,7 @@ Any thread's computer has all it needs. Copy the folder, it is faster than runni
 | Name | What it finds |
 |---|---|
 | `contact` | plays the scene to its end: hands, bodies, clothes and held things in each other or in the world, hand not at real size, a held thing nobody touches, somebody jumps, sliding feet |
+| `calm` | people within 10 m of the eye: whoever stands, sits or kneels must not tremble (0.2 mm back and forth, many times a second) or twitch (trunk or head 5 mm, a hand or foot 8.5 mm faster or slower from one picture to the next, at 60 a second); no part of a body jerks within one picture; no thumb behind the hand or turned about itself |
 | `walkat` | You walk against every thing from up to eight sides: is there a hard edge. The scene is played until you may walk, and you are only put where your feet can bring you |
 | `things` | each thing against the shared list: missing, not listed, not the listed size (2.5 cm), hangs in the air, lies in another one |
 | `sides` | sheets of pictures from eight sides at five moments, faces and hands close. Finds nothing by itself: somebody has to look |
@@ -35,7 +36,7 @@ Any thread's computer has all it needs. Copy the folder, it is faster than runni
 | `use` | each usable thing: does using it change anything |
 | `strict` | dots that only an iPhone shows (a root or power of something below zero) |
 
-Without a name all nine run. Two runs at a time at most.
+Without a name all ten run. Two runs at a time at most.
 
 ## The limits
 Hands: 9.5 to 12.8 % of the height, wrist to fingertip. Never more than 4 % off while moving. In own body, clothes or a thing: 2 cm. Fingers in what they hold: 6 mm. Gap to what they hold: 1.2 cm. In the ground: 3 cm. A person: 60,000 triangles, 90 bones, pictures up to 1024 dots, 45 MB. A place: its share from `limits.ts`.
