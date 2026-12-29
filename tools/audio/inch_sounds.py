@@ -90,6 +90,11 @@ R = [onset(hit(486063, a, 2.4, .12), .004) for a in (.66, 4.23, 7.3)]; S_('rifle
 L_('breath', loop(flt(cut(481743, 1.55, 6.6), 90)), -26); S_('rifle_down', fade(hit(486075, 7.14, 1.0, .15), .02, .4), -22)
 S_('plank', [fade(hit(537755, a, .75, .05), .004, .25) for a in (5.36, 7.35, 9.01, 10.39, 11.83)], -16); S_('sit', fade(hit(483248, 6.22, .7, .2), .03, .2), -21)
 S_('chair', fade(cut(485143, 1.0, 1.15), .03, .1), -23)
+S_('shot', [fade(r, .001, .9) for r in R], -13, 80)
+def step(a, d): return fade(cob[int(a * SR):int((a + d) * SR)], .004, .08)
+subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', f'{OUT}/../../audio/steps/cobble.mp3', '-ac', '1', '-ar', str(SR), f'{SRC}/cobble.wav'], check=True); cob = sf.read(f'{SRC}/cobble.wav')[0]
+S_('step', [step(a, d) for a, d, *_ in json.load(open(f'{OUT}/../../audio/steps/steps.json'))['files']['cobble']['cobble'][:8]], -24)   # soldiers, somebody else's feet; your own come from audio/steps
+S_('close', [fade(mix((0, pk(flt(cut(391945, .1, .3), None, 2500), .5)), (.05, pk(flt(cut(i, .19, .2), None, 500), 1.))), .01, .1) for i in (164499, 164536)], -20)   # your hand shuts round it
 # --- the bridge
 L_('river', loop(flt(room(flt(cut(438832, 3, 28), None, 2500), 1.5, .6)[:int(28 * SR)], 80)), -31, 40)
 S_('envelope', fade(cut(497337, 2.55, 1.85), .02, .1), -22); S_('paper', fade(cut(447931, .2, 1.2), .02, .15), -23)

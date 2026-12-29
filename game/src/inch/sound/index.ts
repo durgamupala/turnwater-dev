@@ -10,9 +10,11 @@ interface Talk { [line: string]: { t: string; a?: number; n?: number; d: number;
 interface Pack { pad: number; s: Record<string, [at: number, bytes: number, kind: 'loop' | 'shot', meta: any[]]> }
 const MUSIC = new Set(['fiddle']);
 /** m at which a sound is as loud as recorded. Past that it falls as 1/d */
-const REF: Record<string, number> = { bell: 26, crowd: 60, town: 8, bang: 200, shot_far: 200, fiddle: 9, hammer: 9, glass: 4, glass_far: 14, rifles: 12, bucket: 5, river: 30, wind: 30, morning: 20, dog: 4, whistle: 5, door_shut: 3 };
+const REF: Record<string, number> = { bell: 26, crowd: 60, town: 8, bang: 200, shot_far: 200, fiddle: 9, hammer: 9, glass: 4, glass_far: 14, rifles: 12, shot: 12, bucket: 5, river: 30, wind: 30, morning: 20, dog: 4, whistle: 5, door_shut: 3 };
 /** a loop whose first time is a piece of its own: [that piece, how long before its end the loop comes in] */
 const FIRST: Record<string, [string, number]> = { kettle: ['kettle_on', .5] };
+/** other names the scenes use for the same thing */
+const SAME: Record<string, string> = { thud: 'ball_head', bounce: 'ball_floor', wood: 'plank', door: 'door_open' };
 const url = (f: string) => new URL(`inch/${f}`, document.baseURI).href;
 const LANGS = ['en', 'ar', 'zh', 'es', 'fr', 'pt', 'hi', 'bn', 'mr', 'te', 'ta', 'gu'];
 export const lang = () => { let l = new URLSearchParams(location.search).get('lang'); try { l ??= localStorage.getItem('tw.lang'); } catch { /* private mode */ } l ??= navigator.language.slice(0, 2); return LANGS.includes(l) ? l : 'en'; };
@@ -22,14 +24,14 @@ export interface InchSound extends Sound { /** the words of a line in the chosen
 export function makeSound(o: { ctx?: BaseAudioContext } = {}): InchSound {
   let ac = (o.ctx ?? null) as AudioContext | null, all: GainNode, veil: BiquadFilterNode, world: GainNode, own: GainNode, bus: Record<'voices' | 'effects' | 'music', GainNode>, duck: GainNode, ears: AudioListener;
   let pack: Pack | null = null, blob: ArrayBuffer | null = null, talk: Talk = {}, voice: ArrayBuffer | null = null, turn = 0, gone = false, k0 = 1;
-  const log: InchSound['log'] = [], open = new Map<string, Promise<AudioBuffer | null>>(), last = new Map<string, number>();
+  const log: InchSound['log'] = [], open = new Map<string, Promise<AudioBuffer | null>>(), last = new Map<string, number>(), kept: [string, number][] = [];
   type Say = { who: Who; line: string; from: () => V3; t0: number; d: number; e: string; pan?: PannerNode; src?: AudioBufferSourceNode; g?: GainNode; end: number };
   const saying = new Map<Who, Say>(); type Keep = { v: number; at?: V3; g: GainNode; pan?: PannerNode; src: AudioBufferSourceNode[]; trem?: GainNode; off?: number }; const keeps = new Map<string, Keep>(), want = new Map<string, { v: number; at?: V3 }>();
   const real = () => performance.now() / 1000;
 
   function build() {
     const c = ac!; ears = c.listener; all = c.createGain(); const lim = c.createDynamicsCompressor(); lim.threshold.value = -8; lim.knee.value = 6; lim.ratio.value = 12; lim.attack.value = .002; lim.release.value = .18; all.connect(lim); lim.connect(c.destination);
-    veil = c.createBiquadFilter(); veil.type = 'lowpass'; veil.frequency.value = 20000; veil.Q.value = .4; world = c.createGain(); world.connect(veil); veil.connect(all); own = c.createGain(); own.connect(all); duck = c.createGain(); duck.connect(world);
+    veil = c.createBiquadFilter(); veil.type = 'lowpass'; veil.frequency.value = 20000; veil.Q.value = .4; world = c.createGain(); world.connect(veil); veil.connect(all); own = c.createGain(); own.gain.value = .45; own.connect(all); duck = c.createGain(); duck.connect(world);
     bus = { voices: c.createGain(), effects: c.createGain(), music: c.createGain() }; bus.voices.connect(world); bus.effects.connect(duck); bus.music.connect(duck); levels(0);
     if (pack) for (const [n, w] of want) keep(n, w.v, w.at);
   }
@@ -52,10 +54,12 @@ export function makeSound(o: { ctx?: BaseAudioContext } = {}): InchSound {
   const first = (async () => { try { const [j, b] = await Promise.all([get('sound/sounds.json').then((r) => r.json()), get('sound/sounds.mp3').then((r) => r.arrayBuffer())]); pack = j; blob = b; if (ac) for (const [n, w] of want) keep(n, w.v, w.at); } catch { /* silent, but nothing stops */ } })();
   const ready = Promise.all([first, load()]).then(() => { });
 
-  /** unpacks one piece, once. Lines are let go after they were said, sounds stay (all of S1 to S7 together: see the check) */
+  /** unpacks one piece, once. Lines are let go after they were said, loops when they end; of the short sounds the latest 14 MB stay */
   function piece(name: string): Promise<AudioBuffer | null> {
-    let p = open.get(name); if (p) return p; const L = talk[name], S = pack?.s[name], src = L?.n ? voice : S ? blob : null, a = L?.n ? L.a! : S?.[0] ?? 0, n = L?.n ?? S?.[1] ?? 0; if (!src || !ac) return Promise.resolve(null);
-    p = ac.decodeAudioData(src.slice(a, a + n)).catch(() => null); open.set(name, p); return p;
+    let p = open.get(name); if (p) { const i = kept.findIndex((k) => k[0] === name); if (i >= 0) kept.push(...kept.splice(i, 1)); return p; } const L = talk[name], S = pack?.s[name], src = L?.n ? voice : S ? blob : null, a = L?.n ? L.a! : S?.[0] ?? 0, n = L?.n ?? S?.[1] ?? 0; if (!src || !ac) return Promise.resolve(null);
+    p = ac.decodeAudioData(src.slice(a, a + n)).catch(() => null); open.set(name, p);
+    if (S?.[2] === 'shot') void p.then((b) => { if (!b) return; kept.push([name, b.length * 4]); let sum = 0; for (let i = kept.length - 1; i >= 0; i--) if ((sum += kept[i][1]) > 14e6) { for (const [q] of kept.splice(0, i + 1)) open.delete(q); break; } });
+    return p;
   }
   function panner(at: V3, ref: number) { const p = ac!.createPanner(); p.panningModel = 'equalpower'; p.distanceModel = 'inverse'; p.refDistance = ref; p.rolloffFactor = 1; p.maxDistance = 1e4; put(p, at, true); return p; }
   function put(p: PannerNode, v: V3, now = false) { const t = ac!.currentTime; if (p.positionX) { if (now) { p.positionX.value = v.x; p.positionY.value = v.y; p.positionZ.value = v.z; } else { p.positionX.setTargetAtTime(v.x, t, .03); p.positionY.setTargetAtTime(v.y, t, .03); p.positionZ.setTargetAtTime(v.z, t, .03); } } else (p as any).setPosition(v.x, v.y, v.z); }
@@ -74,7 +78,7 @@ export function makeSound(o: { ctx?: BaseAudioContext } = {}): InchSound {
   function loud(who: Who) { const s = saying.get(who); if (!s) return 0; const t = real() - s.t0; if (t > s.d) { saying.delete(who); return 0; } if (!s.e) return ac && t > .1 ? .35 + .3 * Math.sin(t * 19) * Math.sin(t * 7.3) : 0; const q = t * 30, i = Math.floor(q), a = +(s.e[i] ?? 0), b = +(s.e[i + 1] ?? 0); return (a + (b - a) * (q - i)) / 9; }
 
   function play(name: string, at?: V3, volume = 1) {
-    log.push([Math.round(real() * 100) / 100, name]); if (log.length > 400) log.shift(); if (!ac) return; const S = pack?.s[name]; if (!S) { if (pack) console.warn('no such sound', name); return; } const spot = at?.clone(), t0 = real();
+    name = SAME[name] ?? name;    log.push([Math.round(real() * 100) / 100, name]); if (log.length > 400) log.shift(); if (!ac) return; const S = pack?.s[name]; if (!S) { if (pack) console.warn('no such sound', name); return; } const spot = at?.clone(), t0 = real();
     void piece(name).then((b) => {
       if (!b || !ac || real() - t0 > .5) return; const takes = S[3] as [number, number][]; let i = 0; if (S[2] === 'shot' && takes.length > 1) { const was = last.get(name) ?? -1; do i = Math.floor(Math.random() * takes.length); while (i === was); last.set(name, i); }
       const x = ac.createBufferSource(), g = ac.createGain(); x.buffer = b; g.gain.value = volume; if (takes.length > 1) x.playbackRate.value = .96 + Math.random() * .08; x.connect(g); out(name, g, spot); S[2] === 'shot' ? x.start(0, Math.max(0, takes[i][0] - .01), takes[i][1] + .06) : x.start(0, pack!.pad, S[3][0]); });
