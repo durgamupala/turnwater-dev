@@ -13,6 +13,11 @@ maia|(+)Look. There's ice in the kettle.
 maia|(+)The soup's flying! Leave it. That one's mine.
 adam|(+)We're leaning. Pull it straight.
 adam|(+)It's black outside. And it's noon.
+adam|(+)Carry the candle along the walls. Where it bends, there's a hole.
+adam|(+)One more. I can hear it, and I can't see it.
+maia|I don't sing.
+maia|(+)Another one! Higher!
+maia|(+)I forgot. Just now I forgot my leg.
 S29b
 cards1|How are things at home?
 cards2|No ship for five weeks. Is it a strike?
@@ -28,6 +33,12 @@ doctor|How long has he been holding it?
 you|(+)Thirty-five days.
 doctor|(+)My bag. The black one. Quickly.
 doctor|I'll think about you later.
+doctor|(+)You've come from down there. What's happened?
+doctor|(+)What does she talk about?
+you|(+)Horses. She wanted to know what they dream of.
+you|(+)Of grass, I said. As high as their ears.
+you|(+)Of being small again, I said.
+you|(+)Of a day when nobody rides them, I said.
 S29c
 adam|(+)Now it wants to fall. Don't let it.
 adam|(+)Too fast! The walls are getting hot!
@@ -40,12 +51,12 @@ general|I put her in the safest place there was.
 doctor|I know, Samuel. You would.
 nora|Mama. I've lost a tooth.
 doctor|Show me.
-doctor|(+)And now the other thing. Give him a rest. Take it.
-you|(+)I've got it.
+doctor|Not here.
+maia|I didn't sing.
 S30
 mother|My son was in that camp. Why should I get out of bed for his child? Or for you?
-you|(+)She's called Nora. There's a piece of my shell in her. He's been holding it still for thirty-seven days.
-you|(+)And the forty at the river. That was me.
+you|(+)She's nine.
+you|(+)It was my shell.
 jonas|Well, somebody take the other end. She's nine.
 mother|(+)Lift with your knees, boy.
 nora|(+)Who lives in that one?
@@ -55,6 +66,14 @@ doctor|Here. Here's the best light.
 nurse|So it was for you.
 nora|Is the train late?
 nurse|A bit.
+you|(+)He fired it. Her own father.
+you|And the men by the river. That was me.
+crowd1|(+)Mine was nineteen.
+crowd2|(+)Yours. And you come here and ask.
+crowd3|(+)Then let him carry her.
+crowd4|(+)We know who that was.
+jonas|(+)One step. All together. Lift!
+crowd1|(+)Give me a corner. My hands are free.
 S30b
 general|The war is over, Victor.
 victor|I'm sorry to hear that.
@@ -65,6 +84,7 @@ general|The child.
 victor|You see. That's why I didn't ask you.
 victor|(+)Mind the step.
 victor|(+)Tonight. All of them. Take the hill.
+general|(+)I've got it. Go and sleep.
 S31
 cook|(+)Eat first. Shoot afterwards. Take that round.
 cook|Sit down. You're letting the soup get cold.
@@ -73,7 +93,7 @@ general|I sent them. I knew that people would die. Every night I put them all on
 adam|And now?
 general|Now I know their names.
 general|(+)That was one of mine.
-maia|I know. And forty were ours.
+maia|I know. And the ones by the river were ours.
 jonas|If somebody put up a kite now, half of them out there would go home.
 you|Why not tonight?
 doctor|Because lamps throw shadows, and I've only got an inch. I need the sun in that window. Until then you hold in turns. There's no second try.
@@ -89,6 +109,14 @@ maia|The sea. You can come. Somebody has to lift us over the waves.
 you|I've got two hands.
 rosa|(+)Next to him? I'd rather stand.
 rosa|(+)Hm. He eats like anybody else.
+rosa|Mind who you put next to me. I pull hard.
+general|Theo. Martin Hale. The Ferris boy. Nobody could tell me his first name.
+nora|He's cheating! I saw his hand!
+maia|(+)It went up! Did you see? It went up!
+mother|(+)I said I wouldn't get up for her. Then I was up.
+nurse|(+)She ate half a bowl. Half!
+jonas|(+)Nobody here has asked me to leave yet.
+cook|(+)Two helpings each. I can't cook for less than sixty.
 S32
 general|I didn't tell you all of it. I've never told anybody why I fired.
 nora|Five more minutes.
@@ -120,10 +148,9 @@ rosa|(+)My window. It's all right. Somebody give me that rope.
 adam|(+)Both sides now! Both hands!
 adam|(+)Behind the house! The cook!
 cook|Mind the step.
-adam|(+)You haven't got a third hand. Nobody has.
 adam|(+)Get to Nora. He's falling asleep on his feet. Run!
 S33c
-nurse|(+)He's been awake for three days. Quickly.
+nurse|He can't keep his eyes open. Quickly.
 you|I've got it.
 general|(+)Then I'll go down. I haven't had two hands for a long time.
 S33d
@@ -165,7 +192,6 @@ doctor|I've nearly got it. Ten more seconds, and she'll live.
 doctor|(+)Four hands. If one of them opens, she dies.
 E1
 doctor|No.
-you|(+)Not this time.
 general|Is she all right? Your sister?
 you|Yes.
 general|Good. Then one of them's all right.
@@ -183,8 +209,6 @@ E2
 doctor|There. You can let go now. She's breathing.
 jonas|I know how it's done.
 E2b
-maia|(+)Number one. The sea.
-maia|(+)Learn it with the spoon. Then teach Nora.
 general|(+)It's burnt on one side.
 you|Come in, then. You're letting the cold in.
 general|I told you to go.
