@@ -17,7 +17,7 @@ const WHO: Record<string, Partial<Cast> & { body: string }> = {
 };
 const KINDS = ['young', 'bram3', 'senior', 'nurse', 'young', 'tove', 'bram3'], got = new Map<string, Body>(), acts = new Map<string, Acts>();
 export async function load29(g: Game): Promise<void> {
-  if (new URLSearchParams(location.search).has('grey')) return;
+  if (new URLSearchParams(location.search).has('grey') || new URLSearchParams(location.search).has('plain')) return;
   await Promise.all(['senior', 'nurse', 'young', 'bram3', 'tove', 'pia', 'soldier8'].map(async (k) => { try { const [B, A] = await Promise.all([kept(bodies, k, () => body(k, g.gl)), kept(files, BASE[k][0], () => Acts.read(`inch/town/acts/${BASE[k][0]}.act`))]); got.set(k, B); acts.set(k, A); } catch (e) { got.delete(k); console.warn(k + ' stays grey', e); } }));
 }
 function cast(who: string, l: Looks): Cast {
