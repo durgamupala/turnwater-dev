@@ -7,5 +7,5 @@ def get(q):
 def comps(P,I):
     _,w=np.unique(np.round(P*1e4).astype(int),axis=0,return_inverse=True);w=w.ravel();W=w[I];m=w.max()+1
     _,c=cc(coo_matrix((np.ones(len(I)*2),(np.r_[W[:,0],W[:,1]],np.r_[W[:,1],W[:,2]])),(m,m)));return c[W[:,0]],c[w]
-her={k.split('|')[1]:get(q) for k,q in json.load(open('/tmp/rosa/her.json')).items()}
+her={k.split('|')[1]:get(q) for k,q in json.load(open('/tmp/rosa/her2.json')).items()}
 bram={k.split('|')[1]:get(q) for k,q in json.load(open('/tmp/rosa/bram.json')).items() if len(q['uv'])}
