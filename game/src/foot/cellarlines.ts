@@ -2,6 +2,6 @@
    The voice is made by a machine (Chatterbox, MIT licence); it is nobody's. */
 export const SAID = {
   gone: { say: "Is it gone?", d: 0.87, env: '000242041100188995210000000' },
-  where: { say: "Where did you put it?", d: 1.03, env: '0001877819900650028800165310000' },
+  where: { say: "What did you do with it?", d: 0.95, env: '01766600562055611443362056400' },
 };
 export type Line = keyof typeof SAID;

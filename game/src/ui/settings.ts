@@ -8,10 +8,11 @@ export interface Settings {
   aimHelp: boolean;                                  // in a gun fight the game aims for whoever only taps SHOOT; his own thumb always wins
   invertY: boolean; leftHanded: boolean; hints: boolean; reduceMotion: boolean;
   captions: boolean;                                 // the words under a speaking scene; off unless the player asks for them
-  lang: string;
+  lang: string;                                      // the language chosen; the choice itself is made in src/ui/lang.ts
+  spoken: boolean;                                   // a voice reads the story pages and what to do next
 }
 const KEY = 'tw.settings';
-export const DEFAULTS: Settings = { graphics: 'auto', master: 0.9, music: 0.7, effects: 0.9, voices: 0.9, lookSpeed: 1, textSize: 1, aimHelp: true, invertY: false, leftHanded: false, hints: true, reduceMotion: false, captions: false, lang: 'en' };
+export const DEFAULTS: Settings = { graphics: 'auto', master: 0.9, music: 0.7, effects: 0.9, voices: 0.9, lookSpeed: 1, textSize: 1, aimHelp: true, invertY: false, leftHanded: false, hints: true, reduceMotion: false, captions: false, lang: 'en', spoken: true };
 let cur: Settings | null = null;
 export function settings(): Settings {
   if (!cur) { try { cur = { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }; } catch { cur = { ...DEFAULTS }; } }

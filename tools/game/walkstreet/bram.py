@@ -9,7 +9,7 @@ from deep_home import Tools
 X, Z0, LEN, OUT = 6.7, 9.3, 7., .10
 DOOR = (5.40, 6.40, .27, 2.37); SHOW = (.75, 4.75, .87, 2.77); UP = [(1.25, 2.35, 4.12, 5.72), (4.65, 5.75, 4.12, 5.72)]  # from, to, low, high
 G, TOP, COPE = 3.55, 6.62, 7.36  # the band over the shop, the cornice at the height of the terrace, the wall round the terrace
-LOOK = dict(coat='wall3', tone=(1.10, 1.02, .88), keep=1.0, paint=(.080, .165, .112), trim=(.085, .150, .110), words=[('BREAD', .13, 46), ("BRAM\u2019S BAKERY", .5, 72), ('CAKES', .87, 46)])
+LOOK = dict(coat='wall3', tone=(1.10, 1.02, .88), keep=1.0, paint=(.080, .165, .112), trim=(.085, .150, .110), words=[('BREAD', .13, 46), ("LEO\u2019S BAKERY", .5, 72), ('CAKES', .87, 46)])
 def front_(p): return -.35 < p[0] - X < .181  # a corner of the bakery's own model that belongs to its old front (x = across)
 
 def ground(t, joiner):

@@ -1,0 +1,10 @@
+/* The one set of buttons. A word here is the English word; every language has its own, picked by the talk thread. Pictures are in icons.ts.
+   hold and send belong to the two hands and stand above everything. All the others are ONE button in one place whose word and picture change. */
+export const DEEDS = {
+  HOLD: { from: 'S1', pic: 'open hand closing', slot: 'hand' }, SEND: { from: 'S1', pic: 'arrow away', slot: 'above the hand' },
+  OPEN: { from: 'S1', pic: 'door handle', slot: 'deed' }, TALK: { from: 'S1', pic: 'two speech bubbles', slot: 'deed' }, TAKE: { from: 'S1', pic: 'hand from above', slot: 'deed' }, PUT: { from: 'S1', pic: 'arrow down to a line', slot: 'deed' }, EAT: { from: 'S1', pic: 'loaf', slot: 'deed' }, CLOSE: { from: 'S1', pic: 'door handle', slot: 'deed' },
+  THROW: { from: 'S3', pic: 'ball', slot: 'deed' }, AGAIN: { from: 'S3', pic: 'ball', slot: 'deed' }, LIFT: { from: 'S6', pic: 'two open hands under a bar', slot: 'deed' }, BURN: { from: 'S7', pic: 'flame', slot: 'deed' }, WHISTLE: { from: 'S2', pic: 'whistle', slot: 'small, only after 8 s of standing about' },
+  // later scenes, so that nobody uses the names for something else
+  RUN: { from: 'S8', pic: 'boot', slot: 'deed' }, TURN: { from: 'S10', pic: 'round knob', slot: 'deed' }, DUCK: { from: 'S11', pic: 'bent figure', slot: 'deed' }, CLIMB: { from: 'S11', pic: 'ladder', slot: 'deed' }, GIVE: { from: 'S12', pic: 'hand with a bowl', slot: 'deed' }, BUILD: { from: 'S12', pic: 'hammer', slot: 'deed' }, WAIT: { from: 'S13', pic: 'two cups', slot: 'deed' }, ASK: { from: 'S14', pic: 'question mark', slot: 'deed' }, JUMP: { from: 'S15', pic: 'two roofs and a gap', slot: 'deed' }, QUIET: { from: 'S16', pic: 'sock', slot: 'deed' }, HIDE: { from: 'S16', pic: 'eye behind a door', slot: 'deed' }, BUY: { from: 'S21', pic: 'coin', slot: 'deed' }, RIVER: { from: 'S24', pic: 'wave', slot: 'above the hand' }, DIG: { from: 'S25', pic: 'spade', slot: 'deed' }, SIT: { from: 'S31', pic: 'chair', slot: 'deed' }, HELP: { from: 'S32', pic: 'button and thread', slot: 'deed' }, FIRE: { from: 'S32', pic: 'arrow away', slot: 'deed' },
+} as const;
+export type Deed = keyof typeof DEEDS;

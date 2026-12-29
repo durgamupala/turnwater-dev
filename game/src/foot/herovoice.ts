@@ -12,6 +12,7 @@ export interface Now { /** opening.ts */ beat: string; /** seconds in that beat 
 export class HeroVoice extends Speaker<Line> {
   private said = new Set<Line>(); /** something he means to say: until when it still fits */ private plan: { id: Line; wait: number; until: number } | null = null; private since: Record<string, number> = {}; private day = 0;
   constructor() { super('You', 'hero', SAID, MOOD); this.calm = [0, 0, 0, 0]; }
+  /** he means to say something */ get waiting() { return this.plan !== null || this.busy; }
   /** a new game */ fresh() { this.said.clear(); this.plan = null; this.since = {}; this.silence(); }
   /** `wait` seconds from now, but not later than `until` */
   mean(id: Line, wait = 0, until = 6) { if (this.said.has(id) || this.plan?.id === id) return; this.plan = { id, wait, until: wait + until }; }

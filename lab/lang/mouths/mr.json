@@ -1,0 +1,411 @@
+{
+"hero": {
+"hang": {
+"d": 1.36,
+"env": "02986500000997733650088178710036421230000",
+"rom": "aajtarajibaatnaahii"
+},
+"safe": {
+"d": 3.92,
+"env": "0031169967997426860000777655420000000000000012235505599677600255530000000000000298640008982012226689500000014654331000",
+"rom": "gelaagampiyaaghaabaruunakospanntuukhaaliicthaamb"
+},
+"back": {
+"d": 2.88,
+"env": "014018101169899744552100000000000018300189700000000000000006989850000973022564333200000",
+"rom": "jithuunaalaatithecparatpaatthavalaa"
+},
+"door": {
+"d": 4.96,
+"env": "02981003588601887764887000000000088756992003461000488750000000000000000249940697324665577600066430000000000000009994496334676766776657600265410000000",
+"rom": "aapalyaagalliitsainikghusaletmiibaghuunyetotuubaaheryeuunakos"
+},
+"street": {
+"d": 1.76,
+"env": "00499920477229866568800115400177555578634565210341000",
+"rom": "maajhyaagalliithecaalannaarnaahii"
+},
+"won": {
+"d": 1.92,
+"env": "0000098555310000000000014995211399778300017740004400243000",
+"rom": "calaahaashevattacaachotaa"
+},
+"hungry": {
+"d": 5.84,
+"env": "00000872599940099888866775300000000000000004878888557640000720059981039600036442027644740002645557666631144210000000000000000679899920269500576440288698510489873556776765532000",
+"rom": "sagallepallaalepiyaanesakaallapaasuunkaahiikhaallamnaahiiliokaakaamkaddebreddmillel"
+},
+"bread": {
+"d": 2.24,
+"env": "00068960026665310000000000106875676017756721006743567665300244420000",
+"rom": "kaakaathoddaabredduralaaykaa"
+},
+"thanks": {
+"d": 2.64,
+"env": "01466666302995027972014320000000000000000157760007888772004640004665442001210000",
+"rom": "thamkyuukaakaahaapiyaasaatthiiaahe"
+},
+"ghost": {
+"d": 2.64,
+"env": "00467640001894086237503860014210000000000000000074303463002875565640112576421000",
+"rom": "miitthiikaahekaakaaaadhiipiyaakhaaiil"
+},
+"saw": {
+"d": 3.92,
+"env": "0033499999982002366646554310000000000000029920057763579873000057001765988630002665661000566760046666676676200000442000",
+"rom": "baramjhaalamvicaaralamasatamtariimalaasaamgataaaalamnasatam"
+},
+"tray": {
+"d": 3.04,
+"env": "00432999987069700687600266421000000000000420898999776300364006546566765100005750035533420000",
+"rom": "jaauudekaakaajaminiicaatariinaashtaajhaalaa"
+},
+"boys": {
+"d": 3.04,
+"env": "00574225302887750279600276420000000000000667101760007643558876888800675785630350006666400000",
+"rom": "maahitiiyekaakaatyaacaaceharaamiipannbaghitalaa"
+},
+"sister": {
+"d": 5.52,
+"env": "0000364015950000078766567000066410242000000000000000098551027300475000883027762000027999898998789878277764684576013477630000000000000865699779998740005988772001531000",
+"rom": "kadhiicsaamgatnaahiipannticyaapottaatkaavalleoraddaayalaalaagalekiimalaaaikuuyetam"
+},
+"four": {
+"d": 3.12,
+"env": "0055456784899887100009999981000000000008960049877400982010067730007876666776567624567555554300",
+"rom": "mhannajepiitthaapalyaapekssaashahaannamnighaalam"
+},
+"home": {
+"d": 3.84,
+"env": "01784009999931387688745676200232000000000000078644200000000000898753200000000000000049996000078426600550000420000000",
+"rom": "ajuungaramaahecalaapiyaavaattbaghatasel"
+},
+"night": {
+"d": 4.56,
+"env": "00998988852000598100469843000000000000001235999923479860156417778776000000045420006630000000000000000000083005998996000696002115787642000",
+"rom": "piyaajhopaliibreddmaajhyaajavallactthevatosakaalliitiikhaaiil"
+},
+"gone": {
+"d": 3.04,
+"env": "00545672299700645642100000000000000366778740267610267610069971000166543666765500454431000000",
+"rom": "baghuutariiliokaakaaaajkaaybanavataayat"
+},
+"where": {
+"d": 2.24,
+"env": "00266589766732000000000001304554002669980028400137352545324321000000",
+"rom": "arebekariikutthegelii"
+},
+"stood": {
+"d": 2.8,
+"env": "0033879999600696004643300460076200053431000000000000000530037930000384312540005420000",
+"rom": "liokaakaamciibekariiithectarhotii"
+},
+"holding": {
+"d": 2.4,
+"env": "0067986076763000238703567322255003563312245778801036666563023000343100000",
+"rom": "miiraatrabharhaataatdharuuntthevalaahotaa"
+},
+"ask": {
+"d": 6.16,
+"env": "00376679999821109992003399666534403993001776542100000000599900023632020002430000000000000000000000000004988206899740003898630078761005743336773466321340066200055210000026218640000330000",
+"rom": "tilaabekariimhannajekaaytecmaahiitnaahiishejaaracyaaaajiimnaamaahiitaselkadaacit"
+},
+"step": {
+"d": 2.32,
+"env": "0298512005887520000000592000099102834400293029987634677762344443210000",
+"rom": "aajiiphaktatumaciipaayariiuraliiye"
+},
+"held": {
+"d": 3.04,
+"env": "00299998720023000000000000000039921840233100000000000068500469984765202510455420006400321000",
+"rom": "hoaajiihaabaghaaajuunmaajhyaakaddecaahe"
+},
+"why": {
+"d": 1.36,
+"env": "00686788778400766766653357799742356520000",
+"rom": "malaapannnaahiimaahiitaajii"
+},
+"bed": {
+"d": 4.08,
+"env": "000008845651000000000002523438971067400043200000000000003999850377870003599777700077970534400009914552777741135556543320000",
+"rom": "calaaghariijaatoaajraatriimaatraghattttadharuuntthevannaar"
+}
+},
+"cellar": {
+"gone": {
+"d": 1.74,
+"env": "00106566208540000000000000000205653567202550165300000",
+"rom": "daadaagelaakaato"
+},
+"where": {
+"d": 1.02,
+"env": "0088587730047848710000430000000",
+"rom": "kaaykelamstyaacam"
+}
+},
+"bram": {
+"open": {
+"d": 2.4,
+"env": "0002369857740000000000001468763100000000000103889949624748910054100000000",
+"rom": "yeyedaarughaddamcaahe"
+},
+"hello": {
+"d": 2.24,
+"env": "00337786531000000006861599955520000000000001375674115363003676753000",
+"rom": "aretuuhoyyeaatye"
+},
+"take": {
+"d": 3.04,
+"env": "00187720277520000000000002991078820088201466000000000367561278798601267466897456200786300000",
+"rom": "haaghetujhyaasaatthiicbaajuulaatthevalaahotaa"
+},
+"eat": {
+"d": 3.36,
+"env": "00453606740196008986105756201017762000000000000000056457789308765000000000000360066857300662542553100",
+"rom": "aadhiituukaahiitariikhaaceharaabaghkitiiutaralaay"
+},
+"saw": {
+"d": 4.72,
+"env": "0000267710598622794007877877100277553975666987400000000000000000000025896279625850026643200000000000000007954887685000999889799944665310110000",
+"rom": "tuutohaataanethaambavalaasmiibaghitalamkaahiivicaarannaarnaahii"
+},
+"tray": {
+"d": 4.16,
+"env": "00679920479995162256002888753000000000008000025960028990078446650000000000000000043210016993111776400007245666774531000000000",
+"rom": "aajmaajhyaahaatuunakhkhaattrepaddalaatiisvarssaamtpahilyaamdaac"
+},
+"boys": {
+"d": 4.47,
+"env": "000599000565897530088500257300466202116875330000000004797970004247567758864410000000000037983025304729845322987664104545540353333000000",
+"rom": "tyaaporaampaikiiekjannyaacravivaariimaajhyaakadduunbangheuungelaa"
+},
+"four": {
+"d": 6.16,
+"env": "00024689999200000886255007830000399984356889760001586754651000002100000000000004589300025689700005532000000000000056787710088500169841565410000000000001777000001089775283000676402322000",
+"rom": "rojpahaattecaaralaautthaavamlaagatamyuddhaasonaahiitarkaahiipiitththaambatnaahii"
+},
+"sister": {
+"d": 4.16,
+"env": "00129656737810089500571005840477576121168986057530000000000000043007990027999537989600687850008873369877988001477665204431000",
+"rom": "bahinniisaatthiiajuunekgheuunjaabhuuklaagaliitariitiibolaayaciinaahii"
+},
+"through": {
+"d": 2.83,
+"env": "0038769900671199305988870078898620055200000000000000085378778000799956204760014200000",
+"rom": "havamtardukaanaatuunacjaasagalleithuunacjaataat"
+},
+"sorry": {
+"d": 2.88,
+"env": "007844575000000000048986752000000000000000340037306779798400000028974792005856887510000",
+"rom": "aresoriiithejaraajaagaakamiiaahe"
+},
+"flour": {
+"d": 4.24,
+"env": "00120054027498379424488576410000000009503599200399301392000008860020000000000000000000137994000096006840010000000000002663000000",
+"rom": "jikaddebaghaavamtikaddepiitthacpiitthrojacamcaahehe"
+},
+"bye": {
+"d": 1.44,
+"env": "00010079998431000000000787622799887711652000",
+"rom": "baramsaambhaalluunjaa"
+},
+"why": {
+"d": 2.72,
+"env": "0034876672006500551038859998545421000000000000000036976993000028898100454333320000",
+"rom": "miiithekashaalaaaalomalaackallatnaahiiye"
+},
+"awful": {
+"d": 2.32,
+"env": "0000175148700073689001000000068850045888752008955548500177948622431000",
+"rom": "tujhampiitthmaatraekadambekaaraahe"
+}
+},
+"pia": {
+"grass": {
+"d": 2.7,
+"env": "0045200027720078964510000000677654337635006773004543345898166500779000032000100000",
+"rom": "ithetarpahilyaapaasuungavatachotam"
+},
+"what": {
+"d": 1.25,
+"env": "00037754000659998865663287003543100000",
+"rom": "bekariimhannajekaay"
+},
+"who": {
+"d": 1.04,
+"env": "00566467666660175576575334300000",
+"rom": "liokonnaahe"
+},
+"forty": {
+"d": 2.3,
+"env": "002234445662000002554468877540000000898977895000248998742220011000000",
+"rom": "miichenaavcaalliisvellaalihilamy"
+},
+"look": {
+"d": 1.84,
+"env": "00007345595741123344466410000444455410000000002332320000",
+"rom": "hebaghlioliolio"
+},
+"magic": {
+"d": 1.74,
+"env": "00344454287436999874219974015510088534377874872000000",
+"rom": "mhannajehaajaaduucaabreddaahe"
+},
+"write": {
+"d": 1.84,
+"env": "00116574100000000000476365446556666433058377530045200000",
+"rom": "thaambhemalaalihuuntthevaayacamy"
+},
+"still": {
+"d": 1.6,
+"env": "0008778383215543004414565005524520000043000100000",
+"rom": "toajuuntujhyaakaddecaahe"
+}
+},
+"tove": {
+"morning": {
+"d": 2.24,
+"env": "00220053366665554332100000000000000555554468757540015554433333100000",
+"rom": "yebaallaapaayariibaghuunye"
+},
+"nowhere": {
+"d": 3.84,
+"env": "00099100177102069940005710687640003565520034100000000000000000000098890004987766404574000097655554456565431000310000",
+"rom": "tiikutthecjaatnaahiipannpaayariicaamgaliiaahe"
+},
+"held": {
+"d": 2.38,
+"env": "004478730024797567789320098530858899541042424358881056400454420000000000",
+"rom": "raatrabhartobredddharuunjhopalaas"
+},
+"sleep": {
+"d": 2.88,
+"env": "006889404889899004953000355000006400000000000000006860009999920000664443980177254443000",
+"rom": "miipannashiicjhopateekmuutthbamdkaruun"
+},
+"why": {
+"d": 3.0,
+"env": "000336677533210000000000000000000767997660003889975534562005878853001320003444001333200000",
+"rom": "kaatemaatramalaahiimaahiitnaahii"
+},
+"home": {
+"d": 3.52,
+"env": "0131311373898213468218755444442000000000000000000158444435568776887520016784976788112674500983400175300000",
+"rom": "ghariijaabaallaahalliilavakaramdhaarpaddato"
+}
+},
+"teller": {
+"you_live_here_with_your_sister_pia_she": {
+"d": 4.28,
+"env": ""
+},
+"this_morning_soldiers_came_into_your_street": {
+"d": 2.64,
+"env": ""
+},
+"you_can_stop_a_bullet_in_the_air": {
+"d": 4.93,
+"env": ""
+},
+"drive_the_soldiers_out_of_your_street": {
+"d": 3.43,
+"env": ""
+},
+"get_bread_for_pia_at_leos_bakery": {
+"d": 2.96,
+"env": ""
+},
+"be_home_before_dark": {
+"d": 2.35,
+"env": ""
+},
+"tap_to_stop_their_bullets_tap_again_to": {
+"d": 5.6,
+"env": ""
+},
+"tap_to_fire_slide_to_aim_let_go": {
+"d": 7.49,
+"env": ""
+},
+"you_stopped_the_shell_tap_send_to_throw": {
+"d": 4.0,
+"env": ""
+},
+"tap_the_round_send_button": {
+"d": 2.16,
+"env": ""
+},
+"soldiers_are_in_your_street_go_out_and": {
+"d": 4.64,
+"env": ""
+},
+"slide_your_left_thumb_up_to_walk_to": {
+"d": 3.6,
+"env": ""
+},
+"the_street_is_safe_pia_needs_to_eat": {
+"d": 6.32,
+"env": ""
+},
+"slide_your_left_thumb_to_walk_follow_the": {
+"d": 4.19,
+"env": ""
+},
+"take_a_loaf_for_pia_leo_is_at": {
+"d": 5.11,
+"env": ""
+},
+"go_back_to_leo_at_the_front_of": {
+"d": 2.56,
+"env": ""
+},
+"take_the_bread_home": {
+"d": 1.28,
+"env": ""
+},
+"pia_is_asleep_go_to_bed_and_keep": {
+"d": 6.24,
+"env": ""
+},
+"walk_up_to_your_bed_and_stop_beside": {
+"d": 2.08,
+"env": ""
+},
+"morning_go_and_see_leo_at_his_bakery": {
+"d": 3.6,
+"env": ""
+},
+"the_bakery_is_gone_ask_pia_what_happened": {
+"d": 3.92,
+"env": ""
+},
+"pia_has_never_heard_of_a_bakery_ask": {
+"d": 5.68,
+"env": ""
+},
+"it_is_late_go_home_and_go_to": {
+"d": 3.09,
+"env": ""
+},
+"slide_your_left_thumb_to_walk_to_the": {
+"d": 5.52,
+"env": ""
+},
+"tap_shoot_to_fire_slide_on_it_to": {
+"d": 4.8,
+"env": ""
+},
+"when_the_hand_glows_tap_it_it_stops": {
+"d": 4.88,
+"env": ""
+},
+"left_thumb_to_walk_right_thumb_to_look": {
+"d": 4.95,
+"env": ""
+},
+"what_you_hold_while_you_sleep_is_still": {
+"d": 3.58,
+"env": ""
+}
+}
+}

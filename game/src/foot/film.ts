@@ -1,3 +1,4 @@
+import { tr } from '../ui/lang';
 import type { Basics } from '../basics/hold';
 import { settings } from '../ui/settings';
 /* THE SPEAKING FILMS: a neighbour's face close by, for eight or nine seconds, while the town holds its breath.
@@ -10,9 +11,9 @@ type W = Window & { __basics?: Basics };
 export type FilmName = 'pia' | 'tove' | 'bram';
 /** the words: from, to, in seconds of the film */
 export const CUES: Record<FilmName, [number, number, string][]> = {
-  pia: [[0.4, 2.2, 'What\u2019s a bakery?'], [3.35, 4.4, 'Who is Bram?'], [4.5, 6.8, 'I\u2019ve written his name forty times.']],
-  tove: [[0.4, 2.9, 'You held on to that loaf all night?'], [3.1, 4.4, 'I sleep like that.'], [4.6, 5.9, 'One hand closed.'], [6.4, 8.2, 'And I couldn\u2019t tell you why.']],
-  bram: [[1.5, 3.2, 'I don\u2019t know why I\u2019m here.'], [5.45, 7.2, 'Your flour is terrible.']],
+  pia: [[0.4, 2.2, 'What\u2019s a bakery?'], [3.35, 4.4, 'Who\u2019s Leo?'], [4.5, 6.8, 'I wrote his name forty times.']],
+  tove: [[0.4, 2.9, 'You held on to that bread all night?'], [3.1, 4.4, 'I sleep like that.'], [4.6, 5.9, 'One hand closed.'], [6.4, 8.2, 'And I couldn\u2019t tell you why.']],
+  bram: [[1.5, 3.2, 'I don\u2019t even know why I\u2019m here.'], [5.45, 7.2, 'Your flour is terrible.']],
 };
 const CSS = `.film{position:fixed;inset:0;z-index:45;background:#000;opacity:0;display:none;overflow:hidden;touch-action:manipulation;-webkit-tap-highlight-color:transparent;font-family:BC,Deadstill,'Arial Narrow',system-ui,sans-serif;color:#fff}.film.on{display:block}
 .film video,.film canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.film canvas{display:none;filter:blur(26px) brightness(.42);transform:scale(1.15)}.film.wide video{object-fit:contain}.film.wide canvas{display:block}
@@ -27,7 +28,7 @@ export class Film {
   constructor(private base = 'foot/film/') {
     const css = document.createElement('style'); css.textContent = CSS; document.head.append(css); const { o, v, soft, p, bye, snd } = this;
     o.className = 'film'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', 'A short scene'); v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', ''); v.disablePictureInPicture = true; v.controls = false; v.preload = 'auto'; soft.width = 18; soft.height = 32; p.setAttribute('aria-live', 'polite');
-    bye.textContent = 'Skip'; bye.onclick = () => this.skip(); snd.className = 'snd'; snd.textContent = 'Sound on'; snd.onclick = () => { v.muted = false; o.classList.remove('mute'); void v.play().catch(() => { v.muted = true; o.classList.add('mute'); void v.play().catch(() => undefined); }); };
+    bye.textContent = tr('Skip'); bye.onclick = () => this.skip(); snd.className = 'snd'; snd.textContent = tr('Sound on'); snd.onclick = () => { v.muted = false; o.classList.remove('mute'); void v.play().catch(() => { v.muted = true; o.classList.add('mute'); void v.play().catch(() => undefined); }); };
     o.append(soft, v, p, snd, bye); document.body.append(o);
     /* iPhone lets a film speak only if a finger has started this very element once: the first touch of the page does that, silently */
     const first = () => { if (this.touched || this.on) return; this.touched = true; removeEventListener('pointerup', first, true); removeEventListener('click', first, true); if (!v.src) { v.muted = false; v.play().catch(() => undefined); } }; addEventListener('pointerup', first, true); addEventListener('click', first, true);

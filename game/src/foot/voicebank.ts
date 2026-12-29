@@ -1,10 +1,11 @@
+import { onLang, sound } from '../ui/lang';
 /* Voices lie in memory as the small files they came in. A line is unpacked when somebody is about to say it and let go when it is said:
    all lines unpacked would be 30 MB, more than the page has left. */
 export class VoiceBank {
-  private files = new Map<string, ArrayBuffer>(); private open = new Map<string, AudioBuffer | null | 'soon'>(); private loading = false;
-  constructor(private who: string) {}
+  private files = new Map<string, ArrayBuffer>(); private open = new Map<string, AudioBuffer | null | 'soon'>(); private ids: readonly string[] | null = null; private turn = 0;
+  constructor(private who: string) { onLang(() => { const ids = this.ids; this.files.clear(); this.open.clear(); this.turn++; this.ids = null; if (ids) void this.fetch(ids); }); }
   /** all of somebody's lines, before they are needed */
-  async fetch(ids: readonly string[]) { if (this.loading) return; this.loading = true; for (const id of ids) try { const r = await fetch(`audio/voice/${this.who}_${id}.mp3`); if (r.ok) this.files.set(id, await r.arrayBuffer()); } catch { /* then it is shown as words */ } }
+  async fetch(ids: readonly string[]) { if (this.ids) return; this.ids = ids; const turn = this.turn; for (const id of ids) try { const b = await sound(`${this.who}_${id}`); if (turn !== this.turn) return; this.files.set(id, b); } catch { /* then it is shown as words */ } }
   /** the line's sound; undefined: a moment still; null: there is none */
   get(ac: AudioContext, id: string): AudioBuffer | null | undefined {
     const o = this.open.get(id); if (o === 'soon') return undefined; if (o !== undefined) return o; const f = this.files.get(id); if (!f) return null;
