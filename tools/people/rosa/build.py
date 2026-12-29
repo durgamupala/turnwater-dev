@@ -62,7 +62,7 @@ for i in range(NY):
     OP[i]=ax0*[1,0,1]+ds*rr[:,None]; OP[i,:,1]=yv
 q=lambda i,j:i*(NT+1)+j; ii=np.arange(NY*(NT+1)).reshape(NY,-1); OF=np.concatenate([np.stack([ii[:-1,:-1],ii[:-1,1:],ii[1:,:-1]],-1).reshape(-1,3),np.stack([ii[:-1,1:],ii[1:,1:],ii[1:,:-1]],-1).reshape(-1,3)])
 # what lies under it goes
-c_=P[F].mean(1); ang=np.arctan2(c_[:,0],c_[:,2]-ax0[2]); jj=(ang+np.pi)/(2*np.pi)*NT; tp=np.interp(jj,np.arange(NT+1),top_); trunkf=np.isin(fk,[1,2])&(np.abs(c_[:,0])<.33); hid=trunkf&(c_[:,1]>.915)&(c_[:,1]<tp-.022); drop5=np.isin(fk,[5,12,24]); F=F[~(hid|drop5)]; fk=fk[~(hid|drop5)]
+c_=P[F].mean(1); ang=np.arctan2(c_[:,0],c_[:,2]-ax0[2]); jj=(ang+np.pi)/(2*np.pi)*NT; tp=np.interp(jj,np.arange(NT+1),top_); trunkf=np.isin(fk,[1,2])&(np.abs(c_[:,0])<.33); hid=trunkf&(c_[:,1]>.915)&(c_[:,1]<tp-.070); drop5=np.isin(fk,[5,12,24]); F=F[~(hid|drop5)]; fk=fk[~(hid|drop5)]
 ps=P[np.unique(F[np.isin(fk,[1,2])])]; vi=np.unique(F[np.isin(fk,[1,2])]); an_=np.arctan2(ps[:,0],ps[:,2]-ax0[2]); jj=(an_+np.pi)/(2*np.pi)*NT; tp=np.interp(jj,np.arange(NT+1),top_); m=(ps[:,1]>.905)&(ps[:,1]<tp+.004)&(np.abs(ps[:,0])<.33); rn_=np.hypot(ps[:,0],ps[:,2]-ax0[2]); lim=Ri(np.stack([np.clip(ps[:,1],.885,1.36),jj],1))-.002; f_=np.where(m,np.minimum(1,lim/np.maximum(rn_,1e-3)),1); P[vi,0]*=f_; P[vi,2]=ax0[2]+(P[vi,2]-ax0[2])*f_
 # clean rolled cuffs, two layers of shirt, instead of Bram's torn edges
 RSC={}; CUF=[]; CN=40; ct=np.linspace(-np.pi,np.pi,CN+1); sl_=ray(b['F'][fc==1],P)
@@ -137,7 +137,7 @@ def headpart(k,neck=False):
     if k=='woman_teeth': # a corner of one upper front tooth is gone
         _,vc_=comps(her[k]['P'],her[k]['F']); w_=np.where((np.abs(q['P'][:,1]*1000-1512.4)<6)&(q['P'][:,0]*1000<-.05)&(q['P'][:,0]*1000>-7.4)&(q['P'][:,2]>.1253))[0]; cc_=np.bincount(vc_[w_]).argmax(); on=vc_==cc_; lo_=p[on,1].min(); lift=np.clip((-.0030-p[:,0])/.0024,0,1)*.0030; c=on&(p[:,1]<lo_+.0034); p[c,1]=np.maximum(p[c,1],lo_+lift[c]); print('chip',on.sum(),c.sum())
     f=q['F']; p1=fit(age(p) if k in('woman_head','woman_skin') else p); 
-    if k=='woman_skin': ok=(np.abs(q['P'][f][...,0]).max(1)<.115)&(q['P'][f][...,1].min(1)>1.375); f=f[ok]
+    if k=='woman_skin': ok=(np.abs(q['P'][f][...,0]).max(1)<.115)&((q['P'][f][...,1].min(1)>1.375)|((np.abs(q['P'][f][...,0]).max(1)<.055)&(q['P'][f][...,2].min(1)>.03)&(q['P'][f][...,1].min(1)>1.325))); f=f[ok]
     return dict(P=p1,F=f,uv=q['uv'],J=q['J'],K=q['K'],joints=q['joints'],m={n:(q['m'][n]*sc*(.88 if n.startswith('blink') else 1) if n in q['m'] else np.zeros_like(p)) for n in ALLN})
 ALLM=[n for n in her['woman_head']['m']]
 parts=[headpart(k) for k in ('woman_head','woman_skin','woman_eyes','woman_teeth','woman_lash')]
