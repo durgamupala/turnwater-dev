@@ -1,6 +1,7 @@
 // real fingers through the practice, then a bot-free battle: does every lesson finish, are there page errors?
 const {chromium}=require('playwright');const F=process.argv[2]||'/root/out/duel.html',O=process.argv[3]||'/root/out';(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});const p=await b.newPage({viewport:{width:390,height:844},hasTouch:true});let err=0;p.on('pageerror',e=>{err++;console.log('ERR',e.message)});
 await p.goto('file://'+F+'?manual');const L={x:84,y:750},R={x:306,y:750};
+await p.evaluate(()=>__duel.practice());for(let i=0;i<60&&await p.evaluate(()=>{__duel.step(.03,false);return __duel.state==='load'});i++)await p.waitForTimeout(400);
 const r=await p.evaluate(async([L,R])=>{const D=__duel,log=[];let T=0;const st=s=>{D.step(s,false);T+=s};const fl=(i,P,dx)=>{for(let k=1;k<=5;k++)D.drag(i,P.x+dx*k/5,P.y-14*k,T+k*0.012);T+=0.06;D.lift(i,T+0.001)};D.practice();
 let guard=0,seen=[];const near=()=>D.m.duel.fly.filter(f=>f.to===0&&f.T-f.t<0.9).length;let id=1;
 while(D.lesson>=0&&guard++<900){const l=D.lesson;if(!seen.includes(l)){seen.push(l);log.push(l+'@'+T.toFixed(1))}
