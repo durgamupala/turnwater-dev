@@ -1,1 +1,1 @@
-{"light": 0.7845032811164856, "note": "light = K * rgb * rgb; what leaves the wall = tint * photo * light. sun = a. tint is stored as c^(1/2.2). piece stands at (S0, Y, WC)", "sun": [-0.7776018381118774, 0.5446390509605408, -0.31417152285575867], "fine": 13.609096112387398}
+{"light": 0.7875726819038391, "note": "light = K * rgb * rgb; what leaves the wall = tint * photo * light. sun = a. tint is stored as c^(1/2.2). piece stands at (S0, Y, WC)", "sun": [-0.7776018381118774, 0.5446390509605408, -0.31417152285575867], "fine": 13.476908561687996}

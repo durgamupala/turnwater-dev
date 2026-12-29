@@ -3,6 +3,7 @@ import { Solids } from '../../foot/solids';
 import { fire } from '../../foot/litroom';
 import { LOOKS } from '../../foot/slices';
 import { washing } from '../../foot/wash';
+import { plant } from './green';
 import { airOn } from '../../next/cine';
 import type { MakePlace } from '../contract';
 import { thingsIn } from '../things';
@@ -24,7 +25,7 @@ function without(m: THREE.Mesh, out: (x: number, y: number, z: number) => boolea
   g.setIndex(P.count > 65535 ? new THREE.Uint32BufferAttribute(keep, 1) : new THREE.Uint16BufferAttribute(keep, 1));
 }
 export const make: MakePlace = async (kit) => {
-  const root = new THREE.Group(), W = new Walls(kit.renderer, OUTDOORS[kit.scene]!), list = thingsIn('street', kit.scene), P = new Props(W, list), D = new Doors(), L = new Leaves(W), time = { value: 0 }; root.name = 'street'; LOOKS.at = [9, 18, 34]; /* people need their share of the triangles too */
+  const root = new THREE.Group(), W = new Walls(kit.renderer, OUTDOORS[kit.scene]!), list = thingsIn('street', kit.scene), P = new Props(W, list), D = new Doors(), L = new Leaves(W), time = { value: 0 }; root.name = 'street'; LOOKS.at = (new URLSearchParams(location.search).get("looks") ?? "14,26,44").split(",").map(Number); /* people need their share of the triangles too */
   const gate = yard.filter((t) => t.id === 'yard_gate').map((t) => ({ ...t, id: 'beyond_gate' })), leo = new Bakery(kit.renderer);
   const [town, beyond, wash] = await Promise.all([
     W.piece('inch_town').then((m) => cut(m, 'street_new', list.filter((t) => t.kind !== 'wall' /* walls are one draw; nobody has to find them by name */))), W.piece('inch_yard').then((m) => { /* the yard's own view of the street is not needed in the street */ without(m, (_x, _y, z) => z > -16.66); return cut(m, 'beyond', gate); }),
@@ -40,6 +41,7 @@ export const make: MakePlace = async (kit) => {
   /* by the names of the list */ leaf('door_street').name = 'bakery_door'; leaf('door_lane').name = 'bakery_back';
   { const u = ((root.getObjectByName('near') as THREE.Mesh).material as THREE.Material).userData.u as Record<string, THREE.IUniform>; L.done(u.tDetail.value, u.tGoods.value, u.uSky as { value: THREE.Color }); root.add(L.root); }
   /* from far off nobody sees into the bakery: what stands in it is not drawn */ const inside = ['thing_ground', 'counter', 'brass', 'oven_door_r', 'oven_door_l', 'cellar_hatch', 'bakery_back', 'flame_ground'].map((n) => leo.root.getObjectByName(n)).filter((o) => !!o).concat(slate), look = () => { const far = Math.hypot(L.eye.x - 12.8, L.eye.z + 7) > 22; for (const o of inside) o.visible = !far; };
+  if (!new URLSearchParams(location.search).has('before')) root.add(await plant(W, 'street', time), await W.pane(10.05, 14.05, 0.87, 2.77, -6.72, 1));
   shade(root, whole, OUTDOORS[kit.scene]!, W);
   return { root, open: (id, k) => { const t = turn[id]; if (t) t[0].quaternion.copy(shut[id]).multiply(new THREE.Quaternion().setFromAxisAngle(up, t[1] * k * k * (3 - 2 * k))); else if (L.has(id)) L.set(id, k); else D.set(id, k); }, step: (dt) => { time.value += dt; L.step(); look(); }, free: () => W.free(root) };
 };
