@@ -1,0 +1,62 @@
+# How to make a person, step by step (29 Dec)
+
+For threads that make the cast of "An Inch" (`turnwater/whole_game/final/cast.md`). It is the way the woman was made (`woman_28dec/her_jeans_v3.glb`, film `woman_28dec/films/woman_face_alive.mp4`). Details and causes: `tools/people/woman/README.md`, `.../bare/README.md` and `.../bends/HOW_TO.md` in turnwater-dev, branch `claude/project-thread-9q39di`.
+
+Do not start before Raju has said that she looks real enough. Paid steps need Raju's yes.
+
+## What is measured and what is a guess
+| | Value | Basis |
+|---|---|---|
+| Building the body from finished parts | 45 to 80 s | measured |
+| One sculpted part on a rented machine | about 5 min, $0.06 | measured on the hero |
+| One invented photo | $0.008 | measured |
+| Full HD film of 26 s | about 60 min, no money | measured |
+| Money for the woman, all rounds | $0.81 | measured |
+| Money for the next person | about $0.50 to $0.70: 18 photos, 6 to 9 parts; $1 with repeats | calculated |
+| First five people | about $5 | calculated |
+| Working time for the woman | about 20 hours, most of it finding causes | measured |
+| Working time for the next person | not known. Make two first and measure | |
+
+## Start: two people, not five
+Make **Adam** and **Maia** first, in two threads. Together they meet nearly everything that is new: a man's build, short hair, beard, glasses, apron, a child's body, plaits, a skirt-like garment. Theo is then Adam's brother from the same parts, and Jonas and the player follow with what was learned.
+
+## The kit
+`kit.tar.gz` holds the scripts and every file they read (393 MB unpacked). Tested: it rebuilds her body bit for bit. Unpack into a new empty folder, look at it, then copy its `home/` and `tmp/` parts into place.
+- Needs Python 3.13 with bpy 5.3.1, numpy, scipy, opencv-python-headless, trimesh; Node with the packages in `node/package.json`; MPFB for new head and body shapes.
+- `cd /home/user/her; LONG=1 bash tools/bv.sh` builds. 13 scripts have `/home/user/her` written in them, so give each person an own container, or replace the path.
+- **Many numbers fit only her** (ear, hairline, neck, seat, in metres on her body). They are in `barebind.py`, `bare.inc.py`, `sculpt.inc.py`, `headparts.py`, `earback.py`, `creases.py`. Whoever goes first should move them into one settings file per person, before copying anything.
+
+## Steps
+1. **Write the person down** in ten lines from cast.md: age, height, build, skin, hair, what is uneven in the face. Invented face, never a real person.
+2. **Photos** (about 18): head from front, both sides, back; hands both sides; each garment alone. Even, soft light, no lamp shine, hair away from the jaw.
+3. **Sculpt** the head and garments, one part per photo. Close the rented machine at once afterwards.
+4. **Head**: clean MakeHuman head laid onto the sculpt, ears first (`wrap.py`); photos onto it (`headtex.py`, `headmix.py`). Whole head 22.5 cm for an adult.
+5. **Body**: ordinary anatomy for age and build under the clothes, never shown bare. Bend shapes from the scan-learned body (`bends/HOW_TO.md`; Apache licence, name it in the credits).
+6. **Clothes**: laid on the person's own body, 2 to 4 mm off, tight outside the elbow, slack in the crook; folds taken from garments that settled by cloth physics. Never a sleeve with a shape of its own: that is the hose arm.
+7. **Face**: scanned movements (`facemoves.py`) with cheeks of their own; folds (`creases.py`); living looks (`game/src/foot/face.ts`). Older people get the folds partly at rest: raise the small resting values in `creases()` in flesh.ts.
+8. **Movement**: `woman.bin` with `take.ts` and `bend.ts` fits recorded movements to other leg lengths. A man, a child and a limp need recordings of their own; the movement thread has the tools.
+9. **Street**: `lab/woman/street.cjs`, then `checks/street_prep.js`, then `checks/clear.js`. Sun from the side of the face.
+10. **Phone version**: `LIGHT=1`, see the README. Speed on a real phone has not been measured yet.
+
+## Checks before Raju sees anything
+| Check (`lab/woman/checks`) | Passes when |
+|---|---|
+| `sole.js` | feet not more than 0.4 cm into the ground |
+| `turn.js`, `wrist.js`, `shoulder.js`, `flip.js`, `far.js` | no arm at fault, both sides |
+| `deep.js` | hands not more than 0.9 cm into the clothed body (hers; aim for 0) |
+| `arm.js` | elbow has a corner, outline is no hose |
+| `clear.js` | nothing solid nearer than the path needs |
+| `shapes.js` | each look, and looks mixed with a blink, from front, three-quarter and side |
+| `lip.js` | teeth behind the lips |
+
+Then look at stills, full size: both ears from the side and from behind, eyes at 2 m, hairline, neck, both hands, armpit with arms up, deepest crouch from four sides, first and last picture of every film shot. Numbers never found these; looking did.
+
+## What this method can't do yet
+- Short hair, beard and stubble, tight curls, plaits: she has combed hair with a ponytail. Fair hair and lashes are untried.
+- Coats, aprons, skirts and shawls that swing. Only close clothes are solved. The player and the General both need a coat.
+- Children: all scanned bends and looks are of adults.
+- Old skin, very dark and very pale skin with freckles: the skin tone step was tuned to her.
+- Glasses, missing or uneven teeth, bitten nails.
+- Several such people at once on a phone: one phone version is 17 MB and 57 separate parts.
+
+Each of these should be tried once, by one thread, and then written here for everybody.
