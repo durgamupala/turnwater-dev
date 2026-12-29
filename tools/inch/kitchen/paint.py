@@ -40,9 +40,9 @@ for _ in range(1500):
     x,y=r.random(2)*N;q=r.pareto(2.4)*1.6+1.2;q=min(q,15);e=r.uniform(.55,1);t=r.random()*3.14;dx=(xx-x+N/2)%N-N/2;dy=(yy-y+N/2)%N-N/2;u=dx*np.cos(t)+dy*np.sin(t);v=(-dx*np.sin(t)+dy*np.cos(t))/e;h=np.minimum(h,S((np.hypot(u,v)-q)/2.5+.0+.25*(q<4)))
 c=C(.70,.55,.36)*(.92+.05*nz(2)+.04*nz(20))[...,None]*(.42+.58*h)[...,None];save('crumb_col',srgb(c));nor('crumb',h*4,.6);arm('crumb',np.full((N,N),.9))
 # the shell: turned steel, scratches along and round, a number in chalk. u once round, v from the foot to the nose
-W=1024;H=1024;low=nz(60,w=W,h=H);t=nz(1,30,w=W,h=H);c=np.broadcast_to(C(.115,.118,.112),(H,W,3))*(1+.12*low+.05*t)[...,None];hh=t*.1;ro=.36+.05*low
+W=1024;H=1024;low=nz(60,w=W,h=H);t=nz(1,30,w=W,h=H);c=np.broadcast_to(C(.115,.118,.112),(H,W,3))*(1+.12*low+.05*t)[...,None];hh=t*.1;ro=.50+.05*low
 for _ in range(240):
-    x,y=r.random(2)*W;L=r.pareto(1.5)*18+8;a=r.normal(0,.35) if r.random()<.65 else r.normal(1.57,.3);k=np.arange(0,min(L,260),.5);px=((x+np.sin(a)*k)%W).astype(int);py=np.clip(y+np.cos(a)*k,0,H-1).astype(int);s=r.uniform(.15,.5);c[py,px]=c[py,px]*(1-s)+np.array([.42,.41,.38])*s;hh[py,px]-=2*s
+    x,y=r.random(2)*W;L=r.pareto(1.5)*18+8;a=r.normal(0,.35) if r.random()<.65 else r.normal(1.57,.3);k=np.arange(0,min(L,260),.5);px=((x+np.sin(a)*k)%W).astype(int);py=np.clip(y+np.cos(a)*k,0,H-1).astype(int);s=r.uniform(.15,.5);c[py,px]=c[py,px]*(1-s)+np.array([.42,.41,.38])*s;hh[py,px]-=.45*s
 from PIL import ImageDraw
 I=Image.new('L',(W,H),0);d=ImageDraw.Draw(I)
 def stroke(p,w=13):

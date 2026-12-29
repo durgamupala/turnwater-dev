@@ -11,7 +11,7 @@ MAT.update({
  'stone':dict(ph('plastered_wall'),size=.9,grain='u',tint=(.55,.53,.50)),'sage':md('sage',size=.7,grain='v'),'cream':md('cream',size=.7,grain='v'),'blue':md('blue',size=.7,grain='v'),
  'iron':md('iron',size=.4,metalmap=1),'steel':md('steel',size=.3,metalmap=1),'brass':md('brass',size=.3,metalmap=1),'copper':md('brass',size=.3,metalmap=1),'grey_steel':md('grey_steel',size=.3,metalmap=1),
  'stoneware':md('stoneware',size=.3),'china':md('china',size=.3),'bowlblue':md('bowlblue',size=.3),'sinkglaze':md('sinkglaze',size=.6),'enamel':md('enamel',size=.35),'soot':md('soot',size=.4),'crumb':md('crumb',size=.17),'shell':md('shell',size=1,metalmap=1),
- 'linen':dict(ph('rough_linen'),size=.35,grain='v',tint=(1.1,.98,.78)),'wool':dict(ph('poly_wool_herringbone'),size=.3,grain='v',tint=(.62,.72,.80)),'ticking':dict(ph('rough_linen'),size=.35,grain='v',tint=(1.25,1.12,.92)),
+ 'linen':dict(ph('rough_linen'),size=.35,grain='v',tint=(1.1,.98,.78)),'wool':dict(ph('poly_wool_herringbone'),size=.3,grain='v',tint=(1.5,1.6,1.62)),'ticking':dict(ph('rough_linen'),size=.35,grain='v',tint=(1.25,1.12,.92)),
  'glass':dict(tint=(.9,.95,.93),rough=.05),'dial':dict(tint=(.75,.62,.38),rough=.4),'grille':dict(ph('hessian_230'),size=.12,grain='v',tint=(.55,.48,.38)),'ember':dict(tint=(.05,.02,.01),emit=(1,.22,.03),power=6),'flame':dict(tint=(0,0,0),emit=(1,.62,.25),power=40),'bark':dict(ph('rough_wood'),size=.5,grain='v',tint=(.45,.36,.28)),'jet':dict(tint=(.01,.01,.01),rough=.9),
  'gingham':dict(ph('gingham_check'),size=.42,grain='v',tint=(.95,.93,.86)),
  'wax':dict(tint=(.8,.74,.58),rough=.5),
