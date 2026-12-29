@@ -73,7 +73,7 @@ if __name__ == '__main__':
         for k, s in T.items():
             out[k] = dict(t=s, d=round(.5 + len(rom(s)) / mid, 2))
             if not cand[k]: poor.append(f'{k} none'); again.append([l, k]); continue
-            odd = lambda j: j['pace'] < mid * .5 or j['pace'] > mid * 2; score = lambda j: 2 * j['ok'] + j['sim'] - (.6 if odd(j) else 0); j, f = max(cand[k], key=lambda q: score(q[0])); sh = make.short(s); bad = j['ok'] < (.6 if sh else .8) or j['sim'] < (.55 if sh else .62) or odd(j)
+            odd = lambda j: j['pace'] < mid * .5 or j['pace'] > mid * 2; score = lambda j: 2 * j['ok'] + j['sim'] - (.6 if odd(j) else 0); j, f = max(cand[k], key=lambda q: score(q[0])); sh = make.short(s); bad = j['ok'] < (.72 if sh else .8) or j['sim'] < (.55 if sh else .62) or odd(j)
             if bad: again.append([l, k]); poor.append(f"{k} ok {j['ok']} voice {j['sim']} pace {j['pace']}/{mid:.0f} [{s}] heard [{j['said']}]")
             if j['ok'] < .45: continue
             x, _ = librosa.load(f, sr=24000); x = x[int(j['beg'] * 24000):int(j['cut'] * 24000)]

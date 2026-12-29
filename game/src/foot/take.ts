@@ -49,11 +49,12 @@ export function reach(A: THREE.Object3D, B: THREE.Object3D, E: THREE.Object3D, t
   turn(A, b.clone().sub(a), K.clone().sub(a)); const b2 = at(B); turn(B, at(E).sub(b2), a.clone().addScaledVector(d, far).sub(b2)); face(E, keep);
 }
 /** turns a bone so that it faces the world this way */
-export function face(o: THREE.Object3D, w: THREE.Quaternion) { o.quaternion.copy(o.parent!.getWorldQuaternion(Q()).invert().multiply(w)); o.updateMatrixWorld(true); }
+const M0 = new THREE.Matrix4(); /** how a thing is turned in the world by the matrix it has: getWorldQuaternion works out all its parents anew, up to the scene */ export const turned = (o: THREE.Object3D, q = Q()) => q.setFromRotationMatrix(M0.extractRotation(o.matrixWorld));
+export function face(o: THREE.Object3D, w: THREE.Quaternion) { o.quaternion.copy(turned(o.parent!).invert().multiply(w)); o.updateMatrixWorld(true); }
 /** her steps are a little shorter than the recorded ones: heel to floor and hips high both at once would need longer legs */ const STRIDE = 0.965;
 /** a movement fitted to one body */
 /** a movement that needs a thing: a chair with its seat so high (m), or a box so wide, high and deep that is lifted from the ground */
-export const NEEDS: Record<string, { seat?: number; box?: [number, number, number]; /** she has it from the first picture on */ held?: boolean; /** and puts it down again */ put?: boolean; /** she stands still, each foot so far (m) from the middle */ stand?: number }> = { wave: { stand: 0.095 }, sit: { seat: 0.43 }, /* An Inch: at a table one stands on both feet, side by side */ cut: { stand: 0.1 }, knead: { stand: 0.1 }, soup: { stand: 0.095 }, give: { stand: 0.1 }, get: { stand: 0.095 }, seat: { seat: 0.43 }, pickup: { box: [0.36, 0.22, 0.25] }, lift: { box: [0.36, 0.22, 0.25], held: true }, carry: { box: [0.36, 0.22, 0.25], put: true }, walkpick: { box: [0.36, 0.22, 0.25] } };
+export const NEEDS: Record<string, { seat?: number; box?: [number, number, number]; /** she has it from the first picture on */ held?: boolean; /** and puts it down again */ put?: boolean; /** she stands still, each foot so far (m) from the middle */ stand?: number }> = { wave: { stand: 0.095 }, sit: { seat: 0.43 }, /* An Inch: at a table one stands on both feet, side by side */ cut: { stand: 0.1 }, knead: { stand: 0.1 }, soup: { stand: 0.095 }, give: { stand: 0.1 }, get: { stand: 0.095 }, seat: { seat: 0.45 }, pickup: { box: [0.36, 0.22, 0.25] }, lift: { box: [0.36, 0.22, 0.25], held: true }, carry: { box: [0.36, 0.22, 0.25], put: true }, walkpick: { box: [0.36, 0.22, 0.25] } };
 /** several recordings as one movement: name, from and to second. Where one ends and the next begins is moved by up to a third of a second to where the two bodies are most alike */
 export const CHAINS: Record<string, [string, number, number][]> = {
   carry: [['walkpick', 1.6, 99], ['walkbox', 0.3, 99], ['putbox', 0, 5]],

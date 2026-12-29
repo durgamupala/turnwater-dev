@@ -1,3 +1,4 @@
+import { lang as chosen } from '../ui/words';
 import type * as THREE from 'three';
 import type { Sound, Who } from '../contract';
 import { LINES } from '../lines';
@@ -17,7 +18,7 @@ const FIRST: Record<string, [string, number]> = { kettle: ['kettle_on', .5] };
 const SAME: Record<string, string> = { thud: 'ball_head', bounce: 'ball_floor', wood: 'plank', door: 'door_open' };
 const url = (f: string) => new URL(`inch/${f}`, document.baseURI).href;
 const LANGS = ['en', 'ar', 'zh', 'es', 'fr', 'pt', 'hi', 'bn', 'mr', 'te', 'ta', 'gu'];
-export const lang = () => { let l = new URLSearchParams(location.search).get('lang'); try { l ??= localStorage.getItem('tw.lang'); } catch { /* private mode */ } l ??= navigator.language.slice(0, 2); return LANGS.includes(l) ? l : 'en'; };
+/** the language chosen on the page: one place knows it, also when nothing can be kept (private window) */ export const lang = () => { const l = chosen(); return LANGS.includes(l) ? l : 'en'; };
 
 export interface InchSound extends Sound { /** the words of a line in the chosen language, for the captions */ words: (line: string) => string; /** call it inside the first tap: iPhones open their ears only then */ wake: () => void; /** both files are here */ ready: Promise<void>; ctx: AudioContext | null; /** what was said and played, for the checks */ log: [t: number, what: string][] }
 
@@ -49,7 +50,7 @@ export function makeSound(o: { ctx?: BaseAudioContext } = {}): InchSound {
   async function get(f: string) { for (let i = 0; ; i++) try { const r = await fetch(url(f)); if (!r.ok) throw Error(`${f} ${r.status}`); return r; } catch (e) { if (i > 2) throw e; await new Promise((g) => setTimeout(g, 700 * (i + 1))); } }
   async function load() {
     const me = ++turn, l = lang(); talk = {}; voice = null; for (const n of [...open.keys()]) if (n[0] === 'S' && n[2] === '.') open.delete(n);
-    try { const j = await (await get(`talk/${l}.json`)).json(); if (me !== turn) return; talk = j; const v = await (await get(`talk/${l}.mp3`)).arrayBuffer(); if (me === turn) voice = v; } catch { /* the words in LINES and their guessed lengths go on */ }
+    try { const j = await (await get(`talk/${l}.json`)).json(); if (me !== turn) return; talk = j; dispatchEvent(new Event('inch:words')); const v = await (await get(`talk/${l}.mp3`)).arrayBuffer(); if (me === turn) voice = v; } catch { /* the words in LINES and their guessed lengths go on */ }
   }
   const first = (async () => { try { const [j, b] = await Promise.all([get('sound/sounds.json').then((r) => r.json()), get('sound/sounds.mp3').then((r) => r.arrayBuffer())]); pack = j; blob = b; if (ac) for (const [n, w] of want) keep(n, w.v, w.at); } catch { /* silent, but nothing stops */ } })();
   const ready = Promise.all([first, load()]).then(() => { });
