@@ -8,10 +8,15 @@ TRY=${TRY-1} python3 - "$T/p.js" "$OUT" "$R/lab/inch_lead" <<'P'
 import sys, os, base64, json, glob, re, hashlib
 js, out, here = sys.argv[1:4]; L = [l.strip() for l in open(here + '/files.txt') if l.strip()]; L += [f for f in sorted(os.path.relpath(f, 'public') for f in glob.glob('public/inch/talk/*') if os.path.isfile(f)) if f not in L]
 b64 = lambda f: base64.b64encode(open('public/' + f, 'rb').read()).decode()
-import gzip # what gets a tenth smaller travels folded; a '~' in front says so
+import gzip, numpy as np # five signs for four bytes (base85), a sixteenth smaller than base64; what gets a twelfth smaller travels folded. The first sign: how many bytes were added at the end, plus 4 if folded
+ABC = np.frombuffer(b'0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!#$%&()*+-;<=>?@^_`{|}~', np.uint8)
+def b85(b, fold):
+    pad = -len(b) % 4; v = np.frombuffer(b + bytes(pad), '>u4').astype(np.uint64); o = np.empty((len(v), 5), np.uint8)
+    for k in range(4, -1, -1): o[:, k] = ABC[v % 85]; v = v // 85
+    return str(pad + 4 * fold) + o.tobytes().decode('ascii')
 def text(f):
     b = open('public/' + f, 'rb').read(); z = gzip.compress(b, 9, mtime=0)
-    return '~' + base64.b64encode(z).decode() if len(z) < 0.92 * len(b) else base64.b64encode(b).decode()
+    return b85(z, 1) if len(z) < 0.92 * len(b) else b85(b, 0)
 packs, now, size = [], [], 0; where = {}
 for f in L:
     if not os.path.exists('public/' + f): print('missing', f); continue
