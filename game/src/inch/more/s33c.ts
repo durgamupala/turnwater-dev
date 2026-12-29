@@ -1,0 +1,17 @@
+import type { MakeScene } from '../game';
+import { hill, high, TOP } from './hill';
+import { dusty, fall } from './s33';
+import { beats, Grip, play, Stage, TONE as C, V, type Script } from './stage';
+import { F, HEART, ward } from './ward';
+/* Third watch: the bed. You run up through your whole city and everybody makes way. Then the two sentences from the snow, and he takes off his coat */
+export const make: MakeScene = (g) => {
+  const st = new Stage(g), B = beats(g, st), h = hill(st, { night: true, ward: true }), dust = dusty(st), { nora } = ward(st); fall(st, h, 'gate'); fall(st, h, 'rail'); g.noSend = true; g.pace = 4.6; st.put('you', 0, 47, 0); g.dark = 1; for (const z of [54, 70, 86, 98]) st.lamp(V(0, high(z) + 5, z), 24, 17);
+  const P: { w: string; x: number; z: number; s: number }[] = []; for (let i = 0; i < 14; i++) { const w = `x_hill${i}`, x = ((i * 37) % 30 - 15) / 10, z = 53 + i * 2.9; st.room(w, 0.2); st.who(w, x, z, Math.PI, 'stand', { tall: 1.5 + ((i * 3) % 5) * 0.08, coat: [0x7a6a5a, 0x5e6a72, 0x8a7f70, 0x5a4a50, 0x6d7464][i % 5], skin: [0xd1a88f, 0x7c543c, 0xb98a64, 0x5e3d2b][i % 4] }); P.push({ w, x, z, s: x > 0 ? 1 : -1 }); }
+  const general = st.p('x_general'); let t = 0, boom = 3; const grip = new Grip(g, 'splinter', 'left', () => ({ x: HEART.x + 0.12, y: HEART.y + 0.12, z: HEART.z })), every = (dt: number) => { t += dt; dust.step(dt); for (const q of P) { const d = q.z - g.you.pos.z; if (d < 8 && d > -2) { if (Math.abs(st.p(q.w).pos.x) < 2.7) st.go(q.w, q.s * 2.9, q.z, 2.6, dt, 0.15); } st.p(q.w).look(V(g.you.pos.x, g.you.pos.y + 1.6, g.you.pos.z)); } if (g.you.pos.z < 97 && (boom -= dt) < 0) { boom = 4.5; g.sound.play('bang', V(0, 0, -50), 0.6); dust.puff(V((t * 7) % 8 - 4, high(g.you.pos.z - 14) + 1, g.you.pos.z - 14), 5, 1.2); g.eye.jolt(0.3); } if (nora) nora.position.y = Math.sin(t * 1.3) * 0.003; };
+  function* script(): Script {
+    yield B.light(0.6); yield { ...B.walk('Get to Nora before he falls asleep', 3.4, 102.6, 1.3, undefined, [[0, 60], [0, 95], [3.4, 99.4]]) }; g.talk('S33c.x_nurse.1'); g.pace = 2; yield B.walk(null, 1.3, 105.15, 0.75, () => { general.look(V(g.you.pos.x, F + 1.6, g.you.pos.z)); }, [[3.2, 104.4]]);
+    yield B.dark(0.35); st.put('you', 0.9, 105.05, Math.PI + 0.42); g.own = 1; g.still = true; g.eye.pitch = -0.32; yield B.light(0.35); yield { goal: 'Take over from him: hold the splinter', until: () => grip.held, tick: (dt) => grip.step(dt), robot: (r, s) => { if (s > 0.4) r.press('left'); } }; g.sound.play('close'); g.pull = 0.25; const keep = (dt: number) => { grip.step(dt); if (!grip.held && grip.open > 0.3) { grip.take('left'); g.eye.jolt(0.15); } }; g.talk('S33c.you.1'); yield { goal: null, until: () => g.quiet, tick: keep, robot: () => undefined }; yield B.wait(1.2, keep);
+    /* he looks at his hand. He takes off his coat */ general.look(general.hand('right').clone()); yield B.wait(1.6, keep); const coat = st.box('his_coat', 2.9, 103.4, 0.7, 0.14, 0.5, 0x4a3b2f, { y: F, kind: 'loose', step: undefined }); void coat; g.sound.play('cloth'); general.root.traverse((o) => { const m = (o as unknown as { material?: { color?: { getHex: () => number; set: (n: number) => void } } }).material; if (m?.color?.getHex() === 0x4a3b2f) m.color.set(0xb7ae9c); }); g.talk('S33c.x_general.1'); yield { until: () => g.quiet, tick: keep, robot: () => undefined }; yield B.wait(2.4, (dt) => { keep(dt); st.go('x_general', 3.4, 102.2, 1.6, dt, 0.3); }); g.pull = 0; yield B.dark(0.8); void TOP; void C;
+  }
+  return play(g, st, script(), { every });
+};

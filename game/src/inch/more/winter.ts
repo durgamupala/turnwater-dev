@@ -1,0 +1,15 @@
+import type { MakeScene } from '../game';
+import { high, hill, TOP } from './hill';
+import { before, beats, play, Stage, TONE as C, V, type Script } from './stage';
+/* That winter: forty thousand people come up the hill with their bowls. The soup is thin, and everybody gets some. Victor stands right at the end */
+export const make: MakeScene = (g) => {
+  const st = new Stage(g), B = beats(g, st); hill(st, { ward: true }); const y = high(TOP); for (const n of ['hill_ground', 'hill_road']) { const m = st.find(n) as { material?: unknown } | undefined; if (m) m.material = st.mat(n === 'hill_ground' ? C.snow : 0xb9bcbd); } st.box('serving', -1.2, 95.4, 1.6, 0.76, 0.8, C.wood); st.box('pot', -1.5, 95.4, 0.5, 0.4, 0.5, C.iron, { y: y + 0.76, round: true, soft: true }); st.box('scarf', -1.5, 95.12, 0.34, 0.05, 0.04, 0x3f6ea3, { y: y + 1.13, soft: true, of: 'pot' }); st.box('scarf_end', -1.36, 95.1, 0.06, 0.26, 0.03, 0x3f6ea3, { y: y + 0.9, soft: true, of: 'pot' });
+  const man = st.who('x_boots1', -1.2, 96.3, Math.PI), Q: string[] = []; for (let i = 0; i < 16; i++) { const w = i === 15 ? 'x_victor' : `x_q${i}`; Q.push(w); const z = 93.9 - i * 1.25; if (i === 15) st.who(w, 0.9, z, 0); else st.who(w, 0.9 + ((i * 5) % 3 - 1) * 0.14, z, 0, 'stand', { tall: 1.5 + (i * 7 % 6) * 0.07, coat: [0x6a5a4a, 0x5b6a5a, 0x77806a, 0x566477, 0x4a4648, 0x7a6552][i % 6], skin: [0xd1a88f, 0x7a5038, 0xa8765a, 0xc79f7c, 0x5a3b2a][i * 3 % 5], hair: [0x2c2622, 0x8e8a86, 0x49392b][i % 3] }); }
+  st.put('you', -2.6, 94.4, 1.2); g.dark = 1; g.pace = 1.9; const bowl = st.box('bowl', -0.8, 95.2, 0.17, 0.07, 0.17, 0xd9d2c0, { y: y + 0.76, round: true, soft: true, kind: 'loose' }); let carry = false; const every = () => { if (carry) { const p = before(g, 0, 0.42, 1.02)(); bowl.position.set(p.x, p.y, p.z); } };
+  function* serve(w: string, goal: string): Script { yield B.act('Take a bowl', 'bowl', 'TAKE', V(-0.8, y + 0.9, 95.2), () => { carry = true; g.sound.play('soup' in {} ? 'dish' : 'dish'); }, 2.0); const p = st.p(w); yield B.act(goal, w, 'GIVE', V(p.pos.x, p.pos.y + 1.1, p.pos.z), () => { carry = false; bowl.position.set(-0.8, y + 0.795, 95.2); p.move('hold1'); p.look(V(g.you.pos.x, g.you.pos.y + 1.6, g.you.pos.z)); }, 1.8); }
+  function* script(): Script {
+    yield B.light(1.6); yield* serve(Q[0], 'Give everybody a bowl'); yield* serve(Q[2], 'Give everybody a bowl'); /* the line moves on; at its end stands Victor */ yield B.dark(0.8); for (const [i, w] of Q.entries()) if (w !== 'x_victor') { st.put(w, i % 2 ? 4.2 + (i % 4) * 0.7 : -5 - (i % 3) * 0.8, 93 - i * 0.9, i); st.p(w).move('hold1'); } st.put('x_victor', 0.35, 94.1, 0); st.put('you', -2.9, 94.1, 1.3); yield B.light(0.9);
+    /* he fills Victor's bowl like all the others */ st.eyes(V(-1.5, y + 1.1, 95.1), 'x_victor'); man.move('give'); yield B.wait(1.6); yield B.say('E1b.x_victor.1'); st.eyes(V(0.35, y + 1.6, 94.1), 'x_boots1'); yield B.say('E1b.x_boots1.1'); yield* serve('x_victor', 'Give Victor his bowl'); yield B.wait(2.4); yield B.dark(1.4);
+  }
+  return play(g, st, script(), { every });
+};
