@@ -2,7 +2,7 @@
 
 The player says it instead of pressing it, in his own language. All of it runs on the phone: no server, no cost per use, nothing sent.
 
-**What the game needs** is the folder `web/` without `index.html` and the `.mjs` files, plus `ear/ear.bin` and `ear/bank.bin` beside them (8.4 MB, loaded once, only when he turns voice on).
+**What the game needs** is the folder `web/` without `index.html` and the `.mjs` files, plus `ear/ear.bin` and `ear/bank.bin` beside them (8.3 MB, loaded once, only when he turns voice on).
 
 ```js
 import { makeVoice } from './voice/voice.js';

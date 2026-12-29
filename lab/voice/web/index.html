@@ -22,7 +22,7 @@ small{display:block;margin-top:24px;font-size:14px;color:#cdbfaa}
 <section id="out" aria-live="polite"><p id="act"></p><p id="sub"></p><div class="two" id="two"></div></section>
 <h2>For example</h2><ul id="try"></ul>
 <h2>What you said so far</h2><ul id="log"><li><span>Nothing yet</span><span></span></li></ul>
-<small>What you say stays on your phone. It is not recorded and not sent anywhere, and it costs nothing. Taught with the FLEURS recordings (Google, CC BY 4.0) from the listening part of Whisper tiny (OpenAI, Apache 2.0).</small>
+<small>What you say stays on your phone. It is not recorded and not sent anywhere, and it costs nothing. It learned from the listening part of Whisper tiny (OpenAI, Apache 2.0) and from free recordings, all CC BY 4.0: FLEURS and Speech Commands (Google), LibriSpeech, Multilingual LibriSpeech, and Multilingual Spoken Words (MLCommons).</small>
 </main><script type="module">
 import { LANGS } from './ear.js'; import { learn, sense, verdict } from './sense.js'; import { listen } from './listen.js';
 const $ = (i) => document.getElementById(i), el = (t, s) => { const e = document.createElement(t); e.textContent = s; return e; };

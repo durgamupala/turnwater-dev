@@ -1,7 +1,7 @@
 /* What did he mean? The ear's letters are never read as one fixed word. Every way of saying every act is laid over what was heard: letters may be blurred, missing or left
    over, small words may stand around it, half of it may be enough. Each sound that fits counts for it, each that does not counts against. What can be done here counts more. */
 import { LETTERS } from './ear.js';
-export const RULE = { gain: 2, floor: -4.2, miss: 2.5, extra: .3, here: 2, sure: [4.69, 6.28, 1.15, -3.41], act: .65, ask: .2 };
+export const RULE = { gain: 2, floor: -4.2, miss: 2.5, extra: .3, here: 2, sure: [3.15, 6.49, 0.54, -1.93], act: .65, ask: .2 };
 const N = (s) => Uint8Array.from([...s.replace(/ /g, '')].map((c) => LETTERS.indexOf(c) + 1));
 /** say: {act: [[words, sounds], ...]} */
 export const learn = (say) => Object.entries(say).flatMap(([act, l]) => l.flatMap(([words, s]) => { const c = N(s), p = { act, words, c }; return c.length < 9 && !/ /.test(words) ? [p, { act, words, c: Uint8Array.from([...c, ...c]), twice: 1 }] : [p]; })).filter((p) => p.c.length);
