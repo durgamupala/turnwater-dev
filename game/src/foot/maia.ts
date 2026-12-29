@@ -21,6 +21,8 @@ export function dim(m: THREE.Material, mirror: number, soft: number) { const was
 #if defined( RE_IndirectSpecular )
   radiance *= ${mirror.toFixed(3)};
 #endif`); }; m.customProgramCacheKey = () => key + `dim${mirror},${soft}`; m.needsUpdate = true; }
+/** flesh.ts darkens every dark red-brown point, meant for the wall of an open mouth. At the edge of black hair on brown skin the same colours stand: it cut hard black crumbs into her hairline, behind the ears, into the parting, and a torn line into the mouth. Her mouth has its own shade by depth, so she goes without */
+export function whole(m: THREE.Material) { const was = m.onBeforeCompile.bind(m), key = m.customProgramCacheKey(); m.onBeforeCompile = (s, r) => { was(s, r); s.fragmentShader = s.fragmentShader.replace(/float wall = [^;]*;/, 'float wall = 0.;').replace('#include <aomap_fragment>', THREE.ShaderChunk.aomap_fragment); /* put on before flesh.ts or after it, either way */ }; m.customProgramCacheKey = () => key + 'whole'; m.needsUpdate = true; }
 /** The small bright window that stands in every living eye. A lamp high up is mirrored under the lid, where nobody sees it, and the eye looks dead; real light comes from a whole bright wall or sky, whose lower edge is seen in the dark of the eye. Only there: the white has its own wet shine */
 export function gleam(m: THREE.Material) { const was = m.onBeforeCompile.bind(m), key = m.customProgramCacheKey(); m.onBeforeCompile = (s, r) => { was(s, r); s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
 { vec3 gd = normalize(vec3(-.5, .3, .8)); float ga = .5;
@@ -29,11 +31,21 @@ export function gleam(m: THREE.Material) { const was = m.onBeforeCompile.bind(m)
 #endif
   vec3 gr = reflect(-geometryViewDir, normal); vec3 gx = normalize(cross(vec3(0., 1., 0.), gd)), gy = cross(gd, gx); vec2 gp = vec2(dot(gr, gx), dot(gr, gy)) / vec2(.15, .20);
   float gw = (1. - smoothstep(.75, 1.1, max(abs(gp.x), abs(gp.y)))) * step(0., dot(gr, gd)) * (1. - smoothstep(.12, .3, dot(diffuseColor.rgb, vec3(.333)))); reflectedLight.directSpecular += gw * ga; }`); }; m.customProgramCacheKey = () => key + 'gleam'; m.needsUpdate = true; }
+/** Where a fold of cloth turns away from the eye, single points of its far side win over the near one along the edge. They are lit from the wrong side: rows of tiny light and dark dots on skirt, straps and sleeves, as if one saw through. A side counts as the far one only when it clearly looks away */
+export function edges(m: THREE.Material) { if (m.userData.edges || !(m as THREE.MeshStandardMaterial).isMeshStandardMaterial) return; m.userData.edges = true; const was = m.onBeforeCompile.bind(m), key = m.customProgramCacheKey.bind(m); m.onBeforeCompile = (s, r) => { was(s, r); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
+#if defined( DOUBLE_SIDED ) && ! defined( FLAT_SHADED )
+if (!gl_FrontFacing && dot(normalize(vNormal), normalize(vViewPosition)) > -.3) { normal = nonPerturbedNormal = normalize(vNormal); faceDirection = 1.;
+#ifdef USE_NORMALMAP_TANGENTSPACE
+tbn[0] = -tbn[0]; tbn[1] = -tbn[1]; tbn[2] = normal;
+#endif
+}
+#endif`); }; m.customProgramCacheKey = () => key() + 'edges'; m.needsUpdate = true; }
 /** What lives on Maia's body by itself: the linen skirt and the two plaits. For any body that has her bones and meshes: `new Worn(woman)` once she is loaded, `step` when she stands as she will be seen (An Inch: Human.dress) */
 export class Worn {
   skirt: Skirt | null = null; readonly plaits: Tail[] = []; private readonly bones: Record<string, THREE.Object3D>;
   constructor(readonly she: Woman) {
-    she.o.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) for (const [n, a, b] of DIM) if (n.test(m.name)) { for (const x of [m.material].flat()) { if (x.userData.dimmed) continue; x.userData.dimmed = true; dim(x, a, b); if (n.source.includes("eyes")) gleam(x); } } }); if (she.face) she.face.ease0 = 0.16;
+    she.o.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && /_(head|hands|knees)$/.test(m.name)) for (const x of [m.material].flat()) if (!x.userData.whole) { x.userData.whole = true; whole(x); } if (m.isMesh) for (const [n, a, b] of DIM) if (n.test(m.name)) { for (const x of [m.material].flat()) { if (x.userData.dimmed) continue; x.userData.dimmed = true; dim(x, a, b); if (n.source.includes("eyes")) gleam(x); } } }); if (she.face) she.face.ease0 = 0.16;
+    she.o.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && !/_(hair|fly|lash|eyes)/.test(m.name)) for (const x of [m.material].flat()) edges(x); });
     const bones = this.bones = she.bones; she.o.updateMatrixWorld(true); const worn = bones.maia_skirt as THREE.SkinnedMesh | undefined; if (worn) this.skirt = new Skirt(bones, worn, NET as number[][], LIMBS); for (const n of ['maia_breeches', 'maia_knees']) { const m = bones[n] as THREE.SkinnedMesh | undefined; if (m?.isMesh) { m.material = (m.material as THREE.Material).clone(); under(m.material); } }
     const solid = solidParts(bones, she.skins); for (const s of ['l', 'r']) { const c = LINKS.map((k) => bones[`plait_${s}_${k}`]); if (c.every(Boolean)) { const t = new Tail(c, c[c.length - 1].position.clone(), bones, solid); t.swing = 0.984; t.side = s === 'l' ? 0.047 : -0.047; this.plaits.push(t); } }
     this.wool(); (she as unknown as { body: { skirt?: { knees: number; elbows: number } } }).body.skirt = { knees: 0.13, elbows: 0.2 };
