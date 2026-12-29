@@ -56,7 +56,18 @@ def round_uv(m,ax,ref,turns,vert):   # threads round a limb or trunk: angle by w
 # --- skin: arms and hands, and until the sculpt is there the plain head
 S0,E0,H0_=J_('upperarm_l'),J_('lowerarm_l'),J_('hand_l'); ta=lambda P:((np.abs(P)*[1,0,0]+P*[0,1,1]-E0)@(H0_-E0))/((H0_-E0)@(H0_-E0)); LA=np.linalg.norm(H0_-E0)
 limb=body.W[:,[i for i,a in enumerate(names) if a[:-2] in('upperarm','lowerarm','hand','elbow','wrist','foreroll','armmid','armroll') or a[:4] in('inde','midd','ring','pink','thum')]].sum(1); t_=ta(body.V); skin=flat(SKIN)
-a_=sub(body,((limb>.6)&(np.abs(body.V[:,0])>S0[0]+.05)&(t_>.13))[body.F].all(1)); part(a_,'adam_arms',a_.V[:,:2]*0+.5,skin,rough=.62)
+au=np.load(HERE+'arm_uv.npz'); mir=cKDTree(body.V).query(body.V*[-1,1,1])[1]; qa=au['q']; ka=(t_[qa]>.13).all(1); qa,ua_=qa[ka],au['uv'][ka]; fa_=np.r_[T2(qa),mir[T2(qa)][:,::-1]]; ut_=np.r_[ua_[:,[0,1,2]],ua_[:,[0,2,3]]]; a_=surf(body.V,fa_,body.W,body.n,body.D,body.DN,body.N); part(a_,'adam_arms',np.r_[ut_,ut_[:,::-1]],pic('arm_col.png',93),pic('arm_nrm.png',92),rough=.60)
+hv=[];hf=[];hw_=[];hn=[]; rh=np.random.default_rng(5); sel_=rh.permutation(len(au['P']))[:900]   # real single hairs over the painted ones: seen from the side they stand off the skin
+hb,hw0,hd0=None,None,None; thr=cKDTree(body.V)
+for i in sel_:
+    for s_ in(1,-1):
+        M1=np.array([s_,1,1]); r_=au['P'][i]*M1; n_=nr(au['N'][i]*M1); w_=nr(au['way'][i]*M1); w_=nr(w_-n_*(w_@n_)); L=au['L'][i]*rh.uniform(.8,1.3); sd=np.cross(n_,w_)*.5+n_*.5*rh.choice([-1,1]); wd=rh.uniform(.00007,.00012); o=len(hv); cv=rh.normal()*.25
+        if ta(r_[None])[0]<.15: continue
+        for k,(f_,h_) in enumerate(((0,-.0001),(.35,.0009),(.7,.0013),(1.,.0011))):
+            c_=r_+w_*L*f_+n_*h_*L/.009+np.cross(n_,w_)*cv*L*f_*f_
+            for g_ in((-1,1) if k<3 else (0,)): hv.append(c_+sd*g_*wd*(1-.25*k)); hn.append(n_)
+        hf+=[[o,o+1,o+2],[o+1,o+3,o+2],[o+2,o+3,o+4],[o+3,o+5,o+4],[o+4,o+5,o+6]]
+hv=np.array(hv); hm_=on(hv,np.array(hf),body,k=6); hm_.N=np.array(hn); part(hm_,'adam_arm_hair',hv[:,:2]*0+.5,flat((44,33,28)),rough=.7,two=True)
 nkl=lambda P:P[:,1]-(NK[1]-.005-.27*(P[:,2]-NK[2])); hd=sub(body,((nkl(body.V)>-.012)&(np.hypot(body.V[:,0],body.V[:,2]-NK[2]-.005)<.085+np.maximum(nkl(body.V)-.03,0)*9))[body.F].all(1)); part(hd,'adam_head',hd.V[:,:2]*0+.5,skin,rough=.62)
 # --- shirt: linen, sleeves rolled to the same height on both arms, a narrow band at the neck, buttons
 LIN=pic('tx_linen_col.png'),pic('tx_linen_nrm.png'); st=G['shirt']; f=st.V[st.F].mean(1); isa=np.abs(f[:,0])>S0[0]+.012*0-(f[:,1]-S0[1])*.0; sg=np.sign
@@ -67,7 +78,8 @@ def shirt_uv(m):
         def ax(P): Q=P*M1; a=(Q-S0)@dA; b=np.clip((Q-E0)@nr(H0_-E0),0,None); return (np.where((a<np.linalg.norm(E0-S0))[:,None],S0+dA*a[:,None],E0+nr(H0_-E0)*b[:,None]))*M1
         L=lambda P:(lambda Q:np.where((Q-S0)@dA<np.linalg.norm(E0-S0),(Q-S0)@dA,np.linalg.norm(E0-S0)+np.maximum((Q-E0)@nr(H0_-E0),0)))(P*M1); e2=np.array([0,0,1.]); e1=nr(np.cross(dA,e2)); v=round_uv(m,ax,(e1*M1,e2),4,L); u[k]=v[k][...,::1]
     return u
-part(st,'adam_shirt',shirt_uv(st),*LIN)
+f_=st.V[st.F].mean(1); ap_=G['apron']; near_=cKDTree(ap_.V).query(f_)[0]; rim_=cKDTree(ap_.V[np.unique(rimloop(ap_.F))]).query(f_)[0]
+hid=(near_<.022)&(f_[:,2]>0)&(rim_>np.interp(f_[:,1],[WAIST+.04,WAIST+.08],[.020,.040])); print('shirt under the hide, left away:',int(hid.sum())); st_=sub(st,(f_[:,1]>WAIST-.020)&~hid); part(st_,'adam_shirt',shirt_uv(st_),*LIN)   # the tail ends just under the waistband: longer, it came out through the seat in a deep bend
 def ring(host,prof,n,place):   # a closed roll round a limb: prof (along, out) by angle
     a=np.linspace(0,2*np.pi,n,endpoint=False); P=np.array([place(al,s,prof(al)) for s,al in enumerate(a)]); k=P.shape[1]; i=np.arange(n*k).reshape(n,k); j=np.roll(i,-1,0); F=np.concatenate([np.stack([i[:,q],j[:,q],j[:,(q+1)%k],i[:,(q+1)%k]],-1) for q in range(k)]); V=P.reshape(-1,3); F=T2(F); m=on(V,F,host,k=6,s=.004); c=V.reshape(n,k,3).mean(1); 
     if ((V-np.repeat(c,k,0))*m.N).sum()<0: m.F=m.F[:,::-1]; m.N=-m.N
@@ -162,6 +174,12 @@ for a in range(4):   # four leaves, folded
     if ((V-ctr)*m.N).sum()<0: m.F=m.F[:,::-1]; m.N=-m.N
     m.W[:]=ap.W[j_]; m.D=np.repeat(ap.D[:,[j_]],len(V),1); m.DN[:]=0; Rl.append(m); Ru+=uvv
 rl=join(Rl); part(rl,'adam_ruler',np.array(Ru),pic('tx_rule_col.png'),pic('tx_rule_nrm.png'),rough=.5)
+# --- glasses and pencil on his own nose and ears
+import specs as GE; hdp=[p for p in parts if p['name']=='adam_head'][0]; hV,hF=hdp['V'],hdp['F']; er_=EAR if 'EAR' in globals() else np.load('/home/user/adam/ex.npz')['body|grp|ears'][z['src']]>.5; Ev=body.V[er_] if len(er_)==len(body.V) else hV[er_]; ears=[Ev[Ev[:,0]*s_>0] for s_ in(1,-1)]
+ig=names.index('Head'); wo=lambda n:np.eye(len(names))[np.full(n,ig)]
+GL=GE.glasses(BB[74:76,:3,3],hV,hF,ears); 
+for (v_g,n_g,f_g),nm_g,kw in zip(GL[:3],('adam_glasses','adam_glass','adam_glasses_wire'),(dict(col=flat((168,164,158)),rough=.30,metal=.45),dict(col=flat((235,240,240)),rough=.04,blend=[1,1,1,.10]),dict(col=flat((168,104,62)),rough=.36,metal=.85))): m=surf(v_g,f_g,wo(len(v_g)),N=n_g); part(m,nm_g,v_g[:,:2]*0+.5,kw.pop('col'),**kw)
+po,pd=GE.pencil(GE.groove(GE.Skin(hV,hF),ears[1],-1)[0],GL[3][1],hV,hF,-1); v_g,n_g,f_g,u_g=GE.pencil_mesh(po,pd,-1); pc=np.full((8,60,3),0,'u1'); pc[:,:12]=(70,120,150)[::1]; pc[:,12:36]=(120,168,205); pc[:,36:]=(58,56,54); part(surf(v_g,f_g,wo(len(v_g)),N=n_g),'adam_pencil',u_g,cv2.imencode('.png',pc)[1].tobytes(),rough=.55)
 write(sys.argv[1],parts,names,BB,parent); T={}; loc={}
 for i,a in enumerate(nm): L=np.linalg.inv(BB[par[i]])@BB[i] if par[i]>=0 else BB[i]; loc[a]=L[:3,3].tolist()
 W0=H0.copy()
