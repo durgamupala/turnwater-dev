@@ -1,0 +1,158 @@
+# bind.py EX.npz OUT.glb NODES.json : her pieces on the hero's 74 bones (same names, order, parents, directions), with her own joint places
+import sys,json,io,cv2,numpy as np; sys.path.insert(0,'rc'); from glb import write; from scipy.spatial.transform import Rotation as R; from scipy.spatial import cKDTree
+d=dict(np.load(sys.argv[1])); sk=np.load('rc/skel.npz'); nm=[str(x) for x in sk['names']]; par=[int(x) for x in sk['parent']]; ix={a:i for i,a in enumerate(nm)}; H0=sk['M']; nr=lambda v:v/np.linalg.norm(v,axis=-1,keepdims=True)
+bn=[str(x) for x in d['bn']]; S=1.70/(d['body|V'][d['body|grp|HelperGeometry']<.01][:,1].max()-d['shoes04|V'][:,1].min()); y0=d['shoes04|V'][:,1].min(); sc=lambda V:(V-[0,y0,0])*S; print('scale',S)
+ren={'root':'Root','Head':'head'}; bh=sc(d['bh']); bt=sc(d['bt']); J=np.zeros((74,3)); got=np.zeros(74,bool)
+for i,a in enumerate(nm):
+    b=ren.get(a,a)
+    if b in bn: J[i]=bh[bn.index(b)]; got[i]=True
+    elif '_04_leaf' in a: J[i]=bt[bn.index(a.replace('_04_leaf','_03'))]; got[i]=True
+    elif 'ball_leaf' in a: J[i]=bt[bn.index(a.replace('ball_leaf','ball'))]; got[i]=True
+J[0]=0
+# frames: a bone keeps the hero's direction, turned by as much as her limb hangs away from his T pose
+B=np.tile(np.eye(4),(74,1,1)); B[:,:3,:3]=H0[:,:3,:3]
+def turn(a,b): a,b=nr(a),nr(b); return R.from_rotvec(np.cross(a,b)/max(1e-9,np.linalg.norm(np.cross(a,b)))*np.arccos(np.clip(a@b,-1,1))).as_matrix()
+P=json.load(open('rc/pose.json')); Wr={n:(lambda A:A/np.linalg.norm(A,axis=0))(np.array(m).reshape(4,4).T[:3,:3]) for n,m in P.items() if n in ix}
+FL={'thumb':(6,8,8),'index':(6,14,8),'middle':(10,18,10),'ring':(14,20,11),'pinky':(16,22,12)}
+for s in 'lr':
+    X=np.array([1. if s=='l' else -1.,0,0]); j=lambda a:J[ix[a+'_'+s]]
+    Tu=turn(X,j('lowerarm')-j('upperarm')); Tl=turn(Tu@X,j('hand')-j('lowerarm'))@Tu
+    y=nr(j('middle_01')-j('hand')); t=j('index_01')-j('pinky_01'); t=nr(t-y*(t@y)); palm=np.cross(t,y) if s=='r' else np.cross(y,t)
+    # hand: in the T pose fingers go along X, the palm looks down, the first finger's side ahead
+    T0=np.stack([X,np.array([0,0,1.]),np.array([0,-1.,0])],1); Th=np.stack([y,t,palm],1)@T0.T; assert np.linalg.det(Th)>0
+    f=nr(j('hand')-j('lowerarm')); q=R.from_matrix(Th@Tl.T).as_rotvec()@f; Tl=R.from_rotvec(f*q*.5).as_matrix()@Tl; print(s,'roll of the hand beside the arm',np.degrees(q).round(0))
+    for a,T in(('upperarm',Tu),('lowerarm',Tl),('hand',Th)): B[ix[a+'_'+s],:3,:3]=T@H0[ix[a+'_'+s],:3,:3]
+    J[ix['hand_%s_attach'%s]]=j('hand')+y*.07+palm*.02; B[ix['hand_%s_attach'%s],:3,:3]=Th@H0[ix['hand_%s_attach'%s],:3,:3]; got[ix['hand_%s_attach'%s]]=True
+    S0=Wr['hand_'+s]@B[ix['hand_'+s],:3,:3].T
+    for f_,A in FL.items():
+        Sx=S0.copy()
+        for k in(1,2,3):
+            i=ix[f'{f_}_0{k}_{s}']; a=J[i]; b=j(f'{f_}_0{k+1}' if k<3 else f'{f_}_04_leaf'); u=nr(b-a); ax=nr(np.cross(u,nr(palm*.75-t*.65) if f_=='thumb' else palm)); Sx=Sx@R.from_rotvec(np.radians(A[k-1])*ax).as_matrix(); B[i,:3,:3]=np.linalg.inv(Sx)@Wr[f'{f_}_0{k}_{s}']
+        B[ix[f'{f_}_04_leaf_{s}'],:3,:3]=B[ix[f'{f_}_03_{s}'],:3,:3]
+B[:,:3,3]=J
+for i in range(74):
+    if not got[i]: p=par[i]; B[i,:3,3]=B[p,:3,3]+(H0[i,:3,3]-H0[p,:3,3])*.93; print('bone she has no use for',nm[i])
+# ---- pieces
+def weights(W,V):
+    o=np.zeros((len(W),74),'f4')
+    for k,b in enumerate(bn): o[:,ix[{'Root':'root','head':'Head'}.get(b,b)]]+=W[:,k]
+    i4=np.argsort(-o,1)[:,:4]; w=np.take_along_axis(o,i4,1); return i4,w/w.sum(1,keepdims=True)
+def piece(k,V,keep=None,off=None):
+    Q=d[k+'|Q']; uv=d[k+'|uv']
+    if keep is not None: Q,uv=Q[keep],uv[keep]
+    T=np.concatenate([Q[:,[0,1,2]],Q[:,[0,2,3]]]); U=np.concatenate([uv[:,[0,1,2]],uv[:,[0,2,3]]]); ok=(T[:,0]!=T[:,1])&(T[:,1]!=T[:,2])&(T[:,0]!=T[:,2]); T,U=T[ok],U[ok]
+    n=np.zeros_like(V); f=np.cross(V[T[:,1]]-V[T[:,0]],V[T[:,2]]-V[T[:,0]]); [np.add.at(n,T[:,c],f) for c in range(3)]; n=nr(n+1e-12)
+    key=np.c_[T.ravel(),(U.reshape(-1,2)*16384).round().astype(int)]; _,a,inv=np.unique(key,axis=0,return_index=True,return_inverse=True); vi=T.ravel()[a]; u=U.reshape(-1,2)[a].copy(); u[:,1]=1-u[:,1]
+    i4,w=weights(d[k+'|W'][vi],V[vi]); return dict(V=V[vi],N=n[vi],uv=u,F=inv.reshape(-1,3),J=i4,W=w,vi=vi)
+def normals(V,Q):
+    T=np.concatenate([Q[:,[0,1,2]],Q[:,[0,2,3]]]); n=np.zeros_like(V); f=np.cross(V[T[:,1]]-V[T[:,0]],V[T[:,2]]-V[T[:,0]]); [np.add.at(n,T[:,c],f) for c in range(3)]; return nr(n+1e-12)
+def jpg(im,s=1024,q=93): im=cv2.resize(im[...,:3],(s,s),interpolation=cv2.INTER_AREA); return cv2.imencode('.jpg',im,[1,q])[1].tobytes()
+def png(im,s=512): return cv2.imencode('.png',cv2.resize(im,(s,s),interpolation=cv2.INTER_AREA))[1].tobytes()
+A='/home/user/mpfb_home/data/'; rd=lambda p:cv2.imread(A+p,-1); parts=[]
+SW,JE='toigo_fisherman_sweater','punkduck_female_tight_jeans'; vs,vj=sc(d[SW+'|V']),sc(d[JE+'|V'])
+# the sculpted garments, on her bones (garm.py); the jumper hangs over the trousers by a cloth's thickness
+gj,gt=dict(np.load('g_jumper.npz')),dict(np.load('g_trousers.npz')); vs,vj=gj['V'].copy(),gt['V'].copy(); nj=gt['N']
+out_=lambda n,p:(n[:,0]*p[:,0]+n[:,2]*(p[:,2]-.02))>0
+hem=np.percentile(vs[:,1][vs[:,1]<1.0],2); ft=vj[gt['F']][...,1].max(1)<hem+.045; gt['F']=gt['F'][ft]; print('hem',hem.round(3),'trouser faces kept',ft.mean().round(2))   # what the jumper covers for good is left away
+jn=gj['N']; js=np.where((vs[:,1]<hem+.09)&(np.abs(vs[:,0])<.23)&out_(jn,vs))[0]; t=cKDTree(vs[js]); q0=vj.copy(); up_=np.where(vj[:,1]>hem-.012)[0]
+ha_=np.array([np.median(np.sort(vs[(vs[:,1]<1)&(np.abs(vs[:,0])<.25)&(np.abs((np.arctan2(vs[:,0],vs[:,2])-a+np.pi)%(2*np.pi)-np.pi)<.3)][:,1])[:9]) for a in np.arange(-24,25)/24*np.pi]); WJ=gj['W'].copy(); VJ=vs.copy()
+def under(p,W,mg):   # the waist of the trousers gives way, the jumper hangs as it was sculpted; what lies under the wool also moves with the wool, so nothing comes through in a bend
+    lh=np.interp(np.arctan2(p[:,0],p[:,2]),np.arange(-24,25)/24*np.pi,ha_); r=np.clip((p[:,1]-lh+.024)/.020,0,1); r=(r*r*(3-2*r))[:,None]; p=p.copy()
+    for _ in range(4):
+        D,i=t.query(p,k=6); i=js[i]; w=1/(D+1e-4); w/=w.sum(1,keepdims=True); c=(VJ[i]*w[...,None]).sum(1); n=nr((jn[i]*w[...,None]).sum(1)); h=np.maximum(((p-c)*n).sum(1),((p[:,None]-VJ[i])*jn[i]).sum(2)[:,:3].max(1)); p-=n*np.clip(h+mg,0,.03)[:,None]*r
+    return p,W*(1-r)+(WJ[i]*w[...,None]).sum(1)*r
+up_=np.where(vj[:,1]>hem-.04)[0]; vj[up_],gt['W'][up_]=under(vj[up_],gt['W'][up_],.010)
+wr_=np.load('wr.npz'); body0=sc(d['body|V']); body=wr_['V']; hu=np.load('h_uv.npz'); d['body|uv']=d['body|uv'].copy(); d['body|uv'][hu['fm']]=np.stack([hu['O'][...,0],1-hu['O'][...,1]],-1); g=(d['body|grp|HelperGeometry']<.01)&(d['body|grp|body']>.99); W=d['body|W']; hand=sum(W[:,bn.index(b)] for b in bn if b[:4] in('hand','inde','midd','ring','pink','thum')); Q=d['body|Q']; col=vs[:,1].max(); print('collar',col); gb=g.copy(); q=gb[Q].all(1)&((body[Q][...,1].min(1)>1.345)&(np.abs(body[Q][...,0]).max(1)<.155))
+from cuff import cuff
+for a_ in 'lr': bi_=np.array(B[ix['lowerarm_'+a_],:3,3]),np.array(B[ix['hand_'+a_],:3,3]); vs,gj['W']=cuff(vs,gj['W'],body[g],*bi_,bn.index('hand_'+a_),bn.index('lowerarm_'+a_))
+# skin shows only inside the neckline: the rim's height by direction, 3 cm of skin kept below it, pressed under the wool
+rc=np.array([0,np.median(body[g&(np.abs(body[:,1]-1.46)<.01)][:,2])]); az_=lambda p:np.arctan2(p[:,0]-rc[0],p[:,2]-rc[1]); rr=np.hypot(vs[:,0]-rc[0],vs[:,2]-rc[1]); nb=48; rimv=np.where((rr<.105)&(vs[:,1]>1.36))[0]
+ab=((az_(vs[rimv])/(2*np.pi)+.5)*nb).astype(int)%nb; rim=np.array([np.max(vs[rimv][(ab==k)|(ab==(k+1)%nb)|(ab==(k-1)%nb)][:,1],initial=0) for k in range(nb)]); rim[rim==0]=rim[rim>0].mean(); rim=np.convolve(np.r_[rim[-2:],rim,rim[:2]],np.ones(5)/5,'valid'); print('rim',rim.min().round(3),rim.max().round(3))
+loc=np.interp(az_(body)/(2*np.pi)+.5,(np.arange(-1,nb+1)+.5)/nb,np.r_[rim[-1],rim,rim[0]]); q=gb[Q].all(1)&((body[Q][...,1]-loc[Q]).min(1)>np.where(body[Q][...,2].mean(1)<rc[1]-.03,-.13,-.165))&(np.abs(body[Q][...,0]).max(1)<np.where(body[Q][...,2].mean(1)<rc[1]-.03,.125,.150))
+dn=np.clip((loc-.006-body[:,1])/.03,0,1); bn_=nr(np.c_[body[:,0]-rc[0],np.zeros(len(body)),body[:,2]-rc[1]]); mv=g&(dn>0)&(body[:,1]>1.18); body[mv]-=bn_[mv]*(.012*dn[mv]+.010*np.clip((loc[mv]-.045-body[mv,1])/.07,0,1))[:,None]; body[mv,1]-=(.010*dn+.25*np.clip(loc-.036-body[:,1],0,.06))[mv]
+from unfold import unfold
+fq=Q[q]; fq=np.concatenate([fq[:,[0,1,2]],fq[:,[0,2,3]]]); u_=np.unique(fq); r_=np.zeros(len(body),int); r_[u_]=np.arange(len(u_)); body[u_]=unfold(body[u_],r_[fq],(body[u_][:,1]<1.49),cos=0.,grow=3,name='neck')
+# skin under the wool moves with the wool: below the rim it takes the jumper's own bones, so it never comes through when she raises her arms or hangs upside down
+Nv=np.zeros_like(vs); ff=gj['F']; fn__=np.cross(vs[ff[:,1]]-vs[ff[:,0]],vs[ff[:,2]]-vs[ff[:,0]]); Av=np.zeros((gj['weld'].max()+1,3)); [np.add.at(Av,gj['weld'][ff[:,c]],fn__) for c in range(3)]; Nv=nr(Av[gj['weld']]+1e-12); used=np.unique(ff)
+def tuck(vi,r,mg,ok,most=.03,hood=None):
+    J=used[ok(vs[used])]; T=cKDTree(vs[J]); p=body[vi].copy(); r=r[:,None]
+    for _ in range(4):
+        D,i=T.query(p,k=6); i=J[i]; w=1/(D+1e-4); w/=w.sum(1,keepdims=True); c=(vs[i]*w[...,None]).sum(1); n=nr((Nv[i]*w[...,None]).sum(1)); h=np.maximum(((p-c)*n).sum(1),((p[:,None]-vs[i])*Nv[i]).sum(2)[:,:3].max(1)); p-=n*np.clip(h+mg,0,most)[:,None]*r
+    body[vi]=p; d['body|W'][vi]=d['body|W'][vi]*(1-r)+(gj['W'][i]*w[...,None]).sum(1)*r; print('tucked',len(vi),'deepest push mm',(np.clip(h+mg,0,most).max()*1000).round(1))
+un_=np.unique(Q[q]); un_=un_[body[un_][:,1]<loc[un_]-.012]; tuck(un_,(lambda x:x*x*(3-2*x))(np.clip((loc[un_]-.012-body[un_][:,1])/.030,0,1)),.007,lambda v:(v[:,1]>1.10)&(np.abs(v[:,0])<.26))
+hd=piece('body',body,q); base=d['body|key|mouth-open']*0; K=lambda a:d['body|key|'+a]*S; mk={'blink_L':K('eye-left-closure'),'blink_R':K('eye-right-closure'),'brow_up_L':K('eyebrows-left-up'),'brow_up_R':K('eyebrows-right-up'),'mouth_open':K('mouth-open'),'smile':K('mouth-corner-puller'),'pucker':K('mouth-pursing'),'worry':K('eyebrows-left-inner-up')+K('eyebrows-right-inner-up'),'frown':K('eyebrows-left-down')+K('eyebrows-right-down'),'squint_L':K('eye-left-slit')*.5,'squint_R':K('eye-right-slit')*.5,'sneer':K('nose-compression'),'press':K('mouth-compression')}
+left=body[np.argmax(np.abs(K('eye-left-closure')).sum(1))][0]; print('left lid at x',left.round(3))
+hd.update(name='woman_head',rough=.62,col=jpg(rd('skins/young_caucasian_female2/young_lightskinned_female_diffuse2.png'),2048),mnames=list(mk),morph=[m[hd['vi']] for m in mk.values()]); parts.append(hd); bt_=cKDTree(body[g]); gi=np.where(g)[0]
+def ride(p): _,i=bt_.query(p['V']); p['morph']=[m[gi[i]] for m in mk.values()]; p['mnames']=list(mk)
+import headparts as HP; from scipy.interpolate import LinearNDInterpolator
+vh=wr_['vi']; ey=sc(d['high-poly|V']); E0=[]
+from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components as cc
+q_=d['high-poly|Q']; _,lb=cc(coo_matrix((np.ones(len(q_)*3),(np.r_[q_[:,0],q_[:,1],q_[:,2]],np.r_[q_[:,1],q_[:,2],q_[:,3]])),(len(ey),)*2)); 
+for s_ in(1,-1):
+    L_=[np.where(lb==l)[0] for l in np.unique(lb)]; L_=[l for l in L_ if ey[l][:,0].mean()*s_>0]; print([(len(l),(np.ptp(ey[l],0)*1000).round(1).tolist(),ey[l].mean(0).round(4).tolist()) for l in L_]); l=max((l for l in L_ if len(l)==276 or len(L_)<3),key=len); p_=ey[l]; lo_,hi_=p_.min(0),p_.max(0); E0.append(((lo_+hi_)/2,(hi_-lo_)[1]/2))
+eyes=HP.centres(body0[vh],body[vh],E0); bN=normals(body,d['body|Q'][g[d['body|Q']].all(1)])
+eyes=eyes+[0,-.0012,0]; np.save('eyes_wr.npy',eyes)
+mo_=(hu['O'][...,0].min(1)>.638)&(hu['O'][...,0].max(1)<.845)&(hu['O'][...,1].min(1)>.74); iv=np.setdiff1d(np.unique(d['body|Q'][hu['fm']][mo_]),np.unique(d['body|Q'][hu['fm']][~mo_])); lp=np.nanmedian(wr_['a'][[13,14,61,291]]-np.load('l3_mh.npy')[[13,14,61,291]],0); body[iv]=body0[iv]*[.93,1,1]+lp+[0,0,-.0015]
+# lids lie on the ball, never inside it
+for c,(c0,r0) in zip(eyes,E0):
+    P0=body0[vh]; q0=np.linalg.norm(P0-c0,axis=1)-r0; fr=(P0[:,2]>c0[2]+r0*.35)&(np.linalg.norm(P0-c0,axis=1)<r0+.012); r=np.linalg.norm(body[vh]-c,axis=1); want=HP.R+np.clip(q0,.0004,.02); k=np.clip(1-(q0-.0008)/.0045,0,1)*fr; tgt=np.where(q0<.0045,want,np.maximum(r,HP.R+.0006)); r2=r+(tgt-r)*k; r2=np.where(fr,np.maximum(r2,HP.R+.0004),r2); body[vh]=c+(body[vh]-c)*(r2/r)[:,None]; print('lids moved to the ball, most mm',(np.abs(r2-r).max()*1000).round(1))
+SHUT=.32; import os; BLINK=float(os.environ.get('BLINK',1.6)); cl=K('eye-left-closure')+K('eye-right-closure'); body=body+cl*SHUT-K('mouth-open')*float(os.environ.get('LIPS',.05)); mk['blink_L']=mk['blink_L']*(1-SHUT); mk['blink_R']=mk['blink_R']*(1-SHUT); hd['morph']=[m[hd['vi']] for m in mk.values()]
+for c in eyes: r=np.linalg.norm(body[vh]-c,axis=1); fr=(body[vh][:,2]>c[2]+.003)&(r<HP.R+.0007); body[vh[fr]]=c+(body[vh[fr]]-c)*((HP.R+.0007)/r[fr])[:,None]
+# a blink closes the eye for good: the lids meet, and lie on the ball at the end of it. A squint is a part of it, with the lower lid
+for nm_,c in zip(('blink_L','blink_R') if eyes[0][0]>0 else ('blink_R','blink_L'),eyes):
+    m_=mk[nm_]; full=K('eye-left-closure' if nm_[-1]=='L' else 'eye-right-closure'); a_=np.linalg.norm(full,axis=1); nz_=np.where(a_>2e-4)[0]; up=nz_[full[nz_,1]<0]; lo=nz_[full[nz_,1]>0]; top=up[a_[up]>np.percentile(a_[up],80)]; print(nm_,'falls mm',(a_[up].max()*1000).round(1),'rises',(a_[lo].max()*1000).round(1) if len(lo) else 0)
+    F_=np.zeros(len(body)); F_[nz_]=BLINK; T_=body+m_*F_[:,None]; r=np.linalg.norm(T_-c,axis=1); fr=(a_>2e-4)&(T_[:,2]>c[2])&(r<HP.R+.0007); T_[fr]=c+(T_[fr]-c)*((HP.R+.0007)/r[fr])[:,None]; mk[nm_]=T_-body
+    sq=mk[nm_]*np.where(full[:,1]>0,1.,.12)[:,None]; mk['squint_'+nm_[-1]]=sq+K('mouth-corner-puller')*0
+hd['morph']=[m[hd['vi']] for m in mk.values()]
+hd['V']=body[hd['vi']]
+dim=lambda im:(im.astype('f4')*[.88,.89,.90]).clip(0,255).astype('u1')   # so that full sun does not burn her skin out
+names=nm+['eye_l','eye_r','pony_1','pony_2','pony_3']; parent=par+[ix['Head']]*2+[ix['Head'],76,77]; BB=np.concatenate([B,np.tile(np.eye(4),(5,1,1))]); BB[74,:3,3],BB[75,:3,3]=eyes
+hd['F']=hd['F'][:]; parts[0].update(col=jpg(dim(cv2.imread('h_col.png')),2048,92),nrm=jpg(cv2.imread('h_nrm.png'),2048,92),mr=jpg(cv2.imread('h_ro.png'),1024,90),rough=1.)
+HP.eye(eyes,BB,parts)
+mv=wr_['V'][vh]-body0[vh]; mt=cKDTree(body0[vh]); lipm=np.nanmedian(wr_['a'][[13,14,61,291]]-np.load('l3_mh.npy')[[13,14,61,291]],0); print('mouth moved',lipm.round(3))
+te=piece('teeth_base',sc(d['teeth_base|V'])+lipm+[0,0,-.0075]); te['V'][:,0]*=.9; te.update(name='woman_teeth',rough=.35,col=jpg(np.full((8,8,3),(128,144,154),'u1'),16)); parts.append(te)
+k='eyelashes01'; lv=sc(d[k+'|V']); D_,I_=mt.query(lv,k=6); w_=1/(D_+1e-4); w_/=w_.sum(1,keepdims=True); lq=d[k+'|Q']; up_=lv[lq][...,1].mean(1)>1.589-.0005; p=piece(k,lv+((body[vh]-body0[vh])[I_]*w_[...,None]).sum(1),up_); im=rd('eyelashes/eyelashes01/eyelashes01.png'); ls_=[HP.lashes(body,vh,K('eye-left-closure')+K('eye-right-closure'),mk,c,parts,ix['Head'],7+i) for i,c in enumerate(eyes)]; o_=len(ls_[0]['V']); lp_={k:np.r_[ls_[0][k],ls_[1][k]] for k in 'VNJW'}; lp_['F']=np.r_[ls_[0]['F'],ls_[1]['F']+o_]; lp_['uv']=np.full((len(lp_['V']),2),.5); lp_.update(name='woman_lash',rough=.8,col=jpg(np.full((8,8,3),(12,12,16),'u1'),8),two=True,mnames=list(mk),morph=[np.r_[ls_[0]['M'][k],ls_[1]['M'][k]] for k in mk]); parts.append(lp_)
+bx=np.r_[body[g&(np.abs(body[:,0])<.05)&(body[:,2]<.02)],vs[(np.abs(vs[:,0])<.05)&(vs[:,2]<.02)]]; back=lambda y:bx[np.abs(bx[:,1]-y)<.012][:,2].min()
+pj=HP.pony(back,ix,parts); HP.fly(hd['V'],hd['N'],hd['F'],hd['uv'][hd['F']],parts,ix['Head']); BB[76:79,:3,3]=np.r_[[[0,1.541,-.056]],pj[:2]]; print('tail joints',BB[76:79,:3,3].round(3).tolist())
+rdh=lambda f:jpg(cv2.imread(f),2048 if f[0]=='t' else 1024)
+for g_,v_,n_,ro_ in((gj,vs,'jumper',.93),(gt,vj,'trousers',.9)):
+    i4,w=weights(g_['W'],v_); N_=np.zeros_like(v_); wl=g_['weld']; F_=g_['F']; f=np.cross(v_[F_[:,1]]-v_[F_[:,0]],v_[F_[:,2]]-v_[F_[:,0]]); A_=np.zeros((wl.max()+1,3)); [np.add.at(A_,wl[F_[:,c]],f) for c in range(3)]; N_=nr(A_[wl]+1e-12)
+    # cloth has one outside; only where one can look in (collar, cuffs, hem) does it get an inside. Cloth drawn from both sides sparkles along its edges
+    c_=v_[F_].mean(1); fn_=nr(f+1e-15); turned=(fn_*g_['N'][F_].mean(1)).sum(1)<.2
+    see=turned|((c_[:,1]<hem+.06)|((c_[:,1]>1.375)&(np.hypot(c_[:,0],c_[:,2]-rc[1])<.14))|(np.linalg.norm(np.abs(c_*[1,0,0])+c_*[0,1,1]-[.455,1.03,.205],axis=1)<.075) if n_=='jumper' else (c_[:,1]<.17)|(c_[:,1]>hem+.02))
+    u_,iv=np.unique(F_[see],return_inverse=True); o_=len(v_); F_=np.r_[F_,iv.reshape(-1,3)[:,::-1]+o_]; uv_=np.r_[g_['uv'],g_['uv'][u_]]; i4=np.r_[i4,i4[u_]]; w=np.r_[w,w[u_]]; v2=np.r_[v_,v_[u_]-N_[u_]*.0008]; N_=np.r_[N_,-N_[u_]]
+    if n_=='trousers':   # behind the fly and the waistband something is always there: her own shape in the cloth's colour
+        fb=d['body|Q']; fb=fb[g[fb].all(1)&(body[fb][...,1].min(1)>.872)&(body[fb][...,1].max(1)<hem+.05)&(np.abs(body[fb][...,0]).max(1)<.21)]; fb=np.concatenate([fb[:,[0,1,2]],fb[:,[0,2,3]]]); ub,ib=np.unique(fb,return_inverse=True); nb_=normals(body,d['body|Q'][g[d['body|Q']].all(1)])[ub]; pb=body[ub]-nb_*.004; tj=cKDTree(v_); D_,I_=tj.query(pb,k=5); hh_=((pb-v_[I_].mean(1))*N_[I_].mean(1)).sum(1); pb-=N_[I_].mean(1)*np.clip(hh_+.004,0,.03)[:,None]; pb,Wb=under(pb,d['body|W'][ub],.014); jb,wb_=weights(Wb,pb); du=g_['uv'][tj.query([0,.9,.12])[1]]; F_=np.r_[F_,ib.reshape(-1,3)+len(v2)]; v2=np.r_[v2,pb]; N_=np.r_[N_,nb_]; uv_=np.r_[uv_,np.tile(du,(len(ub),1))]; i4=np.r_[i4,jb]; w=np.r_[w,wb_]
+    v_=v2; print(n_,'lined faces',see.sum(),'turned',turned.sum())
+    parts.append(dict(V=v_,N=N_,uv=uv_,F=F_,J=i4,W=w,name={'jumper':'woman_knit'}.get(n_,'woman_'+n_),rough=ro_,col=jpg(cv2.imread(f'g_{n_}_col.png'),2048,90),nrm=jpg(cv2.imread(f'g_{n_}_nrm.png'),2048,90)))
+ss_=lambda x,a,b:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
+# hands: photographs of her own hand, back and palm
+z=np.load('hand_uv.npz'); ql,ul=z['q'],z['uv']; vl=np.unique(ql); bl=body[g]; gi2=np.where(g)[0]; mr=cKDTree(bl).query(body[vl]*[-1,1,1])[1]; mp=np.full(len(body),-1); mp[vl]=gi2[mr]; qr=mp[ql][:,::-1]; ur=ul[:,::-1]; print('mirror miss mm',(np.linalg.norm(body[mp[vl]]-body[vl]*[-1,1,1],axis=1).max()*1000).round(2))
+fq_=d['body|Q'][g[d['body|Q']].all(1)]; fq_=fq_[(np.abs(body[fq_][...,0]).min(1)>.378)&(np.abs(body[fq_][...,1]-1.09).max(1)<.09)]; have=set(map(tuple,np.sort(np.r_[ql,qr],1))); fq_=np.array([q for q in fq_ if tuple(np.sort(q)) not in have]); hv=np.unique(np.r_[ql,qr]); huv=np.zeros((len(body),2)); huv[ql.ravel()]=ul.reshape(-1,2); huv[qr.ravel()]=ur.reshape(-1,2); wv=hv[np.abs(body[hv][:,0]).round(3)<np.abs(body[hv][:,0]).min()+.025]; fu_=huv[wv][cKDTree(body[wv]).query(body[fq_].mean(1))[1]]; print('forearm faces inside the sleeve',len(fq_)); ql=np.r_[ql,fq_]; ul=np.r_[ul,np.repeat(fu_[:,None],4,1)]
+for a_ in 'lr':   # under the sleeve the arm is a little thinner than the wool
+    e_,h_=BB[ix['lowerarm_'+a_],:3,3],BB[ix['hand_'+a_],:3,3]; d_=(h_-e_)/np.linalg.norm(h_-e_); q=body-h_; t_=q@d_; r_=q-t_[:,None]*d_; k=g&(body[:,0]*np.sign(h_[0])>.3)&(t_<.008)&(np.linalg.norm(r_,axis=1)<.08); f_=np.zeros(len(body)); f_[k]=.005*ss_((-t_[k]+.008),0,.016)+.004*ss_(-t_[k],.04,.08); body=body-r_/(np.linalg.norm(r_,axis=1,keepdims=True)+1e-9)*f_[:,None]
+for a_,qs_ in(('l',ql),('r',qr)):   # the forearm inside the sleeve goes with the sleeve
+    el_,wr0=np.array(B[ix['lowerarm_'+a_],:3,3]),np.array(B[ix['hand_'+a_],:3,3]); ax_=nr((wr0-el_)[None])[0]; sg_=np.sign(wr0[0]); uh=np.unique(np.r_[ql,qr]); uh=uh[body[uh][:,0]*sg_>0]; th=(body[uh]-wr0)@ax_; endc=((vs[used][(np.linalg.norm(vs[used]-wr0,axis=1)<.06)]-wr0)@ax_).max(); print('sleeve ends mm from the wrist',(endc*1000).round(1)); k=th<endc-.004; tuck(uh[k],(lambda x:x*x*(3-2*x))(np.clip((endc-.004-th[k])/.014,0,1)),.0035,lambda v:(np.linalg.norm(v-wr0,axis=1)<.2)&(v[:,0]*sg_>.2),.02)
+d['hands|Q']=np.concatenate([ql,qr]); d['hands|uv']=np.concatenate([ul,ur]); d['hands|W']=d['body|W']; p=piece('hands',body); im=lambda f,s:cv2.imencode('.jpg',cv2.resize(dim(cv2.imread(f)) if 'col' in f else cv2.imread(f),s,interpolation=cv2.INTER_AREA),[1,92])[1].tobytes(); p.update(name='woman_hands',rough=.6,col=im('hand_col.png',(2048,1024)),nrm=im('hand_nrm.png',(2048,1024))); parts.append(p)
+# boots: the sculpted one, thinned, mirrored for the other foot
+z=np.load('boots_low.npz'); bv,bn_,bu,bf=z['V'],z['N'],z['uv'],z['F']; bf=bf[bv[bf][...,1].min(1)<vj[:,1].min()+.03]; ss_=lambda x,a,b:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
+for s_,sg in(('l',-1),('r',1)):
+    V=bv*[sg,1,1]; ca=np.radians(3.)*(-sg); Ry=np.array([[np.cos(ca),0,np.sin(ca)],[0,1,0],[-np.sin(ca),0,np.cos(ca)]]); V=V@Ry.T+[-sg*.176,0,-.046]; N=(bn_*[sg,1,1])@Ry.T; F=bf if sg>0 else bf[:,::-1]; zz=V[:,2]; y=V[:,1]; wb=ss_(zz,.112,.162)*(1-ss_(y,.075,.11)); wc=ss_(y,.10,.185)*.92*(1-wb); W=np.zeros((len(V),4),'f4'); Jj=np.zeros((len(V),4),int); Jj[:,0],Jj[:,1],Jj[:,2]=ix['foot_'+s_],ix['ball_'+s_],ix['calf_'+s_]; W[:,1]=wb; W[:,2]=wc; W[:,0]=1-wb-wc
+    parts.append(dict(V=V,N=N,uv=bu,F=F,J=Jj,W=W,name='woman_boot_'+s_,rough=.5,col=z['col'].tobytes(),nrm=z['nrm'].tobytes(),two=True))
+# the head at her true size: 22.5 cm from chin to crown, as in the full-length photograph
+def small(V): k=1-.073*ss_(V[:,1],1.43,1.53)[:,None]; o=np.array([0,1.435,.035]); return o+(V-o)*k,k
+for p in parts:
+    if p['name'] in('woman_head','woman_eyes','woman_teeth','woman_lash','woman_tie','woman_hair'):
+        p['V'],k_=small(p['V'])
+        if 'morph' in p: p['morph']=[m*k_ for m in p['morph']]
+BB[74:79,:3,3]=small(BB[74:79,:3,3])[0]
+write(sys.argv[2],parts,names,BB,parent)
+# the bones as they rest in the file: the hero's own directions, her lengths
+T={}; loc={}
+for i,a in enumerate(nm): L=np.linalg.inv(BB[par[i]])@BB[i] if par[i]>=0 else BB[i]; loc[a]=L[:3,3].tolist()
+W0=H0.copy()
+for i in range(74):
+    if par[i]>=0: rl=np.linalg.inv(H0[par[i]])@H0[i]; rl=rl.copy(); rl[:3,3]=loc[nm[i]]; W0[i]=W0[par[i]]@rl
+    else: W0[i]=H0[i]
+json.dump({'t':loc,'T_pose':{a:W0[i,:3,3].round(4).tolist() for a,i in ix.items()},'bind':{a:B[i,:3,3].round(4).tolist() for a,i in ix.items()}},open(sys.argv[3],'w'))
+print({a:W0[ix[a],:3,3].round(3).tolist() for a in('Head','upperarm_l','lowerarm_l','hand_l','middle_04_leaf_l','thigh_l','calf_l','foot_l','ball_l')}); print([(p['name'],len(p['V']),len(p['F'])) for p in parts],sum(len(p['F']) for p in parts))

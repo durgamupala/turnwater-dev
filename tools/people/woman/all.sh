@@ -1,0 +1,1 @@
+set -e; export FAST=${FAST-1}; cd /home/user/her; P=/tmp/bpyv/bin/python; $P bind.py ex.npz fig.glb nodes.json | tail -1; (cd node; node build.mjs ../base.glb ../fig.glb ../her.glb ../nodes.json | tail -1); cp her.glb /home/user/tw/game/public/foot/her.glb

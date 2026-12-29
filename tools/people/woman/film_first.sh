@@ -1,0 +1,3 @@
+cd /home/user/her; f(){ curl -s -G "http://127.0.0.1:$1/film" --data-urlencode "out=f1/$2.mp4" --data-urlencode "file=/tmp/her_v3.glb" --data-urlencode "s=$3" -d w=540 -d h=960 -d fps=24; echo " $2 $(date -u +%T)"; }
+at(){ curl -s -G "http://127.0.0.1:$1/eval" --data-urlencode "js=(()=>{const F=__foot;__at[0]=F.wx($2);__at[2]=F.wz($3);__at[3]=$4;return 1})()"; }
+if [ $1 = 1 ]; then f 7001 a "sway,0.5,5,-20,340,3.3,3.3,.92,34"; f 7001 b "walk,1,3.4,75,100,4.4,4,.9,33"; else f 7002 c "look,0.6,3.6,-34,22,.9,.78,1.57,32"; f 7002 d "crouch,1,4,-40,-15,4.2,3.8,.75,33"; at 7002 18 1 4.712; f 7002 e "run,2.6,4.6,55,35,5,4.4,.9,33"; fi

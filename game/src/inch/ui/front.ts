@@ -40,7 +40,7 @@ class Front {
     this.el.innerHTML = `<select class="lang" aria-label="Language">${Object.entries(NAMES).map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select><div class="mid"></div><div class="dots"></div><div class="low"><div class="bar"><i></i></div><small></small><button class="go" type="button">${w('Tap to begin')}</button></div>`;
     this.mid = this.el.querySelector('.mid')!; this.low = this.el.querySelector('.low')!; this.dots = this.el.querySelector('.dots')!; const l = this.el.querySelector<HTMLSelectElement>('.lang')!; l.value = lang(); l.onchange = () => setLang(l.value); onLang(() => { l.value = lang(); });
     this.menu = new Menu({ hold: () => undefined, scene: () => null, start: (at) => this.choice(at) });
-    this.mid.addEventListener('click', () => { if (this.card >= 0) this.turn(this.card + 1); }); setInterval(() => this.watch(), 1000);
+    this.mid.addEventListener('click', () => { /* the last page stays; when the game is there, a tap on it begins */ if (this.card >= 0 && this.card < CARDS.length - 1) this.turn(this.card + 1); else if (this.card >= 0 && this.el.classList.contains('may')) this.low.querySelector<HTMLElement>('.go')!.click(); }); setInterval(() => this.watch(), 1000);
     /* the phone ended the page while he played (no memory): say so once, his place is kept */ let was: string | null = null; try { was = sessionStorage.getItem(RUN); } catch { /* private window */ } this.fell = !!was; note(null);
     addEventListener('pagehide', () => note(null)); document.addEventListener('visibilitychange', () => note(document.hidden || !this.running ? null : '1'));
   }
@@ -56,7 +56,7 @@ class Front {
   private bar() { this.low.style.display = ''; this.got = 0; this.last = Date.now(); this.line(0); say(this.low.querySelector('small')!, 'Loading. The first time takes a little longer.'); }
   private line(k: number) { this.low.querySelector<HTMLElement>('.bar i')!.style.transform = `scaleX(${k})`; }
   private cards(on: boolean) { clearTimeout(this.timer); if (!on) { this.card = -1; this.dots.innerHTML = ''; } }
-  private turn(i: number) { this.cards(true); const n = this.card = i % CARDS.length; this.mid.innerHTML = `<div class="card">${CARDS[n][0]}<div>${CARDS[n][1].map((t) => w(t, 'p')).join('')}</div></div>`; this.dots.innerHTML = CARDS.map((_, k) => `<i${k === n ? ' class="on"' : ''}></i>`).join(''); this.timer = window.setTimeout(() => this.turn(n + 1), 8500); }
+  private turn(i: number) { this.cards(true); const n = this.card = i; this.mid.innerHTML = `<div class="card">${CARDS[n][0]}<div>${CARDS[n][1].map((t) => w(t, 'p')).join('')}</div></div>`; this.dots.innerHTML = CARDS.map((_, k) => `<i${k === n ? ' class="on"' : ''}></i>`).join(''); clearTimeout(this.timer); if (n < CARDS.length - 1) this.timer = window.setTimeout(() => this.turn(n + 1), 8500); }
   /** how much has come in, 0..1; never goes back */
   progress(k: number) { if (k <= this.got) return; this.got = Math.min(1, k); this.last = Date.now(); this.line(this.got); const s = this.low.querySelector<HTMLElement>('small')!; if (s.dataset.w !== 'Loading. The first time takes a little longer.') say(s, 'Loading. The first time takes a little longer.'); }
   private watch() { if (this.running || this.low.style.display === 'none' || this.el.classList.contains('may') || Date.now() - this.last < 25e3) return; say(this.low.querySelector('small')!, 'Nothing has come in for a while. Check your connection.'); }
