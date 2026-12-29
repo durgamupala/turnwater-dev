@@ -15,6 +15,8 @@ export class Recorded {
     const l = new DataView(b).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, l))) as Head, n = h.n; let o = 4 + l; this.fps = h.fps; this.n = n; this.all = 2 * n; this.clips = h.clips; this.q = new Int16Array(b, o, n * K * 4); o += n * K * 8; this.w = new Int16Array(b, o, n * 6); o += n * 12; this.c = new Uint8Array(b, o, n);
     this.of = new Uint8Array(n); h.clips.forEach((c, i) => this.of.fill(i, c.at, c.at + c.n)); this.learn();
   }
+  /** the clips of another file as well */
+  add(b: Recorded) { const j = <A extends Int16Array | Uint8Array>(x: A, y: A) => { const o = new (x.constructor as new (n: number) => A)(x.length + y.length); o.set(x); o.set(y, x.length); return o; }; this.q = j(this.q, b.q); this.w = j(this.w, b.w); this.c = j(this.c, b.c); this.clips = [...this.clips, ...b.clips.map((c) => ({ ...c, at: c.at + this.n }))]; this.n += b.n; this.all = 2 * this.n; this.of = new Uint8Array(this.n); this.clips.forEach((c, i) => this.of.fill(i, c.at, c.at + c.n)); this.learn(); return this; }
   clip(f: number) { return this.clips[this.of[f % this.n]]; }
   /** pictures left in this clip */ left(f: number) { const c = this.clip(f); return c.at + c.n - 1 - f % this.n; }
   turn(f: number, j: number, out: THREE.Quaternion) { const m = f >= this.n, i = ((f % this.n) * K + (m ? TWIN[j] : j)) * 4, q = this.q; return m ? out.set(q[i], -q[i + 1], -q[i + 2], q[i + 3]).normalize() : out.set(q[i], q[i + 1], q[i + 2], q[i + 3]).normalize(); }

@@ -15,6 +15,9 @@ FREE += [('A01_Stand', 'idle'), ('A02_Sway', 'idle'), ('A02_SwayT2', 'idle'), ('
 TAKES = {'sway': ('A02_Sway', 0, 99), 'look': ('A04_Look', 0, 99), 'wait': ('D2_Wait', 0, 99), 'talk': ('D3_ConversationGestures', 0, 25), 'turn': ('B15_WalkTurnAround180', 0, 99), 'walk': ('B03_Walk1', 0, 99), 'start': ('B01_StandToWalk', 0, 99), 'run': ('C05_WalkToRun', 0, 99), 'runstop': ('C02_RunToStand', 0, 99),
   'pickup': ('A05_PickUpBox', 0, 99), 'lift': ('A06_LiftBox', 0, 99), 'walkpick': ('B19_WalkToPickUpBox', 0, 99), 'walkbox': ('B20_WalkWithBox', 0, 99), 'putbox': ('B21_PutDownBoxToWalk', 0, 99), 'crouch': ('A07_Crouch', 0, 99), 'runcrouch': ('C26_RunToCrouch', 0, 99), 'crouchrun': ('C27_CrouchToRun1', 0, 99), 'stop': ('B02_WalkToStand', 0, 99), 'walkcrouch': ('B24_WalkToCrouch', 0, 99), 'crouchwalk': ('B25_CrouchToWalk', 0, 99), 'liedown': ('A08_CrouchToLie', 0, 99), 'getup': ('A10_LieToCrouch', 0, 99), 'crawl': ('A11_CrawlForward', 0, 10), 'leap': ('B18_WalkToLeapToWalk', 0, 99), 'skip': ('A13_Skipping', 0, 99), 'cartwheel': ('D6_CartWheel', 0, 99),
   'sit': ('113_15', 0, 99), 'floor': ('113_08', 0, 99), 'yawn': ('113_23', 0, 99), 'stairs': ('113_19', 0, 99), 'stepover': ('113_22', 0, 99), 'run113': ('113_07', 0, 99), 'walk113': ('113_25', 0, 99), 'bow': ('113_02', 0, 99), 'step': ('111_31', 0, 99), 'wave': ('113_27', 0, 99), 'stretch': ('114_16', 0, 99)}
+# other people and other takes: a list {name: [file, first second, last second]} as fifth argument; nothing for walking freely then
+if len(sys.argv) > 5: TAKES = {k: tuple(v) for k, v in json.load(open(sys.argv[5])).items()}; FREE = []
+SUBJECTS = sorted({f.split('_')[0] for f, _, _ in TAKES.values() if f[:1].isdigit()})
 def soft(x, s):
     n = min(len(x) - 1, int(s * 4)); a = 2 * x[0] - x[1:n + 1][::-1]; b = 2 * x[-1] - x[-n - 1:-1][::-1]
     return gaussian_filter1d(np.concatenate([a, x, b]), s, axis=0)[n:n + len(x)]
@@ -34,9 +37,10 @@ def person(f):
         for j in (1, 2, 3, 6, 10): G[:, j] = Q0 @ G[:, j]
         for j, sg in ((6, -1), (10, 1)): G[:, j] = np.einsum('nij,njk,kl->nil', G[:, 3], np.einsum('nji,njk->nik', G[:, 3], G[:, j]), REST[j].T @ R.from_euler('z', sg * 7, degrees=True).as_matrix())
     else:
-        m = soma.load(f'{CMU}/{f}.npz'); s = 0.97; X = soma.places(m, s); i = soma.idx; G = m['G'][:, [i(k) for k in soma.KEEP]]; at = soma.REST['at']; leg = s * (at[i('LeftLeg')][1] - at[i('LeftFoot')][1]); a, b, c, e = ('Leg', 'Foot', 'ToeBase', 'ToeBase'); st = int(round(m['fps'] / FPS))
+        m = soma.load(f'{CMU}/{f}.npz'); s = 0.97 if f[:3] in ('111', '113', '114') else 1.0; X = soma.places(m, s); i = soma.idx; G = m['G'][:, [i(k) for k in soma.KEEP]]; at = soma.REST['at']; leg = s * (at[i('LeftLeg')][1] - at[i('LeftFoot')][1]); a, b, c, e = ('Leg', 'Foot', 'ToeBase', 'ToeBase'); st = int(round(m['fps'] / FPS))
         # the markers on this woman's head sat askew, by the same turn in every one of her files: turned back once for all
-        if f[:3] in HEAD: G = G.copy(); G[:, 5] = G[:, 5] @ HEAD[f[:3]]
+        who = f.split('_')[0]
+        if who in HEAD: G = G.copy(); G[:, 5] = G[:, 5] @ HEAD[who]
     p = lambda k: np.stack([X[:, i(s + k)] for s in ('Left', 'Right')], 1)[::st]
     q = lambda k: X[:, [i('Left' + k), i('Right' + k)]][::st]
     return G[::st], p(a).mean(1), p(b), p(c), q('Hand'), leg
@@ -46,10 +50,11 @@ def askew(files):
     for f in files:
         G = person(f)[0]; fw = G[:, 0, :, 2] + G[:, 3, :, 2]; ok = (G[:, 0, 1, 1] > 0.96) & (G[:, 3, 1, 1] > 0.94); yaw = np.arctan2(fw[ok, 0], fw[ok, 2])
         if ok.sum(): out.append(np.einsum('nji,njk->nik', G[ok, 5], (R.from_rotvec(np.stack([0 * yaw, yaw, 0 * yaw], 1)) * R.from_euler('x', 5, degrees=True)).as_matrix())[::3])
+    if not out: return np.eye(3)
     q = R.from_matrix(np.concatenate(out)); m = q.mean()
     for _ in range(12): w = 1 / (0.1 + (m.inv() * q).magnitude()); m = q.mean(w)
     print('head askew', files[0][:3], np.degrees(m.as_rotvec()).round(1), 'left', np.degrees(np.median((m.inv() * q).magnitude())).round(1)); return m.as_matrix()
-if os.path.exists(CMU): HEAD.update({k: askew([f for _, (f, a, b) in TAKES.items() if f.startswith(k + '_') and os.path.exists(f'{CMU}/{f}.npz')]) for k in ('111', '113', '114')})
+if os.path.exists(CMU): HEAD.update({k: askew([f for _, (f, a, b) in TAKES.items() if f.startswith(k + '_') and os.path.exists(f'{CMU}/{f}.npz')]) for k in SUBJECTS})
 clips, Q, H, D, C = [], [], [], [], []
 for f, kind, name, t0, t1 in [(f, k, f, 0, 99) for f, k in sorted(FREE)] + [(f, 'take', n, a, b) for n, (f, a, b) in TAKES.items()]:
     if f not in A and not os.path.exists(f'{CMU}/{f}.npz'): print('NOT THERE', f); continue
