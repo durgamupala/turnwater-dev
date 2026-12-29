@@ -18,6 +18,7 @@ def eyetex(S=512):
         pts=np.array(pts)/(np.pi/2); cv2.polylines(n,[((pts+1)/2*S*8).astype(int)],False,rg.uniform(.3,.9),1,cv2.LINE_AA,3)
     n=cv2.GaussianBlur(n,(0,0),.8)[...,None]; scl=scl*(1-n*.5)+np.array([70,70,170.])*n*.5
     f=ring(720,150); g=ring(720,40); iris=np.array([15,25,40.])*(1+.32*f[...,None]*ss(mm,2,3)[...,None]+.12*g[...,None]); iris+=np.array([5,12,21.])*(ss(mm,1.9,2.7)*(1-ss(mm,2.7,4.4)))[...,None]*(1+.35*f[...,None]); iris*=(1-.72*ss(mm+.12*g,4.9,6.05))[...,None]
+    iris*=float(__import__('os').environ.get('IRIS','1.3'))*np.array([1.3,1.12,.95])   # out of doors a dark brown iris mirrors more sky than it shows brown: from two metres it was grey
     k=ss(mm+.05*g,5.75,6.4)[...,None]; im=iris*(1-k)+scl*k; pu=ss(mm+.04*f,1.5,1.8)[...,None]; im=im*pu+np.array([6,6,7.])*(1-pu)
     im*=(1-.45*ss(-v*np.pi/2*R*1000,1.8,5.2))[...,None]    # the upper lid's shade
     return jp(im)
