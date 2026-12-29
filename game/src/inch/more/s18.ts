@@ -1,13 +1,14 @@
 import * as THREE from 'three';
 import type { Use } from '../contract';
 import type { Fingers, MakeScene } from '../game';
-import { face, Fade, Later, near, stand, V } from './s15_kit';
+import { face, Fade, Later, near, stand, V, winter } from './s15_kit';
 import { LATHES, WORKS } from './s16_town';
 /* S18, THEY PUT DOWN THEIR TOOLS. After whole_game/changes/s15_20.md. Nothing happens until you switch off your own machine. Ten long seconds; the old man; one at the back; then rows.
    Then ninety seconds that are yours: the doors, those who still pack, the old woman, and the boy who runs the wrong way. One shell, too high. A crack. */
 type Phase = 'loud' | 'look' | 'rows' | 'victor' | 'out' | 'shell' | 'crack';
 const MINE = 6 /* lathe3a */, HALL = ['x_w1', 'x_w2', 'x_w3', 'x_w4', 'x_w5', 'x_w6', 'x_w7'] as const, TIME = 90;
 export const make: MakeScene = (g) => {
+  const sky = winter(g, 'clear');
   const P = (w: string) => g.people.get(w as 'x_boy')!, old = P('x_oldman'), boy = P('x_boy'), victor = P('x_victor'), woman = P('x_oldwoman'), later = new Later(), fade = new Fade(g, 2), you = g.you.pos, own: THREE.Object3D[] = [], hands = HALL.map(P);
   for (const [x, y, z, k] of [[0, 4.2, 5, 26], [0, 4.2, 14, 26], [0, 4.2, 22, 22]]) { const l = new THREE.PointLight(0xffdcb0, k, 17, 1.7); l.position.set(x, y, z); g.world.add(l); own.push(l); } WORKS.run.fill(1); WORKS.out = 0; const loud = () => WORKS.run.reduce((a, b) => a + b, 0) / WORKS.run.length;
   let at = 0, next = 0, off: number[] = LATHES.map((_, i) => (i === MINE ? 0 : 99)), left = TIME, held = false, shell: ReturnType<typeof g.h.add> | null = null; const state = new Map<string, 'pack' | 'go' | 'out'>(HALL.map((w) => [w, 'pack'])), ORDER = [2, 9, 0, 1, 3, 4, 5, 7, 8]; let boyState: 'wait' | 'run' | 'gone' = 'wait', carry: 'sit' | 'arms' | 'down' = 'sit';
@@ -36,7 +37,7 @@ export const make: MakeScene = (g) => {
       { id: 'yard', deed: 'PUT', at: V(you.x, 1, you.z), reach: 9, on: () => S.phase === 'out' && carry === 'arms' && you.z > 28.2, act: () => { put(); carry = 'down'; g.talk('S18.x_oldwoman.2'); } } ],
     robot: (_dt: number, r: Fingers) => { const u = S.uses().find((q) => q.on() && near(q.at, you) < (q.reach ?? 2)); if (S.phase === 'loud') { if (u && at > 3) u.act(); return; } if (S.phase === 'shell') { if (at > 3 && at < 4) { if (!r.down('right')) r.press('right'); } else r.lift('right'); return; } if (S.phase !== 'out' || fade.on) { r.lift('left'); r.lift('right'); return; }
       if (u && (u.deed !== 'LIFT' || !HALL.some((w) => state.get(w) === 'pack' && P(w).pos.z < 20))) { r.lift('left'); u.act(); return; } const todo = HALL.filter((w) => state.get(w) === 'pack').sort((a, b) => near(P(a).pos, you) - near(P(b).pos, you)); if (carry === 'arms') { if (Math.abs(you.x) > 0.8 && you.z < 24) r.to(0, you.z + 0.3); else r.to(0, 30); return; } const to = todo.length ? P(todo[0]).pos : carry === 'sit' ? woman.pos : null; if (!to) { r.lift('left'); return; } if (Math.abs(you.x) > 0.8 && Math.abs(to.z - you.z) > 1.8 && you.z < 20.5) r.to(0, you.z + Math.sign(to.z - you.z) * 0.6, 0.2); else r.to(Math.abs(to.z - you.z) > 1.8 ? 0 : to.x * 0.75, to.z); },
-    free: () => { for (const o of own) o.removeFromParent(); for (const k of ['hum', 'hammer', 'wind'] as const) g.sound.keep(k, 0); g.find('shell18')?.scale.setScalar(1); } };
+    free: () => { sky(); for (const o of own) o.removeFromParent(); for (const k of ['hum', 'hammer', 'wind'] as const) g.sound.keep(k, 0); g.find('shell18')?.scale.setScalar(1); } };
   function side(i: number) { return i % 2 ? 4 + i * 0.7 : -4 - i * 0.7; } function go(q: Phase) { S.phase = q; at = 0; } function put() { if (carry !== 'arms') return; woman.flat = 0; woman.pos.set(you.x + 0.9, 0, you.z + 0.5); woman.yaw = Math.PI; mine.left = mine.right = null; g.room('x_oldwoman', 0.25); }
   boy.root.scale.setScalar(0.85); return S;
 };

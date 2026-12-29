@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import type { Use } from '../contract';
 import type { Fingers, MakeScene } from '../game';
-import { Answers, Mark, face, Fade, Later, near, Radio, snowfall, V } from './s15_kit';
+import { Answers, Mark, face, Fade, Later, near, Radio, snowfall, V, winter } from './s15_kit';
 /* S20, "SHE'S NINE". After whole_game/changes/s15_20.md. No goal. You fold the scarf while he speaks (a thumb slides down: one fold). ASK lights up, and you don't ask.
    "I only got one." lights up, and it comes out as something else. He goes. At home the snowball in the tin cup has become water. The knob: nobody has to touch it. */
 export const make: MakeScene = (g) => {
+  const sky = winter(g, 'dawn');
   const he = g.people.get('x_general')!, you = g.you.pos, later = new Later(), fade = new Fade(g, 1.1), own: THREE.Object3D[] = [], radio = new Radio(g, 300, -300, true); g.room('x_general', -1); g.still = true;
   const flakes = snowfall(160, () => g.cam.position); g.world.add(flakes.o); own.push(flakes.o); const h = new THREE.HemisphereLight(0xffe9d8, 0x8894a4, 0.9); g.world.add(h); own.push(h);
   let at = 0, part: 'speak' | 'ask' | 'answer' | 'no' | 'away' | 'home' = 'speak', fold = 0, foldK = 0, pressed = false, turned = 0, bed = 0; const from = new Map<number, number>(), answers = new Answers((i) => { pressed = true; which = i; }); let which = -1, chose = 0, knows = 0; const mark = new Mark(g);
@@ -24,6 +25,6 @@ export const make: MakeScene = (g) => {
       { id: 'x_general', deed: 'ASK', at: V(you.x, 1.4, you.z), reach: 9, on: () => part === 'ask' && at > 0.7 && !pressed, act: () => { pressed = true; at = 0; } },
       { id: 'knob', deed: 'TURN', at: V(you.x, you.y + 1.3, you.z), reach: 9, on: () => part === 'home' && at > 4 && !turned && !bed, act: () => { turned = 0.01; g.sound.play('close', undefined, 0.5); } } ],
     robot: (_dt: number, r: Fingers) => { const u = S.uses().find((q) => q.on()); if (answers.on && at > 2) { answers.take(answers.list.length > 1 && /tellme/.test(location.search) ? 1 : 0); return; } if (u && at > 2) { u.act(); return; } if (part === 'speak' && fold < 2 && at > 1) { if (!r.down('right')) r.press('right'); for (const f of g.thumbs.fingers) g.thumbs.move(f.id, f.x, f.y + 3, g.h.t); if (fold === 1 && from.size === 1 && at > 2.5) { r.lift('right'); from.clear(); } } else { r.lift('left'); r.lift('right'); } },
-    free: () => { mark.free(); answers.hide(); for (const o of own) o.removeFromParent(); flakes.o.geometry.dispose(); (flakes.o.material as THREE.Material).dispose(); radio.free(); g.find('scarf')?.scale.setScalar(1); g.sound.keep('hum', 0); g.sound.keep('wind', 0); } };
+    free: () => { sky(); mark.free(); answers.hide(); for (const o of own) o.removeFromParent(); flakes.o.geometry.dispose(); (flakes.o.material as THREE.Material).dispose(); radio.free(); g.find('scarf')?.scale.setScalar(1); g.sound.keep('hum', 0); g.sound.keep('wind', 0); } };
   function go(p: typeof part) { part = p; at = 0; } void near; return S;
 };
