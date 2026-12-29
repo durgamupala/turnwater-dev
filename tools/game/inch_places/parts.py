@@ -5,13 +5,21 @@ import kit
 from kit import *
 P = lambda x, y, z: Vector((-z, -x, y))
 MA['mud'] = surf('mud', 'brown_mud_leaves_01', 2., (.95, .85, .75), .3); SIZE['mud'] = ('brown_mud_leaves_01', 2., False)
-MA['dust'] = surf('dust', 'scuffed_cement', 2.6, (1.278, 1.426, 1.784), .35); SIZE['dust'] = ('scuffed_cement', 2.6, False)
+MA['dust'] = surf('dust', 'brown_mud_leaves_01', 3.1, (1.80, 2.02, 4.3), .15); SIZE['dust'] = ('brown_mud_leaves_01', 3.1, False)
 MA['frame'] = plain('frame', (.40, .40, .37), .6)
 MA['board'] = surf('board', 'weathered_planks', 1.4, (1.25, 1.12, .95), .3); SIZE['board'] = ('weathered_planks', 1.4, False)
 MA['fresh'] = surf('fresh', 'brown_planks_09', 1.6, (1.9, 1.6, 1.15), .12); SIZE['fresh'] = ('brown_planks_09', 1.6, False)
 MA['rust'] = plain('rust', (.075, .045, .03), .8); MA['ember'] = plain('ember', (.03, .028, .026), .9)
 for i, c in enumerate(((.10, .13, .12), (.13, .115, .085), (.075, .095, .125))): MA[f'gate{i}'] = plain(f'gate{i}', c, .7); SIZE[f'gate{i}'] = ('painted', 1.2, False)
 class Part(MB):
+    def turn(s, k):
+        """in a mirrored frame everything new since face k looks inward: turn it round"""
+        if s.X.determinant() < 0:
+            for i in range(k, len(s.f)):
+                s.f[i] = s.f[i][::-1]
+                if i in s.uv: s.uv[i] = s.uv[i][::-1]
+    def box(s, *a, **k): n = len(s.f); MB.box(s, *a, **k); s.turn(n)
+    def cyl(s, *a, **k): n = len(s.f); MB.cyl(s, *a, **k); s.turn(n)
     def b(s, x0, x1, y0, y1, z0, z1, m, rot=None):
         """a box between these map coordinates; rot = turn about y, radians"""
         r = Matrix.Rotation(rot, 3, 'Z') if rot else None; s.box(P((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), (z1 - z0, x1 - x0, y1 - y0), m, r)
@@ -117,7 +125,9 @@ def bucket(g, x, z, R_=.15, h=.33, y=0):
 def top(g, L, h, depth, rise, mat, dorm=0):
     """the street's roof, without the rain pipe that would stand out where people walk"""
     was = g.cyl; g.cyl = lambda a, b, r0, r1, m, n=14: None if m == 'iron' and abs(b[2] - .3) < 1e-6 else was(a, b, r0, r1, m, n)
-    roof(g, L, h, depth, rise, mat, dorm); del g.cyl
+    roof(g, L, h, depth, rise, mat, dorm); del g.cyl; n = max(1, round(L / 2.)); k = rise / (depth / 2); flip = g.X.determinant() < 0
+    for i in range(n):  # boards under the eaves: from below a roof is not only its gutter
+        a, b = -.2 + (L + .4) * i / n, -.2 + (L + .4) * (i + 1) / n; q = [(a, -.05, h - .03 + .05 * k), (b, -.05, h - .03 + .05 * k), (b, .6, h - .05 - .6 * k), (a, .6, h - .05 - .6 * k)]; N = newell([g.X @ Vector(p) for p in q]); g.__dict__.setdefault('sure', set()).add(len(g.f)); g.face(q if N.z < 0 else q[::-1], 'board')
 def hung(g, u, v, w, h, m, side=1, hold=True):
     """a door that opens: it lies on the wall round its opening, 6 cm in all, handle and straps too. side = where the handle is"""
     r = random.Random(int(u * 97 + w * 13)); n = max(4, round(w / .17))

@@ -35,6 +35,11 @@ export class Props {
     const o = new THREE.Group(); o.add(new THREE.Mesh(iron, this.plain(0x1b1a19, 0.6, 0.35)), new THREE.Mesh(mergeGeometries(ears.map((g) => g.scale(0.55, 1, 1).translate(Math.sign(g.boundingSphere?.center.x ?? 0) * 0, 0, 0)))!, this.plain(0x1b1a19, 0.6, 0.35)));
     const soup = new THREE.Mesh(new THREE.CircleGeometry(R - 0.012, 36).rotateX(-Math.PI / 2).translate(0, h * 0.68, 0), this.plain(0x8a5a26, 0.22)); soup.name = 'soup'; o.add(soup); return this.put(id, o);
   }
+  /** a ladder carried on its edge: two poles, rungs let into them */
+  async ladder(id: string) {
+    const [w, h, d] = this.thing(id).size, gs: THREE.BufferGeometry[] = [], grain = (g: THREE.BufferGeometry, k: number) => { const U = g.getAttribute('uv'); for (let i = 0; i < U.count; i++) U.setXY(i, U.getX(i) * k, 0.1 + U.getY(i) * 0.3); return g; }; for (const e of [0, 1]) gs.push(grain(new THREE.BoxGeometry(w, 0.045, d, 8).translate(0, e ? h - 0.0225 : 0.0225, 0), 1.4));
+    for (let i = 0; i < 10; i++) gs.push(grain(new THREE.CylinderGeometry(0.014, 0.014, h - 0.05, 10).translate((i - 4.5) * 0.31, h / 2, 0), 0.2)); return this.put(id, new THREE.Mesh(mergeGeometries(gs)!, await this.mat('board', new THREE.Color(0.70, 0.62, 0.52))));
+  }
   basket = async (id: string, turn = 0) => this.scan(id, 'basket', turn);
   /** a sheet or an envelope; many small faces, so that whoever owns the scene can bend it */
   paper(id: string, color = 0xe9e2d2, fold = false) {

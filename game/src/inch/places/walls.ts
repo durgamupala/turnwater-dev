@@ -11,11 +11,11 @@ const DEEP = /^(near|ground|deep|home|rear|far|far2|bram)$/, OWN = /^inch_/;
 /** what the houses of lane, yard and bridge are painted with: [from this x on, red, green, blue, 1 = yellowish brick]. Limewash gone grey, thin ochre, bare brick; nothing bright */
 const PAINT: [string, number[][]][] = [
   ['z > 50.0', [[-99, 0.50, 0.48, 0.43, 0], [-40, 0.47, 0.44, 0.38, 1]]],
-  ['z > -20.4 && s < 50.0', [[-99, 0.47, 0.45, 0.40, 0], [10, 0.52, 0.47, 0.37, 0], [16.5, 0.50, 0.49, 0.45, 0], [22, 0.44, 0.40, 0.33, 1], [31.2, 0.55, 0.52, 0.45, 0], [37.5, 0.49, 0.42, 0.31, 0], [44, 0.52, 0.51, 0.47, 0]]],
-  ['s < 49.7', [[-99, 0.50, 0.47, 0.41, 0], [10, 0.42, 0.37, 0.30, 0], [21, 0.55, 0.53, 0.47, 0], [27, 0.49, 0.45, 0.36, 0], [33, 0.44, 0.40, 0.33, 1], [42, 0.51, 0.49, 0.44, 0]]],
+  ['z > -20.4 && s < 50.0', [[-99, 0.47, 0.45, 0.40, 0], [10, 0.52, 0.47, 0.37, 0], [16.5, 0.50, 0.49, 0.45, 0], [22, 0.36, 0.34, 0.30, 0.7], [31.2, 0.55, 0.52, 0.45, 0], [37.5, 0.49, 0.42, 0.31, 0], [44, 0.52, 0.51, 0.47, 0]]],
+  ['s < 49.7', [[-99, 0.50, 0.47, 0.41, 0], [10, 0.42, 0.37, 0.30, 0], [21, 0.55, 0.53, 0.47, 0], [27, 0.49, 0.45, 0.36, 0], [33, 0.36, 0.34, 0.30, 0.7], [42, 0.51, 0.49, 0.44, 0]]],
   ['true', [[-99, 0.54, 0.52, 0.46, 1], [65.9, 0.47, 0.43, 0.35, 0]]]];
 const FRONT = `vec4 front(float s, float z) { vec4 c = vec4(0.5, 0.47, 0.42, 0.0); ${PAINT.map(([w, l]) => `if (${w}) { ${l.map((f) => `if (s > ${f[0].toFixed(2)}) c = vec4(${f.slice(1).map((x) => x.toFixed(3)).join(', ')});`).join(' ')} }`).join(' else ')} return c; }`;
-function paint(m: THREE.Material) { const was = m.onBeforeCompile; m.onBeforeCompile = function (s, r) { was.call(m, s, r); const n = s.fragmentShader.replace(/vec4 front\(float s, float side\) \{.*\n/, FRONT + '\n'); if (n === s.fragmentShader) throw new Error('the walls of the lane keep the colours of the street: front() of baked.ts has changed'); s.fragmentShader = n; }; m.customProgramCacheKey = () => 'baked inch'; }
+function paint(m: THREE.Material) { const was = m.onBeforeCompile; m.onBeforeCompile = function (s, r) { was.call(m, s, r); const n = s.fragmentShader.replace(/vec4 front\(float s, float side\) \{.*\n/, FRONT + '\n').replace('(own.a > 0.5 ? vec3(0.34, 0.25, 0.145) : vec3(0.175, 0.106, 0.074))', '(own.a > 0.5 ? vec3(0.27, 0.215, 0.155) : vec3(0.165, 0.112, 0.085))').replace('vec3(0.42, 0.20, 0.15)', 'vec3(0.40, 0.33, 0.20)'); if (n === s.fragmentShader) throw new Error('the walls of the lane keep the colours of the street: front() of baked.ts has changed'); s.fragmentShader = n; }; m.customProgramCacheKey = () => 'baked inch'; }
 export class Walls {
   readonly gltf = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder); readonly ktx: KTX2Loader; readonly baked: Baked; private goods: Promise<THREE.Texture> | null = null; private extra: { dispose(): void }[] = [];
   constructor(gl: THREE.WebGLRenderer, day: Outdoors) {
