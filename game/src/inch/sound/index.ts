@@ -7,11 +7,11 @@ import { settings } from '../../ui/settings';
    a small .json that says where what begins. They lie in memory as they came; a piece is unpacked when it is needed and let go again.
    Ways to the ear:  things and people -> world (goes silent in S5) -> all      own breath -> all      voices, music and effects have the volumes of the settings. */
 type V3 = THREE.Vector3;
-interface Talk { [line: string]: { t: string; a?: number; n?: number; d: number; e?: string } }
-interface Pack { pad: number; s: Record<string, [at: number, bytes: number, kind: 'loop' | 'shot', meta: any[]]> }
+interface Talk { [line: string]: { t: string; a?: number; n?: number; d: number; e?: string; /** in the second pack */ q?: 1 } }
+interface Pack { pad: number; s: Record<string, [at: number, bytes: number, kind: 'loop' | 'shot', meta: any[], later?: 1]> }
 const MUSIC = new Set(['fiddle']);
 /** m at which a sound is as loud as recorded. Past that it falls as 1/d */
-const REF: Record<string, number> = { radio: 1.6, radio_clear: 1.6, bell: 26, crowd: 60, town: 8, bang: 200, shot_far: 200, fiddle: 9, hammer: 9, glass: 4, glass_far: 14, rifles: 12, shot: 12, bucket: 5, river: 30, wind: 30, morning: 20, dog: 4, whistle: 5, door_shut: 3 };
+const REF: Record<string, number> = { radio: 1.6, radio_clear: 1.6, train: 6, murmur: 12, sea: 15, airship: 60, flap: 5, gate_hit: 15, train_pass: 20, train_whistle: 80, rope: 5, set_down: 10, spade: 4, belt: 2.5, avalanche: 80, step_snow: 2.5, knock: 2, peg: 6, bell: 26, crowd: 60, town: 8, bang: 200, shot_far: 200, fiddle: 9, hammer: 9, glass: 4, glass_far: 14, rifles: 12, shot: 12, bucket: 5, river: 30, wind: 30, morning: 20, dog: 4, whistle: 5, door_shut: 3 };
 /** a loop whose first time is a piece of its own: [that piece, how long before its end the loop comes in] */
 const FIRST: Record<string, [string, number]> = { kettle: ['kettle_on', .5] };
 /** other names the scenes use for the same thing */
@@ -24,7 +24,7 @@ export interface InchSound extends Sound { /** the words of a line in the chosen
 
 export function makeSound(o: { ctx?: BaseAudioContext } = {}): InchSound {
   let ac = (o.ctx ?? null) as AudioContext | null, all: GainNode, veil: BiquadFilterNode, world: GainNode, own: GainNode, bus: Record<'voices' | 'effects' | 'music', GainNode>, duck: GainNode, ears: AudioListener;
-  let pack: Pack | null = null, blob: ArrayBuffer | null = null, talk: Talk = {}, voice: ArrayBuffer | null = null, turn = 0, gone = false, k0 = 1;
+  let pack: Pack | null = null, blob: ArrayBuffer | null = null, blob2: ArrayBuffer | null = null, voice2: ArrayBuffer | null = null, talk: Talk = {}, voice: ArrayBuffer | null = null, turn = 0, gone = false, k0 = 1;
   const log: InchSound['log'] = [], open = new Map<string, Promise<AudioBuffer | null>>(), last = new Map<string, number>(), kept: [string, number][] = [];
   type Say = { who: Who; line: string; from: () => V3; t0: number; d: number; e: string; pan?: PannerNode; src?: AudioBufferSourceNode; g?: GainNode; end: number };
   const saying = new Map<Who, Say>(); type Keep = { v: number; at?: V3; g: GainNode; pan?: PannerNode; src: AudioBufferSourceNode[]; trem?: GainNode; off?: number }; const keeps = new Map<string, Keep>(), want = new Map<string, { v: number; at?: V3 }>();
@@ -48,16 +48,23 @@ export function makeSound(o: { ctx?: BaseAudioContext } = {}): InchSound {
   if (ac) build(); else { for (const e of ['pointerup', 'touchend', 'keydown']) addEventListener(e, tap, { passive: true, capture: true }); document.addEventListener('visibilitychange', seen); addEventListener('tw:settings', set); addEventListener('tw:lang', tongue); }
 
   async function get(f: string) { for (let i = 0; ; i++) try { const r = await fetch(url(f)); if (!r.ok) throw Error(`${f} ${r.status}`); return r; } catch (e) { if (i > 2) throw e; await new Promise((g) => setTimeout(g, 700 * (i + 1))); } }
+  /** the scenes after S7 join the game a moment after the page began; without them nothing more is fetched */
+  const more = (async () => { for (let i = 0; i < 40 && !gone; i++) { if ('S8.adam.1' in LINES) return true; await new Promise((g) => setTimeout(g, 250)); } return false; })();
+  async function load1() { const a = load(); await Promise.race([a, new Promise<void>((g) => addEventListener('inch:voices', () => g(), { once: true }))]); }
   async function load() {
-    const me = ++turn, l = lang(); talk = {}; voice = null; for (const n of [...open.keys()]) if (n in LINES) open.delete(n);
-    try { const j = await (await get(`talk/${l}.json`)).json(); if (me !== turn) return; talk = j; dispatchEvent(new Event('inch:words')); const v = await (await get(`talk/${l}.mp3`)).arrayBuffer(); if (me === turn) voice = v; } catch { /* the words in LINES and their guessed lengths go on */ }
+    const me = ++turn, l = lang(); talk = {}; voice = null; voice2 = null; for (const n of [...open.keys()]) if (n in LINES) open.delete(n);
+    try { const j = await (await get(`talk/${l}.json`)).json(); if (me !== turn) return; talk = j; dispatchEvent(new Event('inch:words')); const v = await (await get(`talk/${l}.mp3`)).arrayBuffer(); if (me === turn) voice = v; dispatchEvent(new Event('inch:voices')); } catch { /* the words in LINES and their guessed lengths go on */ }
+    // the scenes after S7 bring their voices in a second pack, fetched only where those scenes are in the game
+    if (await more && me === turn) try { const j = await (await get(`talk/later/${l}.json`)).json(), v = await (await get(`talk/later/${l}.mp3`)).arrayBuffer(); if (me !== turn) return; for (const k in j) if (!talk[k]) talk[k] = { ...j[k], q: 1 }; voice2 = v; } catch { /* words only */ }
   }
-  const first = (async () => { try { const [j, b] = await Promise.all([get('sound/sounds.json').then((r) => r.json()), get('sound/sounds.mp3').then((r) => r.arrayBuffer())]); pack = j; blob = b; if (ac) for (const [n, w] of want) keep(n, w.v, w.at); } catch { /* silent, but nothing stops */ } })();
-  const ready = Promise.all([first, load()]).then(() => { });
+  const first = (async () => { try { const [j, b] = await Promise.all([get('sound/sounds.json').then((r) => r.json()), get('sound/sounds.mp3').then((r) => r.arrayBuffer())]); pack = j; blob = b; void later(); if (ac) for (const [n, w] of want) keep(n, w.v, w.at); } catch { /* silent, but nothing stops */ } })();
+  /** the sounds of the scenes after S7, only where those scenes are in the game */
+  async function later() { if (!await more) return; try { const [j, b] = await Promise.all([get('sound/sounds_later.json').then((r) => r.json()), get('sound/sounds_later.mp3').then((r) => r.arrayBuffer())]); for (const n in j.s) { const q = j.s[n]; q[4] = 1; pack!.s[n] ??= q; } blob2 = b; if (ac) for (const [n, w] of want) if (j.s[n]) keep(n, w.v, w.at); } catch { /* without them */ } }
+  const ready = Promise.all([first, load1()]).then(() => { });
 
   /** unpacks one piece, once. Lines are let go after they were said, loops when they end; of the short sounds the latest 14 MB stay */
   function piece(name: string): Promise<AudioBuffer | null> {
-    let p = open.get(name); if (p) { const i = kept.findIndex((k) => k[0] === name); if (i >= 0) kept.push(...kept.splice(i, 1)); return p; } const L = talk[name], S = pack?.s[name], src = L?.n ? voice : S ? blob : null, a = L?.n ? L.a! : S?.[0] ?? 0, n = L?.n ?? S?.[1] ?? 0; if (!src || !ac) return Promise.resolve(null);
+    let p = open.get(name); if (p) { const i = kept.findIndex((k) => k[0] === name); if (i >= 0) kept.push(...kept.splice(i, 1)); return p; } const L = talk[name], S = pack?.s[name], src = L?.n ? (L.q ? voice2 : voice) : S ? (S[4] ? blob2 : blob) : null, a = L?.n ? L.a! : S?.[0] ?? 0, n = L?.n ?? S?.[1] ?? 0; if (!src || !ac) return Promise.resolve(null);
     p = ac.decodeAudioData(src.slice(a, a + n)).catch(() => null); open.set(name, p);
     if (S?.[2] === 'shot') void p.then((b) => { if (!b) return; kept.push([name, b.length * 4]); let sum = 0; for (let i = kept.length - 1; i >= 0; i--) if ((sum += kept[i][1]) > 14e6) { for (const [q] of kept.splice(0, i + 1)) open.delete(q); break; } });
     return p;

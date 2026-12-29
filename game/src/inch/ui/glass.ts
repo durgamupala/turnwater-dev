@@ -16,7 +16,7 @@ export class PlayGlass {
   private dk = layer('dk0', CSS); private sc = layer('sc0'); private was: Record<string, string> = {};
   constructor(scene: THREE.Object3D) { this.ui = new Ui(scene, { hold: (on) => { this.sc.style.display = on ? 'none' : ''; this.onPause(on); }, start: (at) => this.onStart(at), send: (s) => this.onSend(s), deed: () => this.onDeed(), whistled: () => this.onWhistle() }); /* another language in the middle of a line: name and words change at once */ const again = () => { if (this.line) this.ui.talk.again(tr(WHO[speaker(this.line)] ?? ''), this.words(this.line)); }; onLang(again); /* and once more when the words have come over the line */ addEventListener('inch:words', again); }
   /** a part begins */ begin(at: SceneId, solids: Solids) { this.was = {}; this.dk.style.opacity = '0'; this.sc.classList.remove('on'); this.ui.title.stop(); this.ui.begin(at, solids); }
-  /** it was played to its end */ end() { this.ui.end(); }
+  /** it was played to its end */ end(next: SceneId | null) { this.ui.end(next); }
   private line = '';
   say(line: string, s: number) { this.line = line; this.ui.talk.say(tr(WHO[speaker(line)] ?? ''), this.words(line), s); }
   title(on: boolean) { if (on) this.ui.title.start(); else this.ui.title.stop(); this.ui.buttons.hide(on); this.ui.talk.el.style.zIndex = on ? '39' : ''; }
