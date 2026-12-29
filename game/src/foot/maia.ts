@@ -21,6 +21,14 @@ export function dim(m: THREE.Material, mirror: number, soft: number) { const was
 #if defined( RE_IndirectSpecular )
   radiance *= ${mirror.toFixed(3)};
 #endif`); }; m.customProgramCacheKey = () => key + `dim${mirror},${soft}`; m.needsUpdate = true; }
+/** The small bright window that stands in every living eye. A lamp high up is mirrored under the lid, where nobody sees it, and the eye looks dead; real light comes from a whole bright wall or sky, whose lower edge is seen in the dark of the eye. Only there: the white has its own wet shine */
+export function gleam(m: THREE.Material) { const was = m.onBeforeCompile.bind(m), key = m.customProgramCacheKey(); m.onBeforeCompile = (s, r) => { was(s, r); s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+{ vec3 gd = normalize(vec3(-.5, .3, .8)); float ga = .5;
+#if NUM_DIR_LIGHTS > 0
+  gd = inverseTransformDirection(directionalLights[0].direction, viewMatrix); vec3 gv = inverseTransformDirection(geometryViewDir, viewMatrix); gd = normalize(vec3(gd.x, 0., gd.z)) * .5 + normalize(vec3(gv.x, 0., gv.z)) * .7; gd.y = .5; gd = (viewMatrix * vec4(normalize(gd), 0.)).xyz; ga = .5 + .8 * min(2., dot(directionalLights[0].color, vec3(.333)));
+#endif
+  vec3 gr = reflect(-geometryViewDir, normal); vec3 gx = normalize(cross(vec3(0., 1., 0.), gd)), gy = cross(gd, gx); vec2 gp = vec2(dot(gr, gx), dot(gr, gy)) / vec2(.15, .20);
+  float gw = (1. - smoothstep(.75, 1.1, max(abs(gp.x), abs(gp.y)))) * step(0., dot(gr, gd)) * (1. - smoothstep(.12, .3, dot(diffuseColor.rgb, vec3(.333)))); reflectedLight.directSpecular += gw * ga; }`); }; m.customProgramCacheKey = () => key + 'gleam'; m.needsUpdate = true; }
 /** What lives on Maia's body by itself: the linen skirt and the two plaits. For any body that has her bones and meshes: `new Worn(woman)` once she is loaded, `step` when she stands as she will be seen (An Inch: Human.dress) */
 export class Worn {
   skirt: Skirt | null = null; readonly plaits: Tail[] = []; private readonly bones: Record<string, THREE.Object3D>;
@@ -42,7 +50,7 @@ export class Worn {
 export class Maia extends Woman {
   override loose = 0.3; override fan = 0.16;
   worn: Worn | null = null; get skirt() { return this.worn?.skirt ?? null; } get plaits() { return this.worn?.plaits ?? []; }
-  override async load(file: string, gl: THREE.WebGLRenderer) { await super.load(file, gl); this.o.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) for (const [n, a, b] of DIM) if (n.test(m.name)) for (const x of [m.material].flat()) dim(x, a, b); }); this.worn = new Worn(this); this.face.ease0 = 0.16; }
+  override async load(file: string, gl: THREE.WebGLRenderer) { await super.load(file, gl); this.o.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) for (const [n, a, b] of DIM) if (n.test(m.name)) for (const x of [m.material].flat()) { dim(x, a, b); if (a === 0.55) gleam(x); } }); this.worn = new Worn(this); this.face.ease0 = 0.16; }
   /** what she sits on is there for the cloth too */
   override play(name: string) { const t = super.play(name); this.chairs(); return t; }
   override put(x: number, y: number, z: number, yaw: number) { super.put(x, y, z, yaw); this.chairs(); }
