@@ -11,6 +11,7 @@ Lines: `game/src/inch/lines.ts`. Texts: `lab/inch_talk/text/<code>.txt`. Voices:
 | S5 lane | `hum`, `breath` (comes by itself with `world(0)`) | `rifles` (three at once) or `shot`, `close` (hand shuts), `rifle_down`, `bucket` |
 | S6 carry | | `plank`/`wood`, `sit`, `chair`, `step` |
 | S7 bridge | `river`, `fire`, `wind` | `step_bridge`, `envelope`, `paper`, `burn` |
+| the radio, after S7 | `radio` (soft crackle, as long as the set is on) | `radio_clear` (2.6 s, the knob finds her: play it, start `R.nora.*` 1.4 s after it) |
 
 `world(0)` leaves nothing but your own breath, `world(1)` brings all back. A sound is as loud as recorded up to the distance in `REF` and falls as 1/d after that, so leave the volume at 1.
 Your own steps come from `public/audio/steps` as in the old street.

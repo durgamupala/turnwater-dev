@@ -4,6 +4,8 @@ from qwen_tts import Qwen3TTSModel
 V={
 'theo':("Young adult man, male voice, twenty-four. Low warm baritone, quick and talkative, friendly, a grin in his voice, light everyday British accent, relaxed, chatting to a friend beside him, not shouting, not a cartoon, close microphone, dry recording without echo.",
  "So I put the soup on, and I went out for the wood, and when I came back the goat had eaten half of it. And do you know what? She looked at me as if there wasn't enough salt in it."),
+'nora':("Little girl, nine years old. Small, bright, high child's voice, curious and friendly, a bit tired and out of breath, speaks softly because it is late, a real child and not an adult pretending, natural, light everyday accent, close microphone, dry recording without echo.",
+ "I'm allowed to have the window open today. There's a bird that sits on the pipe. I think it's the same one as yesterday, but I can't be sure. What can you see from yours?"),
 'guard2':("Man of thirty, male voice. Plain mid-pitched baritone, tired after a long night, a little nasal, friendly but firm, everyday country accent, natural, close microphone, dry recording without echo.",
  "I'm sorry, nobody goes through here today. Not even the priest, and he asked twice. Go round by the pump, that's still open."),
 'adam':("Man of twenty-six. Flat, exact, dry baritone, slightly nasal, even rhythm, never raises his voice, serious and precise like somebody reading out measurements, everyday British accent, natural, close microphone, dry recording without echo.",

@@ -1,0 +1,10 @@
+# Adding a scene after S7
+Four builders, one list each: `s08_14.ts`, `s15_20.ts`, `s21_28.ts`, `last.ts`. Your scenes themselves go in files of your own beside it, `more/s8.ts` and so on. Touch nothing else; if you need something in a shared file, write to the lead what and why.
+
+1. In your list: `scenes.S8` (as in `scenes.ts`: name, day, load, goal, `next`), `spots.S8` (where everybody stands; `you` is a must), `lines` (English in `en`, the other eleven languages in `in`), `make.S8 = () => import('./s8')`.
+2. `more/s8.ts`: `export const make: MakeScene = (g) => ({ over, step, uses, robot, free })`. Copy the shape of `scenes/s7.ts` (short) or `scenes/s2.ts` (walking). `robot` must play it to its end by itself: the checks and the players need it.
+3. Places: `load` takes the six that exist (kitchen, street, yard, lane, bridge, air). `like: 'S1'` gives you the kitchen as it is in S1, things, light and all; `like: 'S2'` the street, `S3` the yard, `S5` the lane, `S7` the bridge. A place of your own: name it `x_train`, give `places.x_train` (a `MakePlace`, see `contract.ts`) and `things.x_train` (its solid things; the hard edges come from this list), and `walked`, `ground`, `outdoors` if out of doors. Or `load: []` and build everything in your `make` into `g.world` and `g.solids`; `free()` takes all of it away again.
+4. People: you, maia, adam, theo, jonas come finished if they stand in `spots`. Somebody new is `x_nora`: grey for now, with `names.x_nora = 'Nora'` for the captions. In the air (jump, hang) set `pos.y` in your own `step`. If what comes next hangs on the player, set `next` on the scene you return.
+5. Play it: `cd game && npx vite`, then `/inch.html?try&more&scene=S8`. Checks as for every scene (project files `turnwater/an_inch/checks`), with `?try&more` in the address.
+6. Each moment lasts at most 20 s without something new to do; say in the goal line what to do (its words in twelve languages in `words`); every loss begins again at the same moment. Rules of the game: `game/src/inch/README.md`.
+7. Hand in: push your branch, tell the lead branch, commit and which scenes play to the end.

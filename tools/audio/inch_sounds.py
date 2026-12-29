@@ -100,6 +100,9 @@ L_('river', loop(flt(room(flt(cut(438832, 3, 28), None, 2500), 1.5, .6)[:int(28 
 S_('envelope', fade(cut(497337, 2.55, 1.85), .02, .1), -22); S_('paper', fade(cut(447931, .2, 1.2), .02, .15), -23)
 L_('fire', loop(cut(483305, .5, 8.0)), -26); S_('burn', fade(mix((0, pk(cut(464052, 0, 1.1), .5)), (.1, pk(cut(483305, .5, 3.2) * np.linspace(1, .1, int(3.2 * SR)), .8))), .003, 1.2), -20)
 S_('step_bridge', [fade(room(hit(455064, a, .45, .06), 1.1, .35), .004, .5) for a in (.67, 1.2, 2.28, 3.91)], -19)
+# --- the radio on the shelf: between two stations, through a small old loudspeaker
+st = flt(cut(325281, 2, 78), 260, 3300, 2); L_('radio', loop(st[:int(18 * SR)]), -30, 48)
+x = st[int(22 * SR):int(24.6 * SR)].copy(); t = np.arange(len(x)) / SR; w = flt(x, 900, 2200); k = np.clip((t - .9) / 1.2, 0, 1); S_('radio_clear', fade((x * (1 - k) + w * k * .8) * (1 + .5 * np.sin(2 * np.pi * (2.2 * t + 1.1 * t * t)) * (t < 1.6)) * np.interp(t, [0, .15, 1.0, 2.2, 2.6], [.3, 1, 1, .14, .08]), .02, .3), -21)   # the knob finds her: play it, then let `radio` go on quietly under her voice
 # --- what you hold: a low pressing tone with a slow beat, and a grain that gets up into what a phone can play. The player adds the tremble
 n = int(8 * SR); t = np.arange(n) / SR; h = sum(a * np.sin(2 * np.pi * round(f0 * 8) / 8 * t + p) for f0, a, p in ((58, .5, 0), (58.5, .4, 1), (116.25, .5, 2), (117, .4, .3), (174.5, .4, 1.1), (233, .33, .2), (234.25, .3, .9), (350, .2, 2.2), (467.5, .14, .4), (701, .07, 1.4)))
 z = np.fft.rfft(rng.standard_normal(n)); q = np.fft.rfftfreq(n, 1 / SR); z *= np.exp(-((np.log2(np.maximum(q, 1) / 420)) ** 2) / .5); z = np.fft.irfft(z, n); h = h / np.abs(h).max() + .35 * z / np.abs(z).max() * (1 + .5 * np.sin(2 * np.pi * 3 * t)); L_('hum', h, -24, 48)
