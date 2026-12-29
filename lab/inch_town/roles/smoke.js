@@ -1,5 +1,5 @@
 // Three who look at the smoke over the hill: an old man, a young one who points it out to him, a child who asks
 const old = await person('oldman', 'senior', { x: 55.2, z: 4.3, yaw: 0.35 }), young = await person('pointer', 'young', { x: 56.35, z: 4.0, yaw: -0.25 }), child = await person('child', 'pia', { x: 57.35, z: 4.35, yaw: -0.2 }); wide(child, 0.05, 0.16);
 const up = V(47, 9.5, 14); run(0.5); for (const h of [old, young, child]) home(h);
-const point = () => { young.move('stand', { fade: 0.9 }); put(young, 'r', [-0.12, young.height * 0.98, 0.6], [0.6, -1, 0.3], [0.05, 0.55, 1], 1.0); young.fistTo('r', 0.75); };
+const point = () => { young.move('stand', { fade: 1.8 }); put(young, 'r', [-0.12, young.height * 0.98, 0.6], [0.6, -1, 0.3], [0.05, 0.55, 1], 1.0); young.fistTo('r', 0.75); };
 await act('base', { loop: true }, async () => { see(old, up); see(young, up); see(child, up); run(0.5); mv(old, 'look'); mv(young, 'look', 1, { speed: 0.8 }); mv(child, 'look'); run(5); see(young, 'oldman'); run(2.5); see(young, up); point(); run(3.4); see(old, 'pointer'); see(young, 'oldman'); run(1.2); drop(young, 'r'); run(0.4); mv(young, 'talk'); run(4); see(old, up); see(child, 'pointer'); mv(child, 'stand'); run(3.5); see(child, up); run(1.5); see(young, up); });
