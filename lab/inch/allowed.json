@@ -82,5 +82,21 @@
   "S1 contact | hand off gun | you | left hand | knife": {
     "cm": 5,
     "why": "the left hand holds the loaf, not the knife"
+  },
+  "S5 things | not on the list | leaves | thing": {
+    "cm": 450,
+    "why": "all ivy and pot plants in one piece; their hard edges are listed as ivy and pot"
+  },
+  "S7 things | not on the list | leaves | thing": {
+    "cm": 450,
+    "why": "all ivy and pot plants in one piece; their hard edges are listed as ivy and pot"
+  },
+  "S2 things | not as big as the list says | beyond_gate | right stands out of its hard edge": {
+    "cm": 397,
+    "why": "both open leaves are drawn as one piece; the second leaf has its own edge, beyond_gate2"
+  },
+  "S2 things | not on the list | door_n1_dark | thing": {
+    "cm": 210,
+    "why": "a dark sheet behind a shut door, so that no light comes through its joints"
   }
 }
