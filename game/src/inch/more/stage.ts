@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { skin } from '../places/skin';
 import type { Deed, Move, Use } from '../contract';
 import type { Fingers, Game, Scene } from '../game';
 import { greyPerson, type Grey } from '../grey';
@@ -21,7 +22,7 @@ export const LOOKS: Record<string, Looks> = {
 };
 export class Stage {
   root = new THREE.Group(); list: Thing[] = []; private mats = new Map<string, THREE.MeshStandardMaterial>(); geos: THREE.BufferGeometry[] = []; private solid = new Map<string, ReturnType<Game['solids']['add']>>(); private want = new Map<string, number>(); private stood = new Map<string, number>(); private body = new Map<string, { x: number; z: number; r: number }>(); lights: THREE.Light[] = []; private n = 0;
-  constructor(public g: Game, name = 'x_late') { this.root.name = name; g.world.add(this.root); g.places.set(name as PlaceId, { root: this.root, free: () => { for (const q of this.geos) q.dispose(); for (const m of this.mats.values()) m.dispose(); } }); }
+  constructor(public g: Game, name = 'x_late') { this.root.name = name; g.world.add(this.root); const off = skin(g.gl, this.root); g.places.set(name as PlaceId, { root: this.root, free: () => { off(); for (const q of this.geos) q.dispose(); for (const m of this.mats.values()) m.dispose(); } }); }
   mat(c: number, glow = 0, clear = 1) { const k = `${c} ${glow} ${clear}`; let m = this.mats.get(k); if (!m) this.mats.set(k, m = new THREE.MeshStandardMaterial({ color: c, roughness: c === TONE.iron ? 0.55 : 0.9, metalness: c === TONE.iron ? 0.4 : 0, emissive: glow ? c : 0, emissiveIntensity: glow, transparent: clear < 1, opacity: clear })); return m; }
   /** middle of its foot; size wide (x), high, deep (z) */
   box(id: string, x: number, z: number, w: number, h: number, d: number, c: number, o: More = {}): THREE.Mesh {
