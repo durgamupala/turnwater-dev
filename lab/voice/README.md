@@ -22,8 +22,11 @@ if (a.is === 'do') …  else if (a.is === 'ask') show a and a.second as two butt
 ## Changing what is understood
 `say/<lang>.txt`, one line an act: `open: open it | open the door | …`. Then `python book.py` (prints sayings that sound the same in two acts). No teaching needed. A new act also needs a line in `DEED` (web/voice.js) and in `DOES` (web/index.html).
 
+Words of English, French and Portuguese are not written as they sound: a new word there must first go through `g2p.py` (needs piper-tts, only while building): `python relabel.py need > need.txt; python g2p.py < need.txt; python book.py`.
+
 ## Making the ear again
-`get.sh` (FLEURS), `prep.py`, `train.py`, `cut.py`, `train.py` again on short pieces, `pack.py x.pt web/ear.bin`, `calib.py`. Tests: `speak.py` + `web/try.mjs` (machine voices, `HERE=1` = as in the game), `real.py` + `web/real.mjs` (unseen real people), `page.cjs` (the page with a pretend microphone), `parity.py`.
+`get.sh` (FLEURS), `prep.py`, `train.py`, `cut.py` (short pieces), `words.py` + `more.py` (thousands of people saying single words, and read books), `relabel.py go`, `train.py` again, `pack.py x.pt web/ear.bin`, `calib.py`. About 4 hours of an ordinary 4-core machine, no graphics card.
+Tests: `realwords.py` + `H=2 node web/game.mjs rw.json ./ear.bin` (unseen real people saying the game's own words, the test that counts most), `real.py` + `web/real.mjs`, `speak.py` + `web/try.mjs` (machine voices), `page.cjs` (the page with a pretend microphone), `parity.py`.
 
 ## Must stand in the credits
-Taught with FLEURS (Google, CC BY 4.0). Listening part from Whisper tiny (OpenAI, Apache 2.0).
+Listening part from Whisper tiny (OpenAI, Apache 2.0). Taught with FLEURS and Speech Commands (Google), LibriSpeech (Panayotov and others), Multilingual LibriSpeech (Meta), Multilingual Spoken Words (MLCommons), all CC BY 4.0.

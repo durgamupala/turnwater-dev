@@ -3,14 +3,19 @@ from model import Ear, whisper; from sounds import LANGS, LETTERS
 torch.set_num_threads(4); D = '/home/user/data/'; random.seed(1); np.random.seed(1)
 OUT, HOURS, START, LR = sys.argv[1], float(sys.argv[2]), sys.argv[3], float(sys.argv[4])
 C = {c: i + 1 for i, c in enumerate(LETTERS)}; enc = lambda t: [C[c] for c in t]
-def load(s):
+SOUND = ('en', 'fr', 'pt')                                              # labelled by sound (relabel.py): files nen_train.json ...
+def load(s, share=lambda l: 1):
     o = []
     for l in LANGS:
-        if os.path.exists(f'{D}{l}_{s}.json'):
-            mm = np.memmap(f'{D}{l}_{s.replace("_cut", "")}.u8', np.uint8, 'r').reshape(-1, 80); o += [(mm, a, n, t, LANGS.index(l)) for a, n, t in json.load(open(f'{D}{l}_{s}.json'))]
+        j = f"{D}{'n' if l in SOUND else ''}{l}_{s}.json"
+        if os.path.exists(j):
+            mm = np.memmap(f'{D}{l}_{s.replace("_cut", "")}.u8', np.uint8, 'r').reshape(-1, 80); o += [(mm, a, n, t, LANGS.index(l), share(l)) for a, n, t in json.load(open(j)) if t]
     return o
+def extra(k, share):
+    if not os.path.exists(f'{D}x_{k}.json'): print('missing', k); return []
+    mm = np.memmap(f'{D}x_{k}.u8', np.uint8, 'r').reshape(-1, 80); return [(mm, a, n, t, LANGS.index(l), share) for a, n, t, l in json.load(open(f'{D}x_{k}.json')) if len(t) > 1]
 def get(e, aug):
-    mm, a, n, t, l = e; m = mm[a:a + n].astype(np.float32) / 18 - 10
+    mm, a, n, t, l = e[:5]; m = mm[a:a + n].astype(np.float32) / 18 - 10
     if aug and n < 500 and random.random() < .75:                 # quiet before and after, as between the tap and the word
         lo = np.sort(m, 0)[:max(2, n // 12)].mean(0) - random.uniform(0, .6); u = lambda k: lo + np.random.normal(0, .2, (k, 80)).astype(np.float32)
         m = np.concatenate([u(random.randint(0, 45)), m, u(random.randint(0, 80))]).astype(np.float32); n = len(m)
@@ -56,15 +61,15 @@ def check(model, es, told=True):
                 h = greedy(o[i, :n2[i]].float()); w = b[i][3]; q = r[LANGS[l[i]]]; q[0] += cer(h, w); q[1] += len(w); q[2] += int(lid[i].argmax() == l[i]); q[3] += 1
     model.train(); return {l: (round(100 * a / b, 1), round(100 * c / d)) for l, (a, b, c, d) in r.items() if b}
 if __name__ == '__main__':
-    FULL = load('train'); PCS = load('train_cut'); TR = FULL + PCS; DV = load('dev'); random.shuffle(DV); keep = {}; DV = [e for e in DV if keep.setdefault(e[4], []).append(1) or len(keep[e[4]]) <= 25]
+    TR = load('train', lambda l: .6 if l in SOUND else .25) + load('train_cut', lambda l: .8 if l in SOUND else .5) + sum((extra(k, p) for k, p in dict(sc=.6, ls=.6, fr=.6, pt=.6, pt_train=.6, ar_train=.7, zh_train=.8, ta_train=1, en_train=.6, fr_train=.6, es_train=.5).items()), []); print(__import__('collections').Counter(LANGS[e[4]] for e in TR)); DV = load('dev'); random.shuffle(DV); keep = {}; DV = [e for e in DV if keep.setdefault(e[4], []).append(1) or len(keep[e[4]]) <= 25]
     model = whisper()
     if START != '-': model.load_state_dict(torch.load(START))
     ps = [p for p in model.parameters() if p.requires_grad]; new = [p for k, p in model.named_parameters() if k.split('.')[0] in ('out', 'lang', 'lid')]; old = [p for p in ps if not any(p is q for q in new)]
     opt = torch.optim.AdamW([{'params': old, 'k': 1}, {'params': new, 'k': 1 if START != '-' else 10}], lr=LR, weight_decay=.01, betas=(.9, .98)); t0 = time.time(); step = 0; tot = au = 0; last = t0; done = False
     print(len(TR), 'recordings', round(sum(e[2] for e in TR) / 360000, 1), 'h', flush=True)
     while not done:
-        random.shuffle(FULL)
-        for b in batches(FULL[:len(FULL) // 2] + random.sample(PCS, len(PCS) * 2 // 3), 7000):
+        NOW = [e for e in TR if random.random() < e[5]]; print('round', len(NOW), round(sum(e[2] for e in NOW) / 360000, 1), 'h', flush=True)
+        for b in batches(NOW, 7000):
             f = (time.time() - t0) / 3600 / HOURS
             if f >= 1: done = True; break
             pass

@@ -38,8 +38,18 @@ def indic(t, l):
     return ''.join(out)
 def tidy(s):
     s = re.sub(r'[^a-z ]+', '', s); s = re.sub(r'([a-z])\1+', r'\1', s); return re.sub(r' +', ' ', s).strip()
+_G = None
+SAY = {'maia': 'maya', 'leo': 'leo', 'theo': 'teo', 'lina': 'lina', 'jonas': 'jonas', 'adam': 'adam'}     # the people of the game, as most will say them
+def words(t, l):
+    """the words of a line of English, French or Portuguese, as g2p.py wants them"""
+    t = t.lower().replace('’', "'").replace('-', ' ').replace("'", ' ' if l == 'fr' else "'"); return [w for w in re.sub(r"[^\w' ]|_", ' ', t).split() if not re.search(r'\d', w) and re.search(r'\w', w)]
+def spoken(t, l):
+    global _G
+    if _G is None: import json, os; _G = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'g2p.json'), encoding='utf8'))
+    return tidy(' '.join(SAY.get(w) or _G[f'{l} {w}'] for w in words(t, l)))
 def sound(t, l):
-    """text in the writing of language l -> letters by sound; words in Latin writing inside it stay as they are"""
+    """text in the writing of language l -> letters by sound; words in Latin writing inside it stay as they are; English, French and Portuguese are not written as they sound, so they go by g2p.json"""
+    if l in ('en', 'fr', 'pt'): return spoken(t, l)
     t = t.lower().replace('’', "'").replace('-', ' ').replace("'", ' ' if l == 'fr' else '')
     t = re.sub(r'[\u200b-\u200f]', '', t)
     if l in BASE: t = indic(t, l)
