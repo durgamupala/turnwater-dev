@@ -19,7 +19,7 @@ const DIR = 'inch/kitchen/', f = H.floor, V = (x = 0, y = 0, z = 0) => new THREE
 interface Mat { col?: string; nor?: string; arm?: string; tint?: [number, number, number]; rough?: number; metal?: number; metalmap?: number; emit?: [number, number, number]; power?: number }
 interface Light { k: number; amb: Record<string, [number, number, number]>; mean: [number, number, number] }
 /** how the page should light this room: strength of its own sky light on people, its sun, and where the sun stands (to the sun) */
-export const ROOM_LIGHT = { S1: { bake: 5, out: 1.6, view: 2.4, sun: 3.4, sunColour: 0xffe2bd, dir: [-0.2, 0.55, 1] as const, sky: 0.55 }, S4: { bake: 4, out: 4, view: 0, sun: 0, sunColour: 0, dir: [0, 1, 0] as const, sky: 0.25 } };
+export const ROOM_LIGHT = { S1: { bake: 5, out: 1.6, view: 2.4, sun: 3.4, sunColour: 0xffe2bd, span: 4.2, dir: [-0.2, 0.55, 1] as const, sky: 0.55 }, S4: { bake: 4, out: 4, view: 0, sun: 0, sunColour: 0, span: 4.2, dir: [0, 1, 0] as const, sky: 0.25 } };
 export interface Kitchen extends Place {
   /** everything that can be done here now, without what belongs to the story */ uses: () => Use[];
   /** the shell comes through: glass flies, falls and lies still */ shatter: () => void; /** the glass as it lies afterwards */ broken: () => void;
