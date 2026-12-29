@@ -1,0 +1,4 @@
+const {LINES21}=require('/tmp/text21.cjs'),fs=require('fs');const o={},e=Object.entries(LINES21),num=(i)=>{const m=i.match(/^S(\d+)/);return +m[1]};
+const body=e.filter(([i])=>!/adam\.n\d+$/.test(i)),count=e.filter(([i])=>/adam\.n\d+$/.test(i));let put=false;
+for(const [i,l] of body){if(!put&&num(i)>24){for(const[a,b]of count)o[a]={who:b.who,en:b.en,...b.in,note:'one of these numbers is said, by how many were hit'};put=true}o[i]={who:l.who,en:l.en,...(l.in??{})}}
+fs.writeFileSync('/mnt/project-files/turnwater/an_inch/talk/s21_28/lines.json',JSON.stringify(o,null,1));const W={};let miss=0;for(const v of Object.values(o)){W[v.who]=(W[v.who]??0)+1;if(!v.ar||!v.gu)miss++}console.log(Object.keys(o).length,'lines, without languages:',miss,JSON.stringify(W));for(const[i,v]of Object.entries(o))if(/x_captain|x_woman|x_bearer|x_belmar|x_flour|jonas|you\./.test(i)&&!/S28/.test(i))console.log(i,v.en)

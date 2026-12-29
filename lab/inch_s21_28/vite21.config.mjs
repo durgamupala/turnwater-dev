@@ -1,0 +1,1 @@
+export default { root: '/home/user/turnwater-dev/game', cacheDir: '/tmp/vc21', server: { hmr: false, watch: null, port: 5198, host: '127.0.0.1' }, base: './', build: { outDir: '/tmp/still', emptyOutDir: true, copyPublicDir: false, target: 'es2022', rollupOptions: { input: '/home/user/turnwater-dev/game/inch.html' } } };

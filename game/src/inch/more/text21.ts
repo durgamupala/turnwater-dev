@@ -46,7 +46,7 @@ S22.x_captain.1|I can't see a thing. Is somebody going to help me down?
 S22.x_captain.2|I've got forty men up there who can't see. Where do we go?
 S22.x_flour.1|There goes my stall. I'm still here, though. I keep checking.
 S22.maia.11|Here. Half.
-S23.maia.1|Higher. Only because it's so quiet up here.
+S23.maia.1|Take the house up. I want to see the sea.
 S23.maia.2|What's that?
 S23.maia.3|That's it. That's number one.
 S23.you.1|Tomorrow.
@@ -178,9 +178,10 @@ S28.x_nora.10|What did he put into the soup?
 S28.adam.4|I don't know. I've tried everything.
 S28.x_nora.11|Tell me.
 S28.adam.5|...so then he put his boot in it. In the soup. And it was better.
-S28.x_nora.13|Mama would know what to do.
-S28.x_general.3|There aren't any ships.
+S28.x_nora.13|Mama's a doctor. She'd know what to do.
+S28.x_general.3|She's up on the small moon. No ships go there any more.
 S28.adam.6|How heavy is a kitchen?
+S28.adam.7|You only have to open your hand.
 `;
 /** how Adam's count is said: one, and more than one */ const ONE = ['واحد.', '一个。', 'Uno.', 'Un.', 'Um.', 'एक।', 'একজন।', 'एक.', 'ఒక్కరు.', 'ஒருத்தர்.', 'એક.'], MORE = ['العدد: #.', '#个人。', '# personas.', '# personnes.', '# pessoas.', '# लोग।', '# জন।', '# माणसं.', '# మంది.', '# பேர்.', '# લોકો.'];
 const L = ['ar', 'zh', 'es', 'fr', 'pt', 'hi', 'bn', 'mr', 'te', 'ta', 'gu'];
