@@ -19,11 +19,16 @@ export class Townsman implements Grey {
   step(dt: number) { this.clock += dt; if (this.u < 1) this.u = Math.min(1, this.u + dt / this.T); if (this.u >= 1) this.old = null; this.words.t -= dt; const F = this.fig.face, loud = this.words.t > 0 ? clamp(this.words.loud(), 0, 1) : 0; F.open += (loud * 0.75 - F.open) * Math.min(1, dt * 18); /* lids: shut in 0.07 s, open in 0.15 */ this.lid -= dt; if (this.lid < 0) { this.lid = 2.2 + ((Math.sin(this.clock * 91.7) + 1) / 2) * 3.4; this.shut = 0.24; } if (this.shut > 0) { this.shut -= dt; const x = 0.24 - this.shut; F.blink = x < 0.07 ? x / 0.07 : x < 0.09 ? 1 : Math.max(0, 1 - (x - 0.09) / 0.15); } else F.blink = 0; this.lay(dt); }
   private lay(dt = 0) {
     const G = this.fig, A = this.acts, w = this.way; if (this.old) { A.pose(this.who, this.old.act, this.old.t, this.map, G.q, G.hip, w); A.pose(this.who, this.act, this.t, this.map, G.q, G.hip, w, smooth(this.u, 0, 1)); } else A.pose(this.who, this.act, this.t, this.map, G.q, G.hip, w);
-    const y = w.y + this.lift; this.pos.set(w.x, y, w.z); this.yaw = w.yaw; G.lay(w.x, y, w.z, w.yaw); for (const s of ['l', 'r'] as const) { const up = this.sole[s] - this.lift; if (up > 0.002) { this.knee(s, up); G.lay(w.x, y, w.z, w.yaw); } } if (this.gaze(dt)) G.lay(w.x, y, w.z, w.yaw);
+    const y = w.y + this.lift; this.pos.set(w.x, y, w.z); this.yaw = w.yaw; G.lay(w.x, y, w.z, w.yaw); for (const s of ['l', 'r'] as const) { const up = this.sole[s] - this.lift; if (up > 0.002) { this.bend(LIMB.leg[s], v0.set(0, up, 0)); G.lay(w.x, y, w.z, w.yaw); } } for (const s of ['l', 'r'] as const) if (this.grip(s)) { this.bend(LIMB.arm[s], v0); G.lay(w.x, y, w.z, w.yaw); } if (this.gaze(dt)) G.lay(w.x, y, w.z, w.yaw);
+  }
+  /** what lies in his hands lies a little otherwise than in the rehearsal, because the ground under the two who carry it is not flat: moved = from the rehearsed place to the real one */ readonly load: { moved: THREE.Matrix4; back: THREE.Matrix4; box: THREE.Box3 }[] = [];
+  /** the hand stays where it holds the thing: how far it has to go, in v0 */
+  private grip(s: 'l' | 'r') {
+    const B = this.fig.bone; let best = 0; for (const L of this.load) { v1.setFromMatrixPosition(B['middle_01_' + s].matrixWorld); v2.copy(v1); v1.y -= this.lift; v1.applyMatrix4(L.moved); const k = 1 - smooth(L.box.distanceToPoint(LEG[0].copy(v1).applyMatrix4(L.back)), 0.06, 0.22); if (k > best) { best = k; v0.copy(v1).sub(v2).multiplyScalar(k); } } return best > 0 && v0.lengthSq() > 1e-6;
   }
   /** one foot stands higher than it was rehearsed: hip and knee bend for it, the foot keeps its slant */
-  private knee(s: 'l' | 'r', up: number) {
-    const G = this.fig, N = ['thigh_' + s, 'calf_' + s, 'foot_' + s], [H, K, A] = N.map((n, i) => LEG[i].setFromMatrixPosition(G.bone[n].matrixWorld)), a = K.distanceTo(H), b = A.distanceTo(K), T = LEG[3].copy(A); T.y += up; const d = Math.min(T.distanceTo(H), (a + b) * 0.9995), t = LEG[4].copy(T).sub(H).normalize(); /* the knee stays on the side where it is */ const side = LEG[5].copy(K).sub(H); side.addScaledVector(t, -side.dot(t)); if (side.lengthSq() < 1e-6) side.set(Math.sin(this.yaw), 0, Math.cos(this.yaw)).addScaledVector(t, -t.dot(LEG[5])); side.normalize();
+  private bend(N: string[], by: THREE.Vector3) {
+    const G = this.fig, [H, K, A] = N.map((n, i) => LEG[i].setFromMatrixPosition(G.bone[n].matrixWorld)), a = K.distanceTo(H), b = A.distanceTo(K), T = LEG[3].copy(A).add(by); const d = Math.min(T.distanceTo(H), (a + b) * 0.9995), t = LEG[4].copy(T).sub(H).normalize(); /* the knee stays on the side where it is */ const side = LEG[5].copy(K).sub(H); side.addScaledVector(t, -side.dot(t)); if (side.lengthSq() < 1e-6) side.set(Math.sin(this.yaw), 0, Math.cos(this.yaw)).addScaledVector(t, -t.dot(LEG[5])); side.normalize();
     const c = (a * a + d * d - b * b) / (2 * a * d), K2 = LEG[6].copy(H).addScaledVector(t, a * c).addScaledVector(side, a * Math.sqrt(Math.max(0, 1 - c * c))), W1 = TURN[0].setFromUnitVectors(v1.copy(K).sub(H).normalize(), v2.copy(K2).sub(H).normalize()), W2 = TURN[1].setFromUnitVectors(v1.copy(A).sub(K).normalize(), v2.copy(T).sub(K2).normalize()), [P0, Q1, Q2, Q3] = [TURN[2], TURN[3], TURN[4], TURN[5]]; G.turn(G.body.head.bones[G.body.head.bones[G.body.name.get(N[0])!].p].n, P0); G.turn(N[0], Q1).premultiply(W1); G.turn(N[1], Q2).premultiply(W2); G.turn(N[2], Q3);
     const put = (n: string, P: THREE.Quaternion, Q: THREE.Quaternion) => q0.copy(P).invert().multiply(Q).toArray(G.q, G.body.name.get(n)! * 4); put(N[0], P0, Q1); put(N[1], Q1, Q2); put(N[2], Q2, Q3);
   }
@@ -40,4 +45,5 @@ export class Townsman implements Grey {
   holds() { /* the piece says what he holds */ } arms() { /* nobody sees through his eyes */ } free() { this.fig.free(); }
 }
 const LEG = Array.from({ length: 7 }, () => V()), TURN = Array.from({ length: 6 }, () => new THREE.Quaternion());
+const LIMB = { leg: { l: ['thigh_l', 'calf_l', 'foot_l'], r: ['thigh_r', 'calf_r', 'foot_r'] }, arm: { l: ['upperarm_l', 'lowerarm_l', 'hand_l'], r: ['upperarm_r', 'lowerarm_r', 'hand_r'] } };
 const UP = V(0, 1, 0), q2 = new THREE.Quaternion(), q3 = new THREE.Quaternion();
