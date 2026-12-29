@@ -56,6 +56,8 @@ S3.adam.8|Uma pra nós.
 S3.theo.12|De novo! Mais rápido!
 S3.adam.9|De novo?
 S3.theo.13|A outra mão!
+S3.theo.16|Quem fizer três primeiro fica sabendo o que eu botei na sopa.
+S3.maia.3|Perdeu, Theo. O que você botou aqui?
 S4.theo.1|E a mesa, será que você levanta?
 S4.adam.1|Com a sopa em cima.
 S4.maia.1|Levanta tudo!
@@ -63,9 +65,19 @@ S4.adam.2|Trinta e uma, trinta e duas. E do outro lado, a mesma coisa.
 S4.maia.2|Aquilo é o hospital. Dava pra gente ir até lá?
 S4.you.1|Numa cozinha?
 S4.maia.3|Ué, por que não?
+S4.theo.2|Amanhã, as tábuas. E depois de amanhã, a lua!
 S5.theo.1|E depois eu vou pintar a carroça de verde, não, de azul, Maia, o que você acha, e quando isso acabar, eu conto pra todo mundo o que eu boto de verdade na...
 S5.adam.1|Theo. Na quê?
 S5.jonas.1|Uma daquelas foi minha. Não sei qual.
 S7.adam.1|É deles.
 S7.you.1|Eu sei pra que ele quer.
 S7.letter.1|Preciso das suas mãos.
+S7.adam.2|Tinha mais coisa atrás.
+R.nora.1|Alô? Quem é?
+R.nora.2|Alô? Sou eu de novo. Você sabe alguma piada? Não me deixam rir, mas conta uma assim mesmo.
+R.nora.3|Caiu um dente meu. Tá numa xícara. Eu só queria que alguém soubesse.
+R.nora.4|Cavalo sonha? Aqui ninguém quer me dizer.
+R.nora.5|Eu tô te ouvindo, viu? Dá pra ouvir você respirar.
+R.nora.6|Se não te deixam falar, dá uma batidinha. Uma é sim.
+R.nora.7|Ah! Tem alguém aí mesmo!
+R.nora.8|Boa noite, seja lá quem for.

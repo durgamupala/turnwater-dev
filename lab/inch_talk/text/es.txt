@@ -56,6 +56,8 @@ S3.adam.8|Una para nosotros.
 S3.theo.12|¡Otra vez! ¡Más rápido!
 S3.adam.9|¿Otra vez?
 S3.theo.13|¡La otra mano!
+S3.theo.16|El primero que llegue a tres se entera de qué le puse a la sopa.
+S3.maia.3|Perdiste, Theo. ¿Qué le pusiste?
 S4.theo.1|¿Y la mesa? ¿Podrías levantar la mesa?
 S4.adam.1|Con la sopa encima.
 S4.maia.1|¡Levanta todo!
@@ -63,9 +65,19 @@ S4.adam.2|Treinta y una, treinta y dos. Y del otro lado, las mismas.
 S4.maia.2|Ese es el hospital. ¿Podríamos llegar hasta allá?
 S4.you.1|¿En una cocina?
 S4.maia.3|¿Y por qué no?
+S4.theo.2|Mañana, las tablas. Y pasado mañana, ¡la luna!
 S5.theo.1|Y después voy a pintar el carro de verde, no, de azul, ¿tú qué dices, Maia?, y cuando esto acabe, les cuento a todos lo que de verdad le pongo a la...
 S5.adam.1|Theo. ¿A la qué?
 S5.jonas.1|Una de esas fue mía. No sé cuál.
 S7.adam.1|Es de ellos.
 S7.you.1|Ya sé para qué las quiere.
 S7.letter.1|Necesito sus manos.
+S7.adam.2|Había más por detrás.
+R.nora.1|¿Hola? ¿Quién es?
+R.nora.2|¿Hola? Soy yo otra vez. ¿Te sabes algún chiste? No me dejan reírme, pero cuéntame uno igual.
+R.nora.3|Se me cayó un diente. Está en una taza. Solo quería que alguien lo supiera.
+R.nora.4|¿Los caballos sueñan? Aquí nadie me lo quiere decir.
+R.nora.5|Te oigo, ¿sabes? Se te oye respirar.
+R.nora.6|Si no te dejan hablar, da un golpecito. Uno es que sí.
+R.nora.7|¡Ah! ¡Sí que estás ahí!
+R.nora.8|Buenas noches, seas quien seas.

@@ -56,6 +56,8 @@ S3.adam.8|One for us.
 S3.theo.12|Again! Faster!
 S3.adam.9|Again?
 S3.theo.13|The other hand!
+S3.theo.16|First to three, and I'll tell you what I put in the soup.
+S3.maia.3|You lost, Theo. What's in it?
 S4.theo.1|Could you lift the table?
 S4.adam.1|With the soup on it.
 S4.maia.1|Lift everything!
@@ -63,9 +65,19 @@ S4.adam.2|Thirty-one, thirty-two. And just as many over there.
 S4.maia.2|That's the hospital. Could we get that far?
 S4.you.1|In a kitchen?
 S4.maia.3|Why not?
+S4.theo.2|Planks tomorrow. And the day after, the moon!
 S5.theo.1|And after that I'm going to paint the cart green, no, blue, Maia, what do you think, and when this is over, I'll tell you all what I really put in the...
 S5.adam.1|Theo. In the what?
 S5.jonas.1|One of those was mine. I don't know which.
 S7.adam.1|From them.
 S7.you.1|I know what he wants them for.
 S7.letter.1|I need your hands.
+S7.adam.2|There was more on the back.
+R.nora.1|Hello? Who's that?
+R.nora.2|Hello? It's me again. Do you know any jokes? I'm not allowed to laugh, but tell me one anyway.
+R.nora.3|I've lost a tooth. It's in a cup. I just wanted somebody to know.
+R.nora.4|Do horses have dreams? Nobody here will say.
+R.nora.5|I can hear you, you know. You breathe.
+R.nora.6|If you're not allowed to talk, knock. Once for yes.
+R.nora.7|Oh! You are there!
+R.nora.8|Good night, whoever you are.
