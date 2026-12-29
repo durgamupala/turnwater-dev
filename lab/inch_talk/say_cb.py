@@ -2,6 +2,7 @@
 import sys, os, json, time, gc, ctypes
 # every line has another length: without these the memory of old shapes is kept until none is left
 os.environ.setdefault('ONEDNN_PRIMITIVE_CACHE_CAPACITY', '48'); os.environ.setdefault('LRU_CACHE_CAPACITY', '48')
+if all(os.path.exists(j['out']) for j in json.load(open(sys.argv[1]))): sys.exit()  # nothing to say, nothing to load
 import torch, torchaudio as ta
 from safetensors.torch import load_file
 from chatterbox.mtl_tts import ChatterboxMultilingualTTS
