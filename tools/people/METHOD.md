@@ -146,3 +146,15 @@ Each of these should be tried once, by one thread, and then written here for eve
 - Heavy cloth goes along with the man (apron.ts, WITH = 0.8 of his way and turn); left in the world it flies out in turns. A leg that swings forward always carries the hide before it.
 - Speaking: h.talk() opens the lips by loudness (face.ts `words`). Behind the lips there must be something: mouthroom() and lowerteeth() in adam/headjoin.inc.py; look at the mouth at .15, .35, .6 open from the front and from 35 degrees. Fully open (1.0, never reached in speech) the lighter figure shows small light slits at the lower lip.
 - Do not let arms wave without words: use `stand` with a real spoken line.
+
+## Why a person looks like a hologram (Raju, 29 Dec: "they look like holograms", "transparent")
+
+Skin and cloth were solid. Three other things made people look projected before the picture:
+
+1. Nobody took the sky from the ground. Under a shoe, beside a wall, between arm and trunk it must be darker, also in the shade where the sun throws no shadow. `game/src/foot/sky.ts` does it for everybody in every built-in material (some twenty balls along the bones). See it with `lab/inch_moves/sky.cjs URL SCENE OUT.jpg who seconds`: above without, below with.
+2. Too much even light. White cards beside the baked stones (`lab/inch_moves/cards.cjs`): what looks up should get what the stones get, what looks down about a quarter. With the sun switched off the person must go dark together with the street.
+3. One-sided shapes: past an open lip, a collar or a pocket one saw the street. `lab/inch_moves/through.cjs WHO OUT.jpg face|mouth|body` paints such places red; it must say 0 "not drawn". Yellow in body views is the real gap between arm and trunk. Always look at an open mouth from the side (60 and 90 degrees), not only from the front. Behind the eyelids nothing may be drawn, or dark red teeth stand along the lids.
+
+A cloth colour that is too bright and pure beside real stone gives the same feeling.
+
+From close by (coordinator's look, 29 Dec): brows painted nearly black become a black wedge in sun, so keep the darkest hair at L 15 or more and let skin show between hairs, most of all at the lower rim. Hands photographed apart from the face need their own `tone`: compare blue to red in linear light with the neck (his arms had .36, the neck .28). A shaved lip is brown-grey, never lilac. A pencil lies on the ear. Order: bind.py, head7.py, look7.mjs, build.mjs, tone.mjs.
