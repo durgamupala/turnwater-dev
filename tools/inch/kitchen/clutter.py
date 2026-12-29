@@ -80,3 +80,11 @@ for j in range(nz):
     for i in range(nx):
         u,v=i/(nx-1)-.5,j/(nz-1)-.5; X_=u*(.62+.012*math.sin(v*31)+.006*math.sin(v*57+1)); Z_=v*1.05+.008*math.sin(u*23); e_=min(.5-abs(u),.5-abs(v)*1.0); h_y=.0065*min(1,e_*30+.15)+.0035*max(0,math.sin(v*14+u*5))**4+.018*max(0,(u+v)-.90)**1*8; V.append((13.86+X_*math.cos(an)-Z_*math.sin(an),f+h_y,9.35+X_*math.sin(an)+Z_*math.cos(an)))
 F=[[j*nx+i,(j+1)*nx+i,(j+1)*nx+i+1,j*nx+i+1] for j in range(nz-1) for i in range(nx-1)]; p.add(V,F,[[(x+w_*(.003+.994*(q//nx)/(nz-1)*1),y+h_*(.003+.994*(q%nx)/(nx-1))) for q in fc] for fc in F],'clutter',True); still(p,'rag_rug')
+def settle():
+    "the picture hangs with its back 2 mm before the plaster; the sink cloth's inner half lies close to the enamel"
+    o=bpy.data.objects['picture']
+    for v in o.data.vertices: v.co.x-=.012
+    o=bpy.data.objects['sink_cloth']
+    for v in o.data.vertices:
+        if v.co.x<11.358: v.co.x=11.358-(11.358-v.co.x)*.5
+settle()

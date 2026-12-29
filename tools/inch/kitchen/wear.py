@@ -29,6 +29,8 @@ for k,o in enumerate(O):
         if not m.any(): continue
         p=v[list(t.vertices)];yy,xx=Y[m],X[m];b,c=b[m][:,None],c[m][:,None];P[yy,xx]=p[0]*(1-b-c)+p[1]*b+p[2]*c;n=t.normal;Q[yy,xx]=(n[0],n[2],-n[1]);ID[yy,xx]=k;MA[yy,xx]=sl[t.material_index]
 print('places',time.time()-t0,flush=True)
+np.savez(sys.argv[2][:-4]+'_pos.npz',P=P,Q=(Q*127).astype('i1'),ID=ID)  # lightpic.py pools dark walls with it
+if os.environ.get('ONLYPOS'): os._exit(0)
 r=np.random.default_rng(11);g=r.standard_normal((64,64,64)).astype('f4');X,Y,Z=P[...,0],P[...,1],P[...,2]
 def ns(f,a=(1,1,1),o=0): v=MC(g,[(X*f*a[0]+o)%64,(Y*f*a[1]+o*1.7)%64,(Z*f*a[2]+o*2.3)%64],order=1,mode='grid-wrap');return v
 def fb(f,a=(1,1,1),o=0): return (ns(f,a,o)+.6*ns(f*2.1,a,o+9)+.4*ns(f*4.3,a,o+17)+.25*ns(f*9,a,o+23))/.95/1.3
