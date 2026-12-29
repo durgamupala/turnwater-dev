@@ -27,7 +27,7 @@ export const make: MakePlace = async (kit) => {
   const [town, beyond, wash] = await Promise.all([
     W.piece('inch_town').then((m) => cut(m, 'street_new', list)), W.piece('inch_yard').then((m) => { /* the yard's own view of the street is not needed in the street */ without(m, (_x, _y, z) => z > -16.66); return cut(m, 'beyond', gate); }),
     washing(new THREE.TextureLoader(), [{ a: new THREE.Vector3(21.64, 2.28, 5.9), b: new THREE.Vector3(26.56, 2.28, 5.9), sag: 0.07, wear: [['sheet', 0xe6e1d6], ['shirt_a', 0xc9c6bb], ['towel', 0xd8cfba, 2], ['shirt_b', 0x8d9aa3, 1], ['trousers', 0x6f6a5f]] }], time),
-    leo.load(new Solids()), P.scan('wash_basket', 'basket'), P.scan('armband_basket', 'basket'), P.ladder('ladder'),
+    leo.load(new Solids()), P.basket('wash_basket'), P.basket('armband_basket'), P.ladder('ladder'),
     ...['ground', 'near', 'deep', 'home', 'far', 'far2', 'bram', 'church', 'walls'].map(async (n) => { const m = await W.piece(n); if (OLD.test(n)) without(m, (x, y, z) => (n === 'walls' ? x < -8 || z < -15.4 && x < 70 : z < -16.8 && (x > 49 || z < -22) || x < -9.05)); root.add(m); }),
   ]);
   /* nobody goes up to his rooms: they are not drawn, their pictures never reach the graphics chip */ for (const n of ['shell_upper', 'thing_upper', 'glass_upper', 'door_room']) leo.root.getObjectByName(n)?.removeFromParent(); const flame = W.keep(fire(kit.now, 'inch/fire.webp')); leo.root.traverse((q) => { if (q.name === 'flame_ground') (q as THREE.Mesh).material = flame; });
