@@ -7,7 +7,7 @@ import { Answers, Mark, face, Fade, Later, near, Radio, snowfall, V, winter } fr
 export const make: MakeScene = (g) => {
   const sky = winter(g, 'dawn');
   const he = g.people.get('x_general')!, you = g.you.pos, later = new Later(), fade = new Fade(g, 1.1), own: THREE.Object3D[] = [], radio = new Radio(g, 300, -300, true); g.room('x_general', -1); g.still = true;
-  const flakes = snowfall(160, () => g.cam.position); g.world.add(flakes.o); own.push(flakes.o); const h = new THREE.HemisphereLight(0xffe9d8, 0x8894a4, 0.9); g.world.add(h); own.push(h);
+  const flakes = snowfall(160, () => g.cam.position); g.world.add(flakes.o); own.push(flakes.o); const h = new THREE.HemisphereLight(0xc8cce4, 0x8894a4, 0.3); g.world.add(h); own.push(h);
   let at = 0, part: 'speak' | 'ask' | 'answer' | 'no' | 'away' | 'home' = 'speak', fold = 0, foldK = 0, pressed = false, turned = 0, bed = 0; const from = new Map<number, number>(), answers = new Answers((i) => { pressed = true; which = i; }); let which = -1, chose = 0, knows = 0; const mark = new Mark(g);
   const hands: Record<'left' | 'right', THREE.Vector3 | null> = { left: null, right: null }; const S = { over: false, hands, get phase() { return part; }, get fold() { return fold; },
     step: (dt: number) => {
