@@ -1,3 +1,4 @@
+import { thingSet } from '../../foot/cloths';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { airOn } from '../../next/cine';
@@ -6,7 +7,7 @@ import type { Thing } from '../things';
 import type { Walls } from './walls';
 /* The loose things of street, yard, lane and bridge: each fills its box of the list, is called by its id and stands with its middle at the middle of the box's foot, so that a hand can take it. */
 export class Props {
-  root = new THREE.Group(); private pics: Record<string, Promise<THREE.Texture>> = {}; private mats: Record<string, THREE.Material> = {}; private shade: [Thing, number][] = [];
+  root = new THREE.Group(); private wicker?: ReturnType<typeof thingSet>; private pics: Record<string, Promise<THREE.Texture>> = {}; private mats: Record<string, THREE.Material> = {}; private shade: [Thing, number][] = [];
   constructor(private W: Walls, private list: Thing[]) { this.root.name = 'props'; }
   thing(id: string): Thing { const t = this.list.find((q) => q.id === id); if (!t) throw new Error(`${id} is not on the list`); return t; }
   private put(id: string, o: THREE.Object3D, floor = 0) { const t = this.thing(id); o.name = id; o.position.set(t.x, t.y ?? floor, t.z); o.rotation.y = t.turn ?? 0; o.traverse((q) => { const m = q as THREE.Mesh; if (m.isMesh) { m.castShadow = m.receiveShadow = true; airOn(m); } }); this.root.add(o); if ((t.y ?? 0) <= 0.35 && !t.soft) this.shade.push([t, t.y ?? floor]); return o; }
@@ -16,6 +17,12 @@ export class Props {
   /** a scanned thing of the old street, turned and stretched a little until it fills its box to the millimetre */
   async scan(id: string, file: string, turn = 0, tint?: THREE.Color) {
     const g = (await this.W.gltf.loadAsync(`foot/p_${file}.glb`)).scene, t = this.thing(id), o = new THREE.Group(), q = new THREE.Group(); g.rotation.y = turn; q.add(g); q.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(q, true), s = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3()); q.scale.set(t.size[0] / s.x, t.size[1] / s.y, t.size[2] / s.z); q.position.set(-c.x * q.scale.x, -b.min.y * q.scale.y, -c.z * q.scale.z); o.add(q); if (tint) g.traverse((m) => { if ((m as THREE.Mesh).isMesh) ((m as THREE.Mesh).material as THREE.MeshStandardMaterial).color.multiply(tint); }); return this.put(id, o);
+  }
+  /** the scanned wicker basket of the bakery, woven all round. (The street's own p_basket.glb was thinned out until only its two rims were left) */
+  async basket(id: string) {
+    const S = await (this.wicker ??= thingSet('wicker', this.W.ktx)), t = this.thing(id), g = S.geo.get('basket_near')!.clone(); this.W.keep(S.col); this.W.keep(S.nor); g.computeBoundingBox(); const b = g.boundingBox!, s = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3());
+    if (s.x < s.z !== t.size[0] < t.size[2]) { g.rotateY(Math.PI / 2); g.computeBoundingBox(); g.boundingBox!.getSize(s); g.boundingBox!.getCenter(c); } g.translate(-c.x, -g.boundingBox!.min.y, -c.z).scale(t.size[0] / s.x, t.size[1] / s.y, t.size[2] / s.z); g.computeVertexNormals();
+    this.mats.wicker ??= new THREE.MeshStandardMaterial({ map: S.col, normalMap: S.nor, normalScale: new THREE.Vector2(1, -1), roughness: 0.85, side: THREE.DoubleSide, envMapIntensity: 0.9 }); return this.put(id, new THREE.Mesh(this.W.keep(g), this.mats.wicker));
   }
   /** one plank: sawn ends, edges a hair round, the grain along it */
   async plank(id: string) {
@@ -40,7 +47,6 @@ export class Props {
     const [w, h, d] = this.thing(id).size, gs: THREE.BufferGeometry[] = [], grain = (g: THREE.BufferGeometry, k: number) => { const U = g.getAttribute('uv'); for (let i = 0; i < U.count; i++) U.setXY(i, U.getX(i) * k, 0.1 + U.getY(i) * 0.3); return g; }; for (const e of [0, 1]) gs.push(grain(new THREE.BoxGeometry(w, 0.045, d, 8).translate(0, e ? h - 0.0225 : 0.0225, 0), 1.4));
     for (let i = 0; i < 10; i++) gs.push(grain(new THREE.CylinderGeometry(0.014, 0.014, h - 0.05, 10).translate((i - 4.5) * 0.31, h / 2, 0), 0.2)); return this.put(id, new THREE.Mesh(mergeGeometries(gs)!, await this.mat('board', new THREE.Color(0.70, 0.62, 0.52))));
   }
-  basket = async (id: string, turn = 0) => this.scan(id, 'basket', turn);
   /** a sheet or an envelope; many small faces, so that whoever owns the scene can bend it */
   paper(id: string, color = 0xe9e2d2, fold = false) {
     const [w, h] = this.thing(id).size, g = new THREE.PlaneGeometry(w, h, 12, 16).translate(0, h / 2, 0), m = new THREE.MeshStandardMaterial({ color, roughness: 0.95, side: THREE.DoubleSide }), o = new THREE.Group(); o.add(new THREE.Mesh(g, m));
