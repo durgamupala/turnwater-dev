@@ -6,7 +6,7 @@ const day = OUTDOORS.S5!;
 export const l12: Partial<More> = {
   scenes: { S12: { name: 'The losers', day: 14, hour: 'evening, rain', load: [], goal: 'Find them somewhere to sleep', begins: 'rain, Rosa and thirty people below the wall', ends: 'one lamp on the dark hill', next: 'S14', minutes: 7 } },
   spots: { S12: { you: { x: 0, z: 5.6, yaw: Math.PI }, maia: { x: -1.1, z: 5.9, yaw: Math.PI } } },
-  make: { S12: worn(['x_l1', 'x_l2', 'x_l3', 'x_l4', 'x_l5', 'x_l6', 'x_l7', 'x_l8', 'x_rosa', 'leo', 'lina', 'x_landlady'], () => import('../s12')) },
+  make: { S12: worn(['x_l1', 'x_l2', 'x_l3', 'x_l4', 'x_l5', 'x_l6', 'x_l7', 'x_l8', 'x_folk1', 'x_folk2', 'x_folk3', 'x_folk4', 'x_folk5', 'x_folk6', 'x_rosa', 'leo', 'lina', 'x_landlady'], () => import('../s12')) },
   ground: { S12: 'cobble' }, outdoors: { S12: { ...day, env: 0.62, eye: 0.95, air: { ...day.air, haze: 0.011, from: 6 } } },
   names: { x_l1: 'A man', x_l2: 'A woman' },
   lines: {
