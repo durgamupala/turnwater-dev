@@ -1,0 +1,1 @@
+const o=[];for(const x of names){w.play(x);w.put(0,0,0,0);const k=w.take(x);let n=0,m=0;for(let f=0;f<k.n-1;f++){w.step(1/30);if(w.skirt.askew())n++;m=Math.max(m,w.skirt.wrong)}o.push(x+' askew '+n+' of '+k.n+' run '+m)}return o.join('\n')
