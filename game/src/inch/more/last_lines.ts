@@ -158,7 +158,7 @@ doctor|Two minutes.
 you|Can't I send it out now?
 doctor|The hook's round the big vein. Slowly, or not at all.
 doctor|One minute.
-doctor|(+)Hold it!
+doctor|(+)Hold still.
 adam|Maia!
 general|Go. That's your sister.
 doctor|I've nearly got it. Ten more seconds, and she'll live.
