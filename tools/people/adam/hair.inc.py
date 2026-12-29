@@ -11,7 +11,7 @@ def grow_(j,k,wd,lift,Lm,flat_):   # one ribbon of k steps
     w3=rq.dirichlet([1,1,1]); p=(P2_[Fh[j]]*w3[:,None]).sum(0); q,n=onh(p); n=nr((N2_[Fh[j]]*w3[:,None]).sum(0)); y=(p[1]-chin_)/(top_-chin_); L=np.interp(y,[.25,.45,.7,.9,1.],[.0018,.0036,.0066,.0088,.0095])*Lm*rq.uniform(.7,1.2)*np.clip(edge_d[j]/.007,.45,1); g=way(p,n); g=nr(g+np.cross(n,g)*rq.normal()*.28); lf=lift*rq.uniform(.6,1.4)*np.interp(y,[.3,.6],[.45,1]); pts=[p-n*.0004]; d=nr(g*np.cos(lf)+n*np.sin(lf))
     for _ in range(k-1): pts.append(pts[-1]+d*L/(k-1)); d=nr(d-n*.38/(k-1)*np.sin(lf)*1.6)
     pts=np.array(pts); sd=nr(np.cross(d,n)); tl=rq.normal()*(.25 if flat_ else 1.2); sd=nr(sd*np.cos(tl)+n*np.sin(tl)); return pts,sd,nr(n+.35*g*0+sd*0),L
-shade=lambda:float(np.clip(rq.beta(1.5,2.6)+.04,.03,.97))   # each hair its own shade
+SEG,HAIRW=globals().get('SEG',4),globals().get('HAIRW',1.); shade=lambda:float(np.clip(rq.beta(1.5,2.6)+.04,.03,.97))   # each hair its own shade
 hV_=[];hN_=[];hU_=[];hF_=[]; pr/=pr.sum(); nT,nS=globals().get('TUFTS',0),globals().get('SINGLES',24000)
 pt_=pr*(edge_d>.010); pt_/=pt_.sum()
 for j in rq.choice(len(pr),nT,p=pt_):
@@ -21,10 +21,10 @@ for j in rq.choice(len(pr),nT,p=pt_):
     for i in range(3): a=o+2*i; hF_+=[[a,a+1,a+2],[a+1,a+3,a+2]]
 pe_=pr*np.where(edge_d<.012,3.,1.); pe_/=pe_.sum(); down=np.where((dens<=.12)&(cKDTree(ctr_[grow]).query(ctr_)[0]<.006)&~earF&(ctr_[:,1]>at(0,1.60,0)[1])&(ctr_[:,2]>at(0,1.6,.03)[2]))[0]; js=np.r_[rq.choice(len(pr),nS,p=pe_),rq.choice(down,70) if len(down) else []].astype(int)
 for j in js:
-    pts,sd,n,L=grow_(j,4,0,.45,1.05,False); wd=rq.uniform(.000045,.000075); o=len(hV_); sv=shade()
-    for i in range(4):
-        for g in((-1,1) if i<3 else (0,)): hV_.append(pts[i]+sd*g*wd*(1-.2*i)); hN_.append(n); hU_.append([.998,sv])
-    hF_+=[[o,o+1,o+2],[o+1,o+3,o+2],[o+2,o+3,o+4],[o+3,o+5,o+4],[o+4,o+5,o+6]]
+    pts,sd,n,L=grow_(j,SEG,0,.45,1.05,False); wd=rq.uniform(.000045,.000075)*HAIRW; o=len(hV_); sv=shade()
+    for i in range(SEG):
+        for g in((-1,1) if i<SEG-1 else (0,)): hV_.append(pts[i]+sd*g*wd*(1-.2*i)); hN_.append(n); hU_.append([.998,sv])
+    hF_+=[[o,o+1,o+2],[o+1,o+3,o+2],[o+2,o+3,o+4],[o+3,o+5,o+4],[o+4,o+5,o+6]] if SEG==4 else [[o,o+1,o+2],[o+1,o+3,o+2],[o+2,o+3,o+4]]
 hV_=np.array(hV_);hF_=np.array(hF_)
 # hair gives way to what lies on it: no strand through the glasses or the pencil
 sol=[np.concatenate([po+pd*t for t in np.linspace(0,.150,60)]).reshape(-1,3)]; K1=cKDTree(sol[0]); K2=cKDTree(np.concatenate(GL[3])); bad=(K1.query(hV_)[0]<.0042)|(K2.query(hV_)[0]<.0011); kf=~bad[hF_].any(1); hF_=hF_[kf]; print('strands taken away under glasses and pencil, faces',(~kf).sum())

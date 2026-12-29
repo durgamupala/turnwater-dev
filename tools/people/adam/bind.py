@@ -1,5 +1,5 @@
 # bind.py OUT.glb NODES.json : Adam put together: arms, head, and the clothes that settled on him (cloth.npz), as parts on the game's 74 bones and 20 helpers
-import sys; HERE='/home/user/adam/man/'; sys.path[:0]=['/home/user/adam','/home/user/adam/people']
+import sys,os; HERE='/home/user/adam/man/'; sys.path[:0]=['/home/user/adam','/home/user/adam/people']
 from adam import *; exec(open(HERE+'frame.inc.py').read()); import trimesh,scipy.sparse as sp; from scipy.sparse.csgraph import connected_components as comps
 nr=lambda v:v/(np.linalg.norm(v,axis=-1,keepdims=True)+1e-12); ss=lambda x,a,b:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1)); C=np.load(HERE+(sys.argv[3] if len(sys.argv)>3 else 'cloth.npz')); r=np.load(HERE+'raw.npz'); WAIST,HEM=float(r['WAIST']),float(r['HEM'])
 z=np.load('/tmp/mhr_adam/suit2.npz'); he=np.load('/tmp/mhr_adam/help.npz',allow_pickle=True); sh=np.load('/tmp/mhr_adam/shapes.npz'); sn=np.load('/tmp/mhr_adam/shapes_n.npz'); print('joints agree mm',(np.abs(z['B'][:,:3,3]-B[:,:3,3]).max()*1000).round(2))
@@ -116,6 +116,9 @@ for si,s_ in enumerate((1,-1)):
     def prof(al):   # folded over three times: soft bulges at both edges, the edge of the last fold across it
         a0=L0+.0012*wob(al,0); a1=L1+.0016*wob(al,1); w=a1-a0; h=.0092+.0012*wob(al,2); cr=.0013*(1+wob(al,3)*.5); return np.array([(a0+w*x,y) for x,y in((.03,.0015),(.0,.0035),(.0,h*.75),(.06,h),(.16,h+.0010),(.30,h+.0004),(.42,h+.0012),(.56,h+.0010),(.60,h+.0016),(.625,h-cr),(.70,h-cr-.0002),(.82,h-.0008),(.93,h-.0010),(.985,h-.0025),(1.,h*.5),(.975,.0012),(.6,.0012),(.3,.0012))])
     place=lambda al,s,pr:np.array([(E0+ua*l+(e1*np.sin(al)+e2*np.cos(al))*(girth(al,l)+h_))*[s_,1,1] for l,h_ in pr]); m=ring(body,prof,64,place); part(m,'adam_cuff_'+'lr'[si],m.uvq*[4,1.6],*LIN)
+for s_ in (1,-1):   # inside the roll the sleeve lies close to the arm, else its cloth shows through the roll as white dashes
+    L0=ROLL[0]*LA; q_=st_.V*[s_,1,1]-E0; l_=q_@ua; x_,y_=q_@e1,q_@e2; r_=np.hypot(x_,y_); k_=np.where((st_.V[:,0]*s_>S0[0]+.03)&(l_>L0+.003)&(l_<L0+.12)&(r_<.09))[0]; al_=np.arctan2(x_[k_],y_[k_]); lim=np.array([girth(a,l) for a,l in zip(al_,l_[k_])])+.0025; cut_=np.maximum(r_[k_]-lim,0)*ss(l_[k_],L0+.003,L0+.010); d_=(e1*(x_[k_]/r_[k_])[:,None]+e2*(y_[k_]/r_[k_])[:,None])*cut_[:,None]; st_.V[k_]-=d_*[s_,1,1]; print('sleeve drawn in under the roll, points',len(k_),'most mm',(cut_.max()*1000).round(1) if len(k_) else 0)
+    fc_=st_.V[st_.F].mean(1); lf=(fc_*[s_,1,1]-E0)@ua; st_=sub(st_,~((fc_[:,0]*s_>S0[0]+.03)&(lf>L0+.020)&(lf<L0+.14)))   # and it ends there: the roll is closed by itself
 nb=np.where((np.hypot(body.V[:,0],body.V[:,2]-NK[2])<.115)&(np.abs(nkl(body.V))<.05)&(limb<.1))[0]; az=np.arctan2(body.V[nb,0],body.V[nb,2]-NK[2]+.012); kn=np.c_[np.cos(az),np.sin(az)]*.06; TK=cKDTree(np.c_[kn,nkl(body.V[nb])]); rn=np.hypot(body.V[nb,0],body.V[nb,2]-NK[2]+.012)
 def neckr(al,l): dd,i=TK.query([np.cos(al)*.06,np.sin(al)*.06,l],k=12); w=1/(dd+.004)**2; return (rn[i]*w).sum()/w.sum()
 bandr={}
@@ -157,13 +160,17 @@ def pants_uv(m):
     for s_ in(1,-1):
         M1=np.array([s_,1,1]); A,B_,D_=J_('thigh_l'),J_('calf_l'),J_('foot_l'); ax=lambda P:np.stack([np.interp(P[:,1],[D_[1],B_[1],A[1]],[D_[0],B_[0],A[0]])*s_,P[:,1],np.interp(P[:,1],[D_[1],B_[1],A[1]],[D_[2],B_[2],A[2]])],1); v=round_uv(m,ax,([s_,0,0],[0,0,1]),6,lambda P:P[:,1]); k=leg&(c[:,0]*s_>0); u[k]=v[k]
     return u
-hy=lambda P:HEM+.36*np.clip(P[...,2]-(J_('foot_l')[2]-.057),0,.14); hemf=((pt.V[pt.F][...,1]-hy(pt.V[pt.F])).max(1)<.045); hl=back(sub(pt,hemf),.0016); he_=edge(pt,.0016,lambda P:P[...,1]<HEM+.12); full=join([pt,hl,he_]); U=pants_uv(full); part(full,'adam_trousers',U,*WO)
+hy=lambda P:HEM+.36*np.clip(P[...,2]-(J_('foot_l')[2]-.057),0,.14); hemf=((pt.V[pt.F][...,1]-hy(pt.V[pt.F])).max(1)<.045); hl=back(sub(pt,hemf),.0045 if os.environ.get('PHONE') else .0016); he_=edge(pt,.0016,lambda P:P[...,1]<HEM+.12); full=join([pt,hl,he_]); U=pants_uv(full); part(full,'adam_trousers',U,*WO)
 loop=lambda host,y,n=40,**k:[host.V[np.argmin((host.V[:,1]-y)**2*4+((np.arctan2(host.V[:,0],host.V[:,2])-a+np.pi)%(2*np.pi)-np.pi)**2*.02+np.where(np.abs(host.V[:,0])<S0[0]-.01,0,9))] for a in np.linspace(-np.pi,np.pi,n)]
 wb=strip(pt,loop(pt,WAIST-.019),.034,.0014,110,under=.0006); part(wb,'adam_waistband',wb.uvp/TL,*WO)
 # --- boots
 bo=np.load(HERE+'boot.npz'); bv,bw,bf=C['boot_V'],bones(C['boot_W']),C['boot_F']
 half=len(bv)//2; Lb=surf(bv[:half],bf[(bf<half).all(1)],bw[:half]); P0=bo['V']; dq,iq=cKDTree(np.zeros((1,3))).query([[0,0,0]]); X=P0.copy(); fo=J_('foot_l'); X+=[fo[0],0,fo[2]-.064]; X[:,2]-=np.clip((X[:,1]-.085)*.22,0,.03); X[:,0]+=(J_('calf_l')[0]-fo[0])/(KN-AN)*np.maximum(X[:,1]-AN,0); dq,iq=cKDTree(Lb.V).query(X); ax_=np.stack([np.interp(X[:,1],np.linspace(.08,.24,17),[(X[np.abs(X[:,1]-y)<.008][:,c].min()+X[np.abs(X[:,1]-y)<.008][:,c].max())/2 for y in np.linspace(.08,.24,17)]) for c in(0,2)],1); X[:,[0,2]]+=(ax_-X[:,[0,2]])*(.13*ss(X[:,1],.095,.150))[:,None]   # the shaft stays clear of the cloth over it
 print('boot fits mm',(dq.max()*1000).round(3))
+if os.environ.get('PHONE'):   # phones: one boot thinned in Blender (it keeps the picture's islands together), the shaft only as high as a lifted hem shows it
+    import bpy; bo={k:bo[k] for k in bo}; F=bo['F'].astype(int); F=F[X[F][...,1].max(1)<.165]; _,k_,u_=np.unique((X*1e5).round().astype(int),axis=0,return_index=True,return_inverse=True); u_=u_.ravel(); Q=u_[F]; ok=(Q[:,0]!=Q[:,1])&(Q[:,1]!=Q[:,2])&(Q[:,0]!=Q[:,2]); Q=Q[ok]; F=F[ok]
+    me=bpy.data.meshes.new('b'); me.from_pydata(X[k_].tolist(),[],Q.tolist()); l_=me.uv_layers.new(); l_.data.foreach_set('uv',bo['uv'][F.ravel()].astype('f4').ravel()); me.polygons.foreach_set('use_smooth',[True]*len(Q)); o_=bpy.data.objects.new('b',me); bpy.context.collection.objects.link(o_); md=o_.modifiers.new('d','DECIMATE'); md.ratio=1150/len(Q); e_=o_.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); e_.calc_loop_triangles()
+    T_=np.array([t.vertices[:] for t in e_.loop_triangles]); L_=np.array([t.loops[:] for t in e_.loop_triangles]); VV=np.array([v.co[:] for v in e_.vertices]); UU=np.array([x.uv[:] for x in e_.uv_layers[0].data]); NN=np.array([v.normal[:] for v in e_.vertices]); key=np.c_[T_.ravel(),(UU[L_.ravel()]*4096).round().astype(int)]; _,a_,inv=np.unique(key,axis=0,return_index=True,return_inverse=True); vi_=T_.ravel()[a_]; iq=iq[cKDTree(X).query(VV[vi_])[1]]; X=VV[vi_]; bo['N']=NN[vi_]; bo['uv']=UU[L_.ravel()][a_]; bo['F']=inv.reshape(-1,3); print('boot for phones',len(T_),'faces',len(X),'points')
 for si,s_ in enumerate((1,-1)):
     W_=bw[(0 if s_>0 else half)+iq]; F=bo['F'].astype(int); keep=X[F][...,1].max(1)<.205; F=F[keep]; m=surf(X*[s_,1,1],F if s_>0 else F[:,::-1],W_,N=bo['N']*[s_,1,1]); p=part(m,'adam_boot_'+'lr'[si],bo['uv'],bo['col'].tobytes(),bo['nrm'].tobytes(),rough=.58,two=True)
 # --- the apron: bib on the chest, below the waist a hide that the game moves (apron.ts)
@@ -211,6 +218,7 @@ GL=GE.glasses(BB[74:76,:3,3],hV,hF,ears);
 for (v_g,n_g,f_g),nm_g,kw in zip(GL[:3],('adam_glasses','adam_glass','adam_glasses_wire'),(dict(col=flat((168,164,158)),rough=.30,metal=.45),dict(col=flat((235,240,240)),rough=.04,blend=[1,1,1,.10]),dict(col=flat((168,104,62)),rough=.36,metal=.85))): m=surf(v_g,f_g,wo(len(v_g)),N=n_g); part(m,nm_g,v_g[:,:2]*0+.5,kw.pop('col'),**kw)
 po,pd=GE.pencil(GE.groove(GE.Skin(hV,hF),ears[1],-1)[1],GL[3][1],hV,hF,-1); v_g,n_g,f_g,u_g=GE.pencil_mesh(po,pd,-1); pc=np.full((8,60,3),0,'u1'); pc[:,:12]=(70,120,150)[::1]; pc[:,12:36]=(120,168,205); pc[:,36:]=(58,56,54); part(surf(v_g,f_g,wo(len(v_g)),N=n_g),'adam_pencil',u_g,cv2.imencode('.png',pc)[1].tobytes(),rough=.55)
 exec(open(HERE+'facegl.inc.py').read())
+if os.environ.get('PHONE'): TUFTS,SINGLES,SEG,HAIRW=0,1700,3,2.8   # phones: fewer and thicker hairs over the photographed ones
 exec(open(HERE+'hair.inc.py').read())
 write(sys.argv[1],parts,names,BB,parent); T={}; loc={}
 for i,a in enumerate(nm): L=np.linalg.inv(BB[par[i]])@BB[i] if par[i]>=0 else BB[i]; loc[a]=L[:3,3].tolist()
