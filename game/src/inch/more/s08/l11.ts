@@ -13,7 +13,7 @@ export const l11: Partial<More> = {
     'S11.adam.1': { who: 'adam', en: 'It\u2019s higher than the church.' },
     'S11.you.1': { who: 'you', en: 'Then it\u2019s easy to hit.' },
     'S11.adam.2': { who: 'adam', en: 'Three hits. It hasn\u2019t noticed.' },
-    'S11.adam.3': { who: 'adam', en: 'There\u2019s a ladder on its side! Get inside!' },
+    'S11.adam.3': { who: 'adam', en: 'There\u2019s a ladder, on the right! Get inside!' },
     'S11.x_rosa.1': { who: 'x_rosa', en: 'Shut the door. You\u2019re letting the heat out.' },
     'S11.you.2': { who: 'you', en: 'Stop it!' },
     'S11.x_rosa.2': { who: 'x_rosa', en: 'I can\u2019t. He has to say so, and he\u2019s upstairs.' },

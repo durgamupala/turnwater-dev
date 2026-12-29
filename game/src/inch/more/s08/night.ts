@@ -15,7 +15,7 @@ export function night(g: Game, o: { before: Step[]; /** the needle stands on her
     step: (dt: number) => { at += dt; const go = (p: typeof S.phase) => { S.phase = p; at = 0; }; g.own = 1; chat.step(dt); radio.step(dt, S.phase !== 'turn');
       if (S.phase === 'before' || S.phase === 'her') { /* you look at whoever speaks */ if (S.phase === 'before') { const T = g.talker === 'maia' && ma ? Math.atan2(ma.pos.x - g.you.pos.x, ma.pos.z - g.you.pos.z) : Math.PI, d = Math.atan2(Math.sin(T - g.eye.yaw), Math.cos(T - g.eye.yaw)); if (g.thumbs.idle > 0.8) g.eye.yaw += d * Math.min(1, dt * 3); } }
       if (S.phase === 'before' && chat.done) { radio.begin(); if (o.found) { radio.v = 0.68; go('her'); g.afar = at0; chat.begin(o.her); } else go('turn'); }
-      else if (S.phase === 'turn') { g.goal = 'Find the voice'; if (radio.reading > 0.7) { band += dt; if (band > 0.8) { g.afar = at0; g.talk('S10.names.1'); } } if (radio.found) { g.goal = null; g.sound.hush('x_names'); g.afar = at0; go('her'); chat.begin(o.her); } }
+      else if (S.phase === 'turn') { g.goal = radio.turned < 0.15 && at > 5 ? 'Slide your right thumb to turn the knob' : 'Find the voice'; if (radio.reading > 0.7) { band += dt; if (band > 0.8) { g.afar = at0; g.talk('S10.names.1'); } } if (radio.found) { g.goal = null; g.sound.hush('x_names'); g.afar = at0; go('her'); chat.begin(o.her); } }
       else if (S.phase === 'her') { g.sound.keep('radio', 0.16); if (chat.done && at > 1) { g.sound.play('step', at0, 0.5); g.sound.keep('radio', 0); radio.end(); go('black'); o.after?.(); } }
       else if (S.phase === 'black') { g.dark = Math.min(1, at / 1.2); if (at > 2) last.show(o.end); if (at > 5) S.over = true; } },
     uses: () => chat.uses, things: () => s.list,
