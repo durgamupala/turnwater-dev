@@ -8,6 +8,9 @@ put(55, -25, (0, 1), (1, 0), 8, 5.2, 'wall4', [('way', 4., 0, 1., 2.05), ('see',
 g.X = local(55.045, -21.55, (0, 1), (1, 0)); hung(g, .55, .02, 1.1, 2.08, 'gate0', -1); g.X = I
 put(55, -31, (0, 1), (1, 0), 6, 3, 'wall5', [('big', 3.6, 0, 2., 2.3, 'gate1'), ('shut', 1.2, 1.3, .6, .7, 'gate1')], 'roof0', 5, 1.5)
 put(55, -31, (1, 0), (0, 1), 10, 2.3, 'wall5', cop=.3); put(65, -31, (0, 1), (-1, 0), 14, 2.6, 'wall3', cop=.25); put(55, -17, (1, 0), (0, -1), 5.4, 2.8, 'wall5', cop=.25); put(64.4, -17, (1, 0), (0, -1), .6, 2.8, 'wall5', cop=.25)
+# the end walls of the houses: without them you looked through under the roofs
+put(50, -25.02, (1, 0), (0, -1), 5, 5.2, 'wall4', base=False); put(66.6, -27.02, (1, 0), (0, 1), 8, 6.2, 'wall0', base=False); put(66.6, -35.98, (1, 0), (0, -1), 8, 6.2, 'wall0', base=False); put(66.2, -26.38, (1, 0), (0, -1), 8, 5.4, 'wall2', base=False)
+put(64.98, -43, (0, -1), (1, 0), 7, 6, 'wall1', base=False); put(55.02, -43, (0, -1), (-1, 0), 7, 6, 'wall1', base=False)
 # the same two walls from the way to the street, and their ends in the gateway
 put(60.4, -16.75, (-1, 0), (0, 1), .5, 2.8, 'wall5'); put(60.4, -17, (0, 1), (1, 0), .25, 2.8, 'wall5', base=False); put(64.4, -16.75, (0, -1), (-1, 0), .25, 2.8, 'wall5', base=False)
 for e, x0 in ((-1, 60.4), (1, 62.4)):  # the gate, two leaves of planks with a slanting brace

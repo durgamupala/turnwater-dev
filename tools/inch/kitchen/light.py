@@ -11,6 +11,9 @@ def setup(h):
     k=t.nodes.new('ShaderNodeVectorMath');k.operation='MINIMUM';k.inputs[1].default_value=(3,3,3);t.links.new(e.outputs[0],k.inputs[0]);t.links.new(k.outputs[0],b.inputs[0]);b.inputs[1].default_value=d['sky_k']
     # ground outside, so that light comes up through the window as well
     me=bpy.data.meshes.new('g');me.from_pydata([(-60,60,-.05),(90,60,-.05),(90,-90,-.05),(-60,-90,-.05)],[],[(0,1,2,3)]);g=bpy.data.objects.new('ground_out',me);S.collection.objects.link(g);mt=bpy.data.materials.new('g');mt.use_nodes=True;mt.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value=(.16,.17,.10,1);me.materials.append(mt)
+    # the four outer corners of the walls: no light comes in through a slit
+    for a,c in((10.55,7.4),(14.8,7.4),(10.55,12.65),(14.8,12.65)):
+        me=bpy.data.meshes.new('corner');x0,x1,z0,z1=a,a+.25,c,c+.25;me.from_pydata([(x,-z,y) for y in(.0,3.2) for x,z in((x0,z0),(x1,z0),(x1,z1),(x0,z1))],[],[(0,1,2,3),(4,5,6,7)]+[(i,(i+1)%4,4+(i+1)%4,4+i) for i in range(4)]);S.collection.objects.link(bpy.data.objects.new('corner',me))
     if d['sun']:
         l=bpy.data.lights.new('sun','SUN');l.energy=d['sun_e'];l.color=d['sun_c'];l.angle=.009;o=bpy.data.objects.new('sun',l);x,y,z=d['sun'];o.rotation_euler=mathutils.Vector((x,-z,y)).to_track_quat('-Z','Y').to_euler();S.collection.objects.link(o)
     if d['lamp']:

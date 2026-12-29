@@ -1,0 +1,3 @@
+const { Apron } = await import('/src/inch/people/apron.ts'); const cut = await (await fetch('/foot/adam_apron.json')).json(); const V = (y,z=0) => new T.Vector3(h.pos.x,y,h.pos.z+z);
+const A = new Apron(h.body.o, h.bones, cut); A.floor = 0; let worst=0,k=0; each.push((dt) => { A.step(dt); if(++k%20===0) worst=Math.max(worst,A.through()); }); run(.6);
+shot(35,3.6,V(.7)); h.move('sit'); run(3.2); log.push('sit through mm '+(worst*1000).toFixed(1)); worst=0; shot(30,3.2,V(.6)); shot(95,3.2,V(.6)); h.move('stand'); run(2.5); h.move('kneel'); run(2.6); log.push('kneel '+(worst*1000).toFixed(1)); worst=0; shot(30,3.2,V(.6)); shot(100,3.2,V(.6)); h.move('stand'); run(2.5); h.go([[0,4]]); run(1.2); shot(80,3.4,V(.7)); log.push('walk '+(worst*1000).toFixed(1));

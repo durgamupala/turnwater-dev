@@ -1,0 +1,2 @@
+run(.4); const V=(x,y,z)=>new T.Vector3(x,y,z); const b=h.bones, c=b.eye_l.getWorldPosition(V(0,0,0)).lerp(b.eye_r.getWorldPosition(V(0,0,0)),.5); const d=c.clone().add(V(0,.0,-.06));
+shot(0,.42,d); shot(40,.42,d); shot(-90,.42,d); shot(90,.42,d); shot(-140,.42,d); shot(180,.42,d); shot(-60,.2,c.clone().add(V(0,.05,-.03))); shot(-100,.15,c.clone().add(V(-.07,.01,-.07))); shot(120,.18,c.clone().add(V(.07,.0,-.07)));
