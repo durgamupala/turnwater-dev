@@ -1,0 +1,12 @@
+import type { Sound } from './contract';
+import { lasts } from './lines_grey';
+/* Plain noises made on the spot, until sound/ comes: enough to hear that something happened */
+export function beeps(): Sound & { wake: () => void } {
+  let c: AudioContext | null = null, world = 1; const kept = new Map<string, { g: GainNode; o: AudioScheduledSourceNode }>(), hiss = (a: AudioContext) => { const b = a.createBuffer(1, a.sampleRate, a.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return b; };
+  const NOISE: Record<string, [f: number, len: number, v: number, noise: number]> = { throw: [500, 0.12, 0.05, 1], catch: [190, 0.09, 0.3, 0.4], thud: [90, 0.16, 0.5, 0.3], bounce: [130, 0.07, 0.2, 0.3], send: [900, 0.22, 0.12, 1], glass: [3800, 0.5, 0.35, 1], bucket: [620, 0.5, 0.4, 0.3], bang: [55, 0.9, 0.7, 0.8], shot: [160, 0.25, 0.7, 1], whistle: [1400, 1.2, 0.12, 0], door: [210, 0.25, 0.2, 0.6], wood: [240, 0.18, 0.35, 0.5], step: [110, 0.05, 0.12, 0.6], close: [70, 0.2, 0.25, 0] };
+  return {
+    wake: () => { try { c ??= new AudioContext(); void c.resume(); } catch { /* no sound here */ } }, say: (l) => lasts(l), loud: () => 0, hush: () => { /* nobody speaks aloud yet */ }, world: (k) => { world = k; for (const [n, q] of kept) if (n !== 'breath' && c) q.g.gain.setTargetAtTime(0, c.currentTime, 0.05); }, listen: () => { /* flat */ },
+    play: (n, _at, v = 1) => { if (!c || c.state !== 'running' || world < 0.05) return; const [f, L, V, z] = NOISE[n] ?? [300, 0.1, 0.1, 0], t = c.currentTime, g = c.createGain(); g.gain.setValueAtTime(V * v * world, t); g.gain.exponentialRampToValueAtTime(0.0008, t + L); g.connect(c.destination); if (z < 1) { const o = c.createOscillator(); o.frequency.setValueAtTime(f * 1.3, t); o.frequency.exponentialRampToValueAtTime(f * 0.7, t + L); o.connect(g); o.start(t); o.stop(t + L); } if (z > 0) { const b = c.createBufferSource(), q = c.createBiquadFilter(); b.buffer = hiss(c); q.type = 'bandpass'; q.frequency.value = f; q.Q.value = 0.8; b.connect(q).connect(g); b.start(t); b.stop(t + L); } },
+    keep: (n, v) => { if (!c || c.state !== 'running') return; let q = kept.get(n); if (!q) { if (!v) return; const g = c.createGain(), o = c.createOscillator(); o.frequency.value = n === 'hum' ? 58 : n === 'kettle' ? 2100 : 330; g.gain.value = 0; o.connect(g).connect(c.destination); o.start(); kept.set(n, q = { g, o }); } q.g.gain.setTargetAtTime(v * 0.05 * world, c.currentTime, 0.08); }, free: () => { void c?.close(); },
+  };
+}
