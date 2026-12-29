@@ -4,10 +4,11 @@ MAC=dict(age=.17,weight=.32,muscle=.44)       # MakeHuman's own child form, not 
 TX={"arms/measure-upperarm-length-incr":.47,"hands/measure-wrist-circ-incr":.38,"feet/measure-ankle-circ-incr":.12,"legs/measure-knee-circ-incr":.24,"feet/*-foot-scale-incr":.27,"head/head-scale-vert-incr":.18,"head/head-scale-horiz-incr":.15,"torso/measure-hips-circ-decr":.3,"torso/measure-bust-circ-decr":.2,"torso/measure-shoulder-dist-decr":.3,"legs/measure-calf-circ-decr":.3,"hands/*-hand-scale-incr":.1,"cheek/*-cheek-volume-incr":.3,"head/head-round":.3}
 ADULT=1.70                       # the bend shapes are made at this size (their numbers are in metres of a grown body) and brought back afterwards
 # eyes
-IRIS=1.3; IRIS_RGB=(1.15,1.05,.95)
+IRIS=1.0; IRIS_RGB=(.95,.80,.70)
 LASH=(110,46); SHUT=.20; BLINK=1.25
 # hair: combed from a parting that is not quite straight to two plaits behind the ears; the left one is thicker and tied lower
-HAIR=(20,21,25)                  # blue, green, red
+PAINTED=True                     # her combed hair is the photographs on her skull, no net over it: a net looked like a helmet
+HAIR=(27,24,24)                  # blue, green, red
 HAIRLINE=.300                    # the front hairline: height above the eyes as a share of eye to crown ... see hair.py
 PLAITS=dict(l=dict(long=.215,wide=.0128),r=dict(long=.190,wide=.0112))
 SKIN=(.50,.50)                   # stand-in skin until the photographs come: shares of the dark and the light MakeHuman picture
