@@ -5,31 +5,26 @@ right: droite | à droite | tourne à droite | prends à droite
 run: cours | plus vite | dépêche-toi | vite vite | grouille-toi | fonce | magne-toi
 slow: doucement | sans bruit | en silence | lentement | sur la pointe des pieds | fais gaffe
 stop: arrête | arrête-toi | stop | attends | bouge pas | halte | minute
-jump: saute | grimpe | saute par-dessus | monte | escalade
+jump: saute | saute par-dessus | saute de l'autre côté | monte
 duck: baisse-toi | cache-toi | planque-toi | à terre | mets-toi à couvert | baisse la tête
 up: lève-toi | debout | relève-toi | allez debout
 sit: assieds-toi | assis | pose-toi | assois-toi | repose-toi
 look: regarde | regarde autour | c'est quoi là-bas | jette un œil | fais voir | mate ça
 open: ouvre | ouvre la porte | ouvre-la | ouvre ça | ouvre-moi
 close: ferme | ferme la porte | ferme-la | ferme ça
-take: prends-le | prends ça | ramasse | attrape ça | prends le pain | chope-le | ramasse le fusil
-drop: pose-le | lâche ça | laisse ça | repose-le | mets-le par terre
-give: donne-lui | donne-le | donne-lui le pain | file-lui ça | tiens prends
-throw: lance-le | jette-le | balance-le | lance la pierre | jette ça
+take: prends-le | prends ça | ramasse | attrape ça | prends le pain | chope-le | ramasse le fusil | prends
+drop: pose-le | lâche ça | laisse ça | repose-le | mets-le par terre | pose
+give: donne-lui | donne-le | donne-lui le pain | file-lui ça | tiens prends | donne
+throw: lance-le | jette-le | balance-le | lance la pierre | jette ça | lance
 eat: mange | mange un truc | j'ai faim | à table | on bouffe | fais à manger
 drink: bois | bois de l'eau | j'ai soif | prends un thé | bois un coup
 light: allume le feu | allume la lumière | allume-le | fais du feu | allume
 dark: éteins le feu | éteins la lumière | éteins ça | éteins | souffle la bougie
 sleep: dors | va dormir | au lit | j'ai sommeil | couche-toi | va te coucher | dodo
-talk: parle-lui | parle avec lui | demande-lui | dis quelque chose | va lui parler
-shoot: tire | feu | tire-lui dessus | descends-le | tire maintenant | bute-le
-reload: recharge | recharge ton arme | plus de balles | j'ai plus de balles | mets des balles
-catch: arrête les balles | lève la main | bloque les balles | arrête-les avec ta main | attrape la balle
-send: renvoie-les | renvoie les balles | renvoie-lui | rends-leur | retour à l'envoyeur
-hit: frappe-le | tape-le | mets-lui un coup de poing | assomme-le | cogne-le
-kick: coup de pied | donne un coup de pied | mets-lui un coup de pied | shoote dedans
+talk: parle-lui | parle avec lui | demande-lui | dis quelque chose | va lui parler | parle | demande
+send: renvoie-la | renvoie-leur | retour à l'envoyeur | laisse-la repartir | rends-leur | envoie | renvoie-les | renvoie les balles | renvoie-lui
 push: pousse | pousse-le | repousse-le | dégage-le | bouscule-le
-help: au secours | aide-moi | à l'aide | je fais quoi | je suis bloqué | j'ai besoin d'aide
+help: au secours | aide-moi | à l'aide | je fais quoi | je suis bloqué | j'ai besoin d'aide | aide
 spare: laisse-le partir | ne le tue pas | ne tire pas | laisse-le tranquille | épargne-le
 yes: oui | ouais | d'accord | ok | bien sûr | carrément | fais-le
 no: non | nan | pas question | jamais | je veux pas | surtout pas
@@ -39,12 +34,28 @@ sorry: pardon | désolé | excuse-moi | je suis désolé
 who: t'es qui | qui es-tu | c'est qui | comment tu t'appelles
 where: je vais où | c'est où | par où | montre-moi le chemin | où aller
 what: qu'est-ce qui s'est passé | c'est quoi ça | il se passe quoi | raconte-moi | c'était quoi
-again: répète | encore une fois | t'as dit quoi | redis-le | comment
+again: répète | encore une fois | t'as dit quoi | redis-le | comment | encore
 home: à la maison | rentre à la maison | on rentre | ramène-moi chez moi | maison
 leo: va voir Leo | va à la boulangerie | parle à Leo | où est le boulanger | Leo
 lina: va voir Lina | parle à la vieille dame | demande à la voisine | parle à Lina | Lina
-pia: va voir Pia | parle à ma sœur | où est ma sœur | trouve Pia | Pia
 pause: pause | mets en pause | une minute | ouvre le menu | réglages
 skip: passe | suivant | je l'ai déjà vu | saute ça | la suite
 louder: plus fort | monte le son | j'entends rien | augmente le volume
 quieter: moins fort | baisse le son | c'est trop fort | baisse le volume
+hold: tiens-la | attrape-la | retiens-la | arrête-la avec ta main | à deux mains | ne lâche pas | tiens bon | les deux mains | tiens | arrête les balles | lève la main | bloque les balles | arrête-les avec ta main | attrape la balle
+lift: soulève-le | porte-le | porte-le dans tes bras | soulève ça | soulève
+burn: brûle-la | brûle la lettre | jette-la au feu | brûle
+read: lis-la | lis la lettre | qu'est-ce qui est écrit
+whistle: siffle | siffle un coup | donne un coup de sifflet
+turn: tourne le bouton | règle la radio | cherche la voix | tourne
+build: construis | construis une maison | monte un mur | bâtis ici
+buy: achète-le | achète de la farine | c'est combien | combien ça coûte | achète
+river: à la rivière | jette-la dans la rivière | dans l'eau
+dig: creuse ici | creuse un trou | prends la pelle | creuse
+climb: grimpe à l'échelle | monte là-haut | escalade | monte sur le toit | grimpe
+fire: feu | tire maintenant | ouvre le feu | tire | tire-lui dessus | descends-le | bute-le
+work: va à l'atelier | à l'atelier | où est l'atelier
+maia: Maia | parle à Maia | va voir Maia | où est Maia | parle à ma sœur | où est ma sœur
+adam: Adam | parle à Adam | va voir Adam | où est Adam
+theo: Theo | parle à Theo | va voir Theo | où est Theo
+jonas: Jonas | parle à Jonas | va voir Jonas | où est Jonas

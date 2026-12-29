@@ -3,31 +3,26 @@ back: go back | back up | step back | turn around | get back | the other way
 left: left | go left | turn left | to your left | hang a left
 right: right | go right | turn right | to your right | on the right
 run: run | faster | hurry up | quick quick | leg it | run for it | move it
-slow: slowly | quietly | sneak | walk softly | easy now | be quiet | on tiptoe
+slow: slowly | quietly | sneak | walk softly | easy now | be quiet | on tiptoe | quiet
 stop: stop | stop there | hold on | wait | don't move | freeze | whoa
-jump: jump | climb up | jump over | get over it | hop over | climb
+jump: jump | jump over | leap | jump across | hop over | get over it
 duck: duck | get down | hide | take cover | hide behind that | keep your head down | down
 up: get up | stand up | up you get | on your feet | rise
 sit: sit | sit down | take a seat | have a seat | rest a bit
 look: look around | what's there | look at that | have a look | check it out | let me see
 open: open | open the door | open it | open up | get the door | open that thing
 close: close | close the door | shut the door | shut it | close it
-take: take it | pick it up | grab that | get the bread | take the loaf | pick up the gun | gimme that | take that
-drop: put it down | drop it | leave it | let go | put that back | set it down
-give: give it | give it to her | give him the bread | hand it over | here take this
-throw: throw it | chuck it | toss it | throw the stone | lob it
+take: take it | pick it up | grab that | get the bread | take the loaf | pick up the gun | gimme that | take that | take
+drop: put it down | drop it | leave it | let go | put that back | set it down | put
+give: give it | give it to her | give him the bread | hand it over | here take this | give
+throw: throw it | chuck it | toss it | throw the stone | lob it | throw
 eat: eat | eat something | have a bite | I'm hungry | let's eat | make food
 drink: drink | drink water | I'm thirsty | have some tea | take a sip
 light: light the fire | turn on the light | switch it on | light it | make a fire
 dark: put out the fire | turn it off | lights out | switch it off | blow it out
 sleep: sleep | go to bed | go to sleep | I'm tired | lie down | time for bed | get some sleep
-talk: talk to him | talk to her | speak to them | ask her | say something | have a chat
-shoot: shoot | fire | shoot him | shoot now | get him | take the shot | blast him
-reload: reload | load the gun | more bullets | I'm out of bullets | fill it up
-catch: stop the bullets | stop them with your hand | hold up your hand | catch the bullet | block it | freeze the bullets
-send: send it back | throw it back at them | back at you | return the bullets | send them back
-hit: hit him | punch him | smash him | knock him out | beat him up
-kick: kick | kick him | kick the door | give him a kick
+talk: talk to him | talk to her | speak to them | ask her | say something | have a chat | talk | ask
+send: send it back | throw it back at them | back at you | return it | let it fly | send them away | send | return the bullets | send them back
 push: push | push him | shove him | push it away | move that
 help: help | help me | somebody help | I need help | what do I do | I'm stuck
 spare: let him go | don't kill him | don't shoot | leave him alone | spare him
@@ -39,12 +34,28 @@ sorry: sorry | I'm sorry | my bad | forgive me
 who: who are you | who is that | what's your name | who's this
 where: where do I go | where is it | show me the way | which way | where now
 what: what happened | what's going on | what is this | what was that | tell me what happened
-again: say that again | repeat | what did you say | once more | pardon
+again: say that again | repeat | what did you say | once more | pardon | again
 home: go home | take me home | back to the house | let's go home | home
 leo: go to Leo | go to the bakery | talk to Leo | where's the baker | Leo
 lina: go to Lina | talk to the old woman | ask Lina | the lady next door | Lina
-pia: go to Pia | talk to my sister | where's my sister | find Pia | Pia
 pause: pause | pause the game | give me a minute | open the menu | settings
 skip: skip | skip this | next | I've seen this | move on
 louder: louder | turn it up | I can't hear | more volume | speak up
 quieter: quieter | turn it down | too loud | less volume | lower the sound
+hold: hold it | catch it | stop it | hold it with your hand | hold it with both hands | don't let go | grab it out of the air | both hands | hold | stop the bullets | stop them with your hand | hold up your hand | catch the bullet | block it | freeze the bullets
+lift: lift it | lift him up | pick him up | carry him | carry it | lift
+burn: burn it | burn the letter | throw it in the fire | set fire to it | burn
+read: read it | read the letter | what does it say | open the letter
+whistle: whistle | give a whistle | whistle for them | show me the path
+turn: turn the knob | tune the radio | turn the radio | find the voice | turn it slowly | turn
+build: build it | build a house | put up a wall | build here | build something | build
+buy: buy it | buy the flour | I'll take it how much | get some flour | how much is it | buy
+river: to the river | throw it in the river | into the water | take it to the water | river
+dig: dig | dig here | dig a hole | keep digging | take the spade
+climb: climb up | climb the ladder | up the ladder | climb onto the roof | climb
+fire: fire | shoot | fire the gun | shoot now | shoot him | get him | take the shot | blast him
+work: go to the workshop | to the workshop | where's the workshop | go to work
+maia: Maia | talk to Maia | go to Maia | where is Maia | talk to my sister | where's my sister
+adam: Adam | talk to Adam | go to Adam | where is Adam
+theo: Theo | talk to Theo | go to Theo | where is Theo
+jonas: Jonas | talk to Jonas | go to Jonas | where is Jonas

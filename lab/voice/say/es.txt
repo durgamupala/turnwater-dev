@@ -3,31 +3,26 @@ back: atrás | vuelve | retrocede | date la vuelta | ve para atrás | por el otr
 left: izquierda | a la izquierda | gira a la izquierda | dobla a la izquierda
 right: derecha | a la derecha | gira a la derecha | dobla a la derecha
 run: corre | más rápido | rápido rápido | apúrate | date prisa | córrele | métele
-slow: despacio | con cuidado | en silencio | sin hacer ruido | despacito | de puntillas | calladito
+slow: despacio | con cuidado | en silencio | sin hacer ruido | despacito | de puntillas | calladito | sin ruido
 stop: para | detente | quieto | espera | no te muevas | alto | espérate tantito
-jump: salta | brinca | sube | trepa | salta por encima | pégate un salto
+jump: salta | brinca | salta por encima | pégate un salto
 duck: agáchate | escóndete | cúbrete | baja la cabeza | al suelo | ponte a cubierto
 up: levántate | ponte de pie | párate | arriba | venga arriba
 sit: siéntate | toma asiento | sentarse | descansa un poco
 look: mira | mira alrededor | qué hay ahí | echa un vistazo | a ver | déjame ver
 open: abre | abre la puerta | ábrela | ábrelo | abre eso
 close: cierra | cierra la puerta | ciérrala | ciérralo
-take: cógelo | tómalo | agárralo | recógelo | toma el pan | coge el pan | agarra eso | llévatelo
-drop: suéltalo | déjalo | ponlo en el suelo | déjalo ahí | bájalo
-give: dáselo | dale el pan | dáselo a ella | entrégalo | toma esto
-throw: tíralo | lánzalo | aviéntalo | tira la piedra | arrójalo
+take: cógelo | tómalo | agárralo | recógelo | toma el pan | coge el pan | agarra eso | llévatelo | toma
+drop: suéltalo | déjalo | ponlo en el suelo | déjalo ahí | bájalo | deja
+give: dáselo | dale el pan | dáselo a ella | entrégalo | toma esto | da
+throw: tíralo | lánzalo | aviéntalo | tira la piedra | arrójalo | lanza
 eat: come | come algo | tengo hambre | vamos a comer | pega un bocado | haz comida
 drink: bebe | bebe agua | tengo sed | toma un té | toma un trago
 light: enciende el fuego | enciende la luz | préndelo | prende la luz | haz fuego
 dark: apaga el fuego | apágalo | apaga la luz | sopla la vela
 sleep: duerme | vete a dormir | a la cama | tengo sueño | acuéstate | vamos a dormir
-talk: habla con él | habla con ella | pregúntale | dile algo | háblale | platica con él
-shoot: dispara | fuego | dispárale | tira ya | pégale un tiro | dale ya
-reload: recarga | carga el arma | más balas | no tengo balas | mete balas
-catch: para las balas | detén las balas | levanta la mano | páralas con la mano | atrapa la bala
-send: devuélvelas | devuélveselo | mándalo de vuelta | regrésales las balas | que se lo coman
-hit: pégale | golpéalo | dale un puñetazo | túmbalo | rómpele la cara
-kick: patea | dale una patada | patéalo | patada
+talk: habla con él | habla con ella | pregúntale | dile algo | háblale | platica con él | habla | pregunta
+send: devuélvela | devuélveselo | mándala de vuelta | regrésala | que se la queden | envía | devuélvelas | mándalo de vuelta | regrésales las balas | que se lo coman
 push: empuja | empújalo | dale un empujón | quítalo de en medio
 help: ayuda | ayúdame | socorro | qué hago | no sé qué hacer | estoy atascado
 spare: déjalo ir | no lo mates | no dispares | déjalo en paz | perdónalo
@@ -43,8 +38,24 @@ again: repite | otra vez | qué dijiste | dilo de nuevo | cómo dices
 home: a casa | vamos a casa | vuelve a casa | llévame a casa | casa
 leo: ve con Leo | ve a la panadería | habla con Leo | dónde está el panadero | Leo
 lina: ve con Lina | habla con la vieja | pregunta a la vecina | habla con Lina | Lina
-pia: ve con Pia | habla con mi hermana | dónde está mi hermana | busca a Pia | Pia
 pause: pausa | pon pausa | para el juego | un momento | abre el menú | ajustes
 skip: salta esto | siguiente | pásalo | ya lo he visto | omitir
 louder: más alto | sube el volumen | no oigo | súbele | más fuerte
 quieter: más bajo | baja el volumen | está muy alto | bájale | menos ruido
+hold: sujétala | atrápala | agárrala fuerte | párala con la mano | con las dos manos | no la sueltes | aguántala | aguanta | sujeta | para las balas | detén las balas | levanta la mano | páralas con la mano | atrapa la bala
+lift: levántalo | cárgalo | llévalo en brazos | álzalo | levanta
+burn: quémala | quema la carta | échala al fuego | quema
+read: léela | lee la carta | qué dice la carta
+whistle: silba | pega un silbido | chifla
+turn: gira la perilla | mueve la radio | busca la voz | sintoniza la radio | gira
+build: construye | construye una casa | levanta un muro | hazlo aquí
+buy: cómpralo | compra harina | cuánto cuesta | cuánto es | compra
+river: al río | tírala al río | al agua
+dig: cava aquí | cava un hoyo | excava | toma la pala | cava
+climb: sube la escalera | trepa | súbete ahí | sube al techo | sube
+fire: fuego | dispara ya | tira ya | abre fuego | dispara | dispárale | pégale un tiro | dale ya
+work: ve al taller | al taller | dónde está el taller
+maia: Maia | habla con Maia | ve con Maia | dónde está Maia | habla con mi hermana | dónde está mi hermana
+adam: Adam | habla con Adam | ve con Adam | dónde está Adam
+theo: Theo | habla con Theo | ve con Theo | dónde está Theo
+jonas: Jonas | habla con Jonas | ve con Jonas | dónde está Jonas

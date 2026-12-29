@@ -3,10 +3,10 @@ en|open|um open the the door
 en|run|come on hurry hurry
 en|take|just take the bread man
 en|sleep|I wanna go to bed now
-en|shoot|shoot that guy
+en|fire|shoot that guy
 en|help|please help me out here
 en|light|light up the fire please
-en|pia|I want to talk to Pia
+en|maia|I want to talk to Maia
 en|stop|stop stop stop
 en|where|so where do I go now
 en|spare|just let him go please
@@ -15,10 +15,10 @@ es|open|ábreme la puerta
 es|run|corre corre corre
 es|take|agarra el pan ya
 es|sleep|quiero irme a dormir
-es|shoot|dispara a ese
+es|fire|dispara a ese
 es|help|ayúdame por favor
 es|light|enciende la lumbre
-es|pia|quiero hablar con Pia
+es|maia|quiero hablar con Maia
 es|stop|para para para
 es|where|y a dónde voy ahora
 es|spare|déjalo que se vaya
@@ -27,10 +27,10 @@ fr|open|allez ouvre la porte
 fr|run|cours cours vite
 fr|take|prends donc le pain
 fr|sleep|je veux aller dormir
-fr|shoot|tire sur lui
+fr|fire|tire sur lui
 fr|help|aide-moi s'il te plaît
 fr|light|allume donc le feu
-fr|pia|je veux parler à Pia
+fr|maia|je veux parler à Maia
 fr|stop|stop arrête-toi là
 fr|where|je dois aller où
 fr|spare|laisse-le s'en aller
@@ -39,10 +39,10 @@ pt|open|abre a porta por favor
 pt|run|corre corre corre
 pt|take|pega logo o pão
 pt|sleep|quero ir dormir
-pt|shoot|atira nesse cara
+pt|fire|atira nesse cara
 pt|help|me ajuda por favor
 pt|light|acende logo esse fogo
-pt|pia|quero falar com a Pia
+pt|maia|quero falar com a Maia
 pt|stop|para para para
 pt|where|pra onde que eu vou agora
 pt|spare|deixa ele ir embora
@@ -51,10 +51,10 @@ ar|open|يلا افتح هالباب
 ar|run|يلا اركض بسرعة
 ar|take|خذ رغيف الخبز
 ar|sleep|بدي روح نام
-ar|shoot|اطلق النار عليه
+ar|fire|اطلق النار عليه
 ar|help|ساعدني من فضلك
 ar|light|ولع النار يلا
-ar|pia|بدي احكي مع بيا
+ar|maia|بدي احكي مع مايا
 ar|stop|وقف وقف وقف
 ar|where|لوين لازم أروح
 ar|spare|خليه يروح بحاله
@@ -63,10 +63,10 @@ zh|open|快开门啊
 zh|run|快跑快跑
 zh|take|快把面包拿起来
 zh|sleep|我想去睡觉
-zh|shoot|快向他开枪
+zh|fire|快向他开枪
 zh|help|请帮帮我吧
 zh|light|把火点起来
-zh|pia|我想跟皮娅说话
+zh|maia|我想跟玛雅说话
 zh|stop|停停停
 zh|where|我现在该去哪儿
 zh|spare|让他走吧放他走
@@ -75,10 +75,10 @@ hi|open|भाई गेट खोल दे
 hi|run|भागो भागो जल्दी
 hi|take|वो रोटी उठा लो
 hi|sleep|मुझे सोने जाना है
-hi|shoot|उस पर गोली चलाओ
+hi|fire|उस पर गोली चलाओ
 hi|help|कोई मेरी मदद करो
 hi|light|ज़रा आग जला दो
-hi|pia|मुझे पिया से बात करनी है
+hi|maia|मुझे माया से बात करनी है
 hi|stop|रुको रुको रुको
 hi|where|अब मुझे कहाँ जाना है
 hi|spare|उसे जाने दो यार
@@ -87,10 +87,10 @@ bn|open|ভাই দরজা খোল
 bn|run|দৌড়াও দৌড়াও তাড়াতাড়ি
 bn|take|ওই রুটিটা তুলে নাও
 bn|sleep|আমি ঘুমাতে যাব
-bn|shoot|ওকে গুলি করো
+bn|fire|ওকে গুলি করো
 bn|help|কেউ আমাকে সাহায্য করো
 bn|light|একটু আগুনটা জ্বালাও
-bn|pia|আমি পিয়ার সাথে কথা বলব
+bn|maia|আমি মায়ার সাথে কথা বলব
 bn|stop|থামো থামো থামো
 bn|where|এখন আমি কোথায় যাব
 bn|spare|ওকে ছেড়ে দাও যেতে দাও
@@ -99,10 +99,10 @@ mr|open|जरा दरवाजा उघडा
 mr|run|पळ पळ लवकर पळ
 mr|take|तो पाव उचलून घे
 mr|sleep|मला झोपायला जायचंय
-mr|shoot|त्याला गोळी मार
+mr|fire|त्याला गोळी मार
 mr|help|कोणीतरी मला मदत करा
 mr|light|जरा आग पेटव ना
-mr|pia|मला पियाशी बोलायचंय
+mr|maia|मला मायाशी बोलायचंय
 mr|stop|थांब थांब थांब
 mr|where|आता मी कुठे जाऊ
 mr|spare|त्याला जाऊ दे रे
@@ -111,10 +111,10 @@ te|open|కొంచెం డోర్ తీయవా
 te|run|పరిగెత్తు పరిగెత్తు త్వరగా
 te|take|ఆ రొట్టె తీసుకో
 te|sleep|నేను వెళ్ళి పడుకోవాలి
-te|shoot|వాడిని కాల్చెయ్ రా
+te|fire|వాడిని కాల్చెయ్ రా
 te|help|ఎవరైనా నాకు సాయం చెయ్యండి
 te|light|కొంచెం మంట వెలిగించు
-te|pia|నేను పియాతో మాట్లాడాలి
+te|maia|నేను మాయాతో మాట్లాడాలి
 te|stop|ఆగు ఆగు ఆగు
 te|where|ఇప్పుడు నేను ఎక్కడికి వెళ్ళాలి
 te|spare|పోనీలే వాడిని వదిలెయ్
@@ -123,10 +123,10 @@ ta|open|கொஞ்சம் கதவைத் திறங்க
 ta|run|ஓடு ஓடு சீக்கிரம் ஓடு
 ta|take|அந்த ரொட்டியை எடுத்துக்கோ
 ta|sleep|நான் போய் தூங்கணும்
-ta|shoot|அவனைச் சுட்டுடு
+ta|fire|அவனைச் சுட்டுடு
 ta|help|யாராவது எனக்கு உதவி பண்ணுங்க
 ta|light|கொஞ்சம் தீ மூட்டு
-ta|pia|நான் பியாகிட்ட பேசணும்
+ta|maia|நான் மாயாகிட்ட பேசணும்
 ta|stop|நில்லு நில்லு நில்லு
 ta|where|இப்போ நான் எங்கே போகணும்
 ta|spare|பாவம் அவனை விட்டுடு
@@ -135,10 +135,58 @@ gu|open|જરા દરવાજો ખોલો
 gu|run|દોડ દોડ જલ્દી દોડ
 gu|take|પેલી રોટલી ઉપાડી લે
 gu|sleep|મારે સૂવા જવું છે
-gu|shoot|એને ગોળી માર
+gu|fire|એને ગોળી માર
 gu|help|કોઈ મને મદદ કરો
 gu|light|જરા આગ સળગાવ ને
-gu|pia|મારે પિયા સાથે વાત કરવી છે
+gu|maia|મારે માયા સાથે વાત કરવી છે
 gu|stop|થોભ થોભ થોભ
 gu|where|હવે મારે ક્યાં જવાનું છે
 gu|spare|એને જવા દે ને
+en|hold|quick grab that thing
+en|send|give it right back to them
+en|burn|put that letter in the flames
+en|climb|get up on that roof
+ar|hold|يلا امسكها بسرعة
+ar|send|ردها لعندهم فورا
+ar|burn|حط الرسالة بالنار
+ar|climb|اطلع فوق السطح
+zh|hold|快点抓住那个
+zh|send|给他们送回去
+zh|burn|把那封信烧了
+zh|climb|爬到上面去
+es|hold|agárrala rápido
+es|send|mándasela de vuelta
+es|burn|quema esa carta
+es|climb|trepa al techo
+fr|hold|vite attrape ça
+fr|send|renvoie ça chez eux
+fr|burn|mets la lettre au feu
+fr|climb|grimpe sur le toit
+pt|hold|agarra isso rápido
+pt|send|manda isso de volta pra eles
+pt|burn|bota fogo na carta
+pt|climb|sobe naquele telhado
+hi|hold|जल्दी से पकड़ उसको
+hi|send|उनको वापस मार दे
+hi|burn|वो चिट्ठी जला डाल
+hi|climb|उस छत पर चढ़ जा
+bn|hold|তাড়াতাড়ি ধরো ওটা
+bn|send|ওদের কাছে ফেরত পাঠাও
+bn|burn|চিঠিটা পুড়িয়ে দাও
+bn|climb|ছাদের ওপর ওঠো
+mr|hold|लवकर पकड ते
+mr|send|त्यांना परत मार
+mr|burn|ते पत्र जाळून टाक
+mr|climb|त्या छतावर चढ
+te|hold|తొందరగా పట్టుకో అది
+te|send|వాళ్ళ మీదకే పంపు
+te|burn|ఆ ఉత్తరం కాల్చెయ్యి
+te|climb|ఆ పైకప్పు మీదకి ఎక్కు
+ta|hold|சீக்கிரம் பிடி அதை
+ta|send|அவங்களுக்கே திருப்பி அனுப்பு
+ta|burn|அந்தக் கடிதத்தை எரிச்சிடு
+ta|climb|அந்தக் கூரை மேல ஏறு
+gu|hold|જલ્દી પકડ એને
+gu|send|એમને પાછી મોકલી દે
+gu|burn|એ ચિઠ્ઠી બાળી નાખ
+gu|climb|પેલા છાપરે ચડી જા
