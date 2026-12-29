@@ -9,11 +9,17 @@ say = lambda n: ONE[n] if n < 20 else TEN[n // 10 - 2] + ('' if n % 10 == 0 else
 class Num(dict):
     def get(self, n, d=None): return say(n)
 if l == 'en': pick.nums['en'] = Num({i: say(i) for i in range(1, 11)})
+NUM = {say(i): i for i in range(1, 300)}
+def numbers_heard(k, j, f):
+    """the ear writes 204 where the words of the number were said: then the figures are compared"""
+    want = [NUM.get(w.strip().lower().replace('-', ' ')) for w in re.split('[.,!?]', ALL[k]['en']) if w.strip()]
+    if l == 'en' or not want or None in want or ''.join(str(n) for n in want) != re.sub(r'\D', '', pick.unicodedata.normalize('NFKC', ''.join(str(int(c)) if c.isdigit() else c for c in j['said']))): return j
+    x, _ = librosa.load(f, sr=16000); return {**j, 'ok': 1., 'beg': 0., 'cut': round(len(x) / 16000, 2), 'pace': round(len(pick.rom(ALL[k][l])) / max(.3, len(librosa.effects.trim(x, top_db=36)[0]) / 16000), 1)}
 cand = {}; out = {}; blob = b''; poor = []; again = []
 for k, v in ALL.items():
     s = v.get(l)
     if not s: continue
-    cand[k] = [(pick.judge(f, l, k, make.said(s).replace('’', "'")), f) for f in sorted(glob.glob(f'{pick.V}/raw/later_{l}/{k}_[0-9].wav'))]
+    cand[k] = [(numbers_heard(k, pick.judge(f, l, k, make.said(s).replace('’', "'")), f), f) for f in sorted(glob.glob(f'{pick.V}/raw/later_{l}/{k}_[0-9].wav'))]
 mid = np.median([j['pace'] for c in cand.values() for j, _ in c] or [12])
 for k, c in cand.items():
     s = ALL[k][l]; out[k] = dict(t=s, d=round(.5 + len(pick.rom(s)) / mid, 2))
