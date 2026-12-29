@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { skin } from '../places/skin';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { MakePlace, Place } from '../contract';
 import type { Game } from '../game';
@@ -54,8 +55,8 @@ export const placeOf = (o: Own): MakePlace => async (kit): Promise<Place> => {
   const root = new THREE.Group(), p = new Paints(), hinge = new Map<string, THREE.Object3D>();
   for (const t of o.things()) { if (t.in && !t.in.includes(kit.scene)) continue; const own = o.shape?.(t.id), y = t.y ?? 0; let m: THREE.Object3D; if (own) { m = own(t, p); m.position.set(t.x, y, t.z); } else if (t.round) { const s = Math.min(...t.size) === Math.max(...t.size); m = p.mesh(s ? new THREE.SphereGeometry(t.size[0] / 2, 18, 12) : new THREE.CylinderGeometry(t.size[0] / 2, t.size[0] / 2, t.size[1], 20), o.look(t.id)); m.position.set(t.x, y + t.size[1] / 2, t.z); } else { m = p.box(...t.size, o.look(t.id)); m.position.set(t.x, y + t.size[1] / 2, t.z); }
     m.name = t.id; m.rotation.y = t.turn ?? 0; if (t.kind === 'move' && t.size[1] > 1.5) { const long = t.size[0] > t.size[2], h = new THREE.Group(), o1 = t.opens?.[0], T = (long ? t.size[2] : t.size[0]) / 2 + 0.001, L = (long ? t.size[0] : t.size[2]) / 2 - T, hx = o1 && 'x' in o1 ? o1.x : t.x - (long ? L : 0), hz = o1 && 'x' in o1 ? o1.z : t.z - (long ? 0 : L); h.position.set(hx, m.position.y, hz); m.position.set(t.x - hx, 0, t.z - hz); h.userData.turn = o1 && 'x' in o1 ? o1.turn : -Math.PI / 2; h.add(m); root.add(h); hinge.set(t.id, h); } else root.add(m); }
-  if (o.still) together(root, o.still, p); const step = o.more?.(root, p) ?? undefined;
-  return { root, open: (id, k) => { const h = hinge.get(id); if (h) h.rotation.y = (h.userData.turn as number) * k; }, step, free: () => { p.free(); root.traverse((q) => { const m = q as THREE.Mesh; if (m.isMesh || (q as THREE.Points).isPoints) { m.geometry.dispose(); const k = m.material as THREE.Material; if (!Array.isArray(k)) k.dispose(); } }); } };
+  if (o.still) together(root, o.still, p); const step = o.more?.(root, p) ?? undefined, off = skin(kit.renderer, root, { maps: true });
+  return { root, open: (id, k) => { const h = hinge.get(id); if (h) h.rotation.y = (h.userData.turn as number) * k; }, step, free: () => { off(); p.free(); root.traverse((q) => { const m = q as THREE.Mesh; if (m.isMesh || (q as THREE.Points).isPoints) { m.geometry.dispose(); const k = m.material as THREE.Material; if (!Array.isArray(k)) k.dispose(); } }); } };
 };
 /** smooth noise between 0 and 1, and its picture (repeats every `t` steps) */
 const spot = (x: number, z: number) => { let n = Math.imul(x, 374761393) + Math.imul(z, 668265263) | 0; n = Math.imul(n ^ n >>> 13, 1274126177); return ((n ^ n >>> 16) >>> 0) / 4294967295; };
@@ -72,7 +73,7 @@ export function mountains(p: Paints, open: number, high: number, towards = 0): T
   for (let j = 0; j < B; j++) for (let i = 0; i < A; i++) { const a = j * (A + 1) + i, b = a + A + 1; I.push(a, b, a + 1, b, b + 1, a + 1); }
   /* gullies lie in their own shade */ for (let j = 0; j <= B; j++) for (let i = 0; i <= A; i++) { const y = (u: number, v: number) => P[(Math.max(0, Math.min(B, v)) * (A + 1) + (u + A) % A) * 3 + 1], c = Math.max(0.5, Math.min(1.12, 0.96 - ((y(i - 3, j) + y(i + 3, j) + y(i, j - 3) + y(i, j + 3)) / 4 - y(i, j)) * 0.05)); C.push(c, c, c); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals(); p.geos.push(g);
-  const t = grain(), k = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }); k.addEventListener('dispose', () => t.dispose()); k.customProgramCacheKey = () => 'peaks';
+  const t = grain(), k = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }); k.userData.noskin = true; k.addEventListener('dispose', () => t.dispose()); k.customProgramCacheKey = () => 'peaks';
   k.onBeforeCompile = (s) => { Object.assign(s.uniforms, { uGrain: { value: t }, uGlow: PEAKS.glow, uFirst: PEAKS.sun }); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt, vUp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAt = position; vUp = normal;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
       varying vec3 vAt, vUp; uniform sampler2D uGrain; uniform vec3 uGlow, uFirst; vec3 bump; float snowy;
