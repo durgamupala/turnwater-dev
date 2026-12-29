@@ -26,11 +26,16 @@ export class Lying extends Folk {
     super.step(dt); for (const o of this.fig.bones) o.matrixWorld.premultiply(M); /* her head lies higher than her back, on the pillow */ { const n = v.setFromMatrixPosition(this.fig.bone.neck_01.matrixWorld); N.makeTranslation(n.x, n.y, n.z).multiply(T.makeRotationX(-0.42)).multiply(T.makeTranslation(-n.x, -n.y, -n.z)); for (const o of (this.top ??= this.above())) o.matrixWorld.premultiply(N); } p.copy(keep); this.yaw = yaw; R.left = was.left; R.right = was.right;
   }
 }
+/** his head may sink on his chest: 0 awake .. 1 asleep. The neck gives first, the head hangs a little more */
+export class Nodding extends Folk { nod = 0; private low = 0; private parts: [string, number, THREE.Object3D[]][] | null = null; wrist(out: THREE.Vector3) { return out.setFromMatrixPosition(this.fig.bone.hand_r.matrixWorld); }
+  override step(dt: number) { super.step(dt); /* sinks slowly, comes up with a jerk */ const d = this.nod - this.low; this.low += d * (1 - Math.exp(-dt * (d > 0 ? 5 : 14))); if (!(this.low >= 0.01)) return; this.parts ??= ([['neck_01', 0.34], ['Head', 0.3]] as const).map(([n, k]) => { const o: THREE.Object3D[] = []; this.fig.bone[n].traverse((b) => o.push(b)); return [n, k, o]; });
+    v.set(-Math.cos(this.yaw), 0, Math.sin(this.yaw)); const side = v.clone(); for (const [n, k, all] of this.parts) { const c = v.setFromMatrixPosition(this.fig.bone[n].matrixWorld); N.makeTranslation(c.x, c.y, c.z).multiply(T.makeRotationAxis(side, -k * this.low)).multiply(T.makeTranslation(-c.x, -c.y, -c.z)); for (const o of all) o.matrixWorld.premultiply(N); } }
+}
 const bodies = new Map<string, Promise<Body>>(), files = new Map<string, Promise<Acts>>(), kept = <T>(m: Map<string, Promise<T>>, k: string, f: () => Promise<T>) => { let p = m.get(k); if (!p) { m.set(k, (p = f())); p.catch(() => m.delete(k)); } return p; };
 /** before the scene begins. Whoever does not load stays grey */
 export async function dress21(g: Game): Promise<void> {
   if (new URLSearchParams(location.search).has('grey')) return; const seen = pictures(g.gl); await Promise.all([seen, ...[...g.people].map(async ([w, old]) => { const c = CAST[w as string]; if (!c) return; try {
-    const [file, who, act] = BASE[c.body], [B, A] = await Promise.all([kept(bodies, c.body, () => body(c.body, g.gl)), kept(files, file, () => Acts.read(`inch/town/acts/${file}.act`))]), n = new ((w as string) === 'x_nora' ? Lying : Folk)(w as Who, new Figure(B, c.look, w), A, [who, act], old.pos, old.yaw, c); n.root.visible = old.root.visible; old.root.removeFromParent(); old.free(); g.people.set(w, n); g.world.add(n.root);
+    const [file, who, act] = BASE[c.body], [B, A] = await Promise.all([kept(bodies, c.body, () => body(c.body, g.gl)), kept(files, file, () => Acts.read(`inch/town/acts/${file}.act`))]), n = new ((w as string) === 'x_nora' ? Lying : (w as string) === 'x_general' ? Nodding : Folk)(w as Who, new Figure(B, c.look, w), A, [who, act], old.pos, old.yaw, c); n.root.visible = old.root.visible; old.root.removeFromParent(); old.free(); g.people.set(w, n); g.world.add(n.root);
   } catch (e) { console.warn(w + ' stays grey', e); } })]);
 }
 export function undress21() { for (const b of bodies.values()) void b.then(freeBody); bodies.clear(); }
