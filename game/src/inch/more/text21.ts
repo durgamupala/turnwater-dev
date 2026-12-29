@@ -56,7 +56,9 @@ S24.maia.4|I'll just fetch some water to take along.
 S24.you.2|One, the sea. Two, a boat. Three, something with chocolate.
 S24.you.3|Don't talk. It's only a scratch.
 S24.you.4|That was the slow way. At least nobody lives in the river.
-S24.you.5|Back over the hill, where they're asleep. Or into the river, and that's slow.
+S24.adam.7|The river's safe. It takes you eleven seconds.
+S24.adam.8|Or back where it came from.
+S24.x_child.1|Two! I can see them from the roof! Two at once!
 S24.maia.1|It doesn't hurt. Don't make that face.
 S24.adam.1|Press. Harder. That's right.
 S24.maia.2|I only wanted the water.
@@ -125,6 +127,7 @@ S27.x_general.13|Victor said that nobody fights for one man's child.
 S27.you.9|Nora. Does it hurt?
 S27.x_nora.2|Not when Papa's awake.
 S27.you.10|Let me.
+S27.x_nora.8|Papa, he's allowed to ask.
 S27.x_nora.3|Are you going to fight now? Only I'm rather tired.
 S27.you.11|I've got it. Let go.
 S27.x_general.14|I can't. They don't open any more. Wait. Wait.
@@ -139,6 +142,7 @@ S28.x_nora.3|And then?
 S28.x_nora.4|And what did the other one say?
 S28.x_nora.5|You're making a face. Is it your nose?
 S28.x_nora.6|You haven't got a hand for it. Rub it on your shoulder. Papa does.
+S28.x_nora.25|You mustn't go to sleep.
 S28.x_nora.7|Did you see me? On the hill?
 S28.x_nora.8|It was a good kite.
 S28.you.1|A soldier came every morning at seven, to sweep.
