@@ -1,3 +1,4 @@
+import { wear } from './cast';
 import * as THREE from 'three';
 import type { Solid } from '../../../foot/solids';
 import type { Game } from '../../game';
@@ -43,7 +44,7 @@ export class Stage {
   /** somebody; grey unless the page has a figure for him already */
   person(who: Who, x: number, z: number, yaw: number, y = 0, o: { r?: number; coat?: number; tall?: number } = {}): Grey {
     const was = this.g.people.get(who); if (was) { this.put(who, x, z, yaw, y); return was; }
-    const p = greyPerson(who, { x, z, yaw }, y) as Grey, b = { get x() { return p.pos.x; }, get z() { return p.pos.z; }, r: o.r ?? 0.24 }; if (o.coat !== undefined) p.root.traverse((q) => { const m = (q as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (m?.color.getHex() === 0x7d7a74) m.color.setHex(o.coat!); }); if (o.tall) { p.root.scale.setScalar(o.tall / p.height); p.height = o.tall; }
+    const own = wear(who, { x, y, z, yaw }), p = own ?? (greyPerson(who, { x, z, yaw }, y) as Grey), b = { get x() { return p.pos.x; }, get z() { return p.pos.z; }, r: o.r ?? 0.24 }; if (!own && o.coat !== undefined) p.root.traverse((q) => { const m = (q as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (m?.color.getHex() === 0x7d7a74) m.color.setHex(o.coat!); }); if (!own && o.tall) { p.root.scale.setScalar(o.tall / p.height); (p as { height: number }).height = o.tall; }
     this.g.people.set(who, p); this.g.world.add(p.root); this.g.solids.bodies.push(b); this.bodies.push(b); this.men.set(who, { p, r: b.r, b }); return p;
   }
   /** a finished figure made by the scene itself joins the others */ adopt(who: Who, p: Grey, r: number) { const b = { get x() { return p.pos.x; }, get z() { return p.pos.z; }, r }; this.g.people.set(who, p); this.g.world.add(p.root); this.g.solids.bodies.push(b); this.bodies.push(b); this.men.set(who, { p, r, b }); }
