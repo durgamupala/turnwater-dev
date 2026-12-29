@@ -1,3 +1,4 @@
+import type { Thing } from '../things/list';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
@@ -15,22 +16,33 @@ const PAINT: [string, number[][]][] = [
   ['s < 49.7', [[-99, 0.50, 0.47, 0.41, 0], [10, 0.42, 0.37, 0.30, 0], [21, 0.55, 0.53, 0.47, 0], [27, 0.49, 0.45, 0.36, 0], [33, 0.36, 0.34, 0.30, 0.7], [42, 0.51, 0.49, 0.44, 0]]],
   ['true', [[-99, 0.54, 0.52, 0.46, 1], [65.9, 0.47, 0.43, 0.35, 0]]]];
 const FRONT = `vec4 front(float s, float z) { vec4 c = vec4(0.5, 0.47, 0.42, 0.0); ${PAINT.map(([w, l]) => `if (${w}) { ${l.map((f) => `if (s > ${f[0].toFixed(2)}) c = vec4(${f.slice(1).map((x) => x.toFixed(3)).join(', ')});`).join(' ')} }`).join(' else ')} return c; }`;
-function paint(m: THREE.Material) { const was = m.onBeforeCompile; m.onBeforeCompile = function (s, r) { was.call(m, s, r); const n = s.fragmentShader.replace(/vec4 front\(float s, float side\) \{.*\n/, FRONT + '\n').replace('(own.a > 0.5 ? vec3(0.34, 0.25, 0.145) : vec3(0.175, 0.106, 0.074))', '(own.a > 0.5 ? vec3(0.27, 0.215, 0.155) : vec3(0.165, 0.112, 0.085))').replace('vec3(0.42, 0.20, 0.15)', 'vec3(0.40, 0.33, 0.20)'); if (n === s.fragmentShader) throw new Error('the walls of the lane keep the colours of the street: front() of baked.ts has changed'); s.fragmentShader = n; }; m.customProgramCacheKey = () => 'baked inch'; }
+/** the photo of trodden earth has green and purple spots, which its own tint makes much stronger */
+const EARTH = 'else dt = textureGrad(tDetail, vec3(at, lyr), dFdx(uvp), dFdy(uvp));', earth = (f: string) => { const n = f.replace(EARTH, EARTH + ' if (lay == 14) dt.rgb = mix(dt.rgb, vec3(dot(dt.rgb, vec3(0.333))), 0.85);').replace('if (!strip) tn = texture2D(tTint, vB.zw).rgb;', 'if (!strip) tn = texture2D(tTint, vB.zw).rgb; /* its colour comes from one warm grey brown: the packed picture has blocks of pink and green in it */ if (lay == 14) tn = dot(tn, vec3(0.333)) * vec3(1.12, 1.03, 0.85);'); if (!n.includes('pink and green') || !n.includes('0.85);')) throw new Error('the ground keeps its spots: baked.ts has changed'); return n; };
+function soil(m: THREE.Material) { const was = m.onBeforeCompile; m.onBeforeCompile = function (s, r) { was.call(m, s, r); s.fragmentShader = earth(s.fragmentShader); }; m.customProgramCacheKey = () => 'baked earth'; }
+function paint(m: THREE.Material) { const was = m.onBeforeCompile; m.onBeforeCompile = function (s, r) { was.call(m, s, r); const n = s.fragmentShader.replace(/vec4 front\(float s, float side\) \{.*\n/, FRONT + '\n').replace('(own.a > 0.5 ? vec3(0.34, 0.25, 0.145) : vec3(0.175, 0.106, 0.074))', '(own.a > 0.5 ? vec3(0.27, 0.215, 0.155) : vec3(0.165, 0.112, 0.085))').replace('vec3(0.42, 0.20, 0.15)', 'vec3(0.40, 0.33, 0.20)'); if (n === s.fragmentShader) throw new Error('the walls of the lane keep the colours of the street: front() of baked.ts has changed'); s.fragmentShader = earth(n); }; m.customProgramCacheKey = () => 'baked inch'; }
+/** The sun's shadow of what never moves is already in the baked light. For people, hands and carried things one single plain shape throws it: the big walls of the list, 12 cm slimmer than they are, so that it stays inside the baked shadow. What moves keeps throwing its own */
+export function shade(root: THREE.Object3D, list: Thing[], day: Outdoors, W: Walls) {
+  const moves = new Set(list.filter((t) => t.kind === 'move' || t.kind === 'loose').map((t) => t.id)); const off = (o: THREE.Object3D) => { if (moves.has(o.name)) return; if ((o as THREE.Mesh).isMesh && (o as THREE.Mesh).castShadow) o.castShadow = false; for (const c of o.children) off(c); }; off(root); if (day.sun.power <= 1) return;
+  const P: number[] = [], m = new THREE.Matrix4(), v = new THREE.Vector3(), box = new THREE.BoxGeometry(1, 1, 1).toNonIndexed(), B = box.getAttribute('position'); for (const t of list) { if (t.kind !== 'wall' || t.size[1] < 1.6 || t.id.startsWith('front_') || Math.max(t.size[0], t.size[2]) < 0.6) continue; const w = Math.max(0.05, t.size[0] - 0.24), d = Math.max(0.05, t.size[2] - 0.24), h = t.size[1] - 0.12; m.makeRotationY(t.turn ?? 0).setPosition(t.x, (t.y ?? 0) + h / 2, t.z).scale(v.set(w, h, d)); for (let i = 0; i < B.count; i++) P.push(...v.fromBufferAttribute(B, i).applyMatrix4(m).toArray()); } box.dispose();
+  const o = new THREE.Mesh(W.keep(new THREE.BufferGeometry()), W.keep(new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }))); o.geometry.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); o.name = 'sun_shade'; o.castShadow = true; root.add(o);
+}
 export class Walls {
   readonly gltf = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder); readonly ktx: KTX2Loader; readonly baked: Baked; private goods: Promise<THREE.Texture> | null = null; private extra: { dispose(): void }[] = [];
-  constructor(gl: THREE.WebGLRenderer, day: Outdoors) {
+  constructor(private gl: THREE.WebGLRenderer, day: Outdoors) {
     this.ktx = new KTX2Loader().setTranscoderPath('basis/').detectSupport(gl); const b = this.baked = new Baked(this.gltf, this.ktx, 'street/');
     b.from = (n) => (OWN.test(n) ? 'inch/' : DEEP.test(n) ? 'street_deep/' : 'street/'); b.film.value.set(0.08, 0.8, 0, day.walls.noon ? 1 : 0.95); b.hour.sky.value.copy(day.walls.sky); b.hour.noon.value = day.walls.noon; b.hour.lamps.value = day.walls.lamps;
   }
   /** a texture, shape or material of its own that goes when the place goes */ keep<T extends { dispose(): void }>(x: T): T { this.extra.push(x); return x; }
   async piece(name: string): Promise<THREE.Mesh> {
-    const m = await this.baked.load(name), u = (m.material as THREE.Material).userData.u as Record<string, THREE.IUniform>; if (OWN.test(name)) paint(m.material as THREE.Material); airOn(m);
+    const m = await this.baked.load(name), u = (m.material as THREE.Material).userData.u as Record<string, THREE.IUniform>; if (OWN.test(name)) paint(m.material as THREE.Material); else if (name === 'ground') soil(m.material as THREE.Material); airOn(m);
     if (/^(near|deep|home|rear|far|far2|bram)$/.test(name)) { u.uShop.value = 1; u.tGoods.value = await (this.goods ??= new THREE.TextureLoader().loadAsync('street_deep/goods.webp').then((t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return this.keep(t); })); }
     if (name === 'ground') m.castShadow = false; if (m.userData.parts) houses(m); else if (/^(near|far)$/.test(name)) slices(m, 14); return m;
   }
   free(root: THREE.Object3D) {
     const gone = new Set<{ dispose(): void }>(this.extra); const tex = (v: unknown) => { if (v && (v as THREE.Texture).isTexture) gone.add(v as THREE.Texture); };
     root.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; gone.add(m.geometry); for (const x of Array.isArray(m.material) ? m.material : [m.material]) { gone.add(x); for (const v of Object.values(x)) tex(v); for (const v of Object.values((x.userData.u ?? {}) as Record<string, THREE.IUniform>)) tex(v.value); } });
+    /* pictures that only a shader of the bakery or the washing knows: what the renderer itself has bound for these materials. What belongs to the page (its sky, its shadows) stays; anything else shared comes back by itself when it is drawn again */
+    const seen = new Set<THREE.Material>(); root.traverse((o) => { const m = (o as THREE.Mesh).material; for (const x of Array.isArray(m) ? m : m ? [m] : []) seen.add(x); }); for (const x of seen) { const u = (this.gl.properties.get(x) as { uniforms?: Record<string, THREE.IUniform> }).uniforms ?? {}; for (const [k, v] of Object.entries({ ...u, ...((x as THREE.ShaderMaterial).uniforms ?? {}) })) { const t = v?.value as THREE.Texture | undefined; if (t?.isTexture && !/^(envMap|ltc_|.*ShadowMap|transmission)/.test(k) && !(t as { isRenderTargetTexture?: boolean }).isRenderTargetTexture) gone.add(t); } }
     for (const x of gone) x.dispose(); this.ktx.dispose(); root.removeFromParent(); root.clear();
   }
 }

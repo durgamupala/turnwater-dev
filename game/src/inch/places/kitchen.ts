@@ -112,7 +112,7 @@ export async function make(kit: Kit): Promise<Kitchen> {
     const ease = (a: number, b: number, v: number) => a + Math.sign(b - a) * Math.min(Math.abs(b - a), dt * v), soft = (k: number) => k * k * (3 - 2 * k);
     for (const [id, m] of Object.entries(MOVES)) { const k = ease(at.get(id)!, want.get(id)!, 1.9); at.set(id, k); const o = things.get(id)!, e = soft(k); if (m.turn) o.rotation.y = m.turn * e; if (m.slide) o.position.copy(zero.get(id)!).add(V(...m.slide).multiplyScalar(e)); }
     { const on = [...at.values()].every((k) => k === 0); if (on !== shut.visible || step1) { step1 = false; together(on); } }
-    if (door !== doorTo) { door = ease(door, doorTo, 0.85); setDoor(soft(door)); } aside();
+    if (door !== doorTo) { door = ease(door, doorTo, 1.4); setDoor(soft(door)); } aside();
     for (const c of cloths) if (c.k !== c.to) { c.k = ease(c.k, c.to, 1.1); c.c.set(soft(c.k)); }
     tap = ease(tap, tapTo, 2.5); const cross = things.get('tap_cross'); if (cross) cross.rotation.y = tap * 2.6; pour.set(tap); const fk = at.get('stove_door')!; flames.set(fk > 0.02 ? 1 : 0.0); glow.intensity = fk * (0.5 + 0.14 * Math.sin(kit.now() * 11) * Math.sin(kit.now() * 7.3)); kettle.position.lerp(putTo, Math.min(1, dt * 7)); const hot = kettle.position.distanceTo(home) < 0.05; smoke.root.position.set(kettle.position.x + 0.108, kettle.position.y + 0.012, kettle.position.z); smoke.set(hot ? 1 : 0.15);
     for (const l of lights) l.intensity = 26 * burn * (1 + 0.012 * Math.sin(kit.now() * 9.1) + 0.01 * Math.sin(kit.now() * 23)); for (const l of live) l.step(kit.now()); pane.step(dt); view?.step(dt); under_();
