@@ -126,7 +126,9 @@ def ribbon(C,w,name,g,b,t=.0018,uv0=0,**k):
         for i_ in range(2,len(C)-2):   # a strap spans the hollow of the back, but the jumper is loose and fills most of it
             q_=np.array(b.find_nearest(C[i_].tolist())[0][:]); w_=C[i_]-q_; l_=np.linalg.norm(w_); C[i_]-=w_/max(l_,1e-9)*max(0,l_-g-.0015)*.5
     s=np.r_[0,np.cumsum(np.linalg.norm(np.diff(C,axis=0),axis=1))]; C=np.stack([np.interp(np.linspace(0,s[-1],len(C)),s,C[:,j]) for j in range(3)],1); T=nr(np.gradient(C,axis=0)); N=np.array([b.find_nearest(p.tolist())[1][:] for p in C])
-    for _ in range(10): N[1:-1]=nr(.4*N[1:-1]+.3*(N[:-2]+N[2:]))
+    for _ in range(14): C[1:-1]=.4*C[1:-1]+.3*(C[:-2]+C[2:])   # a sewn strap runs in a calm line; what goes under is lifted out again below
+    T=nr(np.gradient(C,axis=0))
+    for _ in range(40): N[1:-1]=nr(.4*N[1:-1]+.3*(N[:-2]+N[2:]))
     Sd=nr(np.cross(T,N)); m=7; Q_=np.stack([C+Sd*w*x/2 for x in np.linspace(-1,1,m)],1); V=over(Q_.reshape(-1,3),g,b); I=np.arange(len(V)).reshape(-1,m); q=np.stack([I[:-1,:-1],I[1:,:-1],I[1:,1:],I[:-1,1:]],-1).reshape(-1,4); F=tri(q); F=F if (nrm(V,F)*np.repeat(N,m,0)).sum()>0 else F[:,::-1]; W,M=onj(V); P2,F2,W2,M2,src=lip(V,F,W,M,t); u=np.stack([np.tile(np.linspace(-w/2,w/2,m),len(C)),np.repeat(np.linspace(0,s[-1],len(C)),m)],1)/.10; pack(P2,F2,nrm(P2,F2),(u+uv0)[src][F2],W2,M2,name,**(linen|k)); return C,N
 from scipy.interpolate import CubicSpline as CS
 bk=lambda x,y:np.array(JB.ray_cast((x,y,-.4),(0,0,1))[0][:]); fr=lambda x,y:np.array(JB.ray_cast((x,y,.4),(0,0,-1))[0][:])
