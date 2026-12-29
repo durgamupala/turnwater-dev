@@ -1,0 +1,8 @@
+// is everything given back? once loaded, and also when a battle is left while its files are still coming. PORT=5231
+const { chromium } = require('playwright'), P = process.env.PORT || 5231;
+(async () => { const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage({ viewport: { width: 390, height: 844 } }), bad = [];
+  p.on('pageerror', (e) => bad.push(String(e.stack).slice(0, 300))); p.on('console', (m) => { if (m.type() === 'error') bad.push(m.text().slice(0, 300)); });
+  await p.goto(`http://127.0.0.1:${P}/inch_duel.html?manual&battle=B1&seed=7`); await p.waitForFunction(() => window.__inch, null, { timeout: 120000 });
+  const r = await p.evaluate(async () => { const out = [], wait = (n) => new Promise((r) => setTimeout(r, n)), { playBattle } = await import('/src/inch/duel/mount.ts');
+    for (const ms of [0, 100, 500, 1500, -1]) { const h = document.body.appendChild(document.createElement('div')), g = playBattle(h, 'B1', { manual: true }); g.robot(); for (let i = 0; i < 5; i++) g.step(1 / 30, true); const l = g.view.look, m = l.ren.info.memory; if (ms < 0) { await l.loading; g.step(1 / 30, true); } else await wait(ms); const ready = l.ready(), before = [m.geometries, m.textures]; g.free(); const at = [m.geometries, m.textures]; await Promise.race([l.loading, wait(6000)]); await wait(1500); out.push({ ms, ready, before, at, after: [m.geometries, m.textures], left: h.childElementCount }); } return out; });
+  console.log(JSON.stringify(r, null, 0).replace(/\},/g, '},\n')); console.log('errors', bad.length, bad.slice(0, 4)); await b.close(); })();

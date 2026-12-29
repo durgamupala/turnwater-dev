@@ -1,0 +1,10 @@
+/* Only for tests (inch_duel.html): the battles as page.ts shows them, and with ?manual the door the project's checks need (checks/GUIDE.md). A "scene" is a battle that the computer plays. */
+import * as THREE from 'three';
+import { playBattle, type BattleId } from './mount.ts';
+const Q = new URLSearchParams(location.search), css = document.createElement('style'); css.textContent = 'html,body{margin:0;height:100%;overflow:hidden}#h{position:fixed;inset:0}'; document.head.append(css);
+if (!Q.has('manual')) void import('./page.ts');
+else { const host = document.createElement('div'); host.id = 'h'; document.body.append(host); let acc = 0, g: ReturnType<typeof playBattle> | null = null, end = false, auto = false;
+  const door = { THREE, scenes: ['B1', 'B1both', 'B2', 'B3', 'B4', 'B5', 'B6', 'B7', 'B8', 'B9'], ready: true, things: [], solids: { bodies: [], floor: () => 0 }, uses: () => [], lang: async () => { /* mount.ts knows */ },
+    async start(id: BattleId) { g?.free(); end = false; auto = false; g = playBattle(host, id, { manual: true, seed: Number(Q.get('seed') ?? 7) }); void g.done.then(() => { end = true; }); g.robot(); for (let i = 0; i < 40 && g.view.state !== 'play'; i++) g.step(1 / 30, false); await g.view.look.loading; await g.view.look.loading; g.step(1 / 30); },
+    /** one round is enough for a check */ over: () => end || (g?.view.m?.round ?? 1) > Number(Q.get('rounds') ?? 1) || g?.view.state === 'end', step(s: number, picture = true) { acc += s; while (acc > 1 / 30 - 1e-6) { acc -= 1 / 30; g?.step(1 / 30, false); } g?.view.look.draw(picture); }, robot() { if (!auto) { auto = true; g?.robot(); } }, people: () => g?.view.look.people() ?? [], get view() { return g?.view; }, get scene() { return g!.view.look.scene; }, get cam() { return g!.view.look.cam; }, get renderer() { return g!.view.look.ren; }, get game() { return g; }, free() { g?.free(); g = null; } };
+   void door.start((Q.get('battle') ?? 'B1') as BattleId).then(() => { Object.assign(window, { __inch: door }); }, (e) => { Object.assign(window, { __inch: { failed: String(e?.stack ?? e) } }); }); }
