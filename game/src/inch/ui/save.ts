@@ -11,7 +11,7 @@ export const prefs = () => p, save = () => s;
 const put = (q: Partial<Save>) => { s = { ...s, ...q }; write('inch.save', s); };
 /** a part begins: the game goes on here if he stops */ export const begins = (at: SceneId) => put({ at });
 /** played to its end. After the last one the whole piece counts as played */
-export function ended(at: SceneId) { const n = ORDER[ORDER.indexOf(at) + 1], done = s.done.includes(at) ? s.done : [...s.done, at]; put({ done, at: n ?? 'S1', whole: n ? s.whole : s.whole + 1 }); }
+export function ended(at: SceneId, n: SceneId | null) { const done = s.done.includes(at) ? s.done : [...s.done, at]; put({ done, at: n ?? 'S1', whole: n ? s.whole : s.whole + 1 }); }
 /** he moved, he looked round: nobody has to show him any more */ export const learnt = (k: 'walked' | 'looked') => { if (!s[k]) put({ [k]: true }); };
 export const fresh = () => !s.done.length && s.at === 'S1' && !s.whole;
 /** does the line show by itself in this part? Raju, 29 Dec: small, and after one play it goes */
