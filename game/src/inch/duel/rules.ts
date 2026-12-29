@@ -30,7 +30,7 @@ export interface Level { id: string; ground: Ground; time: number; sides: [SideS
 export interface Skill { react: number; miss: number; plan: number; think: number }
 
 export interface Thing { id: number; kind: Kind; n: number; from: 0 | 1; caught: boolean; t: number; at: number }
-export interface Hand { shut: boolean; t: number; rest: number; thing: Thing | null; grip: Thing | null }
+export interface Hand { shut: boolean; /** pressed while tired: closes as soon as it can */ want?: boolean; t: number; rest: number; thing: Thing | null; grip: Thing | null }
 export interface Body { spec: BodySpec; x: number; goal: number; hands: Hand[]; tied: number; slots: (Slot | null)[]; fill: number[] }
 export interface Slot { thing: Thing; age: number }
 export interface Block { kind: Kind; left: number; id: number }
@@ -41,7 +41,7 @@ export type Cmd = { c: 'shut'; h: number } | { c: 'open'; h: number } | { c: 'wa
 
 export function rngOf(seed: number) { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
-export const TUNE = { hold: 3, refill: 7, patience: 14, speedup: 0.92, cold: 1.3, push: 0.75, rest: 0.4, tired: 2, calm: 1, full: 0.45, minFlight: 0.6, reach: 1.15, near: 0.95, early: 1.15, walk: 2.6, tie: 2.2, smoke: 6, extra: 10 };
+export const TUNE = { hold: 3, refill: 6, patience: 14, speedup: 0.92, cold: 1.3, push: 0.75, rest: 0.4, tired: 2, calm: 1, full: 0.45, minFlight: 0.6, reach: 1.15, near: 0.95, early: 1.15, walk: 2.6, tie: 2.2, smoke: 6, extra: 10 };
 
 export class Duel {
   t = 0; sides: [Side, Side]; fly: Fly[] = []; rail: { kind: Kind; side: 0 | 1; place: number; left: number }[] = [];
@@ -62,8 +62,8 @@ export class Duel {
     if (this.over) return; const s = this.sides[si], b = s.bodies[bi]; if (!b) return;
     if (c.c === 'walk') { b.goal = Math.max(b.spec.lo ?? 0, Math.min(b.spec.hi ?? 4, c.to)); return; }
     const h = b.hands[c.h]; if (!h) return;
-    if (c.c === 'shut') { if (h.shut || h.rest > 0) return; h.shut = true; h.t = 0; this.takeOwn(si, bi, c.h); }
-    else if (c.c === 'open') { h.shut = false; h.grip = null; if (h.thing) this.drop(si, bi, c.h, 'open'); }
+    if (c.c === 'shut') { if (h.shut) return; if (h.rest > 0) { h.want = true; return; } h.shut = true; h.t = 0; this.takeOwn(si, bi, c.h); }
+    else if (c.c === 'open') { h.shut = false; h.want = false; h.grip = null; if (h.thing) this.drop(si, bi, c.h, 'open'); }
     else if (c.c === 'send' && h.thing) this.send(si, bi, c.h, c.dir);
   }
   reach() { return this.level.reach ?? TUNE.reach; }
@@ -111,8 +111,8 @@ export class Duel {
     const s = this.sides[si], k = th.kind; place = Math.max(0, Math.min(4, place));
     this.ev.push({ e: 'land', side: si, place, kind: k.id, id: th.id, why });
     if (k.effect === 'smoke') { s.smoke = TUNE.smoke; return; }
-    if (k.effect === 'net') { for (const b of s.bodies) if (Math.abs(b.x - place) < 1.1) b.tied = TUNE.tie; return; }
-    if (k.effect === 'bell') { s.bodies.forEach((b, bi) => b.hands.forEach((h, hi) => { if (h.thing) this.drop(si, bi, hi, 'bell'); h.shut = false; h.grip = null; })); return; }
+    if (k.effect === 'net') { for (const b of s.bodies) if (Math.abs(b.x - place) < 1.1) { b.tied = TUNE.tie; this.ev.push({ e: 'tied', side: si }); } return; }
+    if (k.effect === 'bell') { s.bodies.forEach((b, bi) => b.hands.forEach((h, hi) => { if (h.thing) { this.ev.push({ e: 'fright', side: si }); this.drop(si, bi, hi, 'bell'); } h.shut = false; h.grip = null; })); return; }
     if (this.level.ground === 'rails' && why === 'miss' && (place === 0 || place === 4) && !k.hands) return;
     const spot = this.spot(s, place); if (spot < 0) return;
     if (this.level.ground === 'rails' && why === 'miss' && (place === 0 || place === 4) && this.rail.length < 3 && this.rng() < 0.99 && !(th as Thing).at) { this.rail.push({ kind: k, side: (1 - si) as 0 | 1, place: 4 - place, left: 6 }); }
@@ -137,6 +137,9 @@ export class Duel {
         b.tied = Math.max(0, b.tied - dt);
         if (!b.tied) { const g = this.stand(s, b, b.goal), v = (b.spec.speed ?? TUNE.walk) * dt; b.x += Math.max(-v, Math.min(v, g - b.x)); }
         b.hands.forEach((h) => { h.rest = Math.max(0, h.rest - dt); if (h.shut && !h.thing) { h.t += dt; if (h.t > 2.6 && !h.grip) { h.shut = false; } } });
+        b.hands.forEach((h, hi) => { if (h.want && h.rest <= 0) { h.want = false; if (!h.shut && !h.thing) { h.shut = true; h.t = 0; this.takeOwn(si, bi, hi); } } });
+        // both thumbs are down and a heavy thing lies ready: it comes up, whichever thumb was first
+        if (b.hands.length === 2 && b.hands.every((h) => h.shut && !h.thing) && !this.coming(si, b, TUNE.early)) { const i = b.slots.findIndex((q) => q?.thing.kind.hands === 2); if (i >= 0) this.grab(b, b.slots[i]!.thing, i); }
         const done = new Set<Thing>();
         b.hands.forEach((h, hi) => { const th = h.thing; if (!th || done.has(th)) return; done.add(th); th.t += dt; if (th.t >= (th.kind.melts ?? hold)) this.drop(si, bi, hi, 'long'); });
         b.slots.forEach((sl, i) => {
