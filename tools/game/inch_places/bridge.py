@@ -51,4 +51,4 @@ for i in range(3): a = i * 2.1; g.rod((bx - .19 * math.cos(a), .56, bz - .19 * m
 for i in range(5):
     for j in range(4 - (i > 2)): g.rod((-37.95 + .0 * j, .06 + i * .108, 103.9 + j * .125 + (i % 2) * .05), (-37.1, .06 + i * .108, 103.9 + j * .125 + (i % 2) * .05), .054, 'wood', 8)
 for x, z in ((-39.4, 105.6),): g.rod((x, .41, z), (x, .45, z), .17, 'wood', 14); [g.rod((x + a * .12, 0, z + b * .12), (x + a * .08, .41, z + b * .08), .016, 'wood', 6) for a in (-1, 1) for b in (-1, 1)]
-finish('inch_bridge', [g], ring(-42, -38, 86, 107, 2.) + ring(-42, -38, 109.5, 120, 3.), lambda c, n: (1.5 if c.z < 3 else .8) if -c.x > 97 and -c.x < 114 else .5, 1024, grey=True, env=1.0)
+finish('inch_bridge', [g], ring(-42.3, -37.7, 79, 107, 2.) + ring(-42, -38, 109.5, 120, 3.), lambda c, n: (1.5 if c.z < 3 else .8) if -c.x > 97 and -c.x < 114 else .5, 1024, grey=True, env=1.0)

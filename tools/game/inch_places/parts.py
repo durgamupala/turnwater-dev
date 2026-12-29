@@ -35,7 +35,7 @@ def local(x0, z0, a, o):
     return Matrix(((-a[1], -o[1], 0, -z0), (-a[0], -o[0], 0, -x0), (0, 0, 1, 0), (0, 0, 0, 1)))
 def wall(g, L, top, mat, holes=(), base=True, foot='stone', gable=None):
     """a flat wall with openings. holes: (kind, u of the middle, foot, width, height, colour)"""
-    H = [(u - w / 2, u + w / 2, v, v + h) for _, u, v, w, h, *_ in holes]; US = sorted({0, L, *(q for h in H for q in h[:2])}); VS = sorted({0, top, *(q for h in H for q in h[2:])}); sure = g.__dict__.setdefault('sure', set()); flip = g.X.determinant() < 0
+    g.wm = mat; H = [(u - w / 2, u + w / 2, v, v + h) for _, u, v, w, h, *_ in holes]; US = sorted({0, L, *(q for h in H for q in h[:2])}); VS = sorted({0, top, *(q for h in H for q in h[2:])}); sure = g.__dict__.setdefault('sure', set()); flip = g.X.determinant() < 0
     def face(q, m, uv=None):  # wound so that it looks out of the wall (local +y), or as given for the reveals; a mirrored frame turns it round
         sure.add(len(g.f)); g.face(q[::-1] if flip else q, m, uv)
     for v0, v1 in zip(VS, VS[1:]):
@@ -124,8 +124,18 @@ def bucket(g, x, z, R_=.15, h=.33, y=0):
     for v in (.07, .25): r = R_ * (.82 + .18 * v / h) + .003; g.cyl(P(x, y + v, z), P(x, y + v + .022, z), r, r + .001, 'rust', 14)
 def top(g, L, h, depth, rise, mat, dorm=0):
     """the street's roof, without the rain pipe that would stand out where people walk"""
-    was = g.cyl; g.cyl = lambda a, b, r0, r1, m, n=14: None if m == 'iron' and abs(b[2] - .3) < 1e-6 else was(a, b, r0, r1, m, n)
-    roof(g, L, h, depth, rise, mat, dorm); del g.cyl; n = max(1, round(L / 2.)); k = rise / (depth / 2); flip = g.X.determinant() < 0
+    k = rise / (depth / 2); was, face = g.cyl, g.face; flip = g.X.determinant() < 0; own = getattr(g, 'wm', 'wall0'); sure = g.__dict__.setdefault('sure', set())
+    def cyl(a, b, r0, r1, m, n=14):
+        if m == 'iron' and abs(b[2] - .3) < 1e-6: return
+        if m == 'iron' and abs(a[1] - .62) < 1e-6: a, b = (a[0], .65, h - .02 - .6 * k), (b[0], .65, h - .6 * k)  # the gutter hangs under the last tile, also on a steep roof: no sky between them
+        was(a, b, r0, r1, m, n)
+    def ends(q, m, uv=None):  # its end walls lay in the same plane as mine and took all light from them. Now: gables of the same stuff as the house, the rest 15 cm further in, inside the wall
+        if m == 'wall0' and len(q) in (3, 4) and len({round(p[0], 4) for p in q}) == 1:
+            u = q[0][0]; e = 1 if u else -1
+            if len(q) == 4: return face([(u - e * .15, *p[1:]) for p in q], own, uv)
+            t = [(u, 0, h), (u, -depth, h), (u, -depth / 2, h + rise - .05)]; t = t if e > 0 else t[::-1]; N = newell([Vector(p) for p in t]); t = t if N.x * e > 0 else t[::-1]; sure.add(len(g.f)); return face(t[::-1] if flip else t, own, [(p[1], p[2]) for p in (t[::-1] if flip else t)])
+        return face(q, m, uv)
+    g.cyl, g.face = cyl, ends; roof(g, L, h, depth, rise, mat, dorm); del g.cyl, g.face; n = max(1, round(L / 2.))
     for i in range(n):  # boards under the eaves: from below a roof is not only its gutter
         a, b = -.2 + (L + .4) * i / n, -.2 + (L + .4) * (i + 1) / n; q = [(a, -.05, h - .03 + .05 * k), (b, -.05, h - .03 + .05 * k), (b, .6, h - .05 - .6 * k), (a, .6, h - .05 - .6 * k)]; N = newell([g.X @ Vector(p) for p in q]); g.__dict__.setdefault('sure', set()).add(len(g.f)); g.face(q if N.z < 0 else q[::-1], 'board')
 def hung(g, u, v, w, h, m, side=1, hold=True):
@@ -154,7 +164,7 @@ def finish(name, parts, eyes, dens, size, rest=(), must=lambda q: False, grey=Fa
     for q in F + rest: b = len(V_); V_ += q[0]; T.append(tuple(range(b, b + len(q[0]))))
     tree = BVHTree.FromPolygons(V_, T); rr = random.Random(1); keep = {i for i, q in enumerate(F) if must(q)}
     for e in eyes:
-        for _ in range(900):
+        for _ in range(2500):
             h = tree.ray_cast(e, Vector((rr.gauss(0, 1), rr.gauss(0, 1), rr.gauss(0, .5))))
             if h[2] is not None and h[2] < len(F): keep.add(h[2])
     f = tidy(F, eyes, rest, must=keep); o = mesh(name, f); 

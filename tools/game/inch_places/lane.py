@@ -13,7 +13,7 @@ for u in (.4, 1.2): g.box((u, .06, 1.2), (.785, .012, 2.38), 'dark'); hung_ = g.
 g.X = I
 row(31.2, 6.3, 7, 'wall0', [('door', 1.5, .1, .95, 2.05, 'gate2'), ('win', 3.6, 1.2, .8, 1.1), ('shut', 5.3, 1.2, .8, 1.1, 'gate1'), ('win', 1.6, 4., .85, 1.25), ('win', 4.6, 4., .85, 1.25)], 'roof0', 9, 2.5, True, (6.1,))
 row(37.5, 6.5, 7, 'wall4', [('blind', 1.3, 1.1, .9, 1.2), ('door', 3.4, .1, .9, 2., 'gate0'), ('win', 5.2, 1.2, .8, 1.1), ('win', 1.7, 4., .8, 1.2), ('shut', 4.9, 4., .8, 1.2, 'gate0')], 'roof3', 9, 2.8, True, (.2,))
-row(44, 6, 7, 'wall2', [('win', 1.3, 1.2, .8, 1.1), ('door', 3.9, .1, .9, 2., 'gate1'), ('win', 1.3, 4., .8, 1.2), ('win', 4.2, 4., .8, 1.2)], 'roof1', 9, 2.4, True, (5.8,))
+row(44, 6, 7, 'wall2', [('win', 1.3, 1.2, .8, 1.1), ('door', 3.9, .1, .9, 2., 'gate1'), ('win', 1.3, 4., .8, 1.2), ('win', 4.2, 4., .8, 1.2)], 'roof1', 9, 2.4, True, (.25,))
 # --- the other side: a store, cottages, a barn. u runs from the far end toward the corner
 row(10, 11, 6, 'wall5', [('big', 5.6, 0, 2.7, 2.9, 'gate0'), ('blind', 1.6, 1.4, 1., 1.3), ('blind', 9.4, 1.4, 1., 1.3), ('shut', 5.6, 4.2, 1.2, 1.3, 'gate0'), ('win', 1.6, 4.2, .9, .9), ('win', 9.4, 4.2, .9, .9)], 'roof3', 9, 2.6, False, (10.8,))
 row(21, 6, 6, 'wall3', [('win', 1.2, 1.1, .8, 1.1), ('door', 3., .1, .9, 2., 'gate2'), ('win', 4.8, 1.1, .8, 1.1), ('win', 1.6, 3.7, .8, 1.1), ('win', 4.4, 3.7, .8, 1.1)], 'roof0', 7, 2.3, False, (.2,))
@@ -21,7 +21,7 @@ row(27, 6, 6, 'wall1', [('shut', 1.3, 1.1, .85, 1.1, 'gate1'), ('door', 4.4, .1,
 row(33, 9, 6, 'wall5', [('big', 4.4, 0, 3., 3., 'gate1'), ('shut', 1.2, 1.5, .7, .8, 'gate1'), ('shut', 4.4, 4.1, 1.3, 1.4, 'gate1'), ('shut', 7.8, 1.5, .7, .8, 'gate1')], 'roof1', 9, 3., False, (8.8,))
 row(42, 8, 6, 'wall0', [('win', 1.3, 1.1, .8, 1.1), ('win', 3., 1.1, .8, 1.1), ('door', 5., .1, .95, 2.05, 'gate0'), ('shut', 6.8, 1.1, .85, 1.1, 'gate0'), ('win', 2., 3.7, .8, 1.1), ('win', 6., 3.7, .8, 1.1)], 'roof0', 7, 2.4, False, (.2,))
 # --- the workshop from behind: its end wall closes the lane, the brothers' door in it
-g.X = local(50, -25, (0, 1), (-1, 0)); wall(g, 8, 5.2, 'wall4', [('way', 4.6, 0, 1., 2.05), ('shut', 4.6, 3.3, 1., 1.2, 'gate0')], gable=2.2); g.X = local(50, -20.4 - .55, (0, 1), (-1, 0)); hung(g, .55, .02, 1.1, 2.08, 'gate0'); g.X = I
+g.X = local(50, -25, (0, 1), (-1, 0)); wall(g, 8, 5.2, 'wall4', [('way', 4.6, 0, 1., 2.05), ('shut', 4.6, 3.3, 1., 1.2, 'gate0')], gable=2.2); g.X = local(49.955, -20.4 - .55, (0, 1), (-1, 0)); hung(g, .55, .02, 1.1, 2.08, 'gate0'); g.X = I
 # --- the corner: the way in from the north, which turns off to the west behind it
 def side(x, z, a, o, L, h, m, holes, rf, depth, rise, dorm=0): g.X = local(x, z, a, o); wall(g, L, h, m, holes); top(g, L, h, depth, rise, rf, dorm); g.X = I
 side(6, -30, (0, 1), (1, 0), 11.5, 6, 'wall3', [('win', 1.6, 1.1, .85, 1.2), ('door', 3.6, .1, .9, 2., 'gate2'), ('win', 5.6, 1.1, .85, 1.2), ('shut', 8.6, 1.1, .85, 1.2, 'gate2'), ('win', 1.6, 3.8, .85, 1.2), ('win', 5.6, 3.8, .85, 1.2), ('win', 8.6, 3.8, .85, 1.2)], 'roof1', 8, 2.4)

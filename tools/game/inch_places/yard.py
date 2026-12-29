@@ -5,7 +5,7 @@ def put(x, z, a, d, L, h, m, holes=(), rf=None, depth=5, rise=2.2, dorm=0, pipes
     g.X = local(x, z, a, d); wall(g, L, h, m, holes, gable=gable, **k); top(g, L, h, depth, rise, rf, dorm) if rf else None; [pipe(g, u, h - .2) for u in pipes]; coping(g, L, h, cop) if cop else None; g.X = I
 # the workshop, its wooden shed, the walls
 put(55, -25, (0, 1), (1, 0), 8, 5.2, 'wall4', [('way', 4., 0, 1., 2.05), ('see', 1.7, .95, 1.6, 1.3), ('win', 6.4, 1.1, .9, 1.2), ('win', 1.7, 3.4, .95, 1.2), ('shut', 4., 3.3, 1., 1.3, 'gate0'), ('win', 6.4, 3.4, .95, 1.2)], 'roof0', 5, 2.2, pipes=(7.8,))
-g.X = local(55, -21.55, (0, 1), (1, 0)); hung(g, .55, .02, 1.1, 2.08, 'gate0', -1); g.X = I
+g.X = local(55.045, -21.55, (0, 1), (1, 0)); hung(g, .55, .02, 1.1, 2.08, 'gate0', -1); g.X = I
 put(55, -31, (0, 1), (1, 0), 6, 3, 'wall5', [('big', 3.6, 0, 2., 2.3, 'gate1'), ('shut', 1.2, 1.3, .6, .7, 'gate1')], 'roof0', 5, 1.5)
 put(55, -31, (1, 0), (0, 1), 10, 2.3, 'wall5', cop=.3); put(65, -31, (0, 1), (-1, 0), 14, 2.6, 'wall3', cop=.25); put(55, -17, (1, 0), (0, -1), 5.4, 2.8, 'wall5', cop=.25); put(64.4, -17, (1, 0), (0, -1), .6, 2.8, 'wall5', cop=.25)
 # the same two walls from the way to the street, and their ends in the gateway
@@ -40,6 +40,13 @@ for i in range(3):
     a = 57 + i * 2; g.b(a + .02, a + 1.95, 0, .34, -38, -37.95, 'board'); g.b(a + .02, a + 1.95, 0, .46, -34.05, -34, 'board'); [g.b(q, q + .05, 0, .4, -38, -34, 'board') for q in (a + .02, a + 1.9)]; [g.b(q, q + .04, .42, .47, -37.98, -34.02, 'frame') for q in (a + .3, a + .75, a + 1.2, a + 1.65)]; g.b(a + .05, a + 1.92, .41, .425, -37.95, -34.05, 'glass')
 put(55, -43, (1, 0), (0, 1), 10, 6, 'wall1', [('door', 5., .1, 1., 2.1, 'gate2'), ('win', 2., 1.2, .9, 1.2), ('win', 8., 1.2, .9, 1.2), ('win', 2., 3.9, .9, 1.2), ('win', 5., 3.9, .9, 1.2), ('win', 8., 3.9, .9, 1.2)], 'roof0', 7, 2.8, dorm=2)
 put(50, -41, (0, 1), (1, 0), 10, 2.3, 'wall5', cop=.3); put(66.6, -36, (0, 1), (-1, 0), 9, 6.2, 'wall0', [('win', 2., 3.8, .9, 1.2), ('win', 4.5, 3.8, .9, 1.2), ('win', 7., 3.8, .9, 1.2)], 'roof1', 8, 2.6); put(66.2, -26.4, (0, 1), (-1, 0), 11, 5.4, 'wall2', [('win', 2.5, 3.4, .9, 1.2), ('blind', 6., 3.4, .9, 1.2), ('win', 9., 3.4, .9, 1.2)], 'roof0', 8, 2.8)
+# towards Oven Street: the backs of its houses, the passage between them, the road and the houses across it. Seen over the wall and through the open gate
+W_ = lambda n, a, s, y: [('win' if (i + n) % 4 else 'shut', a + i * s, y, .95, 1.3) + (() if (i + n) % 4 else ('gate2',)) for i in range(n)]
+put(60.4, -16.6, (-1, 0), (0, -1), 7.4, 7.6, 'wall2', W_(3, 1.4, 2.3, 3.5) + W_(3, 1.4, 2.3, 5.6), 'roof0', 9.6, 3., pipes=(7.2,)); put(53, -16.6, (-1, 0), (0, -1), 9, 6.8, 'wall0', W_(3, 1.7, 2.8, 3.3) + W_(3, 1.7, 2.8, 5.0), 'roof1', 9.6, 3.2)
+put(74.4, -16.6, (-1, 0), (0, -1), 10, 7.2, 'wall1', W_(4, 1.5, 2.3, 3.4) + W_(4, 1.5, 2.3, 5.4), 'roof0', 9.6, 3., pipes=(9.8,))
+put(60.44, -16.6, (0, 1), (1, 0), 9.7, 7.6, 'wall5', gable=3.); put(64.36, -6.9, (0, -1), (-1, 0), 9.7, 7.2, 'wall3', gable=3., holes=[('win', 3., 3.6, .8, 1.1)])
+g.flat(60.4, 64.4, -16.7, -6.9, 0, 'dust', 1.6); g.flat(50, 78, -6.9, 6.9, 0, 'ground', 3.5)
+put(62.8, 6.9, (-1, 0), (0, -1), 12, 8.4, 'wall1', [('door', 6., .15, 1., 2.2, 'gate0')] + W_(5, 1.4, 2.3, 4.) + W_(5, 1.4, 2.3, 6.3) + [('win', 2.2, 1., 1.1, 1.5), ('win', 9.6, 1., 1.1, 1.5)], 'roof1', 8, 3.); put(76, 6.9, (-1, 0), (0, -1), 13.2, 7.6, 'wall4', [('door', 9.4, .15, 1., 2.2, 'gate2')] + W_(5, 1.6, 2.4, 3.8) + W_(5, 1.6, 2.4, 5.8) + [('win', 3., 1., 1.1, 1.5), ('win', 12., 1., 1.1, 1.5)], 'roof0', 8, 3.)
 # only for the light: the row of Oven Street
-o.b(27, 60.3, 0, 9.5, -16.6, -7, 'wall1'); o.b(64.5, 80, 0, 9.5, -16.6, -7, 'wall1')
-finish('inch_yard', [g], ring(56.6, 63.4, -29.2, -18.4, 1.7) + ring(60.9, 63.9, -15, -8, 2.5) + ring(53, 54.6, -22, -20, 1.), lambda c, n: (1.5 if c.z < 2.6 else .9) if c.y < 31.4 and c.x < 40 else .35, 1024, [o], env=1.3)
+o.b(27, 60.2, 0, 7.5, -16.4, -7.1, 'wall1'); o.b(64.6, 80, 0, 7.1, -16.4, -7.1, 'wall1')
+finish('inch_yard', [g], ring(56.6, 63.4, -29.2, -18.4, 1.7) + ring(60.9, 63.9, -15, -8, 2.5) + ring(53, 54.6, -22, -20, 1.), lambda c, n: ((1.5 if c.z < 2.6 else .9) if c.y < 31.4 and c.x < 40 else .35) if c.x > 16.65 else .4, 1024, [o], env=1.3)
