@@ -22,6 +22,12 @@ def words(q, l):
     # 12345678910 written in one go is the counting
     q = unicodedata.normalize('NFKC', q); q = ''.join(str(unicodedata.digit(c)) if c.isdigit() else c for c in q); q = re.sub(r'1[ ,.-]*2[ ,.-]*3[ ,.-]*4[ ,.-]*5[ ,.-]*6[ ,.-]*7[ ,.-]*8[ ,.-]*9[ ,.-]*10', ' '.join(nums[l][i] for i in range(1, 11)), q); return re.sub(r'\d+', lambda m: ' ' + nums[l].get(int(m[0]), m[0]) + ' ', q)
 def judge(f, l, k, text):
+    j = judge_(f, l, k, text)
+    if l in make.MAYA:   # Maya stops by itself where the line ends, and the ear's clock is often wrong in these languages: nothing is cut off unless far too much is there
+        x, _ = librosa.load(f, sr=16000); t, _ = librosa.effects.trim(x, top_db=36); p = len(rom(text)) / (len(t) / 16000)
+        if p > 6 or j['pace'] < p * 1.12: j = {**j, 'beg': 0., 'cut': round(len(x) / 16000, 2), 'pace': round(p, 1)}
+    return j
+def judge_(f, l, k, text):
     key = f'{f}:{os.path.getmtime(f):.0f}:{text}'
     if key in seen: return seen[key]
     r = make.who(k)
@@ -33,7 +39,7 @@ def judge(f, l, k, text):
             for i in range(a + 1, len(W) + 1):
                 q = ''.join(w.word for w in W[a:i]); near = ratio(''.join(R[a:i]), b) - (.04 if a else 0)
                 if near > best['ok'] + .005: best = dict(ok=near, said=q, end=W[i - 1].end, nxt=W[i].start if i < len(W) else None, a=W[a].start if a else 0, z=W[a - 1].end if a else 0)
-        if best['ok'] >= .86: break
+        if best['ok'] >= (.86 if l in ('en', 'es', 'fr', 'pt', 'zh', 'ar') else .5): break
     # where the line ends: the first quiet moment after its last word
     h = 160; e = np.sqrt(np.convolve(x ** 2, np.ones(h * 3) / h / 3, 'same'))[::h]; lo = max(0, int((best['end'] - .05) * 100)); hi = min(len(e), max(lo + 8, int((min(best.get('nxt') or 1e9, best['end'] + .55) + .05) * 100))); z = e[lo:hi]
     q = np.nonzero(z < .035 * e.max())[0] if len(z) else []; cut = (lo + (int(q[0]) + 5 if len(q) else int(z.argmin()) if len(z) else 0)) / 100; beg = 0.
