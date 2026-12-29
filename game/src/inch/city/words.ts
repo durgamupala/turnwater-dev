@@ -9,7 +9,7 @@ export const ST: Record<StreetId, { name: string; who: string; come: string; nig
 export const JOB: Record<Job, string> = { bread: 'Bread', wood: 'Wood', build: 'Build', guard: 'Guard' };
 export const B: Record<Building, [string, string]> = { school: ['School', 'Rumours do nothing any more'], bakery: ['Bakery', 'One more bread each time somebody fetches bread'], dance: ['Dance floor', 'Quarrels from rumours are over sooner'], workshop: ['Workshop', 'One more wood each time. The train goes once more on the last night'], theatre: ['Theatre', 'Rumours hurt less'], bath: ['Bath house', 'Cut water costs only one bread'], garden: ['Garden', 'They eat one bread less a day'], clock: ['Clock tower', 'On the last night everybody wakes earlier'] };
 export const TH: Record<Threat, string> = { water: 'They want to cut the water.', buy: 'They want to buy somebody.', rumour: 'They\'re spreading a rumour.', dig: 'They\'re digging under the hill.' };
-export const COSTS: Record<Threat, string> = { water: 'You\'d lose bread', buy: 'One street would do nothing', rumour: 'Everybody would work badly for two days', dig: 'A street would fall back one step' };
+export const COSTS: Record<Threat, string> = { water: 'You\'d lose bread', buy: 'One street would do nothing', rumour: 'Everybody would work badly for two days', dig: 'A street would fall back one step, or you\'d lose wood' };
 export const GOOD: Record<StreetId, string> = { gate: 'Good at wood', rail: 'Good at keeping watch', snow: 'Builds with one wood less', market: 'Good at bread' };
 /** who knocks, what they say, and the two answers with what each one costs */
 export const DOOR: Record<Visit, { who: string; says: string; yes: string; yesDo: string; no: string; noDo: string; bread?: number; wood?: number }> = {
