@@ -21,14 +21,14 @@ class Skin:   # his head as a solid: how far outside a point lies
         P=np.array(P,float)
         for _ in range(it): d,q,n=s.out(P); k=d<gap; P[k]=q[k]+n[k]*gap
         return P
-def groove(S,L,s,r=.0009):   # the furrow between head and ear, seen from above and from behind: where a wire comes to rest. L: the points of this ear
-    hi,lo=L[:,1].max(),L[:,1].min(); xo=np.abs(L[:,0]).max(); xi=np.abs(L[:,0]).min(); xs=np.linspace(xi-.004,xo-.0015,24); zt=np.median(L[L[:,1]>hi-.006][:,2])
-    def cast(o,d): o=np.array(o); h,i,_=S.m.ray.intersects_location(o,np.tile(d,(len(o),1)),multiple_hits=False); q=np.full((len(o),3),np.nan); q[i]=h; return q
-    P=[]
-    t=cast([[s*x,hi+.05,zt+.004] for x in xs],[0,-1.,0]); k=(t[:,1]<hi+.03)&(t[:,1]>hi-.014); k&=~np.isnan(t[:,0]); j=np.where(k)[0][np.argmin(t[k][:,1])] if k.any() else 0; P.append(t[j]+[0,r,0])
-    for f in(.90,.76,.62,.48,.36):
-        y=lo+(hi-lo)*f; t=cast([[s*x,y,-.25] for x in xs],[0,0,1.]); k=~np.isnan(t[:,2])&(t[:,2]<L[:,2].max()); j=np.where(k)[0][np.argmax(t[k][:,2])]; P.append(t[j]-[0,0,r])
-    return np.array(P)
+def groove(S,L,s,r=.0009,ths=(80,95,110,125,140,155,170,185,198)):   # the furrow between head and ear, all the way round the ear's root: looking in from outside, the first place beside the head where one sees down to the ear. L: the points of this ear
+    c=np.median(L,0); xs=np.arange(.060,.104,.0006); P=[]
+    for th in ths:
+        a=np.radians(th); d=np.array([0,np.sin(a),np.cos(a)]); o=np.array([[s*x,c[1],c[2]] for x in xs])+d*.12; h,i,_=S.m.ray.intersects_location(o,np.tile(-d,(len(o),1)),multiple_hits=False); q=np.full(len(xs),9.); q[i]=(h-[0,c[1],c[2]])@d; k=np.where((q<.0265)&(q>.004))[0]
+        if len(k): P.append(np.array([s*(xs[k[0]]+r*1.3),c[1],c[2]])+d*(q[k[0]:k[0]+3].max()+r))
+    P=np.array(P); Q=P.copy()
+    for _ in range(3): Q[1:-1]=(Q[:-2]+2*Q[1:-1]+Q[2:])/4
+    return Q
 def glasses(eyes,V,F,ears,tilt=8.,rl=.0205,wire=.00085):
     """eyes: his two eyeball middles (left first); ears: for each side the point where the ear joins the head at its top, and the low point behind it"""
     S=Skin(V,F); c=eyes.mean(0); R_=.0128; hx=max(abs(eyes[0][0]-c[0]),rl+.0088); zc=eyes[:,2].max()+R_+.0135; th=np.radians(tilt); up=np.array([0,np.cos(th),np.sin(th)]); fw=np.array([0,-np.sin(th),np.cos(th)]); cy=c[1]-.0025
@@ -64,12 +64,13 @@ def glasses(eyes,V,F,ears,tilt=8.,rl=.0205,wire=.00085):
             cr=[E+up*.0018+fw*.0006,E+np.array([s*.0035,-.0021,.0013]),H+[s*.0014,.0024,-.0024],H+[-s*.0016,0,-.0046],E+np.array([s*.0030,.0022,-.0022]),E-up*.0022+fw*.0006]; wirep.append(tube(smooth(cr,40),.00030,5))
     return cat(steel),cat(lens),cat(wirep),sides
 def pencil(ear,wire_,V,F,s,L=.150,w=.0062,h=.0042):   # flat joiner's pencil, lying in the groove between ear and head
-    S=Skin(V,F); on=np.asarray(ear)+[0,.003,0]; tw=cKDTree(np.repeat(wire_,1,0)); best=None
+    on=np.asarray(ear); c_=V[F].mean(1); F=F[np.linalg.norm(c_-on,axis=1)<.12]; m_=trimesh.Trimesh(V,F,process=False); sp,fi=trimesh.sample.sample_surface(m_,60000,seed=1); sn=m_.face_normals[fi]; ts=cKDTree(sp); tw=cKDTree(wire_); best=None
+    def free(P): dd,i=ts.query(P); sg=((P-sp[i])*sn[i]).sum(1); return np.where(sg<0,-dd,dd)
     for pitch in np.radians(np.arange(-26,13,2)):
-        for yaw in np.radians(np.arange(-14,15,2)):
+        for yaw in np.radians(np.arange(-24,25,2)):
             d=np.array([-s*np.sin(yaw)*np.cos(pitch)*-1,np.sin(pitch),np.cos(pitch)*np.cos(yaw)]); d=nr(d); 
-            for up_ in(0,.0025,.005,.008):
-                for out_ in(0,.002,.004,.006): P=on+[s*out_,up_,0]+d*np.linspace(-.062,L-.062,40)[:,None]; q=np.minimum(S.out(P)[0],tw.query(P)[0]-.0009); need=np.hypot(w,h)/2; m=q.min()-need; sc=(-1e3*max(0,-m)-abs(m)*4-up_*2-out_-(q[:8].min())*.4-abs(pitch+.14)*.004); best=max([best or (-9,),(sc,m,d,on+[s*out_,up_,0],pitch,yaw)],key=lambda a:a[0])
+            for up_ in(.001,.003,.005,.008):
+                for out_ in(0,.002,.004,.006,.009): P=on+[s*out_,up_,0]+d*np.linspace(-.062,L-.062,40)[:,None]; q=np.minimum(free(P),tw.query(P)[0]-.0009); need=np.hypot(w,h)/2; m=q.min()-need; sc=(-1e3*max(0,-m)-abs(m)*4-up_*2-out_-(q[:8].min())*.4-abs(pitch+.10)*.006); best=max([best or (-9,),(sc,m,d,on+[s*out_,up_,0],pitch,yaw)],key=lambda a:a[0])
     _,m,d,o,p,y=best; print('pencil free of skin and ear by mm',round(m*1000,2),'slope',np.degrees([p,y]).round()); return o-d*.062,d
 def pencil_mesh(o,d,s,L=.150,w=.0062,h=.0042):
     side=nr(np.cross([0,1.,0],d)); up=np.cross(d,side); body=[];uv=[]

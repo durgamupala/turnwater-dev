@@ -1,9 +1,11 @@
 import { CORNER as C, CUTS, LANE as L } from '../map';
+import { plants } from './green';
 import { wall, type Thing, built } from './list';
 import { workshop } from './workshop';
 /* The lane behind the bakery, 40 by 3 metres. Owner: part E */
 const [x0, x1, z0, z1] = L;
 export const lane: Thing[] = built([
+  ...plants('lane'),
   wall('lane_wall_bakery', x0, CUTS.mid[0], z1, z1 + 2.4, 0, 7, { note: 'back walls; the bakery\u2019s back door at x = 12.8' }), wall('lane_wall_mid', CUTS.mid[0], 29.6, z1, z1 + 0.4, 0, 3, { note: 'Theo sits against this one' }), wall('lane_gate', 29.6, CUTS.mid[1], z1 - 0.037, z1 + 0.07, -0.04, 2.395, { kind: 'move', note: 'shut; the handcart stands before it' }), wall('lane_wall_south', CUTS.mid[1], x1, z1, z1 + 2.4, 0, 7), wall('lane_wall_north', x0, x1, z0 - 3, z0, 0, 6),
   ...workshop('lane_ws_', 'lane'), { opens: [{ dx: 0, dz: 0.95 }], id: 'lane_door', x: x1 - 0.066, z: -20.4, y: -0.03, size: [0.078, 2.133, 1.106], kind: 'move', use: ['OPEN'], note: 'Adam goes in first in S6' },
   wall('corner_wall_west', C[0] - 0.4, C[0], C[2], C[3] + 0.4, 0, 6), wall('corner_wall_south', C[0] - 0.4, C[1], C[3], C[3] + 0.4, 0, 6, { note: 'the six come from the north, z = -30, round the corner at (10, -21.9)' }),

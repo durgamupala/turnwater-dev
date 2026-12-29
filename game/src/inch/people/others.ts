@@ -1,4 +1,5 @@
 import { coarseShadow } from './shade';
+import { join } from './join';
 import type { Kit } from '../contract';
 import type { Solids } from '../../foot/solids';
 import type { Spot, Who } from '../map';
@@ -14,6 +15,6 @@ const kept = new Map<Who, Promise<Human>>();
 export const finished = (w: Who) => w === 'adam' || dressed(w) || isSoldier(w);
 export async function other(kit: Kit, who: Who, at: Spot, floor: number, solids: Solids): Promise<Human | Soldier> {
   /* Halden's five: light figures that play their rehearsed piece (town/soldiers.ts) */ if (isSoldier(who)) return soldier(kit, who, at, floor, solids);
-  let p = kept.get(who); if (!p) { p = (who === 'adam' ? adam(kit, at) : who === 'maia' && ownMaia() ? maia(kit, at) : make(kit, who, at)).then((h) => { (h as Human).stays = true; h.root.updateMatrixWorld(true); coarseShadow(h.root); return h as Human; }); p.catch(() => kept.delete(who)); kept.set(who, p); }
+  let p = kept.get(who); if (!p) { p = (who === 'adam' ? adam(kit, at) : who === 'maia' && ownMaia() ? maia(kit, at) : make(kit, who, at)).then((h) => { (h as Human).stays = true; h.root.updateMatrixWorld(true); join(h.root); coarseShadow(h.root); return h as Human; }); p.catch(() => kept.delete(who)); kept.set(who, p); }
   const h = await p; h.root.visible = true; h.floor = floor; h.pos.y = floor; h.enter(at, solids); h.pos.y = floor; for (let i = 0; i < 4; i++) h.step(1 / 30); return h;
 }
