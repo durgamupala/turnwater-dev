@@ -188,7 +188,7 @@ def sock(s_,top_,slid):
         q=dV[(np.abs(dV[:,1]-y)<.012)&(dV[:,0]*s_>.01)&g]; c=np.array([(q[:,0].min()+q[:,0].max())/2,y,(q[:,2].min()+q[:,2].max())/2]); t=top_-y; r=[]
         for a in th:
             u=np.array([np.sin(a),0,np.cos(a)]); h=lb.ray_cast((c+u*.12).tolist(),(-u).tolist(),.12); o=.0024
-            if slid: o+=(ss(y,.142,.158)*(1-ss(t,.018,.026)*.0))*(.0012+.0042*(.5+.5*np.sin(t*2*np.pi/.0155+1.1*np.sin(a+1)+.6*np.sin(2*a+.5)))**1.5*ss(t,.012,.028))
+            if slid: o+=(ss(y,.168,.184)*(1-ss(t,.018,.026)*.0))*(.0012+.0042*(.5+.5*np.sin(t*2*np.pi/.0155+1.1*np.sin(a+1)+.6*np.sin(2*a+.5)))**1.5*ss(t,.012,.028))
             if m<len(ys)-8+6 and t<.0235: o+=.0011
             if m>=len(ys)-2: o-=.0026
             r.append((.12-h[3])+o if h[0] else np.nan)
@@ -200,24 +200,18 @@ sock(-1,sockR,False); sock(1,sockL,True)
 # ---- boots (stand-in until the sculpted one is there): MakeHuman's laced shoe, a size too big
 def asset(k,V=None): V=sc(d[k+'|V']) if V is None else V; q,uv=d[k+'|Q'],d[k+'|uv']; F=np.r_[q[:,[0,1,2]],q[:,[0,2,3]]]; U=np.r_[uv[:,[0,1,2]],uv[:,[0,2,3]]].astype(float).copy(); U[...,1]=1-U[...,1]; ok=(F[:,0]!=F[:,1])&(F[:,1]!=F[:,2])&(F[:,0]!=F[:,2]); W=np.zeros((len(V),NW),'f4'); W[:,:74]=full(d[k+'|W']); return V,F[ok],U[ok],W
 import glob; tex=lambda p:(sorted(glob.glob('/home/user/mpfb_home/data/'+p)) or [None])[0]
-V,F,U,W=asset('shoes04'); f_=tex('clothes/shoes04/*diffuse*.png') or tex('clothes/shoes04/*.png'); print('boot picture',f_)
-ok=~((U[...,0].min(1)>.80)&(U[...,1].max(1)<.29)); F,U=F[ok],U[ok]
-for s_ in(1,-1): k=V[:,0]*s_>0; m=V[k].mean(0); V[k]=np.c_[(V[k][:,0]-m[0])*1.05+m[0],V[k][:,1],(V[k][:,2]-V[k][:,2].min())*1.05+V[k][:,2].min()]
-bi=cv2.imread(f_).astype(float); gl=bi.mean(2,keepdims=True); gl=gl/45; bt=np.array([34,52,82.])*gl.clip(.25,2.2)**.8; leather=dict(rough=.6,col=cv2.imencode('.jpg',cv2.resize(bt.clip(0,255).astype('u1'),(1024,1024)),[1,92])[1].tobytes()); u_=np.unique(F); r=np.zeros(len(V),int); r[u_]=np.arange(len(u_)); V,W,F=V[u_],W[u_],r[F]; pack(V,F,nrm(V,F),U,W,None,'maia_shoe_boots',two=True,**leather)
-rg=np.random.default_rng(8); from cv2 import GaussianBlur as gb; q_=gb(rg.normal(size=(512,512)).astype('f4'),(0,0),1.1)+3*gb(rg.normal(size=(512,512)).astype('f4'),(0,0),9)*3; q_=q_/q_.std(); lc=np.array([40,60,93.])*np.exp(.09*q_)[...,None]; lea=dict(rough=.62,col=cv2.imencode('.jpg',lc.clip(0,255).astype('u1'))[1].tobytes())
-for s_ in(1,-1):
-    top_=.142; k=gq&(cen[:,0]*s_>0)&(~isa[dQ].any(1))&(yq.min(1)>.040)&(yq.max(1)<top_+.014); f3,u3=sub(k); u_=np.unique(f3); X=dV[u_].copy(); n=nr(nn[u_]*[1,.15,1]); X[:,1]=np.minimum(X[:,1],top_+.004*np.cos(np.arctan2(n[:,0],n[:,2]))**2); X+=n*(.0070+.0015*ss(X[:,1],.10,.142))[:,None]; r=np.zeros(len(dV),int); r[u_]=np.arange(len(u_)); f3=r[f3]
-    A_=adj(len(X),np.r_[f3[:,[0,1]],f3[:,[1,2]],f3[:,[2,0]]]); in_=np.ones(len(X),bool); e_=np.sort(np.r_[f3[:,[0,1]],f3[:,[1,2]],f3[:,[2,0]]],1); e_,c_=np.unique(e_,axis=0,return_counts=True); in_[e_[c_==1]]=False
-    for _ in range(6): X[in_]=.5*X[in_]+.5*(A_@X)[in_]
-    mid=np.array([X[:,0].mean(),0,np.median(X[X[:,1]>.10][:,2])]); P2,F2,W2,M2,src=lip(X,f3,W_[u_],None,.0028); uu=np.zeros((len(F2),3,2)); uu[...,0]=cyl(P2,F2,mid,np.array([0,1.,0]),2); uu[...,1]=P2[F2][...,1]/.12; pack(P2,F2,nrm(P2,F2),uu,W2,None,f'maia_shoe_shaft{s_}',two=True,**lea)
-    sb=BVHTree.FromPolygons(X.tolist(),f3.tolist()); LV=[];LF=[]; ys=[.082,.097,.112,.127]; ho=[[np.array(sb.ray_cast((mid[0]+x,y,mid[2]+.12),(0,0,-1))[0][:])+[0,0,.0014] for x in(-.011,.011)] for y in ys]; path=[ho[0][0],ho[0][1],ho[1][0],ho[1][1],ho[2][0],ho[2][1],ho[3][0],ho[3][1]]; run=[(ho[0][0],ho[0][1])]+[(ho[i][0],ho[i+1][1]) for i in range(3)]+[(ho[i][1],ho[i+1][0]) for i in range(3)]+[(ho[3][0],ho[3][1])]; c0=ho[3][0]*.5+ho[3][1]*.5+[0,0,.004]; bow=[[c0+np.array([sx*(.020*np.sin(t_*np.pi)*(1.0)+.002),-.016*np.sin(t_*np.pi)*.9+.007*np.sin(2*t_*np.pi),.003*np.sin(t_*np.pi)]) for t_ in np.linspace(0,1,14)] for sx in(1,-1)]+[[c0+np.array([sx*.013*t_,-.026*t_,.002-.003*t_]) for t_ in np.linspace(0,1,8)] for sx in(1,-1)]
-    def cord(C,rd=.0011):
-        C=np.array(C); T_=nr(np.gradient(C,axis=0)); a_=nr(np.cross(T_,[0,0,1.])+1e-9); b_=np.cross(T_,a_); o=len(LV); m=6
-        for c,p_,q_ in zip(C,a_,b_): [LV.append(c+(p_*np.cos(t)+q_*np.sin(t))*rd) for t in np.arange(m)/m*2*np.pi]
-        for i in range(len(C)-1):
-            for j in range(m): x0,x1=o+i*m+j,o+i*m+(j+1)%m; LF.extend([[x0,x1,x0+m],[x1,x1+m,x0+m]])
-    for p_,q_ in run: C=np.array([p_+(q_-p_)*t for t in np.linspace(0,1,7)]); C=np.array([[*c[:2],max(c[2],(sb.ray_cast((c[0],c[1],mid[2]+.12),(0,0,-1))[0] or c)[2]+.0014)] for c in C]); cord(C)
-    [cord(C) for C in bow]; LV,LF=np.array(LV),np.array(LF); w_=ride(LV,k=6)[0]; pack(LV,LF,nrm(LV,LF),np.zeros((len(LF),3,2)),w_,None,f'maia_shoe_lace{s_}',two=True,rough=.85,col=cv2.imencode('.jpg',np.full((8,8,3),(30,38,48),'u1'))[1].tobytes())
+V0_,F0_,U0_,W0_=asset('shoes04'); bo=np.load('sc/boot_low.npz'); bi=cv2.imdecode(bo['col'],1); bi=cv2.resize(bi,(1024,1024),interpolation=cv2.INTER_AREA).astype(float)*W1.LEATHER; bcol=cv2.imencode('.jpg',bi.clip(0,255).astype('u1'),[1,92])[1].tobytes(); tl=cKDTree(dV[g]); gl_=np.where(g)[0]
+for s_ in(1,-1):   # the sculpted boot, a size too big: heel where her heel is, the shaft round the shin, turned out as her foot is
+    k=V0_[:,0]*s_>0; w0=W0_[k]; v0=V0_[k]; L0=np.ptp(v0[:,2]); lo_=v0[v0[:,1]<.02]; hl=lo_[lo_[:,2]<lo_[:,2].min()+.03].mean(0); to=lo_[lo_[:,2]>lo_[:,2].max()-.03].mean(0); yw=np.arctan2(to[0]-hl[0],to[2]-hl[2]); SZ=L0*W1.BOOT; P=bo['V']*SZ; P[:,0]*=s_*W1.BOOTW; P=np.c_[P[:,0]*np.cos(yw)+P[:,2]*np.sin(yw),P[:,1],-P[:,0]*np.sin(yw)+P[:,2]*np.cos(yw)]
+    leg=dV[g&(dV[:,0]*s_>0)&(np.abs(dV[:,1]-.12)<.006)]; sh=P[np.abs(P[:,1]-.12)<.006]; mid=lambda q:(np.percentile(q[:,[0,2]],3,0)+np.percentile(q[:,[0,2]],97,0))/2; mv_=mid(leg)-mid(sh); P[:,[0,2]]+=mv_; P[:,1]+=v0[:,1].min(); F=bo['F'] if s_>0 else bo['F'][:,::-1]; U=(bo['uv'][F]).astype(float); ty=P[:,1].max()
+    lb=BVHTree.FromPolygons(dV.tolist(),lF[dV[lF][:,:,0].mean(1)*s_>0].tolist()); up_=np.where(P[:,1]>.07)[0]; add=np.zeros(len(P)); dr_=np.zeros((len(P),3))   # the shaft is never tighter than leg and sock
+    for i in up_:
+        y=P[i,1]; ql=dV[g&(np.abs(dV[:,1]-y)<.010)&(dV[:,0]*s_>.01)]; c=(ql.min(0)+ql.max(0))/2; u=(P[i]-c)*[1,0,1]; r=np.linalg.norm(u); u/=r+1e-9; h=lb.ray_cast([*(c+u*.12)*[1,0,1]+[0,y,0]],(-u).tolist(),.12); dr_[i]=u
+        if h[0]: add[i]=max(0,(.12-h[3])+.0075-r)
+    tp=cKDTree(P); nb=tp.query(P,k=24)[1]
+    for _ in range(6): add=np.maximum(add,add[nb].mean(1))
+    P=P+dr_*(add*ss(P[:,1],.07,.10))[:,None]; print('shaft wider by at most mm',(add.max()*1000).round(1))
+    wa=w0[cKDTree(v0).query(P,k=4)[1]].mean(1); wl=W_[gl_[tl.query(P,k=8)[1]]].mean(1); q_=ss(P[:,1],.055,.105)[:,None]; W=wa*(1-q_)+wl*q_; m_=np.array([(P[:,1]>.03)&(P[:,1]<.13)])[0]; ank=dV[g&(dV[:,0]*s_>0)&(dV[:,1]<.13)&(dV[:,1]>.02)]; print('boot',s_,'length',SZ.round(3),'top',ty.round(3),'moved',mv_.round(3),'turned',np.degrees(yw).round(1)); pack(P,F,nrm(P,F),U,W/W.sum(1,keepdims=True),None,'maia_shoe_'+('l' if s_>0 else 'r'),two=True,rough=.7,col=bcol)
 # ---- eyes, teeth, brows, lashes
 ey=sc(d['high-poly|V']); eyes=[]; 
 for s_ in(1,-1): p_=ey[ey[:,0]*s_>0]; eyes.append((p_.min(0)+p_.max(0))/2)
