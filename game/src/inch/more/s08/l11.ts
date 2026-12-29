@@ -11,6 +11,7 @@ export const l11: Partial<More> = {
     'S11.maia.1': { who: 'maia', en: 'Your cup is going for a walk.' },
     'S11.maia.2': { who: 'maia', en: 'I\u2019m holding it. It still wants to go.' },
     'S11.maia.3': { who: 'maia', en: 'Now the windows are doing it too.' },
+    'S11.maia.4': { who: 'maia', en: 'Come and look!' },
     'S11.adam.1': { who: 'adam', en: 'It\u2019s higher than the church.' },
     'S11.you.1': { who: 'you', en: 'Then it\u2019s easy to hit.' },
     'S11.adam.2': { who: 'adam', en: 'Three hits. It hasn\u2019t noticed.' },
