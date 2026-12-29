@@ -15,3 +15,4 @@ SKIN=(.50,.50)                   # stand-in skin until the photographs come: sha
 HEAD=0.; TIE=(0,0); LOCKS=0; LOOSE=0
 # places read off the profile photograph (close_side), dots
 SIDEPX={'4':(226,508),'2':(258,548),'0':(252,592),'17':(268,650),'152':(318,741),'168':(268,385),'263':(363,413),'291':(316,622),'386':(337,398),'eartop':(640,368),'earlow':(598,550),'earback':(697,425)}
+LINEUP=.022   # the net of hair begins this much above the line in the photograph, m

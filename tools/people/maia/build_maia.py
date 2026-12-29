@@ -150,18 +150,32 @@ fk=lambda x,y:dV[g&(np.abs(dV[:,0]-x)<.012)&(np.abs(dV[:,1]-y)<.012)][np.argmax(
 kx=J[ix['calf_l']][0]; print('scabs',[dab(fk(kx+a,kny+b),r_,(98,50,38),m,s,np.array([0,0,1.])) for a,b,r_,m,s in((.004,-.004,.013,.9,3),(-.012,-.020,.007,.8,5),(.014,-.024,.005,.75,7),(-.004,.014,.004,.6,9))])
 dn_=nr(np.array(B[ix['hand_r'],:3,3])-J[ix['middle_01_r']]); [dab(J[ix[k]]*.35+J[ix[k2]]*.65+0,r_,(28,36,66),m,s,f_) for k,k2,r_,m,s in(('index_02_r','index_03_r',.0085,.55,11),('index_03_r','index_03_r',.011,.6,12),('middle_02_r','middle_03_r',.008,.5,13),('thumb_02_r','thumb_03_r',.009,.4,14)) for f_ in(np.array([0,1.,0]),)]
 sk=cv2.imencode('.jpg',skin.clip(0,255).astype('u1'),[1,93])[1].tobytes()
-LID=(d['body|key|eye-left-closure']+d['body|key|eye-right-closure'])*S*W1.SHUT; az=np.arctan2(dV[:,0],dV[:,2]-J[ix['neck_01']][2]); col=1.128-.022*np.cos(az)*(np.cos(az)>0)+.006*(np.cos(az)<0); nn=nrm(dV,tri(dQ[g[dQ].all(1)]))
+# ---- her own face: form out of the sculpt, colour out of the photographs (mhead_fit.py, mhead_tex.py)
+fh=np.load('fit_head.npz'); fu=np.load('fit_uv.npz'); vO=sc(d['body|V']); moved=fh['V']-vO; dV=dV+moved; dU=dU.astype(float).copy(); dU[fu['fm']]=np.stack([fu['O'][...,0],1-fu['O'][...,1]],-1); hsk=cv2.imencode('.jpg',cv2.imread('fit_col.png'),[1,93])[1].tobytes(); hnr=cv2.imencode('.jpg',cv2.imread('fit_nrm.png'),[1,92])[1].tobytes()
+fh_t=cKDTree(vO[g]); fh_i=np.where(g)[0]
+def follow(V): dd,nn_=fh_t.query(V,k=6); q=1/(dd+1e-3); return V+(moved[fh_i[nn_]]*q[...,None]).sum(1)/q.sum(1)[:,None]   # lashes, teeth: with the skin beside them
+# the balls first: they lie as deep behind the lids as on the clean head, and no lid may be nearer to the ball than there
+ey=sc(d['high-poly|V']); E0=np.array([(lambda p:(p.min(0)+p.max(0))/2)(ey[ey[:,0]*s_>0]) for s_ in(1,-1)]); RB=np.ptp(ey[ey[:,0]>0][:,1])/2; EYES=E0+np.array([(fh['a'][[362,263]]-fh['b'][[362,263]]).mean(0),(fh['a'][[33,133]]-fh['b'][[33,133]]).mean(0)])
+zE=[]; RB=.0117   # a ten-year-old's eye is 23 mm wide. (MakeHuman's own ball is 31, larger than its socket, and came out through the lids)
+for i_,sd_ in enumerate(('left','right')):
+    q_=np.where(g&(np.linalg.norm(dV-EYES[i_],axis=1)<.022))[0]; zz=np.linspace(-.014,.006,201); ok_=[]
+    for z in zz:   # as far forward as the inside of both lids lets it
+        v_=dV[q_]-(EYES[i_]+[0,0,z]); r1=np.linalg.norm(v_,axis=1); k_=v_[:,2]>r1*.55; ok_.append((r1[k_]-RB).min()>.0002)
+    z=zz[np.where(ok_)[0].max()] if any(ok_) else (zE[-1] if zE else -.0024); zE=zE+[z]; EYES[i_][2]+=z; print(sd_,'eye moved mm',round(z*1000,1),any(ok_))
+HP.R=RB
+LID=(d['body|key|eye-left-closure']+d['body|key|eye-right-closure'])*S*0;   # the photograph's own eyes: open as they are
+az=np.arctan2(dV[:,0],dV[:,2]-J[ix['neck_01']][2]); col=1.128-.022*np.cos(az)*(np.cos(az)>0)+.006*(np.cos(az)<0); nn=nrm(dV,tri(dQ[g[dQ].all(1)]))
 P=dV+LID; dn=np.clip((col-.004-P[:,1])/.03,0,1)*(np.hypot(P[:,0],P[:,2])<.13)*(P[:,1]>1.0); P-=nn*(dn*.006)[:,None]; P-=nn*(isa*.004*ss(-tf,-.40,-.32))[:,None]
 def sub(k):
     q=dQ[k]; u=dU[k]; F=np.r_[q[:,[0,1,2]],q[:,[0,2,3]]]; U=np.r_[u[:,[0,1,2]],u[:,[0,2,3]]].astype(float).copy(); U[...,1]=1-U[...,1]; ok=(F[:,0]!=F[:,1])&(F[:,1]!=F[:,2])&(F[:,0]!=F[:,2]); return F[ok],U[ok]
-gq=g[dQ].all(1); yq=dV[dQ][...,1]; cen=dV[dQ].mean(1); kh=gq&(yq.min(1)>1.0)&((yq-col[dQ]).min(1)>-.034)&(np.abs(cen[:,0])<.105); F,U=sub(kh); full_n=nrm(P,tri(dQ[gq]))
-Kq=lambda a:d['body|key|'+a]*S; mk={'blink_L':Kq('eye-left-closure'),'blink_R':Kq('eye-right-closure'),'brow_up_L':Kq('eyebrows-left-up'),'brow_up_R':Kq('eyebrows-right-up'),'mouth_open':Kq('mouth-open'),'smile':Kq('mouth-corner-puller'),'pucker':Kq('mouth-pursing'),'worry':Kq('eyebrows-left-inner-up')+Kq('eyebrows-right-inner-up'),'frown':Kq('eyebrows-left-down')+Kq('eyebrows-right-down'),'squint_L':Kq('eye-left-slit')*.5,'squint_R':Kq('eye-right-slit')*.5,'sneer':Kq('nose-compression'),'press':Kq('mouth-compression')}
+gq=g[dQ].all(1); yq=dV[dQ][...,1]; cen=dV[dQ].mean(1); kh=gq&(yq.min(1)>1.0)&((yq-col[dQ]).min(1)>-.034)&(np.abs(cen[:,0])<.105)&fu['fm']; F,U=sub(kh); full_n=nrm(P,tri(dQ[gq]))
+Kq=lambda a:d['body|key|'+a]*S; mk={'blink_L':Kq('eye-left-closure')*fh['open_'][1],'blink_R':Kq('eye-right-closure')*fh['open_'][0],'brow_up_L':Kq('eyebrows-left-up'),'brow_up_R':Kq('eyebrows-right-up'),'mouth_open':Kq('mouth-open'),'smile':Kq('mouth-corner-puller'),'pucker':Kq('mouth-pursing'),'worry':Kq('eyebrows-left-inner-up')+Kq('eyebrows-right-inner-up'),'frown':Kq('eyebrows-left-down')+Kq('eyebrows-right-down'),'squint_L':Kq('eye-left-slit')*.5,'squint_R':Kq('eye-right-slit')*.5,'sneer':Kq('nose-compression'),'press':Kq('mouth-compression')}
 def small(P,F,N,U,W,name,mk=None,**k):   # a part made of the body's own points
     u=np.unique(F); r=np.zeros(len(P),int); r[u]=np.arange(len(u)); p=pack(P[u],r[F],N[u],U,W[u],None,name,**k)
     if mk:
         t=cKDTree(P[u]); i=u[t.query(p['V'])[1]]; T_=tri(dQ[gq]); p['morph']=[m[i].astype('f4') for m in mk.values()]; p['mnorm']=[(nrm(P+m,T_)-full_n)[i].astype('f4') for m in mk.values()]; p['mnames']=list(mk)
     return p
-small(P,F,full_n,U,W_,'maia_head',mk,rough=.55,col=sk)
+small(P,F,full_n,U,W_,'maia_head',mk,rough=.55,col=hsk,nrm=hnr)
 gone=lambda k,sel:(k&sel)
 ka=gq&(isa[dQ].all(1))&(tf[dQ].min(1)>.22); F,U=sub(ka); u=np.unique(F); r=np.zeros(len(P),int); r[u]=np.arange(len(u)); pack(P[u],r[F],full_n[u],U,W_[u],M_[u],'maia_hands',rough=.55,col=sk)
 sockR,sockL=kny-.045,kny-.150; P3=P.copy()
@@ -206,17 +220,22 @@ for s_ in(1,-1):
     [cord(C) for C in bow]; LV,LF=np.array(LV),np.array(LF); w_=ride(LV,k=6)[0]; pack(LV,LF,nrm(LV,LF),np.zeros((len(LF),3,2)),w_,None,f'maia_shoe_lace{s_}',two=True,rough=.85,col=cv2.imencode('.jpg',np.full((8,8,3),(30,38,48),'u1'))[1].tobytes())
 # ---- eyes, teeth, brows, lashes
 ey=sc(d['high-poly|V']); eyes=[]; 
-for s_ in(1,-1): p_=ey[ey[:,0]*s_>0]; eyes.append((p_.min(0)+p_.max(0))/2); HP.R=(np.ptp(p_[:,1]))/2
-eyes=np.array(eyes); print('eye balls',eyes.round(4),'half size mm',round(HP.R*1000,2)); tmp=[]; HP.eye(eyes,BB,tmp); tmp[0]['name']='maia_eyes'; parts.append(tmp[0]); BB[nx['eye_l'],:3,3],BB[nx['eye_r'],:3,3]=eyes
+for s_ in(1,-1): p_=ey[ey[:,0]*s_>0]; eyes.append((p_.min(0)+p_.max(0))/2)
+eyes=np.array(eyes); eyes0=eyes.copy(); a_,b_=fh['a'],fh['b']; eyes=eyes+np.array([(a_[[362,263]]-b_[[362,263]]).mean(0),(a_[[33,133]]-b_[[33,133]]).mean(0)]); print('eyes set'); eyes=EYES
+print('eye balls',eyes.round(4),'half size mm',round(HP.R*1000,2)); tmp=[]; HP.eye(eyes,BB,tmp); tmp[0]['name']='maia_eyes'; parts.append(tmp[0]); BB[nx['eye_l'],:3,3],BB[nx['eye_r'],:3,3]=eyes
 bt_=cKDTree(dV[g]); gi=np.where(g)[0]
-for k_,nme,f_,al in(('teeth_base','maia_teeth','teeth/teeth_base/teeth.png',None),('eyelashes01','maia_lash','eyelashes/eyelashes01/eyelashes01.png',.35),('eyebrow008','maia_brow','eyebrows/eyebrow008/eyebrow008.png',.30)):
-    V,F,U,W=asset(k_); V=V+(LID[gi[bt_.query(V)[1]]] if k_[:3]=='eye' else 0)+(nn[gi[bt_.query(V)[1]]]*.0006 if k_[:4]=='eyeb' else 0); p=pack(V,F,nrm(V,F),U,W,None,nme,rough=.35 if al is None else .8,two=al is not None,col=open(tex(f_),'rb').read() if al is None else (lambda a:cv2.imencode('.png',np.dstack([np.full(a.shape[:2]+(3,),(30,40,58) if 'brow' in f_ else (12,14,18),'u1'),np.clip(cv2.GaussianBlur(a[...,3].astype('f4'),(0,0),1.1)*(1.15 if 'brow' in f_ else 1.5),0,255).astype('u1')]))[1].tobytes())(cv2.imread(tex(f_),-1)),**({'alpha':al} if al else {}))
+for k_,nme,f_,al in(('teeth_base','maia_teeth','teeth/teeth_base/teeth.png',None),('eyelashes01','maia_lash','eyelashes/eyelashes01/eyelashes01.png',.45)):
+    V,F,U,W=asset(k_); 
+    if k_=='eyelashes01':   # a child's lower lashes are down one hardly sees; the upper ones are fine
+        c_=V[F].mean(1); lo_=np.array([c_[i,1]<E0[0 if c_[i,0]>0 else 1][1]-.0005 for i in range(len(F))]); F,U=F[~lo_],U[~lo_]
+    V=follow(V) if k_[:5]!='teeth' else V+(fh['a'][[13,14,61,291]]-fh['b'][[13,14,61,291]]).mean(0); V=V+(LID[gi[bt_.query(V)[1]]] if k_[:3]=='eye' else 0)+(nn[gi[bt_.query(V)[1]]]*.0006 if k_[:4]=='eyeb' else 0); p=pack(V,F,nrm(V,F),U,W,None,nme,rough=.35 if al is None else .8,two=al is not None,col=open(tex(f_),'rb').read() if al is None else (lambda a:cv2.imencode('.png',np.dstack([np.full(a.shape[:2]+(3,),(30,40,58) if 'brow' in f_ else (12,14,18),'u1'),np.clip(cv2.GaussianBlur(a[...,3].astype('f4'),(0,0),.7)*1.0,0,255).astype('u1')]))[1].tobytes())(cv2.imread(tex(f_),-1)),**({'alpha':al} if al else {}))
     i=gi[bt_.query(p['V'])[1]]; m=[x[i].astype('f4') for x in mk.values()]
     if al is None: low=(p['V'][:,1]<np.median(p['V'][:,1]))[:,None]; m=[x[i]*0 for x in mk.values()]; mo=Kq('mouth-open')[g]; ch=mo[np.argsort(mo[:,1])[:60]].mean(0); m[4]=(np.repeat(ch[None]*.8,len(i),0)*low).astype('f4')
     p['morph']=[np.asarray(x,'f4') for x in m]; p['mnorm']=[np.zeros_like(p['V'],'f4') for _ in m]; p['mnames']=list(mk)
 # ---- hair
 hq=dQ[kh]; hF=tri(hq); sol=[(p['V'],p['F']) for p in parts if p['name'] in('maia_knit','maia_knit_neck','maia_bib','maia_strap1','maia_strap-1')]+[(dV,hF)]; o=0; VV=[];FF=[]
 for v,f in sol: VV.append(v); FF.append(f+o); o+=len(v)
+E_v=fh['V'][fh['vi']][fh['ear'].astype(bool)]; W1.EARS=[(E_v[E_v[:,0]*s_>0].min(0)+E_v[E_v[:,0]*s_>0].max(0))/2 for s_ in(1,-1)]; W1.LINE=fh['a'][10,1]-eyes[:,1].mean()+W1.LINEUP
 first={}; plait.hair(parts,dV,hF,eyes.mean(0),W1,nx,None,BVHTree.FromPolygons(np.concatenate(VV).tolist(),np.concatenate(FF).tolist()),first)
 for a in 'lr':
     for k in(1,2,3): BB[nx[f'plait_{a}_{k}'],:3,3]=first[a][k-1]

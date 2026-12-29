@@ -1,5 +1,5 @@
 # mhead_fit.py SCULPT.npz MARKS3.npy OUT.npz : Maia's clean head (lids and lips that move, own ears) drawn onto her sculpted face. All places come from the marks, none is written in metres of another head
-import sys; A_=sys.argv; from rig import *
+import bpy,sys; A_=sys.argv; from rig import *
 import scipy.sparse as sp; from scipy.sparse.linalg import splu; from scipy.interpolate import RBFInterpolator as RBF; from mathutils.bvhtree import BVHTree; ss=lambda x,a,b:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
 V0=sc(d['body|V']); Qa=d['body|Q']; g=(d['body|grp|HelperGeometry']<.01)&(d['body|grp|body']>.99); reg=g&(V0[:,1]>1.03)&(np.abs(V0[:,0])<.13); Q=Qa[reg[Qa].all(1)]; vi=np.unique(Q); re=np.full(len(V0),-1); re[vi]=np.arange(len(vi)); Q=re[Q]; X=V0[vi].copy(); n=len(X)
 E=np.unique(np.sort(np.concatenate([Q[:,[0,1]],Q[:,[1,2]],Q[:,[2,3]],Q[:,[3,0]]]),1),axis=0); E=E[E[:,0]!=E[:,1]]; A=sp.coo_matrix((np.ones(len(E)*2),(np.r_[E[:,0],E[:,1]],np.r_[E[:,1],E[:,0]])),(n,n)).tocsr(); A=(A>0).astype(float); L=sp.diags(np.asarray(A.sum(1)).ravel())-A
@@ -27,7 +27,7 @@ for sd in(1,-1):
     for it in range(90):
         Z=kk*X[e]@Rr.T+tt; M0=N0[e]@Rr.T; lim=np.interp(it,[0,90],[.016,.004]); D_,i_=st.query(Z,k=16); al=(En[i_]*M0[:,None]).sum(2); dd=np.where(al>.4,D_,9); c_=dd.argmin(1); r_=np.arange(len(e)); ok_=o&(dd[r_,c_]<lim)
         if ok_.sum()<30: break
-        k2,R2,t2=sim(X[e][ok_],Es[i_[r_,c_]][ok_]); k2=float(np.clip(k2,.85,1.25)); kk,Rr=k2,R2; tt=Es[i_[r_,c_]][ok_].mean(0)-kk*Rr@X[e][ok_].mean(0)
+        k2,R2,t2=sim(X[e][ok_],Es[i_[r_,c_]][ok_]); k2=float(np.clip(k2,1.16,1.18)); kk,Rr=k2,R2; tt=Es[i_[r_,c_]][ok_].mean(0)-kk*Rr@X[e][ok_].mean(0)
     Z=kk*X[e]@Rr.T+tt; print('ear',sd,'size',round(kk,3),'turn',np.degrees(np.arccos(np.clip((np.trace(Rr)-1)/2,-1,1))).round(0),'fits',ok_.mean().round(2),'moved mm',((Z-X[e]).mean(0)*1000).round(1)); tgt[e]=Z; hard[e]=1
 # lids as open as in the photograph
 ph=np.load('lmk/close_2.npy'); s1=np.c_[ph[:468,0],-ph[:468,1]]; st_=[i for i in np.where(stiff)[0]]; Aff=np.linalg.lstsq(np.c_[s1[st_],np.ones(len(st_))],a[st_][:,:2],rcond=None)[0]; rs=RBF(s1[st_],a[st_][:,:2]-np.c_[s1[st_],np.ones(len(st_))]@Aff,kernel='thin_plate_spline',smoothing=50)
@@ -50,4 +50,12 @@ for it,(lam,far) in enumerate([(30,.008),(12,.006),(5,.005),(2,.004),(1,.003),(.
     M=sp.diags(w+1e-4)+lam*(L.T@L)*.02; mk=np.zeros(n); mk[marks]=.6 if it<3 else .15; near=np.array([ne[m] for m in marks])<.015; mk[marks[near]]=1.; mk=np.where(hard>0,30.,mk); tg=Y.copy(); tg[marks]=a[fit]; tg[hard>0]=tgt[hard>0]; M=M+sp.diags(mk+(Y[:,1]<1.10)*50.); rhs=w[:,None]*(G_-Y)+mk[:,None]*(tg-Y); lu=splu(M.tocsc()); Y=Y+np.stack([lu.solve(rhs[:,j]) for j in range(3)],1); print(it,'miss mm',(np.linalg.norm(G_-Y,axis=1)[w>.5].mean()*1000).round(2),'points',(w>.5).sum(),'marks',(np.linalg.norm(Y[marks]-a[fit],axis=1).mean()*1000).round(2))
 for _ in range(25):   # small pits the sculptor left
     De=Y-X; av=(A@De)/np.asarray(A.sum(1)); r=np.linalg.norm(De-av,axis=1); m=ss(r,.00015,.0006)*(hard<1)*ss(ne,.013,.019)*ss(np.linalg.norm(Y-a[[4,2,164]].mean(0),axis=1),.040,.052)*ss(np.linalg.norm((Y-a[[13,14]].mean(0))*[.8,1.6,1],axis=1),.020,.028); Y=Y+(av-De)*m[:,None]
-full_=V0.copy(); full_[vi]=Y; print('moved most mm',(np.linalg.norm(Y-X,axis=1).max()*1000).round(1),'chin to crown',(full_[g][:,1].max()-full_[g&(np.abs(V0[:,0])<.02)&(V0[:,2]>.07)&(V0[:,1]<1.19)&(V0[:,1]>1.13)][:,1].min()).round(3)); np.savez(A_[3],V=full_,vi=vi,Q=Q,X=X,a=a,k=k,R=Rm,t=t,vis=vis,ear=ear,SV=SV,SF=SF,hairf=hairf,green=green)
+# under the hair the skull lies about 11 mm below what the sculptor saw; the bundle of hair behind counts more
+o_=np.array([0,(a[33,1]+a[263,1])/2+.012,Y[Y[:,1]>a[33,1]][:,2].mean()]); BS=BVHTree.FromPolygons(SV.tolist(),SF.tolist()); dr=nr(Y-o_); rr=np.linalg.norm(Y-o_,axis=1); lim=rr.copy()
+for i in np.where(skin&(Y[:,1]>a[33,1]+.01)&(hard<1))[0]:
+    h=BS.ray_cast((o_+dr[i]*.3).tolist(),(-dr[i]).tolist(),.3)
+    if h[0] is not None and hairf[h[2]]: lim[i]=min(rr[i],np.linalg.norm(np.array(h[0])-o_)-.011)
+cut_=(rr-lim)*ss(Y[:,1],a[10,1]-.004,a[10,1]+.022 if True else 0)
+for _ in range(40): cut_=.5*cut_+.5*(A@cut_)/np.asarray(A.sum(1)).ravel()
+Y=Y-dr*(cut_*skin)[:,None]; print('skull drawn in, mm',(cut_.max()*1000).round(1))
+full_=V0.copy(); full_[vi]=Y; print('moved most mm',(np.linalg.norm(Y-X,axis=1).max()*1000).round(1),'chin to crown',(full_[g][:,1].max()-full_[g&(np.abs(V0[:,0])<.02)&(V0[:,2]>.07)&(V0[:,1]<1.19)&(V0[:,1]>1.13)][:,1].min()).round(3)); np.savez(A_[3],open_=np.array([(a[159]-a[145])[1]/(b[159]-b[145])[1],(a[386]-a[374])[1]/(b[386]-b[374])[1]]),b=b,V=full_,vi=vi,Q=Q,X=X,a=a,k=k,R=Rm,t=t,vis=vis,ear=ear,SV=SV,SF=SF,hairf=hairf,green=green)

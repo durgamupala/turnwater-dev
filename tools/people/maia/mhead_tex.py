@@ -26,7 +26,8 @@ def photo(name,p3,q2,mirror=False,smooth=3,view=None):
     if mirror: im=im[:,::-1].copy(); q2=np.c_[Ww-1-q2[:,0],q2[:,1]]; p3=p3*[-1,1,1]
     X3=np.ascontiguousarray(p3*[1,-1,-1]); best=None
     if view=='side':   # a true profile, from far: the places on it lie nearly in one plane, a lens can't be found from them
-        sg=-1. if mirror else 1.; cam=np.array([sg*1.3,EYE_Y,p3[:,2].mean()]); po=lambda X:np.c_[X[:,2]-cam[2],X[:,1]-cam[1]]/(1.3-sg*X[:,0])[:,None]*1.3; q0=po(p3); M_=np.linalg.lstsq(np.c_[np.r_[q0[:,0],q0[:,1]],np.r_[q0[:,1],-q0[:,0]],np.r_[np.ones(len(q0)),np.zeros(len(q0))],np.r_[np.zeros(len(q0)),np.ones(len(q0))]],np.r_[q2[:,0]*-sg,-q2[:,1]],rcond=None)[0]; pr=lambda X:(lambda o:np.c_[(o[:,0]*M_[0]+o[:,1]*M_[1]+M_[2])*-sg,-(o[:,1]*M_[0]-o[:,0]*M_[1]+M_[3])])(po(X)); print(name,mirror,'side, dots a metre',np.hypot(M_[0],M_[1]).round(),'turned',np.degrees(np.arctan2(M_[1],M_[0])).round(1),'miss px',np.linalg.norm(pr(p3)-q2,axis=1).round().tolist())
+        sg=-1. if mirror else 1.; cam=np.array([sg*1.3,EYE_Y,p3[:,2].mean()]); po=lambda X:np.c_[X[:,2]-cam[2],X[:,1]-cam[1]]/(1.3-sg*X[:,0])[:,None]*1.3; q0=po(p3); M_=np.linalg.lstsq(np.c_[q0,np.ones(len(q0))],q2,rcond=None)[0]; pr=lambda X:np.c_[po(X),np.ones(len(X))]@M_   # length and height of the skull each to their own measure
+        print(name,mirror,'side, dots a metre',np.linalg.norm(M_[:2],axis=1).round(),'miss px',np.linalg.norm(pr(p3)-q2,axis=1).round().tolist())
     if view!='side':
         for F in np.arange(1.6,5,.3)*Ww:
             K=np.array([[F,0,Ww/2],[0,F,Hh/2],[0,0,1.]]); _,r,t=cv2.solvePnP(X3,q2,K,None,flags=cv2.SOLVEPNP_SQPNP); r,t=cv2.solvePnPRefineLM(X3,q2,K,None,r,t); e=np.sqrt((np.linalg.norm(cv2.projectPoints(X3,r,t,K,None)[0][:,0]-q2,axis=1)**2).mean())
@@ -45,23 +46,28 @@ fr=photo('close_2',a[good],m1[good,:2])
 # the profile: marks a side view shows surely, and the ear, read off the picture by eye (EARPX in people/maia.py)
 import sys as _s; _s.path.insert(0,'people'); import maia as W1
 ear=w['ear'].astype(bool); eL_=V[ear&(V[:,0]>0)]; pts=dict(eartop=eL_[np.argmax(eL_[:,1])],earlow=eL_[np.argmin(eL_[:,1])],earback=eL_[np.argmin(eL_[:,2])]); S_3=[];S_2=[]
+def front(p,dy=0): m=np.where((np.abs(V[:,0]-p[0])<.004)&(np.abs(V[:,1]-p[1]-dy)<.004))[0]; return V[m[np.argmax(V[m,2])]]   # a mark beside the chin's edge or in the slit of the eye lies too deep
+pts['152']=front(a[152],.004); pts['386']=front(a[386],.002)
+
 for k_,xy in W1.SIDEPX.items(): S_3.append(pts[k_] if k_ in pts else a[int(k_)]); S_2.append(xy)
 sL=photo('close_side',S_3,S_2,False,1,'side'); sR=photo('close_side',S_3,S_2,True,1,'side')
-hairy=lambda c:1-ss(c.mean(1),48,78); clothy=lambda c:(c[:,1]-c[:,2]>3)|(c[:,0]-c[:,2]>12); wall=lambda c:(c.min(1)>165)&(np.ptp(c,axis=1)<26)
+hairy=lambda c:(1-ss(c.mean(1),48,78))*(1-ss(c[:,2]-c[:,0],16,32)); clothy=lambda c:(c[:,1]-c[:,2]>3)|(c[:,0]-c[:,2]>12); wall=lambda c:(c.min(1)>165)&(np.ptp(c,axis=1)<26)
 src={}
 for k_,(c_,s_,f_) in dict(fr=fr,sL=sL,sR=sR).items():
     w_=ss(f_,.30,.62)*(s_>0)*~(clothy(c_)&(hairy(c_)<.4))*~wall(c_)*(pt<=2)
     if k_!='fr': w_*=ss(np.abs(P[:,0]),.012,.034)*np.where(hairy(c_)>.6,(P[:,1]>a[10,1]-.03)|(P[:,2]<a[454,2]+.012),1)
     if k_!='fr': w_*=np.where((P[:,1]<a[152,1]+.030)&(hairy(c_)>.12),0,1)
     else: w_*=np.where((P[:,1]<a[152,1]+.012)&(hairy(c_)>.3),0,1)
-    im=np.zeros((T,T),'f4'); im[H]=w_; im=np.minimum(im,cv2.erode(im,np.ones((7,7)))); im=np.minimum(im,G(im,5)); src[k_]=[c_,im[H]]
+    im=np.zeros((T,T),'f4'); im[H]=w_; im=np.minimum(im,cv2.erode(im,np.ones((T//110,)*2))); im=np.minimum(im,G(im,T/170)); src[k_]=[c_,im[H]]
 F,wF=src['fr']; core=(np.linalg.norm((P-a[[4,10,152,234,454]].mean(0))*[1,1,.6],axis=1)<.06)&(wF>.6)&(hairy(F)<.05); SKIN=np.median(F[core],0); print('skin blue green red',SKIN.round())
 for k_ in('sL','sR'):
     c_,w_=src[k_]; m=(w_>.15)&(wF>.15)&(hairy(c_)<.05)&(hairy(F)<.05); r=(np.median(F[m],0)/np.median(c_[m],0)).clip(.82,1.22); print(k_,'tone',r.round(3),m.sum()); hh=hairy(c_)[:,None]; src[k_][0]=c_*(r*(1-hh)+hh)
 rg=np.random.default_rng(2); nz=rg.normal(size=(T,T)).astype('f4'); fine=G(nz,1.3); fine/=fine.std(); mid=G(nz,9); mid/=mid.std(); fine,mid=fine[H],mid[H]
 base=SKIN*np.array([.93,.95,.965])*(1+.022*fine+.018*mid)[:,None]; inner=np.array([62,58,128.])*(1+.04*mid)[:,None]; base=np.where((pt>=3)[:,None],np.where((pt==3)[:,None],inner,SKIN*[.8,.8,.95]),base)
 # above the line where her hair begins: dark, for the scalp under the locks
-hl=np.interp(np.arctan2(P[:,2]-w['a'][[234,454],2].mean()+.03,np.abs(P[:,0])),[-1.4,-.5,.1,.5,1.0,1.5],[a[152,1]+.045,a[152,1]+.05,a[33,1]+.022,a[33,1]+.040,a[10,1]+.004,a[10,1]+.012]); hs=ss(P[:,1]+.0012*mid,hl-.002,hl+.006)*(pt==1)*~((np.abs(P[:,0])>.066)&(P[:,1]<pts['eartop'][1]+.003)); base=base*(1-hs[:,None])+np.array([20,19,23.])*(1+.25*fine)[:,None]*hs[:,None]
+hl=np.interp(np.arctan2(P[:,2]-w['a'][[234,454],2].mean()+.03,np.abs(P[:,0])),[-1.4,-.5,.1,.5,1.0,1.5],[a[152,1]+.045,a[152,1]+.05,a[33,1]+.022,a[33,1]+.040,a[10,1]+.004,a[10,1]+.012]); hs=ss(P[:,1]+.0012*mid,hl-.002,hl+.006)*(pt==1)*~((np.abs(P[:,0])>.066)&(P[:,1]<pts['eartop'][1]+.003)&(P[:,2]>pts['earback'][2]-.004)&(cKDTree(V[ear]).query(P)[0]<.005)); base=base*(1-hs[:,None])+np.array([20,19,23.])*(1+.25*fine)[:,None]*hs[:,None]
+# where nobody saw the skin it goes on in the tone of the skin next to it (in the room, not in the picture), so no edge shows under the jaw or behind the ear
+wS=sum(src[k_][1]*(hairy(src[k_][0])<.03) for k_ in src); cS=sum(src[k_][0]*(src[k_][1]*(hairy(src[k_][0])<.03))[:,None] for k_ in src)/(wS[:,None]+1e-6); sk=np.where((wS>.12)&(cS.mean(1)>70)&(pt<=2))[0]; sk=sk[rg.permutation(len(sk))[:24000]]; far_=np.where(pt<=2)[0]; dd_,nn_=cKDTree(P[sk]).query(V,k=48); g_w=np.exp(-(dd_/(dd_[:,:1]+.006))**2); tone=(cS[sk][nn_]*g_w[...,None]).sum(1)/g_w.sum(1)[:,None]; tone=SKIN*.95+(tone-SKIN*.95)*np.exp(-np.maximum(dd_[:,:1]-.004,0)/.03); dv_,nv_=cKDTree(V).query(P[far_],k=6); q_=1/(dv_+1e-4); lo_=(tone[nv_]*q_[...,None]).sum(1)/q_.sum(1)[:,None]; r_=np.ones((len(P),3)); r_[far_]=lo_/(SKIN*[.93,.95,.965]); base=base*(r_*(1-hs[:,None])+hs[:,None])
 src['ba']=[base.astype('f4'),np.full(len(P),.02,'f4')]
 from scipy.ndimage import distance_transform_edt as ed
 def img(v): o=np.zeros((T,T)+v.shape[1:],'f4'); o[H]=v; return o
@@ -74,4 +80,4 @@ for k_,(c_,w_) in src.items():
     ww=bl(w0,30)[...,None]; num[3]=num[3]+last*ww; den[3]=den[3]+ww
 out=sum(x/(y+1e-6) for x,y in zip(num,den)).clip(0,255); cv2.imwrite(A_[2],out.astype('u1')); np.save('lmk/skin_bgr.npy',SKIN); print('done')
 # relief from the light and dark of the skin, weak
-g_=G(out.mean(2).astype('f4'),.8); hp=g_-G(g_,5); hp=np.clip(hp,-14,14)*ss(g_,55,85); nx=cv2.Sobel(hp,cv2.CV_32F,1,0,ksize=3)*.012; ny=cv2.Sobel(hp,cv2.CV_32F,0,1,ksize=3)*.012; n_=np.dstack([np.ones_like(nx),ny,-nx]); n_/=np.linalg.norm(n_,axis=2,keepdims=True); cv2.imwrite(A_[2].replace('.png','_n.png'),((n_*.5+.5)*255).astype('u1'))
+g_=G(out.mean(2).astype('f4'),.8); hp=g_-G(g_,5); hp=np.clip(hp,-14,14)*ss(g_,55,85); nx=cv2.Sobel(hp,cv2.CV_32F,1,0,ksize=3)*.005; ny=cv2.Sobel(hp,cv2.CV_32F,0,1,ksize=3)*.005; n_=np.dstack([np.ones_like(nx),ny,-nx]); n_/=np.linalg.norm(n_,axis=2,keepdims=True); cv2.imwrite(A_[2].replace('.png','_n.png'),((n_*.5+.5)*255).astype('u1'))

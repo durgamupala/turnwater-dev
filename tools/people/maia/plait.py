@@ -9,7 +9,7 @@ def strands(col,H=1024,W=512,seed=7,edge=True):
         if fr and rg.random()<.52: continue
         w=np.cumsum(np.cumsum(rg.normal(size=H)))*rg.uniform(0,.0005); w-=np.linspace(w[0],w[-1],H); x=x0+w*.5+rg.normal()*4*(y/H-.5)
         if fr: x=np.clip(x,3,a-3)
-        q0,q1=(0,H) if not fr else (0,int(H*rg.uniform(.55,1))); q=np.zeros((H,W),'u1'); cv2.polylines(q,[np.c_[x*8,y*8].astype(int)[q0:q1]],False,255,1 if rg.random()<.75 else 2,cv2.LINE_AA,3); q=q.astype('f4')/255; v=np.exp(rg.normal()*.30); co=co*(1-q)+v*q; he=he*(1-q)+rg.uniform(.3,1)*q
+        q0,q1=(0,H) if not fr else (int(H*rg.uniform(0,.32)),int(H*rg.uniform(.62,1))); q=np.zeros((H,W),'u1'); cv2.polylines(q,[np.c_[x*8,y*8].astype(int)[q0:q1]],False,255,1 if rg.random()<.75 else 2,cv2.LINE_AA,3); q=q.astype('f4')/255; v=np.exp(rg.normal()*.30); co=co*(1-q)+v*q; he=he*(1-q)+rg.uniform(.3,1)*q
         if fr: al=np.maximum(al,q)
     tex=np.dstack([np.array(col,float)[None,None]*(co**.9)[...,None],al*255]).clip(0,255).astype('u1'); gx=cv2.Sobel(cv2.GaussianBlur(he,(0,0),.8),cv2.CV_32F,1,0)*.55; n=np.dstack([np.ones_like(gx),0*gx,-gx]); n/=np.linalg.norm(n,axis=2,keepdims=True)
     return cv2.imencode('.png',tex)[1].tobytes(),cv2.imencode('.jpg',((n*.5+.5)*255).astype('u1'),[1,92])[1].tobytes()
@@ -25,14 +25,15 @@ def hair(parts,V,F,eye,cfg,ix,back,solid,first):
         return o
     ear=[]; 
     for s in(1,-1):
+        if getattr(cfg,'EARS',None) is not None: ear.append(cfg.EARS[0 if s>0 else 1]); continue
         k=(V[:,0]*s>0)&(np.abs(V[:,1]-eye[1])<.045)&(np.abs(V[:,2]-C[2])<.05); e=V[k][np.argsort(-V[k][:,0]*s)[:40]].mean(0); ear.append(e)
-    print('middle of the skull',C.round(3),'ears',np.round(ear,3).tolist(),'crown above eyes',crown.round(3)); hz=eye[1]+crown*.60; roots={}; png,nrmj=strands(cfg.HAIR)
+    print('middle of the skull',C.round(3),'ears',np.round(ear,3).tolist(),'crown above eyes',crown.round(3)); hz=eye[1]+getattr(cfg,'LINE',crown*.60); roots={}; png,nrmj=strands(cfg.HAIR)
     H_,T_=56,40
     for s,sd,e in((1,'l',ear[0]),(-1,'r',ear[1])):
         P=cfg.PLAITS[sd]; root=nr(np.array([s*.052,eye[1]-.040,C[2]-.040])-C); eD=nr(e-C)
         # the parting: from the forehead over the crown down to the nape, a little crooked
         a=np.linspace(0,1,H_); ph0=np.arctan2(hz-C[1],.075); ph=ph0+(np.pi+.80-ph0)*a; wob=.0035*np.sin(5*a+1)+.0018*np.sin(13*a+2); start=np.stack([wob/.08+s*.004,np.sin(ph),np.cos(ph)],1); G=np.zeros((H_,T_,3)); t=np.linspace(0,1,T_)
-        temple=nr(np.array([s*.070,eye[1]+.016,C[2]+.030])-C); over=nr(np.array([s*.077,eye[1]+.012,C[2]+.000])-C)
+        up_=e[1]+.027; temple=nr(np.array([s*.070,up_+.006,e[2]+.022])-C); over=nr(np.array([s*.077,up_+.006,e[2]-.008])-C)
         for i in range(H_):
             p0=nr(start[i]); om=np.arccos(np.clip(p0@root,-1,1)); g=(np.sin((1-t)*om)[:,None]*p0+np.sin(t*om)[:,None]*root)/np.sin(om); w=(1-ss(a[i],0,.34))   # the front hairs go round by the temple and over the ear
             fr=np.stack([np.interp(t,[0,.36,.66,1],[p0[j],temple[j],over[j],root[j]]) for j in range(3)],1)
@@ -48,7 +49,7 @@ def hair(parts,V,F,eye,cfg,ix,back,solid,first):
         PV=[];PN=[];PU=[];PF=[]
         for j in range(420):
             i0=rg.beta(.6,1.1)*(H_-1.01) if j>150 else rg.uniform(0,3.5); t0=rg.uniform(0,.45) if j>150 else rg.uniform(0,.55); L=rg.uniform(.25,.6); m=8; tt=np.linspace(t0,min(t0+L,.99),m)*(T_-1); ii=np.clip(i0+np.linspace(0,1,m)*rg.normal()*1.2,0,H_-1.01); a0=ii.astype(int); b0=np.minimum(tt.astype(int),T_-2); fa=(ii-a0)[:,None]; fb=(tt-b0)[:,None]; at=lambda A:(A[a0,b0]*(1-fa)+A[a0+1,b0]*fa)*(1-fb)+(A[a0,b0+1]*(1-fa)+A[a0+1,b0+1]*fa)*fb
-            nn=nr(at(n.reshape(H_,T_,3))); nn=nn*np.sign((nn*(at(G)-C)).sum(1))[:,None]; c=at(G)+nn*(.0005+rg.uniform(.0005,.0022)*np.sin(np.pi*np.linspace(.05,.95,m)))[:,None]; sdv=nr(np.cross(np.gradient(c,axis=0),nn)); wd=rg.uniform(.004,.008)
+            nn=nr(at(n.reshape(H_,T_,3))); nn=nn*np.sign((nn*(at(G)-C)).sum(1))[:,None]; c=at(G)+nn*(.0016+rg.uniform(.0003,.0020)*np.sin(np.pi*np.linspace(.05,.95,m)))[:,None]; sdv=nr(np.cross(np.gradient(c,axis=0),nn)); wd=rg.uniform(.004,.008)
             if j<=150: c=c+np.array([0,0,1.])*rg.uniform(0,.004)*0-sdv*0
             o=len(PV); u0=rg.uniform(.005,.19-.05)
             for k in range(m):
