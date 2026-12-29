@@ -3,6 +3,7 @@ import type { Game } from '../game';
 import type { Who } from '../map';
 import { Acts } from '../town/acts';
 import { body, Figure, freeBody, type Body } from '../town/figure';
+import { pictures } from './real21';
 import { Folk, type Cast } from './folk';
 /* THE PEOPLE OF S21 TO S28 get bodies and clothes: the light figures of the living town, led by the scene (folk.ts, from the thread that builds S15 to S20; the General is the same man as there). Nora lies in her bed. */
 const BASE: Record<string, [string, string, string]> = { senior: ['armbands', 'armbands', 'base'], nurse: ['armbands', 'band1', 'base'], young: ['armbands', 'band2', 'base'], bram3: ['dogman', 'dogman', 'base'], tove: ['lina', 'lina', 'base'], pia: ['smoke', 'child', 'base'], soldier8: ['armbands', 'band2', 'base'] };
@@ -28,8 +29,8 @@ export class Lying extends Folk {
 const bodies = new Map<string, Promise<Body>>(), files = new Map<string, Promise<Acts>>(), kept = <T>(m: Map<string, Promise<T>>, k: string, f: () => Promise<T>) => { let p = m.get(k); if (!p) { m.set(k, (p = f())); p.catch(() => m.delete(k)); } return p; };
 /** before the scene begins. Whoever does not load stays grey */
 export async function dress21(g: Game): Promise<void> {
-  if (new URLSearchParams(location.search).has('grey')) return; await Promise.all([...g.people].map(async ([w, old]) => { const c = CAST[w as string]; if (!c) return; try {
+  if (new URLSearchParams(location.search).has('grey')) return; const seen = pictures(g.gl); await Promise.all([seen, ...[...g.people].map(async ([w, old]) => { const c = CAST[w as string]; if (!c) return; try {
     const [file, who, act] = BASE[c.body], [B, A] = await Promise.all([kept(bodies, c.body, () => body(c.body, g.gl)), kept(files, file, () => Acts.read(`inch/town/acts/${file}.act`))]), n = new ((w as string) === 'x_nora' ? Lying : Folk)(w as Who, new Figure(B, c.look, w), A, [who, act], old.pos, old.yaw, c); n.root.visible = old.root.visible; old.root.removeFromParent(); old.free(); g.people.set(w, n); g.world.add(n.root);
-  } catch (e) { console.warn(w + ' stays grey', e); } }));
+  } catch (e) { console.warn(w + ' stays grey', e); } })]);
 }
 export function undress21() { for (const b of bodies.values()) void b.then(freeBody); bodies.clear(); }
