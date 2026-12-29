@@ -10,6 +10,7 @@ S1.maia.6|Je peux le dire aux gens ?
 S1.you.4|Non.
 S1.maia.7|Et à Théo, je peux ?
 S1.you.5|Il a sûrement entendu.
+S1.maia.8|Tout le monde est dehors. Allez, viens !
 S2.theo.1|Adam ! T'as vu ça ?
 S2.theo.2|C'est entré par la fenêtre !
 S2.theo.3|Non, je descends pas, je vois mieux d'ici !
@@ -26,6 +27,9 @@ S2.ladder1.1|Cette échelle est à moi depuis le mariage !
 S2.ladder2.1|C'était mon mariage.
 S2.guard1.1|Pas aujourd'hui. Rentre chez toi, et occupe-toi de ta sœur.
 S2.guard2.1|Pas aujourd'hui. Rentrez à la maison, tous les deux.
+S2.maia.1|C'est toi qui as dit de rien dire.
+S2.ladder1.2|C'est entré par la fenêtre de Maia. Je l'ai vu.
+S2.ladder2.2|Et qui l'a renvoyé dehors ?
 S3.theo.1|Voilà ! Qu'est-ce que je disais ? C'est entré, et c'est ressorti, et moi je dis à Adam, ça, c'est la fenêtre de Maïa, et lui, il me fait...
 S3.adam.1|Dix-neuf secondes. Entre l'entrée et la sortie.
 S3.theo.2|Il a compté ! Y a une guerre qui commence, et lui, il compte !
@@ -56,6 +60,8 @@ S3.adam.8|Un point pour nous.
 S3.theo.12|Encore ! Plus vite !
 S3.adam.9|Encore ?
 S3.theo.13|L'autre main !
+S3.theo.16|Le premier à trois, je lui dis ce que j'ai mis dans la soupe.
+S3.maia.3|T'as perdu, Théo. T'as mis quoi dedans ?
 S4.theo.1|Et la table, tu pourrais la soulever ?
 S4.adam.1|Avec la soupe dessus.
 S4.maia.1|Soulève tout !
@@ -63,9 +69,25 @@ S4.adam.2|Trente et une, trente-deux. Et autant de l'autre côté.
 S4.maia.2|Ça, c'est l'hôpital. On pourrait aller jusque là-bas ?
 S4.you.1|Dans une cuisine ?
 S4.maia.3|Ben, pourquoi pas ?
+S4.theo.2|Demain, les planches. Et après-demain, la lune !
 S5.theo.1|Et après, la charrette, je la peins en vert, non, en bleu, Maïa, t'en penses quoi, et quand tout ça sera fini, je vous dirai à tous ce que je mets vraiment dans la...
 S5.adam.1|Théo. Dans la quoi ?
 S5.jonas.1|Il y en a une qui était à moi. Je sais pas laquelle.
+S5.maia.1|Théo ? Lève-toi.
 S7.adam.1|Ça vient d'eux.
 S7.you.1|Je sais ce qu'il veut en faire.
 S7.letter.1|J'ai besoin de vos mains.
+S7.adam.2|Y avait autre chose au dos.
+S7.adam.3|Continue. Lis la suite.
+R.nora.1|Allô ? C'est qui ?
+R.nora.2|Allô ? C'est encore moi. Tu connais des blagues ? J'ai pas le droit de rire, mais raconte-m'en une quand même.
+R.nora.3|Si t'as pas le droit de parler, tape. Un coup, c'est oui.
+R.nora.13|Oh ! T'es vraiment là !
+R.nora.4|J'ai perdu une dent. Et toi, ça t'est déjà arrivé ?
+R.nora.14|Je m'en doutais.
+R.nora.5|Est-ce que les chevaux rêvent ? Ici, personne veut me le dire.
+R.nora.15|Je le savais !
+R.nora.6|Il fait noir chez toi aussi ?
+R.nora.16|Tant mieux. Alors c'est le même noir.
+R.nora.7|Quelqu'un arrive. Tape pas.
+R.nora.8|Bonne nuit, qui que tu sois.

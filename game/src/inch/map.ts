@@ -6,7 +6,7 @@
    The old street (foot/town.ts) fits by a shift alone: x = s, z = -w. Put its group at (-S0, -Y, -WC). Its house stands here with its middle at (14, 11.9). */
 export type P2 = [x: number, z: number];
 export type Rect = [x0: number, x1: number, z0: number, z1: number];
-export type PlaceId = 'kitchen' | 'street' | 'yard' | 'lane' | 'bridge' | 'air';
+export type PlaceId = 'kitchen' | 'street' | 'yard' | 'lane' | 'bridge' | 'air' | /* a place of a later scene */ `x_${string}`;
 export const YAW = { north: 0, east: Math.PI / 2, south: Math.PI, west: -Math.PI / 2 } as const;
 
 /** heights */
@@ -42,7 +42,7 @@ export const FAR = { hill: [35, 62, 612] as [number, number, number], gun: [35, 
 export const LIFT = { high: 40, turn: Math.PI };
 
 /** Where people stand. yaw as above. You is always the player */
-export type Who = 'you' | 'maia' | 'adam' | 'theo' | 'jonas' | 'leo' | 'lina' | 'armbands' | 'ladder1' | 'ladder2' | 'guard1' | 'guard2' | 'brandt' | 'soldier1' | 'soldier2' | 'soldier3' | 'soldier4' | 'soldier5';
+export type Who = 'you' | 'maia' | 'adam' | 'theo' | 'jonas' | 'leo' | 'lina' | 'armbands' | 'ladder1' | 'ladder2' | 'guard1' | 'guard2' | 'brandt' | 'soldier1' | 'soldier2' | 'soldier3' | 'soldier4' | 'soldier5' | /* somebody of a later scene */ `x_${string}`;
 export interface Spot { x: number; z: number; yaw: number; note?: string }
 const at = (x: number, z: number, yaw: number, note?: string): Spot => ({ x, z, yaw, note });
 const { north, east, south, west } = YAW;
@@ -60,4 +60,5 @@ export const WAYS: Record<string, P2[]> = {
   S2: [[12.8, 7], [12.8, 4.6], [24, 1.2], [45, 0.5], [59, -2], [62.4, -6.7], [62.4, -16.4], [60.8, -20.8]],
   S6: [[28.1, -20.0], [28.2, -21.0], [31.5, -21.0], [40, -20.4], [49.2, -20.4]],
 };
+/** the next corner of the way from here; null where a part has no way, or at its end */ export const ahead = (scene: string, x: number, z: number): P2 | null => { const w = WAYS[scene]; if (!w) return null; let best = 1e9, n = -1; for (let i = 1; i < w.length; i++) { const [ax, az] = w[i - 1], ux = w[i][0] - ax, uz = w[i][1] - az, k = Math.max(0, Math.min(1, ((x - ax) * ux + (z - az) * uz) / (ux * ux + uz * uz))), d = Math.hypot(ax + ux * k - x, az + uz * k - z); if (d < best) { best = d; n = i; } } if (n < 0) return null; if (Math.hypot(w[n][0] - x, w[n][1] - z) < 0.9 && n < w.length - 1) n++; return w[n]; };
 export const inside = (r: Rect, x: number, z: number, more = 0) => x >= r[0] - more && x <= r[1] + more && z >= r[2] - more && z <= r[3] + more;

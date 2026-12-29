@@ -10,6 +10,7 @@ S1.maia.6|¿Lo puedo contar?
 S1.you.4|No.
 S1.maia.7|¿Y a Theo?
 S1.you.5|Seguro que ya lo oyó.
+S1.maia.8|Todos están afuera. ¡Vamos!
 S2.theo.1|¡Adam! ¿Viste eso?
 S2.theo.2|¡Entró por la ventana!
 S2.theo.3|¡Que no, que no bajo, que desde aquí se ve mejor!
@@ -26,6 +27,9 @@ S2.ladder1.1|¡Esa escalera es mía desde la boda!
 S2.ladder2.1|La boda era la mía.
 S2.guard1.1|Hoy no se pasa. Vete a casa y cuida a tu hermana.
 S2.guard2.1|Hoy no. Vuelvan a casa, los dos.
+S2.maia.1|Tú dijiste que no lo contara.
+S2.ladder1.2|Entró por la ventana de Maia. Yo lo vi.
+S2.ladder2.2|¿Y quién lo mandó de vuelta?
 S3.theo.1|¡Ahí está! ¿Qué les dije? Entró y volvió a salir, y yo le dije a Adam, esa es la ventana de Maia, y él me dice...
 S3.adam.1|Diecinueve segundos. Entre que entró y salió.
 S3.theo.2|¡Los contó! ¡Empieza una guerra, y él contando!
@@ -56,6 +60,8 @@ S3.adam.8|Una para nosotros.
 S3.theo.12|¡Otra vez! ¡Más rápido!
 S3.adam.9|¿Otra vez?
 S3.theo.13|¡La otra mano!
+S3.theo.16|El primero que llegue a tres se entera de qué le puse a la sopa.
+S3.maia.3|Perdiste, Theo. ¿Qué le pusiste?
 S4.theo.1|¿Y la mesa? ¿Podrías levantar la mesa?
 S4.adam.1|Con la sopa encima.
 S4.maia.1|¡Levanta todo!
@@ -63,9 +69,25 @@ S4.adam.2|Treinta y una, treinta y dos. Y del otro lado, las mismas.
 S4.maia.2|Ese es el hospital. ¿Podríamos llegar hasta allá?
 S4.you.1|¿En una cocina?
 S4.maia.3|¿Y por qué no?
+S4.theo.2|Mañana, las tablas. Y pasado mañana, ¡la luna!
 S5.theo.1|Y después voy a pintar el carro de verde, no, de azul, ¿tú qué dices, Maia?, y cuando esto acabe, les cuento a todos lo que de verdad le pongo a la...
 S5.adam.1|Theo. ¿A la qué?
 S5.jonas.1|Una de esas fue mía. No sé cuál.
+S5.maia.1|¿Theo? Levántate.
 S7.adam.1|Es de ellos.
 S7.you.1|Ya sé para qué las quiere.
 S7.letter.1|Necesito sus manos.
+S7.adam.2|Había más por detrás.
+S7.adam.3|Sigue. Lee lo que falta.
+R.nora.1|¿Hola? ¿Quién es?
+R.nora.2|¿Hola? Soy yo otra vez. ¿Te sabes algún chiste? No me dejan reírme, pero cuéntame uno igual.
+R.nora.3|Si no te dejan hablar, da un golpecito. Uno es que sí.
+R.nora.13|¡Ah! ¡Sí que estás ahí!
+R.nora.4|Se me cayó un diente. ¿A ti se te cayó alguno?
+R.nora.14|Ya me parecía.
+R.nora.5|¿Los caballos sueñan? Aquí nadie me lo quiere decir.
+R.nora.15|¡Lo sabía!
+R.nora.6|¿Ahí donde estás también está oscuro?
+R.nora.16|Bien. Entonces es la misma oscuridad.
+R.nora.7|Viene alguien. No des golpes.
+R.nora.8|Buenas noches, seas quien seas.

@@ -2,7 +2,7 @@ import type { Deed } from './deeds';
 import type { Side } from './thumbs';
 import { GREY, speaker } from './lines_grey';
 /* What the glass shows, in its plainest form. Part I (ui/) takes this over: it gets the same Glass each step and calls the same two functions back */
-export interface HandGlass { /** off, coming: too far yet, now: press, held */ is: 'off' | 'coming' | 'now' | 'held'; /** 0..1 */ glow: number; send: boolean; /** how full, 0..1 */ power: number }
+export interface HandGlass { /** a thumb lies there already and must be lifted first */ late?: boolean; /** off, coming: too far yet, now: press, held */ is: 'off' | 'coming' | 'now' | 'held'; /** 0..1 */ glow: number; send: boolean; /** how full, 0..1 */ power: number }
 export interface Glass { left: HandGlass; right: HandGlass; deed: Deed | null; /** the walking thumb: where it was put down and how far it is */ stick: { x: number; y: number; dx: number; dy: number } | null; score: [number, number] | null; goal: string | null; /** 0..1 black */ dark: number; /** eyes shut */ blink: number }
 export class GreyGlass {
   onSend: (s: Side) => void = () => { /* page */ }; onDeed: () => void = () => { /* page */ }; private el: Record<string, HTMLElement> = {}; private cap = 0; private was = ''; quiet = false;
