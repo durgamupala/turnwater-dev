@@ -24,7 +24,7 @@ export const make: MakeScene = (g) => {
       else if (S.phase === 'soup') { see(g, 0.12, 0.9, 1.75, dt, 1.4); g.goal = 'Eat with the other hand'; if (spoons >= 3) { g.goal = null; g.talk('S28.x_nora.1'); if (at > 2 && g.quiet) go('itch'); } }
       else if (S.phase === 'itch') { see(g, 0, 0.95, 2.2, dt, 1.5); if (at > 0.6) g.talk('S28.you.7'); if (at > 2.5) g.talk('S28.x_nora.5', 'S28.x_nora.6'); if (at > 4 && g.quiet) { go('sleepy'); } }
       else if (S.phase === 'sleepy') { see(g, 0, 0.95, 2.2, dt, 1); dim = Math.min(1, dim + dt / SLEEP); const q = TALE[tale]; if (!q) { dim = Math.max(0, dim - dt * 1.4); if (g.quiet && at > 1) go('kite'); } else if (told !== q[0]) { if (g.quiet) { told = q[0]; g.talk(q[0]); } } else if (g.quiet && !ch.now.length) { ch.show(q[1]); g.goal = 'Stay awake'; }
-        if (dim >= 1) { /* asleep: he wakes at once and has it. The same question again */ g.sound.play('chair'); g.say('S28.x_general.1'); dim = 0; black = 1.4; ch.show([]); told = ''; sp.f.state = 'fly'; const L = g.h.hand.left; L.has = null; L.finger = -1; sp.mine = false; } }
+        if (dim > 0.5 && dim - dt / SLEEP <= 0.5) g.say('S28.x_nora.25'); if (dim >= 1) { /* asleep: he wakes at once and has it. The same question again */ g.sound.play('chair'); g.say('S28.x_general.1'); dim = 0; black = 1.4; ch.show([]); told = ''; sp.f.state = 'fly'; const L = g.h.hand.left; L.has = null; L.finger = -1; sp.mine = false; } }
       else if (S.phase === 'kite') { dim = Math.max(0, dim - dt); if (at > 0.4) g.talk('S28.x_nora.7', 'S28.you.8', 'S28.x_nora.8'); if (at > 3 && g.quiet) { go('play', true); g.noSend = false; } }
       /* SECOND NIGHT */
       else if (S.phase === 'play') play(dt, go);
