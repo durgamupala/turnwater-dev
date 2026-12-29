@@ -57,8 +57,10 @@ def finish(x, sr=24000, slow=1):
     S = np.abs(librosa.stft(x, n_fft=1024, hop_length=sr // 30, center=True)); fr = librosa.fft_frequencies(sr=sr, n_fft=1024); v = np.sqrt((S[(fr > 200) & (fr < 3000)] ** 2).sum(0)); v = np.clip((v / np.percentile(v, 95) - .08) / .92, 0, 1) ** .65
     return open(f'{V}/_p{TAG}.mp3', 'rb').read(), round(len(x) / sr, 2), ''.join(str(int(round(min(1, q) * 9))) for q in v)
 def ten(x, sr=24000):
-    """one to ten said in one go, cut at the nine longest pauses"""
-    h = sr // 100; e = np.sqrt(np.convolve(x ** 2, np.ones(h * 2) / h / 2, 'same'))[::h]; q = e < .06 * np.percentile(e, 98); runs, i = [], 0
+    """one to ten said in one go, cut at the nine longest pauses; a pause may be breathed through"""
+    return next((p for th in (.06, .1, .16, .24) if (p := ten_(x, sr, th))), None)
+def ten_(x, sr, th):
+    h = sr // 100; e = np.sqrt(np.convolve(x ** 2, np.ones(h * 2) / h / 2, 'same'))[::h]; q = e < th * np.percentile(e, 98); runs, i = [], 0
     while i < len(q):
         if q[i]:
             j = i
