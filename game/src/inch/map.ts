@@ -22,7 +22,7 @@ export const KITCHEN = {
 export const HOME: Rect = [8, 20, 7.4, 16.4];
 /** Oven Street between its two ends; its house fronts stand at z = 6.7 and z = -6.7 */
 export const STREET: Rect = [-9, 73, -6.7, 6.7];
-export const BAKERY = { house: [9.3, 16.3, -16.5, -6.7] as Rect, door: [12.8, -6.7] as P2, back: [12.8, -16.5] as P2 };
+export const BAKERY = { house: [9.3, 16.3, -16.5, -6.7] as Rect, door: [15.2, -6.7] as P2, back: [15.2, -16.5] as P2 };
 export const CHURCH = { porch: [73.2, 78, -6, 6] as Rect, tower: [77, 84, 0, 7.2] as Rect, height: 33.6 };
 /** passages from the street to the lane and the yard */
 export const CUTS = { /** at its lane end a wooden gate, shut in S5 */ mid: [27, 31.2, -18.9, -6.7] as Rect, /** the way to the workshop */ yard: [60.4, 64.4, -17, -6.7] as Rect };
@@ -48,7 +48,7 @@ const at = (x: number, z: number, yaw: number, note?: string): Spot => ({ x, z, 
 const { north, east, south, west } = YAW;
 export const SPOTS: Record<string, Partial<Record<Who, Spot>>> = {
   S1: { you: at(12.345, 9.425, north, 'at the short end of the table, cutting bread, facing the window'), maia: at(12.4, 10.75, north, 'under the table, boots towards you') },
-  S2: { you: at(12.8, 6.28, south, 'just before your own doorstep'), maia: at(13.5, 6.12, south, 'holds your sleeve'), leo: at(12.8, -6.2, north, 'in the bakery door'), lina: at(23.5, 5.6, south, 'taking in washing'), armbands: at(33, -2.2, west, 'washing basket at the feet'), ladder1: at(41, 4.9, east), ladder2: at(43.4, 4.9, west, 'the ladder is between them'), guard1: at(-7.6, 0.8, east, 'at the wall'), guard2: at(71.5, -1.2, west, 'before the church') },
+  S2: { you: at(12.8, 6.28, south, 'just before your own doorstep'), maia: at(13.5, 6.12, south, 'holds your sleeve'), leo: at(15.2, -6.2, north, 'before the bakery door'), lina: at(23.5, 5.6, south, 'taking in washing'), armbands: at(33, -2.2, west, 'washing basket at the feet'), ladder1: at(41, 4.9, east), ladder2: at(43.4, 4.9, west, 'the ladder is between them'), guard1: at(-7.6, 0.8, east, 'at the wall'), guard2: at(71.5, -1.2, west, 'before the church') },
   S3: { you: at(60.8, -20.8, south, 'just inside the yard'), maia: at(63.8, -18.2, south, 'on the pile of planks'), theo: at(58.7, -28.3, north), adam: at(62.4, -28.7, north), brandt: at(60, -34, north, 'behind the wall, only his voice') },
   S4: { you: at(12.4, 11.85, south, 'behind the table, facing the front door'), maia: at(13.32, 10.6, west), adam: at(11.48, 10.6, east), theo: at(13.38, 9.04, north, 'stands with his bowl, beside the door frame, the doorway stays free to look out') },
   S5: { you: at(34.6, -20.35, west), maia: at(32.0, -19.6, west, 'hops ahead of you'), adam: at(31.2, -21.3, west, 'to the right, so that all three bullets are seen from your eyes'), theo: at(27.9, -19.75, west, 'on the far side of the handcart'), jonas: at(12.2, -20.4, east, 'the one who stays'), soldier1: at(11.4, -19.5, east), soldier2: at(11.2, -21.2, east), soldier3: at(10.2, -20.2, east), soldier4: at(9.0, -19.7, east), soldier5: at(8.8, -21.4, east) },
