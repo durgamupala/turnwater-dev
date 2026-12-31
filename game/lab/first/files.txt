@@ -153,3 +153,6 @@ tex/pbr/brown_mud_02_d_scan.webp
 tex/pbr/leafy_grass_d_scan.webp
 tex/pbr/rough_wood_d.webp
 tex/pbr/rough_wood_n.webp
+foot/ashlar.webp
+foot/ashlar_n.webp
+next/arms_sfx/earth_3.mp3
