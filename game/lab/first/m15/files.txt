@@ -1,0 +1,10 @@
+first/m2/sacks.glb
+first/m5/dig_moves.bin
+first/m6/work.bin
+first/m8/rust_d.webp
+first/m8/rust_n.webp
+fx/campfire_atlas.webp
+next/late_moves.bin
+tex/pbr/rock_face_03_d.webp
+tex/pbr/rock_face_03_n.webp
+first/m2/ride.bin
