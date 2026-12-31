@@ -1,6 +1,8 @@
 import type { Offer } from '../part';
 import type { Foe, Input, P3, Sim } from '../sim';
 import type { Nav } from '../m2/nav';
+import type { Column } from './column';
+import { Shaft } from './shaft';
 import { BELLY, clamp, cutAt, ground, hyp, type Place, type Spot, STEP, V, wrap, X } from './place';
 export { clamp, hyp, V, wrap };
 /* What the scenes of "Every noon" share, and what the pictures have to know. No pictures here. */
@@ -21,6 +23,10 @@ export class Hill {
   smokes: { x: number; z: number; t: number }[] = []; guns: { z: number; x: number; yaw: number; alive: boolean; hot: number }[] = []; men = 24; reserve = 0; /** his palm is down: everybody waits */ palmDown = 0;
   // under the hill
   hang: Hang[] = []; pins = { lift: false, wheel: false }; alarm = 0; left = 300; lamp: P3 | null = null; engine = 0; door = 0;
+  // the lift
+  shaft: Shaft = new Shaft();
+  // the column
+  col: Column | null = null;
   // the top
   yaw = -Math.PI / 2; lift = 1; kick = 0; big: Big | null = null; bigR = 0; shots = 0; town: House9[] = []; wheelA = 0; /** both hands on the great wheel */ turning = false; kept: '' | 'keep' | 'blow' = ''; blown = 0; saved = 0; flag = 0; smokeAt: P3[] = [];
   under!: Nav; constructor(public place: Place, public nav: Nav) { place.hang.forEach((h, i) => this.hang.push({ a: 0, v: 0, d: i * 1.7, t: 0 })); place.wires.forEach(() => this.tins.push(0)); for (let k = 0; k < 12; k++) this.town.push({ x: X - 118 - (k % 6) * 13, z: k < 6 ? -11 : 11, gone: 0 }); }
