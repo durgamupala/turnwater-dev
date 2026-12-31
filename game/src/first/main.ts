@@ -16,7 +16,7 @@ import { MISSIONS, NAMES, Open } from './missions';
 import { MeshStandardMaterial } from 'three';
 import { block, put, tone, V } from './things';
 /* The first piece of the new game: one page, one load, one start. */
-export const VERSION = '19';
+export const VERSION = '20';
 const q = new URLSearchParams(location.search), $ = (k: string) => document.getElementById(k)!, bar = (k: number, w: string) => { $('lk').style.width = Math.round(100 * k) + '%'; $('lw').textContent = w; };
 const size = new THREE.Vector2();
 async function main() {
