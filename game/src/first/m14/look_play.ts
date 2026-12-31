@@ -61,5 +61,5 @@ export class PlayLook {
     for (const q of T.dust.splice(0)) for (let i = 0; i < q.n; i++) this.k.view.puffs.add({ p: V(q.p.x, q.p.y, q.p.z), v: V(Math.random() - 0.5, Math.random() * 0.5, Math.random() - 0.5), life: 0.8, size: 0.3, grow: 0.9, col: C(0.2, 0.18, 0.15), a: 0.4 }); void FH; void DARK;
   }
   /** his right hand */ private hand(f: { id: number; x: number; y: number; z: number; yaw: number }) { return V(f.x + Math.cos(f.yaw) * -0.3 + Math.sin(f.yaw) * 0.08, f.y + 0.82, f.z - Math.sin(f.yaw) * -0.3 + Math.cos(f.yaw) * 0.08); }
-  leave() { this.arm.visible = false; }
+  leave() { this.arm.visible = false; /* as many cartridges as he likes again */ this.k.S.pool = null; }
 }
