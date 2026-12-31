@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { worn } from './worn';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { airOn } from '../next/cine';
 /* What this mission adds to the town, built as it is made: boards, beams, stones and iron, each a solid body with its true size in metres. */
@@ -25,6 +26,7 @@ export class Stuff {
     const get = async (f: string, srgb = true) => { const t = await tl.loadAsync(f); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
     const [w, wn, s, m, g, c, cn] = await Promise.all([get('tex/pbr/rough_wood_d.webp'), get('tex/pbr/rough_wood_n.webp', false), get('foot/masonry.webp'), get('tex/pbr/brown_mud_02_d_scan.webp'), get('tex/pbr/leafy_grass_d_scan.webp'), get('foot/ashlar.webp'), get('foot/ashlar_n.webp', false)]); this.cut = new THREE.MeshStandardMaterial({ map: c, normalMap: cn, normalScale: new THREE.Vector2(0.9, 0.9), vertexColors: true, roughness: 0.93 });
     this.wood = new THREE.MeshStandardMaterial({ map: w, normalMap: wn, vertexColors: true, roughness: 0.92 }); this.stone = new THREE.MeshStandardMaterial({ map: s, vertexColors: true, roughness: 0.95 }); this.mud = m; this.grass = g;
+    worn(this.flat, 'things'); worn(this.iron, 'iron');
     for (const x of [this.wood, this.stone, this.cut, this.iron, this.flat]) { const o = new THREE.Mesh(new THREE.BufferGeometry(), x); airOn(o); }
   }
 }
