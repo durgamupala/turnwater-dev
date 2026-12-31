@@ -15,7 +15,7 @@ export interface Thing { k: Kind; x: number; z: number; hx: number; hz: number; 
 const T = (k: Kind, x: number, z: number, hx: number, hz: number, h: number, more: Partial<Thing> = {}): Thing => ({ k, x, z, hx, hz, h, top: 0, turn: 0, seed: h2(Math.round(x * 3), Math.round(z * 3)), row: -1, smoke: 0, down: 0, way: 0, n: 0, ...more });
 export const ROWS = [1950, 1967, 1984, 2016, 2033, 2050];
 /** inside the yard, on his half and on yours */ const pair = (l: Thing[], t: Thing) => { l.push(t, { ...t, x: 2 * YARD.x - t.x, turn: -t.turn, way: -t.way }); };
-export const WAGONS: [number, number, number][] = [[1890, -13, 0.4], [1889, 14, -0.3], [1888, 48, 0.1], [1889, -46, 0]];
+export const WAGONS: [number, number, number][] = [[1890, -13, 0.4], [1889, 14, -0.3], [1889, -46, 0]];
 export const GUNS = [{ x: 1906, z: -19 }, { x: 1906, z: 19 }, { x: 2094, z: -19 }, { x: 2094, z: 19 }];
 export function things(): Thing[] { const l: Thing[] = []; let n = 0;
   ROWS.forEach((x, r) => { for (let i = 0; i < 12; i++) { const z = -88 + i * 16 + (h2(i, r) - 0.5) * 5, a = h2(i + 40, r); if (GAPS.some((g) => Math.abs(g - z) < 6.5) || a < 0.10) continue; if (r === 2 && Math.abs(z) < 10 || r === 5 && Math.abs(z) < YARD.hz + 3) continue; const px = x + (h2(i, r + 20) - 0.5) * 6; if (Math.hypot(px - MOUND.x, z) < 9) continue; const stub = a > 0.86; l.push(T(stub ? 'stub' : 'stove', px, z, 0.95, 0.75, stub ? 1.15 : 1.75, { top: stub ? 0 : 3.7 + 1.9 * h2(i, r + 60), turn: (h2(i, r + 80) - 0.5) * 0.5 + (h2(i, r + 90) < 0.3 ? 1.57 : 0), row: r })); } });
