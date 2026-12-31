@@ -18,7 +18,7 @@ type Four<T extends string> = `${T}${'A' | 'B' | 'C' | 'D'}`;
 export type LateClip = `Late${'WalkA' | 'WalkB' | 'DragL' | 'DragR' | 'Sway' | 'RunA' | 'RunB' | 'RunC' | 'StandA' | 'StandB' | 'Reach' | 'Pull' | 'Beat' | 'Write' | 'Crawl' | 'Melt'}`;
 export type Pose = 'Kneel' | 'KneelLoad' | 'Load' | 'Stagger' | 'Duck' | 'Peek' | 'Wave' | 'Advance' | 'Crawl' | 'DieBack' | 'DieFront' | 'DieSide' | /* recorded from real people (lab/gunfights/soldier_moves) */ 'Sprint' | 'Dash' | 'Jog' | 'Blown' | 'GetUp' | 'Roll' | 'Reel';
 export type CivilianClip = 'Stand' | 'Walk' | 'Run' | 'Cower' | 'Fall' | 'Tumble';
-export type Clip = SoldierClip | CivilianClip;
+export type Clip = SoldierClip | CivilianClip | /* with a pick (dig.py, mission 5) */ 'Dig';
 export interface Dress { coat?: THREE.ColorRepresentation; gear?: THREE.ColorRepresentation; scale?: number; /** which of the detailed men: 0 greatcoat, 1 short tunic, 2 officer without a rifle. Left out, one of the first two */ man?: number; /** which of the detailed townspeople, by their place in `folk`. Left out, one by their share */ kin?: number; /** left out, a red coat goes with the slouch hat */ hat?: 'cap' | 'slouch'; /** the film man only: 1 a moustache, 2 a beard */ beard?: 0 | 1 | 2; /** the film man only: a shade of skin, hair and trousers, so that two of one mould are not twins */ tone?: 0 | 1 | 2 | 3; /** nothing but his hat: it has come off */ only?: 'hat' }
 /** the 1905 soldiers of both armies: near, light and far mesh each, one picture for all (tools/game/soldier/fit.py) */
 const OFFICER: Near = { url: 'next/sol_c.bin', map: 'next/sol05.webp' };
@@ -37,7 +37,7 @@ export interface Options {
   /** the soldiers' trousers, leg cloths, cuffs and collar keep their own colours instead of the coat's */ suit?: boolean;
   /** triangles a frame to stay under; detail drops sooner when a view would pass it (default 900,000) */ budget?: number;
   /** the detailed soldier for whoever is close (tools/game/soldier/fit.py): his meshes and his picture, or several kinds of him */ near?: Near | Near[];
-  /** detailed townspeople, made the same way. What each one carries, so the plain one further off carries it too (KIT bits: 2 cap, 4 scarf, 8 hair, 16 sack, 32 case, 64 shawl) */ folk?: (Near & Kin)[];
+  /** detailed townspeople, made the same way. What each one carries, so the plain one further off carries it too (KIT bits: 2 cap, 4 scarf, 8 hair, 16 sack, 32 case, 64 shawl) */ folk?: (Near & Kin)[]; /** more movements, made like Near.moves, laid under the others */ more?: string[];
 }
 interface ClipInfo { at: number; n: number; dur: number; loop: boolean; stride: number }
 interface LodInfo { verts: number; index: number; P: number; N: number; B: number; S: number; F: number }
@@ -174,7 +174,7 @@ export class Crowd {
     const get = async (u: string) => { const r = await fetch(u); if (!r.ok) throw new Error(`crowd: ${u} ${r.status}`); return r.arrayBuffer(); };
     // without the detailed soldier the plain ones still march
     const one = async (n: Near & Partial<Kin>) => { try { const tl = new THREE.TextureLoader(), [d, map, normal] = await Promise.all([get(n.url), tl.loadAsync(n.map), n.normal ? tl.loadAsync(n.normal) : undefined]); if (normal) { normal.flipY = false; normal.anisotropy = 4; } return { d, map, normal, kin: { kit: 0, share: 1, ...n } }; } catch (e) { console.warn('crowd: no detailed people', n.url, e); return null; } };
-    const nears = opt.near ? [opt.near].flat() : []; const more = Promise.all(nears[0]?.moves ? Crowd.extra.map((u) => get(u).catch(() => null)) : []); const [a, moves, ...all] = await Promise.all([get(url), nears[0]?.moves ? get(nears[0].moves) : null, ...nears.map(one), ...(opt.folk ?? []).map(one)]); return new Crowd(a, opt, all.slice(0, nears.length).filter((f) => !!f), all.slice(nears.length).filter((f) => !!f), [moves, ...(await more)]);
+    const nears = opt.near ? [opt.near].flat() : []; const more = Promise.all(nears[0]?.moves ? [...new Set([...(opt.more ?? []), ...Crowd.extra])].map((u) => get(u).catch(() => null)) : []); const [a, moves, ...all] = await Promise.all([get(url), nears[0]?.moves ? get(nears[0].moves) : null, ...nears.map(one), ...(opt.folk ?? []).map(one)]); return new Crowd(a, opt, all.slice(0, nears.length).filter((f) => !!f), all.slice(nears.length).filter((f) => !!f), [moves, ...(await more)]);
   }
 
   constructor(data: ArrayBuffer, opt: Options, soldiers: Loaded[] = [], folk: Loaded[] = [], moreMoves: (ArrayBuffer | null)[] = []) {

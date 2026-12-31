@@ -17,16 +17,26 @@ def shrink(f):
     i = Image.open('public/' + f); w = LESS[f]; o = io.BytesIO(); i.resize((w, round(i.height * w / i.width)), Image.LANCZOS).save(o, 'WEBP', quality=88, method=6); return o.getvalue()
 def text(f):
     b = shrink(f) if f in LESS else open('public/' + f, 'rb').read(); b = smaller(b) if f in SMALL else b; z = gzip.compress(b, 9, mtime=0); return b85(z, 1) if len(z) < 0.92 * len(b) else b85(b, 0)
-L = [l.strip() for l in open(here + '/files.txt') if l.strip()]; packs, now, size = [], {}, 0
-for f in L:
-    t = text(f)
-    if now and size + len(t) > 3.2e6: packs.append(now); now, size = {}, 0
-    now[f] = t; size += len(t)
-packs.append(now); os.makedirs(out + '/p'); W, S = {}, {}
-for p in packs:
+read = lambda q: [l.strip() for l in open(q) if l.strip()]
+def pack(L):
+    packs, now, size = [], {}, 0
+    for f in L:
+        t = text(f)
+        if now and size + len(t) > 3.2e6: packs.append(now); now, size = {}, 0
+        now[f] = t; size += len(t)
+    return packs + ([now] if now else [])
+# a later mission: its sounds and movements are needed at the start, everything else travels in packs of its own
+L = read(here + '/files.txt'); own = {}; early = []; keep = set()
+for q in sorted(d for d in os.listdir(here) if re.fullmatch('m[0-9]+', d) and os.path.exists(f'{here}/{d}/files.txt')):
+    keep |= {f for f in read(f'{here}/{q}/files.txt') if not f.endswith('.mp3')}; m = [f for f in dict.fromkeys(read(f'{here}/{q}/files.txt')) if f not in L and f not in early]; early += [f for f in m if f.endswith(('.mp3', '.bin'))]; own[q[1:]] = [f for f in m if not f.endswith(('.mp3', '.bin'))]
+packs = pack(L) + pack(early); late = {}; os.makedirs(out + '/p'); W, S = {}, {}; seen = set()
+for m, l in own.items(): l = [f for f in l if f not in seen]; seen |= set(l); late[m] = pack(l)
+where = {}
+for p, m in [(p, None) for p in packs] + [(p, m) for m, l in late.items() for p in l]:
     t = json.dumps(p); n = hashlib.sha1(t.encode()).hexdigest()[:10]; open(f'{out}/p/{n}.json', 'w').write(t); S[n] = len(t)
     for f in p: W[f] = n
+    if m: where.setdefault(m, []).append(n)
 h = open('first.html').read(); j = open(js).read().replace('</script', '<\\/script').replace('{}.url', 'document.baseURI').replace('{}.env.DEV', 'false').replace('{}.env.BASE_URL', '"./"'); assert '{}.env' not in j
-a = '<script type="module" src="/src/first/main.ts"></script>'; assert a in h; shim = open(here + '/shim.js').read().replace('@@', json.dumps(W)).replace('$$', json.dumps(S))
-open(out + '/index.html', 'w').write(h.replace(a, '<script>' + shim + '</script><script type="module">' + j + '</script>')); print(len(packs), 'packs', round(sum(S.values()) / 1e6, 1), 'MB; page', os.path.getsize(out + '/index.html') // 1000, 'kB')
+a = '<script type="module" src="/src/first/main.ts"></script>'; assert a in h; shim = open(here + '/shim.js').read().replace('@@', json.dumps(W)).replace('$$', json.dumps(S)).replace('%%', json.dumps(where)).replace('~~', json.dumps(sorted(keep)))
+open(out + '/index.html', 'w').write(h.replace(a, '<script>' + shim + '</script><script type="module">' + j + '</script>')); print(len(S), 'packs, later', {m: round(sum(S[n] for n in l) / 1e6, 1) for m, l in where.items()}, round(sum(S.values()) / 1e6, 1), 'MB; page', os.path.getsize(out + '/index.html') // 1000, 'kB')
 P
