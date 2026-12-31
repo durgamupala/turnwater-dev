@@ -1,4 +1,4 @@
-/* A program plays mission 11 without pictures: bash lab/first/m11/play.sh, then node /tmp/p11.cjs SKILL SEED [FROM_PART] [cells: 0 alone | 6 all]
+/* A program plays mission 11 without pictures: bash lab/first/m11/build.sh play /tmp/p11.cjs, then node /tmp/p11.cjs SKILL SEED [FROM_PART] [cells: 0 alone | 6 all]
    SKILL good | bad | none. SAY=1 tells what happens; ONE=1 stops after the first part; WHERE=1 says who touches what; POS=1 where he is. */
 import { Solids } from '../../../src/foot/solids';
 import { Sim, wrap, type Input } from '../../../src/first/sim';
