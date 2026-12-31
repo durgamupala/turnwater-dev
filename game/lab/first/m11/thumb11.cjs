@@ -10,7 +10,7 @@ const { chromium } = require('playwright'); (async () => { const [w, k] = proces
       ['market starts', '', 0.4, null, 0, 'S.phase'],
       ['sell', `m11.M.pot.st='down';S.foes=S.foes.filter(f=>0);window.c0=S.coins;{const f=S.pals.find(f=>f.own==='wants')||m11.M.folk.find(q=>q.want>0)?.f||m11.M.folk[0].f;const q=m11.M.folk.find(e=>e.f===f);q.want=9;q.wait=9;f.mind=()=>{m11.M.stand(f);return true};Object.assign(S.you,{x:f.x-1.3,z:f.z});first.set(Math.PI/2,-0.1)}`, 0.4, 'SELL|LOAF', 0.6, '[S.coins>c0,m11.M.loaves]'],
       ['pen', `S.foes=S.foes.filter(f=>0);m11.M.ways=['geese'];m11.M.known=['geese'];Object.assign(S.you,{x:2000-26.2,z:-15});first.set(3.14,-0.1)`, 0.4, 'PEN', 0.4, 'm11.M.penOpen'],
-      ['yard, sit and peel', `S.start('p_11_yard');m11.M.coat=true;S.foes=S.foes.filter(f=>f.own!=='watch');` + put(12.7, -42.6, -1.5), 3.2, 'SIT', 1.5, 'm11.M.talkers.length'],
+      ['yard, sit and peel', `S.start('p_11_yard');m11.M.coat=true;S.foes=S.foes.filter(f=>f.own!=='watch');` + put(12.7, -42.6, -1.5), 6, 'SIT', 1.5, 'm11.M.talkers.length'],
       ['peel', '', 0.6, 'PEEL', 0.8, 'm11.M.peel.n'],
       ['pipe', `m11.M.at=m11.M.hers;S.start('p_11_window');m11.M.watch.length=0;S.foes.length=0`, 0.4, 'STICK', 1.5, 'S.you.y>0.6'],
       ['window', '', 0.2, 'STICK', 5, '[S.you.y.toFixed(1),S.offers.map(o=>o.s)]'],
@@ -21,7 +21,7 @@ const { chromium } = require('playwright'); (async () => { const [w, k] = proces
       ['truck: the gun', `S.start('p_11_truck')`, 3, 'FIRE', 0.6, '[S.you.heat,S.bullets.length,S.you.gun,S.you.cool]'],
       ['truck: hold a shell', `S.shots.push({p:{x:2000,y:6,z:380},o:{x:2000,y:6,z:372},v:{x:0,y:0,z:0},to:{x:2000,y:1,z:399},T:1.6,t:0.6,held:false,sent:false,from:0,seat:{x:0,y:0,z:0},dead:false,r:3,arc:4});first.set(Math.PI,0.1)`, 0.1, 'HOLD', 0, 'S.shots.map(s=>[s.held,s.sent])'],
       ['fists', `S.start('p_11_plain')`, 1, null, 0, 'S.goal.s'],
-      ['fists: hit', '', 5, null, 0, 'S.foes.length'],
+      ['fists: hit', '', 0.1, 'TRY', 0, 'S.foes.map(f=>f.hp)'],
       ['wheel', `m11.M.drive(S,300)`, 1, 'STICK2', 1, 'm11.M.road.u'],
       ['throw', `m11.M.drive(S,2120)`, 11, 'THROW', 0.5, 'm11.M.sacks.length+m11.M.passed'],
     ],
@@ -47,5 +47,5 @@ const { chromium } = require('playwright'); (async () => { const [w, k] = proces
       ['the end', '', 14, null, 0, `document.body.innerText.slice(0,160)`],
     ] };
   const hold = async (id, t) => { const [x, y] = await mid(id); await T('touchStart', [[x, y, 3]]); await run(t); await T('touchEnd', []); await run(0.1); };
-  for (const q of Q) for (const [n, set, t, b2, t2, chk] of L[q]) { if (set) await ev(`(()=>{${set}})()`); if (t) await run(t); await over(n); let r = ''; if (b2 === 'STICK') await drag(0, -45, t2); else if (b2 === 'STICK2') await drag(45, 0, t2); else if (b2 === 'JUMP') await hold('duck', 0.1); else if (b2 === 'FIRE') await hold('fire', t2); else if (b2 === 'HOLD') { const [x, y] = await mid('stop'); await T('touchStart', [[x, y, 2]]); await run(0.4); } else if (b2) { r = await press(new RegExp(b2)); if (t2) await run(t2); } say(n, [r, await ev(chk)]); if (b2 === 'HOLD') { await T('touchEnd', []); await run(0.3); } await pic(q + n.replace(/\W+/g, '_')); }
+  for (const q of Q) for (const [n, set, t, b2, t2, chk] of L[q]) { if (set) await ev(`(()=>{${set}})()`); if (t) await run(t); await over(n); let r = ''; if (b2 === 'STICK') await drag(0, -45, t2); else if (b2 === 'STICK2') await drag(45, 0, t2); else if (b2 === 'JUMP') await hold('duck', 0.1); else if (b2 === 'FIRE') await hold('fire', t2); else if (b2 === 'HOLD') { const [x, y] = await mid('stop'); await T('touchStart', [[x, y, 2]]); await run(0.4); } else if (b2 === 'TRY') { for (let i = 0; i < 60 && !/HIT/.test(r); i++) { r = await press(/HIT/); await run(0.25); } } else if (b2) { r = await press(new RegExp(b2)); if (t2) await run(t2); } say(n, [r, await ev(chk)]); if (b2 === 'HOLD') { await T('touchEnd', []); await run(0.3); } await pic(q + n.replace(/\W+/g, '_')); }
   await b.close(); })();
