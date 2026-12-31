@@ -1,0 +1,32 @@
+import * as THREE from 'three';
+import type { Clip, Dress } from '../../next/crowd';
+import { airOn } from '../../next/cine';
+import type { View } from '../view';
+import type { Late, Melt } from './late';
+/* The Late as they are seen: wet and grey, one hanging under the ceiling, and those who go down as rain and leave a puddle, sometimes a button.
+   const look = new LateLook(view, late); group.add(look.group); every picture, after view.update's men: look.update(dt)  (or view.looks.push(look)) */
+const DROPS = 420, POOLS = 44, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), sm = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+export class LateLook {
+  group = new THREE.Group(); private wet = new Map<number, number>(); private down = new Map<Melt, number>(); private pools: THREE.InstancedMesh; private buttons: THREE.InstancedMesh; private drops: THREE.InstancedMesh; private d = Array.from({ length: DROPS }, () => ({ p: V(), v: V(), t: 9, life: 0, g: 0, s: 1 })); private n = 0; private M = new THREE.Matrix4(); private Q = new THREE.Quaternion(); private E = new THREE.Euler();
+  constructor(private view: View, private late: Late) {
+    this.group.name = 'late'; { /* a puddle has no round edge */ const g = new THREE.CircleGeometry(1, 26).rotateX(-Math.PI / 2), P = g.getAttribute('position'); for (let i = 1; i < P.count; i++) { const a = (i - 1) / 26 * Math.PI * 2, k = 0.8 + 0.13 * Math.sin(a * 3 + 1) + 0.09 * Math.sin(a * 5 + 2); P.setXYZ(i, P.getX(i) * k, 0, P.getZ(i) * k); } const m = new THREE.MeshStandardMaterial({ color: 0x11181b, roughness: 0.06, metalness: 0.25, transparent: true, opacity: 0.72, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); airOn(new THREE.Mesh(g, m)); this.pools = new THREE.InstancedMesh(g, m, POOLS); this.pools.receiveShadow = true; }
+    this.buttons = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.011, 0.012, 0.004, 12), new THREE.MeshStandardMaterial({ color: 0xb08a48, roughness: 0.35, metalness: 0.85 }), POOLS);
+    this.drops = new THREE.InstancedMesh(new THREE.OctahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ color: 0x9fb2b8, roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.75, emissive: 0x1c2529 }), DROPS); airOn(this.drops);
+    for (const o of [this.pools, this.buttons, this.drops]) { o.frustumCulled = false; o.count = 0; this.group.add(o); }
+  }
+  /** water that flies, from p, n drops, how wide, m/s */ spray(p: { x: number; y: number; z: number }, n: number, r: number, v: number, up = 1) { for (let i = 0; i < n; i++) { const o = this.d[this.n = (this.n + 1) % DROPS], a = Math.random() * 6.28, q = Math.sqrt(Math.random()) * r; o.p.set(p.x + Math.cos(a) * q, p.y, p.z + Math.sin(a) * q); o.v.set(Math.cos(a) * v * Math.random(), up * (0.3 + Math.random()) * v * 0.7, Math.sin(a) * v * Math.random()); o.t = 0; o.life = 0.5 + Math.random() * 0.35; o.g = 9.8; o.s = 0.006 + Math.random() * 0.011; } }
+  update(dt: number) {
+    const L = this.late, W = this.view, C = W.crowd, seen = new Set<number>();
+    for (const f of L.all) { const l = f.late!, id = W.id(f); if (id === undefined) continue; seen.add(f.id); if (l.doing === 'named') { /* his own colour comes back before he goes */ const k = 1 - sm(0.2, 1.4, l.t); C.fx(id, { ice: k > 0.98 ? 1 : k * 0.55 }); } else if (this.wet.get(f.id) !== id) { this.wet.set(f.id, id); C.fx(id, { ice: 1 }); }
+      if (l.doing === 'still') { this.Q.setFromEuler(this.E.set(0, f.yaw, Math.PI, 'YXZ')); C.setFree(id, f.x, f.y + 0.45 - 0.95 * l.size, f.z, this.Q.x, this.Q.y, this.Q.z, this.Q.w, 'LateCrawl', Math.sin(L.t * 0.35 + f.seed * 9) * 0.25 + 0.4); }
+      if (l.doing === 'swept') { this.Q.setFromEuler(this.E.set(Math.sin(l.t * 2 + f.seed * 6) * 1.2 + 1.3, f.yaw + l.t * 1.6, 0, 'YXZ')); C.setFree(id, f.x, f.y + 0.45, f.z, this.Q.x, this.Q.y, this.Q.z, this.Q.w, 'Tumble', L.t * 1.6 + f.seed * 6); }
+      else if (Math.random() < dt * 1.2) { const e = W.sim_.eye(); if (Math.abs(f.x - e.x) + Math.abs(f.z - e.z) < 9) { /* they drip */ const o = this.d[this.n = (this.n + 1) % DROPS]; o.p.set(f.x + (Math.random() - 0.5) * 0.3, f.y + (l.legs ? 1.05 : 0.2), f.z + (Math.random() - 0.5) * 0.3); o.v.set(0, 0, 0); o.t = 0; o.life = 0.45; o.g = 9.8; o.s = 0.007; } } }
+    for (const k of this.wet.keys()) if (!seen.has(k)) this.wet.delete(k);
+    /* going down */ const live = new Set(L.melts); for (const [m, id] of this.down) if (!live.has(m) || m.t > (m.named ? 1.5 : 0.62)) { C.remove(id); this.down.delete(m); }
+    let n = 0, b = 0; for (const m of L.melts) { const end = m.named ? 1.5 : 0.62; if (m.t < end) { let id = this.down.get(m); if (id === undefined && this.down.size < 14 && C.stats.alive < 452) { id = C.add(m.folk ? 'civilian' : 'soldier', (m.dress ?? {}) as Dress); C.unarm(id); if (!m.named) C.fx(id, { ice: 1 }); this.down.set(m, id); this.spray({ x: m.x, y: m.y + (m.low ? 0.2 : 1.1), z: m.z }, m.named ? 8 : 16, 0.2 * m.size, 1.1); }
+          if (id !== undefined) { const k = m.t / end, c = m.low ? 'LateCrawl' : m.named ? 'IdleA' : 'LateMelt'; C.set(id, m.x, m.y - (m.low ? 0.12 * k : 0), m.z, m.yaw, c as Clip, m.low ? 0.3 : m.t); C.fx(id, { cut: sm(0.12, 0.96, k), ...(m.named ? { flash: 0.10 * sm(0, 0.5, k) } : {}) }); if (Math.random() < dt * 55) this.spray({ x: m.x, y: m.y + (m.low ? 0.15 : 1.35 * (1 - k) + 0.1), z: m.z }, 3, 0.24 * m.size, 0.5, -0.4); } }
+      if (n < POOLS) { const r = (0.16 + 0.42 * sm(0.15, 1.6, m.t) * (0.7 + 0.5 * m.seed)) * m.size * sm(0.1, 0.3, m.t) * (1 - sm(6.5, 9, m.t)); this.pools.setMatrixAt(n++, this.M.compose(V(m.x, m.y + 0.006, m.z), this.Q.setFromAxisAngle(V(0, 1, 0), m.seed * 40), V(r * 1.15, 1, r * 0.9))); if (m.seed > 0.72 && m.t > 0.5) this.buttons.setMatrixAt(b++, this.M.compose(V(m.x + 0.1, m.y + 0.004, m.z + 0.05), this.Q.identity(), V(1, 1, 1))); } }
+    this.pools.count = n; this.buttons.count = b; this.pools.instanceMatrix.needsUpdate = this.buttons.instanceMatrix.needsUpdate = true;
+    let k = 0; for (const o of this.d) { if ((o.t += dt) > o.life) continue; o.v.y -= o.g * dt; o.p.addScaledVector(o.v, dt); const q = 1 + Math.min(4, Math.abs(o.v.y) * 0.9); this.drops.setMatrixAt(k++, this.M.compose(o.p, this.Q.identity(), V(o.s / Math.sqrt(q), o.s * q, o.s / Math.sqrt(q)))); } this.drops.count = k; this.drops.instanceMatrix.needsUpdate = true;
+  }
+}

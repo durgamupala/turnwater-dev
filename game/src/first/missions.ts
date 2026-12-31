@@ -18,6 +18,8 @@ export interface Mission { n: number; name: string; /** who made what it borrows
 /** those Raju's page offers, by their names in the list */ export const NAMES: Record<number, string> = { 2: 'The canyon road' };
 export const MISSIONS: Record<number, () => Promise<Mission>> = {
   0: () => import('./m0').then((m) => m.mission),
+  4: () => import('./m4').then((m) => m.mission),
+  5: () => import('./m5').then((m) => m.mission),
   2: () => import('./m2').then((m) => m.mission),
 };
 /** the open mission: put up, and gone to */
@@ -29,5 +31,5 @@ export class Open {
   /** back to the town, as if nothing had been */ leave() { const { S, world, film, scene } = this.k; S.part?.end?.(S); S.part = null; this.stage.group.visible = false; this.town?.(); world.root.visible = true; for (const c of scene.children) if (TOWN.has(c.name)) c.visible = true; film.set('S2'); setMood(film); S.you.god = 0; S.unseen = false; S.lead = null; S.busy = null; }
   enter() { const { S, world, film, scene } = this.k; this.mine?.(); world.root.visible = false; for (const c of scene.children) if (TOWN.has(c.name)) c.visible = false; this.stage.group.visible = true;
     if (this.mission.sky) { OUTDOORS.S6 = this.mission.sky; film.set('S6'); } else film.set('S2'); setMood(film); this.stage.light?.(film);
-    S.foes = []; S.pals = []; S.ladders.forEach((l) => { l.on = false; l.up = 0; }); S.nest.on = false; S.drop = null; S.guns = [false, false, false]; S.kills = S.back = S.downs = 0; Object.assign(S.you, { x: AT, y: 0, z: 0, gun: 'rifle', ammo: 10, god: 0 }); S.start(this.mission.first as Parameters<Sim['start']>[0]); }
+    S.foes = []; S.pals = []; S.pool = null; S.close = 9; S.ladders.forEach((l) => { l.on = false; l.up = 0; }); S.nest.on = false; S.drop = null; S.guns = [false, false, false]; S.kills = S.back = S.downs = 0; Object.assign(S.you, { x: AT, y: 0, z: 0, gun: 'rifle', ammo: 10, god: 0 }); S.start(this.mission.first as Parameters<Sim['start']>[0]); }
 }
