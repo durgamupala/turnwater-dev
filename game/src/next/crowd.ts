@@ -37,7 +37,7 @@ export interface Options {
   /** the soldiers' trousers, leg cloths, cuffs and collar keep their own colours instead of the coat's */ suit?: boolean;
   /** triangles a frame to stay under; detail drops sooner when a view would pass it (default 900,000) */ budget?: number;
   /** the detailed soldier for whoever is close (tools/game/soldier/fit.py): his meshes and his picture, or several kinds of him */ near?: Near | Near[];
-  /** detailed townspeople, made the same way. What each one carries, so the plain one further off carries it too (KIT bits: 2 cap, 4 scarf, 8 hair, 16 sack, 32 case, 64 shawl) */ folk?: (Near & Kin)[]; /** more movements, made like Near.moves, laid under the others */ more?: string[];
+  /** detailed townspeople, made the same way. What each one carries, so the plain one further off carries it too (KIT bits: 2 cap, 4 scarf, 8 hair, 16 sack, 32 case, 64 shawl) */ folk?: (Near & Kin)[];
 }
 interface ClipInfo { at: number; n: number; dur: number; loop: boolean; stride: number }
 interface LodInfo { verts: number; index: number; P: number; N: number; B: number; S: number; F: number }
@@ -169,18 +169,19 @@ export class Crowd {
   private P: Float32Array; private Q: Float32Array; private look: Float32Array; private row: Float32Array; private from: Float32Array; private fade: Float32Array; private kit: Float32Array; private size: Float32Array; private fxv: Float32Array; private kind: Uint8Array; private clip: Uint8Array; private col: Float32Array;
   /** the painted street: a dark spot where each man stands */ private fine = false; private infos: ClipInfo[] = []; private ids: Record<string, number> = {}; private draws: Draw[] = []; private casts: Draw[] = []; /** the detailed soldier: closest, then close */ private hero: Draw[] = []; /** pixels tall at which he gets all his detail, and how many may have it at once */ heroPx = 170; heroes = 14; /** which detailed person each body is, -1 for none */ private who: Int8Array; /** how many kinds of detailed soldier there are; the townspeople come after them */ private army = 0; /** each kind's first mesh in hero, and how many it has */ private first: number[] = []; private levels: number[] = [];; private kin: Kin[] = []; private lean: Float32Array; private frustum = new THREE.Frustum(); private pv = new THREE.Matrix4(); private ball = new THREE.Sphere(); private screen = new THREE.Vector2(); private c = new THREE.Color();
 
+  /** more movements, one small file for each mission that needs its own (written as film_moves.bin is), read together with the soldiers' */ static extra: string[] = [];
   static async load(url: string, opt: Options) {
     const get = async (u: string) => { const r = await fetch(u); if (!r.ok) throw new Error(`crowd: ${u} ${r.status}`); return r.arrayBuffer(); };
     // without the detailed soldier the plain ones still march
     const one = async (n: Near & Partial<Kin>) => { try { const tl = new THREE.TextureLoader(), [d, map, normal] = await Promise.all([get(n.url), tl.loadAsync(n.map), n.normal ? tl.loadAsync(n.normal) : undefined]); if (normal) { normal.flipY = false; normal.anisotropy = 4; } return { d, map, normal, kin: { kit: 0, share: 1, ...n } }; } catch (e) { console.warn('crowd: no detailed people', n.url, e); return null; } };
-    const nears = opt.near ? [opt.near].flat() : []; const [a, moves, more, ...all] = await Promise.all([get(url), nears[0]?.moves ? get(nears[0].moves) : null, Promise.all((opt.more ?? []).map(get)), ...nears.map(one), ...(opt.folk ?? []).map(one)]); return new Crowd(a, opt, all.slice(0, nears.length).filter((f) => !!f), all.slice(nears.length).filter((f) => !!f), [moves, ...more].filter((m) => !!m));
+    const nears = opt.near ? [opt.near].flat() : []; const more = Promise.all(nears[0]?.moves ? Crowd.extra.map((u) => get(u).catch(() => null)) : []); const [a, moves, ...all] = await Promise.all([get(url), nears[0]?.moves ? get(nears[0].moves) : null, ...nears.map(one), ...(opt.folk ?? []).map(one)]); return new Crowd(a, opt, all.slice(0, nears.length).filter((f) => !!f), all.slice(nears.length).filter((f) => !!f), [moves, ...(await more)]);
   }
 
-  constructor(data: ArrayBuffer, opt: Options, soldiers: Loaded[] = [], folk: Loaded[] = [], layers: ArrayBuffer[] = []) {
+  constructor(data: ArrayBuffer, opt: Options, soldiers: Loaded[] = [], folk: Loaded[] = [], moreMoves: (ArrayBuffer | null)[] = []) {
     const m = this.max = opt.max; this.shadowFar = opt.shadows === false ? 0 : opt.shadowFar ?? 120; this.budget = opt.budget ?? 9e5; this.group.name = 'crowd';
     const n = new DataView(data).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(data, 4, n))) as Header, o = 4 + n, w = h.bones * 3;
     let poses = new Uint16Array(data.slice(o + h.pose, o + h.pose + w * h.rows * 8));
-    for (const moves of layers) { const k = new DataView(moves).getUint32(0, true), x = JSON.parse(new TextDecoder().decode(new Uint8Array(moves, 4, k))) as { rows: number; clips: Record<string, ClipInfo> }, own = new Uint16Array(moves.slice(4 + k, 4 + k + w * x.rows * 8)), all = new Uint16Array(poses.length + own.length); all.set(poses); all.set(own, poses.length); poses = all; for (const [n, c] of Object.entries(x.clips)) h.clips[n] = { ...c, at: c.at + h.rows }; h.rows += x.rows; }
+    for (const moves of moreMoves) if (moves) { const k = new DataView(moves).getUint32(0, true), x = JSON.parse(new TextDecoder().decode(new Uint8Array(moves, 4, k))) as { rows: number; clips: Record<string, ClipInfo> }, own = new Uint16Array(moves.slice(4 + k, 4 + k + w * x.rows * 8)), all = new Uint16Array(poses.length + own.length); all.set(poses); all.set(own, poses.length); poses = all; for (const [n, c] of Object.entries(x.clips)) h.clips[n] = { ...c, at: c.at + h.rows }; h.rows += x.rows; }
     this.poses = poses; this.width = h.bones * 12;
     const pose = new THREE.DataTexture(poses, w, h.rows, THREE.RGBAFormat, THREE.HalfFloatType); pose.minFilter = pose.magFilter = THREE.LinearFilter; pose.generateMipmaps = false; pose.needsUpdate = true;
     for (const [k, c] of Object.entries(h.clips)) { this.ids[k] = this.infos.length; this.infos.push(c); this.stride[k] = c.stride; }

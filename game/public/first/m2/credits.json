@@ -1,0 +1,146 @@
+[
+ {
+  "used_as": "pit.glb",
+  "title": "Stone Fire Pit",
+  "author": "Sebastian Platen",
+  "licence": "CC0 1.0",
+  "licence_link": "https://polyhaven.com/license",
+  "source_link": "https://polyhaven.com/a/stone_fire_pit",
+  "changed": "fewer triangles (3887 to 3887), smaller pictures as webp, origin at the middle of the foot; made lighter or shorter again for mission 2"
+ },
+ {
+  "used_as": "tent.glb",
+  "title": "Tent",
+  "author": "venik42",
+  "licence": "CC BY 4.0",
+  "licence_link": "https://creativecommons.org/licenses/by/4.0/",
+  "source_link": "https://sketchfab.com/3d-models/979c0784868b4fdeb2b4563f65e0b5b4",
+  "changed": "fewer triangles (5360 to 5105), smaller pictures as webp, size set to real metres, origin at the middle of the foot; made lighter or shorter again for mission 2"
+ },
+ {
+  "used_as": "wagon.glb",
+  "title": "Old Cart",
+  "author": "longtail",
+  "licence": "CC BY 4.0",
+  "licence_link": "https://creativecommons.org/licenses/by/4.0/",
+  "source_link": "https://sketchfab.com/3d-models/f536745fd82144eeb5cc4900a48e816e",
+  "changed": "fewer triangles (17506 to 7997), smaller pictures as webp, size set to real metres, origin at the middle of the foot; made lighter or shorter again for mission 2"
+ },
+ {
+  "used_as": "howitzer.glb",
+  "title": "Škoda 149-mm howitzer",
+  "author": "Yevhenii_D (YevheniiDubiaha)",
+  "licence": "CC BY 4.0",
+  "licence_link": "https://creativecommons.org/licenses/by/4.0/",
+  "source_link": "https://sketchfab.com/3d-models/8b619e8bffc1417bb49644813ccdbd96",
+  "changed": "fewer triangles (8155 to 8155), smaller pictures as webp, size set to real metres, origin at the middle of the foot; made lighter or shorter again for mission 2"
+ },
+ {
+  "used_as": "sacks.glb",
+  "title": "Sack_v2",
+  "author": "thedrone",
+  "licence": "CC BY 4.0",
+  "licence_link": "https://creativecommons.org/licenses/by/4.0/",
+  "source_link": "https://sketchfab.com/3d-models/74f60f70effb486faf645519b3dae1a9",
+  "changed": "fewer triangles (7200 to 7200), smaller pictures as webp, size set to real metres, origin at the middle of the foot, six sacks put together; made lighter or shorter again for mission 2"
+ },
+ {
+  "used_as": "fir_a.glb, fir_b.glb",
+  "title": "Fir Tree 01",
+  "author": "Rob Tuytel, Rico Cilliers (Poly Haven)",
+  "licence": "CC0 1.0",
+  "licence_link": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source_link": "https://polyhaven.com/a/fir_tree_01",
+  "changed": "the full tree was photographed from two sides into one picture on four crossed planes; made lighter or shorter again for mission 2"
+ },
+ {
+  "used_as": "rock_a.glb",
+  "title": "Rock Moss Set 01",
+  "author": "Kless Gyzen (Poly Haven)",
+  "licence": "CC0 1.0",
+  "licence_link": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source_link": "https://polyhaven.com/a/rock_moss_set_01",
+  "changed": "made lighter, pictures 1024 webp, stood on the ground, colour calmed; made lighter or shorter again for mission 2"
+ },
+ {
+  "used_as": "rock_b.glb",
+  "title": "Rock Moss Set 01",
+  "author": "Kless Gyzen (Poly Haven)",
+  "licence": "CC0 1.0",
+  "licence_link": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source_link": "https://polyhaven.com/a/rock_moss_set_01",
+  "changed": "made lighter, pictures 1024 webp, stood on the ground, colour calmed; made lighter or shorter again for mission 2"
+ },
+ {
+  "used_as": "rock_c.glb",
+  "title": "Rock Moss Set 01",
+  "author": "Kless Gyzen (Poly Haven)",
+  "licence": "CC0 1.0",
+  "licence_link": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source_link": "https://polyhaven.com/a/rock_moss_set_01",
+  "changed": "made lighter, pictures 1024 webp, stood on the ground, colour calmed; made lighter or shorter again for mission 2"
+ },
+ {
+  "used_as": "next/arms_sfx/door_1.mp3",
+  "title": "G49-01-Wooden Train Compartment Doors",
+  "author": "craigsmith",
+  "licence": "CC0 1.0",
+  "licence_link": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source_link": "https://freesound.org/people/craigsmith/sounds/438790/",
+  "changed": "cut, levelled, mono, MP3; made lighter or shorter again for mission 2"
+ },
+ {
+  "used_as": "next/arms_sfx/incoming_1.mp3",
+  "title": "R18-04-Artillery Shells Fly Overhead",
+  "author": "craigsmith",
+  "licence": "CC0 1.0",
+  "licence_link": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source_link": "https://freesound.org/people/craigsmith/sounds/486035/",
+  "changed": "cut, levelled, mono, MP3; made lighter or shorter again for mission 2"
+ },
+ {
+  "used_as": "next/arms_sfx/horn_1.mp3",
+  "title": "G39-16-Bugle Call",
+  "author": "craigsmith",
+  "licence": "CC0 1.0",
+  "licence_link": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source_link": "https://freesound.org/people/craigsmith/sounds/438633/",
+  "changed": "cut, levelled, mono, MP3; made lighter or shorter again for mission 2"
+ },
+ {
+  "used_as": "next/arms_sfx/cloth_1.mp3",
+  "title": "R27-32-Heavy Cloth Fluttering or Torch",
+  "author": "craigsmith",
+  "licence": "CC0 1.0",
+  "licence_link": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source_link": "https://freesound.org/people/craigsmith/sounds/481930/",
+  "changed": "cut, levelled, mono, MP3, joined end to end; made lighter or shorter again for mission 2"
+ },
+ {
+  "used_as": "next/arms_sfx/campfire_1.mp3",
+  "title": "campfire in a forest at night",
+  "author": "Duophonic",
+  "licence": "CC0 1.0",
+  "licence_link": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source_link": "https://freesound.org/people/Duophonic/sounds/248303/",
+  "changed": "cut, levelled, mono, MP3, joined end to end; made lighter or shorter again for mission 2"
+ },
+ {
+  "used_as": "next/arms_sfx/cart_1.mp3",
+  "title": "R21-60-Wooden Wagon Driver Perspective",
+  "author": "craigsmith",
+  "licence": "CC0 1.0",
+  "licence_link": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source_link": "https://freesound.org/people/craigsmith/sounds/480028/",
+  "changed": "cut, levelled, mono, MP3, joined end to end; made lighter or shorter again for mission 2"
+ },
+ {
+  "used_as": "next/arms_sfx/whinny_1.mp3",
+  "title": "G38-15-Perfect Horse Whinny",
+  "author": "craigsmith",
+  "licence": "CC0 1.0",
+  "licence_link": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source_link": "https://freesound.org/people/craigsmith/sounds/437110/",
+  "changed": "cut, levelled, mono, MP3; made lighter or shorter again for mission 2"
+ }
+]
