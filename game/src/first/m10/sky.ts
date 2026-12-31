@@ -1,0 +1,7 @@
+import * as THREE from 'three';
+import type { Outdoors } from '../../inch/places/light';
+const C = (r: number, g: number, b: number) => new THREE.Color(r, g, b);
+/** clear after rain, a high moon over the south roofs: the street is half silver, half ink */ export const NIGHT: Outdoors = { dir: new THREE.Vector3(0.42, 0.72, -0.55).normalize(), sun: { color: C(0.60, 0.76, 1), power: 3.2 }, env: 0.62, eye: 1.42,
+  sky: { zenith: C(0.0045, 0.0075, 0.016), mid: C(0.012, 0.019, 0.034), low: C(0.038, 0.053, 0.078), glow: C(0.15, 0.18, 0.24), disc: C(26, 29, 34), cloudLit: C(0.18, 0.22, 0.29), cloudDark: C(0.010, 0.013, 0.021), ground: C(0.02, 0.022, 0.028), cover: 0.42, seed: 3.7, scale: 1.1 },
+  air: { cool: C(0.026, 0.036, 0.056), warm: C(0.10, 0.12, 0.155), haze: 0.0046, from: 6 }, walls: { sky: C(0.12, 0.15, 0.23), noon: 0, lamps: 1 }, hills: null };
+/** first light behind the church */ export const MORNING: Outdoors = { ...NIGHT, dir: new THREE.Vector3(0.88, 0.31, 0.22).normalize(), sun: { color: C(1, 0.74, 0.50), power: 4.6 }, env: 1.5, eye: 1.45, sky: { zenith: C(0.06, 0.09, 0.20), mid: C(0.20, 0.20, 0.30), low: C(0.82, 0.42, 0.22), glow: C(1.7, 0.80, 0.32), disc: C(50, 28, 12), cloudLit: C(1.05, 0.52, 0.30), cloudDark: C(0.13, 0.12, 0.17), ground: C(0.10, 0.09, 0.08), cover: 0.55, seed: 5.4, scale: 0.9 }, air: { cool: C(0.20, 0.22, 0.30), warm: C(0.72, 0.42, 0.24), haze: 0.0026, from: 0 }, walls: { sky: C(0.5, 0.52, 0.6), noon: 0.25, lamps: 0.3 }, hills: [C(0.09, 0.08, 0.10), C(0.34, 0.26, 0.28)] };
