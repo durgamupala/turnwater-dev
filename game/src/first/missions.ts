@@ -18,6 +18,7 @@ export interface Mission { n: number; name: string; /** its first part */ first:
 export const MISSIONS: Record<number, () => Promise<Mission>> = {
   0: () => import('./m0').then((m) => m.mission),
   2: () => import('./m2').then((m) => m.mission),
+  6: () => import('./m6').then((m) => m.mission),
 };
 /** the open mission: put up, and gone to */
 export class Open {
