@@ -1,0 +1,41 @@
+import type { Solid, Solids } from '../../foot/solids';
+import { noise, sm } from '../m12/plan';
+/* THE HILL, as numbers: a flat top of forty-two metres, meadow slopes with oaks on three sides, a cliff over a lake on the fourth. No pictures here.
+   u runs east, v runs south, from the middle of the top; the world has the middle at X, Z. The top is laid out in tiles of three metres, and every tile is nine squares of one metre. */
+export const X = 2000, Z = 330, TILE = 3, N = 14, HALF = 21, DEEP = -14, WATER = -14.55, DITCH = 1.95, RING = 74; export { noise, sm };
+const hyp = Math.hypot, clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+/** how far outside the flat top */ export const out = (u: number, v: number) => hyp(Math.max(0, Math.abs(u) - HALF), Math.max(0, Math.abs(v) - HALF));
+/** the hill as it was before anybody dug */
+export function bare(x: number, z: number) { const u = x - X, v = z - Z, q = out(u, v < 0 ? v : Math.min(v, HALF)), n = sm(1, 14, q), r = hyp(u, v), river = sm(RING + 3, RING + 8, r) * (1 - sm(RING + 15, RING + 22, r)), far = sm(RING + 18, RING + 95, r);
+  const slope = DEEP * sm(0, 44, q) + n * (1.1 * (noise(x / 13, z / 13) - 0.5) + 0.35 * (noise(x / 4.3, z / 4.3 + 7) - 0.5)) - 1.9 * river + far * (6 + 26 * noise(x / 90 + 2, z / 90)); if (v <= HALF) return slope; const k = v - HALF + 0.7 * (noise(x / 3, 4) - 0.5) * sm(0, 2, v - HALF), lake = -16.8; const c = lake * sm(0.15, 4.6, k) ; return v > 60 ? Math.max(lake, slope - 30 * (1 - sm(120, 190, v))) : Math.min(slope, c); }
+export interface Tree { x: number; z: number; r: number; h: number; seed: number; /** chops it still takes */ left: number; /** 0 stands .. 1 lies */ fall: number; way: number; gone: boolean; s: Solid; by: number }
+export interface Rock { x: number; z: number; hx: number; hz: number; h: number; turn: number; left: number; gone: boolean; s: Solid; by: number }
+/** tiles nobody can build on: the house, the well, the shaft, the forge, the stores, the way to the door */
+export const KEEP = new Set<number>(); const keep = (i0: number, j0: number, i1: number, j1: number) => { for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) KEEP.add(j * N + i); }; keep(5, 11, 8, 12); keep(5, 10, 8, 10); keep(2, 11, 3, 12); keep(10, 11, 11, 12); keep(1, 9, 1, 9); keep(12, 9, 12, 9); keep(0, 13, 13, 13);
+export const HOUSE = { u: 0, v: 15, hu: 6, hv: 3 }, DOOR = { x: X, z: Z + 11.4 }, WELL = { x: X - 16.5, z: Z + 7.5 }, SHAFT = { x: X + 16.5, z: Z + 7.5 }, FORGE = { x: X - 12, z: Z + 15 }, STORE = { x: X + 12, z: Z + 15 };
+export const tileAt = (x: number, z: number) => { const i = Math.floor((x - X + HALF) / TILE), j = Math.floor((z - Z + HALF) / TILE); return i < 0 || j < 0 || i >= N || j >= N ? -1 : j * N + i; }, tx = (t: number) => X - HALF + (t % N + 0.5) * TILE, tz = (t: number) => Z - HALF + (Math.floor(t / N) + 0.5) * TILE;
+export const near4 = (t: number): number[] => { const i = t % N, j = Math.floor(t / N); return [i + 1 < N ? t + 1 : -1, j + 1 < N ? t + N : -1, i > 0 ? t - 1 : -1, j > 0 ? t - N : -1]; };
+/** east, south, west, north, as steps */ export const DIR: [number, number][] = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+export class Hill {
+  /** 0..1 how deep each tile has been dug */ dug = new Float32Array(N * N); trees: Tree[] = []; rocks: Rock[] = []; ver = 0;
+  constructor(public S: Solids) { let s = 5; const R = () => ((s = (s * 48271) % 2147483647) / 2147483647), far = (x: number, z: number, d: number) => this.trees.every((t) => hyp(t.x - x, t.z - z) > d) && this.rocks.every((t) => hyp(t.x - x, t.z - z) > d);
+    const rock = (x: number, z: number, hx: number, hz: number, h: number, turn: number) => { const y = bare(x, z), q: Rock = { x, z, hx, hz, h, turn, left: Math.max(3, Math.round(hx * hz * h * 1.7)), gone: false, by: -1, s: S.add({ x, z, turn, hx, hz, y0: y - 1, y1: y + h, id: 'boulder' }) }; this.rocks.push(q); };
+    /* boulders at the shoulder of the hill and further down, never right in the middle of a side */ for (let i = 0; i < 400 && this.rocks.length < 24; i++) { const u = (R() * 2 - 1) * 60, v = -60 + R() * 74, q = out(u, v), a = 0.8 + R() * 1.0; if (q < 3 || q > 42 || !far(X + u, Z + v, 6)) continue; rock(X + u, Z + v, a, a * (0.6 + R() * 0.3), 0.7 + R() * 1.1, R() * 3); }
+    for (let i = 0; i < 900 && this.trees.length < 60; i++) { const u = (R() * 2 - 1) * 62, v = -62 + R() * 80, q = out(u, v); if (q < 4.5 || q > 44 || !far(X + u, Z + v, 4.6) || Math.abs(u) < 3 && v < 0) continue; this.oak(X + u, Z + v, R); } for (const [u, v] of [[-17.5, -16.4], [16.6, -13.4]]) this.oak(X + u, Z + v, R); }
+  private oak(x: number, z: number, R: () => number) { const r = 0.24 + R() * 0.12, y = bare(x, z); this.trees.push({ x, z, r, h: 6.2 + R() * 2.4, seed: Math.floor(R() * 1e6), left: 5, fall: 0, way: R() * 6.28, gone: false, by: -1, s: this.S.add({ x, z, turn: 0, hx: r, hz: r, y0: y - 0.5, y1: y + 6, id: 'oak', round: r } as Solid) }); }
+  /** how deep it is at this place because somebody dug there */ hole(x: number, z: number) { const t = tileAt(x, z); if (t < 0 || this.dug[t] <= 0) return 0; const a = (x - X + HALF) % TILE, b = (z - Z + HALF) % TILE, o = near4(t), d = (k: number, e: number) => (o[k] >= 0 && this.dug[o[k]] > 0.5 ? 9 : e); return this.dug[t] * DITCH * sm(0.04, 0.95, Math.min(d(0, TILE - a), d(1, TILE - b), d(2, a), d(3, b))); }
+  y = (x: number, z: number) => bare(x, z) - this.hole(x, z);
+  /** how far a ray gets before the ground */ ray(o: { x: number; y: number; z: number }, d: { x: number; y: number; z: number }, max: number) { let t = 0.4; while (t < max) { const h = o.y + d.y * t - this.y(o.x + d.x * t, o.z + d.z * t); if (h < 0) return t; t += Math.max(0.35, h * 0.6); } return max; }
+}
+/** squares of one metre, for ways */
+export const GX0 = -64, GZ0 = -64, GW = 128, GH = 86, cellAt = (x: number, z: number) => { const i = Math.floor(x - X - GX0), j = Math.floor(z - Z - GZ0); return i < 0 || j < 0 || i >= GW || j >= GH ? -1 : j * GW + i; }, cx = (c: number) => X + GX0 + (c % GW) + 0.5, cz = (c: number) => Z + GZ0 + Math.floor(c / GW) + 0.5;
+export type Cost = (c: number) => number;
+/** how far it is from everywhere to one of these squares; what it costs to go into a square says `cost` (1 = open ground, Infinity = never) */
+export function flood(goals: number[], cost: Cost): Float32Array { const n = GW * GH, d = new Float32Array(n).fill(1e9), hk: number[] = [], hv: number[] = [], C = new Float32Array(n).fill(-1), at = (c: number) => (C[c] < 0 ? (C[c] = cost(c)) : C[c]);
+  const push = (k: number, v: number) => { let i = hk.length; hk.push(k); hv.push(v); while (i) { const p = (i - 1) >> 1; if (hk[p] <= k) break; hk[i] = hk[p]; hv[i] = hv[p]; i = p; } hk[i] = k; hv[i] = v; }, pop = () => { const v = hv[0], k = hk.pop()!, w = hv.pop()!, m = hk.length; if (m) { let i = 0; for (;;) { let c = i * 2 + 1; if (c >= m) break; if (c + 1 < m && hk[c + 1] < hk[c]) c++; if (k <= hk[c]) break; hk[i] = hk[c]; hv[i] = hv[c]; i = c; } hk[i] = k; hv[i] = w; } return v; };
+  for (const g of goals) if (g >= 0) { d[g] = 0; push(0, g); } const done = new Uint8Array(n);
+  while (hk.length) { const c = pop(); if (done[c]) continue; done[c] = 1; const i = c % GW, j = Math.floor(c / GW), here = at(c); if (here > 1e8) continue; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { if (!a && !b) continue; const p = i + a, q = j + b; if (p < 0 || q < 0 || p >= GW || q >= GH) continue; const o = q * GW + p, e = at(o); if (e > 1e8 || done[o]) continue; if (a && b && (at(j * GW + p) > 2.4 || at(q * GW + i) > 2.4)) continue; const k = d[c] + (a && b ? 1.414 : 1) * (e + here) / 2; if (k < d[o]) { d[o] = k; push(k, o); } } }
+  return d; }
+/** the next square on the way down that field, or -1 */
+export function down(d: Float32Array, x: number, z: number): number { const c = cellAt(x, z); if (c < 0) return -1; const i = c % GW, j = Math.floor(c / GW); let b = -1, m = d[c]; for (let a = -1; a <= 1; a++) for (let e = -1; e <= 1; e++) { if (!a && !e) continue; const p = i + a, q = j + e; if (p < 0 || q < 0 || p >= GW || q >= GH) continue; const o = q * GW + p; if (d[o] >= m) continue; if (a && e && (d[j * GW + p] > d[c] + 6 || d[q * GW + i] > d[c] + 6)) continue; m = d[o]; b = o; } return b; }
+export { clamp, hyp };
