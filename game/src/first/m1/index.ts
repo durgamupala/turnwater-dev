@@ -1,6 +1,5 @@
 import type * as THREE from 'three';
 import type { Film } from '../../inch/film';
-import { AIR } from '../../next/cine';
 import type { Sim } from '../sim';
 import type { View } from '../view';
 import type { World } from '../world';
@@ -15,4 +14,4 @@ import { LuzLook } from './look_luz';
 /* Mission 1, part by part. Rules (wall.ts, town.ts, luz.ts ...) know nothing of pictures; look_*.ts draws what they say. */
 export interface M1 { luz: Luz; siege: Siege; under: Under; town: Town | null }
 export function rules(S: Sim): M1 { const m: M1 = { luz: new Luz(), siege: new Siege(), under: new Under(), town: null }; Object.assign(S.parts, luz(m.luz), { wall: wall(m.siege), p_under: under(m.under) }); return m; }
-export async function looks(m: M1, S: Sim, view: View, world: World, film: Film, scene: THREE.Scene) { const t = (m.town = new Town(S)); S.hooks.push((s, dt) => t.step(s, dt)); const w = new WallLook(S, m.siege, view, world, scene), o = new TownLook(S, t, view, world, scene), u = new UnderLook(S, m.under, view, world, film, scene), l = S.beyond ? new LuzLook(S, m.luz, view, world, film, scene) : null; if (l) { await l.load(AIR); view.looks.push(l); } view.looks.push(w, o, u); return { under: u, luz: l, wall: w, town: o }; }
+export async function looks(m: M1, S: Sim, view: View, world: World, film: Film, scene: THREE.Scene) { const t = (m.town = new Town(S)); S.hooks.push((s, dt) => t.step(s, dt)); const w = new WallLook(S, m.siege, view, world, scene), o = new TownLook(S, t, view, world, scene), u = new UnderLook(S, m.under, view, world, film, scene), l = S.beyond ? new LuzLook(S, m.luz, view, world, film, scene) : null; if (l) { await l.load(); view.looks.push(l); } view.looks.push(w, o, u); return { under: u, luz: l, wall: w, town: o }; }

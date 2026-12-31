@@ -1,13 +1,8 @@
-/* Where the second half of mission 1 happens, in the map's metres (inch/map.ts).
-   THE DRAIN lies by itself 1000 m to the east, so that nothing of the street is in its way: x = 1000 + metres along it. */
-export const D = 1000;
-/** its straight runs: from, to, inside width */
-export const RUNS: { x0: number; z0: number; x1: number; z1: number }[] = [{ x0: D - 2, z0: 0, x1: D + 23.2, z1: 0 }, { x0: D + 22, z0: 1.2, x1: D + 22, z1: -10 }, { x0: D + 25, z0: -13, x1: D + 46.2, z1: -13 }, { x0: D + 45, z0: -11.8, x1: D + 45, z1: -23 }];
-export const WIDE = 2.3, KNEE = 1.3, /** the room in the middle */ ROOM = { x0: D + 19, x1: D + 25, z0: -16, z1: -10, h: 2.9 };
-/** gratings to the street: whoever stands over one sees who's under it */
-export const GRATES = [{ x: D + 6, z: 0 }, { x: D + 12.5, z: 0 }, { x: D + 18.2, z: 0 }, { x: D + 30.5, z: -13 }, { x: D + 37.5, z: -13 }];
-export const GRATE = 0.95, STREET_Y = 3.1;
-export const UP = { x: D + 45, z: -22 };
+/* Where the second half of mission 1 happens, in the map's metres (inch/map.ts). */
+/** the roofers' scaffold on top of the yard's east wall: its boards, from z0 to z1 */
+export const DECK = { x: 65.45, y: 2.8, z0: -27.6, z1: -17.7, x0: 64.72, x1: 66.18 };
+/** the way out of the shed, behind their backs, round the well and the carts, to the street */
+export const OUT: [number, number][] = [[55.6, -27.2], [57.2, -28.7], [60.2, -28.9], [62.0, -28.0], [62.35, -26.2], [62.3, -23.2], [61.7, -21.6], [61.7, -19.6], [62.4, -17.6], [62.4, -13]];
 /** the yard */
 export const WELL = { x: 60.2, z: -25.2, r: 0.85 }, BARREL = { x: 55.62, z: -19.95 }, OIL = { x: 63.2, z: -20.9 }, DOOR = { x: 55, z: -21 };
 /** where a man may stand in the yard and shoot at the workshop: x, z, on his knee */
