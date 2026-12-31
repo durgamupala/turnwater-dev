@@ -1,0 +1,9 @@
+first/m2/fir_a.glb
+first/m2/fir_b.glb
+first/m2/rock_a.glb
+first/m2/rock_b.glb
+tex/pbr/river_small_rocks_d.webp
+tex/pbr/river_small_rocks_n.webp
+tex/pbr/rock_face_03_d.webp
+tex/pbr/rock_face_03_n.webp
+tex/pbr/sparse_grass_d_scan.webp

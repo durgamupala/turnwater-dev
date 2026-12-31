@@ -6,6 +6,7 @@ import { engine, hitEngine, plate, pushOut } from './engine';
 import { Farm } from './farm';
 import { fetch6 } from './fetch';
 import { Field, height, ray, stand, X0, X1, Z0, Z1 } from './field';
+import { more } from './more';
 import { ricks } from './ricks';
 import { share } from './share';
 import { torch } from './torch';
@@ -19,7 +20,7 @@ export function rules(S: Sim, k: { done(t: string, w: string): void }) {
   /** our own supply wagon by the lane */ const shops = new Shops([{ id: 'supply', name: 'Supplies', at: { x: 2011.3, y: height(2011.3, -5.5), z: -5.5 }, on: { x: 2010, y: 1, z: -6 }, goods: ['mag', 'pie', 'plate'] }]);
   M.shop = (dt) => shops.step(S, dt, true);
   /** torches and burning bundles fly past him, and still they're his to stop */ const danger = S.danger.bind(S); S.danger = () => danger() ?? ours(S); const step = S.step.bind(S); S.step = (dt, i) => { const on = S.phase.startsWith('p_6_'); if (on && M.H.fixed) i.jump = false; step(dt, i); if (!on) return; F.step(dt * S.slow); edge(S); apart(S, M.H); const e = M.eng, out = !M.H.fixed; if (e.mine) plate(S, M); if (S.phase !== 'p_6_ricks') shops.step(S, dt * S.slow, false); if (out) pushOut(S, e, S.you, 0.3, true); for (const f of [...S.foes, ...S.pals]) if (f.st !== 'dead' && f.st !== 'fly' && f.own !== 'behind' && f.y < e.y + 0.6 && Math.abs(f.x - e.x) < 14 && !M.H.horses.some((h) => h.rider === f)) pushOut(S, e, f, 0.26, false); };
-  Object.assign(S.parts, torch(M), engine(M), ricks(M), fetch6(M), wind(M), turn(M), share(M, k)); return { F, M, nav };
+  Object.assign(S.parts, torch(M), engine(M), ricks(M), fetch6(M), wind(M), more(M), turn(M), share(M, k)); return { F, M, nav };
 }
 function ours(S: Sim) { if (!S.phase.startsWith('p_6_') || S.shots.some((s) => s.held)) return null; const y = S.you, s = S.shots.filter((q) => q.r === 0 && !q.sent && q.t > 0 && Math.hypot(q.p.x - y.x, q.p.z - y.z) < 34).sort((a, b) => (a.T - a.t) - (b.T - b.t))[0]; return s ? { s, eta: s.T - s.t } : null; }
 /** hedges all round; whoever climbs one is called back */
