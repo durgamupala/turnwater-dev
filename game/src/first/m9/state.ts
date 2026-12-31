@@ -12,7 +12,7 @@ export interface House9 { x: number; z: number; gone: number }
 export class Hill {
   /** what has been said once already */ private done = new Set<string>(); /** the page turns his eyes there once */ turnTo: [number, number] | null = null;
   // the duel
-  nest = 0; /** she's at the sill, 0..1 */ up = 0; /** a glint in her glass */ glint = 0; hats: number[] = []; hatHit: Record<number, number> = {}; tins: number[] = []; long = false; zora: 'here' | 'goes' | 'up' = 'here'; mark = 0; salta: '' | 'free' | 'took' = ''; her: Foe | null = null; bucket = 0;
+  nest = 0; /** she's at the sill, 0..1 */ up = 0; /** a glint in her glass */ glint = 0; hats: number[] = []; hatHit: Record<number, number> = {}; tins: number[] = []; long = false; zora: 'here' | 'goes' | 'up' = 'here'; mark = 0; salta: '' | 'free' | 'took' = ''; her: Foe | null = null; bucket = 0; /** she's given up the windows */ hush = false;
   // the field
   /** pieces of the wire: open or not, and how far the cutting is */ wire: { z: number; open: number; s: ReturnType<Place['S']['add']> }[] = []; cow = 0; /** a line of bullets goes over the field */ beam: { z: number; on: boolean; from: P3 } | null = null; crowdT = 0; entry = 0;
   // the telephone
@@ -22,7 +22,7 @@ export class Hill {
   // under the hill
   hang: Hang[] = []; pins = { lift: false, wheel: false }; alarm = 0; left = 300; lamp: P3 | null = null; engine = 0; door = 0;
   // the top
-  yaw = -Math.PI / 2; lift = 1; kick = 0; big: Big | null = null; bigR = 0; shots = 0; town: House9[] = []; wheelA = 0; kept: '' | 'keep' | 'blow' = ''; blown = 0; saved = 0; flag = 0; smokeAt: P3[] = [];
+  yaw = -Math.PI / 2; lift = 1; kick = 0; big: Big | null = null; bigR = 0; shots = 0; town: House9[] = []; wheelA = 0; /** both hands on the great wheel */ turning = false; kept: '' | 'keep' | 'blow' = ''; blown = 0; saved = 0; flag = 0; smokeAt: P3[] = [];
   constructor(public place: Place, public nav: Nav) { place.hang.forEach((h, i) => this.hang.push({ a: 0, v: 0, d: i * 1.7, t: 0 })); place.wires.forEach(() => this.tins.push(0)); for (let k = 0; k < 12; k++) this.town.push({ x: X - 118 - (k % 6) * 13, z: k < 6 ? -11 : 11, gone: 0 }); }
   once(S: Sim, k: string, s = k) { if (this.done.has(k)) return false; this.done.add(k); S.say(s); return true; } forget() { this.done.clear(); }
   clear(S: Sim) { S.foes = []; S.pals = []; S.bullets = []; S.shots = []; S.busy = null; S.hint = ''; S.unseen = false; S.pool = null; this.her = null; this.beam = null; this.smokes = []; this.guns = []; this.big = null; this.lamp = null; this.palmDown = 0; }
