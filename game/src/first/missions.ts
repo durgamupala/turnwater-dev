@@ -15,6 +15,7 @@ export interface Mission { n: number; name: string; /** its first part */ first:
 /** one line for each mission; numbers and names as in the list of missions */
 export const MISSIONS: Record<number, () => Promise<Mission>> = {
   0: () => import('./m0').then((m) => m.mission),
+  3: () => import('./m3').then((m) => m.mission),
 };
 /** the open mission: put up, and gone to */
 export class Open {
