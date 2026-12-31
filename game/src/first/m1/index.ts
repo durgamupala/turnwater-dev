@@ -4,9 +4,13 @@ import { AIR } from '../../next/cine';
 import type { Sim } from '../sim';
 import type { View } from '../view';
 import type { World } from '../world';
+import { Town } from '../town';
+import { TownLook } from '../town_look';
+import { Siege, wall } from '../wall';
+import { WallLook } from '../look_wall';
 import { Luz, luz } from './luz';
 import { LuzLook } from './look_luz';
-/* The second half of mission 1, part by part. Rules (luz.ts ...) know nothing of pictures; look_*.ts draws what they say. */
-export interface M1 { luz: Luz }
-export function rules(S: Sim): M1 { const m: M1 = { luz: new Luz() }; Object.assign(S.parts, luz(m.luz)); return m; }
-export async function looks(m: M1, S: Sim, view: View, world: World, film: Film, scene: THREE.Scene) { const l = new LuzLook(S, m.luz, view, world, film, scene); await l.load(AIR); view.looks.push(l); return { luz: l }; }
+/* Mission 1, part by part. Rules (wall.ts, town.ts, luz.ts ...) know nothing of pictures; look_*.ts draws what they say. */
+export interface M1 { luz: Luz; siege: Siege; town: Town | null }
+export function rules(S: Sim): M1 { const m: M1 = { luz: new Luz(), siege: new Siege(), town: null }; Object.assign(S.parts, luz(m.luz), { wall: wall(m.siege) }); return m; }
+export async function looks(m: M1, S: Sim, view: View, world: World, film: Film, scene: THREE.Scene) { const t = (m.town = new Town(S)); S.hooks.push((s, dt) => t.step(s, dt)); const w = new WallLook(S, m.siege, view, world, scene), o = new TownLook(S, t, view, world, scene), l = new LuzLook(S, m.luz, view, world, film, scene); await l.load(AIR); view.looks.push(w, o, l); return { luz: l, wall: w, town: o }; }
