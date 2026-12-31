@@ -16,7 +16,7 @@ export interface Stage { /** everything of this place that is drawn */ group: TH
 export interface Mission { n: number; name: string; /** who made what it borrows, when the licence asks for the name */ thanks?: string; /** its first part */ first: string; /** sky, sun and air; left out: the morning of mission 1 */ sky?: Outdoors; make(k: Kit): Promise<Stage> }
 /** movements a mission brings along */ Crowd.extra.push('first/m2/ride.bin', 'first/m6/work.bin');
 /** one line for each mission; numbers and names as in the list of missions */
-/** those Raju's page offers, by their names in the list */ export const NAMES: Record<number, string> = { 2: 'The canyon road', 3: 'Nothing in your hands', 4: 'The Late', 5: 'Under the wells', 6: 'Harvest', 7: 'The quarry', 8: 'Forty chimneys' };
+/** those Raju's page offers, by their names in the list */ export const NAMES: Record<number, string> = { 2: 'The canyon road', 3: 'Nothing in your hands', 4: 'The Late', 5: 'Under the wells', 6: 'Harvest', 7: 'The quarry', 8: 'Forty chimneys', 12: 'Three nights on the plain' };
 export const MISSIONS: Record<number, () => Promise<Mission>> = {
   0: () => import('./m0').then((m) => m.mission),
   3: () => import('./m3').then((m) => m.mission),
@@ -26,6 +26,7 @@ export const MISSIONS: Record<number, () => Promise<Mission>> = {
   6: () => import('./m6').then((m) => m.mission),
   7: () => import('./m7').then((m) => m.mission),
   8: () => import('./m8').then((m) => m.mission),
+  12: () => import('./m12').then((m) => m.mission),
 };
 /** the open mission: put up, and gone to */
 /** what a mission changes in the shared rules (its own ground, hedges, ways of walking, step) holds only while it is open: two missions stand on the same spot, and the canyon's cliffs must not stand in the field */
