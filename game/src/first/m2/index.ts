@@ -10,7 +10,7 @@ import { NEST } from './places';
 import { DAWN, GorgeLook, NIGHT } from './look_gorge';
 import { HorseLook } from './look_horses';
 const MOON = new THREE.Color(0.8, 0.96, 1.25);
-export const mission: Mission = { n: 2, name: 'The canyon road', first: 'p_2_ride', sky: NIGHT,
+export const mission: Mission = { n: 2, name: 'The canyon road', thanks: 'With thanks to venik42 (tent), longtail (old cart), Yevhenii_D (howitzer) and thedrone (sacks), Sketchfab, CC BY 4.0, changed for this game.', first: 'p_2_ride', sky: NIGHT,
   async make(k: Kit) {
     const { S, film, view, world } = k, { g, M } = rules(S, k), first = () => (window as never as { first?: { cam: THREE.PerspectiveCamera; yaw: number; pitch: number; set(y: number, p: number): void } }).first;
     const look = new GorgeLook(g, S.solids), horses = new HorseLook(M, S, world.stuff, view.snd as never), l = new GLTFLoader(); await look.load(film.gl); await horses.load(l, look.stuff); const camp = new CampLook(M, g, S, world.stuff); await camp.load(l, look.stuff, world.maxim); look.group.add(horses.group, camp.group); /* the machine gun stands in the town's group, which is put away here */ k.scene.attach(world.maxim);
