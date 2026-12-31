@@ -13,7 +13,7 @@ export const YARDS: Place = {
   ways: [{ p: [[23, 6, 2.8], [23, 9, 2.4], [11, 9, 2.0], [11, 26, 0.4], [7, 34, -0.9], [7, 42, -2.5]] }, { p: [[40, 6, 2.8], [40, 9, 2.4], [52, 9, 2.0], [52, 26, 0.4], [56, 34, -0.9], [56, 42, -2.5]] }, { p: [[31, 20, 1.6], [31, 25, 0.4]] }, { p: [[31, 31, 0.3], [31, 42, -2.5]] }, { p: [[12, 26, 0.4], [29, 27, 0.35]] }, { p: [[35, 27, 0.35], [52, 26, 0.4]] }, { p: [[8, 19, 1.3], [11, 19, 1.0]] }, { p: [[53, 19, 1.0], [56, 19, 1.3]] }, { p: [[38, 14, 1.7], [52, 14, 1.6]], raw: true }, { p: [[13, 16, 1.4], [25, 16, 1.7]], raw: true }],
   fall: [[14, 9, 17, 10], [11, 21, 12, 23], [18, 16, 20, 17]], rock: [[24, 7, 39, 10], [0, 0, 20, 7], [44, 0, 63, 7], [15, 32, 27, 47], [38, 32, 50, 47]], pillars: [[28, 14], [34, 14], [28, 17], [34, 17], [27, 2], [32, 2], [37, 2]],
   wells: [{ x: 5, z: 19, name: 'the west yard' }, { x: 31, z: 16, name: 'your own yard' }, { x: 58, z: 19, name: 'the school yard' }], ladder: [26, 13], stock: [36, 18], start: [30, 17, 0], mouths: [{ x: 7, z: 44, name: 'the west tunnel' }, { x: 32, z: 44, name: 'the middle tunnel' }, { x: 56, z: 44, name: 'the east tunnel' }],
-  springs: [{ x0: 22, z0: 1, x1: 42, z1: 5, head: 4.6, q: 5 }], gates: [{ x: 23, z: 6, wheel: [24, 5], name: 'the west gate' }, { x: 40, z: 6, wheel: [39, 5], name: 'the east gate' }], crew: [30, 15],
+  springs: [{ x0: 22, z0: 1, x1: 42, z1: 5, head: 4.6, q: 5 }], gates: [{ x: 23, z: 6, wheel: [22, 5], name: 'the west gate' }, { x: 40, z: 6, wheel: [39, 5], name: 'the east gate' }], sharp: [[22, 6], [22, 5], [25, 6], [39, 6], [39, 5], [42, 6]], crew: [30, 15],
 };
 /** the roof has come down: three hollows with people in them, water rising from below */
 export const FALLEN: Place = {
@@ -27,5 +27,5 @@ export const ROUND: Place = {
   w: 66, h: 40, halls: [{ x0: 14, z0: 10, x1: 33, z1: 29, y: 0, round: true }, { x0: 2, z0: 17, x1: 7, z1: 22, y: 2.0 }, { x0: 15, z0: 1, x1: 32, z1: 5, y: 3.4 }, { x0: 58, z0: 16, x1: 63, z1: 23, y: -3.4 }],
   ways: [{ p: [[8, 19, 1.9], [14, 19, 0.1]] }, { p: [[34, 19, 0], [58, 19, -3.3]], w: 3 }, { p: [[23, 6, 3.3], [23, 9, 0.5]] }, { p: [[59, 24, -3.3], [59, 29, -2.4], [40, 33, 0.2], [5, 33, 1.6], [5, 23, 2.0]], w: 1, raw: true }, { p: [[5, 16, 2.1], [5, 3, 3.3], [14, 3, 3.4]], w: 1, raw: true }],
   fall: [[59, 26, 59, 28], [46, 31, 50, 33]], rock: [[34, 0, 65, 14], [0, 0, 13, 15], [61, 25, 65, 39]], pillars: [[17, 14], [28, 14], [17, 24], [28, 24]],
-  wells: [{ x: 4, z: 19, name: 'the church yard' }, { x: 24, z: 19, name: 'the old well' }], ladder: [2, 18], stock: [6, 21], start: [6, 19, 1.57], mouths: [{ x: 60, z: 19, name: 'the river' }], springs: [{ x0: 15, z0: 1, x1: 32, z1: 5, head: 5.4, q: 9 }], gates: [{ x: 23, z: 6, wheel: [22, 5], name: 'the great gate' }], crew: [5, 19],
+  wells: [{ x: 4, z: 19, name: 'the church yard' }, { x: 24, z: 19, name: 'the old well' }], ladder: [2, 18], stock: [6, 21], start: [6, 19, 1.57], mouths: [{ x: 60, z: 19, name: 'the river' }], springs: [{ x0: 15, z0: 1, x1: 32, z1: 5, head: 5.4, q: 9 }], gates: [{ x: 23, z: 6, wheel: [22, 5], name: 'the great gate' }], sharp: [[22, 6], [22, 5], [25, 6]], crew: [5, 19],
 };

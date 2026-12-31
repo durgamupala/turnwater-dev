@@ -1,0 +1,42 @@
+import * as THREE from 'three';
+import { C, type Ground, OPEN } from './ground';
+/* The water in the tunnels, drawn from what ground.ts knows: how high it stands in each square and how it runs. Brown and quick, foam where it breaks, the lamps lying in it as long streaks. */
+const MOST = 1500, LAMPS = 6;
+export class Water {
+  o: THREE.Mesh; private g!: Ground; private P = new Float32Array(MOST * 16 * 3); private F = new Float32Array(MOST * 16 * 4); private geo = new THREE.BufferGeometry(); m: THREE.ShaderMaterial; private lev = new Float32Array(1); n = 0; private flow = new Float32Array(1);
+  constructor() {
+    const ix = new Uint32Array(MOST * 24); for (let i = 0; i < MOST * 4; i++) { const v = i * 4; ix.set([v, v + 2, v + 1, v + 1, v + 2, v + 3], i * 6); } this.geo.setAttribute('position', new THREE.BufferAttribute(this.P, 3).setUsage(THREE.DynamicDrawUsage)); this.geo.setAttribute('f', new THREE.BufferAttribute(this.F, 4).setUsage(THREE.DynamicDrawUsage)); this.geo.setIndex(new THREE.BufferAttribute(ix, 1));
+    this.m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { t: { value: 0 }, held: { value: 0 }, L: { value: Array.from({ length: LAMPS }, () => new THREE.Vector4(0, -99, 0, 0)) }, W: { value: Array.from({ length: 3 }, () => new THREE.Vector4(0, -99, 0, 0)) }, me: { value: 0.6 } },
+      vertexShader: 'attribute vec4 f; varying vec4 F; varying vec3 p; void main(){ F = f; p = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `uniform float t, held, me; uniform vec4 L[${LAMPS}], W[3]; varying vec4 F; varying vec3 p;
+        float h(vec2 q){ vec3 a = fract(vec3(q.xyx) * 0.1031); a += dot(a, a.yzx + 33.33); return fract((a.x + a.y) * a.z); }
+        float n(vec2 q){ vec2 i = floor(q), f = fract(q); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + vec2(1.0)), f.x), f.y); }
+        float hill(vec2 q){ return n(q * 1.7) * 0.6 + n(q * 4.3 + 7.0) * 0.28 + n(q * 10.0 + 3.0) * 0.12; }
+        void main(){ float deep = F.z; if (deep < 0.006) discard; vec2 q = p.xz - 2000.0 * vec2(1.0, 0.0), v = F.xy * (1.0 - held); float sp = length(v); float T = t * (1.0 - held);
+          /* the pattern runs with the water: two of them take turns, so that it never tears */ float c0 = fract(T * 0.7), c1 = fract(T * 0.7 + 0.5), mixk = abs(c0 * 2.0 - 1.0); vec2 a = q - v * c0 * 1.4, b = q + 31.7 - v * c1 * 1.4; float e = 0.05; vec2 drift = vec2(T * 0.10, T * 0.07);
+          #define HL(d) mix(hill(a + d + drift), hill(b + d - drift), mixk)
+          float h0 = HL(vec2(0.0)), hx = HL(vec2(e, 0.0)), hz = HL(vec2(0.0, e)); float rough = 0.05 + 0.10 * min(sp, 3.0); vec3 N = normalize(cross(dFdy(p), dFdx(p))); if (N.y < 0.0) N = -N; float steep = 1.0 - N.y; N = normalize(N + vec3(-(hx - h0), 0.0, -(hz - h0)) / e * rough);
+          vec3 V = normalize(p - cameraPosition), R = reflect(V, N); float fr = 0.03 + 0.97 * pow(1.0 - max(0.0, -dot(V, N)), 5.0); vec3 lit = vec3(0.10, 0.115, 0.14), shine = vec3(0.012, 0.013, 0.015) * (0.5 + R.y);
+          for (int i = 0; i < ${LAMPS}; i++) { vec3 d = L[i].xyz - p; float l = length(d); d /= l; lit += vec3(1.0, 0.60, 0.27) * L[i].w * 4.4 * (0.35 + 0.65 * max(0.0, dot(N, d))) / (1.0 + 1.05 * l * l); float s = max(0.0, dot(R, d)); shine += vec3(1.0, 0.56, 0.22) * L[i].w * (pow(s, 90.0) * 9.0 + pow(s, 12.0) * 0.55) / (1.0 + 0.05 * l * l); }
+          for (int i = 0; i < 3; i++) { vec2 d = W[i].xz - p.xz; float l = length(d); lit += vec3(0.62, 0.76, 0.95) * W[i].w * 1.4 * exp(-l * l * 0.36); shine += vec3(0.6, 0.75, 0.95) * W[i].w * pow(max(0.0, dot(R, normalize(W[i].xyz - p))), 26.0) * 2.0; }
+          { float l = length(p - cameraPosition); lit += vec3(1.0, 0.72, 0.44) * me / (1.0 + 0.9 * l * l) * 2.0; }
+          lit = lit / (1.0 + 0.22 * lit); float foam = smoothstep(1.1, 3.6, sp + steep * 5.0 + F.w); foam *= smoothstep(0.40, 0.72, h0 * 0.75 + 0.25 * n(a * 17.0) + 0.24 * foam); /* froth along the edge */ foam = max(foam, 0.55 * smoothstep(0.05, 0.015, deep) * smoothstep(0.3, 1.0, sp));
+          vec3 mud = mix(vec3(0.115, 0.082, 0.050), vec3(0.030, 0.034, 0.029), smoothstep(0.05, 0.9, deep) * (1.0 - 0.5 * smoothstep(0.5, 2.5, sp))); vec3 col = mud * lit * 1.5; foam *= smoothstep(0.01, 0.10, deep); col = mix(col, vec3(0.40, 0.385, 0.35) * lit, foam * 0.8); col += shine * (0.05 + fr) * (1.0 - foam * 0.7) * 1.5; col = mix(col, col * vec3(0.85, 1.05, 1.25) + vec3(0.012, 0.03, 0.05) * (0.4 + h0), held);
+          float al = smoothstep(0.0, 0.42, deep) * 0.5 + 0.42 * smoothstep(0.0, 0.08, deep); al = max(al, foam * 0.9); al = max(al, fr); gl_FragColor = vec4(col, min(al, 0.97)); }` });
+    this.o = new THREE.Mesh(this.geo, this.m); this.o.frustumCulled = false; this.o.renderOrder = 4; this.o.name = 'water';
+  }
+  place(g: Ground, wells: { x: number; y: number; z: number }[]) { this.g = g; this.lev = new Float32Array(g.n); this.flow = new Float32Array(g.n); const w = this.m.uniforms.W.value as THREE.Vector4[]; w.forEach((v, i) => (wells[i] ? v.set(wells[i].x, wells[i].y + 4, wells[i].z, 1) : v.set(0, -99, 0, 0))); }
+  update(dt: number, slow: number, e: { x: number; y: number; z: number }, held: number, me: number) {
+    const g = this.g, w = g.L.w, L = this.lev, H = g.water, U = this.m.uniforms; U.t.value = (U.t.value + dt * slow) % 1000; U.held.value = held; U.me.value = me; let n = 0;
+    { const l = g.lamps.filter((q) => q.on).map((q) => ({ q, d: Math.hypot(q.x - e.x, q.z - e.z) })).sort((a, b) => a.d - b.d); (U.L.value as THREE.Vector4[]).forEach((v, i) => (l[i] && l[i].d < 30 ? v.set(l[i].q.x, l[i].q.y, l[i].q.z, l[i].q.k) : v.set(0, -99, 0, 0))); }
+    /* how high it stands; a dry square lies a finger under its floor */ for (let i = 0; i < g.n; i++) L[i] = g.kind[i] === OPEN ? (H[i] > 0.012 ? g.bed[i] + H[i] : g.bed[i] - 0.03) : NaN;
+    const P = this.P, F = this.F, dam = (i: number) => { const d = g.damAt[i]; if (d < 0) return null; const q = g.dams.find((o) => o.id === d); return q && q.n ? q : null; }, wetNear = (i: number) => { for (const o of [0, 1, -1, w, -w, w + 1, w - 1, 1 - w, -1 - w]) if (H[i + o] > 0.012) return true; return false; };
+    const any = g.dams.length > 0; const level = (j: number, i: number): number => { /* seen from square i */ if (any && j !== i) { const d = dam(j); if (d) return NaN; } return L[j]; };
+    for (let i = w + 1; i < g.n - w - 1 && n < MOST; i++) { const open = g.kind[i] === OPEN; if (!wetNear(i)) continue; const x = g.cx(i), z = g.cz(i); if (Math.abs(x - e.x) > 48 || Math.abs(z - e.z) > 48) continue; if (!open && !([[-1, -1], [1, -1], [-1, 1], [1, 1]] as const).some(([a, b]) => g.chamfer(i, a, b))) continue; const D = any ? dam(i) : null;
+      let k = n * 16; for (const sz of [-1, 1]) for (const sx of [-1, 1]) { /* one quarter of the square. At a dam each half belongs to its own side */ let b = i; if (D) b = D.alongX ? i + sx : i + sz * w; let lb = L[b]; if (Number.isNaN(lb)) { /* a corner cut from the rock: as high as beside it */ let s = 0, c = 0; for (const o of [sx, sz * w, sx + sz * w]) { const v = L[i + o]; if (!Number.isNaN(v)) { s += v; c++; } } lb = c ? s / c : g.bed[i] - 0.05; }
+        const mean = (l: number[]) => { let s = 0, c = 0; for (const j of l) { const v = level(j, b); if (!Number.isNaN(v)) { s += v; c++; } } return c ? s / c : lb; }; const ex = D?.alongX ? lb : mean([b, b + sx]), ez = D && !D.alongX ? lb : mean([b, b + sz * w]), co = D ? mean(D.alongX ? [b, b + sz * w] : [b, b + sx]) : mean([b, b + sx, b + sz * w, b + sx + sz * w]); const mx = D?.alongX ? lb : ex, mz = D && !D.alongX ? lb : ez;
+        const u = g.u[b], v = g.v[b], f = this.flow[b]; const at = (px: number, pz: number, y: number) => { P[k * 3] = x + px * C / 2; P[k * 3 + 1] = y; P[k * 3 + 2] = z + pz * C / 2; F[k * 4] = u; F[k * 4 + 1] = v; F[k * 4 + 2] = y - g.floor(x + px * C / 2, z + pz * C / 2); F[k * 4 + 3] = f; k++; }; at(0, 0, lb); at(sx, 0, mx); at(0, sz, mz); at(sx, sz, co); } n++; }
+    /* foam stays a while where it broke */ for (let i = 0; i < g.n; i++) { const s = Math.hypot(g.u[i], g.v[i]); this.flow[i] += ((s > 1.4 ? 1.4 : 0) - this.flow[i]) * Math.min(1, dt * slow * (s > 1.4 ? 4 : 0.5)); }
+    this.n = n; this.geo.setDrawRange(0, n * 24); for (const a of ['position', 'f']) { const q = this.geo.getAttribute(a) as THREE.BufferAttribute; q.clearUpdateRanges(); q.addUpdateRange(0, n * 16 * q.itemSize); q.needsUpdate = true; } this.o.visible = n > 0;
+  }
+}
