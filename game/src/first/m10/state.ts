@@ -25,12 +25,18 @@ export class Night {
   light: 'dark' | 'dawn' = 'dark'; noticed = 0; overheard = 0; wrongs = 0; caught = 0; gaveUp = 0; forgiven: '' | 'yes' | 'watched' = ''; lie: Place = 'gate'; bread = '';
   /** the picture turns to it */ turn: { yaw: number; pitch: number } | null = null; gate: 'whole' | 'down' | 'shut' = 'whole';
   /** the shove of the ladder, drawn by look_wall.ts */ siege: { shove: { k: number; t: number; w?: number } | null } = { shove: null };
+  /** lanterns carried far out on the field */ torches: P3[] = [];
+  /** which spice would hit most of them now: for the reader when he says nothing, and for test players */ wise: (() => string | null) | null = null;
   town: Town | null = null; guards: Foe[] = [];
   /** the barrels beside the lane are as solid as they look */ private heap: Solid | null = null; stack(S: Sim, n: number) { if (this.heap) S.solids.remove(this.heap); this.heap = null; this.stock = n; if (n > 0) this.heap = S.solids.add({ x: 25.28, z: -5.62, turn: 0, hx: 1.5, hz: 0.38, y0: 0, y1: n > 4 ? 1.95 : 1.02, id: 'barrels_counter' }); }
   /** lanterns set down on the stones, so that a face can be seen when somebody talks; `flame` alone is a light that hangs there already */ lanterns: P3[] = []; flame: P3 | null = null; private feet: Solid[] = []; lantern(S: Sim, x: number, z: number) { const y = S.solids.ground(x, z); this.lanterns.push({ x, y, z }); this.feet.push(S.solids.add({ x, z, turn: 0, hx: 0.1, hz: 0.1, y0: y, y1: y + 0.36, id: 'lantern_counter' })); }
   clean(S: Sim) { this.stack(S, 0); for (const s of this.feet) S.solids.remove(s); this.feet = []; this.lanterns = []; this.flame = null; for (const s of this.shields) if (s.solid) S.solids.remove(s.solid); this.shields = []; this.barrels = []; this.knocks = []; this.stock = 0; this.siege.shove = null; S.busy = null; S.unseen = false; S.lead = null; this.attic = false; this.dish = false; S.ladders.forEach((l) => { l.on = false; l.up = 0; l.fall = 0; l.queue = 0; }); S.nest.on = false; S.foes = []; S.pals = []; S.shots = []; this.hood = null; }
   fresh(S: Sim) { const t = this.town, s = this.siege; this.clean(S); Object.assign(this, new Night(), { town: t, siege: s }); }
 }
+/** free places behind a door, clear of counters and shelves */
+export const behind = (S: Sim, h: { in: P3; o: { side: number } }, n: number): [number, number][] => { const l: [number, number][] = []; for (const r of [0.45, 0.34]) for (const dz of [0.9, 0.3, 1.5, 0, -0.4]) for (const dx of [0, -0.7, 0.7, -1.3, 1.3]) { const x = h.in.x + dx, z = h.in.z + h.o.side * dz; if (l.length < n && !S.solids.touches(x, z, h.in.y + 0.05, r) && !l.some(([a, b]) => hyp(a - x, b - z) < 0.62)) l.push([x, z]); } while (l.length < n) l.push([h.in.x, h.in.z]); return l; };
+/** out of a hall and into the street: on the hall's own floor, through the door, then he is as free as the others */
+export const outOf = (S: Sim) => (q: Foe, dt: number): boolean => { const to = q.path[0], w = dt * S.slow; if (Math.abs(q.z) < 5.6 || !to) { q.mind = undefined; q.seen = 0; return false; } if (q.st === 'hit') return false; const x = q.x, z = q.z; if (S.go(q, to[0], to[1], w, true)) q.path.shift(); if (hyp(q.x - x, q.z - z) < q.s * w * 0.25) { q.seen += w; if (q.seen > 1.2) { q.seen = 0; if (q.path.length > 1) q.path.shift(); } } q.y = S.solids.floor(q.x, q.z, q.y); q.st = 'run'; return true; };
 /** once for each line in a part */
 export const once = () => { let l = new Set<string>(); return { reset() { l = new Set(); }, has: (s: string) => l.has(s), say(S: Sim, s: string) { if (l.has(s)) return false; l.add(s); S.say(s); return true; } }; };
 const COATS = [0x7a5b3c, 0x5d5a48, 0x6e4f38, 0x4f5560, 0x75604a, 0x6a6b52];

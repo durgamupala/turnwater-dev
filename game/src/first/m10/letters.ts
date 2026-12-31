@@ -17,7 +17,7 @@ export const letters = (M: Night): Record<string, Part> => {
       end() { M.letters = false; } },
     /* the attic: long and short */
     p_10_signal: { ui: TALK, still: true, bare: true,
-      start(S) { M.clean(S); L.reset(); what = 'hello'; bad = 0; t1 = 0; over = 0; flash = 0; pick = null; M.attic = true; M.shutter = 0; choice = PLACES.filter((p) => !M.been.includes(p)); if (choice.length < 2) choice = [...choice, ...PLACES.filter((p) => !choice.includes(p))].slice(0, 2); fill(S, 4); S.lead = { p: V(32.35, 9.3, -8.6), to: V(-40, 6.0, -10.5), fov: 62 }; },
+      start(S) { M.clean(S); L.reset(); what = 'hello'; bad = 0; t1 = 0; over = 0; flash = 0; pick = null; M.attic = true; M.shutter = 0; choice = PLACES.filter((p) => !M.been.includes(p)); if (choice.length < 2) choice = [...choice, ...PLACES.filter((p) => !choice.includes(p))].slice(0, 2); choice = choice.slice(0, 3); fill(S, 4); S.lead = { p: V(32.35, 9.3, -8.6), to: V(-40, 6.0, -10.5), fov: 62 }; },
       step(S, dt) { t1 += dt; S.goal = { s: '', at: null }; M.glow = [M.shutter, 0.3, 0.3, 0.05]; flash = Math.max(0, flash - dt); M.shutter += ((flash > 0 ? 1 : 0) - M.shutter) * Math.min(1, dt * 18);
         if (t1 > 0.5) L.say(S, 'Zora: “Long is flour, short is an egg. Do as I say, and don’t be clever.”'); if (t1 < 4.5) return;
         if (over) { over += dt; M.far = what === 'end' ? (over > 1.4 && over < 5 ? (Math.sin(over * 9) > 0 ? 1 : 0) : 0) : 0; if (what === 'hello' && over > 1.8) { what = 'place'; over = 0; pick = null; } else if (what === 'place' && over > 1.8) { what = 'end'; over = 0; fill(S, 6); } else if (what === 'end') { if (over > 1.4) L.say(S, 'Far out on the hill the answer comes at once. They’ve swallowed it.'); if (over > 6.5) S.start('p_10_trap'); } return; }
