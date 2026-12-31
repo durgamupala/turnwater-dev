@@ -146,6 +146,7 @@ const boot = (): Boot => ({ x: 0, y: 0, under: 0, z: 0, a: 0, x_: 0, z_: 0, lift
 
 export class Crowd {
   group = new THREE.Group();
+  /** who is drawn how finely, and since when: nobody changes his body to and fro at the edge between two */ private fine_ = new Uint8Array(0); private fineT = new Float32Array(0); private best = new Uint8Array(0);
   /** the last update(): bodies in view, per detail level, triangles and draw calls (shadow passes not counted) */
   stats = { alive: 0, drawn: 0, lods: [0, 0, 0], tris: 0, calls: 0, shadows: 0 };
   /** metres a second each clip covers at time rate 1: advance time by speed / stride and the feet hold the ground */
@@ -218,7 +219,7 @@ export class Crowd {
     this.who[i] = civ || !this.army ? -1 : Math.min(this.army - 1, dress.man ?? (r(8) < 0.55 ? 0 : 1)); this.lean[i] = 0; if (!civ) { this.c.set(dress.coat ?? 0xd9cba6); this.kit[i] = (dress.hat ?? (this.c.r > this.c.b * 2.5 ? 'slouch' : 'cap')) === 'cap' ? 2 : 4; this.kit[i] += dress.beard === 2 ? 24 : dress.beard === 1 ? 8 : 0; this.kit[i] += (dress.tone ?? 0) * 512 + (dress.only ? 2048 : 0); }
     if (civ && this.kin.length) { /* a child is one of the two that still look right small */ const child = this.size[i] < 0.9, kin = this.kin.map((k, n) => [k, n] as const), young = kin.filter(([k]) => k.small), K = child && young.length ? young : kin, all = K.reduce((a, [k]) => a + k.share, 0); let x = r(8) * all; const [k, n] = kin[dress.kin ?? -1] ?? K.find(([q]) => (x -= q.share) <= 0) ?? K[0];
       this.who[i] = n + this.army; this.kit[i] = k.kit; this.size[i] *= k.size ?? 1; this.lean[i] = k.old ? 0.15 + r(9) * 0.07 : (r(9) - 0.35) * 0.11; }
-    this.fxv[i] = 0; this.clip[i] = 255; this.fade[i] = 1; this.P.fill(0, i * 3, i * 3 + 3); this.Q.set([0, 0, 0, 1], i * 4); this.alive++; this.set(i, 0, 0, 0, 0, civ ? 'Stand' : 'Ready', 0); return i;
+    if (this.fine_.length > i) this.fine_[i] = 255; this.fxv[i] = 0; this.clip[i] = 255; this.fade[i] = 1; this.P.fill(0, i * 3, i * 3 + 3); this.Q.set([0, 0, 0, 1], i * 4); this.alive++; this.set(i, 0, 0, 0, 0, civ ? 'Stand' : 'Ready', 0); return i;
   }
   private poses: Uint16Array; private width: number;
   /** where a point of one of his bones is now, in the group's own space. 23 is the rifle: +z to the muzzle */
@@ -319,17 +320,18 @@ export class Crowd {
     this.t += dt; camera.updateMatrixWorld(); this.frustum.setFromProjectionMatrix(this.pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); if (!screenHeight) screenHeight = innerHeight * Math.min(devicePixelRatio, 2);
     const e = camera.matrixWorld.elements, cx = e[12], cy = e[13], cz = e[14], K = (1.8 * screenHeight * camera.projectionMatrix.elements[5]) / 2, d0 = Math.max(this.close, K * this.bias / this.px[0]), d1 = Math.max(this.close * 3, K * this.bias / this.px[1]), dh = K / this.heroPx, sf = this.shadowFar, S = this.stats, step = dt / FADE;
     for (const d of [...this.draws, ...this.hero]) d.n = 0; for (const d of this.casts) d.n = 0; S.lods[0] = S.lods[1] = S.lods[2] = S.drawn = S.shadows = S.tris = S.calls = 0; S.alive = this.alive;
-    const { P, Q } = this; let men = 0; if (this.fine) this.stand();
+    if (this.fine_.length !== this.max) { this.fine_ = new Uint8Array(this.max).fill(255); this.fineT = new Float32Array(this.max); this.best = new Uint8Array(this.max); } { /* the finest bodies go to those who are nearest, and whoever has one keeps it until somebody is clearly nearer */ const l: [number, number][] = []; for (let i = 0; i < this.top; i++) if (this.kind[i] === 0 && this.who[i] >= 0) { const d = Math.hypot(this.P[i * 3] - cx, this.P[i * 3 + 1] + 0.9 - cy, this.P[i * 3 + 2] - cz) / this.size[i]; if (d < dh * 1.15) l.push([d * (this.best[i] ? 0.8 : 1), i]); } l.sort((a, b) => a[0] - b[0]); this.best.fill(0); for (let n = 0; n < Math.min(this.heroes, l.length); n++) if (l[n][0] < dh) this.best[l[n][1]] = 1; }
+    const { P, Q } = this; let men = 0; void men; if (this.fine) this.stand();
     for (let i = 0; i < this.top; i++) {
       const k = this.kind[i]; if (k === 255 || this.fxv[i] >= 254 * 65536) continue; if (this.fade[i] < 1) this.fade[i] = Math.min(1, this.fade[i] + step * (this.wait[i] ? 1 : this.slow[i]));
       const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], z0 = this.size[i], dist = Math.hypot(x - cx, y + 0.9 - cy, z - cz) / z0; this.ball.center.set(x, y + 0.9 * z0, z); this.ball.radius = 1.5 * z0;
       if (this.planted && k === 0 && this.who[i] >= 0 && !this.still) { if (dist < this.planted) this.plant(i, dt); else this.feet[i] = undefined; }
       const seen = dist > this.clear && this.frustum.intersectsSphere(this.ball);
-      if (seen) { const L = dist < d0 ? 0 : dist < d1 ? 1 : 2, w = this.who[i], v = w < 0 ? -1 : this.first[w]; let d = this.draws[k * 3 + L]; if (v >= 0) { if (L === 0 || (k === 1 && dist < d0 * 1.7)) { const best = dist < dh && (k ? this.hero[v].n < this.heroes >> 2 : men < this.heroes); if (best && !k) men++; d = this.hero[best ? v : v + 1]; } else if (this.levels[w] > 2) d = this.hero[v + 2]; } this.put(d, i); S.lods[L]++; S.drawn++; S.tris += d.tris; }
+      if (seen) { const was = this.fine_[i], a0 = was === 0 ? 1.12 : 1, a1 = was < 2 ? 1.12 : 1; let L = dist < d0 * a0 ? 0 : dist < d1 * a1 ? 1 : 2; if (was !== 255 && L !== was && this.t - this.fineT[i] < 0.7) L = was; if (L !== was) { this.fine_[i] = L; this.fineT[i] = this.t; } const w = this.who[i], v = w < 0 ? -1 : this.first[w]; let d = this.draws[k * 3 + L]; if (v >= 0) { if (L === 0 || (k === 1 && dist < d0 * 1.7)) { const best = k ? dist < dh && this.hero[v].n < this.heroes >> 2 : !!this.best[i]; d = this.hero[best ? v : v + 1]; } else if (this.levels[w] > 2) d = this.hero[v + 2]; } this.put(d, i); S.lods[L]++; S.drawn++; S.tris += d.tris; }
       if (dist < sf) { this.put(this.casts[k], i); S.shadows++; }
     }
     for (const d of [...this.draws, ...this.hero]) { d.mesh.visible = d.n > 0; d.geo.instanceCount = d.n; if (d.n) S.calls++; this.send(d); } for (const d of this.casts) { d.mesh.visible = d.n > 0; this.send(d); }
-    const cap = this.budget * this.ease; if (S.tris > cap) this.bias = Math.max(0.12, this.bias * 0.9); else if (S.tris < cap * 0.8 && this.bias < 1) this.bias = Math.min(1, this.bias * 1.02);
+    const cap = this.budget * this.ease; /* down at once, up again only slowly and with room to spare: it must not swing to and fro */ if (S.tris > cap) this.bias = Math.max(0.12, this.bias * 0.94); else if (S.tris < cap * 0.6 && this.bias < 1) this.bias = Math.min(1, this.bias * 1.004);
   }
   private put(d: Draw, i: number) {
     const a = d.buf.array as Float32Array, P = this.P, Q = this.Q, p = i * 3, q = i * 4; let o = d.n++ * STRIDE; const f = this.fade[i];
