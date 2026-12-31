@@ -1,0 +1,30 @@
+import { C, type Ground, KNEE, OPEN, OX, OZ } from './ground';
+/* The hollow earth as a shape: which small triangles are hollow, where the walls run, how high the vault stands over every point. Worked out from ground.ts, the same edges as the solid ones. No three.js here. */
+export const N = 4, S = C / N;
+const QUAD = [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const;
+export interface Edge { a: number; b: number; /** towards the hollow */ nx: number; nz: number; cell: number }
+export class Shape {
+  w: number; h: number; /** how far it is to the nearest wall, m; 0 on it */ d: Float32Array; /** the vault over the floor, m */ up: Float32Array; /** 1 = built of stone */ brick: Float32Array; /** a wall's own direction, for points on it */ nx: Float32Array; nz: Float32Array; private from: Int32Array;
+  constructor(public g: Ground) { this.w = g.L.w * N + 1; this.h = g.L.h * N + 1; const n = this.w * this.h; this.d = new Float32Array(n); this.up = new Float32Array(n); this.brick = new Float32Array(n); this.nx = new Float32Array(n); this.nz = new Float32Array(n); this.from = new Int32Array(n); this.make(); }
+  x(k: number) { return OX + (k % this.w) * S; } z(k: number) { return OZ + ((k / this.w) | 0) * S; }
+  /** the small triangles of one square that are hollow, as points of the fine net, three by three, seen from above */
+  tris(i: number, f: (a: number, b: number, c: number) => void) { const g = this.g, open = g.kind[i] === OPEN, W = this.w, x0 = (i % g.L.w) * N, z0 = ((i / g.L.w) | 0) * N; const cut = QUAD.map(([a, b]) => g.chamfer(i, a, b)); if (!open && !cut.some(Boolean)) return;
+    for (let r = 0; r < N; r++) for (let q = 0; q < N; q++) { const sx = q < N / 2 ? 0 : 1, sz = r < N / 2 ? 0 : 1, c = cut[sz * 2 + sx], u = sx ? N - 1 - q : q, v = sz ? N - 1 - r : r, t = c ? u + v : 9; const k = (z0 + r) * W + x0 + q, P = [k, k + 1, k + W, k + W + 1]; /* 0 1 / 2 3 */ if (!c) { if (open) this.quad(P, (q + r) % 2, f); continue; } if (t === 0) { if (!open) this.quad(P, 0, f); continue; } if (t === 1) { const near = (sz ? 2 : 0) + (sx ? 1 : 0), far = 3 - near, m = open ? far : near, o = [near ^ 1, near ^ 2]; this.tri(P[m], P[o[0]], P[o[1]], f); continue; } if (open) this.quad(P, 0, f); } }
+  private quad(P: number[], turn: number, f: (a: number, b: number, c: number) => void) { if (turn) { this.tri(P[0], P[1], P[2], f); this.tri(P[1], P[2], P[3], f); } else { this.tri(P[0], P[1], P[3], f); this.tri(P[0], P[3], P[2], f); } }
+  /** always round the same way: seen from above against the clock */ private tri(a: number, b: number, c: number, f: (a: number, b: number, c: number) => void) { const W = this.w, X = (k: number) => k % W, Z = (k: number) => (k / W) | 0, s = (X(b) - X(a)) * (Z(c) - Z(a)) - (Z(b) - Z(a)) * (X(c) - X(a)); s < 0 ? f(a, b, c) : f(a, c, b); }
+  edges: Edge[] = []; /** the walls of each square */ of = new Map<number, Edge[]>();
+  make() {
+    const g = this.g, W = this.w, H = this.h, n = W * H, { d, up, brick, nx, nz, from } = this, once = new Map<number, [number, number, number, number]>(); d.fill(1e6); from.fill(-1); nx.fill(0); nz.fill(0); const inside = new Uint8Array(n); brick.fill(0); const bn = new Uint8Array(n);
+    for (let i = 0; i < g.n; i++) this.tris(i, (a, b, c) => { for (const [p, q, r] of [[a, b, c], [b, c, a], [c, a, b]]) { const k = p < q ? p * n + q : q * n + p; if (once.has(k)) once.delete(k); else once.set(k, [p, q, r, i]); inside[p] = 1; brick[p] += g.brick[i]; bn[p]++; } });
+    for (let k = 0; k < n; k++) if (bn[k]) brick[k] /= bn[k]; this.edges = []; this.of.clear();
+    for (const [a, b, r, i] of once.values()) { const ax = a % W, az = (a / W) | 0, bx = b % W, bz = (b / W) | 0, rx = r % W, rz = (r / W) | 0; let x = bz - az, z = ax - bx; const l = Math.hypot(x, z); x /= l; z /= l; if ((rx - ax) * x + (rz - az) * z < 0) { x = -x; z = -z; } const e = { a, b, nx: x, nz: z, cell: i }; this.edges.push(e); const L = this.of.get(i); if (L) L.push(e); else this.of.set(i, [e]); for (const p of [a, b]) { d[p] = 0; from[p] = p; nx[p] += x; nz[p] += z; } }
+    for (const e of this.edges) for (const p of [e.a, e.b]) { const l = Math.hypot(nx[p], nz[p]); if (l > 1e-3) { nx[p] /= l; nz[p] /= l; } }
+    /* where a wall is fallen earth, the vault over it is earth too */ const raw = new Uint8Array(n); for (const e of this.edges) { const c = g.cell((this.x(e.a) + this.x(e.b)) / 2 - e.nx * 0.2, (this.z(e.a) + this.z(e.b)) / 2 - e.nz * 0.2); if (c >= 0 && g.loose[c] && g.kind[c] !== OPEN) raw[e.a] = raw[e.b] = 1; }
+    /* distance to the nearest wall: handed on from point to point */ const pass = (k: number, o: number) => { const q = from[k + o]; if (q < 0) return; const e = Math.hypot((k % W) - (q % W), ((k / W) | 0) - ((q / W) | 0)) * S; if (e < d[k]) { d[k] = e; from[k] = q; } };
+    for (let r = 0; r < 2; r++) { for (let z = 1; z < H - 1; z++) { for (let x = 1; x < W - 1; x++) { const k = z * W + x; if (inside[k]) for (const o of [-1, -W, -W - 1, -W + 1]) pass(k, o); } for (let x = W - 2; x > 0; x--) if (inside[z * W + x]) pass(z * W + x, 1); } for (let z = H - 2; z > 0; z--) { for (let x = W - 2; x > 0; x--) { const k = z * W + x; if (inside[k]) for (const o of [1, W, W + 1, W - 1]) pass(k, o); } for (let x = 1; x < W - 1; x++) if (inside[z * W + x]) pass(z * W + x, -1); } }
+    for (let k = 0; k < n; k++) if (inside[k] && from[k] >= 0 && raw[from[k]] && d[k] < 1.3) brick[k] *= Math.max(0, (d[k] - 0.35) / 0.95);
+    for (const p of g.pillars) { const a = (p.x - OX) / S, b = (p.z - OZ) / S, R = 14; for (let z = Math.max(0, Math.floor(b - R)); z <= Math.min(H - 1, b + R); z++) for (let x = Math.max(0, Math.floor(a - R)); x <= Math.min(W - 1, a + R); x++) { const k = z * W + x; if (inside[k]) d[k] = Math.min(d[k], Math.max(0.02, Math.hypot(x - a, z - b) * S - 0.40)); } }
+    for (let k = 0; k < n; k++) up[k] = inside[k] ? KNEE + 1.15 * Math.sqrt(Math.min(d[k], 9)) : KNEE; const t = new Float32Array(n); for (let r = 0; r < 3; r++) { t.set(up); for (let k = W; k < n - W; k++) if (inside[k] && d[k] > 0.35) up[k] = (t[k] * 2 + t[k - 1] + t[k + 1] + t[k - W] + t[k + W]) / 6; } this.in = inside;
+  }
+  in!: Uint8Array;
+}
