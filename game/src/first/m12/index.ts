@@ -8,13 +8,13 @@ import type { Kit, Mission, Stage } from '../missions';
 import { setMood } from '../mood';
 import { CampLook } from './look_camp';
 import { DAWN, DAY, NIGHT, PlainLook, STORM } from './look_plain';
-import { height } from './plan';
+import { height, onRing, ring } from './plan';
 import { rules } from './rules';
 const SKY = { day: DAY, dusk: DAY, night: NIGHT, storm: STORM, dawn: DAWN };
 export const mission: Mission = { n: 12, name: 'Three nights on the plain', thanks: 'With thanks to venik42 (tent), longtail (old cart) and thedrone (sacks), Sketchfab, CC BY 4.0, and to 100STYLE (Ian Mason, Sebastian Starke, Taku Komura, CC BY 4.0) for movements; all changed for this game.', first: 'p_12_day', sky: DAY,
   async make(k: Kit) { const { S, view, world, film } = k, { M, late, nav } = rules(S, k), look = new PlainLook(M, world.stuff), first = () => (window as never as { first?: { cam: THREE.PerspectiveCamera; yaw: number; pitch: number; set(y: number, p: number): void } }).first, l = new GLTFLoader();
     const horses = new HorseLook(M.H, S, world.stuff, view.snd as never), none = { g: new THREE.BoxGeometry(0.1, 0.1, 0.1), m: world.stuff.stone }; await Promise.all([look.load(l), horses.load(l, { rock_b: none, rock_c: none })]); const camp = new CampLook(M, view, world.stuff, look.twigs); await camp.load(l); const dead = new LateLook(view, late); look.group.add(dead.group); view.looks.push(dead); look.group.add(horses.group, camp.group);
-    world.fires.length = 0; world.fires.push({ p: new THREE.Vector3(2330, 6, 46), s: 0.2 }); (window as never as { m12: unknown }).m12 = { M, late, nav, look, camp };
+    world.fires.length = 0; world.fires.push({ p: new THREE.Vector3(2330, 6, 46), s: 0.2 }); (window as never as { m12: unknown }).m12 = { M, late, nav, look, camp, ring, onRing, k };
     const start = S.start.bind(S); S.start = (p) => { start(p); if (String(p).startsWith('p_12_')) first()?.set(S.you.yaw, S.you.pitch); };
     /** the sun goes down while he builds; every sky has its own light */ let sky: string = 'day', n0 = -1, sun = 1, env = 1, all = 1; const base = new THREE.Color(), light = (f: Film) => { f.sun.castShadow = true; sun = f.sun.intensity; env = k.scene.environmentIntensity; all = f.all.intensity; base.copy(f.sun.color); n0 = -1; };
     const dim = (dt: number) => { if (Math.abs(M.night - n0) < 0.004 && M.flare <= 0) return; n0 = n0 < 0 ? M.night : n0 + (M.night - n0) * Math.min(1, dt * 2); const day = sky === 'day' ? Math.max(0, (n0 - 0.12) / 0.6) : 0, fl = Math.min(1, M.flare); film.sun.intensity = sun * (1 - 0.72 * Math.min(1, day)); film.sun.color.copy(base).lerp(new THREE.Color(1, 0.42, 0.18), Math.min(0.75, day * 0.9)); k.scene.environmentIntensity = env * (1 - 0.6 * Math.min(1, day)) * (sky === 'storm' ? 1.15 - 0.4 * n0 : 1); film.all.intensity = all * (1 - 0.55 * Math.min(1, day)) * (1 + 1.2 * fl); };
