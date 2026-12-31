@@ -37,7 +37,7 @@ export interface Options {
   /** the soldiers' trousers, leg cloths, cuffs and collar keep their own colours instead of the coat's */ suit?: boolean;
   /** triangles a frame to stay under; detail drops sooner when a view would pass it (default 900,000) */ budget?: number;
   /** the detailed soldier for whoever is close (tools/game/soldier/fit.py): his meshes and his picture, or several kinds of him */ near?: Near | Near[];
-  /** detailed townspeople, made the same way. What each one carries, so the plain one further off carries it too (KIT bits: 2 cap, 4 scarf, 8 hair, 16 sack, 32 case, 64 shawl) */ folk?: (Near & Kin)[];
+  /** detailed townspeople, made the same way. What each one carries, so the plain one further off carries it too (KIT bits: 2 cap, 4 scarf, 8 hair, 16 sack, 32 case, 64 shawl) */ folk?: (Near & Kin)[]; /** more movements, made like Near.moves, laid under the others */ more?: string[];
 }
 interface ClipInfo { at: number; n: number; dur: number; loop: boolean; stride: number }
 interface LodInfo { verts: number; index: number; P: number; N: number; B: number; S: number; F: number }

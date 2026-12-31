@@ -14,10 +14,11 @@ const C = (r: number, g: number, b: number) => new THREE.Color(r, g, b);
 /** the sun low in the west, behind the storm */ const DUSK: Outdoors = { dir: V(-0.80, 0.34, 0.30).normalize(), sun: { color: C(1, 0.62, 0.34), power: 3.9 }, env: 0.7, eye: 1.14,
   sky: { zenith: C(0.06, 0.09, 0.20), mid: C(0.20, 0.20, 0.30), low: C(0.82, 0.42, 0.22), glow: C(1.7, 0.80, 0.32), disc: C(50, 28, 12), cloudLit: C(1.05, 0.52, 0.30), cloudDark: C(0.13, 0.12, 0.17), ground: C(0.10, 0.09, 0.08), cover: 0.62, seed: 5.4, scale: 0.9 },
   air: { cool: C(0.20, 0.22, 0.30), warm: C(0.72, 0.42, 0.24), haze: 0.0026, from: 0 }, walls: { sky: C(0.42, 0.40, 0.48), noon: 0.25, lamps: 0.8 }, hills: [C(0.09, 0.08, 0.10), C(0.34, 0.26, 0.28)] };
-/** a high moon behind his left shoulder, so that whoever comes in by the gate is lit */ const DARK: Outdoors = { dir: V(0.50, 0.74, -0.45).normalize(), sun: { color: C(0.62, 0.77, 1), power: 2.7 }, env: 0.46, eye: 1.42,
+/** a high moon behind his left shoulder, so that whoever comes in by the gate is lit */ const DARK: Outdoors = { dir: V(0.50, 0.74, -0.45).normalize(), sun: { color: C(0.62, 0.77, 1), power: 3.1 }, env: 0.62, eye: 1.42,
   sky: { zenith: C(0.0045, 0.0075, 0.015), mid: C(0.012, 0.018, 0.031), low: C(0.040, 0.053, 0.074), glow: C(0.15, 0.18, 0.23), disc: C(26, 29, 34), cloudLit: C(0.20, 0.235, 0.29), cloudDark: C(0.010, 0.013, 0.021), ground: C(0.02, 0.022, 0.028), cover: 0.60, seed: 8.3, scale: 1.0 },
   air: { cool: C(0.026, 0.036, 0.054), warm: C(0.10, 0.12, 0.155), haze: 0.0050, from: 6 }, walls: { sky: C(0.12, 0.15, 0.23), noon: 0, lamps: 1 }, hills: null };
-const FIRE = [V(3.4, 0, 5.3), V(20.4, 0, -5.4), V(-6.2, 0, -5.2)];
+/** the sun comes up behind you and shines out through the gate */ const DAWN: Outdoors = { ...DUSK, dir: V(0.88, 0.31, 0.22).normalize(), sun: { color: C(1, 0.74, 0.50), power: 4.6 }, env: 0.85, eye: 1.08, walls: { sky: C(0.5, 0.52, 0.6), noon: 0.25, lamps: 0.3 } };
+const FIRE = [V(3.4, 0, 5.3), V(18.4, 0, -5.7), V(-6.2, 0, -5.2)];
 export class MendLook {
   late: LateLook; private root = new THREE.Group(); private pads = new Map<Site, THREE.Object3D>(); private heaps: THREE.Object3D[][] = []; private store: THREE.Object3D[] = []; private more = new Map<string, THREE.Object3D>(); private bell = new THREE.Group(); private light = ''; private t = 0; private fires: THREE.Object3D[] = []; private gateWas = false;
   constructor(private S: Sim, private M: Mend, private view: View, private world: World, private film: Film) { this.late = new LateLook(view, { all: [], melts: [], t: 0 } as never); }
@@ -36,11 +37,11 @@ export class MendLook {
     for (const p of FIRE) { const o = one((m) => { for (let i = 0; i < 6; i++) { const a = i * 1.05; m.wood.push(tone(rod(V(Math.cos(a) * 0.55, 0.05, Math.sin(a) * 0.55), V(Math.cos(a + 2.7) * 0.12, 0.5, Math.sin(a + 2.7) * 0.12), 0.055, 0.05, 8), 0x3b322a)); } }, 'fire'); o.position.copy(p); this.fires.push(o); }
     this.root.visible = false; this.world.root.add(this.root); this.world.root.add(this.late.group);
   }
-  /** the hour of the day */ private hour(k: 'S2' | 'dusk' | 'dark') { if (this.light === k || !this.light && k === 'S2') return; const film = this.film; if (k === 'S2') { film.set('S2'); setMood(film); } else { OUTDOORS.S6 = k === 'dusk' ? DUSK : DARK; film.set('S6'); setMood(film); if (k === 'dark') film.sun.color.setRGB(0.62, 0.77, 1); film.all.intensity = k === 'dark' ? 0.55 : 0.75; } this.light = k; }
+  /** the hour of the day */ private hour(k: 'S2' | 'dusk' | 'dark' | 'dawn') { if (this.light === k || !this.light && k === 'S2') return; const film = this.film; if (k === 'S2') { film.set('S2'); setMood(film); } else { OUTDOORS.S6 = k === 'dusk' ? DUSK : k === 'dawn' ? DAWN : DARK; film.set('S6'); setMood(film); if (k === 'dark') film.sun.color.setRGB(0.62, 0.77, 1); film.all.intensity = k === 'dark' ? 0.55 : 0.75; } this.light = k; this.view.air = k === 'dark' ? 0.09 : k === 'dusk' || k === 'dawn' ? 0.8 : 1; this.view.lit(k === 'dark' ? [0.10, 0.13, 0.19] : k === 'dusk' || k === 'dawn' ? [0.8, 0.55, 0.38] : null); }
   update(dt: number) {
-    const S = this.S, M = this.M, day = S.phase === 'p_mend', night = S.phase === 'p_night', on = day || night || S.phase === 'won' && this.light === 'dark' || S.phase === 'won' && this.light === 'dusk'; this.t += dt; this.root.visible = on; this.late.group.visible = night;
+    const S = this.S, M = this.M, day = S.phase === 'p_mend', night = S.phase === 'p_night', on = day || night || S.phase === 'won' && this.light === 'dawn'; this.t += dt; this.root.visible = on; this.late.group.visible = night;
     if (!on) { if (this.light && this.light !== 'S2') { this.hour('S2'); this.light = ''; this.done(); } return; }
-    if (day) this.hour('dusk'); else if (night) this.hour(M.st === 'dawn' && M.t > 2 || M.st === 'end' ? 'dusk' : 'dark');
+    if (day) this.hour('dusk'); else if (night) this.hour(M.st === 'dawn' && M.t > 2 || M.st === 'end' ? 'dawn' : 'dark');
     if (M.late) { (this.late as unknown as { late: unknown }).late = M.late; this.late.update(dt); }
     for (const s of ['gate', 'tower', 'cannon'] as Work[]) if (M.lv[s] && !this.view.works[s]) this.view.build(s, !M.built.includes(s)); M.built.length = 0;
     /* the gate that gave way isn't there any more */ { const g = this.view.works.gate, up = M.up(); if (g) { g.visible = up; if (up !== this.gateWas) this.gateWas = up; } }
