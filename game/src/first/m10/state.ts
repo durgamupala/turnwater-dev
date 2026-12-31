@@ -10,9 +10,9 @@ export const NAME: Record<Place, { s: string; big: string; spice: string }> = { 
 export type Who = 'osk' | 'zora' | 'milo';
 /** the three who live under the attic roof, where one finds them at night */
 export const THREE3: Record<Who, { name: string; job: string; at: [number, number]; door: string; dress: Record<string, unknown>; folk?: boolean }> = {
-  osk: { name: 'Osk', job: 'the tailor', at: [21.4, -5.75], door: 'door_s2', dress: { coat: 0x3f4756, gear: 0x4d4434, man: 1, tone: 1, beard: 1, hat: 'slouch' } },
-  zora: { name: 'Zora', job: 'from next door', at: [36.1, -5.7], door: 'door_s3', folk: true, dress: { kin: 2, coat: 0x5a4a62, scale: 0.92 } },
-  milo: { name: 'Milo', job: 'the clockmaker', at: [55.3, -5.7], door: 'door_s5', dress: { coat: 0x5c5240, gear: 0x6d5a40, man: 0, tone: 0, beard: 2, hat: 'cap', scale: 0.96 } } };
+  osk: { name: 'Osk', job: 'the tailor', at: [21.4, -5.75], door: 'door_s2', folk: true, dress: { kin: 1 } },
+  zora: { name: 'Zora', job: 'from next door', at: [36.1, -5.7], door: 'door_s3', folk: true, dress: { kin: 4 } },
+  milo: { name: 'Milo', job: 'the clockmaker', at: [55.3, -5.7], door: 'door_s5', folk: true, dress: { kin: 3 } } };
 /** the attic windows in the two blind gables: which way they stand out, their middle. The first is hers */
 export const PANES: { p: P3 }[] = [{ p: V(31.2, 9.15, -8.6) }, { p: V(31.2, 9.15, -11.2) }, { p: V(16.3, 9.2, -9.0) }, { p: V(22.6, 11.2, 9.4) }];
 export interface Shield { x: number; z: number; to: number; /** 0 stands .. 1 lies in the road */ down: number; /** how long it has stood where it was going */ rest: number; crew: Foe[]; solid: Solid | null; hits: number }

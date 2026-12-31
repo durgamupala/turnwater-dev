@@ -4,7 +4,7 @@ import { clear, still, turn } from '../m1/luz';
 import { again10, ROAM, sami, TALK, WALK } from './post';
 import { hyp, NAME, num, once, PANES, PLACES, THREE3, V, wrap, type Night, type Place, type Who } from './state';
 /* The trail: a window that says something, somebody with covered dishes, and three neighbours who each hear another story. */
-export const HOOD = { kin: 2, coat: 0x2e2b33, scale: 0.92 };
+export const HOOD = { kin: 4, coat: 0x2e2b33 };
 /** long and short, as the shutter goes: seconds open, seconds shut */ const LONG = 1.0, SHORT = 0.28, GAP = 0.42;
 /** how bright a window is that says a word: true = long */ export const says = (word: boolean[], t: number) => { let a = 0; const all = word.reduce((s, l) => s + (l ? LONG : SHORT) + GAP, 0) + 1.5; t %= all; for (const l of word) { const d = l ? LONG : SHORT; if (t < a + d) return t >= a ? 1 : 0; a += d + GAP; } return 0; };
 export const make = (M: Night, who: Who): ((S: Sim) => Foe) => (S) => { const w = THREE3[who], f = S.foe('part', w.at[0], 0, w.at[1], 'yield', { side: 0, own: who, yaw: 0, dress: { ...w.dress }, folk: w.folk, bare: true }); f.y = S.solids.ground(f.x, f.z); f.mind = (q, dt) => { const y = S.you; turn(q, hyp(y.x - q.x, y.z - q.z) < 8 ? Math.atan2(y.x - q.x, y.z - q.z) : 0, dt, 2.6); q.clip = w.folk ? 'Stand' : 'IdleB'; return true; }; void M; return f; };
@@ -23,7 +23,7 @@ export const trail = (M: Night): Record<string, Part> => {
         S.goal = { s: 'Find the attic window that blinks', at: t > 26 ? PANES[n].p : null }; S.hint = t > 14 && t < 24 ? 'Look up at the bare side walls, from the middle of the street. ZOOM brings them near' : ''; if (held > 2.2 || t > 75) { found = 0.01; S.hint = ''; S.ev.push({ k: 'take' }); S.say('Long, short, and a pause. That window’s talking.'); } },
       end(S) { S.lead = null; S.hint = ''; M.far = 0; void pal; } },
     /* she carries three covered dishes through the dark, and looks round */
-    p_10_follow: { ui: WALK, hurt: 0.5, low: false,
+    p_10_follow: { ui: WALK, bare: true, hurt: 0.5, low: false,
       start(S) { clear(S); S.foes = []; L.reset(); M.glow = [0.04, 0.45, 0.4, 0.05]; path = [{ x: 28.4, z: -5.4 }, { x: 33, z: -4.6 }, { x: 36, z: -0.3 }, { x: 40.6, z: -0.3 }, { x: 44, z: -4.2 }, { x: 52, z: -4.4 }, { x: 56.8, z: -5.9, stop: 'milo' }, { x: 52, z: -4.4 }, { x: 44, z: -4.2 }, { x: 40.6, z: -0.3 }, { x: 36, z: -0.3 }, { x: 33.4, z: -4.6 }, { x: 23.2, z: -5.9, stop: 'osk' }, { x: 27, z: -5.2 }, { x: 33.4, z: -4.6 }, { x: 37.4, z: -5.9, stop: 'zora' }, { x: 33.4, z: -4.8 }, { x: 28.6, z: -5.6 }, { x: 28.7, z: -16 }, { x: 28.7, z: -19.7 }, { x: 25, z: -20.2 }]; i = 0; wait = 5; seen = look = hurry = over = late = 0; glance = 4; M.noticed = M.overheard = 0; M.dishes = [];
         const f = S.foe('part', 28.6, 0, -15.5, 'yield', { side: 0, own: 'hood', folk: true, bare: true, yaw: 0, dress: { ...HOOD } }); f.y = S.solids.ground(f.x, f.z); still(f, 'Stand'); M.hood = f; M.dish = true; S.goal = { s: '', at: null }; S.unseen = false; const y = S.you; if (y.x > 60 || y.y > 3 && false) y.x = 30; },
       step(S, dt) { if (S.pt > 0.6) L.say(S, 'Somebody’s coming out of the lane, with covered dishes. At this hour.'); if (S.pt > 5.5) L.say(S, 'After her. Not too near, and duck when she looks round.');
@@ -39,7 +39,7 @@ export const trail = (M: Night): Record<string, Part> => {
         S.goal = { s: 'Follow her. Don’t be seen', at: d > 16 || S.pt < 9 ? V(f.x, 1.9, f.z) : null }; if (d > 26 && wait <= 0 && (late += dt) < 14 && i > 0 && path[i - 1].stop) wait = Math.max(wait, 0.5); },
       end(S) { S.hint = ''; M.hood = null; M.dish = false; M.caught = 0; S.unseen = false; } },
     /* three neighbours, three stories */
-    p_10_lies: { ui: ROAM, hurt: 0.5,
+    p_10_lies: { ui: ROAM, bare: true, hurt: 0.5,
       start(S) { M.clean(S); clear(S); S.foes = []; L.reset(); told = []; idle = 0; left = others(); M.told = {}; t1 = 0; gap = 0; M.glow = [0.05, 0.4, 0.4, 0.05]; for (const w of ['osk', 'zora', 'milo'] as Who[]) { make(M, w)(S); M.lantern(S, THREE3[w].at[0] + 0.55, THREE3[w].at[1] + 0.75); } const y = S.you; if (y.x > 26 && y.x < 31 && y.z < -7) Object.assign(y, { x: 28.6, z: -3 }); S.goal = { s: '', at: null }; },
       step(S, dt) { const y = S.you; if (S.pt > 0.6) L.say(S, 'You can’t ask all three. But you can tell each of them something else.'); if (S.pt > 5.5) L.say(S, 'Tell each one that a different place is bare. Then see where they come.');
         gap -= dt; idle += dt; const l = (['osk', 'zora', 'milo'] as Who[]).filter((w) => !told.includes(w)), d = (w: Who) => hyp(y.x - THREE3[w].at[0], y.z - THREE3[w].at[1]), n = [...l].sort((a, b) => d(a) - d(b))[0]; if (!n) { t1 += dt; S.goal = { s: '', at: null }; if (t1 > 3.2) L.say(S, 'Three stories are out. Now it’s a question of which bell rings.'); if (t1 > 7.5) { M.place = M.told.zora!; M.wrongs = 0; S.start('p_10_second'); } return; }
