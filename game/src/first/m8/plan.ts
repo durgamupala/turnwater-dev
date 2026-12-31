@@ -39,7 +39,7 @@ export const THINGS: Thing[] = [
 ];
 /** the way over the hall: galleries along both walls, the bridge of the crane between them */ export const GAL = { y: 7.0, n: [-13.6, 49.6, -33.7, -32.3] as const, s: [-13.6, 49.6, -7.7, -6.3] as const }, LADDER = [{ x: -11, z: -8.1, at: -7.0 }, { x: 46.4, z: -31.9, at: -33.0 }];
 /** the crane of the hall: its bridge is so wide, and runs between these */ export const CRANE = { w: 1.5, x0: -6, x1: 44, z0: -31.6, z1: -8.4 };
-/** the crane of the rail yard: legs run at these z; the railway lies between them */ export const GANTRY = { z0: -27.5, z1: -10.5, x0: 60, x1: 104, y: 7.2 }, RAIL = -19;
+/** the crane of the rail yard: legs run at these z; the railway lies between them */ export const GANTRY = { z0: -27.5, z1: -10.5, x0: 58.5, x1: 104, y: 7.2 }, RAIL = -19;
 /** where the wagons stand */ export const CARS = [76, 87, 98].map((x) => ({ x, hx: 4.9, hz: 1.35, y: 1.12 })), LOCO = 109.4;
 export const ground = () => 0;
 export interface Place { add(S: Solids): void }
