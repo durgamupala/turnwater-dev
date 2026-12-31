@@ -17,13 +17,13 @@ const ROOM: Partial<Record<SceneId, { all: number; sun: number; dir: [number, nu
 export class Film {
   readonly cine: Cine; readonly gl: THREE.WebGLRenderer; readonly canvas: HTMLCanvasElement; readonly all = new THREE.HemisphereLight(0xe6ebf0, 0x8f8578, 0); readonly sun = new THREE.DirectionalLight(0xffffff, 1);
   private dome = skyDome(); private skies = new Map<Outdoors, ReturnType<typeof paintSky>>(); private hill: THREE.Object3D | null = null; private dir = new THREE.Vector3(0, 1, 0); private wide = 26;
-  constructor(private scene: THREE.Scene, dpr?: number) {
+  constructor(private scene: THREE.Scene, dpr?: number, /** after a crash */ light = false) {
     calmShadows(); installAir(); this.cine = new Cine(Math.min(dpr ?? 1.6, devicePixelRatio || 1, 1.6)); this.cine.clean(dpr ? Math.min(dpr, devicePixelRatio || 1) : undefined); this.cine.touch.set(0.9, 0.5); this.gl = this.cine.renderer; this.canvas = this.gl.domElement; document.getElementById('c')?.remove(); this.canvas.id = 'c';
-    const s = this.sun; s.castShadow = true; s.shadow.bias = -0.0003; s.shadow.normalBias = 0.03; s.shadow.mapSize.setScalar(1792); scene.fog = new THREE.FogExp2(0xffffff, 0.001); scene.add(this.all, s, s.target, this.dome.o);
+    const s = this.sun; s.castShadow = true; s.shadow.bias = -0.0003; s.shadow.normalBias = 0.03; s.shadow.mapSize.setScalar(light ? 1024 : 1792); scene.fog = new THREE.FogExp2(0xffffff, 0.001); scene.add(this.all, s, s.target, this.dome.o);
   }
   /** the light of this scene; `doors` = its rooms are real and bring their own lamps */
   set(id: SceneId, real?: Partial<Kitchen>) {
-    const day = OUTDOORS[id] ?? dusk, room = ROOM[id], sun = this.sun; let s = this.skies.get(day); if (!s) this.skies.set(day, s = paintSky(this.gl, { sun: day.dir, ...day.sky })); this.dome.set(s.back); this.dir.copy(day.dir); this.cine.sun.copy(day.dir);
+    const day = OUTDOORS[id] ?? dusk, room = ROOM[id], sun = this.sun; for (const [d, q] of this.skies) if (d !== day) { /* one sky at a time: each is 17 MB */ this.skies.delete(d); q.free(); } let s = this.skies.get(day); if (!s) this.skies.set(day, s = paintSky(this.gl, { sun: day.dir, ...day.sky })); this.dome.set(s.back); this.dir.copy(day.dir); this.cine.sun.copy(day.dir);
     AIR.uAirSun.value.copy(day.dir); AIR.uAirCool.value.copy(day.air.cool); AIR.uAirWarm.value.copy(day.air.warm); AIR.uAirD.value.set(day.air.haze, 0.02, 0, 9); AIR.uAirFrom.value = day.air.from;
     if (this.hill) { this.hill.removeFromParent(); this.hill = null; } if (day.hills && !real?.view) this.scene.add(this.hill = hills(day.hills[0], day.hills[1], new THREE.Vector3(34, 0, 0), this.gl));
     if (room) { this.scene.environment = around(this.gl, id === 'S4' ? 'dusk' : 'in'); this.scene.environmentIntensity = room.env; this.all.intensity = room.all; sun.color.copy(day.sun.color); sun.intensity = room.sun; this.dir.set(...room.dir).normalize(); this.wide = 9;
