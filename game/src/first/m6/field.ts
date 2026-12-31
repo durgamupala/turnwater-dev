@@ -45,5 +45,5 @@ export class Field {
   lose(t: Thing) { t.gone = true; if (t.s) t.s.off = true; this.v++; }
   /** the nearest flame to somebody */ near(x: number, z: number, max = 60): { x: number; z: number; d: number } | null { let b: { x: number; z: number; d: number } | null = null; for (const k of this.burning) { const [a, c] = Field.mid(k), d = Math.hypot(a - x, c - z); if (d < (b?.d ?? max)) b = { x: a, z: c, d }; } return b; }
 }
-export function stand(S: Solids, f: Field) { for (const t of f.list) { const y = height(t.x, t.z); t.s = { x: t.x, z: t.z, turn: t.turn, hx: t.hx, hz: t.hz, y0: y - 1, y1: y + t.h, id: t.id, ...(t.k === 'stook' ? { round: t.hx } : {}) } as Solid; S.add(t.s); } }
+export function stand(S: Solids, f: Field) { for (const t of f.list) { const y = height(t.x, t.z); t.s = { x: t.x, z: t.z, turn: t.turn, hx: t.hx, hz: t.hz, y0: y - 1, y1: y + t.h, id: t.k === 'stook' ? 'stook_leaf' : t.id, ...(t.k === 'stook' ? { round: t.hx } : {}) } as Solid; S.add(t.s); } }
 /** how far a ray gets before the ground */ export function ray(o: P3, d: P3, max: number) { let t = 0.5; while (t < max) { const h = o.y + d.y * t - height(o.x + d.x * t, o.z + d.z * t); if (h < 0) return t; t += Math.max(0.4, h * 0.6); } return max; }
