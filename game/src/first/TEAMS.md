@@ -31,3 +31,13 @@ At most 850 thousand triangles and about 200 drawing calls in a picture, 14 deta
 4. Nobody and nothing stands in anything: `contact.cjs` pattern, in your place.
 5. Stills of every moment (`see.cjs` with `Q='&m=N'`), looked at, no console errors.
 Then send the lead: branch, commit, minutes a test player needed, ways to win, what could not be checked.
+
+## New in version 7 (31 Dec, after Raju's long list): use these, don't build your own
+- **The changing button** (`#stop`): push `{ s: 'OPEN', go: () => ... }` into `S.offers` every step while it can be done (from a hook in `S.hooks` or a part's `step`). The first offer becomes the big changing button, the others stand beside it. When a shell comes, it is STOP again by itself. Two short words; `\n` makes a second line. Never add a button of your own on the right side: fast tapping on SHOOT reaches 46 px around it.
+- **Something coming at him** (`warn.ts`): put it into `S.shots` (or wrap `S.danger()`); whistle from its side, shout, ring or arrow, STOP lighting up, the world slowing at the end and the one-tap hand come by themselves. `kind` set = "Watch out!" instead of "Shell!". Nothing may hurt him much that wasn't announced so.
+- **Feet** (`leap.ts`): jump, pull himself up to 2.35 m, ladder, falling and being hurt by it. It asks the solids only. Whatever must not be climbed needs an id with door, leaf, gate, counter ... (MOVING).
+- **Edge of the map** (`ends.ts`): something built at every way out, and something to see behind it. `lab/first/gaps.cjs` searches every way on foot and must say "closed".
+- **Shops** (`shop.ts`, `shop_look.ts`): `S.coins` come from his own hits. `new Shops(list)`, `step()` from a hook, `new ShopLook(...)`. New goods: a line in GOODS, a shape in `good()`, and what it does. No alcohol, nothing like a drug.
+- **Eyes** (main.ts `eyes`): dark places are lighter after a second by themselves, by how much sky the solids leave free. In a part (`S.part`) it's off: light your own place.
+- **Nobody walks into him**: `S.room()` keeps everyone 0.74 m away. Bodies are only taken away when nobody looks.
+- **Checks**: `rapid.cjs` (fast tapping, and someone who shoots all the time must still stop the shells), `flick.cjs`, `gaps.cjs`, `thumb*.cjs` (`#stop.word, #use button`).
