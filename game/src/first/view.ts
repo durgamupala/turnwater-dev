@@ -3,7 +3,7 @@ import { Crowd, MEN_FILM, NEIGHBOURS, type Clip, type Dress } from '../next/crow
 import { Puffs } from '../next/cine';
 import { blasts } from '../foot/blast';
 import { Bang } from '../foot/fight';
-import { airOn } from '../next/cine';
+import { airOn, hookAir } from '../next/cine';
 import { GATE, land, LADDERS, NEST, type World, rung, RUNG } from './world';
 import { look, wrap, type Foe, type P3, type Sim, type Work, WORKS } from './sim';
 import { Own } from './hands';
@@ -18,6 +18,7 @@ export class View {
   constructor(private scene: THREE.Scene, private cam: THREE.PerspectiveCamera, private world: World, private sim: Sim) {} /** the rules it draws */ get sim_() { return this.sim; }
   async load(gl: THREE.WebGLRenderer, step: (k: number, w: string) => void) {
     const tl = new THREE.TextureLoader(); await Promise.all([Crowd.load('next/army.bin', { max: 460, near: MEN_FILM, suit: true, shadowFar: 34, budget: 420000, folk: NEIGHBOURS, more: ['next/late_moves.bin', 'first/m5/dig_moves.bin'] }).then((c) => { this.crowd = c; step(0.35, 'the soldiers'); }), blasts.load(tl).then(() => step(0.7, 'smoke and fire')), this.own.load(gl).then(() => step(1, 'your hands'))]); this.crowd.soft = false;
+    /* people stand in the same air as their place: without this they keep the fog of the first picture and turn pale when a mission changes it */ this.crowd.group.traverse((o) => { for (const m of [(o as THREE.Mesh).material ?? []].flat()) if (!m.userData.air) { hookAir(m); m.needsUpdate = true; } });
     this.scene.add(this.crowd.group, this.puffs.group, blasts.group, this.fire.group); blasts.onAdd = (p, size, k) => { if (k > 0.05) this.fire.blast(p, size); }; this.cam.add(this.own.root); front(this.own.root);
     const bg = one([tone(new THREE.CylinderGeometry(0.0055, 0.0055, 0.022, 10).toNonIndexed(), 0xb98a4a), tone(new THREE.ConeGeometry(0.0055, 0.012, 10).toNonIndexed().translate(0, 0.017, 0), 0xc99a55)]).rotateX(Math.PI / 2), m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.8, emissive: 0x4a2c10 }); this.bul = new THREE.InstancedMesh(bg, m, 160); this.bul.frustumCulled = false; this.bul.count = 0; this.scene.add(this.bul);
     this.ring = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { t: { value: 0 } }, vertexShader: 'varying vec2 u; void main(){ u = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }', fragmentShader: 'varying vec2 u; uniform float t; void main(){ float l = length(u); float a = 0.0; for (int i = 0; i < 3; i++) { float r = fract(t * 0.7 + float(i) / 3.0); a += smoothstep(0.05, 0.0, abs(l - r * 0.9)) * (1.0 - r); } gl_FragColor = vec4(vec3(0.75, 0.9, 1.0) * a * 0.55, a); }' }), 60); this.ring.frustumCulled = false; this.ring.count = 0; this.scene.add(this.ring);
