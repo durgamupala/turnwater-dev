@@ -35,4 +35,4 @@ export const SAMI = { coat: 0x5a6a7a, gear: 0x4a3f30, man: 1, beard: 0, tone: 1,
 
 /** one of the forty: men and women of the town in their own coats, never two alike side by side */
 const COATS = [0x5b4a5e, 0x7a5b3c, 0x4c5d45, 0x8b7a5a, 0x4f5560, 0x6b5a40, 0x2f5d6b, 0x75604a, 0x5a4433, 0x6a6b52, 0x3f4a58];
-export const neighbour = (S: Sim, k: number, x: number, z: number, yaw: number, clip?: string): Foe => { const f = S.foe('part', x, 0, z, 'yield', { side: 0, yaw, dress: { kin: [2, 0, 1, 2, 1, 0, 2][k % 7], coat: COATS[(k * 4) % 11], scale: 0.93 + (k * 7 % 10) * 0.011 }, folk: true, bare: true, own: 'town' }); f.y = S.solids.ground(x, z); f.mind = () => true; f.clip = clip ?? 'Stand'; return f; };
+export const neighbour = (S: Sim, k: number, x: number, z: number, yaw: number, clip?: string): Foe => { const f = S.foe('part', x, 0, z, 'yield', { side: 0, yaw, dress: { kin: [2, 0, 1, 4, 3, 0, 2][k % 7], coat: COATS[(k * 4) % 11], scale: 0.97 + (k * 7 % 10) * 0.008 }, folk: true, bare: true, own: 'town' }); f.y = S.solids.ground(x, z); f.mind = () => true; f.clip = clip ?? 'Stand'; return f; };
