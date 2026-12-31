@@ -41,3 +41,6 @@ Then send the lead: branch, commit, minutes a test player needed, ways to win, w
 - **Eyes** (main.ts `eyes`): dark places are lighter after a second by themselves, by how much sky the solids leave free. In a part (`S.part`) it's off: light your own place.
 - **Nobody walks into him**: `S.room()` keeps everyone 0.74 m away. Bodies are only taken away when nobody looks.
 - **Checks**: `rapid.cjs` (fast tapping, and someone who shoots all the time must still stop the shells), `flick.cjs`, `gaps.cjs`, `thumb*.cjs` (`#stop.word, #use button`).
+
+## One place at a time (31 Dec, found by mission 3)
+All missions stand round the same spot. `Open` (missions.ts) takes the edges, the ground and the changed functions of `Sim` and `Solids` of every other mission out while one is played, and puts them back when it returns. Whatever else a mission borrows (hands, guns, crowd) goes back in `Stage.leave()`. Check: `lab/first/m3/switch.cjs 2,3,5,3,1` must show the same numbers each time a mission comes back.

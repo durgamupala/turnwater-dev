@@ -1,0 +1,243 @@
+[
+ {
+  "used_as": "alpine_meadow_from_afar_d.webp",
+  "title": "Aerial Rocks 01",
+  "author": "Rob Tuytel (Poly Haven)",
+  "licence": "CC0 1.0",
+  "licence_link": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source_link": "https://polyhaven.com/a/aerial_rocks_01",
+  "changed": "1024 webp, large light and dark patches evened out, colour calmed; made smaller for mission 3"
+ },
+ {
+  "used_as": "bark_pine_d.webp",
+  "title": "Pine Bark",
+  "author": "Dimitrios Savva (Poly Haven)",
+  "licence": "CC0 1.0",
+  "licence_link": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source_link": "https://polyhaven.com/a/pine_bark",
+  "changed": "1024 webp, large light and dark patches evened out, colour calmed; made smaller for mission 3"
+ },
+ {
+  "used_as": "boards_lapped_d.webp",
+  "title": "Planks Brown 10",
+  "author": "Rob Tuytel (Poly Haven)",
+  "licence": "CC0 1.0",
+  "licence_link": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source_link": "https://polyhaven.com/a/planks_brown_10",
+  "changed": "1024 webp, large light and dark patches evened out, colour calmed; made smaller for mission 3"
+ },
+ {
+  "used_as": "boards_lapped_n.webp",
+  "title": "Planks Brown 10",
+  "author": "Rob Tuytel (Poly Haven)",
+  "licence": "CC0 1.0",
+  "licence_link": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source_link": "https://polyhaven.com/a/planks_brown_10",
+  "changed": "1024 webp, large light and dark patches evened out, colour calmed; made smaller for mission 3"
+ },
+ {
+  "used_as": "clay_pot.glb",
+  "title": "Ceramic Pot",
+  "author": "Aron Łyczek",
+  "licence": "CC0 1.0",
+  "licence_link": "https://polyhaven.com/license",
+  "source_link": "https://polyhaven.com/a/ceramic_pot",
+  "changed": "fewer triangles (3592 to 2500), smaller pictures as webp, origin at the middle of the foot; made smaller for mission 3"
+ },
+ {
+  "used_as": "crate_a.glb",
+  "title": "Wooden Crate 01",
+  "author": "James Ray Cock",
+  "licence": "CC0 1.0",
+  "licence_link": "https://polyhaven.com/license",
+  "source_link": "https://polyhaven.com/a/wooden_crate_01",
+  "changed": "fewer triangles (6576 to 3002), smaller pictures as webp, origin at the middle of the foot; made smaller for mission 3"
+ },
+ {
+  "used_as": "field_glasses.glb",
+  "title": "Vintage Binoculars",
+  "author": "Luke",
+  "licence": "CC0 1.0",
+  "licence_link": "https://polyhaven.com/license",
+  "source_link": "https://polyhaven.com/a/vintage_binocular",
+  "changed": "fewer triangles (19362 to 4499), smaller pictures as webp, origin at the middle of the foot; made smaller for mission 3"
+ },
+ {
+  "used_as": "gravel_path_d.webp",
+  "title": "Gravel Floor",
+  "author": "Jenelle van Heerden, Matterfield (Poly Haven)",
+  "licence": "CC0 1.0",
+  "licence_link": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source_link": "https://polyhaven.com/a/gravel_floor",
+  "changed": "1024 webp, large light and dark patches evened out, colour calmed; made smaller for mission 3"
+ },
+ {
+  "used_as": "hand_cart.glb",
+  "title": "Wooden cart",
+  "author": "DZs",
+  "licence": "CC BY 4.0",
+  "licence_link": "https://creativecommons.org/licenses/by/4.0/",
+  "source_link": "https://sketchfab.com/3d-models/40d064c5b6a44eb395f56c5594e45ef9",
+  "changed": "fewer triangles (5234 to 5234), smaller pictures as webp, size set to real metres, origin at the middle of the foot; made smaller for mission 3"
+ },
+ {
+  "used_as": "milk_can.glb",
+  "title": "Metal Jug",
+  "author": "Anzor Lezhava",
+  "licence": "CC0 1.0",
+  "licence_link": "https://polyhaven.com/license",
+  "source_link": "https://polyhaven.com/a/metal_jug",
+  "changed": "fewer triangles (6040 to 2556), smaller pictures as webp, origin at the middle of the foot; made smaller for mission 3"
+ },
+ {
+  "used_as": "milk_jug.glb",
+  "title": "Jug 01",
+  "author": "Kuutti Siitonen",
+  "licence": "CC0 1.0",
+  "licence_link": "https://polyhaven.com/license",
+  "source_link": "https://polyhaven.com/a/jug_01",
+  "changed": "fewer triangles (5770 to 2500), smaller pictures as webp, origin at the middle of the foot; made smaller for mission 3"
+ },
+ {
+  "used_as": "oak_barrel.glb",
+  "title": "Wine Barrel 01",
+  "author": "James Ray Cock",
+  "licence": "CC0 1.0",
+  "licence_link": "https://polyhaven.com/license",
+  "source_link": "https://polyhaven.com/a/wine_barrel_01",
+  "changed": "fewer triangles (10820 to 3999), smaller pictures as webp, origin at the middle of the foot; made smaller for mission 3"
+ },
+ {
+  "used_as": "passenger_car.glb",
+  "title": "Passenger Car(Rail)",
+  "author": "longtail",
+  "licence": "CC BY 4.0",
+  "licence_link": "https://creativecommons.org/licenses/by/4.0/",
+  "source_link": "https://sketchfab.com/3d-models/1ec9ef29c1604487a2f498df7e744c88",
+  "changed": "fewer triangles (15527 to 15527), smaller pictures as webp, size set to real metres, origin at the middle of the foot, writing, bricks and loose steps taken off; made smaller for mission 3"
+ },
+ {
+  "used_as": "planks_worn_d.webp",
+  "title": "Weathered Brown Planks",
+  "author": "Dimitrios Savva, Rico Cilliers (Poly Haven)",
+  "licence": "CC0 1.0",
+  "licence_link": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source_link": "https://polyhaven.com/a/weathered_brown_planks",
+  "changed": "1024 webp, large light and dark patches evened out, colour calmed; made smaller for mission 3"
+ },
+ {
+  "used_as": "planks_worn_n.webp",
+  "title": "Weathered Brown Planks",
+  "author": "Dimitrios Savva, Rico Cilliers (Poly Haven)",
+  "licence": "CC0 1.0",
+  "licence_link": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source_link": "https://polyhaven.com/a/weathered_brown_planks",
+  "changed": "1024 webp, large light and dark patches evened out, colour calmed; made smaller for mission 3"
+ },
+ {
+  "used_as": "plaster_chipped_d.webp",
+  "title": "White Rough Plaster",
+  "author": "Rob Tuytel (Poly Haven)",
+  "licence": "CC0 1.0",
+  "licence_link": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source_link": "https://polyhaven.com/a/white_rough_plaster",
+  "changed": "1024 webp, large light and dark patches evened out, colour calmed; made smaller for mission 3"
+ },
+ {
+  "used_as": "plaster_chipped_n.webp",
+  "title": "White Rough Plaster",
+  "author": "Rob Tuytel (Poly Haven)",
+  "licence": "CC0 1.0",
+  "licence_link": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source_link": "https://polyhaven.com/a/white_rough_plaster",
+  "changed": "1024 webp, large light and dark patches evened out, colour calmed; made smaller for mission 3"
+ },
+ {
+  "used_as": "plaster_plain_d.webp",
+  "title": "Beige Wall 001",
+  "author": "Dimitrios Savva, Rico Cilliers (Poly Haven)",
+  "licence": "CC0 1.0",
+  "licence_link": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source_link": "https://polyhaven.com/a/beige_wall_001",
+  "changed": "1024 webp, large light and dark patches evened out, colour calmed; made smaller for mission 3"
+ },
+ {
+  "used_as": "plaster_plain_n.webp",
+  "title": "Beige Wall 001",
+  "author": "Dimitrios Savva, Rico Cilliers (Poly Haven)",
+  "licence": "CC0 1.0",
+  "licence_link": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source_link": "https://polyhaven.com/a/beige_wall_001",
+  "changed": "1024 webp, large light and dark patches evened out, colour calmed; made smaller for mission 3"
+ },
+ {
+  "used_as": "roof_tiles_mossy_d.webp",
+  "title": "Grey Roof Tiles",
+  "author": "Rob Tuytel (Poly Haven)",
+  "licence": "CC0 1.0",
+  "licence_link": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source_link": "https://polyhaven.com/a/grey_roof_tiles",
+  "changed": "1024 webp, large light and dark patches evened out, colour calmed; made smaller for mission 3"
+ },
+ {
+  "used_as": "roof_tiles_mossy_n.webp",
+  "title": "Grey Roof Tiles",
+  "author": "Rob Tuytel (Poly Haven)",
+  "licence": "CC0 1.0",
+  "licence_link": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source_link": "https://polyhaven.com/a/grey_roof_tiles",
+  "changed": "1024 webp, large light and dark patches evened out, colour calmed; made smaller for mission 3"
+ },
+ {
+  "used_as": "stone_wall_field_d.webp",
+  "title": "Stone Wall",
+  "author": "Dario Barresi, Charlotte Baglioni (Poly Haven)",
+  "licence": "CC0 1.0",
+  "licence_link": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source_link": "https://polyhaven.com/a/stone_wall",
+  "changed": "1024 webp, large light and dark patches evened out, colour calmed; made smaller for mission 3"
+ },
+ {
+  "used_as": "stone_wall_field_n.webp",
+  "title": "Stone Wall",
+  "author": "Dario Barresi, Charlotte Baglioni (Poly Haven)",
+  "licence": "CC0 1.0",
+  "licence_link": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source_link": "https://polyhaven.com/a/stone_wall",
+  "changed": "1024 webp, large light and dark patches evened out, colour calmed; made smaller for mission 3"
+ },
+ {
+  "used_as": "wood_chair.glb",
+  "title": "Painted Wooden Chair 01",
+  "author": "Kuutti Siitonen",
+  "licence": "CC0 1.0",
+  "licence_link": "https://polyhaven.com/license",
+  "source_link": "https://polyhaven.com/a/painted_wooden_chair_01",
+  "changed": "fewer triangles (724 to 724), smaller pictures as webp, origin at the middle of the foot; made smaller for mission 3"
+ },
+ {
+  "used_as": "thatch_d.webp",
+  "title": "Thatch Roof Angled",
+  "author": "Rob Tuytel, Dimitrios Savva",
+  "licence": "CC0 1.0",
+  "licence_link": "https://polyhaven.com/license",
+  "source_link": "https://polyhaven.com/a/thatch_roof_angled",
+  "changed": "made smaller for mission 3"
+ },
+ {
+  "used_as": "thatch_n.webp",
+  "title": "Thatch Roof Angled",
+  "author": "Rob Tuytel, Dimitrios Savva",
+  "licence": "CC0 1.0",
+  "licence_link": "https://polyhaven.com/license",
+  "source_link": "https://polyhaven.com/a/thatch_roof_angled",
+  "changed": "made smaller for mission 3"
+ },
+ {
+  "used_as": "horse.glb",
+  "title": "Wild horse",
+  "author": "our own",
+  "licence": "ours",
+  "changed": "fewer triangles for mission 3"
+ }
+]

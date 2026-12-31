@@ -3,6 +3,7 @@ import type { Film } from '../inch/film';
 import { OUTDOORS, type Outdoors } from '../inch/places/light';
 import { Crowd } from '../next/crowd';
 import { setMood } from './mood';
+import type { Solid } from '../foot/solids';
 import type { Sim } from './sim';
 import { View } from './view';
 import type { World } from './world';
@@ -11,25 +12,35 @@ import type { World } from './world';
    Its rules are Parts (part.ts), put into sim.parts under names that begin with p_ and the number: p_2_road. Open one with ?m=2. */
 export const AT = 2000;
 export interface Kit { S: Sim; view: View; world: World; film: Film; scene: THREE.Scene; /** the mission is won: what's written on the last page */ done(title: string, words: string): void }
-export interface Stage { /** everything of this place that is drawn */ group: THREE.Group; /** each picture: draw what the rules say */ update(dt: number): void; /** how high the ground is there; left out: flat, 0 */ ground?(x: number, z: number): number; /** its own light, after setMood */ light?(film: Film): void }
+export interface Stage { /** everything of this place that is drawn */ group: THREE.Group; /** each picture: draw what the rules say */ update(dt: number): void; /** how high the ground is there; left out: flat, 0 */ ground?(x: number, z: number): number; /** its own light, after setMood */ light?(film: Film): void; /** another mission comes: hands, guns and whatever else it borrowed go back as they were */ leave?(): void }
 export interface Mission { n: number; name: string; /** who made what it borrows, when the licence asks for the name */ thanks?: string; /** its first part */ first: string; /** sky, sun and air; left out: the morning of mission 1 */ sky?: Outdoors; make(k: Kit): Promise<Stage> }
-/** movements a mission brings along */ Crowd.extra.push('first/m2/ride.bin');
+/** movements a mission brings along */ Crowd.extra.push('first/m2/ride.bin', 'first/m6/work.bin');
 /** one line for each mission; numbers and names as in the list of missions */
-/** those Raju's page offers, by their names in the list */ export const NAMES: Record<number, string> = { 2: 'The canyon road', 4: 'The Late', 5: 'Under the wells' };
+/** those Raju's page offers, by their names in the list */ export const NAMES: Record<number, string> = { 2: 'The canyon road', 3: 'Nothing in your hands', 4: 'The Late', 5: 'Under the wells', 6: 'Harvest' };
 export const MISSIONS: Record<number, () => Promise<Mission>> = {
   0: () => import('./m0').then((m) => m.mission),
+  3: () => import('./m3').then((m) => m.mission),
   4: () => import('./m4').then((m) => m.mission),
   5: () => import('./m5').then((m) => m.mission),
   2: () => import('./m2').then((m) => m.mission),
+  6: () => import('./m6').then((m) => m.mission),
 };
 /** the open mission: put up, and gone to */
+/** what a mission changes in the shared rules (its own ground, hedges, ways of walking, step) holds only while it is open: two missions stand on the same spot, and the canyon's cliffs must not stand in the field */
+class Rules {
+  private fn: [Record<string, unknown>, string, unknown, unknown, boolean][] = []; private hooks: Sim['hooks'] = []; private solid: Solid[] = []; private bodies: Sim['solids']['bodies'] = []; private a: [Record<string, unknown>, Map<string, unknown>][]; private h: Set<unknown>; private in = true;
+  constructor(private S: Sim) { this.a = [S, S.solids].map((o) => [o as unknown as Record<string, unknown>, new Map(Object.entries(o).filter(([, v]) => typeof v === 'function'))]); this.h = new Set(S.hooks); }
+  /** the mission is made: what is different now is its own */ made() { for (const [o, was] of this.a) for (const [k, v] of Object.entries(o)) if (typeof v === 'function' && was.get(k) !== v) this.fn.push([o, k, was.get(k), v, was.has(k)]); this.hooks = this.S.hooks.filter((h) => !this.h.has(h)); }
+  off() { if (!this.in) return; this.in = false; const { S } = this, q = S.solids; for (const [o, k, was, , own] of this.fn) if (own) o[k] = was; else delete o[k]; S.hooks = S.hooks.filter((h) => !this.hooks.includes(h)); const far = (o: { x: number }) => o.x > 1100; this.solid = q.list.filter(far); for (const s of this.solid) q.remove(s); this.bodies = q.bodies.filter(far); q.bodies = q.bodies.filter((b) => !far(b)); }
+  on() { if (this.in) return; this.in = true; const { S } = this, q = S.solids; for (const [o, k, , now] of this.fn) o[k] = now; S.hooks.push(...this.hooks); for (const s of this.solid) q.add(s); q.bodies.push(...this.bodies); }
+}
 const TOWN = new Set(['siege', 'town_life', 'shops']);
 export class Open {
-  stage!: Stage; private town: (() => void) | null = null; private mine: (() => void) | null = null; constructor(public mission: Mission, private k: Kit) {}
+  private static now: Open | null = null; private rules!: Rules; stage!: Stage; private town: (() => void) | null = null; private mine: (() => void) | null = null; constructor(public mission: Mission, private k: Kit) {}
   /** what a mission may borrow from the town: how it stands now, to be put back later */ private keep() { const { world, view } = this.k, m = world.maxim, up = m.parent, p = m.position.clone(), q = m.quaternion.clone(), s = m.scale.clone(), f = [...world.fires], n = { ...View.NEST2 }, u = (view.puffs as unknown as { pools?: { m: THREE.ShaderMaterial }[] }).pools?.map((o) => (o.m.uniforms.uSunC?.value as THREE.Color | undefined)?.clone()); return () => { if (up) up.add(m); m.position.copy(p); m.quaternion.copy(q); m.scale.copy(s); world.fires.length = 0; world.fires.push(...f); Object.assign(View.NEST2, n); (view.puffs as unknown as { pools?: { m: THREE.ShaderMaterial }[] }).pools?.forEach((o, i) => { if (u?.[i]) (o.m.uniforms.uSunC.value as THREE.Color).copy(u[i]!); }); }; }
-  async load() { const { S, scene } = this.k; this.town = this.keep(); this.stage = await this.mission.make(this.k); this.stage.group.visible = false; scene.add(this.stage.group); const g = S.solids.ground.bind(S.solids), own = this.stage.ground; S.solids.ground = (x: number, z: number) => (x > AT / 2 + 100 ? (own ? own(x, z) : 0) : g(x, z)); this.mine = this.keep(); this.town(); }
-  /** back to the town, as if nothing had been */ leave() { const { S, world, film, scene } = this.k; S.part?.end?.(S); S.part = null; this.stage.group.visible = false; this.town?.(); world.root.visible = true; for (const c of scene.children) if (TOWN.has(c.name)) c.visible = true; film.set('S2'); setMood(film); S.you.god = 0; S.unseen = false; S.lead = null; S.busy = null; }
-  enter() { const { S, world, film, scene } = this.k; this.mine?.(); world.root.visible = false; for (const c of scene.children) if (TOWN.has(c.name)) c.visible = false; this.stage.group.visible = true;
+  async load() { const { S, scene } = this.k, w = Open.now; w?.rules.off(); this.rules = new Rules(S); this.town = this.keep(); this.stage = await this.mission.make(this.k); this.stage.group.visible = false; scene.add(this.stage.group); const g = S.solids.ground.bind(S.solids), own = this.stage.ground; S.solids.ground = (x: number, z: number) => (x > AT / 2 + 100 ? (own ? own(x, z) : 0) : g(x, z)); this.rules.made(); this.rules.off(); this.mine = this.keep(); this.town(); w?.rules.on(); }
+  /** back to the town, as if nothing had been */ leave() { const { S, world, film, scene } = this.k; S.part?.end?.(S); S.part = null; this.stage.leave?.(); this.rules.off(); if (Open.now === this) Open.now = null; this.stage.group.visible = false; this.town?.(); world.root.visible = true; for (const c of scene.children) if (TOWN.has(c.name)) c.visible = true; film.set('S2'); setMood(film); S.you.god = 0; S.unseen = false; S.lead = null; S.busy = null; }
+  enter() { const { S, world, film, scene } = this.k; this.mine?.(); this.rules.on(); Open.now = this; world.root.visible = false; for (const c of scene.children) if (TOWN.has(c.name)) c.visible = false; this.stage.group.visible = true;
     if (this.mission.sky) { OUTDOORS.S6 = this.mission.sky; film.set('S6'); } else film.set('S2'); setMood(film); this.stage.light?.(film);
     S.foes = []; S.pals = []; S.pool = null; S.close = 9; S.ladders.forEach((l) => { l.on = false; l.up = 0; }); S.nest.on = false; S.drop = null; S.guns = [false, false, false]; S.kills = S.back = S.downs = 0; Object.assign(S.you, { x: AT, y: 0, z: 0, gun: 'rifle', ammo: 10, god: 0 }); S.start(this.mission.first as Parameters<Sim['start']>[0]); }
 }
