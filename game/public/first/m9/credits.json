@@ -1,0 +1,182 @@
+[
+ {
+  "used_as": "brick_d.webp, brick_n.webp",
+  "title": "Broken Brick Wall",
+  "author": "Amal Kumar (Poly Haven)",
+  "licence": "CC0 1.0",
+  "licence_link": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source_link": "https://polyhaven.com/a/broken_brick_wall",
+  "changed": "surface photograph, 1024 webp, colour calmed; made smaller for mission 9"
+ },
+ {
+  "used_as": "rubblewall_d.webp, rubblewall_n.webp",
+  "title": "Broken Wall",
+  "author": "Rob Tuytel (Poly Haven)",
+  "licence": "CC0 1.0",
+  "licence_link": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source_link": "https://polyhaven.com/a/broken_wall",
+  "changed": "surface photograph, 1024 webp, colour calmed; made smaller for mission 9"
+ },
+ {
+  "used_as": "earth_d.webp, earth_n.webp",
+  "title": "Brown Mud Rocks 01",
+  "author": "Rob Tuytel (Poly Haven)",
+  "licence": "CC0 1.0",
+  "licence_link": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source_link": "https://polyhaven.com/a/brown_mud_rocks_01",
+  "changed": "surface photograph, 1024 webp, colour calmed; made smaller for mission 9"
+ },
+ {
+  "used_as": "burnt_d.webp",
+  "title": "Burned Ground 01",
+  "author": "Rob Tuytel (Poly Haven)",
+  "licence": "CC0 1.0",
+  "licence_link": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source_link": "https://polyhaven.com/a/burned_ground_01",
+  "changed": "surface photograph, 1024 webp, colour calmed; made smaller for mission 9"
+ },
+ {
+  "used_as": "cliff_d.webp, cliff_n.webp",
+  "title": "Rock Face 03",
+  "author": "Dario Barresi, Rico Cilliers (Poly Haven)",
+  "licence": "CC0 1.0",
+  "licence_link": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source_link": "https://polyhaven.com/a/rock_face_03",
+  "changed": "surface photograph, 1024 webp, colour calmed; made smaller for mission 9"
+ },
+ {
+  "used_as": "concrete_d.webp, concrete_n.webp",
+  "title": "Concrete Wall 008",
+  "author": "Dario Barresi, Charlotte Baglioni (Poly Haven)",
+  "licence": "CC0 1.0",
+  "licence_link": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source_link": "https://polyhaven.com/a/concrete_wall_008",
+  "changed": "surface photograph, 1024 webp, colour calmed; made smaller for mission 9"
+ },
+ {
+  "used_as": "floor_d.webp, floor_n.webp",
+  "title": "Concrete Floor Damaged 01",
+  "author": "Rob Tuytel (Poly Haven)",
+  "licence": "CC0 1.0",
+  "licence_link": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source_link": "https://polyhaven.com/a/concrete_floor_damaged_01",
+  "changed": "surface photograph, 1024 webp, colour calmed; made smaller for mission 9"
+ },
+ {
+  "used_as": "gunpaint_d.webp, gunpaint_n.webp",
+  "title": "Green Metal Rust",
+  "author": "Rob Tuytel (Poly Haven)",
+  "licence": "CC0 1.0",
+  "licence_link": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source_link": "https://polyhaven.com/a/green_metal_rust",
+  "changed": "surface photograph, 1024 webp, colour calmed; made smaller for mission 9"
+ },
+ {
+  "used_as": "corrugated_d.webp, corrugated_n.webp",
+  "title": "Corrugated Iron 02",
+  "author": "Jenelle van Heerden, Sergej Majboroda (Poly Haven)",
+  "licence": "CC0 1.0",
+  "licence_link": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source_link": "https://polyhaven.com/a/corrugated_iron_02",
+  "changed": "surface photograph, 1024 webp, colour calmed; made smaller for mission 9"
+ },
+ {
+  "used_as": "plate_d.webp, plate_n.webp",
+  "title": "Metal Plate",
+  "author": "Rob Tuytel (Poly Haven)",
+  "licence": "CC0 1.0",
+  "licence_link": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source_link": "https://polyhaven.com/a/metal_plate",
+  "changed": "surface photograph, 1024 webp, colour calmed; made smaller for mission 9"
+ },
+ {
+  "used_as": "rubble_d.webp, rubble_n.webp",
+  "title": "Rubble",
+  "author": "Amal Kumar (Poly Haven)",
+  "licence": "CC0 1.0",
+  "licence_link": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source_link": "https://polyhaven.com/a/rubble",
+  "changed": "surface photograph, 1024 webp, colour calmed; made smaller for mission 9"
+ },
+ {
+  "used_as": "searchlight.glb",
+  "title": "Portable Searchlight",
+  "author": "Elijah Cragg (Poly Haven)",
+  "licence": "CC0 1.0",
+  "licence_link": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source_link": "https://polyhaven.com/a/portable_searchlight",
+  "changed": "fewer triangles, smaller pictures; packed for the web"
+ },
+ {
+  "used_as": "ammo_crate.glb",
+  "title": "Wooden Military Crate",
+  "author": "Prabhjinder Singh (Poly Haven)",
+  "licence": "CC0 1.0",
+  "licence_link": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source_link": "https://polyhaven.com/a/wooden_military_crate",
+  "changed": "fewer triangles, smaller pictures; packed for the web"
+ },
+ {
+  "used_as": "ammo_box.glb",
+  "title": "Ammo Box",
+  "author": "DanKit (Poly Haven)",
+  "licence": "CC0 1.0",
+  "licence_link": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source_link": "https://polyhaven.com/a/ammo_box",
+  "changed": "fewer triangles, smaller pictures; packed for the web"
+ },
+ {
+  "used_as": "telephone.glb",
+  "title": "Vintage Telephone Wall Clock",
+  "author": "Adrian C (Poly Haven)",
+  "licence": "CC0 1.0",
+  "licence_link": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source_link": "https://polyhaven.com/a/vintage_telephone_wall_clock",
+  "changed": "fewer triangles, smaller pictures; packed for the web"
+ },
+ {
+  "used_as": "lamp.glb",
+  "title": "Hanging Industrial Lamp",
+  "author": "Kuutti Siitonen (Poly Haven)",
+  "licence": "CC0 1.0",
+  "licence_link": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source_link": "https://polyhaven.com/a/hanging_industrial_lamp",
+  "changed": "fewer triangles, smaller pictures; packed for the web"
+ },
+ {
+  "used_as": "bucket.glb",
+  "title": "Wooden Bucket 02",
+  "author": "James Ray Cock (Poly Haven)",
+  "licence": "CC0 1.0",
+  "licence_link": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source_link": "https://polyhaven.com/a/wooden_bucket_02",
+  "changed": "fewer triangles, smaller pictures; packed for the web"
+ },
+ {
+  "used_as": "broom.glb",
+  "title": "Wooden Broom",
+  "author": "Balen (Poly Haven)",
+  "licence": "CC0 1.0",
+  "licence_link": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source_link": "https://polyhaven.com/a/wooden_broom",
+  "changed": "fewer triangles, smaller pictures; packed for the web"
+ },
+ {
+  "used_as": "boulder_a.glb",
+  "title": "Namaqualand Boulder 05",
+  "author": "Jenelle van Heerden, Dario Barresi (Poly Haven)",
+  "licence": "CC0 1.0",
+  "licence_link": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source_link": "https://polyhaven.com/a/namaqualand_boulder_05",
+  "changed": "fewer triangles, smaller pictures; packed for the web"
+ },
+ {
+  "used_as": "boulder_b.glb",
+  "title": "Namaqualand Boulder 03",
+  "author": "Jenelle van Heerden, Dario Barresi (Poly Haven)",
+  "licence": "CC0 1.0",
+  "licence_link": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source_link": "https://polyhaven.com/a/namaqualand_boulder_03",
+  "changed": "fewer triangles, smaller pictures; packed for the web"
+ }
+]
