@@ -15,6 +15,7 @@ export interface Mission { n: number; name: string; /** its first part */ first:
 /** one line for each mission; numbers and names as in the list of missions */
 export const MISSIONS: Record<number, () => Promise<Mission>> = {
   0: () => import('./m0').then((m) => m.mission),
+  4: () => import('./m4').then((m) => m.mission),
   5: () => import('./m5').then((m) => m.mission),
 };
 /** the open mission: put up, and gone to */
@@ -23,5 +24,5 @@ export class Open {
   async load() { const { S, scene } = this.k; this.stage = await this.mission.make(this.k); this.stage.group.visible = false; scene.add(this.stage.group); const g = S.solids.ground.bind(S.solids), own = this.stage.ground; S.solids.ground = (x: number, z: number) => (x > AT / 2 + 100 ? (own ? own(x, z) : 0) : g(x, z)); }
   enter() { const { S, world, film, scene } = this.k; world.root.visible = false; for (const c of scene.children) if (c.name === 'siege' || c.name === 'town_life') c.visible = false; this.stage.group.visible = true;
     if (this.mission.sky) { OUTDOORS.S6 = this.mission.sky; film.set('S6'); } else film.set('S2'); setMood(film); this.stage.light?.(film);
-    S.foes = []; S.pals = []; S.ladders.forEach((l) => { l.on = false; l.up = 0; }); S.nest.on = false; S.drop = null; S.guns = [false, false, false]; S.kills = S.back = S.downs = 0; Object.assign(S.you, { x: AT, y: 0, z: 0, gun: 'rifle', ammo: 10, god: 0 }); S.start(this.mission.first as Parameters<Sim['start']>[0]); }
+    S.foes = []; S.pals = []; S.pool = null; S.close = 9; S.ladders.forEach((l) => { l.on = false; l.up = 0; }); S.nest.on = false; S.drop = null; S.guns = [false, false, false]; S.kills = S.back = S.downs = 0; Object.assign(S.you, { x: AT, y: 0, z: 0, gun: 'rifle', ammo: 10, god: 0 }); S.start(this.mission.first as Parameters<Sim['start']>[0]); }
 }
