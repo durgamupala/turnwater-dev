@@ -12,12 +12,12 @@ export const HOUSES: House[] = [
   H('low', 'Low Farm', -88, 62, 10, 8, 2, 'house', 2, 0.1), H('lowbarn', 'the barn at Low Farm', -106, 48, 12, 8, 1, 'barn', 1, 0.1),
   H('hop', 'Hop Farm', 44, -84, 10, 8, 0, 'house', 3, 0.4), H('hopbarn', 'the barn at Hop Farm', 64, -72, 12, 8, 3, 'barn', 0, 0.4),
   H('stork', 'Stork Farm', 52, 72, 10, 8, 2, 'house', 1, 0.2), H('storkbarn', 'the barn at Stork Farm', 34, 82, 12, 8, 1, 'barn', 1, 0.2),
-  H('ferry', 'the ferryman’s', 6, -26, 8, 6, 3, 'cottage', 2, 0.2), H('weaver', 'the weaver’s', 26, 30, 8, 6, 2, 'cottage', 0, 0.2), H('sexton', 'the sexton’s', 74, -34, 8, 6, 0, 'cottage', 3, 1.2),
+  H('ferry', 'the ferry inn', 6, -26, 8, 6, 3, 'cottage', 2, 0.2), H('weaver', 'the gunsmith’s', 26, 30, 8, 6, 2, 'cottage', 0, 0.2), H('sexton', 'the sexton’s', 74, -34, 8, 6, 0, 'cottage', 3, 1.2),
   H('church', 'the church', 98, 0, 10, 20, 3, 'church', 0, 3),
 ];
 export const YARD = { x0: X + 76, x1: X + 120, z0: -19, z1: 19 };
 /** the storm: where its ring stands in each act, and how long it leaves it there */
-export const RINGS = [{ u: 0, v: 0, r: 185, wait: 95 }, { u: 4, v: 0, r: 138, wait: 100 }, { u: 30, v: 0, r: 100, wait: 95 }, { u: 62, v: 0, r: 66, wait: 95 }, { u: 82, v: 0, r: 42, wait: 60 }, { u: 97, v: 0, r: 27, wait: 9999 }];
+export const RINGS = [{ u: 0, v: 0, r: 185, wait: 125 }, { u: 4, v: 0, r: 138, wait: 130 }, { u: 30, v: 0, r: 100, wait: 125 }, { u: 62, v: 0, r: 66, wait: 70 }, { u: 82, v: 0, r: 42, wait: 55 }, { u: 97, v: 0, r: 27, wait: 9999 }];
 /** Ajar's wall */ export const WALL2 = { x: X + 58, z: -22 };
 const flatAt = [...HOUSES.map((h) => ({ x: h.x, z: h.z, r: Math.max(h.w, h.d) * 0.5 + 3, h: h.y, s: 9 })), { x: X + 98, z: 0, r: 25, h: 3, s: 22 }, { x: X - 32, z: 0, r: 4, h: 0.9, s: 13 }, { x: X - 8, z: 0, r: 4, h: 0.9, s: 13 }, { x: WALL2.x, z: WALL2.z, r: 5, h: 0.6, s: 9 }];
 function raw(x: number, z: number) {
