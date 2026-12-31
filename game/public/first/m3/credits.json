@@ -239,5 +239,41 @@
   "author": "our own",
   "licence": "ours",
   "changed": "fewer triangles for mission 3"
+ },
+ {
+  "used_as": "grass_tufts.webp",
+  "title": "Grass Medium 01",
+  "author": "Rob Tuytel, Rico Cilliers (Poly Haven)",
+  "licence": "CC0 1.0",
+  "licence_link": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source_link": "https://polyhaven.com/a/grass_medium_01",
+  "changed": "three tufts cut out, green and dry, one 1024 webp"
+ },
+ {
+  "used_as": "sunflower.webp",
+  "title": "Weed Plant 02",
+  "author": "Rob Tuytel, Rico Cilliers (Poly Haven)",
+  "licence": "CC0 1.0",
+  "licence_link": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source_link": "https://polyhaven.com/a/weed_plant_02",
+  "changed": "leaves cut out for the sunflowers"
+ },
+ {
+  "used_as": "sunflower.webp",
+  "title": "Flower Gazania",
+  "author": "James Ray Cock, Jenelle van Heerden (Poly Haven)",
+  "licence": "CC0 1.0",
+  "licence_link": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source_link": "https://polyhaven.com/a/flower_gazania",
+  "changed": "petals and stalk cut out, petals coloured yellow for the sunflowers"
+ },
+ {
+  "used_as": "sunflower.webp",
+  "title": "Flower Ursinia",
+  "author": "Jenelle van Heerden, Rico Cilliers (Poly Haven)",
+  "licence": "CC0 1.0",
+  "licence_link": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source_link": "https://polyhaven.com/a/flower_ursinia",
+  "changed": "one petal cut out, coloured yellow; the face of seeds is drawn by a program"
  }
 ]

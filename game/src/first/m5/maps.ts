@@ -1,6 +1,6 @@
 import type { Level } from './ground';
 /* The places of mission 5. x runs east, z runs south, in squares of 1.2 m; heights in metres. The water always wants to go where the third number is smallest. */
-export interface Place extends Level { name?: string; /** where daylight falls in from a well, and the ladder up */ wells: { x: number; z: number; name: string }[]; ladder: [number, number]; /** boards and sacks lie here */ stock: [number, number]; /** you begin here, looking there */ start: [number, number, number]; /** where the Late come from */ mouths: { x: number; z: number; name: string }[]; springs: { x0: number; z0: number; x1: number; z1: number; head: number; q: number }[]; gates: { x: number; z: number; wheel: [number, number]; name: string }[]; sinks?: { x: number; z: number; q: number }[]; crew: [number, number] }
+export interface Place extends Level { name?: string; /** where daylight falls in from a well, and the ladder up */ wells: { x: number; z: number; name: string }[]; ladder: [number, number]; /** boards and sacks lie here */ stock: [number, number]; /** you begin here, looking there */ start: [number, number, number]; /** where the Late come from */ mouths: { x: number; z: number; name: string }[]; springs: { x0: number; z0: number; x1: number; z1: number; head: number; q: number }[]; gates: { x: number; z: number; wheel: [number, number]; name: string }[]; sinks?: { x: number; z: number; q: number }[]; crew: [number, number]; /** the middle of a way one floats along, in squares */ trail?: [number, number][] }
 /** the way in: one passage, one lake, one mouth */
 export const FIRST: Place = {
   w: 48, h: 24, halls: [{ x0: 2, z0: 8, x1: 6, z1: 12, y: 1.6 }, { x0: 15, z0: 7, x1: 21, z1: 13, y: 1.0 }, { x0: 16, z0: 1, x1: 29, z1: 3, y: 2.3, raw: true, dark: true }, { x0: 42, z0: 8, x1: 45, z1: 12, y: -1.9, dark: true }],
@@ -21,6 +21,21 @@ export const FALLEN: Place = { name: 'fallen',
   ways: [{ p: [[9, 5, 2.9], [14, 5, 2.5], [14, 16, 0.4], [20, 16, 0]] }, { p: [[27, 16, 0], [44, 16, -0.5]] }, { p: [[23, 20, 0], [23, 31, -2.4], [44, 31, -2.8]] }, { p: [[44, 16, -0.5], [44, 31, -2.8]], raw: true }],
   fall: [[14, 8, 15, 11], [31, 16, 33, 17], [23, 22, 24, 23]], rock: [[0, 9, 9, 33], [16, 0, 30, 9]], pillars: [[21, 15], [24, 15], [21, 17], [24, 17]],
   wells: [{ x: 5, z: 5, name: 'the priest’s garden' }], ladder: [3, 5], stock: [21, 18], start: [23, 16, 1.57], mouths: [{ x: 44, z: 31, name: 'the deep' }], springs: [], gates: [], crew: [22, 15],
+};
+/** alone, between those who stand asleep: three wheels in three corners, three gates one behind the other */
+export const DARK: Place = {
+  w: 60, h: 42, halls: [{ x0: 2, z0: 18, x1: 6, z1: 22, y: 1.1 }, { x0: 12, z0: 12, x1: 26, z1: 28, y: 0 }, { x0: 32, z0: 5, x1: 43, z1: 14, y: 0.4 }, { x0: 31, z0: 27, x1: 44, z1: 36, y: -0.5 }, { x0: 18, z0: 3, x1: 20, z1: 4, y: 1.2 }, { x0: 49, z0: 8, x1: 51, z1: 9, y: 0.7 }, { x0: 49, z0: 32, x1: 51, z1: 33, y: -0.3 }, { x0: 53, z0: 18, x1: 57, z1: 23, y: -0.9 }],
+  ways: [{ p: [[7, 20, 1.0], [12, 20, 0.1]] }, { p: [[18, 5, 1.1], [18, 12, 0.1]] }, { p: [[27, 14, 0], [31, 11, 0.4]] }, { p: [[27, 26, 0], [30, 30, -0.5]] }, { p: [[44, 8, 0.45], [49, 8, 0.7]] }, { p: [[45, 32, -0.5], [49, 32, -0.3]] }, { p: [[36, 15, 0.35], [36, 27, -0.4]] }, { p: [[27, 20, 0], [53, 20, -0.8]] }],
+  fall: [[29, 20, 32, 21]], rock: [[44, 12, 59, 17], [46, 24, 59, 30], [0, 0, 10, 14], [0, 26, 10, 41]], pillars: [[15, 16], [22, 16], [15, 23], [22, 23], [35, 9], [39, 9], [35, 31], [40, 31]],
+  wells: [{ x: 4, z: 20, name: 'the church yard' }], ladder: [2, 19], stock: [55, 20], start: [5, 20, 1.57], mouths: [], springs: [], gates: [{ x: 45, z: 20, wheel: [20, 4], name: 'the first gate' }, { x: 47, z: 20, wheel: [51, 9], name: 'the second gate' }, { x: 49, z: 20, wheel: [51, 33], name: 'the third gate' }],
+  sharp: [[20, 4], [20, 5], [21, 4], [19, 5], [21, 5], [51, 9], [51, 10], [52, 9], [50, 10], [52, 10], [51, 33], [51, 34], [52, 33], [50, 34], [52, 34]], crew: [4, 20],
+};
+/** one long flooded tunnel, to and fro under the whole town */
+export const RAFT: Place = {
+  w: 74, h: 44, halls: [{ x0: 59, z0: 37, x1: 63, z1: 40, y: -1.3 }, /* and there it goes straight down */ { x0: 64, z0: 37, x1: 71, z1: 40, y: -9, dark: true }],
+  ways: [{ w: 4, p: [[2, 2, 1.6], [60, 2, 1.1], [60, 9, 1.0], [2, 9, 0.6], [2, 16, 0.5], [60, 16, 0.1], [60, 23, 0], [2, 23, -0.4], [2, 30, -0.5], [54, 30, -0.9], [54, 37, -1.0], [60, 37, -1.2]] }], trail: [[3, 4], [62, 4], [62, 11], [4, 11], [4, 18], [62, 18], [62, 25], [4, 25], [4, 32], [56, 32], [56, 39], [62.6, 39]],
+  rock: [[0, 6, 58, 8], [6, 13, 65, 15], [0, 20, 58, 22], [6, 27, 65, 29], [0, 34, 53, 43]], pillars: [[34, 3], [47, 4], [40, 10], [18, 11], [26, 17], [44, 18], [48, 24], [30, 25], [14, 24], [22, 31], [40, 32]],
+  wells: [], ladder: [3, 3], stock: [3, 4], start: [4, 3, 1.57], mouths: [], springs: [], gates: [], crew: [4, 4],
 };
 /** the round hall where they all go */
 export const ROUND: Place = {
