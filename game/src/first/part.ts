@@ -6,8 +6,9 @@ export interface Offer { s: string; go: () => void }
 export interface Part {
   start(S: Sim): void; step(S: Sim, dt: number, i: Input): void; /** the part is over or begins again */ end?(S: Sim): void;
   /** he can't walk here */ still?: boolean; /** his hands are empty */ bare?: boolean; /** which buttons are there, by their names in hud.ts; left out: all */ ui?: string[]; /** how hard a hit is, 1 = all of it */ hurt?: number; /** what fills his arms (you.full) isn't broad: he fits through narrow places with it */ slim?: boolean;
+  /** a line beside the life bar */ note?(S: Sim): string; /** small signs over places in the world */ spots?(S: Sim): { p: P3; s: string }[];
   /** where a shell goes that he sends back; null = where he points */ target?(S: Sim, eye: P3, dir: P3, s: Shot): P3 | null; /** never where most of them stand */ only?: boolean;
   /** something has gone up here */ blast?(S: Sim, p: P3, mine: boolean): void;
 }
 /** what stays for later missions */
-export interface Tale { talk?: 'sami' | 'luz'; seen?: number; out?: number; bolat?: 'shot' | 'let'; yerlan?: 'home' | 'lock'; roof?: boolean; /** mission 5: clean water in the town, the first white glove, and whom the Late took and nobody called back */ water?: boolean; glove?: boolean; taken?: string[] }
+export interface Tale { talk?: 'sami' | 'luz'; seen?: number; out?: number; bolat?: 'shot' | 'let'; yerlan?: 'home' | 'lock'; roof?: boolean; /** the last night of mission 1: who stood at the gate */ gate?: 'in' | 'out'; /** mission 5: clean water in the town, the first white glove, and whom the Late took and nobody called back */ water?: boolean; glove?: boolean; taken?: string[] }
