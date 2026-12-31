@@ -46,3 +46,4 @@ first/m9/rubblewall_d.webp
 first/m9/rubblewall_n.webp
 first/m9/searchlight.glb
 first/m9/telephone.glb
+next/late_moves.bin
