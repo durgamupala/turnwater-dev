@@ -3,6 +3,9 @@ import type { Foe, Input, P3, Sim } from '../sim';
 import type { Nav } from '../m2/nav';
 import type { Column } from './column';
 import { Shaft } from './shaft';
+import { Air } from './balloon';
+import { Duel } from './duel';
+import { Sky } from './wings';
 import { BELLY, clamp, cutAt, ground, hyp, type Place, type Spot, STEP, V, wrap, X } from './place';
 export { clamp, hyp, V, wrap };
 /* What the scenes of "Every noon" share, and what the pictures have to know. No pictures here. */
@@ -19,6 +22,8 @@ export class Hill {
   /** pieces of the wire: open or not, and how far the cutting is */ wire: { z: number; open: number; s: ReturnType<Place['S']['add']> }[] = []; cow = 0; /** a line of bullets goes over the field */ beam: { z: number; on: boolean; from: P3 } | null = null; crowdT = 0; entry = 0;
   // the telephone
   ring = 0; phone = false; know = [false, false, false]; fooled: '' | 'east' | 'no' = ''; notes = 0;
+  // the balloon
+  air: Air = new Air(); /** how many guns in the valley are quiet */ eyes = 0; /** the truce */ key = false; /** planes, and the far guns */ sky: Sky = new Sky(); duel: Duel = new Duel();
   // the squads
   smokes: { x: number; z: number; t: number }[] = []; guns: { z: number; x: number; yaw: number; alive: boolean; hot: number }[] = []; men = 24; reserve = 0; /** his palm is down: everybody waits */ palmDown = 0;
   // under the hill
