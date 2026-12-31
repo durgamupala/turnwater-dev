@@ -1,0 +1,13 @@
+first/m2/horse.glb
+first/m2/ride.bin
+first/m2/sacks.glb
+first/m2/tent.glb
+first/m2/wagon.glb
+first/m6/work.bin
+fx/campfire_atlas.webp
+tex/pbr/bark_brown_01_d.webp
+tex/pbr/brown_mud_02_d_scan.webp
+tex/pbr/burned_ground_01_d_scan.webp
+tex/pbr/sparse_grass_d_scan.webp
+tex/pbr/thatch_roof_angled_d.webp
+tex/pbr/thatch_roof_angled_n.webp
