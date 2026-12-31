@@ -33,7 +33,7 @@ for p in packs: # named by what is in it: a pack that did not change keeps its n
     t = json.dumps({f: text(f) for f in p}); n = hashlib.sha1(t.encode()).hexdigest()[:10]; open(f'{out}/p/{n}.json', 'w').write(t); total += len(t); SIZE[n] = len(t); (n in EARLY or EARLY.append(n)) if p[0] in FIRST else 0
     for f in p: where[f] = n
 h = open('inch.html').read(); j = open(js).read().replace('</script', '<\\/script').replace('{}.url', 'document.baseURI').replace('{}.env.DEV', 'false').replace('{}.env.BASE_URL', '"./"'); assert '{}.env' not in j, j[j.index('{}.env') - 80:][:160]; a = '<script type="module" src="/src/inch/page.ts"></script>'; assert a in h
-shim = open(here + '/folder_shim.js').read().replace('@@', json.dumps(where)).replace('##', json.dumps({n: SIZE[n] for n in EARLY}))
+shim = open(here + '/folder_shim.js').read().replace('@@', json.dumps(where)).replace('##', json.dumps({n: SIZE[n] for n in EARLY})).replace('$$', json.dumps(SIZE)).replace('%%', json.dumps({s: list(dict.fromkeys(where[f] for f in l if f in where)) for s, l in (json.load(open(here + '/needs.json')) if os.path.exists(here + '/needs.json') else {}).items()}))
 h, j = [re.sub(r'\.?/?next/font/([a-z0-9]+)\.woff2', lambda m: 'data:font/woff2;base64,' + b64('next/font/' + m[1] + '.woff2'), t) for t in (h, j)]
 open(out + '/index.html', 'w').write(h.replace(a, '<script>INCH_ALL=true;' + ('INCH_MORE=true;' if os.environ.get('MORE') else '') + (f"INCH_TO='{os.environ['TO']}';" if os.environ.get('TO') else '') + ('INCH_TRY=true;' if os.environ['TRY'] else '') + shim + '</script><script type="module">' + j + '</script>')); print(len(packs), 'packs', round(total / 1e6), 'MB of text; page', os.path.getsize(out + '/index.html') // 1000, 'kB')
 P
