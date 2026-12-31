@@ -1,0 +1,28 @@
+import * as THREE from 'three';
+import { airOn } from '../../next/cine';
+import { F, H, inRoom, WALLS, X } from './plan';
+/* The lamplight of the school. It is worked out once, with real shadows of the walls, and laid into the corners of every shape as light and not as colour, so that the moon, the lightning and the lamp on the rifle still fall on top of it. */
+export interface Lamp { x: number; y: number; z: number; k: number; /** 0: always, 1: the bridge in the gym, 2: the fire under the boiler */ on: 0 | 1 | 2; hang?: number }
+export const LAMPS: Lamp[] = [[8.6, F + 2.5, 0, 0.9, 0, 1], [30.5, F + 2.5, 0, 0.75, 0, 1], [7.9, F + 1.0, -5.5, 1.2, 0], [-6.2, 1.18, -10.0, 1.0, 0], [-9.6, F + 2.6, 2.1, 1.2, 0], [-7.9, 14.4, 1.9, 0.8, 0], [-8.1, F + 7.6, -1.9, 1.0, 0], [44.5, F + 4.4, -3.6, 2.4, 0, 2.6], [44.5, F + 4.4, 3.6, 2.4, 0, 2.6], [52.2, F + 4.4, 0, 2.4, 0, 2.6], ...[-4.2, -1.4, 1.4, 4.2].map((z) => [57.6, F + 4.55, z, 2.0, 1]), [-8.6, 0.7, -5.0, 1.5, 2]].map(([x, y, z, k, on, hang]) => ({ x: X + x, y, z, k, on: on as 0 | 1 | 2, hang }));
+export const FIRE = { value: new THREE.Vector2(1, 0) }, WARM = new THREE.Color(1.0, 0.60, 0.27);
+const near = LAMPS.map((l) => WALLS.filter((b) => !b.no && Math.hypot(Math.max(0, Math.abs(b.x - l.x) - b.hx), Math.max(0, Math.abs(b.z - l.z) - b.hz)) < 14));
+function open(ax: number, ay: number, az: number, bx: number, by: number, bz: number, l: number) { const dx = bx - ax, dy = by - ay, dz = bz - az; for (const b of near[l]) { let t0 = 0.004, t1 = 0.985; const s = (o: number, d: number, c: number, h: number) => { if (Math.abs(d) < 1e-6) return Math.abs(o - c) < h; let a = (c - h - o) / d, e = (c + h - o) / d; if (a > e) [a, e] = [e, a]; if (a > t0) t0 = a; if (e < t1) t1 = e; return t0 < t1; }; if (s(ax, dx, b.x, b.hx) && s(ay, dy, b.y, b.hy) && s(az, dz, b.z, b.hz)) return false; } return true; }
+const memo = new Map<string, [number, number, number, number, number]>();
+/** light at a point that faces n: rgb of what always burns, then the bridge, then the boiler */
+export function lightAt(x: number, y: number, z: number, nx: number, ny: number, nz: number): [number, number, number, number, number] {
+  const key = `${Math.round(x * 25)},${Math.round(y * 25)},${Math.round(z * 25)},${Math.round(nx * 4)},${Math.round(ny * 4)},${Math.round(nz * 4)}`; const old = memo.get(key); if (old) return old; const r: [number, number, number, number, number] = [0, 0, 0, 0, 0], px = x + nx * 0.05, py = y + ny * 0.05, pz = z + nz * 0.05, id = inRoom(px, pz, py); let w = 0;
+  LAMPS.forEach((l, i) => { const dx = l.x - px, dy = l.y - py, dz = l.z - pz, d = Math.hypot(dx, dy, dz); if (d > 15) return; const c = (dx * nx + dy * ny + dz * nz) / (d || 1), o = open(px, py, pz, l.x, l.y, l.z, i); const a = l.k * ((o ? Math.max(0, 0.12 + 0.88 * c) * 3.6 / (0.8 + d * d) : 0) + (o ? 0.055 : 0.012) * Math.exp(-d / 5)); if (l.on === 0) w += a; else r[2 + l.on] += a; });
+  /* a little of the night in every room */ const n = id === 'out' ? 0.004 : id === 'boiler' ? 0.007 : 0.013; r[0] = w * WARM.r + n * 0.75; r[1] = w * WARM.g + n * 0.95; r[2] = w * WARM.b + n * 1.15; /* corners are darker */ if (id !== 'out' && id !== 'gym' && id !== 'tower') { const g = id === 'boiler' ? 0 : F, e = Math.min(py - g, g + H - py); const k = 0.7 + 0.3 * Math.min(1, Math.max(0, e) / 0.6); for (let i = 0; i < 5; i++) r[i] *= k; }
+  memo.set(key, r); return r;
+}
+export const forget = () => memo.clear();
+/** gives a shape its lamplight; m: where it will stand */
+export function bake<T extends THREE.BufferGeometry>(g: T, m?: THREE.Matrix4): T { const P = g.getAttribute('position'), N = g.getAttribute('normal'), p = new THREE.Vector3(), n = new THREE.Vector3(), Q = m ? new THREE.Matrix3().getNormalMatrix(m) : null, a = new Float32Array(P.count * 3), b = new Float32Array(P.count * 2); for (let i = 0; i < P.count; i++) { p.fromBufferAttribute(P, i); n.fromBufferAttribute(N, i); if (m) { p.applyMatrix4(m); n.applyMatrix3(Q!).normalize(); } const l = lightAt(p.x, p.y, p.z, n.x, n.y, n.z); a[i * 3] = l[0]; a[i * 3 + 1] = l[1]; a[i * 3 + 2] = l[2]; b[i * 2] = l[3]; b[i * 2 + 1] = l[4]; } g.setAttribute('lamp', new THREE.BufferAttribute(a, 3)); g.setAttribute('fire', new THREE.BufferAttribute(b, 2)); return g; }
+/** a stuff that shows that light; the shape without it stays as dark as the night */
+export function lampOn<T extends THREE.MeshStandardMaterial>(m: T, name: string, more?: (s: { vertexShader: string; fragmentShader: string; uniforms: Record<string, THREE.IUniform> }) => void): T {
+  const prev = m.onBeforeCompile.bind(m), key = m.customProgramCacheKey.bind(m); m.onBeforeCompile = (s, r) => { prev(s, r); s.uniforms.uFire = FIRE; s.uniforms.uWarm = { value: WARM };
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 lamp; attribute vec2 fire; varying vec3 vLamp; varying vec2 vFire;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLamp = lamp; vFire = fire;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vLamp; varying vec2 vFire; uniform vec2 uFire; uniform vec3 uWarm;').replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      { vec3 lit = vLamp + uWarm * dot(vFire, uFire); /* the grain of the wall shows in lamplight too */ float g = clamp(0.62 + 0.38 * dot(normal, normalize(vNormal)) * 1.0 + (normal.y - normalize(vNormal).y) * 0.9 + (normal.x - normalize(vNormal).x) * 0.5, 0.25, 1.6); totalEmissiveRadiance += diffuseColor.rgb * lit * g; }`); more?.(s); };
+  m.customProgramCacheKey = () => key() + '|lamp' + name; airOn(new THREE.Mesh(new THREE.BufferGeometry(), m)); return m;
+}
