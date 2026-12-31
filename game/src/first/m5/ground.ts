@@ -2,6 +2,7 @@ import type { P3 } from '../sim';
 import type { Solid, Solids } from '../../foot/solids';
 /* The earth under the town, in squares of 1.2 m: what is hollow, what can be dug away, how the floor falls, and the water that runs through it all.
    Rules only, no pictures (look.ts draws it). It lies by itself round x = 2000, z = 0. */
+/** one number is never shown on screen (as num() in hud.ts, which rules don't load) */ export const num = (n: number) => (n === 12 + 1 ? 12 : n);
 export const C = 1.2, OX = 1962, OZ = -30, KNEE = 1.35, COURSE = 0.62, FULL = 3, EDGE = 1100;
 const QUAD = [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const;
 export const ROCK = 2, SOIL = 1, OPEN = 0;
