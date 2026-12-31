@@ -9,7 +9,7 @@ export type Role = 'dig' | 'build' | 'gun';
 export interface Job { k: 'dig' | 'dam' | 'wheel'; /** the wheel to turn */ wheel?: { gate: Dam; at: number; open: boolean }; /** squares still to be dug, in order */ cells: number[]; dam?: Dam; t: number }
 export interface Mate { f: Foe; name: string; role: Role; job: Job | null; /** with you, at his post, or up in safety */ mode: 'with' | 'post' | 'safe'; post: number; /** he carries boards for one course of one square */ load: boolean; t: number; hit: number; gun: number; down: number; wet: number; dry: number; say: number; over: { from: P3; to: P3; t: number; /** through it, not over it */ flat?: boolean } | null }
 export interface Late { f: Foe; cls: 'walk' | 'run' | 'dig' | 'calm'; t: number; hit: number; /** the water has him, seconds */ swept: number; name?: string; base: number; /** still looking about before he goes, seconds */ stir?: number; /** how far up the rope of a well, m */ up?: number }
-export type Fx = { k: 'rain' | 'chip' | 'board' | 'splash' | 'fall' | 'call' | 'plank'; p: P3; n?: number };
+export type Fx = { k: 'rain' | 'chip' | 'board' | 'splash' | 'fall' | 'call' | 'plank' | 'dust'; p: P3; n?: number };
 
 const NAMES: [string, Role][] = [['Sami', 'build'], ['Luz', 'dig'], ['Zora', 'gun'], ['Oren', 'dig'], ['Mirka', 'build'], ['Tomasz', 'dig'], ['Hana', 'gun'], ['Pavo', 'build'], ['Ilya', 'gun'], ['Greta', 'dig'], ['Dov', 'build'], ['Anna', 'gun']];
 export class Folk {
