@@ -7,15 +7,16 @@ import { has, on, type Good } from '../shop';
 import { good } from '../shop_look';
 import { block, put, rod, tone, V } from '../things';
 import { FIRE, LAMPS } from './bake';
+import type { RoofLook } from './look_roof';
 import { DARK, IRON, OAK, pile, SchoolLook } from './look_school';
-import { BRIDGE, CHUTE, DOORS, type Door, F, GH, inRoom, PLACES, ROOFS, ROPES, THINGS, TOWER, X } from './plan';
+import { BRIDGE, CHUTE, DOORS, type Door, F, GH, H, inRoom, PLACES, ROOFS, ROPES, THINGS, TOWER, X } from './plan';
 import type { DoorId, School, Way } from './rules';
 /* What moves in the school: doors that shake and break, boxes and boards before them, the bell, the falling wall, the bridge, rain, lightning, and the lamp that hangs from the rifle. */
 const C = (r: number, g: number, b: number) => new THREE.Color(r, g, b), sm = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 /** ten past six on a winter evening, the moon between torn clouds */
 export const NIGHT: Outdoors = { dir: new THREE.Vector3(-0.42, 0.52, 0.74).normalize(), sun: { color: C(0.60, 0.74, 1), power: 1.0 }, env: 0.30, eye: 1.25,
   sky: { zenith: C(0.010, 0.016, 0.028), mid: C(0.020, 0.030, 0.045), low: C(0.040, 0.052, 0.066), glow: C(0.10, 0.13, 0.17), disc: C(5, 6, 7), cloudLit: C(0.13, 0.16, 0.20), cloudDark: C(0.022, 0.027, 0.035), cover: 0.74, seed: 8.3, scale: 1.05, ground: C(0.012, 0.013, 0.015) },
-  air: { cool: C(0.020, 0.027, 0.036), warm: C(0.05, 0.06, 0.075), haze: 0.013, from: 3 }, walls: { sky: C(0.1, 0.12, 0.15), noon: 0, lamps: 1 }, hills: [C(0.010, 0.013, 0.017), C(0.026, 0.033, 0.042)] };
+  air: { cool: C(0.020, 0.027, 0.036), warm: C(0.05, 0.06, 0.075), haze: 0.013, from: 3 }, walls: { sky: C(0.1, 0.12, 0.15), noon: 0, lamps: 1 }, hills: null };
 const WARMTH = new THREE.Color(0xffcf9a); interface Leaf { pivot: THREE.Group; side: number; d: Door; a: number; v: number }
 interface Brick { p: THREE.Vector3; q: THREE.Quaternion; v: THREE.Vector3; w: THREE.Vector3; at: number; st: 0 | 1 | 2 }
 export class PlayLook {
@@ -68,8 +69,11 @@ export class PlayLook {
     for (const g of this.L.wob) { const w = W.wob.find((q) => q.k === g.userData.k); if (!w) { g.rotation.z = 0; continue; } const a = w.st === 'rock' ? 0.12 * Math.sin(w.t * 9) * Math.min(1, w.t * 2) : w.st === 'down' ? 1.45 : 0; g.rotation.z += (a - g.rotation.z) * Math.min(1, dt * (w.st === 'down' ? 6 : 14)); g.position.y = F + 0.12 * Math.max(0, Math.sin(g.rotation.z)); }
     { /* the bell */ const B = W.bell; this.swingT += dt * 2.5; const a = B.swing * (B.mode === 'ring' ? 0.62 : 0.32) * Math.sin(this.swingT); this.L.bell.rotation.z = a; this.L.clapper.rotation.z = B.mode === 'ring' ? a * 0.2 - 0.25 * Math.sin(this.swingT) : a * 0.9; }
     this.tumble(dt); this.span(dt); if (W.gone && W.dawn > 0 && W.done < 1.2) { for (let i = 0; i < 9; i++) W.k.view.puffs.add({ p: V(W.gone.x + (Math.random() - 0.5) * 1.2, F + Math.random() * 2.6, W.gone.z + (Math.random() - 0.5) * 1.2), v: V((Math.random() - 0.5) * 2, -1, (Math.random() - 0.5) * 2), life: 0.9, size: 0.35, grow: 0.6, col: C(0.16, 0.19, 0.21), a: 0.4 }); this.drip?.(V(W.gone.x, F + 1.6, W.gone.z), 26, 0.9, 2.4); } if (W.big && W.big.doing !== 'gone') { const q = W.big.f; if (Math.random() < dt * 30) this.drip?.(V(q.x, F + 0.6 + Math.random() * 2.4, q.z), 3, 0.75, 0.7); }
-    if (out && Math.random() < dt * 5) void CHUTE;
+    this.hide(S.phase === 'p_4_yard' || S.phase === 'p_4_roof'); this.roof?.update(dt, this.drip); if (out && Math.random() < dt * 5) void CHUTE;
   }
+  roof?: RoofLook;
+  /** from outside nobody sees the small things in the rooms: they aren't drawn at all, nor their shadows */ private inner: THREE.Object3D[] | null = null; private outside = false;
+  private hide(out: boolean) { if (out === this.outside) return; this.outside = out; if (!this.inner) { const G = this.L.group, Z = new Set<THREE.Object3D>([...Object.values(this.L.zones), this.L.hall, this.L.glass, this.L.lamps, this.L.flames, this.rain, this.dawnSky]), B = new THREE.Box3(), c = V(); this.inner = [...G.children, ...this.L.hall.children].filter((o) => { if (Z.has(o) || o.name === 'mud' || (o as THREE.Light).isLight) return false; B.setFromObject(o); if (B.isEmpty()) return false; B.getCenter(c); return c.x > X - 12 && c.x < X + 64 && Math.abs(c.z) < (c.x < X ? 11 : 8.2) && c.y < (c.x > X + 40 ? F + GH - 0.3 : c.x < X - 3 ? 99 : F + H) && c.y > -1; }); } for (const o of this.inner) o.traverse((q) => q.layers.set(out ? 31 : 0)); }
   drip?: (p: THREE.Vector3, n: number, r: number, v: number) => void;
   private leaf(dt: number) { for (const l of this.leaves) { const w = this.W.ways[l.d.id as DoorId], open = l.d.id === 'west' && this.W.built.doors.west.off && w.up; l.pivot.visible = w.up; /* open into the gym; shut: every blow goes through the wood */ const to = open ? l.side * -1.5 : 0, inn = l.d.ax === 'x' ? Math.sign(l.d.z) : -1; void inn; if (w.hit > 0.8) l.v += (Math.random() - 0.3) * 0.5; l.v += ((to - l.a) * 90 - l.v * 13) * dt; l.a += l.v * dt; const a = open ? l.a : Math.max(-0.05, Math.min(0.05, l.a)); l.pivot.rotation.y = (l.d.ax === 'x' ? 0 : Math.PI / 2) + a; } }
   private crash(w: Way) { const d = w.d, s = d.ax === 'x' ? -Math.sign(d.z) : 1; for (let i = 0; i < 16; i++) this.k.view.puffs.add({ p: V(d.x + (d.ax === 'x' ? (Math.random() - 0.5) * d.w : 0), F + Math.random() * 2, d.z + (d.ax === 'x' ? 0 : (Math.random() - 0.5) * d.w)), v: V(d.ax === 'x' ? 0 : 2 * s, 0.5, d.ax === 'x' ? 2 * s : 0), life: 1.8, size: 0.7, grow: 1.2, col: C(0.12, 0.11, 0.10), a: 0.4 }); }

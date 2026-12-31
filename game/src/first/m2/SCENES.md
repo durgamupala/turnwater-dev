@@ -23,3 +23,8 @@ Words are few. Nobody opens a shell, nobody stands under anything hanging, no la
 - **p_2_count**, thirty-nine (after the forty have run): the last one is found by his knocking, told in words too for a phone without sound. Their store: two of four things (barrel, rope, thick coat, flask). The cook: let him go (he tells of the marksman) or he helps harness (one attack less).
 - **p_2_rim**, the man on the rock (between hold and home): it glints while he aims. His bullet back, a shot when he rises, or up the steep path, slowly.
 - Version 7 joined: barrels and stones use the shared warning (rules.ts, danger()); the ends of the valley hold whoever climbs over; a wagon that stands is solid.
+
+## Added 31 Dec, late (between "count" and "home")
+- **bell** (after count): at the toll house their far bell asks a question in strokes; their code hangs on a slate. Count, look it up, RING the answer. First plainly, then a smudged line (ring it backwards) while two of them walk past with rifles, last you choose what to tell them: "go to bed" (one wave less in hold), "go to the mill" (20 s more to get ready). Two mistakes or no answer: one wave more. Codes are new every time.
+- **bridge** (after rim): the bridge over a side arm of the stream is half sawn. What can stay behind (people walk, boards over holes, the machine gun)? Then drive the wagon yourself, seen from above: forward, let go, steer past holes. Then cover Sami's wagon while riders shoot from the other bank or jump the water. Last, knock out the wedge. If the gun stayed, the way home is fought with the rifle.
+- The gap (gorge.ts BRIDGE) is there in the ride too: horses jump it, wagons use the bridge.

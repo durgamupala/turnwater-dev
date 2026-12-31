@@ -6,7 +6,7 @@ import { road, wide } from './gorge';
 import { clamp, hyp, live, neighbour, said, SAMI, TEMIR, V, wrap, type Road } from './state';
 /* Home: you sit at the tail of the last wagon and look back. They come after you on horseback, and stones roll from the rim. In the narrows the biggest one shuts the gorge behind you. */
 /** as in hud.ts, which needs a screen */ const num = (n: number) => (n === 12 + 1 ? 12 : n);
-const FROM = 2470, SHUT = 3372;
+const FROM = 2540, SHUT = 3372;
 export const home = (M: Road, k: Kit): Record<string, Part> => {
   const L = said(); let next = 0, plan: string[] = [], at = FROM, over = 0, rocks = 0, rockT = 0, came = 0, first = 0, says = 0;
   const sit = (S: Sim) => { const w = M.wagons[0], y = S.you, s = Math.sin(w.yaw), c = Math.cos(w.yaw), b = y.gun === 'mg' ? 0.2 : 1.0; y.x = w.x - s * b; y.z = w.z - c * b; y.y = w.y + 0.72 - (y.gun === 'mg' ? 0 : 0.35); y.vy = 0; y.speed = 1; Object.assign(M.nest, { x: w.x - s * 0.95, y: w.y + 0.62, z: w.z - c * 0.95 }); };
@@ -16,7 +16,7 @@ export const home = (M: Road, k: Kit): Record<string, Part> => {
   return {
     p_2_home: { get hurt() { return M.thick ? 0.36 : 0.5; }, ui: ['x', 'mark', 'top', 'hp', 'stop', 'fire', 'use', 'pz'], only: true,
       start(S) {
-        east(S, true); M.clear(S); M.fixed = true; M.open = 1; M.shut = 0; if (!S.fails) { L.reset(); at = FROM; plan = ['two', 'stone', 'three', 'stones', 'two', 'four', 'stones', 'three']; } else at = Math.max(FROM, at - 40); next = S.fails ? 3 : 2.2; over = 0; rocks = 0; if (!S.fails) says = 0; came = 0; first = 0; const y = S.you, mg = M.taken.ledge;
+        east(S, true); M.clear(S); M.g.deck = false; M.fell = 1; M.fixed = true; M.open = 1; M.shut = 0; if (!S.fails) { L.reset(); at = FROM; plan = ['two', 'stone', 'three', 'stones', 'two', 'four', 'stones', 'three']; } else at = Math.max(FROM, at - 40); next = S.fails ? 3 : 2.2; over = 0; rocks = 0; if (!S.fails) says = 0; came = 0; first = 0; const y = S.you, mg = M.taken.ledge && !M.noGun;
         for (const [i, d] of [0, 11.5].entries()) { const w = M.wagon(at + d, road(at + d) * 0.8, 'people'); w.yaw = M.way(at + d, 1); w.v = 8; for (const h of w.team) h.yaw = w.yaw; const n = i ? 7 : 3, spot = i ? [[-1.0, 0.24], [-1.05, -0.24], [-0.45, 0.24], [-0.5, -0.24], [0.1, 0.24], [0.05, -0.24], [1.05, 0]] : [[0.45, 0.25], [0.4, -0.25], [1.05, 0]]; for (let q = 0; q < n; q++) { const f = neighbour(S, i * 7 + q + 1, w.x, w.z, w.yaw), last = q === n - 1; f.clip = last ? 'Ride' : f.folk ? 'Cower' : 'LowA'; if (!f.folk && !last) f.clipT = 9; f.mind = () => true; w.men.push({ f, a: spot[q][0], s: spot[q][1], h: last ? 0.36 : 0.62, low: true, t: 0 }); } }
         for (const [key, dress, u] of [['sami', SAMI, 3.4], ['temir', TEMIR, -3.4]] as const) { const q = M.horse(at + 6, u); q.yaw = M.way(at, 1); q.v = 8; q.gap = -5; q.du = u; const f = S.foe('part', q.x, 1, q.z, 'yield', { side: 0, own: key, dress: { ...dress } }); f.mind = () => true; f.clip = 'Ride'; q.rider = f; }
         Object.assign(y, { yaw: -Math.PI / 2, pitch: -0.04, gun: mg ? 'mg' : 'rifle', ammo: 10, heat: 0 }); for (let i = 0; i < 20; i++) for (const w of M.wagons) M.drive(w, 0.033, 0, 1); sit(S); if (!S.fails) S.say(mg ? 'Sami: “Everybody’s on. You take their gun, at the back!”' : 'Sami: “Everybody’s on. You sit at the back!”');

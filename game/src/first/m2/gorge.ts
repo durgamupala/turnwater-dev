@@ -23,10 +23,15 @@ export const WAYS: Way[] = [
 ];
 const near = (w: Way, x: number, u: number): [number, number] => { let b = 1e9, y = 0; for (let i = 0; i < w.p.length - 1; i++) { const [ax, au, ay] = w.p[i], [bx, bu, by] = w.p[i + 1], dx = bx - ax, du = bu - au, t = cl(((x - ax) * dx + (u - au) * du) / (dx * dx + du * du), 0, 1), d = Math.hypot(x - ax - dx * t, u - au - du * t); if (d < b) { b = d; y = mix(ay, by, t); } } return [b, y]; };
 /** how high the rim is */ export const rim = (x: number, side: number) => 27 + 15 * noise(x / 46, side * 7 + 20) + 5 * noise(x / 13, side * 3);
+/** a side arm of the stream cuts the road here: the road climbs a little and a wooden bridge goes over. Riders jump it, wagons need the bridge */
+export const BRIDGE = { x: 2520, gap: 3.6, half: 1.9, y: 1.22 };
+const arm = (x: number, u: number) => (Math.abs(x - BRIDGE.x) > 18 ? 0 : sm(stream(x) + 3.4, stream(x) + 6.6, u) * sm(3.4, 0.2, u - wide(x)));
+/** is there nothing under a horse here? */ export const gapAt = (x: number, u: number) => Math.abs(x - BRIDGE.x) < 4.3 && arm(x, u) > 0.35;
 /** the ground, worked out; ask Gorge.y() instead, it's quicker */
 export function height(x: number, u: number): number {
   const s = u < 0 ? -1 : 1, a = Math.abs(u), W = wide(x), e = a - W - (fbm(x / 9, s * 11 + 3) - 0.5) * (W > 14 ? 5 : 2.4) + 0.4 - (noise(x / 21, s * 5 + 60) - 0.5) * 7 * sm(5, 9, a - W), st = Math.abs(u - stream(x)), rd = Math.abs(u - road(x));
   let y = (fbm(x / 6, u / 6) - 0.5) * 0.55 * sm(1.6, 4.5, rd) + (fbm(x / 19 + 7, u / 19) - 0.5) * 0.7 * sm(2, 7, rd); y -= 0.05 * sm(2.4, 1.5, rd); y = mix(-0.78, y, sm(CH * 0.55, CH * 1.5, st));
+  { const k = arm(x, u); if (k > 0) { const d = Math.abs(x - BRIDGE.x + 0.35 * Math.sin(u * 1.1)); y += (BRIDGE.y + 0.03) * k * sm(16, 6, d); y = mix(y, -2.1, k * sm(4.0, 3.0, d)); } }
   if (e > 0) { const H = rim(x, s), n = fbm(x / 7, u / 5 + s * 40), t = Math.min(e, 5); let w = 0.52 * t * t / (t + 1.4) + (n - 0.5) * 0.7 * sm(0, 3, e); if (e > 5) { const c = e - 5, k = c * 3.4 + (fbm(x / 11 + 3, c / 3 + s * 9) - 0.5) * 7 * sm(0, 2, c); const step = 6.5, q = k / step, f = q - Math.floor(q); w += Math.max(0, (Math.floor(q) + sm(0.22, 0.95, f)) * step * 0.75 + k * 0.25); } y = w < H ? y * sm(5, 0, e) + w : H + Math.min(9, (w - H) * 0.16) + (n - 0.5) * 2; }
   for (const w of WAYS) { if (x < w.p.at(-1)![0] - 20 && x < w.p[0][0] - 20 || x > Math.max(w.p[0][0], w.p.at(-1)![0]) + 20) continue; const [d, py] = near(w, x, u); if (d < w.w + 1.3) y = mix(py + (d < w.w ? (noise(x, u) - 0.5) * 0.08 : 0), y, sm(w.w, w.w + 1.3, d)); }
   return y;
@@ -37,7 +42,10 @@ export class Gorge {
   constructor() { for (let i = 0; i < this.nx; i++) { const x = X0 + i * DX; this.m[i] = mid(x); const w = wide(x) + 24; for (let j = 0; j < this.nu; j++) { const u = -U + j * DU; this.h[i * this.nu + j] = Math.abs(u) > w ? -1e3 : height(x, u); } let l = 0, r = this.nu - 1; while (this.h[i * this.nu + l] < -900) l++; while (this.h[i * this.nu + r] < -900) r--; this.h.fill(this.h[i * this.nu + l], i * this.nu, i * this.nu + l); this.h.fill(this.h[i * this.nu + r], i * this.nu + r + 1, (i + 1) * this.nu); }
     for (const q of ISLES) q.u = Math.max(-2, Math.min(3, q.u)); }
   mid(x: number) { const f = cl((x - X0) / DX, 0, this.nx - 1.001), i = Math.floor(f); return mix(this.m[i], this.m[i + 1], f - i); }
-  y = (x: number, z: number): number => { const f = cl((x - X0) / DX, 0, this.nx - 1.001), i = Math.floor(f), t = f - i, g = cl((z - mix(this.m[i], this.m[i + 1], t) + U) / DU, 0, this.nu - 1.001), j = Math.floor(g), s = g - j, n = this.nu, h = this.h, a = i * n + j; return (h[a] * (1 - s) + h[a + 1] * s) * (1 - t) + (h[a + n] * (1 - s) + h[a + n + 1] * s) * t; };
+  /** the bridge still stands */ deck = true;
+  y = (x: number, z: number): number => { const y = this.bed(x, z); return this.deck && y < BRIDGE.y && this.onDeck(x, z) ? BRIDGE.y : y; };
+  onDeck(x: number, z: number) { return Math.abs(x - BRIDGE.x) < 4.6 && Math.abs(z - this.mid(x) - road(BRIDGE.x)) < BRIDGE.half; }
+  bed = (x: number, z: number): number => { const f = cl((x - X0) / DX, 0, this.nx - 1.001), i = Math.floor(f), t = f - i, g = cl((z - mix(this.m[i], this.m[i + 1], t) + U) / DU, 0, this.nu - 1.001), j = Math.floor(g), s = g - j, n = this.nu, h = this.h, a = i * n + j; return (h[a] * (1 - s) + h[a + 1] * s) * (1 - t) + (h[a + n] * (1 - s) + h[a + n + 1] * s) * t; };
   /** how steep, and which way it goes up */ steep(x: number, z: number): [number, number] { const e = 0.3; return [(this.y(x + e, z) - this.y(x - e, z)) / (2 * e), (this.y(x, z + e) - this.y(x, z - e)) / (2 * e)]; }
   /** how far a ray gets before the rock */ ray(o: P3, d: P3, max: number): number { let t = 0, was = 0; for (let n = 0; n < 160 && t < max; n++) { const h = o.y + d.y * t - this.y(o.x + d.x * t, o.z + d.z * t); if (h < 0 && t > 0.4) { let a = was, b = t; for (let k = 0; k < 7; k++) { const c = (a + b) / 2; if (o.y + d.y * c < this.y(o.x + d.x * c, o.z + d.z * c)) b = c; else a = c; } return b; } was = t; t += cl(h * 0.32, 0.35, 5); } return max; }
 }
