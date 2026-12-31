@@ -4,7 +4,7 @@ import type { Place } from './maps';
 import { Late as Shared, type Kind } from '../late/late';
 /* Who is down there: the people you lead and what each of them does, and the Late. Rules only. */
 const hyp = Math.hypot, clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v)), V = (x = 0, y = 0, z = 0): P3 => ({ x, y, z }), wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
-/** the movement with the pick */ const DIG = 'Butt';
+/** the movement with the pick */ const DIG = 'Dig';
 export type Role = 'dig' | 'build' | 'gun';
 export interface Job { k: 'dig' | 'dam' | 'wheel'; /** the wheel to turn */ wheel?: { gate: Dam; at: number; open: boolean }; /** squares still to be dug, in order */ cells: number[]; dam?: Dam; t: number }
 export interface Mate { f: Foe; name: string; role: Role; job: Job | null; /** with you, at his post, or up in safety */ mode: 'with' | 'post' | 'safe'; post: number; /** he carries boards for one course of one square */ load: boolean; t: number; hit: number; gun: number; down: number; wet: number; dry: number; say: number; over: { from: P3; to: P3; t: number; /** through it, not over it */ flat?: boolean } | null }

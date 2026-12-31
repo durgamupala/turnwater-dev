@@ -18,7 +18,7 @@ type Four<T extends string> = `${T}${'A' | 'B' | 'C' | 'D'}`;
 export type LateClip = `Late${'WalkA' | 'WalkB' | 'DragL' | 'DragR' | 'Sway' | 'RunA' | 'RunB' | 'RunC' | 'StandA' | 'StandB' | 'Reach' | 'Pull' | 'Beat' | 'Write' | 'Crawl' | 'Melt'}`;
 export type Pose = 'Kneel' | 'KneelLoad' | 'Load' | 'Stagger' | 'Duck' | 'Peek' | 'Wave' | 'Advance' | 'Crawl' | 'DieBack' | 'DieFront' | 'DieSide' | /* recorded from real people (lab/gunfights/soldier_moves) */ 'Sprint' | 'Dash' | 'Jog' | 'Blown' | 'GetUp' | 'Roll' | 'Reel';
 export type CivilianClip = 'Stand' | 'Walk' | 'Run' | 'Cower' | 'Fall' | 'Tumble';
-export type Clip = SoldierClip | CivilianClip;
+export type Clip = SoldierClip | CivilianClip | /* with a pick (dig.py, mission 5) */ 'Dig';
 export interface Dress { coat?: THREE.ColorRepresentation; gear?: THREE.ColorRepresentation; scale?: number; /** which of the detailed men: 0 greatcoat, 1 short tunic, 2 officer without a rifle. Left out, one of the first two */ man?: number; /** which of the detailed townspeople, by their place in `folk`. Left out, one by their share */ kin?: number; /** left out, a red coat goes with the slouch hat */ hat?: 'cap' | 'slouch'; /** the film man only: 1 a moustache, 2 a beard */ beard?: 0 | 1 | 2; /** the film man only: a shade of skin, hair and trousers, so that two of one mould are not twins */ tone?: 0 | 1 | 2 | 3; /** nothing but his hat: it has come off */ only?: 'hat' }
 /** the 1905 soldiers of both armies: near, light and far mesh each, one picture for all (tools/game/soldier/fit.py) */
 const OFFICER: Near = { url: 'next/sol_c.bin', map: 'next/sol05.webp' };
