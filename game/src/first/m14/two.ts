@@ -4,7 +4,7 @@ import { floorY, foot, head, LIFT, ROOMS, VZ, X } from './plan';
 import { hyp, type Inn, P } from './inn';
 /* The second half: the cage lift in the open middle, the wrong man, salt under the roof, and the longest hour. */
 const PI = Math.PI;
-export const WINCH = { x: X, y: floorY(3), z: -4.55 };
+export const WINCH = { x: X + 3.1, y: floorY(3), z: -4.5 };
 /** where one of them stands on the gallery, and who they are */
 export interface Suspect { f: Foe; name: string; dry: string; at: P3; asked: boolean }
 export const CLUES: { id: string; at: P3; s: string; say: string; sign: string }[] = [
@@ -18,16 +18,16 @@ export function late(T: Inn & { suspects?: Suspect[] }): Record<string, Part> {
   return {
     /* the innkeeper stands at the winch, you in the cage: up and down the open middle, and they come along every gallery to the doors behind which people sit */
     p_14_lift: T.part('p_14_wet', {
-      still: true, hurt: 0.8, start: () => {
-        T.begin(P(LIFT.x, floorY(2), LIFT.z), PI, { fog: floorY(1) + 0.7, broken: 2, lift: 2, pool: 60 }); T.lift.on = true; T.settle(ROOMS.filter((r) => r.k >= 2).map((r) => r.id), 5); for (const r of ROOMS) if (r.k >= 2) T.slide(T.doors[`door_${r.id}`], true); ev = 0; next = 4; last = ''; wound = null; wind = 0; T.keeper.x = X; T.keeper.y = floorY(3); T.keeper.z = -4.2; T.duty = [{ at: P(X, floorY(3), -4.2), yaw: 0 }];
+      hurt: 0.8, start: () => {
+        T.begin(P(LIFT.x, floorY(2), LIFT.z), PI, { fog: floorY(1) + 0.7, broken: 2, lift: 2, pool: 60 }); T.lift.on = true; T.settle(ROOMS.filter((r) => r.k >= 2).map((r) => r.id), 5); for (const r of ROOMS) if (r.k >= 2) T.slide(T.doors[`door_${r.id}`], true); ev = 0; next = 4; last = ''; wound = null; wind = 0; T.keeper.x = X + 3.1; T.keeper.y = floorY(3); T.keeper.z = -4.15; T.duty = [{ at: P(X + 3.1, floorY(3), -4.15), yaw: PI, }];
         S.say('“Shut your doors, please, and into the luggage lift with you. I’ll wind. Say where.”');
       },
       step: (_s, dt) => {
         const A = T.lift, stopped = Math.abs(A.y - floorY(A.to)) < 0.02; if (A.sink <= 0) { if (A.to < 3 && stopped) T.offer('UP', () => { A.to++; }); if (A.to > 2 && stopped) T.offer('DOWN', () => { A.to--; }); }
         if ((next -= dt) < 0 && T.t < 108) { ev++; next = 11.5; const k = ev % 2 ? 2 : 3, side = S.R() < 0.5 ? 'w' : 'e', a = ev === 1 ? 'e2' : last[0] === 'w' ? 'e2' : last ? 'w2' : `${side}2`; last = a; const n = 3 + Math.min(4, Math.floor(ev / 2)); for (const kind of T.mix(n, ev / 9)) { const l = doors(ev > 2 ? k : 2).filter((d) => d.shut), d = l[Math.floor(S.R() * l.length)]; if (d) T.coming.push({ t: S.R() * 4, kind: kind === 'caller' ? 'slow' : kind, from: a, to: P(d.d.x, floorY(d.d.k), d.d.z + d.d.s * 0.6) }); } S.say([`Up the ${a[0] === 'w' ? 'west' : 'east'} stairs, out of the fog!`, `${a[0] === 'w' ? 'West' : 'East'} stairs!`, `The top floor. They’re at the doors!`][ev % 3]); }
         /* they go for the doors, not for him in his cage */ L.o.hunt = false; for (const f of L.all) { const l = f.late!, g = f as Foe & { door?: P3 }; if (!g.door && l.to) g.door = { ...l.to }; if (f === wound) continue; if (l.doing === 'walk' || l.doing === 'stand' || l.doing === 'turn') { let to = g.door; const d = to && T.doors[ROOMS.filter((r) => Math.abs(floorY(r.k) - to!.y) < 1 && Math.abs(r.x - to!.x) < 1 && r.s * to!.z > 0).map((r) => `door_${r.id}`)[0]]; if (d && !d.shut) { /* it's open: whoever is inside */ let b: P3 | null = null, m = 9; for (const q of T.guests) { const e = hyp(q.f.x - f.x, q.f.z - f.z); if (Math.abs(q.f.y - f.y) < 1 && e < m) { m = e; b = q.f; } } if (b) to = { ...b }; else { const l2 = doors(S.R() < 0.5 ? 2 : 3).filter((q) => q.shut); if (l2.length) g.door = P(l2[0].d.x, floorY(l2[0].d.k), l2[0].d.z + l2[0].d.s * 0.6); } } if (to) { l.to = { ...to }; l.sure = 1; if (l.doing === 'stand') l.doing = 'walk'; } } }
-        /* one of them takes the winch */ if (T.t > 46 && !wound && T.once('winch')) { wound = T.spawn('heavy', 'e2', { ...WINCH }); if (wound) { wound.hp = 330; Object.assign(wound, foot(1, 2)); } T.duty = [{ at: P(X - 3.4, floorY(3), -4.3), yaw: PI / 2 }]; S.say('The innkeeper steps back from the winch. Somebody big is coming for the chain.'); }
-        if (wound) { if (!L.all.includes(wound)) { wound = null; A.sink = 0; A.to = 2; T.duty = [{ at: P(X, floorY(3), -4.2), yaw: 0 }]; S.say('“Thank you. That chain is new.” The cage climbs again.'); } else { wound.late!.to = P(WINCH.x, WINCH.y, WINCH.z + 0.5); wound.late!.sure = 1; const h = hyp(wound.x - WINCH.x, wound.z - WINCH.z - 0.5) < 0.85 && Math.abs(wound.y - WINCH.y) < 0.6; if (h) { wound.late!.doing = 'stand'; wound.yaw = PI; if (A.sink <= 0) { S.say('He’s letting the chain run. The cage is going down into the fog!'); S.ev.push({ k: 'shake', n: 0.8 }); } A.sink = 0.42; } } }
+        /* one of them takes the winch */ if (T.t > 46 && !wound && T.once('winch')) { wound = T.spawn('heavy', 'e2', { ...WINCH }); if (wound) { wound.hp = 820; } T.duty = [{ at: P(X - 1.6, floorY(3), -4.3), yaw: PI / 2 }]; S.say('The innkeeper steps back from the winch. Somebody big is coming for the chain.'); }
+        if (wound) { if (!L.all.includes(wound)) { wound = null; A.sink = 0; A.to = 2; T.duty = [{ at: P(X + 3.1, floorY(3), -4.15), yaw: PI }]; S.say('“Thank you. That chain is new.” The cage climbs again.'); } else { wound.late!.to = P(WINCH.x, WINCH.y, WINCH.z + 0.5); wound.late!.sure = 1; const h = hyp(wound.x - WINCH.x, wound.z - WINCH.z - 0.5) < 0.85 && Math.abs(wound.y - WINCH.y) < 0.6; if (h) { wound.late!.doing = 'stand'; wound.yaw = PI; if (A.sink <= 0) { S.say('He’s letting the chain run. The cage is going down into the fog!'); S.ev.push({ k: 'shake', n: 0.8 }); } A.sink = 0.42; } } }
         T.fogTo = floorY(1) + 0.7 + 0.35 * Math.sin(T.t * 0.4); const broken = doors(2).concat(doors(3)).filter((d) => !d.shut).length; S.goal = wound && A.sink > 0 ? { s: 'The big one at the winch, top floor!', at: P(WINCH.x, WINCH.y + 1.5, WINCH.z + 0.5) } : { s: 'Keep them off the doors', at: null, n: 12 - broken, of: 12 }; const b = doors(2).concat(doors(3)).filter((d) => d.shut && d.hit > 0.1).sort((a, c) => a.hp - c.hp)[0]; if (b && !(wound && A.sink > 0)) S.goal.at = P(b.d.x, floorY(b.d.k) + 1.7, b.d.z); S.hint = T.t < 7 ? 'UP and DOWN move the cage.' : '';
         if (T.t > 108 && !T.coming.length && L.all.length <= 1 || T.t > 150) T.go('p_14_wet', { lost: 0 });
       }, end: () => { T.lift.on = false; },
@@ -70,14 +70,14 @@ export function late(T: Inn & { suspects?: Suspect[] }): Record<string, Part> {
         T.begin(P(X, floorY(3), 4.2), PI, { fog: floorY(3) - 0.7, broken: 3, lift: 3, hp: 85, pool: 70 }); T.crowd3(); phase = 0; phaseT = 0; sent = 0; used = []; const h = T.keep.told !== 'told'; if (h) { T.keeper.x = X - 1.6; T.keeper.z = 4.6; T.keeper.y = floorY(3); T.duty = [{ at: P(X - 1.6, floorY(3), 4.6), yaw: PI }]; } else { T.keeper.x = X + 8.5; T.keeper.y = floorY(0); T.keeper.z = -3.1; T.duty = [{ at: foot(1, 0) }]; } S.say('The fog is up to the top floor. There is nowhere higher to go.');
       },
       step: (_s, dt) => {
-        T.mend(); phaseT += dt; const left = L.all.length + T.coming.length, sh = T.keep.shake, WAVES: { s: string; go: () => void }[] = [
+        T.mend(); phaseT += dt; const sh = T.keep.shake, WAVES: { s: string; go: () => void }[] = [
           { s: 'The two windows that shook', go: () => { for (const id of sh) { T.ring(id, 8); T.send(T.mix(7, 0.5), id, 1 + S.R() * 3, 1.3); } } },
           { s: 'Both stairs', go: () => { T.send(['heavy', ...T.mix(7, 1)], 'w3', 0.5, 1.3); T.send(['helmet', ...T.mix(6, 1)], 'e3', 4, 1.4); S.say('Both stairs at once!'); } },
           { s: 'Look up!', go: () => { T.send(Array.from({ length: 9 }, () => 'hang' as const), 'roof', 0.3, 0.9); T.send(T.mix(5, 1), ['3n0', '3n2', '3s0', '3s2'].filter((q) => !sh.includes(q))[0], 7, 1.2); S.say('They’re under the roof. Look up!'); } },
           { s: 'Everywhere', go: () => { for (const id of ['3n0', '3n2', '3s0', '3s2', 'w3', 'e3']) T.send(T.mix(4, 1.4), id, S.R() * 5, 1.9); S.say('Everywhere. All the bells at once.'); T.bell = 12; for (const id of ['3n0', '3n2', '3s0', '3s2']) T.ring(id, 10); } }];
-        if (sent === phase) { sent++; WAVES[phase].go(); phaseT = 0; if (phase && T.keep.told !== 'told') { S.pool = (S.pool ?? 0) + 15; } } S.goal = { s: WAVES[phase].s, at: null, n: phase + 1, of: 4 }; const l = Object.values(T.leaves).filter((q) => q.up && q.hit > 0.2)[0]; if (l) S.goal.at = P(l.g.x, floorY(3) + 1.5, l.g.z); void used;
+        if (sent === phase) { sent++; WAVES[phase].go(); phaseT = 0; if (phase && T.keep.told !== 'told') { S.pool = (S.pool ?? 0) + 15; } } const left = L.all.length + T.coming.length; S.goal = { s: WAVES[phase].s, at: null, n: phase + 1, of: 4 }; const l = Object.values(T.leaves).filter((q) => q.up && q.hit > 0.2)[0]; if (l) S.goal.at = P(l.g.x, floorY(3) + 1.5, l.g.z); void used;
         if (T.keep.told !== 'told' && T.by(1.8) && (S.pool ?? 0) < 45 && !S.foeNear(2.1)) T.offer('CARTRIDGES', () => { S.pool = (S.pool ?? 0) + 25; S.ev.push({ k: 'take' }); S.say('“On the house,” says the innkeeper.'); });
-        if (phase < 3 ? left <= 1 || phaseT > 42 : left <= 3 || phaseT > 48) { if (phase < 3) phase++; else T.go('p_14_down'); }
+        if (phase < 3 ? left <= 1 && phaseT > 8 || phaseT > 42 : left <= 3 || phaseT > 48) { if (phase < 3) phase++; else T.go('p_14_down'); }
       },
     }),
   };
