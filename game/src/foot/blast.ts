@@ -12,7 +12,7 @@ const EARTH = { field: [0.062, 0.053, 0.043], street: [0.076, 0.077, 0.079] }, S
 const PARS = /* glsl */ `attribute vec4 aAt, aHow; attribute vec3 aEarth, aSoot; uniform float uT; varying vec2 vUv; varying vec4 vHow; varying vec3 vW, vE, vS, vSide; varying vec2 vFront; varying float vAge, vNear;`;
 class Blasts {
   group = new THREE.Group(); private t = 0; private next = 0; private geo = [this.quad(true), this.quad(false)]; private one = { value: null as THREE.Texture | null }; private two = { value: null as THREE.Texture | null }; private uT = { value: 0 };
-  private clods: Clod[] = []; private lumps: THREE.InstancedMesh; private light = new THREE.PointLight(0xffb070, 0, 60, 1.6); private lit = { t: 9, k: 0 };
+  private clods: Clod[] = []; private lumps: THREE.InstancedMesh; private light = new THREE.PointLight(0xffb070, 0, 60, 1.6); private lit = { t: 9, k: 0, slow: 16 };
   constructor() {
     const common = { transparent: true, depthWrite: false, uniforms: { ...AIR, ...RA, uT: this.uT, uOne: this.one, uTwo: this.two } };
     const cloud = new THREE.ShaderMaterial({ ...common, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, side: THREE.DoubleSide,
@@ -42,16 +42,18 @@ class Blasts {
   async load(tl: THREE.TextureLoader) {
     const [a, b] = await Promise.all(['foot/blast_1.webp', 'foot/blast_2.webp'].map((f) => tl.loadAsync(f))); for (const t of [a, b]) { t.colorSpace = THREE.NoColorSpace; t.premultiplyAlpha = false; t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; t.needsUpdate = true; } this.one.value = a; this.two.value = b;
   }
+  /** someone else who wants to know of each blast (the first fight's fire) */ onAdd: ((p: THREE.Vector3, size: number, fire: number) => void) | null = null;
+  /** the light of a shot, when no blast has it; `slow` how fast it goes out */ glow(p: THREE.Vector3, k: number, far: number, slow = 40) { if (this.lit.t < 0.25 && this.lit.slow < 20) return; this.lit = { t: 0, k, slow }; this.light.position.copy(p); this.light.distance = far; }
   /** the ground goes up at p */
   add(p: THREE.Vector3, { size, tint = 'field', fire = 1, clods = 26, floor }: Blow) {
     if (!this.one.value) return; const i = this.next; this.next = (i + 1) % MAX; const rate = Math.sqrt(G / 3.1 / size), flip = Math.random() < 0.5 ? -1 : 1, y = p.y;
     for (const g of this.geo) { (g.getAttribute('aAt') as THREE.InstancedBufferAttribute).setXYZW(i, p.x, y, p.z, size); (g.getAttribute('aHow') as THREE.InstancedBufferAttribute).setXYZW(i, this.t, rate, flip, Math.round(fire * 10) + Math.random() * 0.98); (g.getAttribute('aEarth') as THREE.InstancedBufferAttribute).setXYZ(i, ...(EARTH[tint] as [number, number, number])); (g.getAttribute('aSoot') as THREE.InstancedBufferAttribute).setXYZ(i, ...(SOOT[tint] as [number, number, number])); for (const n of ['aAt', 'aHow', 'aEarth', 'aSoot']) g.getAttribute(n).needsUpdate = true; }
     const up = Math.sqrt(2 * G * size), land = floor ?? (() => y); for (let n = 0; n < clods; n++) { if (this.clods.length >= CLODS) this.clods.shift(); const a = Math.random() * 6.283, e = 0.75 + Math.random() * 0.75, v = up * (0.35 + 0.65 * Math.random()), s = size * (0.004 + 0.013 * Math.random() ** 3); this.clods.push({ p: p.clone().add(V(Math.cos(a) * size * 0.05, 0.05, Math.sin(a) * size * 0.05)), v: V(Math.cos(a) * Math.cos(e) * v, Math.sin(e) * v, Math.sin(a) * Math.cos(e) * v), q: new THREE.Quaternion(), w: V(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(22), s, t: 0, life: 5 + Math.random() * 3 + size * 0.1, floor: land }); }
-    this.lit = { t: 0, k: fire * size * size * 5 }; this.light.position.copy(p).y += size * 0.25; this.light.distance = size * 9;
+    this.onAdd?.(p, size, fire); this.lit = { t: 0, k: fire * size * size * (this.onAdd ? 9 : 5), slow: this.onAdd ? 5.5 : 16 }; this.light.position.copy(p).y += size * 0.25; this.light.distance = size * 9;
   }
   update(dt: number) {
     this.t += dt; this.uT.value = this.t; const how = this.geo[0].getAttribute('aHow'); let on = false; for (let i = 0; i < MAX; i++) if ((this.t - how.getX(i)) * how.getY(i) < LAST) on = true; this.group.children[0].visible = this.group.children[1].visible = on;
-    this.lit.t += dt; this.light.intensity = this.lit.k * Math.exp(-this.lit.t * 16);
+    this.lit.t += dt; this.light.intensity = this.lit.k * Math.exp(-this.lit.t * this.lit.slow) * (this.onAdd ? 0.8 + 0.2 * Math.sin(this.t * 61) : 1);
     const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = V(), A = V(), C = new THREE.Color(); let n = 0; for (const c of this.clods) { c.t += dt; const g = c.floor(c.p.x, c.p.z) + c.s * 0.4; if (c.p.y > g || c.v.y > 0) { c.v.y -= G * dt; c.v.multiplyScalar(1 - 0.12 * dt); c.p.addScaledVector(c.v, dt); const l = c.w.length(); if (l > 0.01) c.q.premultiply(Q.setFromAxisAngle(A.copy(c.w).divideScalar(l), l * dt)); if (c.p.y < g) { c.p.y = g; if (c.v.y < -2) { c.v.set(c.v.x * 0.35, -c.v.y * 0.18, c.v.z * 0.35); c.w.multiplyScalar(0.3); } else { c.v.set(0, 0, 0); c.w.set(0, 0, 0); } } } const s = c.s * Math.min(1, (c.life - c.t) * 2); if (s <= 0) continue; const b = 0.6 + ((c.s * 9173) % 1) * 0.8; this.lumps.setMatrixAt(n, M.compose(c.p, c.q, S.setScalar(s))); this.lumps.setColorAt(n++, C.setRGB(0.060 * b, 0.048 * b, 0.036 * b)); }
     this.clods = this.clods.filter((c) => c.t < c.life); this.lumps.count = n; this.lumps.visible = n > 0; this.lumps.instanceMatrix.needsUpdate = true; if (this.lumps.instanceColor) this.lumps.instanceColor.needsUpdate = true;
   }
