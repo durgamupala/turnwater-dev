@@ -3,9 +3,10 @@ import { Road, V, wrap, hyp, clamp, said, type Horse } from '../m2/state';
 import type { Gorge } from '../m2/gorge';
 import type { Foe, Input, P3, Sim } from '../sim';
 import type { Solid } from '../../foot/solids';
-import { BOX, build, height, HUTS, lane, TOWER, T0, X } from './plan';
+import { BOX, build, height, HUTS, lane, THINGS, TOWER, T0, X } from './plan';
 /* What the parts of mission 18 share: the village, the eleven who can hold a spear, the horses, how the tower stands, what is burning, the storm. No pictures here. */
 export { V, wrap, hyp, clamp, said, X }; export type { Horse };
+const STAND = THINGS.filter((t) => t.k === 'stakes' || t.k === 'crane');
 export const live = (S: Sim) => S.foes.filter((f) => f.side === 1 && f.st !== 'dead' && f.st !== 'fly' && f.st !== 'yield');
 /** the eleven, and what they are good at */
 export const FOLK: { name: string; kin: number; coat: number; scale: number }[] = [{ name: 'Mirna', kin: 2, coat: 0x4c5d45, scale: 0.99 }, { name: 'Pavo', kin: 1, coat: 0x7a5b3c, scale: 0.97 }, { name: 'Goyko', kin: 0, coat: 0x5a4433, scale: 1.04 }, { name: 'Radka', kin: 2, coat: 0x6b5a40, scale: 0.96 }, { name: 'Old Stoyan', kin: 3, coat: 0x4f5560, scale: 0.98 }, { name: 'Vuk', kin: 1, coat: 0x5b4a3e, scale: 1.0 }, { name: 'Danitsa', kin: 2, coat: 0x2f5d6b, scale: 0.98 }, { name: 'Ognyen', kin: 0, coat: 0x75604a, scale: 1.0 }, { name: 'Petar', kin: 3, coat: 0x6a6b52, scale: 1.0 }, { name: 'Yela', kin: 2, coat: 0x8b7a5a, scale: 0.97 }, { name: 'Luka', kin: 1, coat: 0x3f4a58, scale: 0.98 }];
@@ -43,7 +44,7 @@ export class Old {
   mount(h: Horse) { this.H.mine = h; this.H.fixed = true; this.H.turn = 0; Object.assign(this.S.you, { x: h.x, z: h.z, y: this.H.seat(h) - 0.8, yaw: h.yaw, pitch: -0.04, climb: null, vy: 0, air: 0 }); this.turnTo = h.yaw; }
   /** the nearest free place on the ground */ free(u: number, z: number): [number, number] { for (let i = 0; i < 60; i++) { const a = i * 2.4, r = i * 0.12, x = X + u + Math.cos(a) * r, b = z + Math.sin(a) * r; if (Math.abs(b) < 29 && !this.S.solids.touches(x, b, height(x, b), 0.4)) return [x - X, b]; } return [u, lane(u)]; }
   /** the coldest corner of a hut to set fire to */ hutNear(x: number, z: number) { return HUTS.reduce((b, h) => (hyp(h.u + X - x, h.z - z) < hyp(b.u + X - x, b.z - z) ? h : b)); }
-  step(dt: number) { this.bang += dt; for (const f of this.fires) if (f.t > 0) f.t -= dt; this.fires = this.fires.filter((f) => f.t >= 0 || f.id === 'hearth'); for (const r of this.rain) r.t += dt; this.rain = this.rain.filter((r) => r.t < r.T + 6); for (const l of this.ladder) { if (l.fall > 0) { l.fall += dt; if (l.fall > 1.6) Object.assign(l, { up: 0, on: false, push: 0, fall: 0 }); } } if (this.ditchLit > 0) this.ditchLit = Math.max(0, this.ditchLit - dt); this.pour = Math.max(0, this.pour - dt); this.walk(dt); }
+  step(dt: number) { this.bang += dt; /* what isn't built yet can't be bumped into, and on the ride home it lies flat */ const ride = this.S.phase === 'p_18_gap'; for (const t of STAND) t.s!.off = ride || !(t.k === 'stakes' ? this.works.stakes > 0.35 : this.works.crane > 0.3); for (const f of this.fires) if (f.t > 0) f.t -= dt; this.fires = this.fires.filter((f) => f.t >= 0 || f.id === 'hearth'); for (const r of this.rain) r.t += dt; this.rain = this.rain.filter((r) => r.t < r.T + 6); for (const l of this.ladder) { if (l.fall > 0) { l.fall += dt; if (l.fall > 1.6) Object.assign(l, { up: 0, on: false, push: 0, fall: 0 }); } } if (this.ditchLit > 0) this.ditchLit = Math.max(0, this.ditchLit - dt); this.pour = Math.max(0, this.pour - dt); this.walk(dt); }
 }
 /** a man of the robber lord: wool and leather, never two alike side by side */
 export const ARMY = (n: number) => ({ coat: [0x5a4b3c, 0x4b4a44, 0x64523f, 0x3f4540, 0x554438, 0x6a5f4c][n % 6], gear: 0x3b2f24, man: n % 3, tone: (n % 4) as 0, beard: (n * 5 % 3) as 0 });
