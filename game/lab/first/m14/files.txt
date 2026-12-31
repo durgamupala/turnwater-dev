@@ -1,0 +1,6 @@
+first/m4/floor_d.webp
+first/m4/floor_n.webp
+first/m4/plaster_d.webp
+first/m4/plaster_n.webp
+first/m4/stone_d.webp
+first/m4/stone_n.webp
