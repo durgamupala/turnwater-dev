@@ -17,3 +17,9 @@ Different every time: moon or rain, who stands where, what the wagons throw, whi
 End: morning light, forty people, the horses.
 
 Words are few. Nobody opens a shell, nobody stands under anything hanging, no lamps decide a fight, no red.
+
+## Added 31 Dec, evening
+- **p_2_among**, the grey coat (offered on the look from above, always): walk through their camp among them, hear the word of the night at the fires, answer guards from three words, take the gun's pin, the bolts of their rifles, whisper to the forty; THROW A PEBBLE turns heads away. Running, creeping or two wrong words = alarm, and the storm begins from the middle.
+- **p_2_count**, thirty-nine (after the forty have run): the last one is found by his knocking, told in words too for a phone without sound. Their store: two of four things (barrel, rope, thick coat, flask). The cook: let him go (he tells of the marksman) or he helps harness (one attack less).
+- **p_2_rim**, the man on the rock (between hold and home): it glints while he aims. His bullet back, a shot when he rises, or up the steep path, slowly.
+- Version 7 joined: barrels and stones use the shared warning (rules.ts, danger()); the ends of the valley hold whoever climbs over; a wagon that stands is solid.
