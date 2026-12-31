@@ -5,6 +5,7 @@ import type { Sim } from '../sim';
 import { Battle } from './battle';
 import { Host, hyp } from './host';
 import { last } from './four';
+import { charge } from './guns';
 import { morning } from './one';
 import { BOX, EDGE, hedge, height, ray } from './plan';
 import { after } from './three';
@@ -17,5 +18,5 @@ export function rules(S: Sim, k: Pick<Kit, 'done'>) {
   /* the shared contact rule asks for the name of a part of mission 2, and looks only at the horses near you: the others keep their places in the column by themselves */ const like = Object.create(S, { phase: { get: () => 'p_2_like' }, /* who lies on a stretcher is carried, not pushed aside */ foes: { get: () => S.foes.filter((f) => f.own !== 'lies') }, pals: { get: () => S.pals.filter((f) => f.own !== 'lies') } }) as Sim, near = Object.create(M.H) as typeof M.H; let told = -99;
   const step = S.step.bind(S); S.step = (dt, i) => { const on = S.phase.startsWith('p_17_'); if (on && M.H.fixed) i.jump = false; step(dt, i); if (!on) return; const y = S.you; near.horses = M.H.horses.filter((h) => hyp(h.x - y.x, h.z - y.z) < 40); apart(like, near); for (const g of M.figs) if (g.h && hyp(g.x - y.x, g.z - y.z) < 40) { g.x = g.h.x; g.z = g.h.z; }
     /* the hedge: thorns as thick as a wall, with the next field behind it */ if (!M.H.fixed) { const x = Math.max(BOX[0] + 0.4, Math.min(BOX[1] - 0.4, y.x)), z = Math.max(-EDGE + 0.4, Math.min(EDGE - 0.4, y.z)); if (x !== y.x || z !== y.z) { y.climb = null; y.x = x; y.z = z; if (S.t - told > 9 || S.t < told) { told = S.t; S.say('Blackthorn, three metres deep. Whoever planted that didn’t like visitors.'); } } } };
-  Object.assign(S.parts, morning(M, B), thick(M), after(M, B), last(M, k)); return { M, B, nav };
+  Object.assign(S.parts, morning(M, B), charge(M, B), thick(M), after(M, B), last(M, k)); return { M, B, nav };
 }
