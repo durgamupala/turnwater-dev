@@ -5,7 +5,7 @@ set -e; H=$(cd "$(dirname "$0")" && pwd); mkdir -p "$1"; OUT=$(cd "$1" && pwd); 
 python3 - "$T/p.js" "$OUT" "$H" <<'P'
 import sys, os, json, gzip, hashlib, re, numpy as np
 js, out, here = sys.argv[1:4]; sys.path.insert(0, here); from smaller import smaller
-SMALL = {f'foot/things/{n}.ktx2' for n in ('counter_col', 'counter_nor', 'breads_nor', 'given_col', 'given_nor', 'cloths_col', 'cloths_nor', 'wicker_nor')} | {'foot/bakery/thing_col.ktx2', 'foot/bakery/tiles_nr.ktx2'}
+SMALL = {f'foot/things/{n}.ktx2' for n in ('counter_col', 'counter_nor', 'breads_nor', 'given_col', 'given_nor', 'cloths_col', 'cloths_nor', 'wicker_nor')} | {'foot/bakery/thing_col.ktx2', 'foot/bakery/tiles_nr.ktx2', 'foot/things/breads_col.ktx2', 'street_deep/far_light.ktx2', 'street_deep/far2_light.ktx2'}
 ABC = np.frombuffer(b'0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!#$%&()*+-;<=>?@^_`{|}~', np.uint8)
 def b85(b, fold):
     pad = -len(b) % 4; v = np.frombuffer(b + bytes(pad), '>u4').astype(np.uint64); o = np.empty((len(v), 5), np.uint8)
