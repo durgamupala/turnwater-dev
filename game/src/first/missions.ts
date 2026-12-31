@@ -27,6 +27,7 @@ export const MISSIONS: Record<number, () => Promise<Mission>> = {
   7: () => import('./m7').then((m) => m.mission),
   8: () => import('./m8').then((m) => m.mission),
   10: () => import('./m10').then((m) => m.mission),
+  11: () => import('./m11').then((m) => m.mission),
   12: () => import('./m12').then((m) => m.mission),
 };
 /** the open mission: put up, and gone to */
