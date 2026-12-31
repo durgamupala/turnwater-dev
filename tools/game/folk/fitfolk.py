@@ -82,8 +82,8 @@ def body(parts):
         o['P'].append(X); o['N'].append(Y / np.maximum(np.linalg.norm(Y, axis=1, keepdims=True), 1e-9)); o['U'].append(np.array(q['UV2']).reshape(-1, 2)); o['B'].append(b2); o['W'].append(w2); o['S'].append(np.full(len(X), q['slot'])); o['F'].append(np.array(q['I']).reshape(-1, 3) + k0); k0 += len(X)
     return {k: np.concatenate(v) for k, v in o.items()}
 L = [L0]
-for k, part in ((1, .27), (2, .10)):
-    subprocess.run(['node', f'{here}/simplify.mjs', f'{W}/{n}_0.json', f'{W}/{n}_{k}.json', str(part)], check=True, capture_output=True); L.append(load(k))
+for k, part in ((1, .36), (2, .20)) if n == 'rosa' else ((1, .30), (2, .14)):
+    r = subprocess.run(['node', f'{here}/lighter.mjs', f'{W}/{n}_0.json', f'{W}/{n}_{k}.json', str(part)], check=True, capture_output=True, text=True); print('\n'.join(x for x in r.stdout.split('\n') if x.startswith('LOST'))); L.append(load(k))
 for i, q in enumerate(L):   # with fewer triangles the lids would close over the eyes
     for o in q:
         if i and o['kind'] == 'eyes': P = np.array(o['P']).reshape(-1, 3); P[:, 2] += (0, .0025, .005)[i]; o['P'] = P.ravel().tolist()
