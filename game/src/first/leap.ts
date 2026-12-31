@@ -7,7 +7,7 @@ export interface Climb { k: 'ledge' | 'ladder'; t: number; T: number; a: P3; b: 
 export type Feet = 'DUCK' | 'UP' | 'JUMP' | 'CLIMB';
 /** metres: what he steps over with a jump, what he can pull himself up to, a fall that hurts, one that knocks him down */
 export const JUMP = 4.5, REACH = 2.35, HURTS = 2.4;
-const MOVING = /door|leaf|gate|postern|_open|handcart/;
+const MOVING = /door|leaf|gate|postern|_open|handcart|counter|till/;
 /** the edge before him that he can get up on: where his feet will stand, or nothing */
 export function ledge(S: Sim): P3 | null {
   const y = S.you, s = S.solids, dx = Math.sin(y.yaw), dz = Math.cos(y.yaw); if (y.full || y.gun === 'mg') return null;
