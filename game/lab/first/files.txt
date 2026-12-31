@@ -179,3 +179,13 @@ next/m_young.bin
 next/m_young.webp
 next/w_young.bin
 next/w_young.webp
+inch/inch_yard.glb
+inch/inch_yard_light.ktx2
+inch/inch_yard_tint.ktx2
+inch/inch_yard.json
+inch/inch_workshop.glb
+inch/inch_workshop_light.ktx2
+inch/inch_workshop_tint.ktx2
+inch/inch_workshop.json
+inch/inch_yard_lamp.ktx2
+inch/inch_workshop_lamp.ktx2
