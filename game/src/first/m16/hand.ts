@@ -2,11 +2,14 @@ import type { Input } from '../sim';
 import { look } from '../sim';
 import { DIR, N, near4, tileAt, tx, tz } from './hill';
 import { helpUp, type Horde } from './horde';
-import { hyp, PIECE, PIECES, V, wrap, type Dig, type St } from './state';
+import { BENCH } from './house';
+import { Shops } from '../shop';
+import { hyp, PIECE, said, PIECES, V, wrap, type Dig, type St } from './state';
 /* What his own two hands can do on the hill: choose a piece and where it stands, hammer, chop, break stone, open and shut, pull a wedge, push a ladder over.
    Never more than three buttons, and which ones depends on what lies before him. */
+/** Goran sells from his bench beside the forge, whenever nobody's coming up */ export const SHOPS = new Shops([{ id: 'goran', name: 'GORAN', at: V(BENCH.x, 0, BENCH.z - 1.2), on: V(BENCH.x, 0.78, BENCH.z), goods: ['mag', 'plate', 'pie'] }]); type Offers = { s: string; go: () => void }[]; const L = said();
 export function hands(M: Dig, H: Horde, _dt: number, _i: Input, o: { build: boolean; fight: boolean }) {
-  const S = M.S, y = S.you, d = look(y.yaw, 0); M.ghost = null; if (S.dead || S.busy) return; const near = S.foes.some((f) => f.st !== 'dead' && f.st !== 'fly' && hyp(f.x - y.x, f.z - y.z) < 2.3 && Math.abs(f.y - y.y) < 1.2); if (near) { M.plan = false; return; }
+  const S = M.S, y = S.you, d = look(y.yaw, 0); M.ghost = null; if (S.dead || S.busy) return; if (!o.fight) { const l: Offers = []; const was = S.offers; S.offers = l; SHOPS.step(S, 0, true); S.offers = was; if (l.length) { M.plan = false; S.hint = ''; S.offers = l; L.once(S, 'Goran: “Coins are iron too. What do you need?”'); return; } } const near = S.foes.some((f) => f.st !== 'dead' && f.st !== 'fly' && hyp(f.x - y.x, f.z - y.z) < 2.3 && Math.abs(f.y - y.y) < 1.2); if (near) { M.plan = false; return; }
   const face = (x: number, z: number) => { const L = hyp(x - y.x, z - y.z) || 1; return ((x - y.x) * d.x + (z - y.z) * d.z) / L; }, swing = (axe = false) => { M.tool = 0.75; M.axe = axe ? 0.75 : 0; y.swing = 0; S.ev.push({ k: 'swing' }); };
   /* a ladder at the wall comes first */ for (const [c, l] of M.links) if (!l.fall && hyp(l.b.x - y.x, l.b.z - y.z) < 2.3) { S.offers.push({ s: 'PUSH THE\nLADDER', go: () => { l.fall = 0.01; M.ver++; y.swing = 0; S.ev.push({ k: 'push', p: l.b }, { k: 'sound', s: 'wood', n: 0.9, p: l.b }); void c; } }); return; }
   helpUp(S, M); if (S.offers.length) return;

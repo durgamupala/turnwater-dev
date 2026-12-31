@@ -3,6 +3,7 @@ import type { Foe, Input, Sim } from '../sim';
 import { dark } from './dark';
 import { day } from './day';
 import { HALF, RING, WATER, X, Z } from './hill';
+import { SHOPS } from './hand';
 import { home } from './house';
 import { Horde } from './horde';
 import { mine } from './mine';
@@ -17,7 +18,7 @@ export function rules(S: Sim, k: Pick<Kit, 'done'>) { const HOME = home(S.solids
   const step = S.step.bind(S); let told = -99; S.step = (dt: number, i: Input) => { const q = S.you; if (S.phase.startsWith('p_16_') && !hill(q.x, q.z) && pit.on && q.vy > 0 && !q.climb) { const h = pit.head(q.x, q.z); if (q.y + q.vy * dt * 2.2 > h) q.vy = Math.max(0, Math.min(q.vy, (h - q.y) / dt / 2.2)); } step(dt, i); if (!S.phase.startsWith('p_16_')) return; const y = S.you, u = y.x - X, v = y.z - Z; if (!hill(y.x, y.z)) { apart(S); return; }
     /* down in the valley five hundred people wait: that's as far as he gets */ const r = hyp(u, v), say = (s: string) => { if (S.t - told > 8 || S.t < told) { told = S.t; S.say(s); } }; if (r > RING - 1 && v < HALF + 2) { const q = (RING - 1) / r; y.x = X + u * q; y.z = Z + v * q; say('The river, and behind it five hundred fires. Not today.'); }
     /* over the cliff: cold water, and the rope at the well wall */ if (y.y < WATER + 0.9 && v > HALF) { S.ev.push({ k: 'sound', s: 'splash', n: 1 }, { k: 'fade' }); y.vy = 0; y.climb = null; y.stun = 0; const hp = y.hp; M.stand(X - 14, Z + 9, Math.PI, y.gun === 'hammer' ? 'hammer' : 'rifle'); y.hp = Math.max(20, hp - 15); S.say('The lake’s cold. Goran pulls you up on the rope. “Finished bathing?”'); }
-    else if (v > HALF + 4 && Math.abs(u) < 90 && y.air === 0 && y.y > WATER + 1) { S.solids.move(y, 0.3, 0, dt * 3); } for (const f of S.foes) free(S, f, dt); for (const f of S.pals) free(S, f, dt); apart(S); };
+    else if (v > HALF + 4 && Math.abs(u) < 90 && y.air === 0 && y.y > WATER + 1) { S.solids.move(y, 0.3, 0, dt * 3); } SHOPS.step(S, dt * S.slow, false); for (const f of S.foes) free(S, f, dt); for (const f of S.pals) free(S, f, dt); apart(S); };
   const flood = S.solids.ground; void flood; return { M, H, pit, T, C, HOME, ground, V }; }
 /** the one contact rule after everything has moved */
 /** nobody stays standing in a thing: when a wall comes down under somebody, or something is built where he stands, he steps out of it to the nearest free spot */
