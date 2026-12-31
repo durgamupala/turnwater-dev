@@ -19,19 +19,19 @@ export const one = (l: G[]) => mergeGeometries(l.map((g) => (g.index ? g.toNonIn
 
 /** the four stuffs, from real photographs */
 export class Stuff {
-  wood!: THREE.MeshStandardMaterial; stone!: THREE.MeshStandardMaterial; iron = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.55 }); flat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 });
+  cut!: THREE.MeshStandardMaterial; wood!: THREE.MeshStandardMaterial; stone!: THREE.MeshStandardMaterial; iron = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.55 }); flat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 });
   mud!: THREE.Texture; grass!: THREE.Texture;
   async load(tl: THREE.TextureLoader) {
     const get = async (f: string, srgb = true) => { const t = await tl.loadAsync(f); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
-    const [w, wn, s, m, g] = await Promise.all([get('tex/pbr/rough_wood_d.webp'), get('tex/pbr/rough_wood_n.webp', false), get('foot/masonry.webp'), get('tex/pbr/brown_mud_02_d_scan.webp'), get('tex/pbr/leafy_grass_d_scan.webp')]);
+    const [w, wn, s, m, g, c, cn] = await Promise.all([get('tex/pbr/rough_wood_d.webp'), get('tex/pbr/rough_wood_n.webp', false), get('foot/masonry.webp'), get('tex/pbr/brown_mud_02_d_scan.webp'), get('tex/pbr/leafy_grass_d_scan.webp'), get('foot/ashlar.webp'), get('foot/ashlar_n.webp', false)]); this.cut = new THREE.MeshStandardMaterial({ map: c, normalMap: cn, normalScale: new THREE.Vector2(0.9, 0.9), vertexColors: true, roughness: 0.93 });
     this.wood = new THREE.MeshStandardMaterial({ map: w, normalMap: wn, vertexColors: true, roughness: 0.92 }); this.stone = new THREE.MeshStandardMaterial({ map: s, vertexColors: true, roughness: 0.95 }); this.mud = m; this.grass = g;
-    for (const x of [this.wood, this.stone, this.iron, this.flat]) { const o = new THREE.Mesh(new THREE.BufferGeometry(), x); airOn(o); }
+    for (const x of [this.wood, this.stone, this.cut, this.iron, this.flat]) { const o = new THREE.Mesh(new THREE.BufferGeometry(), x); airOn(o); }
   }
 }
-const WOOD = 0xe0d2bb, DARK = 0xb3a48f, STONE = 0xb9b6ae, IRON = 0x2b2f33;
-export interface Made { wood: G[]; stone: G[]; iron: G[]; flat: G[] }
+const WOOD = 0xe0d2bb, DARK = 0xb3a48f, STONE = new THREE.Color(0xb9b6ae).multiplyScalar(1.45).lerp(new THREE.Color(0.72, 0.66, 0.55), 0.25), IRON = 0x2b2f33;
+export interface Made { wood: G[]; stone: G[]; iron: G[]; flat: G[]; /** dressed stones, each with a picture of its own */ cut?: G[] }
 export const nothing = (): Made => ({ wood: [], stone: [], iron: [], flat: [] });
-export function mesh(m: Made, S: Stuff, name: string): THREE.Group { const g = new THREE.Group(); g.name = name; for (const k of ['wood', 'stone', 'iron', 'flat'] as const) if (m[k].length) { const o = new THREE.Mesh(one(m[k]), S[k]); o.castShadow = o.receiveShadow = true; o.name = `${name}_${k}`; g.add(o); } return g; }
+export function mesh(m: Made, S: Stuff, name: string): THREE.Group { const g = new THREE.Group(); g.name = name; for (const k of ['wood', 'stone', 'iron', 'flat', 'cut'] as const) if (m[k]?.length) { const o = new THREE.Mesh(one(m[k]!), S[k]); o.castShadow = o.receiveShadow = true; o.name = `${name}_${k}`; g.add(o); } return g; }
 
 /** the timber walk behind the town wall: x0..x1, z0..z1, its boards at height y; steps lead down along the south side */
 export function walk(m: Made, x0: number, x1: number, z0: number, z1: number, y: number) {
@@ -42,6 +42,21 @@ export function walk(m: Made, x0: number, x1: number, z0: number, z1: number, y:
 export const STEPS = (y: number) => Math.round(y / 0.3);
 export function steps(m: Made, x: number, z0: number, z1: number, y: number, run = 0.36) { const n = STEPS(y), r = rand(5); for (let i = 0; i < n; i++) { const h = y * (1 - (i + 0.5) / n) + y / n / 2 - y / n * 0.0; m.wood.push(tone(put(block(run + 0.04, 0.05, z1 - z0, 1.1, i), x + (i + 0.5) * run, h - 0.025, (z0 + z1) / 2), WOOD, 0.8 + r() * 0.4)); } for (const z of [z0 + 0.05, z1 - 0.05]) { const a = V(x, y - 0.2, z), b = V(x + n * run, 0.02, z), d = b.clone().sub(a); m.wood.push(tone(put(block(d.length(), 0.24, 0.07, 1.1), (a.x + b.x) / 2, (a.y + b.y) / 2, z, 0, 0, Math.atan2(d.y, d.x)), DARK)); for (const k of [0.25, 0.6]) { const h = y * (1 - k) - 0.3; m.wood.push(tone(put(block(0.12, h, 0.12, 1.1), x + n * run * k, h / 2, z), DARK)); } } }
 
+/** one dressed stone, its edges worn round, no two alike; every side shows one whole stone of the picture (lab/first/ashlar.py) */
+export function dressed(w: number, h: number, d: number, seed: number, b = 0.022): G {
+  const g = new THREE.BoxGeometry(w, h, d, 3, 3, 3).toNonIndexed(), P = g.getAttribute('position'), N = g.getAttribute('normal'), U = g.getAttribute('uv') as THREE.BufferAttribute, H = [w / 2, h / 2, d / 2], R = rand(Math.floor(seed * 977) + 5), tilt = [0, 1, 2, 3, 4, 5, 6, 7].map(() => [R() - 0.5, R() - 0.5, R() - 0.5].map((v) => v * b * 0.9)), pick = [0, 1, 2, 3, 4, 5].map(() => Math.floor(R() * 5.999));
+  for (let i = 0; i < P.count; i++) { const q = [P.getX(i), P.getY(i), P.getZ(i)], ax = Math.abs(N.getX(i)) > 0.5 ? 0 : Math.abs(N.getY(i)) > 0.5 ? 1 : 2, side = ax * 2 + (q[ax] > 0 ? 1 : 0), at = q.map((v, k) => (Math.abs(v) > H[k] * 0.9 ? Math.sign(v) * H[k] : Math.sign(v) * (H[k] - b))), inn = at.map((v, k) => Math.max(-H[k] + b, Math.min(H[k] - b, v))), v = at.map((x, k) => x - inn[k]), l = Math.hypot(v[0], v[1], v[2]) || 1, n = v.map((x) => x / l), c = tilt[(q[0] > 0 ? 1 : 0) + (q[1] > 0 ? 2 : 0) + (q[2] > 0 ? 4 : 0)];
+    P.setXYZ(i, inn[0] + n[0] * b + c[0], inn[1] + n[1] * b + c[1], inn[2] + n[2] * b + c[2]); N.setXYZ(i, n[0], n[1], n[2]); const [a, e] = ax === 0 ? [2, 1] : ax === 1 ? [0, 2] : [0, 1], [a1, e1] = ax === 1 && w < d ? [2, 0] : [a, e], k = pick[side], u = 0.5 + at[a1] / H[a1] * 0.47, t = 0.5 + at[e1] / H[e1] * 0.46; U.setXY(i, (k % 2 + u) / 2, 1 - (Math.floor(k / 2) + 1 - t) / 3); }
+  return g;
+}
+export const LIME = 0xece5d6;
+/** the head of the town wall: a course of stones, a sill slab in every gap, teeth with a sloping cap. `gaps` = where one looks out (z) */
+export function wallHead(m: Made, z0: number, z1: number, gaps: (z: number) => boolean, pitch: number, from: number, open = 0.92, sill = 5.45, top = 6.12) {
+  const r = rand(91), c = (m.cut ??= []), add = (g: G, x: number, y: number, z: number, k = 1) => c.push(tone(put(g, x, y, z), LIME, k * (0.78 + 0.3 * r()))); let n = 0; const X = -9.5, D = 1.06;
+  for (let z = z0; z < z1 - 0.3; ) { const L = Math.min(z1 - z, 0.62 + r() * 0.5); for (const s of [-1, 1]) add(dressed(D / 2 - 0.004, 0.36, L - 0.008, ++n), X + s * D / 4, sill - 0.29, z + L / 2, s > 0 ? 1 : 0.92); z += L; }
+  for (let z = from; z < z1 + pitch; z += pitch) { const a = Math.max(z0, z - open / 2), b = Math.min(z1, z + open / 2); if (b - a > 0.15 && gaps(z)) add(dressed(D + 0.05, 0.11, b - a - 0.006, ++n, 0.018), X, sill - 0.055, (a + b) / 2, 1.08); const t0 = Math.max(z0, z + open / 2), t1 = Math.min(z1, z + pitch - open / 2), L = t1 - t0, zc = (t0 + t1) / 2; if (L < 0.25) continue; const h = top - 0.1 - sill + 0.11;
+    for (let j = 0; j < 2; j++) { const y = sill - 0.11 + h * (j + 0.5) / 2, cut = 0.5 + (j ? 0.1 : -0.1) * (r() < 0.5 ? 1 : -1); for (const [u0, u1] of [[0, cut], [cut, 1]]) add(dressed(D * (u1 - u0) - 0.006, h / 2 - 0.006, L - 0.004, ++n), X - D / 2 + D * (u0 + u1) / 2, y, zc); } add(dressed(D + 0.09, 0.1, L + 0.07, ++n, 0.03), X, top - 0.05, zc, 1.1); }
+}
 /** a stone wall along z with teeth on top, as the town's own */
 export function rampart(m: Made, x: number, z0: number, z1: number, h: number, seed = 1) {
   const r = rand(seed), L = z1 - z0; m.stone.push(tone(put(block(1.05, h - 0.5, L, 3.2, 0, true), x, (h - 0.5) / 2 - 0.4, (z0 + z1) / 2), STONE, 0.9), tone(put(block(1.2, 0.12, L, 3.2, 0, true), x, h - 0.84, (z0 + z1) / 2), STONE, 1.1));

@@ -14,7 +14,7 @@ export type Folk = 'soldier' | 'civilian';
 export type SoldierClip = 'Ready' | 'March' | 'Charge' | 'Aim' | 'Fire' | 'Climb' | 'Fall' | 'Tumble' | Pose | Move;
 /** the people factory's poses, baked in by tools/game/soldier/clips.py. The three deaths end lying still and may be held */
 type Four<T extends string> = `${T}${'A' | 'B' | 'C' | 'D'}`;
-/** the film man's, each from a recording of a real person. The six falls end lying still */ export type Move = Four<'Aim'> | Four<'Fire'> | Four<'Rise'> | Four<'Raise'> | Four<'Run'> | 'LowA' | 'LowB' | 'LowLoad' | 'LowHit' | 'StandLoad' | 'DownBack' | 'DownFront' | 'DownTurn' | 'DownBackB' | 'DownFrontB' | 'DownTurnB' | 'DownRunL' | 'DownRunR' | 'DownKnee' | 'HitBack' | 'HitFold' | /* hand to hand (blows.py) */ 'Guard' | 'HeadL' | 'HeadR' | 'Folded' | 'Shoved' | 'Aside' | 'Pulled' | 'DownPull' | 'Throw' | 'Stab' | 'IdleA' | 'IdleB' | 'IdleC' | /* his hat by itself */ 'Hat';
+/** the film man's, each from a recording of a real person. The six falls end lying still */ export type Move = Four<'Aim'> | Four<'Fire'> | Four<'Rise'> | Four<'Raise'> | Four<'Run'> | 'LowA' | 'LowB' | 'LowLoad' | 'LowHit' | 'StandLoad' | 'DownBack' | 'DownFront' | 'DownTurn' | 'DownBackB' | 'DownFrontB' | 'DownTurnB' | 'DownRunL' | 'DownRunR' | 'DownKnee' | 'HitBack' | 'HitFold' | /* hand to hand (blows.py) */ 'Guard' | 'HeadL' | 'HeadR' | 'Folded' | 'Shoved' | 'Aside' | 'Pulled' | 'DownPull' | 'Throw' | 'Stab' | /* hands and boots on the rungs, and over the wall's head (ladder.py) */ 'Ladder' | 'Over' | 'IdleA' | 'IdleB' | 'IdleC' | /* his hat by itself */ 'Hat';
 export type Pose = 'Kneel' | 'KneelLoad' | 'Load' | 'Stagger' | 'Duck' | 'Peek' | 'Wave' | 'Advance' | 'Crawl' | 'DieBack' | 'DieFront' | 'DieSide' | /* recorded from real people (lab/gunfights/soldier_moves) */ 'Sprint' | 'Dash' | 'Jog' | 'Blown' | 'GetUp' | 'Roll' | 'Reel';
 export type CivilianClip = 'Stand' | 'Walk' | 'Run' | 'Cower' | 'Fall' | 'Tumble';
 export type Clip = SoldierClip | CivilianClip;
@@ -53,20 +53,23 @@ const HEAD = /* glsl */ `
   attribute float aSlack; attribute vec3 aHand; varying vec3 vTone;
 #endif
   vec3 crowdP, crowdN;
-  vec3 un(float f) { return vec3(floor(f / 65536.0), mod(floor(f / 256.0), 256.0), mod(f, 256.0)) / 255.0; }
+  /* a phone divides and raises to a power a hair too small: 2 / exp2(1) came out as 0.9999 on the iPhone, and every cap was gone with the top of the head under it. So always half a step away from the edge */
+  vec3 un(float f) { float a = floor((f + 0.5) / 65536.0), b = floor((f - a * 65536.0 + 0.5) / 256.0); return vec3(a, b, f - a * 65536.0 - b * 256.0) / 255.0; }
+  bool bit(float n) { return fract((floor(i2.w) + 0.5) / floor(exp2(n + 1.0) + 0.5)) >= 0.5; }
+  float headOf() { return floor(fract((floor(i2.w) + 0.5) / 2048.0) * 4.0); }
   float h1(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
   vec3 qrot(vec4 q, vec3 p) { return p + 2.0 * cross(q.xyz, cross(q.xyz, p) + q.w * p); }
   void row(float bone, float y, float w, inout vec4 a, inout vec4 b, inout vec4 c) {
     float x = bone * 3.0 + 0.5, v = (y + 0.5) * uSize.y;
     a += w * textureLod(uPose, vec2(x * uSize.x, v), 0.0); b += w * textureLod(uPose, vec2((x + 1.0) * uSize.x, v), 0.0); c += w * textureLod(uPose, vec2((x + 2.0) * uSize.x, v), 0.0); }
   void crowdPose() {
-    float kit = floor(aBone.w + 0.5), only = floor(mod(i2.w / 2048.0, 2.0)); if (aBone.x > 22.5 && aBone.x < 23.5 && (mod(floor(i2.w / 32768.0), 2.0) > 0.5 || position.x > 0.03 && mod(floor(i2.w / 65536.0), 2.0) > 0.5) || only > 0.5 && (kit < 0.5 || kit > 2.5) || kit > 0.5 && mod(floor(i2.w / exp2(kit)), 2.0) < 0.5) { crowdP = i0.xyz; crowdN = vec3(0.0, 1.0, 0.0); return; }   // not this person's hat or bundle: folded to a point
+    float kit = floor(aBone.w + 0.5), only = bit(11.0) ? 1.0 : 0.0; if (aBone.x > 22.5 && aBone.x < 23.5 && (bit(15.0) || position.x > 0.03 && bit(16.0)) || only > 0.5 && (kit < 0.5 || kit > 2.5) || kit > 0.5 && !bit(kit)) { crowdP = i0.xyz; crowdN = vec3(0.0, 1.0, 0.0); return; }   // not this person's hat or bundle: folded to a point
     vec4 a = vec4(0.0), b = a, c = a; float w = aBone.z / 255.0, k = i2.z;
     row(aBone.x, i2.x, w * k, a, b, c); if (w < 0.996) row(aBone.y, i2.x, (1.0 - w) * k, a, b, c);
     if (k < 0.999) { row(aBone.x, i2.y, w * (1.0 - k), a, b, c); if (w < 0.996) row(aBone.y, i2.y, (1.0 - w) * (1.0 - k), a, b, c); }
     vec4 q = vec4(position, 1.0); if (aSlot.x < 0.5 && q.y < 0.95) q.xz *= mix(0.72, 1.0, smoothstep(0.42, 0.95, q.y));   /* a coat hangs, it does not balloon */ 
 #ifdef FOLD
-    /* the same three heads, but no two jaws, noses and brows alike */ if (aBone.x > 13.5 && aBone.x < 14.5 && q.y < 1.72) { float t = floor(mod(i2.w / 512.0, 4.0)), u = t < 0.5 ? 0.0 : t < 1.5 ? 1.0 : t < 2.5 ? -1.0 : 0.6, jaw = smoothstep(1.665, 1.60, q.y), nose = exp(-q.x * q.x / 0.0003) * smoothstep(0.125, 0.16, q.z); q.x *= 1.0 + 0.12 * u * jaw; q.y -= (t > 2.5 ? 0.010 : -0.005 * u) * jaw; q.z += nose * 0.009 * (t > 2.5 ? -1.0 : u); }
+    /* the same three heads, but no two jaws, noses and brows alike */ if (aBone.x > 13.5 && aBone.x < 14.5 && q.y < 1.72) { float t = headOf(), u = t < 0.5 ? 0.0 : t < 1.5 ? 1.0 : t < 2.5 ? -1.0 : 0.6, jaw = smoothstep(1.665, 1.60, q.y), nose = exp(-q.x * q.x / 0.0003) * smoothstep(0.125, 0.16, q.z); q.x *= 1.0 + 0.12 * u * jaw; q.y -= (t > 2.5 ? 0.010 : -0.005 * u) * jaw; q.z += nose * 0.009 * (t > 2.5 ? -1.0 : u); }
 #endif
 #ifdef FOLD
     /* the hands of a man who is down hold nothing any more: the last bytes of the normal and the slot say which way each point of a finger opens (fitfilm.py) */ { float slack = fract(i2.w) * 2.0, l = step(aBone.x, 10.0), other = 0.0, open = 0.0; if (dot(abs(aHand), vec3(1.0)) + abs(aSlack) > 0.0) { /* every movement says how each hand holds: the root bone's row carries the second way of holding and how far the hand is open (regrip.py) */ vec4 ra = vec4(0.0), rb = ra, rc = ra; row(0.0, i2.x, k, ra, rb, rc); if (k < 0.999) row(0.0, i2.y, 1.0 - k, ra, rb, rc); other = mix(ra.y, rb.x, l); open = mix(ra.w, rb.w, l); }
@@ -82,7 +85,7 @@ const DRESS = /* glsl */ `
     vec3 c = s == 0 ? coat : s == 1 ? gear : s == 2 ? vec3(0.028, 0.022, 0.018) : s == 3 ? mix(vec3(0.46, 0.27, 0.18), vec3(0.10, 0.05, 0.03), h1(r + 3.1) * h1(r + 3.1)) : s == 4 ? mix(coat, gear, 0.55) * 0.8 : s == 5 ? vec3(0.035, 0.026, 0.02) : s == 8 ? coat : s == 9 ? gear : s == 10 ? mix(coat, vec3(0.17, 0.18, 0.19), 0.72) : s == 12 ? vec3(0.62, 0.57, 0.46) : s == 13 ? mix(coat, vec3(0.34, 0.32, 0.28), 0.8) : s == 11 || s == 15 ? vec3(0.13) : s == 14 ? coat : s == 16 ? gear * 0.8 : s == 7 ? mix(vec3(0.02, 0.014, 0.01), vec3(0.16, 0.13, 0.11), pow(max(h1(r + 7.7), 0.0), 3.0)) : vec3(0.0);
     vCol = mix(c * (0.88 + 0.24 * h1(r + 1.3)) * aSlot.y / 255.0, vec3(0.45, 0.62, 0.78), fx.b * 0.7); vGlow = (s == 6 ? vec3(9.0, 4.6, 1.5) : vec3(fx.g * 1.5)) ; vCut = fx.r; vAt = position; vSl = aSlot.x; vShade = aSlot.y / 255.0; vIce = fx.b * 0.7; }
 #ifdef FOLD
-  { float t = floor(mod(i2.w / 512.0, 4.0)); vTone = t < 0.5 ? vec3(1.0) : t < 1.5 ? vec3(0.80, 0.75, 0.70) : t < 2.5 ? vec3(1.02, 0.91, 0.82) : vec3(0.90, 0.88, 0.88); }
+  { float t = headOf(); vTone = t < 0.5 ? vec3(1.0) : t < 1.5 ? vec3(0.80, 0.75, 0.70) : t < 2.5 ? vec3(1.02, 0.91, 0.82) : vec3(0.90, 0.88, 0.88); }
 #endif
 `;
 
