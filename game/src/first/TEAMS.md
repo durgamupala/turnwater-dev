@@ -44,3 +44,10 @@ Then send the lead: branch, commit, minutes a test player needed, ways to win, w
 
 ## One place at a time (31 Dec, found by mission 3)
 All missions stand round the same spot. `Open` (missions.ts) takes the edges, the ground and the changed functions of `Sim` and `Solids` of every other mission out while one is played, and puts them back when it returns. Whatever else a mission borrows (hands, guns, crowd) goes back in `Stage.leave()`. Check: `lab/first/m3/switch.cjs 2,3,5,3,1` must show the same numbers each time a mission comes back.
+
+## Before handing over (1 Jan)
+- `node lab/first/void.cjs N part,part,...` walks over everything he can reach and paints the sky below the horizon pink. Any pink = nothing is built there (Raju: "not like nothing is built after that"). `STEPS=30` for a big place; a small number can miss a doorway. Halls that are switched off to save drawing must stay on wherever an open door shows them.
+- `node lab/first/needs.cjs N` names every file the mission asks for: `lab/first/mN/files.txt` must hold them all, or it doesn't open on the packed page.
+- `REC=/tmp/x.png EVERY=10 MOST=40 node -r ./lab/first/rec.cjs lab/first/mN/run.cjs ...` films a test player's run. `node lab/first/face.cjs OUT.png steps.json` (`Q='&m=N'`) takes close pictures.
+- After a merge with new files in `public/`, restart vite: until then it answers with a web page instead of the file and the mission "didn't arrive".
+- Only the coordinator gives out mission numbers.
