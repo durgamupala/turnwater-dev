@@ -1,0 +1,19 @@
+import * as THREE from 'three';
+import { OUTDOORS } from '../../inch/places/light';
+import type { Kit, Mission, Stage } from '../missions';
+import { setMood } from '../mood';
+import type { Town } from '../town';
+import type { Siege } from '../wall';
+import { NightLook } from './look';
+import { rules } from './rules';
+import { MORNING, NIGHT } from './sky';
+/* Mission 10 plays in the town of mission 1. It borrows the street as it stands, sets it to its first state when it begins, and gives it back when it leaves. */
+const TOWN = ['siege', 'town_life', 'shops'];
+export const mission: Mission = { n: 10, name: 'The lit window', first: 'p_10_post', sky: NIGHT, async make(k: Kit) { const { S, world, scene, view, film } = k, M = rules(S, k), first = () => (window as never as { first?: { m1: { town: Town | null; siege: Siege }; yaw: number; pitch: number; set(y: number, p: number): void } }).first, look = new NightLook(M, S, view, world); look.load(); let gate = 'whole', dawn = false, inTown = false; (window as never as { m10: unknown }).m10 = M;
+  const light = () => { film.sun.color.setRGB(0.62, 0.77, 1); film.all.intensity = dawn ? 1.1 : 0.5; view.air = dawn ? 0.35 : 0.085; view.lit(dawn ? [0.8, 0.55, 0.38] : [0.10, 0.13, 0.19]); if (dawn) film.sun.color.setRGB(1, 0.74, 0.5); };
+  const start = S.start.bind(S); S.start = (p) => { const on = String(p).startsWith('p_10_'); if (on) { const m = first()?.m1; if (m) { M.town = m.town; M.siege = m.siege; } if (p === 'p_10_post') { world.mend(); M.town?.mend(); for (const g of Object.values(view.works)) g!.removeFromParent(); view.works = {}; S.works = {}; gate = 'whole'; S.postern.want = 0; world.standUp(false); } } start(p); if (on) first()?.set(S.you.yaw, S.you.pitch); };
+  const stage: Stage = { group: look.group, light, update(dt) { world.root.visible = true; for (const c of scene.children) if (TOWN.includes(c.name)) c.visible = true; inTown = true;
+    if (M.gate !== gate) { gate = M.gate; if (gate === 'down') { if (!world.open) world.blow(); world.gateSolid.off = true; if (view.works.gate) view.works.gate.visible = false; } if (gate === 'shut') { if (world.open) { if (!view.works.gate) view.build('gate', true); view.works.gate!.visible = true; } for (const s of S.solids.list) if (s.id === 'gate') s.off = false; } }
+    const d = M.light === 'dawn'; if (d !== dawn) { dawn = d; OUTDOORS.S6 = d ? MORNING : NIGHT; film.set('S6'); setMood(film); light(); } if (M.turn) { first()?.set(M.turn.yaw, M.turn.pitch); M.turn = null; } look.update(dt * S.slow); },
+    leave() { view.air = 1; view.lit(null); dawn = false; if (inTown) { M.clean(S); world.mend(); M.town?.mend(); for (const g of Object.values(view.works)) g!.removeFromParent(); view.works = {}; S.works = {}; } gate = 'whole'; M.light = 'dark'; } };
+  return stage; } };
