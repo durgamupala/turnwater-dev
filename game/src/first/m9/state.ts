@@ -23,7 +23,7 @@ export class Hill {
   hang: Hang[] = []; pins = { lift: false, wheel: false }; alarm = 0; left = 300; lamp: P3 | null = null; engine = 0; door = 0;
   // the top
   yaw = -Math.PI / 2; lift = 1; kick = 0; big: Big | null = null; bigR = 0; shots = 0; town: House9[] = []; wheelA = 0; /** both hands on the great wheel */ turning = false; kept: '' | 'keep' | 'blow' = ''; blown = 0; saved = 0; flag = 0; smokeAt: P3[] = [];
-  constructor(public place: Place, public nav: Nav) { place.hang.forEach((h, i) => this.hang.push({ a: 0, v: 0, d: i * 1.7, t: 0 })); place.wires.forEach(() => this.tins.push(0)); for (let k = 0; k < 12; k++) this.town.push({ x: X - 118 - (k % 6) * 13, z: k < 6 ? -11 : 11, gone: 0 }); }
+  under!: Nav; constructor(public place: Place, public nav: Nav) { place.hang.forEach((h, i) => this.hang.push({ a: 0, v: 0, d: i * 1.7, t: 0 })); place.wires.forEach(() => this.tins.push(0)); for (let k = 0; k < 12; k++) this.town.push({ x: X - 118 - (k % 6) * 13, z: k < 6 ? -11 : 11, gone: 0 }); }
   once(S: Sim, k: string, s = k) { if (this.done.has(k)) return false; this.done.add(k); S.say(s); return true; } forget() { this.done.clear(); }
   clear(S: Sim) { S.foes = []; S.pals = []; S.bullets = []; S.shots = []; S.busy = null; S.hint = ''; S.unseen = false; S.pool = null; this.her = null; this.beam = null; this.smokes = []; this.guns = []; this.big = null; this.lamp = null; this.palmDown = 0; }
   put(S: Sim, x: number, z: number, yaw: number, y = this.floor(S, x, z)) { Object.assign(S.you, { x, z, y, yaw, pitch: 0, gun: 'rifle', ammo: S.mag(), vy: 0, air: 0, peak: -99, climb: null, stun: 0, full: false }); S.ev.push({ k: 'fade', n: 0 }); }
