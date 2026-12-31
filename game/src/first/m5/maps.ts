@@ -1,6 +1,6 @@
 import type { Level } from './ground';
 /* The places of mission 5. x runs east, z runs south, in squares of 1.2 m; heights in metres. The water always wants to go where the third number is smallest. */
-export interface Place extends Level { /** where daylight falls in from a well, and the ladder up */ wells: { x: number; z: number; name: string }[]; ladder: [number, number]; /** boards and sacks lie here */ stock: [number, number]; /** you begin here, looking there */ start: [number, number, number]; /** where the Late come from */ mouths: { x: number; z: number; name: string }[]; springs: { x0: number; z0: number; x1: number; z1: number; head: number; q: number }[]; gates: { x: number; z: number; wheel: [number, number]; name: string }[]; sinks?: { x: number; z: number; q: number }[]; crew: [number, number] }
+export interface Place extends Level { name?: string; /** where daylight falls in from a well, and the ladder up */ wells: { x: number; z: number; name: string }[]; ladder: [number, number]; /** boards and sacks lie here */ stock: [number, number]; /** you begin here, looking there */ start: [number, number, number]; /** where the Late come from */ mouths: { x: number; z: number; name: string }[]; springs: { x0: number; z0: number; x1: number; z1: number; head: number; q: number }[]; gates: { x: number; z: number; wheel: [number, number]; name: string }[]; sinks?: { x: number; z: number; q: number }[]; crew: [number, number] }
 /** the way in: one passage, one lake, one mouth */
 export const FIRST: Place = {
   w: 48, h: 24, halls: [{ x0: 2, z0: 8, x1: 6, z1: 12, y: 1.6 }, { x0: 15, z0: 7, x1: 21, z1: 13, y: 1.0 }, { x0: 16, z0: 1, x1: 29, z1: 3, y: 2.3, raw: true, dark: true }, { x0: 42, z0: 8, x1: 45, z1: 12, y: -1.9, dark: true }],
@@ -16,7 +16,7 @@ export const YARDS: Place = {
   springs: [{ x0: 22, z0: 1, x1: 42, z1: 5, head: 4.6, q: 5 }], gates: [{ x: 23, z: 6, wheel: [27, 10], name: 'the west gate' }, { x: 40, z: 6, wheel: [37, 10], name: 'the east gate' }], sharp: [[22, 6], [22, 5], [25, 6], [39, 6], [39, 5], [42, 6], [27, 11], [27, 10], [26, 11], [28, 11], [28, 10], [37, 11], [37, 10], [38, 11], [36, 11], [36, 10]], crew: [30, 15],
 };
 /** the roof has come down: three hollows with people in them, water rising from below */
-export const FALLEN: Place = {
+export const FALLEN: Place = { name: 'fallen',
   w: 50, h: 34, halls: [{ x0: 20, z0: 14, x1: 26, z1: 19, y: 0 }, { x0: 3, z0: 3, x1: 8, z1: 7, y: 3.0 }, { x0: 38, z0: 8, x1: 40, z1: 10, y: 0.7, raw: true, dark: true }, { x0: 12, z0: 25, x1: 14, z1: 27, y: -0.7, raw: true, dark: true }, { x0: 36, z0: 27, x1: 38, z1: 28, y: -1.3, raw: true, dark: true }],
   ways: [{ p: [[9, 5, 2.9], [14, 5, 2.5], [14, 16, 0.4], [20, 16, 0]] }, { p: [[27, 16, 0], [44, 16, -0.5]] }, { p: [[23, 20, 0], [23, 31, -2.4], [44, 31, -2.8]] }, { p: [[44, 16, -0.5], [44, 31, -2.8]], raw: true }],
   fall: [[14, 8, 15, 11], [31, 16, 33, 17], [23, 22, 24, 23]], rock: [[0, 9, 9, 33], [16, 0, 30, 9]], pillars: [[21, 15], [24, 15], [21, 17], [24, 17]],
