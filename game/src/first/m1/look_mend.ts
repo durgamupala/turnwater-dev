@@ -51,5 +51,6 @@ export class MendLook {
     this.bell.rotation.x = M.ring < 6 ? Math.sin(M.ring * 6.5) * 0.45 * Math.exp(-M.ring * 0.5) : 0;
     /* fires in iron baskets: they show who comes */ for (const p of FIRE) if (Math.random() < 0.55) this.view.puffs.add({ p: p.clone().add(V((Math.random() - 0.5) * 0.4, 0.35, (Math.random() - 0.5) * 0.4)), v: V(0.1, 1.5, 0.05), life: 0.7, size: 0.42, grow: 0.5, col: C(4.2, 1.7, 0.45), a: 0.9, kind: 1 });
   }
+  /** he goes to another mission: its own light is already on its way */ leave() { if (!this.light) return; this.light = ''; this.view.air = 1; this.view.lit(null); this.done(); this.root.visible = false; }
   private done() { for (const o of this.more.values()) o.visible = false; }
 }
