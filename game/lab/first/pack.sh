@@ -36,6 +36,12 @@ for p, m in [(p, None) for p in packs] + [(p, m) for m, l in late.items() for p 
     t = json.dumps(p); n = hashlib.sha1(t.encode()).hexdigest()[:10]; open(f'{out}/p/{n}.json', 'w').write(t); S[n] = len(t)
     for f in p: W[f] = n
     if m: where.setdefault(m, []).append(n)
+# a mission that uses something of an earlier one (6 rides the horses of 2) asks for those packs too
+lateP = {n for l in where.values() for n in l}
+for q in own:
+    for f in read(f'{here}/m{q}/files.txt'):
+        n = W.get(f)
+        if n in lateP and n not in where.setdefault(q, []): where[q].append(n)
 h = open('first.html').read(); j = open(js).read().replace('</script', '<\\/script').replace('{}.url', 'document.baseURI').replace('{}.env.DEV', 'false').replace('{}.env.BASE_URL', '"./"'); assert '{}.env' not in j
 a = '<script type="module" src="/src/first/main.ts"></script>'; assert a in h; shim = open(here + '/shim.js').read().replace('@@', json.dumps(W)).replace('$$', json.dumps(S)).replace('%%', json.dumps(where)).replace('~~', json.dumps(sorted(keep)))
 open(out + '/index.html', 'w').write(h.replace(a, '<script>' + shim + '</script><script type="module">' + j + '</script>')); print(len(S), 'packs, later', {m: round(sum(S[n] for n in l) / 1e6, 1) for m, l in where.items()}, round(sum(S.values()) / 1e6, 1), 'MB; page', os.path.getsize(out + '/index.html') // 1000, 'kB')
