@@ -5,8 +5,9 @@ import { drift } from './drift';
 import { iron } from './iron';
 import { quiet } from './market';
 import { roof } from './roof';
+import { row } from './row';
 import { Market, X } from './state';
 /** everything of mission 22 that needs no picture */
-export function rules(S: Sim, k: Pick<Kit, 'done'>) { const M = new Market(S), q = quiet(M), d = drift(M, q.Q, q.lay, q.people), b = bar(M, q.sleeper), i = iron(M, (n) => { const p = b.lay(n); return p; }, k.done); const r = roof(M, b.lay); Object.assign(S.parts, r.parts, q.parts, d.parts, b.parts, i.parts);
+export function rules(S: Sim, k: Pick<Kit, 'done'>) { const M = new Market(S), q = quiet(M), d = drift(M, q.Q, q.lay, q.people), b = bar(M, q.sleeper), i = iron(M, (n) => { const p = b.lay(n); return p; }, k.done); const r = roof(M, b.lay); const w = row(M, b.lay); Object.assign(S.parts, r.parts, w.parts, q.parts, d.parts, b.parts, i.parts);
   const step = S.step.bind(S); S.step = (dt: number, inp: Input) => { if (!S.phase.startsWith('p_22_')) { step(dt, inp); return; } step(dt, inp); if (!S.phase.startsWith('p_22_')) return; M.after(dt, inp); q.Q.shops.step(S, dt * S.slow, S.phase === 'p_22_market' && !M.hands); if (S.offers.length > 3) S.offers.length = 3; if (S.offers.length && !S.offer) S.offer = { k: 'part', s: S.offers[0].s }; };
-  const ground = (x: number, z: number) => (Math.abs(x - X) < 600 ? M.F.floor(x, z) : -1.5); return { M, Q: q.Q, D: d.D, B: b.B, I: i.I, P: r.P, where: d.where, ground }; }
+  const ground = (x: number, z: number) => (Math.abs(x - X) < 600 ? M.F.floor(x, z) : -1.5); return { M, Q: q.Q, D: d.D, B: b.B, I: i.I, P: r.P, W: w.W, where: d.where, ground }; }
