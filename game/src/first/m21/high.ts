@@ -5,7 +5,7 @@ import { at, base, height, HOME, MILLS, river, rope, ropeZ, STOPS, water } from 
 import { clamp, enter, hyp, leaves, live, neighbour, V, win, wrap, type Valley } from './valley';
 /* THE LAST THREE: rafts, hunger, and the one that grinds no flour. And the way home on the bench. */
 const gun = ['far', 'mark', 'stick', 'x', 'top', 'hp', 'duck', 'stop', 'fire', 'use', 'pz', 'ammo'], hands = ['mark', 'stick', 'x', 'top', 'hp', 'stop', 'use', 'pz'];
-/** where the three belts of the machine are thrown off, and where its mouth is turned; seen from the seventh mill */ export const BELTS: [number, number][] = [[-3.5, -1.8], [3.7, -1.2], [3.6, 3.2]], MOUTH: [number, number] = [-10.6, 1.6];
+/** where the three belts of the machine are thrown off, and where its mouth is turned; seen from the seventh mill */ export const BELTS: [number, number][] = [[-3.5, -1.8], [3.7, -1.2], [3.6, 3.2]], MOUTH: [number, number] = [-10.9, 1.1];
 export const high = (Q: Valley, kit: Pick<Kit, 'done'>): Record<string, Part> => {
   const S = Q.S, L = Q.L; const kg = { k: 0 }; let T = 0, wait = 0, set = 0, more = 0, stage = 0, tt = 0, cap: Foe | null = null, line: Foe[] = [], hot: Foe | null = null, shot = 0, fired = 0, girl: Foe | null = null, seen = new Set<Foe>(); const told = new WeakSet<Foe>();
   const goal = (s: string, p: P3 | null, n = 0, of = 0) => { S.goal = of ? { s, at: p, n, of } : { s, at: p }; }, near = (x: number, z: number, r = 2.2) => hyp(x - S.you.x, z - S.you.z) < r;
