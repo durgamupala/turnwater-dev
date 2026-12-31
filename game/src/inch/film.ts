@@ -16,7 +16,7 @@ const dusk: Outdoors = { ...OUTDOORS.S5!, dir: toSun(158, 40), sun: { color: C(0
 const ROOM: Partial<Record<SceneId, { all: number; sun: number; dir: [number, number, number]; env: number }>> = { S1: { all: 0.75, sun: 3.2, dir: [-0.2, 0.55, 1], env: 0.62 }, S4: { all: 0.3, sun: 0.7, dir: [0.3, 0.6, -0.9], env: 0.6 } };
 export class Film {
   readonly cine: Cine; readonly gl: THREE.WebGLRenderer; readonly canvas: HTMLCanvasElement; readonly all = new THREE.HemisphereLight(0xe6ebf0, 0x8f8578, 0); readonly sun = new THREE.DirectionalLight(0xffffff, 1);
-  private dome = skyDome(); private skies = new Map<Outdoors, ReturnType<typeof paintSky>>(); private hill: THREE.Object3D | null = null; private dir = new THREE.Vector3(0, 1, 0); private wide = 26;
+  private dome = skyDome(); private skies = new Map<Outdoors, ReturnType<typeof paintSky>>(); private hill: THREE.Object3D | null = null; /** where the sun stands; a cellar may turn it */ readonly dir = new THREE.Vector3(0, 1, 0); private wide = 26;
   constructor(private scene: THREE.Scene, dpr?: number, /** after a crash */ light = false) {
     calmShadows(); installAir(); this.cine = new Cine(Math.min(dpr ?? 1.6, devicePixelRatio || 1, 1.6)); this.cine.clean(dpr ? Math.min(dpr, devicePixelRatio || 1) : undefined); this.cine.touch.set(0.9, 0.5); this.gl = this.cine.renderer; this.canvas = this.gl.domElement; document.getElementById('c')?.remove(); this.canvas.id = 'c';
     const s = this.sun; s.castShadow = true; s.shadow.bias = -0.0003; s.shadow.normalBias = 0.03; s.shadow.mapSize.setScalar(light ? 1024 : 1792); scene.fog = new THREE.FogExp2(0xffffff, 0.001); scene.add(this.all, s, s.target, this.dome.o);

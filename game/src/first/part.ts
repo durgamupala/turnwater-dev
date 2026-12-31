@@ -1,0 +1,13 @@
+import type { Input, P3, Shot, Sim } from './sim';
+/* A PART: one piece of a mission in a file of its own. The rules in sim.ts (you, bullets, shells, men, hands) go on as always; a part says who is there, what is wanted and what happens when.
+   Name it p_something, put it into sim.parts (m1/index.ts shows how), and go there with sim.start('p_something'). Whoever falls starts the same part again: start() must put everything back.
+   What a part has to be drawn for lives in its own look file (m1/look_*.ts) and only reads what the rules say. */
+export interface Offer { s: string; go: () => void }
+export interface Part {
+  start(S: Sim): void; step(S: Sim, dt: number, i: Input): void; /** the part is over or begins again */ end?(S: Sim): void;
+  /** he can't walk here */ still?: boolean; /** his hands are empty */ bare?: boolean; /** which buttons are there, by their names in hud.ts; left out: all */ ui?: string[]; /** how hard a hit is, 1 = all of it */ hurt?: number;
+  /** where a shell goes that he sends back; null = where he points */ target?(S: Sim, eye: P3, dir: P3, s: Shot): P3 | null; /** never where most of them stand */ only?: boolean;
+  /** something has gone up here */ blast?(S: Sim, p: P3, mine: boolean): void;
+}
+/** what stays for later missions */
+export interface Tale { talk?: 'sami' | 'luz'; seen?: number; out?: number; bolat?: 'shot' | 'let'; yerlan?: 'home' | 'lock'; roof?: boolean }

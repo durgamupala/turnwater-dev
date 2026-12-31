@@ -62,7 +62,7 @@ export class World {
   /** boards that shut the way to the lane; they're broken in when the way is needed */ private boards: THREE.Mesh[] = [];
   way(open: boolean) { for (const b of this.boards) b.visible = !open; for (const k of ['mid_gate', 'lane_gate']) { const q = this.doors.get(k); if (q) q.off = open; } }
   /** takes what lies in a box out of a drawn piece, as a mesh of its own */
-  private carve(m: THREE.Mesh, [x0, x1, y0, y1, z0, z1]: number[]): THREE.Mesh[] { const out: THREE.Mesh[] = [], list: THREE.Mesh[] = [], v = V(); m.updateMatrixWorld(true); m.traverse((o) => { if ((o as THREE.Mesh).isMesh && (o as THREE.Mesh).geometry.index) list.push(o as THREE.Mesh); });
+  carve(m: THREE.Mesh, [x0, x1, y0, y1, z0, z1]: number[]): THREE.Mesh[] { const out: THREE.Mesh[] = [], list: THREE.Mesh[] = [], v = V(); m.updateMatrixWorld(true); m.traverse((o) => { if ((o as THREE.Mesh).isMesh && (o as THREE.Mesh).geometry.index) list.push(o as THREE.Mesh); });
     for (const q of list) { const G = q.geometry, P = G.getAttribute('position'), I = G.index!, a: number[] = [], b: number[] = []; for (let i = 0; i < I.count; i += 3) { const c = V(); for (let k = 0; k < 3; k++) c.add(v.fromBufferAttribute(P, I.getX(i + k)).applyMatrix4(q.matrixWorld)); c.divideScalar(3); (c.x > x0 && c.x < x1 && c.y > y0 && c.y < y1 && c.z > z0 && c.z < z1 ? a : b).push(I.getX(i), I.getX(i + 1), I.getX(i + 2)); } if (!a.length) continue; const H = G.clone(); H.setIndex(a); G.setIndex(b); const g = new THREE.Mesh(H, q.material); g.castShadow = g.receiveShadow = true; g.applyMatrix4(q.matrixWorld); this.root.add(g); out.push(g); } return out; }
   /** the gate in the wall is a piece of its own, so that it can go */
   private breach() {
