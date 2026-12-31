@@ -1,0 +1,32 @@
+#!/bin/bash
+# The new game's first piece as a folder for its private page: bash lab/first/pack.sh NEW_EMPTY_FOLDER . The host refuses .glb and .bin, so files travel as text (base85) in packs.
+# files.txt = every file the page asks for (lab/first/files.txt); SMALL = pictures that travel without their largest size.
+set -e; H=$(cd "$(dirname "$0")" && pwd); mkdir -p "$1"; OUT=$(cd "$1" && pwd); [ -z "$(ls -A "$OUT")" ] || { echo "$OUT is not empty"; exit 1; }; cd "$H/../.."; T=$(mktemp -d); npx rolldown src/first/main.ts --format iife --platform browser --minify --no-codeSplitting -o $T/p.js >$T/log 2>&1 || { cat $T/log; exit 1; }
+python3 - "$T/p.js" "$OUT" "$H" <<'P'
+import sys, os, json, gzip, hashlib, re, numpy as np
+js, out, here = sys.argv[1:4]; sys.path.insert(0, here); from smaller import smaller
+SMALL = {f'foot/things/{n}.ktx2' for n in ('counter_col', 'counter_nor', 'breads_nor', 'given_col', 'given_nor', 'cloths_col', 'cloths_nor', 'wicker_nor')} | {'foot/bakery/thing_col.ktx2', 'foot/bakery/tiles_nr.ktx2'}
+ABC = np.frombuffer(b'0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!#$%&()*+-;<=>?@^_`{|}~', np.uint8)
+def b85(b, fold):
+    pad = -len(b) % 4; v = np.frombuffer(b + bytes(pad), '>u4').astype(np.uint64); o = np.empty((len(v), 5), np.uint8)
+    for k in range(4, -1, -1): o[:, k] = ABC[v % 85]; v = v // 85
+    return str(pad + 4 * fold) + o.tobytes().decode('ascii')
+LESS = {'foot/bakery/light_upper.webp': 256, 'foot/bakery/light_ground.webp': 1024, 'foot/bakery/light_outside.webp': 1024, 'foot/bags/folds.webp': 1024, 'next/home/fire.webp': 1200} # pictures for the browser itself: width they travel with
+def shrink(f):
+    from PIL import Image; import io
+    i = Image.open('public/' + f); w = LESS[f]; o = io.BytesIO(); i.resize((w, round(i.height * w / i.width)), Image.LANCZOS).save(o, 'WEBP', quality=88, method=6); return o.getvalue()
+def text(f):
+    b = shrink(f) if f in LESS else open('public/' + f, 'rb').read(); b = smaller(b) if f in SMALL else b; z = gzip.compress(b, 9, mtime=0); return b85(z, 1) if len(z) < 0.92 * len(b) else b85(b, 0)
+L = [l.strip() for l in open(here + '/files.txt') if l.strip()]; packs, now, size = [], {}, 0
+for f in L:
+    t = text(f)
+    if now and size + len(t) > 3.2e6: packs.append(now); now, size = {}, 0
+    now[f] = t; size += len(t)
+packs.append(now); os.makedirs(out + '/p'); W, S = {}, {}
+for p in packs:
+    t = json.dumps(p); n = hashlib.sha1(t.encode()).hexdigest()[:10]; open(f'{out}/p/{n}.json', 'w').write(t); S[n] = len(t)
+    for f in p: W[f] = n
+h = open('first.html').read(); j = open(js).read().replace('</script', '<\\/script').replace('{}.url', 'document.baseURI').replace('{}.env.DEV', 'false').replace('{}.env.BASE_URL', '"./"'); assert '{}.env' not in j
+a = '<script type="module" src="/src/first/main.ts"></script>'; assert a in h; shim = open(here + '/shim.js').read().replace('@@', json.dumps(W)).replace('$$', json.dumps(S))
+open(out + '/index.html', 'w').write(h.replace(a, '<script>' + shim + '</script><script type="module">' + j + '</script>')); print(len(packs), 'packs', round(sum(S.values()) / 1e6, 1), 'MB; page', os.path.getsize(out + '/index.html') // 1000, 'kB')
+P
