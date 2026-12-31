@@ -7,3 +7,4 @@ fx/campfire_atlas.webp
 next/late_moves.bin
 tex/pbr/rock_face_03_d.webp
 tex/pbr/rock_face_03_n.webp
+first/m2/ride.bin
