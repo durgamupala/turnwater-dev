@@ -42,10 +42,10 @@ export class Gorge {
   /** how far a ray gets before the rock */ ray(o: P3, d: P3, max: number): number { let t = 0, was = 0; for (let n = 0; n < 160 && t < max; n++) { const h = o.y + d.y * t - this.y(o.x + d.x * t, o.z + d.z * t); if (h < 0 && t > 0.4) { let a = was, b = t; for (let k = 0; k < 7; k++) { const c = (a + b) / 2; if (o.y + d.y * c < this.y(o.x + d.x * c, o.z + d.z * c)) b = c; else a = c; } return b; } was = t; t += cl(h * 0.32, 0.35, 5); } return max; }
 }
 /** the rock counts for everything that asks the solids: shots, eyes and feet. Nobody falls off a ledge and nobody walks up a cliff */
-export function hook(S: Solids, g: Gorge) {
+export function hook(S: Solids, g: Gorge, stays: (p: P3) => boolean = () => false) {
   const STEEP = 1.1, ray = S.ray.bind(S), move = S.move.bind(S);
   S.ray = (o, d, max, thick = 0, all = false) => { const q = ray(o, d, max, thick, all); if (o.x < 1100) return q; const t = g.ray(o, d, q.t); return t < q.t ? { t, hit: null } : q; };
-  S.move = (p, r, dx, dz, tall) => { if (p.x < 1100) return move(p, r, dx, dz, tall); const L = Math.hypot(dx, dz), n = Math.max(1, Math.ceil(L / 0.2)); let hit = false;
+  S.move = (p, r, dx, dz, tall) => { if (p.x < 1100) return move(p, r, dx, dz, tall); if (stays(p)) return false; const L = Math.hypot(dx, dz), n = Math.max(1, Math.ceil(L / 0.2)); let hit = false;
     for (let i = 0; i < n; i++) { const ox = p.x, oz = p.z; if (move(p, r, dx / n, dz / n, tall)) hit = true; if (p.y > g.y(ox, oz) + 0.8) continue; const [a, b] = g.steep(p.x, p.z), k = Math.hypot(a, b); if (k < STEEP) continue; const [c, e] = g.steep(ox, oz); if (Math.hypot(c, e) > k && k < 9) continue; hit = true; const u = a / k, w = b / k, along = (p.x - ox) * -w + (p.z - oz) * u; p.x = ox; p.z = oz; move(p, r, -w * along, u * along, tall); const [f, h] = g.steep(p.x, p.z); if (Math.hypot(f, h) >= Math.max(STEEP, Math.hypot(c, e) + 0.001)) { p.x = ox; p.z = oz; } } return hit; };
   void STEP_UP;
 }
