@@ -15,7 +15,7 @@ export const THREE3: Record<Who, { name: string; job: string; at: [number, numbe
   milo: { name: 'Milo', job: 'the clockmaker', at: [55.3, -5.7], door: 'door_s5', dress: { coat: 0x5c5240, gear: 0x6d5a40, man: 0, tone: 0, beard: 2, hat: 'cap', scale: 0.96 } } };
 /** the attic windows in the two blind gables: which way they stand out, their middle. The first is hers */
 export const PANES: { p: P3 }[] = [{ p: V(31.2, 9.15, -8.6) }, { p: V(31.2, 9.15, -11.2) }, { p: V(16.3, 9.2, -9.0) }, { p: V(22.6, 11.2, 9.4) }];
-export interface Shield { x: number; z: number; to: number; /** 0 stands .. 1 lies in the road */ down: number; crew: Foe[]; solid: Solid | null; hits: number }
+export interface Shield { x: number; z: number; to: number; /** 0 stands .. 1 lies in the road */ down: number; /** how long it has stood where it was going */ rest: number; crew: Foe[]; solid: Solid | null; hits: number }
 export interface Barrel { x: number; z: number; t: number; /** 0 whole, then seconds since it burst */ gone: number; hits: number }
 export interface Knock { id: string; t: number; T: number; st: 'knock' | 'open' | 'barred'; at: P3 }
 export class Night {
@@ -27,7 +27,8 @@ export class Night {
   /** the shove of the ladder, drawn by look_wall.ts */ siege: { shove: { k: number; t: number; w?: number } | null } = { shove: null };
   town: Town | null = null; guards: Foe[] = [];
   /** the barrels beside the lane are as solid as they look */ private heap: Solid | null = null; stack(S: Sim, n: number) { if (this.heap) S.solids.remove(this.heap); this.heap = null; this.stock = n; if (n > 0) this.heap = S.solids.add({ x: 25.28, z: -5.62, turn: 0, hx: 1.5, hz: 0.38, y0: 0, y1: n > 4 ? 1.95 : 1.02, id: 'barrels_counter' }); }
-  clean(S: Sim) { this.stack(S, 0); for (const s of this.shields) if (s.solid) S.solids.remove(s.solid); this.shields = []; this.barrels = []; this.knocks = []; this.stock = 0; this.siege.shove = null; S.busy = null; S.unseen = false; S.lead = null; this.attic = false; this.dish = false; S.ladders.forEach((l) => { l.on = false; l.up = 0; l.fall = 0; l.queue = 0; }); S.nest.on = false; S.foes = []; S.pals = []; S.shots = []; this.hood = null; }
+  /** lanterns set down on the stones, so that a face can be seen when somebody talks; `flame` alone is a light that hangs there already */ lanterns: P3[] = []; flame: P3 | null = null; private feet: Solid[] = []; lantern(S: Sim, x: number, z: number) { const y = S.solids.ground(x, z); this.lanterns.push({ x, y, z }); this.feet.push(S.solids.add({ x, z, turn: 0, hx: 0.1, hz: 0.1, y0: y, y1: y + 0.36, id: 'lantern_counter' })); }
+  clean(S: Sim) { this.stack(S, 0); for (const s of this.feet) S.solids.remove(s); this.feet = []; this.lanterns = []; this.flame = null; for (const s of this.shields) if (s.solid) S.solids.remove(s.solid); this.shields = []; this.barrels = []; this.knocks = []; this.stock = 0; this.siege.shove = null; S.busy = null; S.unseen = false; S.lead = null; this.attic = false; this.dish = false; S.ladders.forEach((l) => { l.on = false; l.up = 0; l.fall = 0; l.queue = 0; }); S.nest.on = false; S.foes = []; S.pals = []; S.shots = []; this.hood = null; }
   fresh(S: Sim) { const t = this.town, s = this.siege; this.clean(S); Object.assign(this, new Night(), { town: t, siege: s }); }
 }
 /** once for each line in a part */
