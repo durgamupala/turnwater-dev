@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Film } from '../inch/film';
 import { OUTDOORS, type Outdoors } from '../inch/places/light';
+import { Crowd } from '../next/crowd';
 import { setMood } from './mood';
 import type { Sim } from './sim';
 import type { View } from './view';
@@ -12,11 +13,13 @@ export const AT = 2000;
 export interface Kit { S: Sim; view: View; world: World; film: Film; scene: THREE.Scene; /** the mission is won: what's written on the last page */ done(title: string, words: string): void }
 export interface Stage { /** everything of this place that is drawn */ group: THREE.Group; /** each picture: draw what the rules say */ update(dt: number): void; /** how high the ground is there; left out: flat, 0 */ ground?(x: number, z: number): number; /** its own light, after setMood */ light?(film: Film): void }
 export interface Mission { n: number; name: string; /** its first part */ first: string; /** sky, sun and air; left out: the morning of mission 1 */ sky?: Outdoors; make(k: Kit): Promise<Stage> }
+/** movements a mission brings along */ Crowd.extra.push('first/m2/ride.bin');
 /** one line for each mission; numbers and names as in the list of missions */
 export const MISSIONS: Record<number, () => Promise<Mission>> = {
   0: () => import('./m0').then((m) => m.mission),
   4: () => import('./m4').then((m) => m.mission),
   5: () => import('./m5').then((m) => m.mission),
+  2: () => import('./m2').then((m) => m.mission),
 };
 /** the open mission: put up, and gone to */
 export class Open {
