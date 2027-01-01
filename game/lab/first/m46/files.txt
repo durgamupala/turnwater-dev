@@ -6,3 +6,4 @@ first/m6/work.bin
 fx/campfire_atlas.webp
 next/late_moves.bin
 tex/pbr/sparse_grass_d_scan.webp
+foot/masonry.webp
