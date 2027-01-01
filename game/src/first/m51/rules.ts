@@ -8,7 +8,7 @@ import { end } from './edge';
 import { front } from './front';
 import { build, ground, LEAVES, X } from './plan';
 import { asleep } from './sleep';
-import { station } from './station';
+import { DECKS, station } from './station';
 import { Night, V } from './state';
 import { nobody } from './wake';
 /** everything of mission 51 that needs no picture */
@@ -18,6 +18,6 @@ export function rules(S: Sim, k: Pick<Kit, 'done'>) { build(S.solids); const nav
   for (const [n, q] of Object.entries(S.parts)) if (n.startsWith('p_51_')) q.slim = true;
   /* what's about to fall has its name over it, wherever it is */ for (const q of Object.values(S.parts)) if (q.palm && !(q as { named?: boolean }).named && Object.keys(S.parts).find((k) => S.parts[k] === q)?.startsWith('p_51_')) { const was = q.spots?.bind(q); (q as { named?: boolean }).named = true; q.spots = (s) => [...(was?.(s) ?? []), ...M.rattles.filter((r) => r.st === 'go').map((r) => ({ p: V(X + r.u, r.y + 0.28, r.z), s: r === M.holding ? 'Held' : r.name }))]; }
   const step = S.step.bind(S); S.step = (dt, i) => { const on = M.on, y = S.you, bare = on && (!!S.part?.bare || !!M.job); if (on) { if (M.job || M.hop) { i.fire = false; i.jump = false; } if (M.hush && !M.job) { /* he goes on his toes by himself; in the noise of a tunnel he may hurry */ const s = M.loud > 0.5 ? 0.95 : M.slow_; i.mx *= s; i.my *= s; i.jump = false; } if (M.hop) { i.mx = i.my = 0; } if (bare) { i.fire = false; y.gun = 'hammer'; } }
-    const hold = i.hold; if (on) S.hint = ''; step(dt, i); if (!on || S.dead) return; if (!bare && S.part && !S.part.bare && y.gun === 'hammer') y.gun = 'rifle'; if (!M.carry) y.full = false; M.step(dt * S.slow, !S.busy && !M.job && !S.lead, hold && !S.busy); if (S.offers.length && S.offer?.k !== 'part' && S.offer?.k !== 'hit') S.offer = { k: 'part', s: S.offers[0].s }; void V; void LEAVES; };
+    const hold = i.hold; if (on) S.hint = ''; step(dt, i); if (!on || S.dead) return; if (!bare && S.part && !S.part.bare && y.gun === 'hammer') y.gun = 'rifle'; if (!M.carry && !(M.station && DECKS.goose === 'you' && S.phase === 'p_51_platform')) y.full = false; M.step(dt * S.slow, !S.busy && !M.job && !S.lead, hold && !S.busy); if (S.offers.length && S.offer?.k !== 'part' && S.offer?.k !== 'hit') S.offer = { k: 'part', s: S.offers[0].s }; void V; void LEAVES; };
   return { M, nav }; }
 export const under = ground;
