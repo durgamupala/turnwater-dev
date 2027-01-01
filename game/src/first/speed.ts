@@ -5,6 +5,7 @@ import type { Crowd } from '../next/crowd';
    1. Before he plays, try() draws the wall at every step and waits until the chip has really finished: that is the phone's own time, whatever its screen does.
    2. While he plays, frame() counts pictures. Under 27 a second for 0.8 s and it goes a step down, under 18 two at once. It goes up again only when the chip proves it has room, and never back to a step that was too heavy.
    Raju's iPhone, 1 Jan 2027, saving power, in a call, recording: 13 pictures a second at step 0. The pause menu shows all of it (text()). ?light=0..6 fixes a step. */
+/** what scenes ask for: how much of the grass stands there, 0..1 */ export const ease = { grass: 1 };
 interface Step { dpr: number; /** the finished picture's canvas */ crisp: number; samples: number; touch: boolean; soft: boolean; shafts: boolean; map: number; /** the shadow is drawn every n pictures */ every: number; men: number; far: number }
 export const STEPS: Step[] = [
   { dpr: 1.6, crisp: 2.5, samples: 4, touch: true, soft: true, shafts: true, map: 1792, every: 1, men: 1, far: 1 },
@@ -21,7 +22,7 @@ export class Speed {
   apply(level: number) {
     this.level = Math.max(0, Math.min(STEPS.length - 1, level)); const s = STEPS[this.level], c = this.cine, { sun } = this.film, r = c.renderer, dpr = Math.min(this.dpr, s.dpr), crisp = Math.min(this.crisp, s.crisp), map = Math.min(1792, s.map); this.skip = 1; if (s.soft && !c.far.z && this.soft) { c.far.z = this.soft; this.soft = 0; } if (s.shafts && !c.grade.shafts && this.shafts) { c.grade.shafts = this.shafts; this.shafts = 0; }
     if (c.rt.samples !== s.samples) { c.rt.samples = s.samples; c.rt.dispose(); } if (c.dpr !== dpr || c.crisp !== crisp) { c.dpr = dpr; c.crisp = crisp; c.fit(); } if (sun.shadow.mapSize.x !== map) { sun.shadow.mapSize.setScalar(map); sun.shadow.map?.dispose(); sun.shadow.map = null; }
-    r.shadowMap.autoUpdate = s.every === 1; r.shadowMap.needsUpdate = true; const q = this.crowd(); if (q) { this.shadowFar ||= q.shadowFar; q.ease = s.men; q.shadowFar = this.shadowFar * s.far; }
+    r.shadowMap.autoUpdate = s.every === 1; r.shadowMap.needsUpdate = true; const q = this.crowd(); ease.grass = [1, 0.85, 0.7, 0.55, 0.42, 0.32, 0.24][this.level]; if (q) { this.shadowFar ||= q.shadowFar; q.ease = s.men; q.shadowFar = this.shadowFar * s.far; }
   }
   /** just before a picture is drawn: what the scene's light has set is held to this step */
   before() { const s = STEPS[this.level], c = this.cine; if (!s.soft && c.far.z > 0) { this.soft = c.far.z; c.far.z = 0; } if (!s.shafts && c.grade.shafts > 0) { this.shafts = c.grade.shafts; c.grade.shafts = 0; } c.touch.x = s.touch ? this.touch : 0; if (s.every > 1 && ++this.n % s.every === 0) c.renderer.shadowMap.needsUpdate = true; }
