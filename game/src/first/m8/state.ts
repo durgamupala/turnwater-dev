@@ -55,7 +55,7 @@ export class Works {
   private think = 0;
   /** they come over the ground they have won: every little while each looks for a better place */
   drill(S: Sim, dt: number, near = 7, far = 24) { this.think -= dt; if (this.think > 0) return; this.think = 0.12; const l = S.foes.filter((f) => f.side === 1 && f.spots && !f.mind && f.st !== 'dead' && f.st !== 'fly'); if (!l.length) return; const f = l[Math.floor(S.R() * l.length)]; f.spots = this.spots(S, f, near, far); }
-  /** he comes out of a door that nobody looks at */ squad(S: Sim, n: number, from: [number, number][], more: Partial<Foe> = {}) { const l: Foe[] = []; for (let i = 0; i < n; i++) { const [x, z] = from[i % from.length], f = this.man(S, x + (S.R() - 0.5) * 1.6, z + (S.R() - 0.5) * 1.6, more); l.push(f); } return l; }
+  /** he comes out of a door that nobody looks at */ squad(S: Sim, n: number, from: [number, number][], more: Partial<Foe> = {}) { /* about a third fewer than they once were */ if (n > 2) n = Math.round(n * 0.68); const l: Foe[] = []; for (let i = 0; i < n; i++) { const [x, z] = from[i % from.length], f = this.man(S, x + (S.R() - 0.5) * 1.6, z + (S.R() - 0.5) * 1.6, more); l.push(f); } return l; }
   /** up on the gallery */ upon(S: Sim, x: number, n: boolean) { const f = S.foe('part', X + x, GAL.y, n ? -33.1 : -6.9, 'aim', { low: false, own: 'high' }); f.tx = f.x; f.tz = f.z; this.high.set(f, GAL.y); return f; }
   // ---------- what never stops ----------
   slide(s: Solid, x: number, z: number, y0 = s.y0, y1 = s.y1) { if (Math.abs(s.x - x) + Math.abs(s.z - z) + Math.abs(s.y0 - y0) + Math.abs(s.y1 - y1) < 1e-4) return; const q = this.S.solids; q.remove(s); s.x = x; s.z = z; s.y0 = y0; s.y1 = y1; q.add(s); }
