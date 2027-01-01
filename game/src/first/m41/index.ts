@@ -1,3 +1,4 @@
+import { voices } from '../voices';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { OUTDOORS } from '../../inch/places/light';
@@ -15,7 +16,7 @@ import { G0, X } from './plan';
 import { rules, under } from './rules';
 /* Mission 41, "The giant". plan.ts is the field and the giant as numbers, state.ts what all parts share, field/up/last.ts the twelve parts, look_giant.ts the giant out of four hundred and sixty men, look_place.ts field, towns, storm, its back and its chest, look_live.ts ropes, crowds, guns and sounds. */
 export const mission: Mission = { n: 41, name: 'The giant', first: 'p_41_steps', sky: SKY.dawn,
-  async make(k: Kit) { const { S, view, world, film, scene } = k, { M, nav, late } = rules(S, k), l = new GLTFLoader(), L = new PlaceLook(M, world.stuff), A = new GiantLook(M, view), live = new LiveLook(M, k, A), horses = new HorseLook(M.H, S, world.stuff, view.snd as never), dead = new LateLook(view, late); const [b, c] = await Promise.all([parts(l, 'rock_b'), parts(l, 'rock_c')]); await Promise.all([L.load(l), A.load(), horses.load(l, { rock_b: b[0], rock_c: c[0] })]); live.make(); view.looks.push(dead);
+  async make(k: Kit) { voices(k.view.snd); const { S, view, world, film, scene } = k, { M, nav, late } = rules(S, k), l = new GLTFLoader(), L = new PlaceLook(M, world.stuff), A = new GiantLook(M, view), live = new LiveLook(M, k, A), horses = new HorseLook(M.H, S, world.stuff, view.snd as never), dead = new LateLook(view, late); const [b, c] = await Promise.all([parts(l, 'rock_b'), parts(l, 'rock_c')]); await Promise.all([L.load(l), A.load(), horses.load(l, { rock_b: b[0], rock_c: c[0] })]); live.make(); view.looks.push(dead);
     const group = new THREE.Group(); group.add(L.field, L.kneel, L.stand, L.room, L.lamp, A.group, live.group, horses.group, dead.group); stalls(L.field, world.stuff, S.solids, M.shops.list, 0.84, 1.0, -0.34, 2.25);
     const first = () => (window as never as { first?: { cam: THREE.PerspectiveCamera; yaw: number; pitch: number; set(y: number, p: number): void } }).first; Object.assign(window, { m41: { M, nav, late, L, A, live, k } }); let sky = '', fires: unknown[] | null = null;
     const start = S.start.bind(S); S.start = (p) => { start(p); if (String(p).startsWith('p_41_')) first()?.set(S.you.yaw, S.you.pitch); };
