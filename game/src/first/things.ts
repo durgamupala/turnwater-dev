@@ -36,9 +36,9 @@ export const nothing = (): Made => ({ wood: [], stone: [], iron: [], flat: [] })
 export function mesh(m: Made, S: Stuff, name: string): THREE.Group { const g = new THREE.Group(); g.name = name; for (const k of ['wood', 'stone', 'iron', 'flat', 'cut'] as const) if (m[k]?.length) { const o = new THREE.Mesh(one(m[k]!), S[k]); o.castShadow = o.receiveShadow = true; o.name = `${name}_${k}`; g.add(o); } return g; }
 
 /** the timber walk behind the town wall: x0..x1, z0..z1, its boards at height y; steps lead down along the south side */
-export function walk(m: Made, x0: number, x1: number, z0: number, z1: number, y: number, small = false) {
+export function walk(m: Made, x0: number, x1: number, z0: number, z1: number, y: number, small = false, /** where its posts stand */ posts?: [number, number][]) {
   const r = rand(77), n = Math.round((z1 - z0) / 0.24); for (let i = 0; i < n; i++) m.wood.push(tone(put(block(x1 - x0 - r() * 0.05, 0.05, 0.225, 1.1, i), (x0 + x1) / 2 + (r() - 0.5) * 0.03, y - 0.025, z0 + (i + 0.5) * (z1 - z0) / n), WOOD, 0.75 + r() * 0.45));
-  for (const x of [x0 + 0.12, x1 - 0.12]) { m.wood.push(tone(put(block(0.16, 0.2, z1 - z0, 1.1, x), x, y - 0.15, (z0 + z1) / 2), DARK)); for (let z = z0 + 0.15; z <= z1; z += Math.max(1.4, (z1 - z0 - 0.3) / 5)) if ((Math.abs(z) > 2.3 || x < x0 + 0.5 && Math.abs(z) > 2.05) && !(x < x0 + 0.5 && z > -3.75 && z < -2.25)) m.wood.push(tone(put(block(0.17, y - 0.24, 0.17, 1.1, z), x, (y - 0.24) / 2, z), DARK)); }
+  for (const x of [x0 + 0.12, x1 - 0.12]) { m.wood.push(tone(put(block(0.16, 0.2, z1 - z0, 1.1, x), x, y - 0.15, (z0 + z1) / 2), DARK)); for (let z = z0 + 0.15; z <= z1; z += Math.max(1.4, (z1 - z0 - 0.3) / 5)) if ((Math.abs(z) > 2.3 || x < x0 + 0.5 && Math.abs(z) > 2.05) && !(x < x0 + 0.5 && z > -3.75 && z < -2.25)) { m.wood.push(tone(put(block(0.17, y - 0.24, 0.17, 1.1, z), x, (y - 0.24) / 2, z), DARK)); posts?.push([x, z]); } }
   if (!small && x1 - x0 > 2) { for (const s of [-1, 1]) m.wood.push(tone(rod(V(x1 - 0.12, 0.5, s * 2.6), V(x1 - 0.12, y - 0.3, s * 4.3), 0.06), DARK)); /* beams from the wall to the posts */ for (let z = z0 + 0.4; z < z1; z += 1.05) m.wood.push(tone(put(block(x1 - x0, 0.16, 0.12, 1.1, z), (x0 + x1) / 2, y - 0.33, z), DARK, 0.9)); }
 }
 export const STEPS = (y: number) => Math.round(y / 0.3);

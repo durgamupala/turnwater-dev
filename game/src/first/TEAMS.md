@@ -56,3 +56,22 @@ All missions stand round the same spot. `Open` (missions.ts) takes the edges, th
 - His own hands are drawn over the world: whatever they hold needs an occluder (`hide()` in hands.ts), or fingers show through it.
 - Fine grain on skin and cloth must fade where it is smaller than a dot of the screen (`fwidth`), or faces look gritty.
 - `edge.cjs N parts`: walks straight on for 45 s in 8 directions from where each part begins and photographs where he ends (`/tmp/edge_N.png`). Look at those pictures: grey ground isn't named as a hole. Also look BACK in the first seconds of a part: rules that hide what lies far away must know how deep or high he is (mission 15).
+
+## Shooting (1 Jan, for every mission: aim.ts, and point/bend/seenAt in sim.ts)
+Where we differed from the leading shooters on phones, and what ours does now:
+- The thumb turned the view by the picture, so it felt different at 13 and at 30 pictures a second. Now by the clock: slow thumb fine, quick thumb round.
+- No slowing over a man. Now down to half speed over him, less for a quick thumb or one that leads away.
+- The view let a walking man slip out. Now it goes along with him and with one's own steps.
+- A thumb that only slipped on SHOOT counted as aiming and switched the help off, and the shot went before the view had turned. Now SHOOT turns him onto the man first (up to 0.45 s, mostly one or two pictures).
+- Only an exact ray hit. Now a shot within about 13 cm + 1.25 cm a metre of a man one can see strikes him (less in the sights).
+- One tap could fire twice; a low thing before a man swallowed the shot; men behind shutters were marked. All gone.
+- A hit: white cross that jumps open, warm and larger when he falls or it was the head, a short dry tick (`tick()` in view.ts); the cross turns warm when a shot would hit.
+For a mission: use `S.lock(cone, far)` as before; set `f.tall` and `f.wide` for anything that isn't a man's size, `f.side = 0` for whoever mustn't be helped onto.
+Check: `node lab/first/hits.cjs 2` with FPS, PLACE, WAY, HOW, AUTO. 1 Jan, help on, 1,296 tries: the first shot hit 19 of 100 before, 97 now; one man at a time in the open, nobody shooting back.
+
+## Walls, doors, lines (Raju, 1 Jan 2027, 09:25): for every mission
+- "got stuck could travel through wall see through walls": run, for each part, `squeeze.cjs N parts 1 12,60` (plays badly, pushes into every corner), `through.cjs N parts` (walls drawn that nothing holds), `doors.cjs`, `stairs.cjs`, `back.cjs`, `inwall.cjs`. A place squeeze.cjs put him in that the part never lets him reach is the tool's fault.
+- Shared and already working everywhere: `sane.ts` (his way is looked at again after everything that pushes him; freed after half a second when wedged), the near plane close to walls, half a step back when there's no room for the barrel, clouds that fade right before his eyes, the mark that leads to the nearest enemy when nobody has been in sight for a second. `part.ts` `perch`: no jumping or climbing off in a part that plays on a ledge.
+- Every step has ONE plain line that says what to do ("Fetch wood for: Gate", not "Dark in 2:10") and `at:` a place one can reach. `goals.cjs` shows for mission 1 how long he stood without either.
+- Use W(), H(), seenW(), seenH() from `src/next/size.ts`, never innerWidth or innerHeight.
+- The picture is never under 1.2 dots per point (`speed.ts`): a mission that's too slow must draw less, it won't be made softer.
