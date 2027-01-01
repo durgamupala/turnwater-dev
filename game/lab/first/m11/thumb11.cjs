@@ -14,7 +14,7 @@ const { chromium } = require('playwright'); (async () => { const [w, k] = proces
       ['peel', '', 0.6, 'PEEL', 0.8, 'm11.M.peel.n'],
       ['pipe', `m11.M.at=m11.M.hers;S.start('p_11_window');m11.M.watch.length=0;S.foes.length=0`, 0.4, 'STICK', 1.5, 'S.you.y>0.6'],
       ['window', '', 0.2, 'STICK', 5, '[S.you.y.toFixed(1),S.offers.map(o=>o.s)]'],
-      ['in', '', 0.3, 'WINDOW', 9, 'S.offers.map(o=>o.s)'],
+      ['in', '', 0.3, 'CLIMB', 9, 'S.offers.map(o=>o.s)'],
     ],
     b: [
       ['roofs', `S.start('p_11_roofs');S.foes.length=0`, 0.5, 'JUMP', 0.3, 'S.you.air>0||S.you.y'],
@@ -43,7 +43,7 @@ const { chromium } = require('playwright'); (async () => { const [w, k] = proces
       ['tap', `m11.M.to(S,'works');S.foes.length=0;m11.M.watch.length=0;first.set(0,0);window.TP=0`, 0.3, null, 0, 'S.goal.s'],
       ['lane, loud', `m11.M.to(S,'lane',true,6)`, 1, 'FIRE', 0.3, 'S.you.ammo'],
       ['gap', `m11.M.to(S,'lane');S.foes.length=0;m11.M.watch.length=0;m11.M.loud=false;` + put(-27, 86.4, 0), 0.5, null, 0, 'S.offers.map(o=>o.s)'],
-      ['gap: through', `{const g=m11.D.gap;Object.assign(S.you,{x:g.x,z:g.z-1.6});first.set(0,0)}`, 0.5, 'GAP', 1, 'S.goal.s'],
+      ['gap: through', `{const g=m11.D.gap;Object.assign(S.you,{x:g.x,z:g.z-1.6});first.set(0,0)}`, 0.5, 'GO THROUGH', 1, 'S.goal.s'],
       ['the end', '', 14, null, 0, `document.body.innerText.slice(0,160)`],
     ] };
   const hold = async (id, t) => { const [x, y] = await mid(id); await T('touchStart', [[x, y, 3]]); await run(t); await T('touchEnd', []); await run(0.1); };
