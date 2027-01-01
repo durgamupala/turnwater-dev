@@ -38,6 +38,7 @@ export const MISSIONS: Record<number, () => Promise<Mission>> = {
   18: () => import('./m18').then((m) => m.mission),
   25: () => import('./m25').then((m) => m.mission),
   28: () => import('./m28').then((m) => m.mission),
+  32: () => import('./m32').then((m) => m.mission),
   19: () => import('./m19').then((m) => m.mission),
   20: () => import('./m20').then((m) => m.mission),
   24: () => import('./m24').then((m) => m.mission),

@@ -10,7 +10,7 @@ import { lying, quiet } from './market';
 import { roof } from './roof';
 import { row } from './row';
 import { Market, X } from './state';
-const NAMES_: [string, string][] = [['The warden', 'His basket'], ['The lever', 'The lever'], ['Go and look at the pilot', 'The pilot'], ['Hang the lamp', 'The punt'], ['Up onto the tea', 'Tea house'], ['Fish to the tea', 'Tea house'], ['Back to the bird', 'Bird boat'], ['Climb aboard', 'Her ladder'], ['The charts lie', 'Sunken boat'], ['Open the hooks', 'A hook'], ['Up!', 'Air']];
+const NAMES_: [string, string][] = [['Put it into the warden', 'His basket'], ['Pull the lever', 'The lever'], ['Go and look at the pilot', 'The pilot'], ['Hang the lamp', 'The punt'], ['Climb onto the tea', 'Tea house'], ['Fish to the tea', 'Tea house'], ['Back to the bird', 'Bird boat'], ['Climb aboard', 'Her ladder'], ['Look for the charts', 'Sunken boat'], ['Open the hooks', 'A hook'], ['Swim up', 'Air']];
 /** everything of mission 22 that needs no picture */
 export function rules(S: Sim, k: Pick<Kit, 'done'>) { const M = new Market(S), q = quiet(M), d = drift(M, q.Q, q.lay, q.people), b = bar(M, q.sleeper), i = iron(M, (n) => { const p = b.lay(n); return p; }, k.done); const r = roof(M, b.lay); const w = row(M, b.lay), u = deep(M, b.lay); Object.assign(S.parts, u.parts, r.parts, w.parts, q.parts, d.parts, b.parts, i.parts);
   const talk = chat(M, () => S.phase === 'p_22_row' || S.phase === 'p_22_iron' && i.I.st === 'aground');
