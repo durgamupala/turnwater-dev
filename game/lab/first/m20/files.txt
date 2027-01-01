@@ -26,3 +26,4 @@ fx/campfire_atlas.webp
 next/late_moves.bin
 tex/pbr/rough_wood_d.webp
 tex/pbr/rough_wood_n.webp
+next/arms_sfx/bricks_1.mp3
