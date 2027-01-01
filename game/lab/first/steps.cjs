@@ -1,0 +1,11 @@
+/* the picture at every step of speed.ts, at a phone's real sharpness, and what each costs beside step 0: node lab/first/steps.cjs OUT.png [PART] ; L=0,2,4 */
+const { chromium } = require('playwright'), fs = require('fs'); (async () => { const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), c = await b.newContext({ viewport: { width: 393, height: 733 }, deviceScaleFactor: 3 }), p = await c.newPage(), L = (process.env.L || '0,2,3,4,5').split(',').map(Number); p.on('pageerror', (e) => console.log('ERR', e.message.slice(0, 300)));
+await p.goto((process.env.URL || 'http://127.0.0.1:5210/first.html') + '?hand&light=0&skip' + (process.env.Q || '')); await p.waitForFunction(() => window.ready || window.failed, null, { timeout: 90000 });
+await p.evaluate(([P, Y]) => { const F = window.first, S = F.sim; window.requestAnimationFrame = () => 0; F.go(true); S.start(P); S.you.god = 9e9; F.set(Y, -0.15); const d = F.film.draw; F.film.draw = () => {}; for (let i = 0; i < 400; i++) { F.run(1 / 30); S.you.hp = 100; } F.film.draw = d; }, [process.argv[3] || 'first', +(process.env.YAW || -1.57)]);
+for (const l of L) { const [u, ms, t] = await p.evaluate((l) => { const F = first, g = F.film.gl.getContext(), px = new Uint8Array(4), fin = () => { F.film.gl.setRenderTarget(null); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, px); }; F.pace.apply(l); for (let i = 0; i < 3; i++) F.run(1e-4); fin(); const t = performance.now(); for (let i = 0; i < 4; i++) F.run(1e-4); fin(); const ms = (performance.now() - t) / 4; F.film.gl.shadowMap.needsUpdate = true; F.run(1e-4); return [F.film.gl.domElement.toDataURL('image/png'), ms, F.pace.text()]; }, l); console.log(l, ms.toFixed(0), t, (await p.evaluate(() => first.info().slice(0, 2))).join(' ')); fs.writeFileSync(`/tmp/st_${l}.png`, Buffer.from(u.split(',')[1], 'base64')); } await b.close();
+require('child_process').execSync(`python3 -c "
+from PIL import Image
+L=[${L}];s=Image.new('RGB',(600*len(L),1100))
+for i,l in enumerate(L):
+    m=Image.open(f'/tmp/st_{l}.png').convert('RGB').resize((1179,2199),1);s.paste(m.crop((0,500,1179,1600)).crop((290,0,890,1100)),(i*600,0))
+s.save('${process.argv[2]}')"`); })();
