@@ -1,0 +1,7 @@
+first/m2/ride.bin
+first/m5/dig_moves.bin
+first/m6/work.bin
+fx/campfire_atlas.webp
+next/late_moves.bin
+tex/pbr/bark_brown_01_d.webp
+tex/pbr/sparse_grass_d_scan.webp
