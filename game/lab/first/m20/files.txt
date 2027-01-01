@@ -24,3 +24,5 @@ first/m6/work.bin
 first/m9/boulder_a.glb
 fx/campfire_atlas.webp
 next/late_moves.bin
+tex/pbr/rough_wood_d.webp
+tex/pbr/rough_wood_n.webp
