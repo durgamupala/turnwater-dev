@@ -11,7 +11,7 @@ const climb = (u: number, z: number) => { if (u < -104) return -9 + 1.2 * sm(-15
 /** the ledge in the cliff */ export const LEDGE = { z0: 20.3, z1: 23.5, foot: FOOT, end: 108 };
 export const ledge = (u: number) => { const s = sm(FOOT + 2, -88, u), a = -9 + 15 * s + clamp(u + 88, 0, 175) * 0.161, down = sm(85, 107, u); return mix(a, Y[3] + 0.05, down); };
 /** the snow as one sees it, where nobody has walked */
-const raw = (u: number, z: number) => { const y = level(u, z), w = W + 1.6 * (noise(u / 11 + 40, 3) - 0.5), fort = F.some((f) => u > f - 2 && u < f + YARD), flat = Math.abs(z - road(u)); let h = y + (fort ? 0.05 : 0.55 * (noise(u / 8 + 7, z / 8 + 9) - 0.4) * sm(2.2, 5, flat) + 0.42 * sm(2.0, 3.0, flat)) + 0.06 * noise(u / 1.3, z / 1.3);
+export const raw = (u: number, z: number) => { const y = level(u, z), w = W + 1.6 * (noise(u / 11 + 40, 3) - 0.5), fort = F.some((f) => u > f - 2 && u < f + YARD), flat = Math.abs(z - road(u)); let h = y + (fort ? 0.05 : 0.55 * (noise(u / 8 + 7, z / 8 + 9) - 0.4) * sm(2.2, 5, flat) + 0.42 * sm(2.0, 3.0, flat)) + 0.06 * noise(u / 1.3, z / 1.3);
   if (u > FOOT - 9 && u < LEDGE.end + 6) { /* the cut ledge */ const L = ledge(u) + 0.05 * noise(u / 1.1, z), on = sm(FOOT - 9, FOOT - 1, u) * (1 - sm(LEDGE.end, LEDGE.end + 6, u)), t = sm(w + 0.4, 19.9, z); if (Math.abs(L - y) < 1.4 && u > 90) h = mix(h, mix(h, L, t), on); else h = mix(h, mix(h, L, t), on); }
   if (z < -w) { const a = -w - z; h += a * 0.96 + 0.011 * a * a + 2.6 * (noise(u / 17, z / 13) - 0.5) * sm(0, 9, a); } if (z > 23.7) { const a = z - 23.7; h += a * 2.3 + 2.2 * (noise(u / 5, z / 4) - 0.5) * sm(0.4, 3, a) + 7 * (noise(u / 21, 8) - 0.5) * sm(2, 12, a); }
   if (u > PASS + 4) h -= (u - PASS - 4) * 0.5; if (u < -200) h -= 0; return h; };
