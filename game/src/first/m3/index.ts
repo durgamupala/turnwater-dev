@@ -1,3 +1,5 @@
+import { near } from '../near';
+import { CHAT } from './chat';
 import * as THREE from 'three';
 import type { Outdoors } from '../../inch/places/light';
 import { toSun } from '../../inch/places/light';
@@ -17,5 +19,6 @@ export const mission: Mission = { n: 3, name: 'Nothing in your hands', thanks: '
     const { S, world, view, film } = k, place = buildAll(S.solids), v = new Valley(await stuffs(world.stuff), place.built, place.out, world); await v.load(); for (const t of v.trees) S.solids.add({ x: t.x, z: t.z, turn: 0, hx: t.r, hz: t.r, round: t.r, y0: ground(t.x, t.z) - 1, y1: ground(t.x, t.z) + 6 }); 
     const M = new State(S, place), P = new People(M), look = new PlayLook(S, M, view, v, world.stuff); await look.load(); v.group.add(look.group); Object.assign(S.parts, parts(M, P, k.done));
     /* a new part begins, also by a button: he looks where it wants him to */ const start = S.start.bind(S); S.start = (p) => { start(p); if (String(p).startsWith('p_3_')) (window as unknown as { first?: { set(a: number, b: number): void } }).first?.set(S.you.yaw, S.you.pitch); };
+    near(S, 'p_3_', CHAT, ['p_3_float', 'p_3_count', 'p_3_storm']);
     let base = 0; const stage: Stage = { group: v.group, ground, light() { base = 0; }, leave() { look.leave(); }, update(dt) { v.update(dt, { x: M.ring.x, z: M.ring.z, r: S.phase === 'p_3_float' ? 185 : M.ring.r, tall: S.phase === 'p_3_float' ? 232 : 340 }, view['cam'].position); look.update(dt); const g = film.cine.grade; base = base || g.exposure; g.exposure = base * (1 + 0.55 * look.inside); } }; Object.assign(window, { m3: { place, M, P, v, look } }); return stage;
   } };

@@ -44,7 +44,7 @@ export class LuzLook {
   update(dt: number) {
     const S = this.S, L = this.L, p = S.phase; for (const q of this.shed) q.o.position.z = q.e * L.shed * 0.93; this.tile.visible = !!L.tile; if (L.tile) { this.tile.position.set(L.tile.p.x, L.tile.p.y, L.tile.p.z); this.tile.rotation.set(S.t * 9, S.t * 5, 0); } this.pile.forEach((t, i) => { t.visible = i < L.tiles; });
     if (p !== this.was) { if (p === 'p_call' || p === 'first') this.quench(); this.was = p; }
-    this.barrel.visible = L.barrel; this.oil.visible = L.oil; for (const q of this.world.solids.list) { if (q.id === 'lamp_oil') q.off = !L.barrel; if (q.id === 'oil_cart') q.off = !L.oil; } const e = L.door * L.door * (3 - 2 * L.door); for (const o of this.doorLeaf) o.position.z = e * 1.05;
+    this.barrel.visible = L.barrel; this.oil.visible = L.oil; for (const q of this.world.solids.list) { if (q.id === 'lamp_oil') q.off = !L.barrel; if (q.id === 'oil_cart') q.off = !L.oil; } const k = Math.max(L.door, this.world.wsDoor), e = k * k * (3 - 2 * k); for (const o of this.doorLeaf) o.position.z = e * 1.05;
     if (L.fire && L.fire !== this.burnt) { this.burnt = L.fire; const f = L.fire === 1 ? { p: V(OIL.x, 0.7, OIL.z), s: 1.3 } : { p: V(54.6, 3.4, -20.6), s: 1.5 }; this.inFires.push(f); this.world.fires.push(f); }
     const s = S.shots.find((q) => q.kind === 'lamp'); this.lamp.visible = !!s; if (s) { this.lamp.position.set(s.p.x, s.p.y - 0.15, s.p.z); this.lamp.rotation.set(s.held ? 0.2 : S.t * 7, S.t * 2, 0); if (Math.random() < 0.7) this.view.puffs.add({ p: V(s.p.x, s.p.y, s.p.z), v: V(0, 0.4, 0), life: 0.4, size: 0.12, col: new THREE.Color(4, 2, 0.6), a: 0.7, kind: 1 }); }
   }
