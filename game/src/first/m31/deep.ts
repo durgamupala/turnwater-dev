@@ -20,7 +20,7 @@ export function deep(M: Under): Record<string, Part> {
       if (key === 'lies' && hyp(y.x - kx, y.z - kz) < 2) M.offer(S, 'TAKE\nTHE KEY', () => { key = 'his'; S.coins += 5; S.ev.push({ k: 'take' }); });
       if (key === 'his' && !reinf) { reinf = true; if (M.men.some((m) => m.up) || men(S).some((f) => f.own !== 'watch')) { for (let i = 0; i < 4; i++) M.rifle(S, 562 + (i % 2), -2 + i * 1.3, COVER.slice(0, 11)); S.say('More boots, from where you came in! To the gate, quickly!'); } }
       const w = key === 'his' ? (M.gate.fgate.want ? [612.5, 0] : [605.2, 0]) : key ? [kx - X, kz] : [orlo ? orlo.x - X : 588, orlo ? orlo.z : 0]; S.goal = { s: key === 'his' ? (M.gate.fgate.want ? 'Through the gate' : 'Open the gate on the far side') : key ? 'Pick up the key' : 'Get the key from Orlo', at: V(X + w[0], key === 'his' ? 1.2 : key ? 0.3 : 2, w[1]) }; S.goal.name = key === 'his' ? 'The gate' : key ? 'The key' : 'Orlo';
-      if (key === 'his' && at(S, 605.4, 0, 2.2) && !M.working && !M.gate.fgate.want) M.offer(S, 'UNLOCK', () => M.work(1.3, { x: X + 605.6, z: 0, yaw: Math.PI / 2 }, 'The key turns', () => M.open('fgate'), 'metal')); if (S.you.x - X > 610) { S.coins += fooled * 2 + 4; S.start('p_31_stair'); } },
+      if (key === 'his' && at(S, 605.4, 0, 2.2) && !M.working && !M.gate.fgate.want) M.offer(S, 'UNLOCK', () => M.work(1.3, { x: X + 605.6, z: 0, yaw: Math.PI / 2 }, 'The key turns', () => M.open('fgate'), 'metal')); if (S.you.x - X > 610) { S.coins += fooled * 2 + 4; S.start('p_31_pumps'); } },
     end() { M.stopAll(); } };
 
   /* ---------- the stair inside the walls: one walks while the piano plays ---------- */
