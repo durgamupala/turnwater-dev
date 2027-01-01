@@ -198,3 +198,4 @@ next/folk_senior_n.webp
 next/folk_tove.bin
 next/folk_tove.webp
 next/folk_tove_n.webp
+first/m3/grass_tufts.webp
