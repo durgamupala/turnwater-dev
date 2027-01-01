@@ -60,7 +60,7 @@ export const houses = (Q: Houses, town: () => Town | null, C: Cart): Record<stri
     },
   };
   function this_(S: Sim, c: Call, d: number, dt: number) {
-    const y = S.you, h = c.h, r = room(h.o), f = c.f, n = c.n, here = d < 1.9 && Math.abs(y.z) < Math.abs(h.door.z) + 0.1, to = f ? Math.atan2(y.x - f.x, y.z - f.z) : 0; if (c.st === 5) { if (f && c.kind === 'yield' && f.own === 'locked') f.clip = h.o.shop && !h.o.aisle ? 'IdleB' : 'Kneel'; return; }
+    const y = S.you, h = c.h, r = room(h.o), f = c.f, n = c.n, here = d < 2.35 && Math.abs(y.z) < Math.abs(h.door.z) + 0.1, to = f ? Math.atan2(y.x - f.x, y.z - f.z) : 0; if (c.st === 5) { if (f && c.kind === 'yield' && f.own === 'locked') f.clip = h.o.shop && !h.o.aisle ? 'IdleB' : 'Kneel'; return; }
     const kick = { s: 'KICK IT IN', go: () => swing(S, c, true) };
     if (c.st < 4 && here && !S.busy) { if (!c.heard) S.offers.push({ s: 'LISTEN', go: () => { c.heard = true; c.st = 1; c.t = 0; } }, kick); else if (c.st === 1 && c.t > 0.7) S.offers.push({ s: 'CALL OUT', go: () => { c.st = 2; c.t = 0; S.say('“Who’s in there?”'); S.ev.push({ k: 'sound', s: 'knock', n: 0.8, p: h.door }); } }, kick); else if (c.st === 3) S.offers.push({ s: 'OPEN', go: () => swing(S, c, false) }, kick); }
     if (c.st === 1 && c.t - dt < 0.7 && c.t >= 0.7) { const l = SIGNS[c.kind]; S.say(l[Math.floor(S.R() * l.length)]); }
