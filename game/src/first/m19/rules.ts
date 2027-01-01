@@ -1,4 +1,4 @@
-import { talk } from '../talk';
+import { near } from '../near';
 import { Blade } from '../m18/blade';
 import { apart } from '../m2/apart';
 import { Nav, walkers } from '../m2/nav';
@@ -11,7 +11,7 @@ import { hyp, Robbed, V } from './state';
 import { street } from './street';
 /** everything of mission 19 that needs no picture */
 export function rules(S: Sim, k: Pick<Kit, 'done'>) {
-  talk(S, 'p_19_', { cousin: ['“He took my brother for a debt of two hens.”', '“I smell rain. Real rain. Get me up there.”'], '*': ['“The whole street stands on this, and nobody ever looked.”', '“Lances. On our street. What’s next, a dragon?”', '“I’ve got a cabbage cellar. I had no idea it had a door at the back.”', '“If I get out of here, I’ll never complain about the stairs again.”'] });
+  near(S, 'p_19_', { cousin: ['“He took my brother for a debt of two hens.”', '“I smell rain. Real rain. Get me up there.”'], mate: ['“The whole street stands on this, and nobody ever looked.”', '“Lances. On our street. What’s next, a dragon?”', '“I’ve got a cabbage cellar. I had no idea it had a door at the back.”', '“If I get out of here, I’ll never complain about the stairs again.”'], old: ['“I rode with him for nine years. He never once asked my name.”', '“My sword’s blunt. My patience went first.”', '“Yesterday I owned a goat. Today I’m in a cabbage cellar.”'] });
   const M = new Robbed(S), B = new Blade(M), flat = { y: (x: number, z: number) => S.solids.ground(x, z), steep: () => [0, 0] as [number, number] }, up = new Nav(S.solids, flat, [-7.5, 69, -5.9, 5.9]), low = new Nav(S.solids, flat, BOX), move = S.solids.move.bind(S.solids);
   S.solids.move = (p, r, dx, dz, tall) => ((p as unknown) === S.you && M.H.fixed ? false : move(p, r, dx, dz, tall)); walkers(S, low);
   { /* in the street round corners too, but only while this mission is on */ const go = S.go.bind(S); S.go = (f, x, z, dt, slide = false) => { if (!M.on || f.x > 1100 || Math.abs(f.z) > 5.8 || hyp(x - f.x, z - f.z) < 1.3) return go(f, x, z, dt, slide); const [a, b] = up.next(f, x, z, S.t); return go(f, a, b, dt, true) && a === x && b === z; }; }
