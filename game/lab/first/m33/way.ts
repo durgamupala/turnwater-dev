@@ -1,0 +1,2 @@
+import * as P from '../../../src/first/m33/plan';
+console.log('END', P.END.toFixed(1), 'THERE', P.THERE.toFixed(1), 'BOLTS', P.BOLTS.map((b) => b.toFixed(1)).join(' ')); let worst = 9, at = ''; for (let T = 0; T < 240; T += 0.25) { const q = P.MEN.map((m) => P.man(m.n, T)); for (let i = 0; i < 8; i++) for (let j = i + 1; j < 8; j++) { const d = Math.hypot(q[i].x - q[j].x, q[i].z - q[j].z); if (d < 0.75) console.log(T, i + 1, j + 1, d.toFixed(2)); if (d < worst) { worst = d; at = `${T} ${i + 1} ${j + 1}`; } } } console.log(worst, at);
