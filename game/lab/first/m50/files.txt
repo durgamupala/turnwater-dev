@@ -36,6 +36,8 @@ first/m50/audio/movers/train_roll.mp3
 first/m50/audio/movers/train_run.mp3
 first/m50/audio/movers/train_whistle.mp3
 first/m50/audio/movers/train_whistle_long.mp3
+first/m50/hewn_d.webp
+first/m50/hewn_n.webp
 first/m6/work.bin
 first/m9/boulder_a.glb
 fx/campfire_atlas.webp
