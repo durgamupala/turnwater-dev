@@ -47,7 +47,7 @@ export const THINGS: Thing[] = []; let num = 0; const t = (k: string, u: number,
 { /* the hall */ for (const s of [-1, 1]) { for (const e of [-1, 1]) { t('pillar', s * 6.1, e * 3.6, 0, 0.3, 0.3, 5); t('stove', s * 7.45, e * 5.9, -s * Q, 0.5, 0.42, 2.3); } t('bench', s * 7.55, 2.6, Q, 1.1, 0.24, 0.47); t('bench', s * 7.55, -2.6, Q, 1.1, 0.24, 0.47); }
   for (const e of [-1, 1]) for (const u of [-2.5, 2.5]) { t('clockbank', u, e * 6.85, e > 0 ? Math.PI : 0, 1.0, 0.26, 0.9); }
   /* the ante rooms: racks, benches, a desk */ for (const s of [-1, 1]) { t('rack', s * 11.2, 3.78, Math.PI, 1.0, 0.24, 1.55, { id: 'rack' }); t('bench', s * 11.2, -3.72, 0, 1.1, 0.24, 0.47); t('coats', s * 16.9 + s * 2.1, 3.1, -s * Q, 0.8, 0.2, 1.8); t('desk', s * 18.9, -2.7, -s * Q, 0.85, 0.42, 0.78); }
-  /* archive */ for (const z of [5.9, 7.1, 8.3]) t('files', -16.6, z, 0, 1.3, 0.2, 2.05); t('chest', -19.3, 10.2, Q, 0.55, 0.3, 0.6);
+  /* archive */ for (const z of [5.6, 7.1, 8.6]) t('files', -16.6, z, 0, 1.3, 0.2, 2.05); t('chest', -19.3, 10.2, Q, 0.55, 0.3, 0.6);
   /* writing room */ for (const u of [-12.5, -10.0]) { t('desk', u, 9.95, Math.PI, 0.85, 0.42, 0.78); t('chair', u, 9.05, Math.PI, 0.24, 0.24, 0.92, { thin: true }); } t('files', -12.84, 4.55, 0, 1.0, 0.2, 2.05);
   /* kitchen */ t('range', -19.2, -6.0, Q, 0.9, 0.42, 0.9); t('table', -16.8, -7.6, 0, 1.1, 0.5, 0.8); t('dresser', -17.6, -10.5, 0, 0.75, 0.26, 1.95); t('barrel', -14.7, -10.3, 0, 0.32, 0.32, 0.9);
   /* pantry */ t('files', -11.4, -10.5, 0, 1.3, 0.2, 2.05); t('sacks', -13.2, -5.2, 0, 0.5, 0.45, 0.75); t('barrel', -9.0, -10.3, 0, 0.32, 0.32, 0.9); t('crate', -13.2, -9.9, 0.2, 0.42, 0.42, 0.7);

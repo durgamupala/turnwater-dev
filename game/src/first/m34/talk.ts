@@ -9,7 +9,7 @@ export const CLUES: { id: string; u: number; z: number; name: string; s: string;
   { id: 'dust', u: 5, z: 6.35, name: 'plaster dust', s: 'LOOK AT\nTHE DUST', say: 'Fresh plaster dust under the panelling. Right above it there’s a slit, no longer than a hand.' },
   { id: 'clock', u: -6.9, z: 4.4, name: 'tall clock', s: 'LISTEN TO\nTHE CLOCK', say: 'The clock’s stopped. But something behind the wall is ticking. “That’s a second watch,” says Oda. “A man’s.”' },
   { id: 'bread', u: -16.8, z: -6.7, name: 'kitchen table', s: 'COUNT\nTHE BREAD', say: 'Bread for twelve. Somebody’s cut it for twenty-one. “So nine more are having breakfast,” you say.' },
-  { id: 'plan', u: -16.6, z: 6.5, name: 'shelf', s: 'TAKE\nTHE PLAN', say: 'The plan of the house. You pace it out: the hall’s two metres too short on each side. Where have they gone?' },
+  { id: 'plan', u: -16.6, z: 6.35, name: 'shelf', s: 'TAKE\nTHE PLAN', say: 'The plan of the house. You pace it out: the hall’s two metres too short on each side. Where have they gone?' },
   { id: 'oil', u: 12.4, z: -9.1, name: 'oil barrel', s: 'SMELL\nTHE BARREL', say: 'Lamp oil, and a trail of it along the skirting. You wipe it up, and Oda rolls the barrel out to the garden.' },
   { id: 'rack', u: -11.2, z: 3.1, name: 'gun rack', s: 'TRY YOUR\nRIFLE', say: 'Somebody’s put wax into the lock of your rifle. Yours, and every other one. You clean it while Oda swears politely.' },
   { id: 'mud', u: -5.4, z: -9.4, name: 'footprints', s: 'FOLLOW THE\nFOOTPRINTS', say: 'Wet footprints in the passage. They go up to the wall, and they don’t come back.' }];
