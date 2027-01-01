@@ -75,7 +75,7 @@ export class Inn {
     else { const a = (R() - 0.5) * 1.9, r = 15 + R() * 3; f = L.add(kind, Math.max(X - 21, Math.min(X + 21, X + Math.sin(a) * r * 1.2)), 0, Math.min(34.5, 16 + Math.cos(a) * r), { to: { ...y } }); f.own = 'yard'; }
     return f;
   }
-  send(list: Kind[], from: From, first = 0, gap = 1.1, to?: P3) { list.forEach((kind, i) => this.coming.push({ t: first + i * gap + this.S.R() * 0.4, kind, from, to })); }
+  send(list: Kind[], from: From, first = 0, gap = 1.1, to?: P3) { /* a quarter fewer, with longer pauses (Raju, 1 Jan) */ const few = list.length > 3 ? list.filter((_, i) => i % 4 !== 3) : list; gap *= 1.25; few.forEach((kind, i) => this.coming.push({ t: first + i * gap + this.S.R() * 0.4, kind, from, to })); }
   /** somewhere a shutter shakes: a bell on the board */ ring(id: string, s = 6) { const l = this.leaves[id]; if (l) l.ring = s; this.bell = s; this.snd('bell', 0.55); }
   mix(n: number, hard = 0): Kind[] { const R = this.S.R; return Array.from({ length: n }, () => { const r = R(); return r < 0.08 + hard * 0.06 ? 'heavy' : r < 0.22 + hard * 0.1 ? 'quick' : r < 0.3 + hard * 0.12 ? 'helmet' : r < 0.36 + hard * 0.12 ? 'caller' : 'slow'; }); }
   // ---------- salt ----------

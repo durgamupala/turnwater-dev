@@ -1,0 +1,2 @@
+// For programs that play a mission without a page: npx esbuild ... "--banner:js=$(grep -v ^// lab/first/nopage.js)"
+globalThis.self=globalThis;globalThis.window=globalThis;globalThis.location={search:"",href:"",hash:""};const px__=()=>new Proxy(function(){},{get:(t,k)=>k===Symbol.toPrimitive?()=>0:k===Symbol.iterator?undefined:px__(),apply:()=>px__(),construct:()=>px__(),set:()=>true});globalThis.document=px__();globalThis.innerWidth=1;globalThis.innerHeight=1;globalThis.addEventListener=()=>{};globalThis.Image=px__();globalThis.localStorage={getItem:()=>null,setItem(){}};
