@@ -1,0 +1,12 @@
+/* The quarter behind the church, in numbers: roofs first, then the yard where the wedding is. All of it lies round x = 2000, far from the street. */
+export const X = 2000, YARD = { x0: X + 86, x1: X + 118, z0: -12, z1: 12 };
+export interface Roof { id: string; x0: number; x1: number; z0: number; z1: number; y: number; /** what it's made of: lead, boards, a shed's tin */ k: 'lead' | 'shed' }
+const r = (id: string, x0: number, x1: number, z0: number, z1: number, y: number, k: Roof['k'] = 'lead'): Roof => ({ id, x0: X + x0, x1: X + x1, z0, z1, y, k });
+export const ROOFS: Roof[] = [r('a', 0, 12, -4.5, 4.5, 8), r('b', 14.6, 25, -5, 4, 8.2), r('low1', 25.6, 28.98, 0.9, 4.3, 6.2, 'shed'), r('d', 29, 41, -5, 4.5, 8.2), r('e', 44, 52, -4, 4, 7.2), r('low2', 53.2, 57.98, 1.2, 4, 5.5, 'shed'), r('f', 58, 66, -5, 5, 7.2)];
+/** the plank he pulls away behind him, and the beam nobody can pull away */ export const PLANK = { x0: X + 24.7, x1: X + 29.4, z: -2.6, w: 0.5, y: 8.2 }, BEAM = { x0: X + 51.7, x1: X + 58.3, z: -1.2, w: 0.7, y: 7.2 };
+/** sheets on the line: x, from z to z */ export const SHEETS: { x: number; z0: number; z1: number }[] = [{ x: X + 17.4, z0: -4.2, z1: -0.6 }, { x: X + 17.4, z0: 0.1, z1: 3.2 }, { x: X + 20, z0: -2.6, z1: 1.2 }, { x: X + 22.4, z0: -4.4, z1: -1.2 }, { x: X + 22.4, z0: 0.4, z1: 3.4 }];
+export interface Lump { x: number; z: number; hx: number; hz: number; y0: number; y1: number; k: 'chimney' | 'loft' | 'light' | 'tank' | 'table' | 'stage' | 'crate' | 'well' }
+export const LUMPS: Lump[] = [{ x: X + 6, z: 3.3, hx: 0.9, hz: 0.45, y0: 8, y1: 10.2, k: 'chimney' }, { x: X + 9.5, z: -3.6, hx: 0.5, hz: 0.5, y0: 8, y1: 9.9, k: 'chimney' }, { x: X + 35.2, z: 1.6, hx: 1.5, hz: 1.0, y0: 8.2, y1: 8.75, k: 'light' }, { x: X + 39, z: -3.9, hx: 0.9, hz: 0.5, y0: 8.2, y1: 10.6, k: 'chimney' }, { x: X + 48.4, z: 2.5, hx: 1.2, hz: 0.9, y0: 7.2, y1: 9.1, k: 'loft' }, { x: X + 46, z: -3.0, hx: 0.55, hz: 0.55, y0: 7.2, y1: 8.5, k: 'tank' }, { x: X + 62, z: 3.9, hx: 0.9, hz: 0.45, y0: 7.2, y1: 9.3, k: 'chimney' }];
+// ---------- the yard ----------
+export const LONG = { x0: X + 91, x1: X + 111, z: -8.6, hz: 0.55, y: 0.8 }, STAGE = { x: X + 115.4, z: 2, hx: 1.7, hz: 3.4, y: 0.5 }, CAKE = { x: X + 91.5, z: 9.2 }, FLOOR = { x: X + 102, z: 1.4, r: 8.2 }, IN = { x: X + 88.5, z: 0.5 };
+export const roofAt = (x: number, z: number) => ROOFS.find((q) => x > q.x0 - 0.05 && x < q.x1 + 0.05 && z > q.z0 - 0.05 && z < q.z1 + 0.05) ?? null;
