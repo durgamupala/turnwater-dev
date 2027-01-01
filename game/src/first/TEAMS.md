@@ -51,3 +51,7 @@ All missions stand round the same spot. `Open` (missions.ts) takes the edges, th
 - `REC=/tmp/x.png EVERY=10 MOST=40 node -r ./lab/first/rec.cjs lab/first/mN/run.cjs ...` films a test player's run. `node lab/first/face.cjs OUT.png steps.json` (`Q='&m=N'`) takes close pictures.
 - After a merge with new files in `public/`, restart vite: until then it answers with a web page instead of the file and the mission "didn't arrive".
 - Only the coordinator gives out mission numbers.
+- `shells.cjs N parts`: is every shell announced in time beside a man standing still. `back.cjs N parts`: is there always a way back from wherever he can walk or climb.
+- Walk straight on for half a minute from every open gate or edge, in EVERY part: mission 1 let you out into empty grey ground in four parts, because only one part had the rule (now `tooFar` in leap.ts).
+- His own hands are drawn over the world: whatever they hold needs an occluder (`hide()` in hands.ts), or fingers show through it.
+- Fine grain on skin and cloth must fade where it is smaller than a dot of the screen (`fwidth`), or faces look gritty.
