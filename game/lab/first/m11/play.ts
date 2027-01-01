@@ -1,5 +1,6 @@
 /* A program plays mission 11 without pictures: bash lab/first/m11/build.sh play /tmp/p11.cjs, then node /tmp/p11.cjs SKILL SEED [FROM_PART] [cells: 0 alone | 6 all]
    SKILL good | bad | none. SAY=1 tells what happens; ONE=1 stops after the first part; WHERE=1 says who touches what; POS=1 where he is. */
+import { slowThumb } from '../slowthumb';
 import { Solids } from '../../../src/foot/solids';
 import { Sim, wrap, type Input } from '../../../src/first/sim';
 import { AT, ROOFS, TABLES } from '../../../src/first/m11/town';
@@ -11,6 +12,7 @@ const inside = (x: number, z: number, yy: number, r: number) => { for (const s o
 const dt = 1 / 30, good = skill === 'good', talk = process.env.SAY, log: string[] = [], touch: Record<string, number> = {}, count = (k: string) => { touch[k] = (touch[k] ?? 0) + 1; }, me = { x: 0, z: 0 }, me2 = { x: 0, z: 0 }; let yaw = S.you.yaw, pitch = 0, part = S.phase as string, t0 = 0, T = 0, falls = 0, wait = 0, shootT = 0, still = 0, lx = 0, lz = 0, side = 1, sideT = 0, most = 0, stick = 0, sweep = 1, react = 0, lastF: unknown = null; const wrong: string[] = [], hurts: string[] = [];
 const press = (k = 0) => { const o = S.offers[k]; if (!o) return; if (talk) console.log('   >', o.s.replace('\n', ' ')); o.go(); };
 const spent = process.hrtime.bigint(); void spent;
+const th = slowThumb(S, 11); /* THUMB=1: a person's slow thumb */
 for (let n = 0; n < 30 * 60 * 60 && !won; n++) { T += dt; const y = S.you, ph = S.phase.slice(5), i: Input = { mx: 0, my: 0, yaw, pitch, fire: false, hold: false, duck: false, use: false };
   if (skill !== 'none' && !S.dead) { const e = S.eye(), pal = !!S.part?.palm || ph === 'truck' || ph === 'plain', tg = ['market', 'yard', 'window'].includes(ph) || ph === 'roofs' && !S.foes.some((f) => f.st !== 'dead' && Math.abs(f.y - y.y) < 1.5 && Math.hypot(f.x - y.x, f.z - y.z) < 2.2) || ph === 'cellar' && (!M.loud || y.gun !== 'rifle') || S.part?.still && ph !== 'truck' ? null : S.lock(3.2, good ? 90 : 55), dg = pal ? S.danger() : null, held = S.shots.some((s) => s.held), hot = S.bullets.filter((b) => !b.held && !b.sent && Math.hypot(b.p.x - e.x, b.p.z - e.z) < 14).length; let ay = yaw, ap = -0.03; if (tg) { ay = tg.yaw; ap = tg.pitch; }
     if (dg && dg.eta < 1.5) { const p = dg.s.p; ay = Math.atan2(p.x - e.x, p.z - e.z); ap = Math.atan2(p.y - e.y, Math.hypot(p.x - e.x, p.z - e.z)); if (good || R() < 0.4) i.hold = true; } if (held) i.hold = S.shots.some((q) => q.held && q.t < 0.5) && !(M.pot.st === 'held' && S.part?.palm && ph === 'market' && R() < 0.05); if (good && pal && hot > 2 && y.energy > 0.5 && ph !== 'truck') i.hold = true;
@@ -38,3 +40,4 @@ for (let n = 0; n < 30 * 60 * 60 && !won; n++) { T += dt; const y = S.you, ph = 
   if (talk) for (const v of S.ev) if (v.k === 'say') console.log(`  ${S.phase.slice(5)} ${S.pt.toFixed(1)} ${v.s}`); S.ev.length = 0; M.struck.length = 0; if (S.phase !== part) { log.push(`${part.slice(5)} ${(T - t0).toFixed(0)}s`); if (process.env.ONE) break; part = S.phase; t0 = T; yaw = S.you.yaw; pitch = S.you.pitch; }
   if (T - t0 > (skill === 'none' ? 420 : 480)) { log.push(`STUCK in ${part}: ${JSON.stringify(S.goal)} you ${y.x.toFixed(1)},${y.y.toFixed(1)},${y.z.toFixed(1)}, foes ${S.foes.filter((f) => f.st !== 'dead' && f.st !== 'yield').length}`); break; } }
 console.log(`${skill} ${seed}: ${(T / 60).toFixed(1)} min, fell ${falls}${hurts.length ? ' (' + hurts.join() + ')' : ''}, kills ${S.kills}, passed ${M.passed} freed ${M.out} seen ${M.seen}, coins ${S.coins}, most people ${most} | ${log.join(', ')} | ${won || 'NOT WON'}`); if (wrong.length) console.log('WRONG', wrong.join('\n      ')); if (Object.keys(touch).length) console.log('TOUCH', JSON.stringify(touch));
+th.say();
