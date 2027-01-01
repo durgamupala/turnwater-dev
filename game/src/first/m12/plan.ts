@@ -9,6 +9,7 @@ export const noise = (x: number, y: number) => { const i = Math.floor(x), j = Ma
 /** where on the ring */ export const onRing = (a: number, r: number): [number, number] => { const q = r + 0.035 * Math.sin(3 * a + 1) + 0.02 * Math.sin(5 * a); return [X + Math.cos(a) * q * AX, Math.sin(a) * q * AZ]; };
 export const MID = 1.085, HALF = 0.085, FORD = [1.85, -1.75], NECK = 0.36;
 /** 0 dry .. 1 the middle of the river */ export const river = (r: number, a: number) => (1 - sm(0.42, 1, Math.abs(r - MID) / HALF)) * sm(NECK, NECK + 0.16, Math.abs(a));
+/** the nearest place in the middle of the river, for the mark */ export const stream = (p: { x: number; z: number }) => { let a = ring(p.x, p.z)[1]; if (Math.abs(a) < NECK + 0.25) a = (a < 0 ? -1 : 1) * (NECK + 0.25); const [x, z] = onRing(a, MID); return { x, y: height(x, z) + 2.4, z }; };
 export const MOUND = { x: 1984, z: -40, r: 17, h: 3.0 };
 export const height = (x: number, z: number) => { const [r, a] = ring(x, z), inn = 1 - sm(0.72, 0.95, r), out = sm(1.2, 3.2, r), m = Math.hypot(x - MOUND.x, z - MOUND.z) / MOUND.r, ford = FORD.reduce((b, f) => Math.max(b, 1 - sm(0.05, 0.13, Math.abs(a - f))), 0);
   return inn * (0.9 * (noise(x / 26 + 5, z / 26) - 0.5) + 0.25 * (noise(x / 7, z / 7 + 9) - 0.5)) + MOUND.h * (1 - sm(0.42, 1, m)) + out * (3 + 17 * noise(x / 150 + 3, z / 150)) * sm(1.2, 6, r) - river(r, a) * mix(2.7, 1.55, ford) - 0.25 * sm(0.9, 1, r) * (1 - out); };
