@@ -15,7 +15,7 @@ In the morning her bed is made and her list is gone. Two towns that shot at each
 | p_49_quiet | nobody's behind the last hedge | answers Lorenz's driver without a shot | his questions |
 | p_49_truck | the lane in the evening | lifts the cover; she reads her list to him | his answer |
 
-Saved: `Tale.bed49` { hedges, hounds, answer }.
+Saved: `Tale.bed49` { answer, finds, hedges }.
 
 Length: the test player needs 12 to 20 minutes, a person perhaps 30 (a guess).
 Cost: 400 to 550 thousand triangles at most, 133 calls; own pack 4.1 MB.
