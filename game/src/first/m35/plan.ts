@@ -31,3 +31,4 @@ const T = (k: Kind, x: number, z: number, hx: number, hz: number, h: number, tur
 /** where the bell hangs, where the two wires go down */ export const BELL = { x: X - 4.75, z: 0 }, HATCH = { x: X - 6.3, z: -10 };
 /** the room in the pier: long and narrow, over the water. He goes down through the hatch in the bay */ export const ROOM = { x: X - 0.4, z: -10, hx: 6.0, hz: 1.9, y: 1.4, h: 2.6 };
 /** the sides where powder boats may go through: middle of each arch */ export const ARCHES = [-40, -20, 0, 20, 40];
+/** limes on both squares, each in a ring of stones */ export const TREES: [number, number][] = [1, -1].flatMap((s) => [[13, 86], [13, 103], [-3.5, 109], [-15, 97]].map(([x, z]) => [X + x, s * z] as [number, number]));
