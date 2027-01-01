@@ -1,3 +1,5 @@
+import { near } from '../near';
+import { CHAT } from './chat';
 import { Nav, walkers } from '../m2/nav';
 import type { Sim } from '../sim';
 import { east } from './east';
@@ -16,4 +18,5 @@ export function rules(S: Sim, done: (t: string, w: string) => void) { const plac
   const old = S.step.bind(S); S.step = (dt, i) => { old(dt, i); if (!rest.length) return; restT -= dt; restAge += dt; if (restT < 0) { const s = rest.shift()!; say(s); restT = HOLD(s); } };
   /* whoever falls goes on in the same part; the third time the others carry him on to the next one */ const NEXT: Record<string, string> = { p_20_fall: 'p_20_wall', p_20_wall: 'p_20_hush', p_20_hush: 'p_20_hooks', p_20_hooks: 'p_20_steps', p_20_steps: 'p_20_shelf', p_20_shelf: 'p_20_sled', p_20_sled: 'p_20_count', p_20_count: 'p_20_roofs', p_20_roofs: 'p_20_ring', p_20_ring: 'p_20_thaw', p_20_thaw: 'p_20_end' }, again = S.again.bind(S);
   S.again = () => { const to = NEXT[String(S.phase)]; if (!to || S.fails < 2) return again(); S.downs++; S.fails = 0; S.start(to as Parameters<typeof S.start>[0]); S.say('The others didn’t wait for you to get up. They laid you on the wool and drove on.'); };
+  near(S, 'p_20_', CHAT, ['p_20_hush', 'p_20_count'], ['driver']);
   void RACE; void SHELF; void roadZ; return M; }
