@@ -21,6 +21,7 @@ export const SKY: Record<Sky, Outdoors> = { day,
   night: { ...NIGHT18, dir: D(-0.38, 0.66, 0.48), eye: 1.55, air: { ...NIGHT18.air, haze: 0.0040 } },
   dawn: { ...DAWN18, dir: D(0.55, 0.30, 0.52), eye: 1.05, air: { ...DAWN18.air, haze: 0.0042 } },
   smoke: { ...day, dir: D(0.45, 0.50, 0.55), sun: { color: K(1, 0.80, 0.58), power: 3.9 }, eye: 1.02, sky: { ...day.sky, zenith: K(0.20, 0.25, 0.33), mid: K(0.38, 0.40, 0.43), low: K(0.66, 0.60, 0.52), cover: 0.72, seed: 2.2 }, air: { cool: K(0.40, 0.41, 0.42), warm: K(0.78, 0.64, 0.48), haze: 0.0072, from: 8 } },
+  thick: { ...day, dir: D(0.45, 0.50, 0.55), sun: { color: K(1, 0.80, 0.58), power: 2.6 }, eye: 1.02, sky: { ...day.sky, zenith: K(0.20, 0.25, 0.33), mid: K(0.38, 0.40, 0.43), low: K(0.66, 0.60, 0.52), cover: 0.95, seed: 2.2 }, air: { cool: K(0.40, 0.41, 0.42), warm: K(0.78, 0.64, 0.48), haze: 0.075, from: 5 } },
   morning: { ...day, dir: D(0.66, 0.40, 0.42), sun: { color: K(1, 0.87, 0.68), power: 4.8 }, sky: { ...day.sky, cover: 0.22 } } };
 // ---------- helpers ----------
 /** what is joined into one must carry the same */ const even = (l: G[]): G[] => { for (const g of l) { const n = g.getAttribute('position').count; if (!g.getAttribute('normal')) g.computeVertexNormals(); if (!g.getAttribute('uv')) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2)); if (!g.getAttribute('color')) g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).fill(1), 3)); } return l; };
