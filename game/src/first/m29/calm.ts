@@ -5,7 +5,7 @@ import { type Bed, at, clamp, EIGHT, type House, hyp, live, type Man, PI, SAYS, 
 import { IMRE, TEMIR } from './field';
 /* 2 THE WARDS, 3 THE SHEETS, 4 TWO MAKE ONE, 8 THE BEAM: the quiet side of the night, in which everything is decided that the loud one needs. */
 export const OLLA = { kin: 2, coat: 0x6f7782, gear: 0xd6d2c6 }, DOCTOR = { kin: 3, coat: 0xc9c5b8, gear: 0xc9c5b8 }, LINEN = [0xa79f8c, 0x9c9a90, 0xa8a08f, 0x98948a, 0xa39a86, 0xa09a8c, 0x8f939a];
-/** who lies in the beds: every second one, and the rest where they're wanted */ export function fill(H: House, every = 2, not: Bed[] = []) { H.beds.forEach((b, i) => { if (i % every || not.includes(b)) return; H.lieIn(b, { kin: [1, 0, 3][i % 3], coat: LINEN[i % 7], gear: 0xb8ad96, scale: 0.95 + (i % 5) * 0.015 }); }); }
+/** who lies in the beds: every second one, and the rest where they're wanted */ export function fill(H: House, every = 2, not: Bed[] = []) { H.beds.forEach((b, i) => { if (i % every || not.includes(b)) return; H.lieIn(b, { kin: [1, 0, 3][i % 3], coat: LINEN[i % 7], gear: 0xb8ad96, scale: 0.92 + (i % 5) * 0.012 }); }); }
 export function calm(H: House): Record<string, Part> {
   const S = H.S, y = S.you; let done = { stove: false, rifles: false, doctor: false }, step = 0, t0 = 0, olla: Foe, two: Foe[] = [], near: Bed[] = [], brawl = 0, talk = 0, doc: Foe | null = null;
   // the sheets
