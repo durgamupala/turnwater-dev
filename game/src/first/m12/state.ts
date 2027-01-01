@@ -1,3 +1,4 @@
+import { poles } from '../stall';
 import type { Solids } from '../../foot/solids';
 import type { Gorge } from '../m2/gorge';
 import { neighbour, Road, V, type Horse } from '../m2/state';
@@ -20,7 +21,7 @@ export class Plain {
   wheel: (() => void) | null = null;
   constructor(public S: Sim) { for (const t of this.list) add(S.solids, t); }
   /** Omar's chest between two tents: what you've won buys something for the night */ shops = new Shops([]); static STALL = { a: 5.85, r: 4.15 };
-  stall() { const s = this.site!, { a, r } = Plain.STALL, x = s.x + Math.cos(a) * r, z = s.z + Math.sin(a) * r, y = height(x, z), n = r - 0.92; add(this.S.solids, { k: 'drift', x, z, hx: 0.8, hz: 0.29, h: 0.78, turn: Math.PI / 2 - a, id: 'chest', seed: 0 }); this.shops.list = [{ id: 'omar', name: 'OMAR', at: { x: s.x + Math.cos(a) * n, y: height(s.x + Math.cos(a) * n, s.z + Math.sin(a) * n), z: s.z + Math.sin(a) * n }, on: { x, y: y + 0.78, z }, goods: ['mag', 'tea', 'roll'], open: () => !this.arms && !this.H.horses.some((h) => h.rider && h.on && hyp(h.x - s.x, h.z - s.z) < 60) }]; }
+  stall() { const s = this.site!, { a, r } = Plain.STALL, x = s.x + Math.cos(a) * r, z = s.z + Math.sin(a) * r, y = height(x, z), n = r - 0.92; add(this.S.solids, { k: 'drift', x, z, hx: 0.8, hz: 0.29, h: 0.78, turn: Math.PI / 2 - a, id: 'chest', seed: 0 }); poles(this.S.solids, x, y, z, Math.atan2(s.x - x, s.z - z), 0.95, -0.38); this.shops.list = [{ id: 'omar', name: 'SUPPLIES', at: { x: s.x + Math.cos(a) * n, y: height(s.x + Math.cos(a) * n, s.z + Math.sin(a) * n), z: s.z + Math.sin(a) * n }, on: { x, y: y + 0.78, z }, goods: ['mag', 'tea', 'roll'], open: () => !this.arms && !this.H.horses.some((h) => h.rider && h.on && hyp(h.x - s.x, h.z - s.z) < 60) }]; }
   clear() { this.blown = [0, 0, 0]; this.pegs = []; for (const t of [...this.stays, ...this.tents]) if (t.s) t.s.off = false; const { S, H } = this; S.foes = []; S.pals = []; S.bullets = []; S.shots = []; S.offers = []; H.horses = []; H.wagons = []; H.mine = null; H.fixed = false; this.folk = []; this.lamp = null; this.torn = []; this.flare = 0; this.fires = []; this.rain = 0; S.you.full = false; this.arms = ''; this.bell = 0; }
   put(x: number, z: number, yaw: number) { Object.assign(this.S.you, { x, z, y: height(x, z), yaw, pitch: 0, gun: 'rifle', ammo: this.S.mag(), vy: 0, air: 0, climb: null }); this.S.solids.move(this.S.you, 0.35, 0, 0); }
   // ---------- the camp ----------
