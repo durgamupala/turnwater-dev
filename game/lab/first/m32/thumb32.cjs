@@ -12,10 +12,10 @@ const { chromium } = require('playwright'); (async () => { const [w, k] = proces
       ['ask', `S.start('p_32_ask');{const q=S.part.spots(S)[0].p;D.put(q.x,q.z>0?3:-3,q.z>0?0:3.14)}`, 0.8, 'ASK', 0.5, '[S.coins,S.part.note()]'],
       ['is it you', `S.start('p_32_ask');for(let k=0;k<2;k++){const q=S.part.spots(S)[0].p;D.put(q.x,q.z>0?3:-3,q.z>0?0:3.14);run(.4,1);S.offers.find(o=>/ASK/.test(o.s)).go()};{const i=D.ask.men.find(q=>q.real).i,g=D.g,z=g.z[i];D.put(g.x[i],z-Math.sign(z)*2,z>0?0:3.14);first.set(z>0?0:3.14,-0.1)}`, 1, 'IS IT', 0.5, 'S.goal.s'],
       ['walk', `S.start('p_32_tail')`, 1, 'STICK', 1, 'S.you.x'],
-      ['buy a hat', `{const q=D.shops.list[0];S.coins=60;D.put(q.at.x,q.at.z,q.at.z>0?0:3.14)}`, 1, 'BUY', 0.4, '[S.coins,S.offers.map(o=>o.s)]'],
       ['stop him', `S.start('p_32_hunt')`, 0.8, 'STOP', 0.5, 'S.offers.map(o=>o.s)'],
       ['grab him', `{const i=D.bag.i;D.put(D.g.x[i]-1.2,D.g.z[i],1.57)}`, 0.07, 'GRAB', 0.3, 'S.goal.n'],
       ['jump the gap', `S.start('p_32_roofs');D.put(2009,0,1.57);S.you.y=8;first.set(1.57,0)`, 0.6, 'RUNJUMP', 0.9, '[S.you.x,S.you.y]'],
+      ['buy a hat', `{const q=D.shops.list[0];S.coins=60;D.put(q.at.x,q.at.z,q.at.z>0?0:3.14)}`, 1, 'BUY', 0.4, '[S.coins,S.offers.map(o=>o.s)]'],
     ], b: [
       ['dance', `S.start('p_32_wedding');D.put(2093.2,1.4,1.57)`, 0.7, 'DANCE', 1, 'S.offers.map(o=>o.s)'],
       ['step', ``, 0.7, 'LEFT|RIGHT|TURN', 0.2, '[D.feast.good,D.feast.miss]'],
