@@ -92,8 +92,9 @@ export class Convent {
   private job: { t: number; T: number; x: number; z: number; yaw: number; pitch: number; then: () => void; s: string; snd: string } | null = null; get working() { return this.job; }
   work(T: number, at: { u: number; z: number; yaw: number; pitch?: number }, s: string, then: () => void, snd = 'heave') { this.job = { t: 0, T: this.soup === 'cake' ? T * 0.6 : T, x: X + at.u, z: at.z, yaw: at.yaw, pitch: at.pitch ?? -0.3, s, then, snd }; } stopAll() { this.job = null; }
   /** one pull at the rope */ ring(S: Sim) { this.bell.t = 0; this.bell.n++; S.ev.push({ k: 'sound', s: 'bell', n: 1, p: V(X - 9.2, TW.top + 2, -15.7) }); this.late.hear(V(X - 9, 0, -15), 90, 1); }
-  step(S: Sim, dt: number) { this.t += dt; const y = S.you; this.k = y.y > TW.top - 0.6 ? 2 : y.y > RING - 0.4 && (ringAt(y.x - X, y.z) || inTower(y.x - X, y.z)) ? 1 : 0;
+  step(S: Sim, dt: number) { this.t += dt; const y = S.you; for (const g of this.B.gun) g.off = !(Number(this.room.gunOn ?? 0) > 0); this.k = y.y > TW.top - 0.6 ? 2 : y.y > RING - 0.4 && (ringAt(y.x - X, y.z) || inTower(y.x - X, y.z)) ? 1 : 0;
     if (this.wicket > 0 && !this.broken && (this.wicket -= dt * (y.z < 13 ? 3 : 1)) <= 0) this.gate.gate.want = 0;
+    for (const id of Object.keys(this.gate)) for (const q of this.B.leaves[id]) q.off = this.gate[id].k < 0.97;
     for (const [id, g] of Object.entries(this.gate)) { if (g.k === g.want) continue; const q = GATES.find((o) => o.id === id)!; if (g.want < g.k && hyp(X + q.u - y.x, q.z - y.z) < 1.2) continue; const was = g.k; g.k += clamp(g.want - g.k, -1.8 * dt, 1.8 * dt); this.B.gates[id].off = g.k > 0.6; if (Math.floor(was * 2.01) !== Math.floor(g.k * 2.01)) S.ev.push({ k: 'sound', s: 'creak', n: 0.5, p: V(X + q.u, q.y + 1.2, q.z) }); }
     if (this.late.all.length || this.late.melts.length) this.late.step(dt);
     for (const l of this.ladders) { l.next -= dt; if (!l.on) continue; if (l.fall > 0) { l.fall += dt; if (l.fall > 1.7) Object.assign(l, { on: false, fall: 0, up: 0 }); } else if (l.up < 1) l.up = Math.min(1, l.up + dt / 1.5); } this.ramStep(S, dt); this.fallStones(S, dt); this.flood(S);

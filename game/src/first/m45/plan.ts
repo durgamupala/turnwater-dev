@@ -84,7 +84,7 @@ for (const z of [-10.4, -7.4, -4.4, -2.0]) WINDOWS.push({ u: -W, z, y: 1.15, w: 
 for (const s of [-1, 1]) for (const z of [-17, -20.5]) WINDOWS.push({ u: s * CH.u, z, y: 2.6, w: 1.0, h: 2.9, nx: s, nz: 0, room: 5 });
 /** ladders can be put up here on the wall to the road */ export const LADDERS = [-13.5, -8.1, 8.1, 13.5];
 
-export interface Built { gates: Record<string, Solid>; things: Map<number, Solid>; flip: Solid; rails: Solid[]; planks: Solid[]; cart: Solid }
+export interface Built { gates: Record<string, Solid>; things: Map<number, Solid>; flip: Solid; rails: Solid[]; planks: Solid[]; cart: Solid; /** their gun on the road, when it stands there */ gun: Solid[]; /** door leaves that stand open */ leaves: Record<string, Solid[]> }
 export function build(S: Solids): Built {
   const box = (b: Box, more: Partial<Solid> = {}) => S.add({ x: X + (b.u0 + b.u1) / 2, z: (b.z0 + b.z1) / 2, turn: 0, hx: (b.u1 - b.u0) / 2, hz: (b.z1 - b.z0) / 2, y0: b.y0, y1: b.y1, ...(b.thin ? { thin: true } : {}), ...more });
   for (const b of BOXES) box(b); const things = new Map<number, Solid>();
@@ -97,4 +97,6 @@ export function build(S: Solids): Built {
   /* the far end: a tunnel mouth with their wagon across it */ S.add({ x: X + road(END), z: END, turn: 0, hx: 12, hz: 1.5, y0: roadY(END) - 3, y1: roadY(END) + 9 }); for (const s of [-1, 1]) S.add({ x: X + road(104) + s * 11.2, z: 103.5, turn: 0, hx: 1.2, hz: 9, y0: roadY(104) - 4, y1: roadY(104) + 5 });
   const gates: Record<string, Solid> = {}; for (const g of GATES) gates[g.id] = S.add({ x: X + g.u, z: g.z, turn: 0, hx: g.ax === 'u' ? g.w / 2 : 0.06, hz: g.ax === 'u' ? 0.06 : g.w / 2, y0: g.y, y1: g.y + g.h, id: g.id });
   const flip = S.add({ x: X + 300, z: 300, turn: 0, hx: 0.1, hz: 0.1, y0: -50, y1: -49, id: 'flip45', off: true }), cart = S.add({ x: X + CART.u, z: CART.z, turn: 0, hx: 0.8, hz: 1.4, y0: land(CART.u, CART.z) - 1, y1: land(CART.u, CART.z) + 1.3, id: 'cart45' });
-  return { gates, things, flip, rails, planks, cart }; }
+  const GU = road(66) + 1.2, gun = [[0, 0.1, 0.92, 1.1, 1.5], [0, 1.6, 0.3, 0.75, 0.75]].map(([u, z, hx, hz, h]) => S.add({ x: X + GU + u, z: 66 + z, turn: 0, hx, hz, y0: land(GU, 66) - 1, y1: land(GU, 66) + h, id: 'gun45', off: true }));
+  const leaves: Record<string, Solid[]> = {}; for (const g of GATES) { const two = g.id === 'gate' || g.id === 'church', n = two ? g.w / 2 : g.w, L = (x: number, z: number, hx: number, hz: number) => S.add({ x: X + x, z, turn: 0, hx, hz, y0: g.y, y1: g.y + g.h, id: 'open_' + g.id, off: true }); leaves[g.id] = g.ax === 'u' ? (two ? [-1, 1] : [-1]).map((s) => L(g.u + s * (g.w / 2 + 0.02), g.z - n / 2 - 0.05, 0.035, n / 2 - 0.05)) : [L(g.u + g.s * (n / 2 + 0.05), g.z - g.w / 2 - 0.02, n / 2 - 0.05, 0.035)]; }
+  return { gates, things, flip, rails, planks, cart, gun, leaves }; }
