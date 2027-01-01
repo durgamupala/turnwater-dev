@@ -6,16 +6,17 @@ import type { Foe, Sim } from '../sim';
 import { CHAT } from './chat';
 import { ending } from './end';
 import { floors } from './floors';
+import { two } from './more';
 import { begin } from './start';
 import { build, floorAt, GATES, GN, ground, GS, GU, H, hyp, inside, LOW, well, WU, WZ, X } from './plan';
 import { Archive } from './state';
 const ROWS = 96, HOLD = (s: string) => 1.3 + s.length * 0.05;
-export const ORDER = ['door', 'up', 'births', 'news', 'maps', 'letters', 'drawings', 'hall', 'out'].map((s) => 'p_40_' + s);
+export const ORDER = ['door', 'up', 'births', 'news', 'maps', 'over', 'letters', 'drawings', 'eighth', 'hall', 'out'].map((s) => 'p_40_' + s);
 /** everything of mission 40 that needs no picture */
 export function rules(S: Sim, done: (t: string, w: string) => void) { const B = build(S.solids), mine = () => String(S.phase).startsWith('p_40_'); S.solids.ground = ground; let M: Archive;
   const nav = new Nav(S.solids, { y: (x, z) => { const u = x - X; return inside(u, z) ? (M?.k ?? 0) * H : Math.abs(z) < 10.5 && Math.abs(u) < 7.9 ? LOW + 0.3 : LOW; }, steep: (x, z) => (inside(x - X, z) && !floorAt(M?.k ?? 0, x - X, z) && Math.abs(z) < 9 && Math.abs(x - X) < 13 ? [2, 0] : [0, 0]) }, [X - GU - 1, X + GU + 1, -GN - 1, GS + 1]);
   /* feet: every floor above the lowest is a solid thing, so whoever walks keeps the height he had */ const level = (f: Foe, y0: number) => { if (f.y < y0 - 0.4 && f.st !== 'fly' && !f.late) f.y = S.solids.floor(f.x, f.z, y0 + 0.1); }; walkers(S, nav); { const go = S.go.bind(S); S.go = (f, x, z, dt, slide) => { const y0 = f.y, r = go(f, x, z, dt, slide); if (mine()) level(f, y0); return r; }; const q = S as unknown as { man(f: Foe, dt: number): void }, man = q.man.bind(S); q.man = (f, dt) => { const y0 = f.y; man(f, dt); if (mine()) level(f, y0); }; const fl = S.floor.bind(S); S.floor = (f) => (mine() ? S.solids.floor(f.x, f.z, f.y + 0.1) : fl(f)); }
-  M = new Archive(S, nav, B); Object.assign(S.parts, begin(M), floors(M), ending(M, done)); const step = S.step.bind(S), L = ORDER;
+  M = new Archive(S, nav, B); Object.assign(S.parts, begin(M), floors(M), two(M), ending(M, done)); const step = S.step.bind(S), L = ORDER;
   S.step = (dt, i) => { step(dt, i); if (!mine() || S.dead) return; const d = dt * S.slow, y = S.you; M.step(S, d); M.tidy(S);
     /* the square ends at its houses */ if (Math.abs(y.x - X) > GU - 0.4) y.x = X + Math.sign(y.x - X) * (GU - 0.4); if (y.z > GS - 0.4) y.z = GS - 0.4; if (y.z < -GN + 0.4) y.z = -GN + 0.4; void hyp;
     /* over the rail: the net, or the floor of the hall */ if (well(y.x - X, y.z, 0.2) && y.y < M.y - 2.2 && M.k > 0 && y.vy < -4) { const east = (y.x - X) * M.net > 0; if (y.y < 2.2) { if (east) { const k = M.k, s = y.x > X ? 1 : -1; Object.assign(y, { x: X + s * (WU + 0.8), z: Math.sign(y.z || 1) * (WZ + 0.7), y: k * H, vy: 0, air: 0, peak: k * H }); S.hurt(25, { ...y }); S.ev.push({ k: 'fade', n: 0 }, { k: 'thud', p: { x: X, y: 1, z: 0 } }); S.say('The net holds. “That’s for BOOKS!” shouts Sami. You climb all the stairs again, out of breath.'); } else S.hurt(400, { x: X, y: 0, z: 0 }); } } };
