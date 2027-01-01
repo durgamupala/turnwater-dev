@@ -25,4 +25,4 @@ export function build(q: Solids): Solid[] { const l: Solid[] = [], add = (u: num
 /** in the street above: iron lids where a cellar lies under it, and which way one hears them */
 export const LIDS: { x: number; z: number; s: string }[] = [{ x: 4.5, z: -4.6, s: 'the wall' }, { x: 13.2, z: 4.9, s: 'the shoemaker' }, { x: 23.5, z: -4.9, s: 'the bakery' }, { x: 33.0, z: 5.2, s: 'the grocer' }, { x: 42.5, z: -4.8, s: 'the tea room' }, { x: 57.0, z: -4.9, s: 'the clocks' }];
 
-/** the two ways off the street into the yards, shut with pointed stakes: x from, x to, z */ export const YARDS = [{ a: 19.85, b: 22.72, z: 7.15 }, { a: 27.0, b: 31.35, z: -7.0 }];
+/** the three ways off the street into the yards, shut with pointed stakes: x from, x to, z */ export const YARDS = [{ a: 19.85, b: 22.72, z: 7.15 }, { a: 27.0, b: 31.35, z: -7.0 }, { a: 59.8, b: 65.1, z: -8.4 }];
