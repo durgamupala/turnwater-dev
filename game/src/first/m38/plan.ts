@@ -19,11 +19,11 @@ for (const s of STAIRS) { const h = DECKS[s.lv + 1] - DECKS[s.lv], d = (s.to - s
 /** how high the stair is at a place, or null */ export const stairY = (a: number, z: number, lv: number) => { for (const s of STAIRS) { if (s.lv !== lv || z < s.z0 || z > s.z1) continue; const t = (a - s.a) / (s.to - s.a); if (t < 0 || t > 1) continue; return DECKS[lv] + (DECKS[lv + 1] - DECKS[lv]) * (Math.floor(t * (s.n - 1)) + 1) / s.n; } return null; };
 // ---------- decks, with holes for the stairs ----------
 export interface Hole { a0: number; a1: number; z0: number; z1: number }
-export const HOLES: Hole[][] = [[], [{ a0: -21.02, a1: -18.75, z0: -3.3, z1: -1.9 }, { a0: 18.75, a1: 21.02, z0: -0.7, z1: 0.7 }], [{ a0: -11.95, a1: -9.8, z0: 2.2, z1: 3.6 }, { a0: 9.8, a1: 11.95, z0: -3.6, z1: -2.2 }], []];
+export const HOLES: Hole[][] = [[], [{ a0: -21.02, a1: -18.2, z0: -3.3, z1: -1.9 }, { a0: 18.2, a1: 21.02, z0: -0.7, z1: 0.7 }], [{ a0: -12.6, a1: -9.8, z0: 2.2, z1: 3.6 }, { a0: 9.8, a1: 12.6, z0: -3.6, z1: -2.2 }], []];
 /** the gratings light falls through: upper deck and gun deck, one below the other */ export const GRATE: Hole = { a0: -5, a1: -1, z0: -1.5, z1: 1.5 };
 /** pieces of deck without the holes: [a0, a1, z0, z1] */ export function pieces(lv: number, from = A0, to = A1, holes = HOLES[lv]): [number, number, number, number][] { const cuts = new Set<number>([from, to]); for (let i = 1; i < SEGS; i++) if (sta(i) > from && sta(i) < to) cuts.add(sta(i)); for (const h of holes) { cuts.add(h.a0); cuts.add(h.a1); } const c = [...cuts].sort((p, q) => p - q), o: [number, number, number, number][] = []; for (let i = 0; i + 1 < c.length; i++) { const m = (c[i] + c[i + 1]) / 2, w = Math.max(wide(c[i]), wide(c[i + 1])) + 0.05; let z = -w; for (const h of holes.filter((q) => m > q.a0 && m < q.a1).sort((p, q) => p.z0 - q.z0)) { o.push([c[i], c[i + 1], z, h.z0]); z = h.z1; } o.push([c[i], c[i + 1], z, w]); } return o; }
 for (const lv of [1, 2]) for (const [a0, a1, z0, z1] of pieces(lv)) add('deck', a0, a1, ROOF[lv - 1], DECKS[lv], z0, z1, 'deck'); for (const [a0, a1, z0, z1] of pieces(3, A0, CABIN)) add('deck', a0, a1, ROOF[2], QUARTER, z0, z1, 'deck');
-/** battened down until they have the ship */ add('deck', -11.95, -9.8, ROOF[1] + 0.02, UP + 0.04, 2.2, 3.6, 'lid');
+/** battened down until they have the ship */ add('deck', -12.6, -9.8, ROOF[1] + 0.02, UP + 0.04, 2.2, 3.6, 'lid');
 // ---------- masts ----------
 export const MASTS: [number, number][] = [[-9, 9.6], [3, 12.2], [15, 8.4]]; // a, height of the stump
 for (const [a, h] of MASTS) add('mast', a - 0.27, a + 0.27, LOW, h, -0.27, 0.27, 'mast');
