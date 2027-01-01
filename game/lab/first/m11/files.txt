@@ -31,3 +31,4 @@ tex/pbr/river_small_rocks_d.webp
 tex/pbr/rock_face_03_d.webp
 tex/pbr/rock_face_03_n.webp
 tex/pbr/sparse_grass_d_scan.webp
+first/m11/loaf_far.bin

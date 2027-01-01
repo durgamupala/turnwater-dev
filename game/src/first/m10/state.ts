@@ -6,7 +6,7 @@ import { DECK } from '../world';
 export const V = (x = 0, y = 0, z = 0): P3 => ({ x, y, z }), hyp = Math.hypot, clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v)), wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a)), num = (n: number) => (n % 100 === 12 + 1 ? n - 1 : n);
 export type Place = 'wall' | 'gate' | 'lane' | 'houses'; export const PLACES: Place[] = ['wall', 'gate', 'lane', 'houses'];
 /** what a place is called, and by which spice in Zora's kitchen */
-export const NAME: Record<Place, { s: string; big: string; spice: string }> = { wall: { s: 'the wall', big: 'THE WALL', spice: 'dill' }, gate: { s: 'the gate', big: 'THE GATE', spice: 'garlic' }, lane: { s: 'the lane', big: 'THE LANE', spice: 'leeks' }, houses: { s: 'the back doors', big: 'THE BACK DOORS', spice: 'honey' } };
+export const NAME: Record<Place, { s: string; big: string; spice: string }> = { wall: { s: 'the wall', big: 'THE WALL', spice: 'dill' }, gate: { s: 'the gate', big: 'THE GATE', spice: 'garlic' }, lane: { s: 'the lane', big: 'THE LANE', spice: 'leeks' }, houses: { s: 'the back doors', big: 'BACK DOORS', spice: 'honey' } };
 export type Who = 'osk' | 'zora' | 'milo';
 /** the three who live under the attic roof, where one finds them at night */
 export const THREE3: Record<Who, { name: string; job: string; at: [number, number]; door: string; dress: Record<string, unknown>; folk?: boolean }> = {

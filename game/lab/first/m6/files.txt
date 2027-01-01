@@ -11,3 +11,5 @@ tex/pbr/burned_ground_01_d_scan.webp
 tex/pbr/sparse_grass_d_scan.webp
 tex/pbr/thatch_roof_angled_d.webp
 tex/pbr/thatch_roof_angled_n.webp
+first/m5/dig_moves.bin
+next/late_moves.bin

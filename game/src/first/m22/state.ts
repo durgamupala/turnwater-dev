@@ -5,7 +5,7 @@ import { clamp, Fleet, gap, hyp, inside, off, onDeck, V, world, wrap, X, type Bo
 import { Crew, still, type Man } from './crew';
 /* What all parts of the floating market share: the river with its boats, the people on it, what he does at an edge, the boat hook, the rope he cuts. No pictures here. */
 export { clamp, FOLK, hyp, inside, off, onDeck, SOLDIER, still, V, world, wrap, X, type Boat, type Man, type Rope };
-export type Sky = 'evening' | 'night' | 'dawn';
+export type Sky = 'evening' | 'night' | 'dawn' | 'deep';
 export interface Fx { k: 'splash' | 'chip' | 'smoke' | 'spark' | 'drops' | 'juice' | 'feather'; p: P3; n: number }
 export interface Duck { b: Boat; a: number; c: number; yaw: number; t: number; held: boolean; run: number }
 export class Market {
