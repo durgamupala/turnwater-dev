@@ -1,10 +1,10 @@
 import type { Part } from '../part';
 import type { Foe, Sim } from '../sim';
 import { aboard } from './one';
-import { FOOT, GORGE, land, line, wide, work, X } from './plan';
+import { POLES, FOOT, GORGE, land, line, wide, work, X } from './plan';
 import { ALL, Beat, BERTOK, CALM, clamp, cnt, GANG, hyp, men, mix, OTTLA, out, PAVLA, type Rails, V, wrap } from './state';
 /* Evening and night: two soups and a rope, the engine that drives off without its driver, three trestles over a gorge, and a storm in which a bell rings where no bell can be. */
-export const TRESTLES = [304.5, 309, 313.5], POLES: [number, number][] = [[5, 336], [-11, 343], [9, 352], [-12, 361], [11, 369], [-7, 377], [3.2, 386]];
+export const TRESTLES = [304.5, 309, 313.5];
 export function evening(M: Rails): Record<string, Part> {
   let t = 0, st = 0, wait = 0, next = 0, waves = 0; const beat = new Beat(1.25, 0.3);
   // ---------- two soups ----------
