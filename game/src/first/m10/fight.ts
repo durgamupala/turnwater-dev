@@ -36,7 +36,7 @@ export class Fight {
     if (y.y > 3 && this.t > 8 && this.ladders.length) this.fire(S, 15, w);
     if (W.shove) { const v = W.shove, q = S.ladders[v.k], there = Math.abs(y.z - LADDERS[v.k]) < 0.12 && y.x < -8.3; v.w = (v.w ?? 0) + w; if (v.w > 3 && v.t === 0) { W.shove = null; S.busy = null; return false; } S.busy = { x: Math.abs(y.z - LADDERS[v.k]) > 0.3 ? -7.6 : -8.5, z: LADDERS[v.k], yaw: -Math.PI / 2, pitch: v.t > 0.55 ? -0.5 : -0.16 }; if (there || v.t > 0) v.t += w; else if (!q.on) W.shove = null; if (v.t > 0.5 && q.on) S.topple(v.k); if (v.t > 1.15) W.shove = null; if (!W.shove) S.busy = null; return false; }
     const close = l.some((f) => f.st !== 'climb' && hyp(f.x - y.x, f.z - y.z) < 1.35 && Math.abs(f.y - y.y) < 1.2); if (y.y > 3 && !y.holding && !close) { let k = -1, m = 3.6; S.ladders.forEach((q, n) => { const d = Math.abs(LADDERS[n] - y.z); if (q.on && q.up > 0.5 && d < m) { m = d; k = n; } }); if (k >= 0) { const go = () => { W.shove = { k, t: 0 }; y.god = Math.max(y.god, 1.6); S.ev.push({ k: 'sound', s: 'grunt', n: 0.5 }); }; S.offers.push({ s: 'PUSH OFF', go }); if (m < 0.75 && i.my > 0.5 && y.x < DECK.x0 + 0.5) go(); } }
-    if (y.y > 3) S.goal = up >= 0 ? { s: 'Push the ladder off the wall', at: V(-9.3, 6.5, LADDERS[up]) } : { s: 'Hold the wall', at: null, n: this.all - this.ladders.length, of: this.all };
+    if (y.y > 3) S.goal = up >= 0 ? { s: 'Push the ladder off the wall', at: V(-9.3, 6.5, LADDERS[up]), name: 'LADDER' } : { s: 'Hold the wall', at: null, n: this.all - this.ladders.length, of: this.all };
     return !this.ladders.length && up < 0 && !climbing && !l.length; }
   // ---------- the shields ----------
   private gate(S: Sim, w: number, i: Input, l: Foe[]): boolean { void i; const M = this.M, y = S.you;
