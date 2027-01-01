@@ -1,0 +1,15 @@
+import type { Bang } from '../../foot/fight';
+/* Sounds of the train that have no recording: the drum, the geese, the rails' clack and a small tick. Made from tones and a breath of noise, like the steam whistle in view.ts. */
+export const MADE = ['drum', 'geese', 'clack', 'tick'] as const; export type Made = (typeof MADE)[number];
+let hiss: AudioBuffer | null = null;
+export function made(b: Bang, s: string, vol: number, d = 0) {
+  const c = b.c; if (!c || b.muted || !MADE.includes(s as Made)) return false; const t = c.currentTime + 0.005, v = vol / (1 + d * 0.14), R = Math.random, out = c.createGain(); out.gain.value = 1; const far = c.createBiquadFilter(); far.type = 'lowpass'; far.frequency.value = Math.max(700, 9000 - d * 500); out.connect(far); far.connect(b.out);
+  if (!hiss || hiss.sampleRate !== c.sampleRate) { hiss = c.createBuffer(1, c.sampleRate, c.sampleRate); const q = hiss.getChannelData(0); for (let i = 0; i < q.length; i++) q[i] = R() * 2 - 1; }
+  const env = (at: number, top: number, up: number, len: number) => { const g = c.createGain(); g.gain.setValueAtTime(0.0001, at); g.gain.linearRampToValueAtTime(Math.max(0.0002, top), at + up); g.gain.exponentialRampToValueAtTime(0.0001, at + up + len); g.connect(out); return g; };
+  const tone = (at: number, type: OscillatorType, f0: number, f1: number, top: number, up: number, len: number, through?: [number, number]) => { const o = c.createOscillator(), g = env(at, top, up, len); o.type = type; o.frequency.setValueAtTime(f0, at); o.frequency.exponentialRampToValueAtTime(f1, at + up + len); if (through) { const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = through[0]; f.Q.value = through[1]; o.connect(f); f.connect(g); } else o.connect(g); o.start(at); o.stop(at + up + len + 0.05); };
+  const puff = (at: number, f: number, q: number, top: number, len: number) => { const n = c.createBufferSource(), g = env(at, top, 0.002, len), k = c.createBiquadFilter(); n.buffer = hiss; k.type = 'bandpass'; k.frequency.value = f; k.Q.value = q; n.connect(k); k.connect(g); n.start(at, R() * 0.5); n.stop(at + len + 0.05); };
+  if (s === 'drum') { const f = 74 * (0.97 + R() * 0.06); tone(t, 'sine', f * 1.9, f, 0.85 * v, 0.003, 0.5); tone(t, 'triangle', f * 3.1, f * 2.2, 0.22 * v, 0.002, 0.16); puff(t, 900, 0.7, 0.3 * v, 0.05); }
+  else if (s === 'geese') { let at = t; for (let i = 0, n = 2 + Math.floor(R() * 3); i < n; i++) { const f = 430 + R() * 130, l = 0.13 + R() * 0.12; tone(at, 'sawtooth', f * 0.82, f * 1.12, 0.42 * v, 0.03, l, [1150, 2.2]); tone(at + 0.004, 'sawtooth', f * 0.81, f * 1.1, 0.24 * v, 0.03, l, [2500, 4]); puff(at, 1900, 1.5, 0.06 * v, l); at += l + 0.07 + R() * 0.14; } }
+  else if (s === 'clack') { for (const [o, k] of [[0, 1], [0.13, 0.75]]) { puff(t + o, 310, 1.2, 0.9 * v * k, 0.07); puff(t + o, 1700, 2.5, 0.16 * v * k, 0.025); tone(t + o, 'sine', 120, 62, 0.5 * v * k, 0.002, 0.09); } }
+  else { puff(t, 3100, 5, 0.55 * v, 0.018); tone(t, 'triangle', 1900, 1300, 0.12 * v, 0.001, 0.02); } return true;
+}
