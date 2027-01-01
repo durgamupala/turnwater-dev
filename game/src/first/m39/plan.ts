@@ -1,5 +1,5 @@
 /* BREAD FOR DALA, the place as numbers. A road through a narrow valley between two rock faces, + z goes north. A mill yard with forty trucks in the south, your own line, a shelled field, the ring of the hired troops, a second field, Dala's wall with its gate, and the square behind it. No pictures here. */
-export const X = 2000, CLIFF = 36, YARD = { z0: -84, z1: 45, hx: 24 }, OURS = 152, RING = 352, RING2 = 424, WALL = { z0: 556, z1: 558.4, h: 5.15, gate: 3.2, arch: 3.75 }, WALK = { z1: 560.7, y: 4.0 }, SQUARE = { z0: 560.7, z1: 650, hx: 30 };
+export const X = 2000, CLIFF = 36, YARD = { z0: -84, z1: 45, hx: 24 }, OURS = 152, RING = 352, RING2 = 424, WALL = { z0: 556, z1: 558.4, h: 4.95, /** its parapet is so thick; behind it one walks */ par: 0.5, gate: 3.2, arch: 3.75 }, WALK = { z1: 560.7, y: 4.0 }, SQUARE = { z0: 560.7, z1: 650, hx: 30 };
 const cl = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v)); export const sm = (a: number, b: number, v: number) => { const k = cl((v - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
 /** the middle of the road: it bends a little, except in the yard and before the town */ export const mid = (z: number) => X + 9 * Math.sin((z - 60) / 62) * sm(60, 110, z) * (1 - sm(430, 500, z));
 export const turn = (z: number) => Math.atan2(mid(z + 1) - mid(z - 1), 2);

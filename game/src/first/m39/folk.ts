@@ -2,6 +2,8 @@ import { G, Guests } from '../m32/guests';
 import { ground, SQUARE, THINGS, X } from './plan';
 /* The hungry town: some hundred people who wait, come nearer, queue, and go home with something under their arm. They're the guests of mission 32, and each one has a place he wants to be at. */
 const hyp = Math.hypot, wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a)), cl = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+/** Dala wears blue and grey */ const THEIRS = [0x4d6076, 0x5c7188, 0x3d4b5e, 0x6f7d86, 0x4a5a60, 0x7d8fa0, 0x353f4c, 0x8a6a44], LOW = [0x5b4a36, 0x3f3a34, 0x4c463c, 0x2f333c];
+/** what the i-th of them looks like */ export const who = (i: number) => { const r = (n: number) => { const s = Math.sin((i * 7 + n) * 12.9898 + 4.1) * 43758.5453; return s - Math.floor(s); }; return { kin: r(1) < 0.27 ? 0 : r(1) < 0.51 ? 1 : r(1) < 0.78 ? 2 : r(1) < 0.9 ? 3 : 4, coat: THEIRS[Math.floor(r(2) * THEIRS.length)], gear: LOW[Math.floor(r(3) * LOW.length)], scale: 0.93 + 0.11 * r(4) }; };
 export class Folk extends Guests {
   look = { x: X, z: 590 }; /** how fast they walk */ pace = 1.1; own = new Set<number>(); /** boxes they walk round: trucks, things */ walls: { x: number; z: number; hx: number; hz: number }[] = []; private c = 0;
   constructor(R: () => number, max: number) { super(R, max); this.top = 99; this.ground = ground; }
