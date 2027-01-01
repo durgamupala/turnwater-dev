@@ -17,7 +17,7 @@ export function late(T: Inn & { suspects?: Suspect[] }): Record<string, Part> {
   const doors = (k: number) => ROOMS.filter((r) => r.k === k).map((r) => T.doors[`door_${r.id}`]), at = (id: string) => T.place(id)!;
   return {
     /* the innkeeper stands at the winch, you in the cage: up and down the open middle, and they come along every gallery to the doors behind which people sit */
-    p_14_lift: T.part('p_14_wet', {
+    p_14_lift: T.part('p_14_wet', { ...({ eyes: true } as object),
       hurt: 0.8, start: () => {
         T.begin(P(LIFT.x, floorY(2), LIFT.z), PI, { fog: floorY(1) + 0.7, broken: 2, lift: 2, pool: 60 }); T.lift.on = true; T.settle(ROOMS.filter((r) => r.k >= 2).map((r) => r.id), 5); for (const r of ROOMS) if (r.k >= 2) T.slide(T.doors[`door_${r.id}`], true); ev = 0; next = 4; last = ''; wound = null; wind = 0; T.keeper.x = X + 3.1; T.keeper.y = floorY(3); T.keeper.z = -4.15; T.duty = [{ at: P(X + 3.1, floorY(3), -4.15), yaw: PI, }];
         S.say('“Shut your doors, please, and into the luggage lift with you. I’ll wind. Say where.”');
