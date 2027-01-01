@@ -68,3 +68,10 @@ Where we differed from the leading shooters on phones, and what ours does now:
 - A hit: white cross that jumps open, warm and larger when he falls or it was the head, a short dry tick (`tick()` in view.ts); the cross turns warm when a shot would hit.
 For a mission: use `S.lock(cone, far)` as before; set `f.tall` and `f.wide` for anything that isn't a man's size, `f.side = 0` for whoever mustn't be helped onto.
 Check: `node lab/first/hits.cjs 2` with FPS, PLACE, WAY, HOW, AUTO. 1 Jan, help on, 1,296 tries: the first shot hit 19 of 100 before, 97 now; one man at a time in the open, nobody shooting back.
+
+## Walls, doors, lines (Raju, 1 Jan 2027, 09:25): for every mission
+- "got stuck could travel through wall see through walls": run, for each part, `squeeze.cjs N parts 1 12,60` (plays badly, pushes into every corner), `through.cjs N parts` (walls drawn that nothing holds), `doors.cjs`, `stairs.cjs`, `back.cjs`, `inwall.cjs`. A place squeeze.cjs put him in that the part never lets him reach is the tool's fault.
+- Shared and already working everywhere: `sane.ts` (his way is looked at again after everything that pushes him; freed after half a second when wedged), the near plane close to walls, half a step back when there's no room for the barrel, clouds that fade right before his eyes, the mark that leads to the nearest enemy when nobody has been in sight for a second. `part.ts` `perch`: no jumping or climbing off in a part that plays on a ledge.
+- Every step has ONE plain line that says what to do ("Fetch wood for: Gate", not "Dark in 2:10") and `at:` a place one can reach. `goals.cjs` shows for mission 1 how long he stood without either.
+- Use W(), H(), seenW(), seenH() from `src/next/size.ts`, never innerWidth or innerHeight.
+- The picture is never under 1.2 dots per point (`speed.ts`): a mission that's too slow must draw less, it won't be made softer.
