@@ -4,7 +4,7 @@ import type { Gorge } from '../m2/gorge';
 import type { Offer } from '../part';
 import { Shops } from '../shop';
 import { ARMS, type Foe, type Input, type P3, type Sim } from '../sim';
-import { BELLS, C, clamp, gate, ground, hyp, postern, road, TOP, V, WALK, X } from './plan';
+import { BELLS, C, clamp, gate, ground, hyp, pine, postern, road, TOP, V, WALK, X } from './plan';
 /* What the parts of "The robber queen" share: who is hers, who is Dala's, who is yours, what she thinks of you, the gate, horses and wagons, ladders, what he carries, and the fight helpers. No pictures here. */
 export { C, clamp, hyp, V, X, TOP, WALK, ground }; export const wrap = (a: number) => { a %= Math.PI * 2; return a > Math.PI ? a - Math.PI * 2 : a < -Math.PI ? a + Math.PI * 2 : a; };
 /** Dala's men: grey */ export const MAN = (n: number) => ({ coat: [0x4e5866, 0x59606a, 0x47505c, 0x5b5a55][n % 4], gear: 0x2f2a26, man: n % 3, tone: n % 4, beard: (n * 5) % 3 });
@@ -26,7 +26,7 @@ export class Nest {
   get on() { return String(this.S.phase).startsWith('p_27_'); }
   once(k: string, s = k) { if (this.told.has(k)) return false; this.told.add(k); this.S.say(s); return true; } forget() { this.told.clear(); }
   offer(s: string, go: () => void) { this.S.offers.push({ s, go } as Offer); }
-  clear() { const S = this.S; S.foes = []; S.pals = []; S.bullets = []; S.shots = []; S.busy = null; S.hint = ''; S.unseen = false; S.pool = null; S.lead = null; S.you.full = false; S.offers = []; this.H.clear(S); this.H.fixed = false; this.marks = []; this.tool = ''; this.job = null; this.people = {}; this.hy.clear(); this.climbs.clear(); this.rope = { on: false, x: 0, jerk: 9 }; this.ring = false; this.wind = { k: 0, t: 5, st: 'calm' }; for (const l of this.ladders) Object.assign(l, { up: 0, on: false, push: 0, fall: 0, men: 0, next: 0 }); this.ram = null; this.puffs = []; this.camp = 0; this.door(true); this.back(false); this.lamp = 0; this.lance = 0; }
+  clear() { const S = this.S; if (pine.s) pine.s.off = true; S.foes = []; S.pals = []; S.bullets = []; S.shots = []; S.busy = null; S.hint = ''; S.unseen = false; S.pool = null; S.lead = null; S.you.full = false; S.offers = []; this.H.clear(S); this.H.fixed = false; this.marks = []; this.tool = ''; this.job = null; this.people = {}; this.hy.clear(); this.climbs.clear(); this.rope = { on: false, x: 0, jerk: 9 }; this.ring = false; this.wind = { k: 0, t: 5, st: 'calm' }; for (const l of this.ladders) Object.assign(l, { up: 0, on: false, push: 0, fall: 0, men: 0, next: 0 }); this.ram = null; this.puffs = []; this.camp = 0; this.door(true); this.back(false); this.lamp = 0; this.lance = 0; }
   /** the big gate */ door(open: boolean) { gate.open = open ? 1 : 0; gate.s.off = open; gate.hp = Math.max(gate.hp, 1); } /** the small one at the back */ back(open: boolean) { postern.open = open ? 1 : 0; postern.s.off = open; }
   put(u: number, z: number, yaw: number, y?: number) { const x = X + u; Object.assign(this.S.you, { x, z, y: y ?? ground(x, z), yaw, pitch: 0, gun: 'rifle', ammo: this.S.mag(), vy: 0, air: 0, climb: null, stun: 0, full: false }); this.S.you.peak = this.S.you.y; this.turnTo = [yaw, 0]; this.S.ev.push({ k: 'fade', n: 0 }); }
   // ---------- people ----------
