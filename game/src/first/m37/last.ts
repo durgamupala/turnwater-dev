@@ -54,7 +54,7 @@ export function last(M: Fake, k: Pick<Kit, 'done'>): Record<string, Part> {
       if (y.x < X + WALL.u - 0.4 || left <= 0 && !l.length && u < 4) { S.coins += 10; S.start('p_37_rustem'); } }, end() { S.hint = ''; } }; const y_ = () => S.you.x - X;
 
   // ---------- 11 ----------
-  let said = 0, pulled = -1; const rustem: Part = { ui: undefined, bare: true, note: () => '', spots: () => [],
+  let said = 0, pulled = -1; const rustem: Part = { ui: ['far', 'x', 'mark', 'hp', 'stick', 'duck', 'use', 'pz', 'jump'], bare: true, note: () => '', spots: () => [],
     start() { const d = downs; M.clear(); M.sky = 'gold'; M.crowd = 'stand'; M.coat = false; M.apply(); for (const id of ['door_s4', ...d]) { const f = frontOf(id); f.want = f.k = 1; for (const s of f.solids) s.off = true; for (const s of f.flat) s.off = false; } gate.want = gate.k = 1; gate.s.off = true; M.gateFree = false; said = 0; pulled = -1; to(0); M.street = ''; M.put(WALL.u - 2.2, 0, -1.57, undefined, 'hammer'); M.who('rustem', WALL.u - 9, 0.4, 1.57); M.who('galym', WALL.u - 12.5, 3.4, 1.57); for (let i = 0; i < 9; i++) { const q = M.free(-25 - (i % 3) * 1.6, -6 + i * 1.5); M.mate(q[0], q[1], 1.57, i % 2 ? 'IdleB' : 'IdleA'); } S.say('Outside the gate stands Rustem. Without a rifle. Behind him six hundred men, and none of them moves, because he’s got one finger up.'); },
     step(_S, dt0) { const dt = dt0 * S.slow, y = S.you, r = M.people.rustem; stT += dt; M.face(r, y.x, y.z, dt); const by = hyp(r.x - y.x, r.z - y.z) < 3.2, at = V(r.x, 2.0, r.z);
       if (st === 0) { S.goal = { s: 'Go to Rustem', at, name: 'Rustem' }; if (by) { to(1); S.say('“Nine weeks I’ve been learning your street by heart,” says Rustem. “I know which step creaks. I didn’t know you. What did I do wrong?”'); } }
