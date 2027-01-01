@@ -4,3 +4,7 @@ first/m4/plaster_d.webp
 first/m4/plaster_n.webp
 first/m4/stone_d.webp
 first/m4/stone_n.webp
+first/m2/ride.bin
+first/m5/dig_moves.bin
+first/m6/work.bin
+next/late_moves.bin
