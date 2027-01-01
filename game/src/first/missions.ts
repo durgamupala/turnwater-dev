@@ -14,7 +14,7 @@ export const AT = 2000;
 export interface Kit { S: Sim; view: View; world: World; film: Film; scene: THREE.Scene; /** the mission is won: what's written on the last page */ done(title: string, words: string): void }
 export interface Stage { /** everything of this place that is drawn */ group: THREE.Group; /** each picture: draw what the rules say */ update(dt: number): void; /** how high the ground is there; left out: flat, 0 */ ground?(x: number, z: number): number; /** its own light, after setMood */ light?(film: Film): void; /** another mission comes: hands, guns and whatever else it borrowed go back as they were */ leave?(): void }
 export interface Mission { n: number; name: string; /** who made what it borrows, when the licence asks for the name */ thanks?: string; /** its first part */ first: string; /** sky, sun and air; left out: the morning of mission 1 */ sky?: Outdoors; make(k: Kit): Promise<Stage> }
-/** movements a mission brings along */ Crowd.extra.push('first/m2/ride.bin', 'first/m6/work.bin');
+/** movements a mission brings along */ Crowd.extra.push('first/m2/ride.bin', 'first/m6/work.bin', 'first/m24/sit.bin');
 /** one line for each mission; numbers and names as in the list of missions */
 /** those Raju's page offers, by their names in the list */ export const NAMES: Record<number, string> = { 2: 'The canyon road', 3: 'Nothing in your hands', 4: 'The Late', 5: 'Under the wells', 6: 'Harvest', 7: 'The quarry', 8: 'Forty chimneys', 9: 'Every noon', 10: 'The lit window', 11: 'Bread for the pass', 12: 'Three nights on the plain', 14: 'The inn on the salt road', 15: 'Iron under the hill', 16: 'Dig in', 17: 'The field of stoves', 18: 'Three hundred years ago', 19: 'The robber lord’s cellar', 20: 'The salt road', 21: 'The seven mills', 22: 'The floating market', 25: 'The pass' };
 export const MISSIONS: Record<number, () => Promise<Mission>> = {
@@ -38,6 +38,7 @@ export const MISSIONS: Record<number, () => Promise<Mission>> = {
   25: () => import('./m25').then((m) => m.mission),
   19: () => import('./m19').then((m) => m.mission),
   20: () => import('./m20').then((m) => m.mission),
+  24: () => import('./m24').then((m) => m.mission),
   21: () => import('./m21').then((m) => m.mission),
   22: () => import('./m22').then((m) => m.mission),
   26: () => import('./m26').then((m) => m.mission),
