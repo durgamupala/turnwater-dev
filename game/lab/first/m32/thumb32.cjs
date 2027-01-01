@@ -34,11 +34,11 @@ const { chromium } = require('playwright'); (async () => { const [w, k] = proces
       ['open it', `{const p=D.plan;p&&D.put(p.x,p.z,0)}`, 0.5, 'OPEN', 3, 'D.paper'],
       ['hit', `S.start('p_32_last');D.put(-6.6,0,-1.57);S.you.y=5;`, 1, 'KNOW', 0.5, 'S.offers.map(o=>o.s)'],
     ], c: [
-      ['that one', `S.start('p_32_watch');run(7,1)`, 0.2, 'THAT ONE', 0.3, 'S.goal.s'],
+      ['that one', `S.start('p_32_watch');run(7,1);{const g=D.g,y=S.you;let b=0,m=9;for(let i=0;i<g.n;i++){const d=Math.abs(Math.hypot(g.x[i]-y.x,g.z[i]-y.z)-25);if(d<m&&Math.abs(g.z[i])<2){m=d;b=i}}const X=g.x[b]-y.x,Z=g.z[b]-y.z;first.set(Math.atan2(X,Z),Math.atan2(1.3-6.6,Math.hypot(X,Z)))}`, 0.2, 'THAT ONE', 0.3, 'S.goal.s'],
       ['hammer', `S.start('p_32_flour');S.coins=30;run(1,1);D.put(61.5,3.3,0)`, 0.5, 'HAMMER|HIT|RING', 0.6, '[S.coins,S.offers.map(o=>o.s)]'],
       ['tins', `D.put(65.1,1.8,0)`, 0.5, 'THREE BALLS', 0.4, '[S.coins,S.offers.map(o=>o.s)]'],
       ['throw', `first.set(0,-0.08)`, 0.2, 'THROW', 0.5, 'S.hint'],
-      ['cups', `{const q=m32.STALLS?m32.STALLS.find(s=>s.w==='nuts'):null;if(q)D.put(q.x,q.side*3.0,q.side>0?0:3.14)}`, 0.5, 'CUP|NUT', 3, 'S.offers.map(o=>o.s)'],
+      ['cups', `D.put(45.6,-3.1,3.14)`, 0.5, 'CUP|NUT', 3, 'S.offers.map(o=>o.s)'],
       ['trick', `S.start('p_32_ready');run(0.5,1);{const q=S.goal.at||S.part.spots(S)[0].p;window.q=q;D.put(q.x,q.z-Math.sign(q.z||1)*1.1,q.z>0?0:3.14)}`, 0.6, '.', 3, '[[...D.got],S.offers.map(o=>o.s)]'],
       ['pin', `S.start('p_32_wagon');run(1,1);for(const f of S.foes)f.hp=1,f.st='dead';D.wagon.on=0;D.put(D.wagon.x,1.9,3.14)`, 0.3, 'PIN', 2.2, 'D.wagon.pins'],
       ['knock', `D.put(D.wagon.x,0,-1.57);S.you.y=2.1`, 0.1, 'KNOCK', 0.5, 'D.wagon.hatch'],
