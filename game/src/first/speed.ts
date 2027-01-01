@@ -11,10 +11,10 @@ export const STEPS: Step[] = [
   { dpr: 1.6, crisp: 2.5, samples: 4, touch: true, soft: true, shafts: true, map: 1792, every: 1, men: 1, far: 1 },
   { dpr: 1.5, crisp: 2, samples: 4, touch: true, soft: true, shafts: true, map: 1792, every: 2, men: 0.75, far: 0.8 },
   { dpr: 1.45, crisp: 1.8, samples: 0, touch: true, soft: true, shafts: true, map: 1536, every: 2, men: 0.55, far: 0.65 },
-  { dpr: 1.25, crisp: 1.5, samples: 0, touch: true, soft: false, shafts: true, map: 1024, every: 3, men: 0.4, far: 0.5 },
-  { dpr: 1.05, crisp: 1.3, samples: 0, touch: false, soft: false, shafts: false, map: 1024, every: 3, men: 0.3, far: 0.4 },
-  { dpr: 0.85, crisp: 1.1, samples: 0, touch: false, soft: false, shafts: false, map: 1024, every: 4, men: 0.22, far: 0.3 },
-  { dpr: 0.68, crisp: 0.9, samples: 0, touch: false, soft: false, shafts: false, map: 768, every: 5, men: 0.16, far: 0.22 }];
+  { dpr: 1.25, crisp: 1.5, samples: 0, touch: true, soft: false, shafts: true, map: 1024, every: 2, men: 0.4, far: 0.66 },
+  { dpr: 1.05, crisp: 1.3, samples: 0, touch: false, soft: false, shafts: false, map: 1024, every: 3, men: 0.3, far: 0.6 },
+  { dpr: 0.95, crisp: 1.2, samples: 0, touch: false, soft: false, shafts: false, map: 1024, every: 3, men: 0.24, far: 0.55 },
+  { dpr: 0.85, crisp: 1.1, samples: 0, touch: false, soft: false, shafts: false, map: 768, every: 3, men: 0.2, far: 0.5 }];
 export class Speed {
   level = 0; /** pictures a second, the last second */ fps = 0; /** the chip's own time for one picture, ms */ chip = 0; private tried: string[] = []; private fixed = false; private n = 0; private sum = 0; private num = 0; private skip = 0; private calm = 0; private since = 0; private floor = 0; private soft = 0; private touch: number; private shadowFar = 0; private px = new Uint8Array(4); private cine: Cine;
   constructor(private film: { cine: Cine; sun: THREE.DirectionalLight }, private crowd: () => Crowd | null | undefined, fix: string | null, private dpr = film.cine.dpr, private crisp = film.cine.crisp) { this.cine = film.cine; this.touch = this.cine.touch.x; if (fix !== null) { this.fixed = true; this.apply(+fix || 0); } }
@@ -22,7 +22,7 @@ export class Speed {
   apply(level: number) {
     this.level = Math.max(0, Math.min(STEPS.length - 1, level)); const s = STEPS[this.level], c = this.cine, { sun } = this.film, r = c.renderer, dpr = Math.min(this.dpr, s.dpr), crisp = Math.min(this.crisp, s.crisp), map = Math.min(1792, s.map); this.skip = 1; if (s.soft && !c.far.z && this.soft) { c.far.z = this.soft; this.soft = 0; } if (s.shafts && !c.grade.shafts && this.shafts) { c.grade.shafts = this.shafts; this.shafts = 0; }
     if (c.rt.samples !== s.samples) { c.rt.samples = s.samples; c.rt.dispose(); } if (c.dpr !== dpr || c.crisp !== crisp) { c.dpr = dpr; c.crisp = crisp; c.fit(); } if (sun.shadow.mapSize.x !== map) { sun.shadow.mapSize.setScalar(map); sun.shadow.map?.dispose(); sun.shadow.map = null; }
-    r.shadowMap.autoUpdate = s.every === 1; r.shadowMap.needsUpdate = true; const q = this.crowd(); ease.grass = [1, 0.85, 0.7, 0.55, 0.42, 0.32, 0.24][this.level]; if (q) { this.shadowFar ||= q.shadowFar; q.ease = s.men; q.shadowFar = this.shadowFar * s.far; }
+    r.shadowMap.autoUpdate = s.every === 1; r.shadowMap.needsUpdate = true; const q = this.crowd(); ease.grass = [1, 0.85, 0.7, 0.55, 0.38, 0.24, 0.14][this.level]; if (q) { this.shadowFar ||= q.shadowFar; q.ease = s.men; q.shadowFar = this.shadowFar * s.far; }
   }
   /** just before a picture is drawn: what the scene's light has set is held to this step */
   before() { const s = STEPS[this.level], c = this.cine; if (!s.soft && c.far.z > 0) { this.soft = c.far.z; c.far.z = 0; } if (!s.shafts && c.grade.shafts > 0) { this.shafts = c.grade.shafts; c.grade.shafts = 0; } c.touch.x = s.touch ? this.touch : 0; if (s.every > 1 && ++this.n % s.every === 0) c.renderer.shadowMap.needsUpdate = true; }
