@@ -1,0 +1,3 @@
+#!/bin/bash
+# bash lab/first/m39/build.sh play|edge OUT.cjs : a program without pictures, for node
+cd "$(dirname "$0")/../../.." && npx esbuild "lab/first/m39/$1.ts" --bundle --platform=node --outfile="$2" --log-level=error --banner:js="const __p=()=>new Proxy(function(){}, {get:(t,k)=>k===Symbol.toPrimitive?()=>0:k==='length'?0:k===Symbol.iterator?function*(){}:k==='has'||k==='hasAttribute'||k==='get'||k==='getItem'?()=>null:__p(),apply:()=>__p(),construct:()=>__p()});globalThis.document=__p();globalThis.window=globalThis;globalThis.location={search:'',href:'http://x/'};globalThis.localStorage=__p();globalThis.Image=__p();globalThis.addEventListener=()=>{};globalThis.innerWidth=393;globalThis.innerHeight=671;"

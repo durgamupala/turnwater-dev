@@ -1,0 +1,6 @@
+/* starts.cjs OUT part,part [secs] : what he sees at the start, sharp */
+const { chromium } = require('playwright'),{execSync}=require('child_process');(async()=>{const [O,L,T='1.5',W='393',K='671',N='34']=process.argv.slice(2),b=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']}),p=await b.newPage({viewport:{width:+W,height:+K}}),f=[];p.on('pageerror',e=>console.log('ERR',e.message));await p.goto('http://127.0.0.1:5210/first.html?hand&dpr=1&skip&seed=4&light=3&m='+N);await p.waitForFunction(()=>window.ready,null,{timeout:120000});for(const q of L.split(',')){await p.evaluate(([q,T])=>{const S=first.sim;window.requestAnimationFrame=()=>0;first.go(true);S.start(q);const d=first.film.draw,v=first.view.draw;for(let i=0;i<T*30;i++){S.you.god=9;if(i<T*30-4){first.film.draw=first.view.draw=()=>{}}else{first.film.draw=d;first.view.draw=v}first.run(1/30)}},['p_'+N+'_'+q,+T]);const g=`/tmp/st${process.pid}_${q}.png`;await p.screenshot({path:g});f.push(g)}await b.close();execSync(`python3 -c "
+from PIL import Image
+f='${f}'.split(',');n=min(5,len(f));s=Image.new('RGB',(${W}*n,${K}*((len(f)+n-1)//n)))
+for i,g in enumerate(f): s.paste(Image.open(g).convert('RGB'),(i%n*${W},i//n*${K}))
+s.save('${O}')"`)})()

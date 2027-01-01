@@ -25,3 +25,4 @@ first/m4/tall_clock.glb
 first/m5/dig_moves.bin
 first/m6/work.bin
 next/late_moves.bin
+first/m34/cows.webp
