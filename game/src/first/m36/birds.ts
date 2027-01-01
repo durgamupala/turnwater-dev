@@ -1,0 +1,10 @@
+import type { P3, Sim } from '../sim';
+import { X } from './plan';
+import type { Town } from './town';
+/* Six glass birds sit somewhere in the town, each time in other places. A bullet for a bird is a bullet less for Saltanat. */
+const SPOTS: [number, number, number][] = [[8, 2.5, -7.4], [31.5, 2.5, 10.4], [-50, 1.9, 23], [-18.6, 2.0, 32.4], [-33.6, 1.9, 45.5], [-68.2, 4.2, 8], [-68.2, 4.2, -9], [-33, 6.25, 1.5], [-25, 2.5, -24.6], [-13, 2.5, -21.4], [61.2, 0.75, -37.5], [50, 1.2, -62], [30, 3.4, 20.2], [12, 3.4, -18.2], [-50, 2.2, 10.8], [-28, 2.2, 10.8], [85, 1.2, -4], [63.4, 1.2, 9.4]];
+export interface Bird { p: P3; yaw: number; c: number; gone: number }
+export class Birds { list: Bird[] = []; hit = 0; constructor(private T: Town) {}
+  fresh(S: Sim) { const l = [...SPOTS]; this.list = []; this.hit = 0; for (let i = 0; i < 6; i++) { const [x, y, z] = l.splice(Math.floor(S.R() * l.length), 1)[0]; this.list.push({ p: { x: X + x, y, z }, yaw: S.R() * 6.28, c: i, gone: 0 }); } }
+  step(S: Sim, dt: number) { if (!this.list.length) this.fresh(S); for (const b of this.list) if (b.gone) b.gone += dt; if (!S.ev.some((v) => v.k === 'myshot')) return; const e = S.eye(), y = S.you, d = { x: Math.sin(y.yaw) * Math.cos(y.pitch), y: Math.sin(y.pitch), z: Math.cos(y.yaw) * Math.cos(y.pitch) };
+    for (const b of this.list) { if (b.gone) continue; const q = { x: b.p.x - e.x, y: b.p.y + 0.17 - e.y, z: b.p.z - e.z }, t = q.x * d.x + q.y * d.y + q.z * d.z; if (t < 0.5 || t > 90 || Math.hypot(q.x - d.x * t, q.y - d.y * t, q.z - d.z * t) > 0.24 + t * 0.004) continue; const L = Math.hypot(q.x, q.y, q.z); if (S.solids.ray(e, { x: q.x / L, y: q.y / L, z: q.z / L }, L - 0.35).hit) continue; b.gone = 0.01; this.hit++; S.coins += 5; this.T.snd('glass', 1, b.p); S.ev.push({ k: 'dust', p: { ...b.p, y: b.p.y + 0.2 }, n: 2 }); if (this.hit === 6) { S.coins += 30; S.say('The sixth and last glass bird. Saltanat takes off her hat to you. What’s left of it.'); } else S.say(this.hit === 1 ? 'A glass bird! There are six of them, hidden all over the town. Five to go.' : `A glass bird. ${6 - this.hit} to go.`); return; } } }

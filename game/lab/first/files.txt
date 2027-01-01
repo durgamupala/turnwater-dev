@@ -202,3 +202,4 @@ first/m3/grass_tufts.webp
 first/m4/plaster_d.webp
 first/m4/plaster_n.webp
 first/m24/sit.bin
+first/m29/bed.bin

@@ -5,4 +5,5 @@ first/m4/brick_d.webp
 first/m4/brick_n.webp
 first/m5/dig_moves.bin
 first/m6/work.bin
+next/arms_sfx/drip_1.mp3
 next/late_moves.bin
