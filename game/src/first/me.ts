@@ -34,6 +34,7 @@ export class Me {
     if (S.dead) { this.deadT += dt; clip = 'DownBack'; t = this.deadT; } else { this.deadT = 0;
       if (y.climb) { clip = y.climb.k === 'ladder' ? 'Ladder' : 'Over'; t = y.climb.k === 'ladder' ? y.y / 0.64 : 0.7 + 0.9 * Math.min(1, y.climb.t / y.climb.T); }
       else if (y.stun > 0) { clip = 'Cower'; } else if (y.swing < 0.42) { clip = bare ? 'Shoved' : (['Butt', 'Stab', 'Butt', 'Aside'] as Clip[])[y.blow]; t = y.swing * 1.9; }
+      else if (this.loaded) { clip = 'Carry'; t = moving ? Math.abs(this.step) / 1.35 : 0.4; f.bare = true; }
       else if (y.full) { clip = moving ? 'Push' : 'IdleB'; t = moving ? Math.abs(this.step) / 1.6 : S.t; if (moving) f.bare = true; } else if (y.holding) { clip = 'Wave'; t = 0.35; }
       else if (y.y > S.solids.floor(y.x, y.z, y.y) + 0.35) { clip = 'RunA'; t = 0.25; } else if (y.load > 0 && !moving) { clip = y.duck > 0.5 ? 'LowLoad' : 'StandLoad'; t = 1.5 - y.load; }
       else if (moving) { if (v < 2.1 || fired && !bare) { clip = bare ? 'Walk' : 'Advance'; t = this.step / (bare ? 1.35 : 1.7); } else { clip = bare ? 'Jog' : 'RunA'; t = this.step / 4.1; } }
@@ -47,6 +48,14 @@ export class Me {
   /** after he's been put in his place: above his hips he turns and bends until the barrel points at the place a shot would go to. Each movement holds the gun its own way, so what counts is the barrel itself */
   point(c: Crowd, id: number, dt: number) { const a = c.spot(id, 23, V(0, 0.01, 0)), b = c.spot(id, 23, V(0, 0.01, 0.86)), g = this.S.aimAt(), x = b.x - a.x, y = b.y - a.y, z = b.z - a.z, X = g.x - a.x, Y = g.y - a.y, Z = g.z - a.z, dy = wrap(Math.atan2(X, Z) - Math.atan2(x, z)), dp = Math.atan2(Y, hyp(X, Z)) - Math.atan2(y, hyp(x, z)); this.off = this.aims ? Math.hypot(dy, dp) : 1; this.S.barrel = this.foe?.bare ? 0 : this.off;
     const k = 1 - Math.exp(-dt * (this.aims ? 26 : 9)); this.tw += ((this.aims ? Math.max(-1.1, Math.min(1.1, this.tw + dy)) : 0) - this.tw) * k; this.up += ((this.aims ? Math.max(-0.75, Math.min(0.75, this.up + dp)) : 0) - this.up) * k; c.bend(id, this.up, this.tw, this.foe?.clip === 'Kneel'); }
+  /** what he carries in both hands (basket, pot, lantern): the same thing once more, between the hands of the man one sees. `poles` are the two places for his hands on it */
+  private twin: { src: THREE.Object3D; o: THREE.Object3D; mid: THREE.Vector3; pairs: [THREE.Object3D, THREE.Object3D][] } | null = null; loaded = false; /** two places on a thing he carries without his own hands being seen before his eyes */ also: THREE.Object3D[] | null = null; private heap = new THREE.Group();
+  haul(scene: THREE.Object3D, c: Crowd, id: number | undefined, poles: THREE.Object3D[] | null, eye: THREE.Object3D[]) {
+    poles ??= this.also; let src: THREE.Object3D | null = null; if (poles?.length && poles[0].parent === poles[poles.length - 1].parent) for (let q = poles[0].parent, top: THREE.Object3D | null = null; q; q = q.parent) { if (eye.includes(q)) { src = top && top === poles[0].parent ? top : null; break; } top = q; }
+    this.loaded = !!src && src.visible; if (!this.heap.parent) { this.heap.name = 'hauled'; scene.add(this.heap); } this.heap.visible = this.on && this.loaded && id !== undefined; if (!this.heap.visible || !src) return;
+    if (this.twin?.src !== src) { this.heap.clear(); const o = src.clone(true), pairs: [THREE.Object3D, THREE.Object3D][] = [], l: THREE.Object3D[] = []; src.traverse((q) => l.push(q)); let n = 0; o.traverse((q) => { pairs.push([l[n++], q]); q.layers.enableAll(); q.frustumCulled = false; }); o.scale.copy(src.scale); this.heap.add(o); const mid = V(); for (const q of poles!) mid.addScaledVector(q.position, 1 / poles!.length); this.twin = { src, o, mid: mid.multiply(src.scale), pairs }; }
+    const t = this.twin!, a = c.spot(id!, 8, V(0.84, 1.36, 0)), b = c.spot(id!, 12, V(-0.84, 1.36, 0)), yaw = this.body + Math.PI, m = t.mid, C = Math.cos(yaw), N = Math.sin(yaw); for (const [p, q] of t.pairs) q.visible = p.visible; t.o.rotation.set(0, yaw, 0); t.o.position.set((a.x + b.x) / 2 - (m.x * C + m.z * N) + Math.sin(this.body) * 0.06, (a.y + b.y) / 2 - m.y, (a.z + b.z) / 2 - (-m.x * N + m.z * C) + Math.cos(this.body) * 0.06);
+  }
   /** the end of his barrel as it's drawn */ muzzle(c: Crowd, id: number): THREE.Vector3 | null { return this.on && !this.foe?.bare ? c.spot(id, 23, V(0, 0.01, 0.86)) : null; }
 }
 export type { P3 };

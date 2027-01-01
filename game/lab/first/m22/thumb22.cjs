@@ -44,6 +44,14 @@ const { chromium } = require('playwright'); (async () => { const [w, k] = proces
       ['oar', `S.start('p_22_bar')`, 2, 'STICK2', 2, 'm22.B.u'],
       ['wake at the oar', '', 6, 'WAKE', 0.3, 'm22.B.wakes'],
     ],
+    e: [
+      ['swim to a wreck', `S.start('p_22_bar');S.start('p_22_deep');window.dp=(x,y,z,tx,ty,tz)=>{const P=m22.U.p;P.x=x;P.y=y;P.z=z;m22.U.v.x=m22.U.v.y=m22.U.v.z=0;first.set(Math.atan2(tx-x,tz-z),Math.atan2(ty-y,Math.hypot(tx-x,tz-z)))};{const w=m22.U.wrecks.find(w=>!w.over);dp(w.at.x,w.at.y+0.9,w.at.z,w.at.x+0.1,w.at.y,w.at.z)}`, 0.2, 'REACH', 0.3, 'm22.U.wrecks.filter(w=>w.open).length'],
+      ['hook', `{const c=m22.U.chains[0].a;dp(c.x+1,c.y+0.4,c.z,c.x,c.y,c.z)}`, 0.6, 'OPEN HOOK', 0.3, 'm22.U.free'],
+      ['air', `m22.U.air=12`, 0.1, 'AIR', 7, 'm22.U.air'],
+      ['a diver comes', `m22.U.air=40;dp(2000,-3,0,2000,-5,5)`, 10, null, 0, 'm22.U.divers.length'],
+      ['pull his hose', `{const f=m22.U.divers[0].f;m22.U.air=40;dp(f.x,f.y+2.9,f.z,f.x+0.01,f.y,f.z)}`, 0.05, 'PULL HOSE', 0.3, 'm22.U.divers.map(d=>d.up>0)'],
+      ['out', `m22.U.got=true;{let x=2000,z=-26;dp(x,-0.2,z,x,0,z+3)}`, 0.2, 'CLIMB OUT', 5, 'S.phase'],
+    ],
     d: [
       ['hold the shell', `M.rifle='hid';S.start('p_22_iron')`, 9.6, 'HOLD', 0, 'S.shots.map(s=>s.held)'],
       ['take the lamp', `S.start('p_22_iron');` + NEAR('M.pilot', '4.1', '0.7', '4.75', '0'), 0.3, 'TAKE', 0.4, '[M.hands,m22.I.lamp]'],

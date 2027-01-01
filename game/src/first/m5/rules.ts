@@ -1,4 +1,5 @@
 import type { Input, P3, Sim } from '../sim';
+import { named } from '../named';
 import { look, wrap as wrapY } from '../sim';
 import type { Part } from '../part';
 import type { Solid } from '../../foot/solids';
@@ -22,6 +23,7 @@ export class M5 {
 const rnd = (S: Sim, a: number, b: number) => a + S.R() * (b - a);
 export function parts(W: M5, S: Sim, done: (title: string, words: string) => void, /** the picture builds the new place */ built: () => void): Record<string, Part> {
   const tell = (k: string, s: string) => { if (!W.said.has(k)) { W.said.add(k); S.say(s); return true; } return false; };
+  const NAMES_: [string, string][] = [['Dig through', 'Fallen earth'], ['The music box', 'Music box'], ['Point at', 'Here'], ['Get behind', 'The boards']], step0 = S.step.bind(S); S.step = (dt, i) => { step0(dt, i); if (!S.phase.startsWith('p_5_')) return; if (S.goal.at && !S.goal.name && S.goal.s.includes('the knocking')) S.goal.name = 'The knocking'; named(S, NAMES_); };
   const chat = talk(W, S);
   /** up the ladder in the well, and what happens there */ const up = (top: number, go?: () => void, wait = 2.4) => { W.up = { t: 0, top, go, wait }; S.you.full = false; S.you.holding = false; };
   /** another place: the old one goes, the new one stands there */ const place = (P: Place, name: Name) => { W.ride = null; W.door = null; W.built_ = null; S.unseen = false; if (W.g && !W.g.dead) { W.folk.shared.clear(); W.g.free(); } W.P = P; W.part = name; W.g = new Ground(P, S.solids); W.folk = new Folk(S, W.g, P); W.t = 0; W.stageT = 0; W.gates = P.gates.map((q) => ({ dam: W.g.gate(W.g.at(q.x, q.z)), at: W.g.at(...q.wheel), name: q.name, x: q.x, z: q.z })); W.mouths = P.mouths.map((m, k) => ({ ...m, i: W.g.at(m.x, m.z), shut: false, t: 0, next: 4 + k * 3, warned: 0 })); W.pick = false; W.hop = W.up = null; W.map = false; W.turning = null; W.helping = null; W.end = null; W.shutN = 0; W.queue = []; W.quake = 0; W.hold = 0; W.callT = 0; S.you.full = false; S.busy = null; S.lead = null; S.foes = []; S.pals = []; S.bullets = []; S.shots = [];
