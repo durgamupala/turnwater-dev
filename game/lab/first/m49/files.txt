@@ -1,0 +1,14 @@
+first/m2/ride.bin
+first/m2/wagon.glb
+first/m3/stone_wall_field_d.webp
+first/m3/stone_wall_field_n.webp
+first/m4/brick_d.webp
+first/m42/dance.bin
+first/m48/girl.bin
+first/m48/girl_piabody.webp
+first/m48/girl_piahair.webp
+first/m48/girl_piahead.webp
+first/m5/dig_moves.bin
+first/m6/work.bin
+inch/town/dog.glb
+next/late_moves.bin
