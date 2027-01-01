@@ -8,7 +8,7 @@ export type Place = 0 | 1 | 2; const WHERE: Record<1 | 2, { side: number; up: nu
 const hyp = Math.hypot, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 export class Me {
   place: Place = (() => { try { return (Number(localStorage.getItem('inch.cam')) || 0) as Place; } catch { return 0; } })(); /** 0 = in his eyes, 1 = all the way out */ out = 0; private far = 0; /** he's seen: the hands before the camera are not */ on = false; /** where his line of fire ends */ at = V(); private w = { side: 0.5, up: 0.1, back: 1.55 };
-  foe: Foe | null = null; private was = { x: 0, z: 0, yaw: 0 }; private step = 0; private vx = 0; private vz = 0; private shotT = 9; private body = 0; private deadT = 0; private air = 0;
+  foe: Foe | null = null; private was = { x: 0, z: 0, yaw: 0 }; private step = 0; private vx = 0; private vz = 0; private shotT = 9; private body = 0; private deadT = 0; private side = 1; private hug = 0;
   constructor(private S: Sim) {}
   next(): string { this.place = ((this.place + 1) % 3) as Place; try { localStorage.setItem('inch.cam', String(this.place)); } catch { /* then only for now */ } return ['Through your eyes', 'Over the shoulder', 'From behind'][this.place]; }
   shot() { this.shotT = 0; }
@@ -38,7 +38,9 @@ export class Me {
       else if (y.y > S.solids.floor(y.x, y.z, y.y) + 0.35) { clip = 'RunA'; t = 0.25; } else if (y.load > 0 && !moving) { clip = y.duck > 0.5 ? 'LowLoad' : 'StandLoad'; t = 1.5 - y.load; }
       else if (moving) { if (v < 2.1 || fired && !bare) { clip = bare ? 'Walk' : 'Advance'; t = this.step / (bare ? 1.35 : 1.7); } else { clip = bare ? 'Jog' : 'RunA'; t = this.step / 4.1; } }
       else if (y.duck > 0.5) { clip = bare ? 'Cower' : 'LowA'; t = bare ? S.t : this.shotT < 0.4 ? this.shotT : 9; } else if (bare) { clip = 'IdleB'; } else if (this.shotT < 0.5) { clip = 'FireA'; t = this.shotT; } else { clip = S.calm > 0 ? 'IdleA' : 'AimA'; t = 9; } }
-    this.body += wrap(yaw - this.body) * (1 - Math.exp(-dt * (moving ? 12 : 16))); f.x = y.x; f.z = y.z; f.y = y.y; f.yaw = this.body; f.clip = clip; f.clipT = t; f.st = S.dead ? 'yield' : 'yield'; return f;
+    /* before a wall he takes the rifle up against him, and closer still he stands side-on to it: how far each clip reaches forward was measured */ if (!S.dead && !y.climb && !y.full) { const ahead = (a: number, L: number) => { let m = L; for (const h of [0.9, 1.45]) m = Math.min(m, S.solids.ray({ x: y.x, y: y.y + h, z: y.z }, { x: Math.sin(a), y: 0, z: Math.cos(a) }, L, 0.1).t); return m; }; const L = Math.min(ahead(yaw, 2.1), ahead(this.body, 2.1)), near = L < 0.95; if (near) this.hug = 1; this.hug = Math.max(0, this.hug - dt * 3); const close = ['AimA', 'FireA', 'Stab', 'Aside', 'StandLoad'].includes(clip) ? 1.95 : ['Advance', 'Jog', 'Walk', 'Butt'].includes(clip) ? 1.5 : 0;
+      if (!bare && L < close) { clip = moving ? 'RunA' : 'Guard'; if (moving) t = this.step / 4.1; else t = S.t; } if (L < 0.85) { const q = ahead(yaw + 1.25, 1) >= ahead(yaw - 1.25, 1) - (this.side > 0 ? 0.15 : -0.15) ? 1 : -1; this.side = q; yaw += q * 1.25 * Math.min(1, (0.85 - L) / 0.25); } }
+    this.body += wrap(yaw - this.body) * (1 - Math.exp(-dt * (this.hug > 0 ? 24 : moving ? 12 : 16))); f.x = y.x; f.z = y.z; f.y = y.y; f.yaw = this.body; f.clip = clip; f.clipT = t; f.st = S.dead ? 'yield' : 'yield'; return f;
   }
   /** the end of his barrel as it's drawn */ muzzle(c: Crowd, id: number): THREE.Vector3 | null { return this.on && !this.foe?.bare ? c.spot(id, 23, V(0, 0.01, 0.86)) : null; }
 }

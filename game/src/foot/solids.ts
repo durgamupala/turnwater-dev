@@ -30,10 +30,12 @@ export class Solids {
   }
   /** would a body of radius r standing here touch anything? */
   touches(x: number, z: number, y: number, r: number) { for (const s of this.near(x, z, r)) { if (s.eye || s.y1 <= y + STEP_UP || s.y0 >= y + TALL) continue; const [a, b] = local(s, x, z); if (Math.hypot(Math.max(0, Math.abs(a) - s.hx), Math.max(0, Math.abs(b) - s.hz)) < r) return true; } return this.bodies.some((b) => Math.hypot(b.x - x, b.z - z) < b.r + r - (b.give ?? 0)); }
+  /** the next step of a stair: too high from here, but not from the step that lies before it. Without this nobody gets up a stair whose steps are less deep than he is broad. x, z = the nearest point of it */
+  private next(s: Solid, x: number, z: number, px: number, pz: number, y: number) { if (s.y1 > y + 2.4 * STEP_UP) return false; const l = Math.hypot(px - x, pz - z); if (l < 0.02) return false; const k = 0.06 / l, h = this.floor(x + (px - x) * k, z + (pz - z) * k, y); return h > y + 0.08 && s.y1 <= h + STEP_UP + 0.01; }
   private out(p: P3, r: number, tall: number) {
     let any = false; for (const s of this.near(p.x, p.z, r + 0.1)) {
       if (s.y1 <= p.y + STEP_UP || s.y0 >= p.y + tall) continue; const [a, b] = local(s, p.x, p.z), o = s.round ? Math.min(1, s.round / (Math.hypot(a, b) || 1)) : 0, qa = s.round ? a * o : Math.max(-s.hx, Math.min(s.hx, a)), qb = s.round ? b * o : Math.max(-s.hz, Math.min(s.hz, b)); let ea = a - qa, eb = b - qb, d = Math.hypot(ea, eb);
-      if (d >= r) continue; if (d < 1e-6) { const ga = s.hx - Math.abs(a), gb = s.hz - Math.abs(b); if (ga < gb) { ea = Math.sign(a) || 1; eb = 0; d = -ga; } else { ea = 0; eb = Math.sign(b) || 1; d = -gb; } } else { ea /= d; eb /= d; }
+      if (d >= r) continue; { const c = Math.cos(s.turn), n = Math.sin(s.turn); if (this.next(s, s.x + qa * c + qb * n, s.z - qa * n + qb * c, p.x, p.z, p.y)) continue; } if (d < 1e-6) { const ga = s.hx - Math.abs(a), gb = s.hz - Math.abs(b); if (ga < gb) { ea = Math.sign(a) || 1; eb = 0; d = -ga; } else { ea = 0; eb = Math.sign(b) || 1; d = -gb; } } else { ea /= d; eb /= d; }
       const k = r - d + 1e-4, c = Math.cos(s.turn), n = Math.sin(s.turn); p.x += (ea * c + eb * n) * k; p.z += (-ea * n + eb * c) * k; any = true;
     }
     for (const b of this.bodies) { const ex = p.x - b.x, ez = p.z - b.z, d = Math.hypot(ex, ez), R = r + b.r - (b.give ?? 0), k = R - d; if (k > 0 && d > 1e-4) { const u = ex / d, v = ez / d; /* always a little to the same side, so nobody meets head on and stops; but never to the side where a wall or a counter leaves no way past him */ const g = this.shut(b, v, -u, R, p.y) && !this.shut(b, -v, u, R, p.y) ? -1 : 1; p.x += (u * 0.86 + v * 0.62 * g) * k; p.z += (v * 0.86 - u * 0.62 * g) * k; any = true; } }
