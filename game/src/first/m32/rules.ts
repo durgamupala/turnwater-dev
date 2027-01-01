@@ -1,3 +1,4 @@
+import { spare } from '../spare';
 import type { Kit } from '../missions';
 import type { Input, Sim } from '../sim';
 import { barred } from '../homes';
@@ -20,7 +21,7 @@ import { ready } from './ready';
 import { wagon } from './wagon';
 import { watch } from './watch';
 /** everything of mission 32 that needs no picture */
-export function rules(S: Sim, k: Pick<Kit, 'done'>) { const M = new Market(S); Object.assign(S.parts, flour(M), ask(M), tail(M), hunt(M), roofs(M), wedding(M), steps(M), watch(M), ready(M), eight(M), wagon(M), last(M, k.done)); through(S, 'p_32_', () => String(S.phase) === 'p_32_wedding' && M.feast?.by === 'table' && !M.feast.over);
+export function rules(S: Sim, k: Pick<Kit, 'done'>) { spare(S, 'p_32_', { inside: /last|wedding|tail|hunt/ }); const M = new Market(S); Object.assign(S.parts, flour(M), ask(M), tail(M), hunt(M), roofs(M), wedding(M), steps(M), watch(M), ready(M), eight(M), wagon(M), last(M, k.done)); through(S, 'p_32_', () => String(S.phase) === 'p_32_wedding' && M.feast?.by === 'table' && !M.feast.over);
   const fair = new Fair(M);
   const why = barred(S, [{ x: -10, z: 0, r: 3.4, shut: () => M.place === 'street', s: 'The town gate. Shut on market day, so that nobody walks off without paying.' }]);
   const step = S.step.bind(S); S.step = (dt: number, inp: Input) => { if (!M.on) { step(dt, inp); return; } step(dt, inp); if (!M.on) return; M.after(dt * S.slow); why(dt); fair.step(dt * S.slow); M.shops.step(S, dt * S.slow, M.place === 'street' && !S.part?.still); if (S.offers.length > 3) S.offers.length = 3; if (S.offers.length && !S.offer) S.offer = { k: 'part', s: S.offers[0].s }; };

@@ -1,3 +1,5 @@
+import { spare } from '../spare';
+import { tx, tz } from './hill';
 import type { Kit } from '../missions';
 import type { Foe, Input, Sim } from '../sim';
 import { named } from '../named';
@@ -22,6 +24,7 @@ export function rules(S: Sim, k: Pick<Kit, 'done'>) { const HOME = home(S.solids
     /* down in the valley five hundred people wait: that's as far as he gets */ const r = hyp(u, v), say = (s: string) => { if (S.t - told > 8 || S.t < told) { told = S.t; S.say(s); } }; if (r > RING - 1 && v < HALF + 2) { const q = (RING - 1) / r; y.x = X + u * q; y.z = Z + v * q; say('The river, and behind it five hundred fires. Not today.'); }
     /* over the cliff: cold water, and the rope at the well wall */ if (y.y < WATER + 0.9 && v > HALF) { S.ev.push({ k: 'sound', s: 'splash', n: 1 }, { k: 'fade' }); y.vy = 0; y.climb = null; y.stun = 0; const hp = y.hp; M.stand(X - 14, Z + 9, Math.PI, y.gun === 'hammer' ? 'hammer' : 'rifle'); y.hp = Math.max(20, hp - 15); S.say('The lake’s cold. Goran pulls you up on the rope. “Finished bathing?”'); }
     else if (v > HALF + 4 && Math.abs(u) < 90 && y.air === 0 && y.y > WATER + 1) { S.solids.move(y, 0.3, 0, dt * 3); } /* the kitchen door opens and closes from both sides, as long as nobody fights for it */ { if (HOME.door.off && ['p_16_down', 'p_16_dark', 'p_16_tower', 'p_16_under'].includes(String(S.phase))) { HOME.door.off = false; HOME.leaf.off = true; M.hill.ver++; } const d = HOME.door, far = hyp(y.x - d.x, y.z - d.z), ok = S.phase === 'p_16_dig' && !M.plan && !H.up.length; if (S.phase === 'p_16_dig' && ok && far < 1.9 && S.offers.length < 3 && ((d.x - y.x) * Math.sin(y.yaw) + (d.z - y.z) * Math.cos(y.yaw)) / (far || 1) > 0.5) { S.offers.unshift({ s: d.off ? 'CLOSE DOOR' : 'OPEN DOOR', go: () => { if (d.off && S.solids.touches(y.x, y.z, y.y, 0.05) || Math.abs(y.z - d.z) < 0.4 && Math.abs(y.x - d.x) < 1) { S.solids.move(y, 0.3, 0, y.z > d.z ? 0.5 : -0.5); } d.off = !d.off; HOME.leaf.off = !d.off; M.hill.ver++; S.ev.push({ k: 'sound', s: 'wood', n: 0.6 }); } }); S.offer = { k: 'part', s: S.offers[0].s }; } } SHOPS.step(S, dt * S.slow, false); for (const f of S.foes) free(S, f, dt); for (const f of S.pals) free(S, f, dt); apart(S); };
+  spare(S, 'p_16_', { inside: /./, let: (s) => M.all.some((q) => Math.hypot(tx(q.t) - s.to.x, tz(q.t) - s.to.z) < 1) });
   const flood = S.solids.ground; void flood; return { M, H, pit, T, C, HOME, ground, V }; }
 /** the one contact rule after everything has moved */
 /** nobody stays standing in a thing: when a wall comes down under somebody, or something is built where he stands, he steps out of it to the nearest free spot */

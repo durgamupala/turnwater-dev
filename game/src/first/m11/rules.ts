@@ -1,3 +1,4 @@
+import { spare } from '../spare';
 import type { Foe, Sim } from '../sim';
 import { named } from '../named';
 import { barred, Homes } from '../homes';
@@ -15,6 +16,7 @@ import { ARCH, AT, CELLS, Dala, WORKS } from './town';
 const NAMES_: [string, string][] = [['Go in by the gate', 'Barracks gate'], ['Go in with the carriers', 'Barracks gate'], ['Go and peel', 'The potatoes'], ['Walk across the yard', 'The kitchen'], ['Get out by the other', 'The window'], ['Go through to the works', 'The works'], ['Climb down to the goose', 'Goose market'], ['Go through the lanes', 'Goose market'], ['Climb onto the truck', 'The truck'], ['Go to the gap', 'The gap'], ['Go out into the lane', 'The lane'], ['Get a rifle', 'Watch room'], ['Shut the gate', 'The gate'], ['Pour it into the radiator', 'The radiator'], ['Pick up your pail', 'Your pail'], ['Lift the beam', 'Front gate'], ['Go over the roofs', 'Next roof']];
 /** everything of mission 11 that needs no picture: a program can play it (lab/first/m11/play.ts) */
 export function rules(S: Sim, k: { done(t: string, w: string): void }) {
+  spare(S, 'p_11_', { inside: /./ });
   const D = new Dala(S.solids), M = new Bread(D); M.nav = new Nav(S.solids, { y: () => 0, steep: () => [0, 0] }, [AT - 59, AT + 115, -82, 98]); /* the town and the inn each have their own ways round things */ M.nav2 = new Nav(S.solids, { y: () => 0, steep: () => [0, 0] }, [AT - 42, AT + 44, TRUCK.z - 42, TRUCK.z + 44]); { const go = S.go; walkers(S, M.nav); const a = S.go; S.go = go; walkers(S, M.nav2); const b = S.go; S.go = (f, x, z, dt, s) => (f.z > 300 ? b : a)(f, x, z, dt, s); }
   /** the stalls that sell to him: pies and lemonade, and what the tool seller has under the counter */ const shops = new Shops([{ id: 'pies', name: 'Pies', at: V(AT + 23.9, 0, -3), on: V(AT + 25.4, 0.88, -3), goods: ['lemon', 'tea'], open: () => M.shopOK }, { id: 'tools', name: 'Tools, and so on', at: V(AT + 16, 0, 8.3), on: V(AT + 16, 0.88, 9.9), goods: ['boots', 'plate', 'mag', 'stock'], open: () => M.shopOK }]);
   /* a truck that stands there is as solid as one that drives */ const box = S.solids.add({ x: AT, z: -300, turn: 0, hx: 1.1, hz: 3.4, y0: 0, y1: 2.0, id: 'parked_gate', off: true }); let had = '';
