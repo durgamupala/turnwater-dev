@@ -40,7 +40,7 @@ export function ground(S: Sim, dt: number) {
 }
 /** outside the wall by himself: how he gets in again, and how far he can go */
 export function outside(S: Sim, dt: number) {
-  const y = S.you; if (y.x > -10.3 || y.y > 3 || y.y < -1.5 || S.phase === 'p_under') return; if (S.phase !== 'wall') { tooFar(S, dt); return; } const k = foot(S); if (k >= 0 && can(S)) S.offers.push({ s: 'CLIMB THE LADDER', go: () => { S.ladders[k].queue = 0; y.climb = { k: 'ladder', t: 0, T: 3.1, a: { x: y.x, y: y.y, z: y.z }, b: { x: DECK.x0 + 0.75, y: DECK.y, z: LADDERS[k] }, h: SILL, ladder: k }; y.holding = false; } });
+  const y = S.you; if (y.x > -10.3 || y.y > 3 || y.y < -1.5 || S.phase === 'p_under' || S.part?.field) return; if (S.phase !== 'wall') { tooFar(S, dt); return; } const k = foot(S); if (k >= 0 && can(S)) S.offers.push({ s: 'CLIMB THE LADDER', go: () => { S.ladders[k].queue = 0; y.climb = { k: 'ladder', t: 0, T: 3.1, a: { x: y.x, y: y.y, z: y.z }, b: { x: DECK.x0 + 0.75, y: DECK.y, z: LADDERS[k] }, h: SILL, ladder: k }; y.holding = false; } });
   if (!['out', 'shut'].includes(S.wallAct)) S.goal = { s: 'Back in: the small door, or up a ladder', at: { x: -10.6, y: 1.3, z: POST.z } };
   tooFar(S, dt); void land;
 }
