@@ -2,7 +2,7 @@ import type { Kit } from '../missions';
 import type { Offer, Part } from '../part';
 import type { Foe, P3, Sim } from '../sim';
 import type { Solid } from '../../foot/solids';
-import { B, build, type Built, COT, type Cot, COTS, type Door, DOORS, DRAINS, ground, HX, HZ, inHouse, K, level, R, SHEETS, SILL, type Win, WINDOWS, X } from './plan';
+import { B, build, type Built, COT, type Cot, COTS, DOC, type Door, DOORS, DRAINS, ground, HX, HZ, inHouse, K, level, R, SHEETS, SILL, type Win, WINDOWS, X } from './plan';
 import { Flow } from './flow';
 /* WHAT ALL PARTS SHARE: people who walk through the house, beds on wheels, doors that give way, windows somebody climbs through, and what Raju's player has decided so far. No pictures here. */
 export const V = (x = 0, y = 0, z = 0): P3 => ({ x, y, z }), at = (x: number, y: number, z: number): P3 => ({ x: X + x, y, z }), hyp = Math.hypot, clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v)), wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a)), PI = Math.PI;
@@ -40,7 +40,7 @@ export class House {
     Object.assign(S.you, { ...p, yaw, pitch: 0, climb: null, vy: 0, air: 0, duck: 0, full: false, gun: 'rifle', load: 0, hp: 100 }); S.you.y = S.solids.floor(p.x, p.z, p.y + 0.3); S.you.peak = S.you.y; S.you.ammo = S.mag(); this.turnTo = yaw; this.was = { ...p }; this.flow.look();
   }
   /** wraps a part so that what is common goes on */ part(p: Part & { pale?: boolean }): Part { const H = this; return Object.assign(Object.create(p), { slim: true, step(S: Sim, dt: number, i: never) { H.common(dt * S.slow); p.step(S, dt, i); H.bedHands(); }, end(S: Sim) { S.you.full = false; S.hint = ''; S.lead = null; H.held = null; p.end?.(S); } }) as Part; }
-  common(dt: number) { this.t += dt; this.flow.tick(dt); for (const l of Object.values(this.leaves)) { l.hit = Math.max(0, l.hit - dt * 4); l.k += clamp((l.shut ? 1 : 0) - l.k, -dt * 2.6, dt * 2.6); } for (const b of this.beds) this.roll(b, dt); if (this.held) this.pushed(dt); this.apart(dt); for (let i = this.marks.length - 1; i >= 0; i--) if ((this.marks[i].t -= dt) < 0) this.marks.splice(i, 1); for (const h of SHEETS) if (this.down.has(h.id)) h.down = Math.min(1, h.down + dt * 2.2); }
+  common(dt: number) { this.t += dt; this.flow.tick(dt); for (const l of Object.values(this.leaves)) { l.hit = Math.max(0, l.hit - dt * 4); l.k += clamp((l.shut ? 1 : 0) - l.k, -dt * 2.6, dt * 2.6); } for (const b of this.beds) this.roll(b, dt); /* the operation goes on behind the doctor's door: whoever is flung or squeezed against it stays on this side */ if (this.leaves.doctor.shut) for (const f of this.S.foes) if (f.x < X + DOC + 0.45 && Math.abs(f.y - B) < 1.2 && inHouse(f.x, f.z, 0.1)) f.x = X + DOC + 0.5; if (this.held) this.pushed(dt); this.apart(dt); for (let i = this.marks.length - 1; i >= 0; i--) if ((this.marks[i].t -= dt) < 0) this.marks.splice(i, 1); for (const h of SHEETS) if (this.down.has(h.id)) h.down = Math.min(1, h.down + dt * 2.2); }
   // ---------- doors ----------
   shut(l: Leaf, on: boolean, look = true) { l.shut = on; l.hp = on ? l.of : 0; this.b.door[l.d.id].off = !on; if (!look) l.k = on ? 1 : 0; else this.flow.look({ x: l.d.x, y: B, z: l.d.z }, 2.5); }
   burst(l: Leaf) { const p = V(l.d.x, B + 1.2, l.d.z); this.shut(l, false); this.S.ev.push({ k: 'dust', p, n: 9 }, { k: 'shake', n: 0.8 }); this.snd('crack', 1, p); this.snd('wood', 1, p); for (const b of this.beds) if (b.at === l.d.id) { b.at = ''; b.v = 2.4; b.dir = Math.atan2(l.d.in.x - l.d.x, l.d.in.z - l.d.z); } }
