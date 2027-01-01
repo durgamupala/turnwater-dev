@@ -1,0 +1,15 @@
+first/m17/host.bin
+first/m2/ride.bin
+first/m2/wagon.glb
+first/m3/gravel_path_d.webp
+first/m3/oak_barrel.glb
+first/m3/stone_wall_field_d.webp
+first/m3/stone_wall_field_n.webp
+first/m5/dig_moves.bin
+first/m6/work.bin
+first/m8/crate.glb
+inch/town/loaf.glb
+next/late_moves.bin
+tex/pbr/hw_pave_d.webp
+tex/pbr/rock_face_03_d.webp
+tex/pbr/sparse_grass_d_scan.webp
