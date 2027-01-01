@@ -1,5 +1,6 @@
 /* A program plays mission 7 without pictures: npx esbuild lab/first/m7/play.ts --bundle --platform=node --outfile=/tmp/p7.js && node /tmp/p7.js SKILL SEED [FROM_PART] [choice]
    SKILL good | bad | none. SAY=1 tells what happens; ONE=1 stops after the first part; WHERE=1 says who touches what. */
+import { slowThumb } from '../slowthumb';
 import { Solids } from '../../../src/foot/solids';
 import { Sim, wrap, type Input } from '../../../src/first/sim';
 import { AT, height, STAIRS, level, TRACK } from '../../../src/first/m7/pit';
@@ -9,6 +10,7 @@ const [skill = 'good', seed = '1', from = 'p_7_rim', pick = '0'] = process.argv.
 let r = Number(seed) * 7919 + 5; const R = () => ((r = (r * 48271) % 2147483647) / 2147483647); S.foes = []; S.pals = []; S.ladders.forEach((l) => { l.on = false; }); S.nest.on = false; S.guns = [false, false, false]; S.start(from as 'first');
 const inside = (x: number, z: number, yy: number, r: number) => { for (const s of S.solids.near(x, z, r)) { if (s.y1 <= yy + 0.36 || s.y0 >= yy + 1.7) continue; const c = Math.cos(s.turn), n = Math.sin(s.turn), a = (x - s.x) * c - (z - s.z) * n, b = (x - s.x) * n + (z - s.z) * c; if (Math.hypot(Math.max(0, Math.abs(a) - s.hx), Math.max(0, Math.abs(b) - s.hz)) < r) return s; } return null; };
 const dt = 1 / 30, good = skill === 'good', talk = process.env.SAY, log: string[] = [], touch: Record<string, number> = {}, count = (k: string) => { touch[k] = (touch[k] ?? 0) + 1; }, me = { x: 0, z: 0 }; let yaw = S.you.yaw, pitch = 0, part = S.phase as string, t0 = 0, T = 0, falls = 0, wait = 0, shootT = 0, still = 0, lx = 0, lz = 0, side = 1, sideT = 0, most = 0; const wrong: string[] = [], hurts: string[] = [];
+const th = slowThumb(S, 7); /* THUMB=1: a person's slow thumb */
 for (let n = 0; n < 30 * 60 * 60 && !won; n++) { T += dt; const y = S.you, i: Input = { mx: 0, my: 0, yaw, pitch, fire: false, hold: false, duck: false, use: false };
   if (skill !== 'none' && !S.dead) { const e = S.eye(), crane = S.phase === 'p_7_crane', run = S.phase === 'p_7_fuse' || S.phase === 'p_7_hold', tg = S.part?.bare ? null : S.lock(3.2, good ? 90 : 55), dg = S.danger(), held = S.shots.some((s) => s.held), hot = S.bullets.filter((b) => !b.held && !b.sent && Math.hypot(b.p.x - e.x, b.p.z - e.z) < 14).length; let ay = yaw, ap = -0.03; if (tg) { ay = tg.yaw; ap = tg.pitch; }
     if (dg && dg.eta < 1.5) { const p = dg.s.p; ay = Math.atan2(p.x - e.x, p.z - e.z); ap = Math.atan2(p.y - e.y, Math.hypot(p.x - e.x, p.z - e.z)); if (good || R() < 0.5) i.hold = true; } if (held) i.hold = S.shots.some((q) => q.held && q.t < 0.5); if (good && hot > 2 && y.energy > 0.5) i.hold = true;
@@ -27,3 +29,4 @@ for (let n = 0; n < 30 * 60 * 60 && !won; n++) { T += dt; const y = S.you, i: In
   if (talk) for (const v of S.ev) if (v.k === 'say') console.log(`  ${S.phase.slice(4)} ${S.pt.toFixed(1)} ${v.s}`); S.ev.length = 0; M.struck.length = 0; if (S.phase !== part) { log.push(`${part.slice(4)} ${(T - t0).toFixed(0)}s`); if (process.env.ONE) break; part = S.phase; t0 = T; yaw = S.you.yaw; pitch = S.you.pitch; }
   if (T - t0 > (skill === 'none' ? 420 : 900)) { log.push(`STUCK in ${part}: ${JSON.stringify(S.goal)} you ${y.x.toFixed(1)},${y.y.toFixed(1)},${y.z.toFixed(1)}, foes ${S.foes.filter((f) => f.st !== 'dead' && f.st !== 'yield').length}`); break; } }
 console.log(`${skill} ${seed}: ${(T / 60).toFixed(1)} min, fell ${falls}${hurts.length ? ' (' + hurts.join() + ')' : ''}, kills ${S.kills}, caught ${M.caught} dug ${M.dug}, coins ${S.coins}, most people ${most} | ${log.join(', ')} | ${won || 'NOT WON'}`); if (wrong.length) console.log('WRONG', wrong.join('\n      ')); if (Object.keys(touch).length) console.log('TOUCH', JSON.stringify(touch)); void P; void STAIRS; void level; void TRACK; void WAY;
+th.say();
