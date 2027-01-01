@@ -35,7 +35,7 @@ export function climbing(S: Sim, dt: number): boolean {
 export function ground(S: Sim, dt: number) {
   const y = S.you, g = S.solids.floor(y.x, y.z, y.y); if (y.y > g + 0.02 || y.vy > 0) { y.air += dt; y.peak = Math.max(y.peak, y.y); y.vy -= 14 * dt; y.y = Math.max(g, y.y + y.vy * dt); if (y.y > g) return; } else { y.y += (g - y.y) * Math.min(1, dt * 14); if (!y.air) { y.peak = y.y; y.vy = 0; return; } }
   const deep = y.peak - g; if (y.air > 0.12) S.ev.push({ k: 'landed', n: deep, p: { x: y.x, y: g, z: y.z } }); y.vy = 0; y.air = 0; y.peak = g;
-  if (deep > HURTS) { const god = y.god; y.god = 0; S.hurt(clamp((deep - 1.8) * 15, 8, 60), { x: y.x, y: g, z: y.z }); y.god = Math.max(god, 1.4); if (deep > 3.4) { y.stun = 1.25; S.ev.push({ k: 'shake', n: 1.2 }); } }
+  if (deep > HURTS) { const god = y.god; y.god = 0; S.hurt((S.gear.soles ? 0.4 : 1) * clamp((deep - 1.8) * 15, 8, 60), { x: y.x, y: g, z: y.z }); y.god = Math.max(god, 1.4); if (deep > 3.4) { y.stun = 1.25; S.ev.push({ k: 'shake', n: 1.2 }); } }
 }
 /** outside the wall by himself: how he gets in again, and how far he can go */
 export function outside(S: Sim, dt: number) {

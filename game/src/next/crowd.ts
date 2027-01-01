@@ -19,7 +19,7 @@ export type LateClip = `Late${'WalkA' | 'WalkB' | 'DragL' | 'DragR' | 'Sway' | '
 export type Pose = 'Kneel' | 'KneelLoad' | 'Load' | 'Stagger' | 'Duck' | 'Peek' | 'Wave' | 'Advance' | 'Crawl' | 'DieBack' | 'DieFront' | 'DieSide' | /* recorded from real people (lab/gunfights/soldier_moves) */ 'Sprint' | 'Dash' | 'Jog' | 'Blown' | 'GetUp' | 'Roll' | 'Reel';
 export type CivilianClip = 'Stand' | 'Walk' | 'Run' | 'Cower' | 'Fall' | 'Tumble';
 export type Clip = SoldierClip | CivilianClip | /* with a pick (dig.py, mission 5) */ 'Dig';
-export interface Dress { coat?: THREE.ColorRepresentation; gear?: THREE.ColorRepresentation; scale?: number; /** which of the detailed men: 0 greatcoat, 1 short tunic, 2 officer without a rifle. Left out, one of the first two */ man?: number; /** which of the detailed townspeople, by their place in `folk`. Left out, one by their share */ kin?: number; /** left out, a red coat goes with the slouch hat */ hat?: 'cap' | 'slouch'; /** the film man only: 1 a moustache, 2 a beard */ beard?: 0 | 1 | 2; /** the film man only: a shade of skin, hair and trousers, so that two of one mould are not twins */ tone?: 0 | 1 | 2 | 3; /** nothing but his hat: it has come off */ only?: 'hat' }
+export interface Dress { coat?: THREE.ColorRepresentation; gear?: THREE.ColorRepresentation; scale?: number; /** which of the detailed men: 0 greatcoat, 1 short tunic, 2 officer without a rifle. Left out, one of the first two */ man?: number; /** which of the detailed townspeople, by their place in `folk`. Left out, one by their share */ kin?: number; /** left out, a red coat goes with the slouch hat */ hat?: 'cap' | 'slouch'; /** the film man only: 1 a moustache, 2 a beard */ beard?: 0 | 1 | 2; /** the film man only: a shade of skin, hair and trousers, so that two of one mould are not twins */ tone?: 0 | 1 | 2 | 3; /** the film man only: you yourself, in a linen shirt */ mine?: boolean; /** nothing but his hat: it has come off */ only?: 'hat' }
 /** the 1905 soldiers of both armies: near, light and far mesh each, one picture for all (tools/game/soldier/fit.py) */
 const OFFICER: Near = { url: 'next/sol_c.bin', map: 'next/sol05.webp' };
 export const MEN: Near[] = [{ url: 'next/sol_a.bin', map: 'next/sol05.webp' }, { url: 'next/sol_b.bin', map: 'next/sol05.webp' }, OFFICER];
@@ -88,7 +88,7 @@ varying float vIn;
 const DRESS = /* glsl */ `
   { int s = int(aSlot.x + 0.5); vec3 coat = un(i3.x), gear = un(i3.y), fx = un(i3.w); coat *= coat; gear *= gear; float r = i3.z;
     vec3 c = s == 0 ? coat : s == 1 ? gear : s == 2 ? vec3(0.028, 0.022, 0.018) : s == 3 ? mix(vec3(0.46, 0.27, 0.18), vec3(0.10, 0.05, 0.03), h1(r + 3.1) * h1(r + 3.1)) : s == 4 ? mix(coat, gear, 0.55) * 0.8 : s == 5 ? vec3(0.035, 0.026, 0.02) : s == 8 ? coat : s == 9 ? gear : s == 10 ? mix(coat, vec3(0.17, 0.18, 0.19), 0.72) : s == 12 ? vec3(0.62, 0.57, 0.46) : s == 13 ? mix(coat, vec3(0.34, 0.32, 0.28), 0.8) : s == 11 || s == 15 ? vec3(0.13) : s == 14 ? coat : s == 16 ? gear * 0.8 : s == 7 ? mix(vec3(0.02, 0.014, 0.01), vec3(0.16, 0.13, 0.11), pow(max(h1(r + 7.7), 0.0), 3.0)) : vec3(0.0);
-    vCol = mix(c * (0.88 + 0.24 * h1(r + 1.3)) * aSlot.y / 255.0, vec3(0.45, 0.62, 0.78), fx.b > 0.998 ? 0.0 : fx.b * 0.7); vGlow = (s == 6 ? vec3(9.0, 4.6, 1.5) : vec3(fx.g * 1.5)) ; vCut = fx.r; vAt = position; vSl = aSlot.x; vShade = aSlot.y / 255.0; vIce = fx.b > 0.998 ? -1.0 : fx.b * 0.7; /* all of it: one of the Late */ }
+    vCol = mix(c * (0.88 + 0.24 * h1(r + 1.3)) * aSlot.y / 255.0, vec3(0.45, 0.62, 0.78), fx.b > 0.998 ? 0.0 : fx.b * 0.7); vGlow = (s == 6 ? vec3(9.0, 4.6, 1.5) : vec3(fx.g * 1.5)) ; vCut = fx.r; vAt = position; vSl = aSlot.x; vShade = aSlot.y / 255.0; vIce = fx.b > 0.998 ? -1.0 : bit(12.0) ? 0.0015 : fx.b * 0.7; /* 0.0015: you yourself, in your own shirt */ /* all of it: one of the Late */ }
 #ifdef FOLD
   vPart = aBone.x; { float t = headOf(); vTone = t < 0.5 ? vec3(1.0) : t < 1.5 ? vec3(0.80, 0.75, 0.70) : t < 2.5 ? vec3(1.02, 0.91, 0.82) : vec3(0.90, 0.88, 0.88); }
 #endif
@@ -139,7 +139,8 @@ const REAL = /* glsl */ `
       { float ed = length(vec2(ax - 0.0325, (vAt.y - 1.664) * 1.5)); realE = head * smoothstep(0.034, 0.022, ed) * step(0.03, vAt.z); }
       realR = -skin * (1.0 - realE) * (0.30 + 0.14 * blot - 0.2 * smoothstep(0.5, 0.8, smud)); }
     else if (nr > 0.0) { float nap = rn(vAt * 340.0), clump = rn(vAt * 70.0 + 9.0); c *= 1.0 + nr * (0.42 * (nap - 0.5) + 0.34 * (clump - 0.5)); realN = nr * (vec3(rn(vAt * 260.0), rn(vAt * 260.0 + 17.0), 0.5) - 0.5) * 0.34; }
-    /* wool in full sun is never a clean green */ if (skin < 0.01) c = mix(vec3(dot(c, vec3(0.3, 0.6, 0.1))) * vec3(1.05, 1.0, 0.9), c, 0.68);
+    if (vIce > 0.0008 && vIce < 0.0022 && skin < 0.01 && gun < 0.5) { /* your own linen shirt and brown trousers, so that you find yourself among the coats */ float l = dot(c, vec3(0.3, 0.6, 0.1)), strap = step(c.g * 1.32, c.r); vec3 shirt = vec3(1.95, 1.62, 1.16) * l + vec3(0.022, 0.017, 0.010), legs = vec3(1.02, 0.80, 0.58) * l; c = mix(mix(legs, shirt, smoothstep(0.955, 0.965, vAt.y)), c, strap * (1.0 - 0.0)); }
+    else /* wool in full sun is never a clean green */ if (skin < 0.01) c = mix(vec3(dot(c, vec3(0.3, 0.6, 0.1))) * vec3(1.05, 1.0, 0.9), c, 0.68);
     /* only one thing in this world is red */ { float red = smoothstep(1.7, 2.6, c.r / max(c.g, 0.002)) * (1.0 - skin) * (1.0 - gun); c = mix(c, vec3(dot(c, vec3(0.4, 0.5, 0.1))) * vec3(1.15, 1.0, 0.86), red); }
     /* the end of the scabbard strap or shirt under the chin, whatever it is made of */ if (ax < 0.03 && vAt.y > 1.36 && vAt.y < 1.56 && vAt.z > 0.02 && skin < 0.3) { c = vec3(0.028, 0.027, 0.025); realR = 0.1; }
     diffuseColor.rgb = c; }
@@ -185,7 +186,7 @@ export class Crowd {
   }
 
   constructor(data: ArrayBuffer, opt: Options, soldiers: Loaded[] = [], folk: Loaded[] = [], moreMoves: (ArrayBuffer | null)[] = []) {
-    const m = this.max = opt.max; this.shadowFar = opt.shadows === false ? 0 : opt.shadowFar ?? 120; this.budget = opt.budget ?? 9e5; this.group.name = 'crowd';
+    this.max = opt.max; const m = opt.max + 1; /* the last place is for whoever is too many: he can be moved like anyone, and is never drawn */ this.shadowFar = opt.shadows === false ? 0 : opt.shadowFar ?? 120; this.budget = opt.budget ?? 9e5; this.group.name = 'crowd';
     const n = new DataView(data).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(data, 4, n))) as Header, o = 4 + n, w = h.bones * 3;
     let poses = new Uint16Array(data.slice(o + h.pose, o + h.pose + w * h.rows * 8));
     for (const moves of moreMoves) if (moves) { const k = new DataView(moves).getUint32(0, true), x = JSON.parse(new TextDecoder().decode(new Uint8Array(moves, 4, k))) as { rows: number; clips: Record<string, ClipInfo> }, own = new Uint16Array(moves.slice(4 + k, 4 + k + w * x.rows * 8)), all = new Uint16Array(poses.length + own.length); all.set(poses); all.set(own, poses.length); poses = all; for (const [n, c] of Object.entries(x.clips)) h.clips[n] = { ...c, at: c.at + h.rows }; h.rows += x.rows; }
@@ -224,14 +225,15 @@ export class Crowd {
   }
 
   /** nobody this close to the camera is drawn: a face must not fill the picture */ clear = 0;
+  /** how many came too many */ over = 0;
   add(kind: Folk, dress: Dress = {}): number {
-    const i = this.free.pop() ?? this.top++; if (i >= this.max) { this.top = this.max; throw new Error(`crowd: more than ${this.max}`); }
+    let i = this.free.pop() ?? this.top++; if (i >= this.max) { this.top = i = this.max; this.alive--; if (!this.over++) console.warn(`crowd: more than ${this.max}`); }
     const r = (n: number) => { const s = Math.sin(i * 12.9898 + n * 78.233) * 43758.5453; return s - Math.floor(s); }, pack = (c: THREE.ColorRepresentation) => { this.c.set(c); const b = (x: number) => Math.round(Math.sqrt(Math.min(1, Math.max(0, x))) * 255); return b(this.c.r) * 65536 + b(this.c.g) * 256 + b(this.c.b); };
     const civ = kind === 'civilian'; this.kind[i] = KINDS.indexOf(kind); this.look[i] = (i % 997) + r(1);
     this.col[i * 2] = pack(dress.coat ?? (civ ? COATS[Math.floor(r(2) * COATS.length)] : 0xd9cba6)); this.col[i * 2 + 1] = pack(dress.gear ?? (civ ? CLOTH[Math.floor(r(3) * CLOTH.length)] : 0x7d6a48));
     const head = r(4), load = r(5); this.kit[i] = civ ? (head < 0.36 ? 2 : head < 0.7 ? 4 : 8) + (load < 0.34 ? 16 : load < 0.62 ? 32 : load < 0.8 ? 64 : 0) : 0;
     this.size[i] = dress.scale ?? (civ ? (r(6) < 0.14 ? 0.62 + r(7) * 0.2 : 0.92 + r(7) * 0.12) : 0.97 + r(7) * 0.07);
-    this.who[i] = civ || !this.army ? -1 : Math.min(this.army - 1, dress.man ?? (r(8) < 0.55 ? 0 : 1)); this.lean[i] = 0; if (!civ) { this.c.set(dress.coat ?? 0xd9cba6); this.kit[i] = (dress.hat ?? (this.c.r > this.c.b * 2.5 ? 'slouch' : 'cap')) === 'cap' ? 2 : 4; this.kit[i] += dress.beard === 2 ? 24 : dress.beard === 1 ? 8 : 0; this.kit[i] += (dress.tone ?? 0) * 512 + (dress.only ? 2048 : 0); }
+    this.who[i] = civ || !this.army ? -1 : Math.min(this.army - 1, dress.man ?? (r(8) < 0.55 ? 0 : 1)); this.lean[i] = 0; if (!civ) { this.c.set(dress.coat ?? 0xd9cba6); this.kit[i] = (dress.hat ?? (this.c.r > this.c.b * 2.5 ? 'slouch' : 'cap')) === 'cap' ? 2 : 4; this.kit[i] += dress.beard === 2 ? 24 : dress.beard === 1 ? 8 : 0; this.kit[i] += (dress.tone ?? 0) * 512 + (dress.only ? 2048 : 0) + (dress.mine ? 4096 : 0); }
     if (civ && this.kin.length) { if (this.kin[0].real && dress.scale === undefined) this.size[i] = 0.95 + r(7) * 0.07; /* a child is one of the two that still look right small */ const child = this.size[i] < 0.9, kin = this.kin.map((k, n) => [k, n] as const), young = kin.filter(([k]) => k.small), K = child && young.length ? young : kin, all = K.reduce((a, [k]) => a + k.share, 0); let x = r(8) * all; const [k, n] = kin[dress.kin ?? -1] ?? K.find(([q]) => (x -= q.share) <= 0) ?? K[0];
       this.who[i] = n + this.army; this.kit[i] = k.kit + (k.real ? Math.floor(r(10) * 3.99) * 512 : 0); this.size[i] *= k.size ?? 1; this.lean[i] = k.old ? 0.15 + r(9) * 0.07 : (r(9) - 0.35) * 0.11; }
     if (this.fine_.length > i) this.fine_[i] = 255; this.fxv[i] = 0; this.clip[i] = 255; this.fade[i] = 1; this.P.fill(0, i * 3, i * 3 + 3); this.Q.set([0, 0, 0, 1], i * 4); this.alive++; this.set(i, 0, 0, 0, 0, civ ? 'Stand' : 'Ready', 0); return i;
