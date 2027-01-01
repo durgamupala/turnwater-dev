@@ -1,3 +1,4 @@
+import { W as seenW, H as seenH, onSize } from './size';
 import * as THREE from 'three';
 import { installSky, SKY, skyTaken } from '../foot/sky';
 import { DIR } from './dir';
@@ -22,7 +23,7 @@ export class Cine {
   private quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); private qs = new THREE.Scene(); private qc = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   private mBright: THREE.ShaderMaterial; private mDown: THREE.ShaderMaterial; private mUp: THREE.ShaderMaterial; private mShaft: THREE.ShaderMaterial; private mOut: THREE.ShaderMaterial; private t = 0; private real?: RealCam; private mSoft?: THREE.ShaderMaterial; private mClean?: THREE.ShaderMaterial; private soft?: THREE.WebGLRenderTarget; private flat?: THREE.WebGLRenderTarget; private mAo?: THREE.ShaderMaterial; private mAoB?: THREE.ShaderMaterial; private ao?: THREE.WebGLRenderTarget; private ao2?: THREE.WebGLRenderTarget; /** soft shade where things meet: how much, and how far it reaches in metres. Only after clean() */ touch = new THREE.Vector2(0, 0.5); /** also read by speed.ts */ crisp = 0;
   /** what lies far behind goes a little soft, as through a lens: from, to (metres), how much. Only after clean() */ far = new THREE.Vector3(12, 60, 0);
-  constructor(public dpr = Math.min(devicePixelRatio, 1.6), /** the size of the picture, for a page that does not fill the window */ private size: () => [number, number] = () => [innerWidth, innerHeight]) {
+  constructor(public dpr = Math.min(devicePixelRatio, 1.6), /** the size of the picture, for a page that does not fill the window */ private size: () => [number, number] = () => [seenW(), seenH()]) {
     this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: new URLSearchParams(location.search).has('shot') }); /* asking each program for its complaints makes the page wait for every one of them */ if (!import.meta.env.DEV) this.renderer.debug.checkShaderErrors = false;
     const r = this.renderer; r.toneMapping = THREE.NoToneMapping; r.outputColorSpace = THREE.LinearSRGBColorSpace; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.info.autoReset = false;
     const H = { type: THREE.HalfFloatType, depthBuffer: false };
@@ -58,7 +59,7 @@ export class Cine {
         c += (h(floor(vUv * res) + tm) - 0.5) * gr; gl_FragColor = vec4(c, 1.0); }`,
       { t: { value: null }, b: { value: null }, sh: { value: null }, ex: { value: 1 }, bl: { value: 0 }, sk: { value: 0 }, sat: { value: 1 }, con: { value: 1 }, vig: { value: 0 }, gr: { value: 0 }, tm: { value: 0 }, rim: { value: 0.0012 }, so: { value: null }, ao: { value: null }, tch: { value: 0 }, skz: { value: 0 }, dp: { value: null }, far: { value: this.far }, nf: { value: new THREE.Vector2(0.05, 1200) }, lift: { value: null }, gain: { value: null }, cS: { value: null }, cL: { value: null }, hit: { value: this.hit }, foc: { value: this.focus }, at: { value: this.at }, at2: { value: this.at2 }, mv: { value: this.mv }, res: { value: new THREE.Vector2() } });
     if (REAL) this.real = new RealCam(this.rt, this.mOut, pass);
-    document.body.prepend(r.domElement); this.fit(); addEventListener('resize', () => this.fit());
+    document.body.prepend(r.domElement); this.fit(); onSize(() => this.fit());
   }
   /** ?fps: a small readout for testing on a real phone. Pictures a second over the last two seconds, the slowest one in twenty, and what was drawn */
   private meter = new URLSearchParams(location.search).has('fps') ? (() => {

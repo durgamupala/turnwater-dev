@@ -1,3 +1,4 @@
+import { W as seenW, H as seenH } from './size';
 import { DIR } from './dir';
 import * as THREE from 'three';
 
@@ -346,7 +347,7 @@ export class Crowd {
   }
 
   update(camera: THREE.PerspectiveCamera, dt: number, screenHeight = 0) {
-    this.t += dt; camera.updateMatrixWorld(); this.frustum.setFromProjectionMatrix(this.pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); if (!screenHeight) screenHeight = innerHeight * Math.min(devicePixelRatio, 2);
+    this.t += dt; camera.updateMatrixWorld(); this.frustum.setFromProjectionMatrix(this.pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); if (!screenHeight) screenHeight = seenH() * Math.min(devicePixelRatio, 2);
     const e = camera.matrixWorld.elements, cx = e[12], cy = e[13], cz = e[14], K = (1.8 * screenHeight * camera.projectionMatrix.elements[5]) / 2, d0 = Math.max(this.close, K * this.bias / this.px[0]), d1 = Math.max(this.close * 3, K * this.bias / this.px[1]), dh = K / this.heroPx, sf = this.shadowFar, S = this.stats, step = dt / FADE;
     for (const d of [...this.draws, ...this.hero]) d.n = 0; for (const d of this.casts) d.n = 0; S.lods[0] = S.lods[1] = S.lods[2] = S.drawn = S.shadows = S.tris = S.calls = 0; S.alive = this.alive;
     if (this.fine_.length !== this.max) { this.fine_ = new Uint8Array(this.max).fill(255); this.fineT = new Float32Array(this.max); this.best = new Uint8Array(this.max); } { /* the finest bodies go to those who are nearest, and whoever has one keeps it until somebody is clearly nearer */ const l: [number, number][] = []; for (let i = 0; i < this.top; i++) if (this.kind[i] === 0 && this.who[i] >= 0) { const d = Math.hypot(this.P[i * 3] - cx, this.P[i * 3 + 1] + 0.9 - cy, this.P[i * 3 + 2] - cz) / this.size[i]; if (d < dh * 1.15) l.push([d * (this.best[i] ? 0.8 : 1), i]); } l.sort((a, b) => a[0] - b[0]); this.best.fill(0); for (let n = 0; n < Math.min(this.heroes, l.length); n++) if (l[n][0] < dh) this.best[l[n][1]] = 1; }
