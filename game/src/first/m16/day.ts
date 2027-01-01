@@ -16,7 +16,7 @@ export const day = (M: Dig, H: Horde): Record<string, Part> => {
     blast(_S, p, mine) { if (first && !ball) { if (mine) { /* sent back: the letter stays in his hand */ letter(true); return; } ball = { p: { ...p }, t: 0 }; S.ev.push({ k: 'sound', s: 'earth', n: 1, p }, { k: 'shake', n: 0.7 }); M.fx.push({ k: 'dust', p, n: 14 }); if (hyp(p.x - S.you.x, p.z - S.you.z) < 1.6) S.hurt(18, p); letter(false); return; } H.blast(p, mine); },
     end() { M.onDone = () => {}; M.plan = false; M.ghost = null; S.hint = ''; },
     note: () => (first ? '' : `${stockLine(M)}\ndark in ${Math.max(0, Math.floor((LEN - T) / 60))}:${String(Math.max(0, Math.floor((LEN - T) % 60))).padStart(2, '0')}`),
-    spots: () => { const l: { p: P3; s: string }[] = []; if (T < 60) l.push({ p: V(STORE.x, 1.6, STORE.z - 1), s: 'stores' }, { p: V(FORGE.x, 2.4, FORGE.z), s: 'Goran sells' }); return l; },
+    spots: () => { const l: { p: P3; s: string }[] = []; if (T < 60) l.push({ p: V(STORE.x, 1.6, STORE.z - 1), s: 'stores' }); return l; },
     step(_S, dt, i) { const w = dt * S.slow, y = S.you; M.tick(w); H.step(w); M.labour(w, false); tools(M); if (ball) ball.t += w; if (first) { if (S.pt > 5.5 && !S.shots.length) letter(false); return; }
       T += w; M.night = Math.max(0, (T - LEN * 0.62) / (LEN * 0.38)); M.sky = M.night > 0.72 ? 'dusk' : 'day';
       if (T > 9) L.once(S, 'BUILD, and choose what stands where. The others fetch wood and stone.'); if (T > 26 && !built) L.once(S, 'Hammer with them, and it goes faster.'); if (T > 60) L.once(S, 'Oaks and boulders lie all round the hill. What you chop or break yourself is there at once.'); if (T > 95) L.once(S, 'The top is yours alone. A maze costs them time, a ditch stops wheels, stakes stop a run.');
