@@ -1,0 +1,30 @@
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { OUTDOORS, type Outdoors } from '../../inch/places/light';
+import { lean } from '../few';
+import { DAY as DAY18, DUSK as DUSK18, FOG as FOG18 } from '../m18/look_village';
+import type { Kit, Mission, Stage } from '../missions';
+import { setMood } from '../mood';
+import { plain } from '../plain';
+import { lines } from '../signs';
+import { GirlLook } from './look_girl';
+import { HouseLook } from './look_house';
+import { LandLook } from './look_land';
+import { LiveLook } from './look_live';
+import { inBarn, inIce, inRoom } from './plan';
+import { DOORS } from './fog';
+import { rules, under } from './rules';
+import type { Sky } from './state';
+/* Mission 49, "The empty bed". plan.ts is the old orchard as numbers, state.ts what the scenes share (hounds, lamps, the machine, who holds which hedge), start/hedges/fog/eater/end.ts the ten scenes, look_*.ts the picture. */
+const K = (r: number, g: number, b: number) => new THREE.Color(r, g, b), D = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z).normalize();
+const day: Outdoors = { ...DAY18, dir: D(0.62, 0.44, 0.42), sun: { color: K(1, 0.90, 0.76), power: 4.2 }, eye: 1.0, sky: { ...DAY18.sky, zenith: K(0.14, 0.23, 0.38), mid: K(0.34, 0.43, 0.54), low: K(0.68, 0.68, 0.65), cover: 0.58, seed: 5.1 }, air: { cool: K(0.43, 0.47, 0.52), warm: K(0.80, 0.72, 0.60), haze: 0.0034, from: 20 } };
+const mist: Outdoors = { ...FOG18, dir: D(0.7, 0.26, 0.5), sun: { color: K(1, 0.88, 0.72), power: 2.9 }, eye: 1.05, air: { cool: K(0.46, 0.49, 0.52), warm: K(0.80, 0.70, 0.56), haze: 0.011, from: 9 } };
+export const SKY: Record<Sky, Outdoors> = { room: { ...mist, eye: 1.1 }, mist, day, fog: { ...FOG18, sun: { color: K(0.95, 0.94, 0.92), power: 1.1 }, eye: 1.02, air: { cool: K(0.43, 0.45, 0.47), warm: K(0.50, 0.50, 0.48), haze: 0.055, from: 3 } }, gold: { ...DUSK18, dir: D(-0.72, 0.30, 0.50), sun: { color: K(1, 0.74, 0.46), power: 4.6 }, air: { ...DUSK18.air, haze: 0.0040, from: 16 } }, after: { ...DUSK18, dir: D(-0.72, 0.20, 0.52), sun: { color: K(1, 0.66, 0.42), power: 3.2 }, eye: 1.16, air: { cool: K(0.30, 0.34, 0.42), warm: K(0.72, 0.52, 0.38), haze: 0.006, from: 14 } } };
+export const mission: Mission = { n: 49, name: 'The empty bed', first: 'p_49_bed', sky: SKY.room,
+  async make(k: Kit) { const { S, view, world, film } = k, { M, nav } = rules(S, k), l = new GLTFLoader(), tl = new THREE.TextureLoader(); l.setMeshoptDecoder(MeshoptDecoder); const L = new LandLook(world.stuff), H = new HouseLook(world.stuff), live = new LiveLook(M, k, H), girl = new GirlLook(M, world.stuff); L.make(world.stuff.grass, world.stuff.mud); await Promise.all([H.load(l, tl), live.load(l), girl.load(H.wool)]); const group = new THREE.Group(); L.main.add(H.group); group.add(L.group, live.group, girl.group);
+    const first = () => (window as never as { first?: { cam: THREE.PerspectiveCamera; yaw: number; pitch: number; set(y: number, p: number): void } }).first; Object.assign(window, { m49: { M, nav, L, H, live, girl, k } }); let sky = '', dark = 0, fires: unknown[] | null = null; const start = S.start.bind(S); S.start = (p) => { start(p); if (String(p).startsWith('p_49_')) { first()?.set(S.you.yaw, S.you.pitch); M.turnTo = null; } };
+    const budget = view.crowd.budget, FROST: Record<Sky, number> = { room: 0.9, mist: 0.95, day: 0.5, fog: 0.7, gold: 0.25, after: 0.45 }, LIT: Record<Sky, [number, number, number]> = { room: [0.44, 0.40, 0.34], mist: [0.46, 0.46, 0.46], day: [0.48, 0.46, 0.42], fog: [0.42, 0.43, 0.44], gold: [0.50, 0.41, 0.32], after: [0.40, 0.37, 0.36] };
+    const stage: Stage = { group, ground: under, light: () => { sky = ''; film.sun.castShadow = true; fires = world.fires.splice(0); world.fires.push({ p: new THREE.Vector3(2700, -60, 0), s: 0.01 } as never); }, update(dt) { const f = first(); if (!f) return; if (M.turnTo) { f.set(...M.turnTo); M.turnTo = null; } if (!M.on) return; const c = f.cam.position, room = inRoom(c.x, c.y, c.z), inn = room || (inBarn(c.x, c.z) && c.y < 6) || (inIce(c.x, c.z) && c.y < 3.3) || c.z > 52.5 && c.z < 56.5 && c.x - 2000 > 1.9 && c.x - 2000 < 5.4 ? 1 : 0; dark += (inn - dark) * Math.min(1, dt * 3); if (M.sky !== sky) { sky = M.sky; OUTDOORS.S6 = SKY[M.sky]; film.set('S6'); setMood(film); film.sun.castShadow = true; view.air = M.sky === 'fog' ? 1.3 : 0.9; view.lit(LIT[M.sky]); } const q = SKY[M.sky]; k.scene.environmentIntensity = q.env * (1 + 1.5 * dark); film.cine.grade.exposure = q.eye * (1 + 0.35 * dark);
+      view.crowd.budget = S.pals.length + S.foes.length > 90 ? 150000 : 200000; view.crowd.plain = S.pals.length + S.foes.length > 90 ? 26 : 1e9; const w = dt * (S.dead ? 0.25 : S.slow); L.update(w, f.cam, FROST[M.sky]); H.update(w, M.room, M.cover, DOORS.shut, M.lorry, room || M.sky === 'room'); live.update(w, f.cam); girl.update(w, f.cam); }, leave() { live.clear(); view.crowd.budget = budget; view.crowd.plain = 1e9; view.air = 1; view.lit(null); if (fires) { world.fires.splice(0); world.fires.push(...(fires as never[])); fires = null; } } };
+    lines(S, 'p_49_', 76); plain(S, 49); return lean(group, stage, () => first()?.cam, { skip: /live49|haze49|hedges49|stubs49|main49|mead49|lorryB49|flap49/, film: { scene: k.scene, sun: film.sun }, many: { tree49: { far: 70 }, willow49: { far: 90 } } } as never); } };
