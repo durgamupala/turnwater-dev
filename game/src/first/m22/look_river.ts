@@ -9,7 +9,7 @@ import { X, type Market } from './state';
 /* The river: water that shows the lamps, pale where it's shallow, and two banks that go by. */
 const K = (r: number, g: number, b: number) => new THREE.Color(r, g, b), P = 256, N = 12;
 export const EVENING: Outdoors = { ...DUSK, dir: V(-0.86, 0.24, 0.42).normalize(), sun: { color: K(1, 0.60, 0.32), power: 3.6 }, env: 0.66, eye: 1.06, sky: { ...DUSK.sky, cover: 0.42, seed: 8.1 }, air: { ...DUSK.air, haze: 0.0036, from: 14 } };
-export const NIGHT: Outdoors = { ...NIGHT0, env: 0.62, eye: 1.12, sun: { color: K(0.55, 0.72, 1), power: 2.6 } }, DAWN: Outdoors = { ...DAWN0, dir: V(0.80, 0.30, 0.45).normalize() };
+export const NIGHT: Outdoors = { ...NIGHT0, env: 0.62, eye: 1.12, sun: { color: K(0.55, 0.72, 1), power: 2.6 } }, DAWN: Outdoors = { ...DAWN0, dir: V(0.80, 0.30, 0.45).normalize(), sun: { ...DAWN0.sun, power: 2.5 }, env: (DAWN0.env ?? 1) * 1.05 };
 /** how high the bank lies, for x inside one stretch of 256 m that repeats, and w metres from the middle of the river */
 const wob = (x: number, s: number) => { const a = x / P * Math.PI * 2; return Math.sin(a * 3 + s) * 0.5 + Math.sin(a * 7 + s * 2.3) * 0.3 + Math.sin(a * 13 + s * 4.1) * 0.2; }; export const bankAt = (x: number, w: number, s: number) => { const edge = 74 + 6 * wob(x, s), d = w - edge; return d < 0 ? Math.max(-2.4, d * 0.28) : Math.min(1.5, d * 0.34) + Math.max(0, d - 14) * 0.085 + 0.5 * wob(x + w * 1.3, s + 2) * Math.min(1, d / 10); };
 export interface Glow { p: THREE.Vector3; c: THREE.Color; k: number }
