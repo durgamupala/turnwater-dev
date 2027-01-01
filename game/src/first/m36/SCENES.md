@@ -5,6 +5,7 @@ Instead of a battle of a thousand, each town sends its best shot into a deserted
 2. **Ten windows** (`p_36_street`): she runs along upstairs, you see her pass the windows. Some windows hold a mirror: then she stands in the one behind you. Three hits: hat, strap, the glass on her rifle.
 3. **Footprints** (`p_36_sand`): the sand yard. She reads your prints, you read hers. Walk backwards and she goes the wrong way. Broken glass under your boots tells her everything. Shoot, or put a hand on her shoulder.
 4. **The mirror maker** (`p_36_mirrors`): a hall between two walls of mirrors. Three of her, one is real. Wrong one: a pane less, and she answers.
+4b. **Now we change** (`p_36_swap`): you have the ten windows and the bridge, she has the street. She believes you where she saw or heard you last; she runs under your floor and shoots up through the boards. Four hits.
 5. **Noon** (`p_36_noon`): ten paces, the bell, both shoot. A third ball comes down from the shot tower and hits both of yours in the air. He's called Plumb. He never misses. Across the square from shade to shade, and mirrors on wheels that show him a man who isn't there.
 6. **The works** (`p_36_works`): his men come in from three sides, forty of them, into the great hall, where he can see you only in the patches of sun. Saltanat has one bullet at a time and takes whoever you point at. The great lamp hangs over the gate by one chain.
 7. **The winter garden** (`p_36_garden`): forty metres of glass roof. One holds the hand mirror and blinds him, the other runs. Take turns.

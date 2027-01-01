@@ -4,11 +4,12 @@ import { Shops } from '../shop';
 import { after } from './after';
 import { duel } from './duel';
 import { inTower, RAILS, SHAFT, TOWER, X } from './plan';
+import { swap } from './swap';
 import { Plumb } from './plumb';
 import { hyp, live, Town, V } from './town';
 /** everything of mission 36 that needs no picture */
 export function rules(S: Sim, k: Pick<Kit, 'done'>) {
-  const T = new Town(S, k), B = new Plumb(T), on = () => S.phase.startsWith('p_36_'); for (const [id, p] of Object.entries({ ...duel(T, B), ...after(T, B) })) S.parts[id] = T.part(p);
+  const T = new Town(S, k), B = new Plumb(T), on = () => S.phase.startsWith('p_36_'); for (const [id, p] of Object.entries({ ...duel(T, B), ...swap(T, B), ...after(T, B) })) S.parts[id] = T.part(p);
   const lamp = S.solids.add({ x: X + 51.6, z: 0, hx: 1.7, hz: 1.7, round: 1.7, y0: 0, y1: 1.5, turn: 0, id: 'lamp', off: true }); T.lampOn = (v) => { lamp.off = !v; T.flow.look(V(X + 51.6, 0, 0), 3); };
   const go = S.go.bind(S); S.go = (f, x, z, dt, slide = false) => { if (!on() || !T.flow.on(f.x, f.z) || f.y > 1.2) return go(f, x, z, dt, slide); const l = hyp(x - f.x, z - f.z); if (l < 0.24) return true; const w = T.flow.next(f, V(x, 0, z)); if (!w) return l < 2.5; const last = Math.abs(w.x - x) + Math.abs(w.z - z) < 0.01, t = f.tx, u = f.tz, p = f.path, q = f.seen, r = go(f, w.x, w.z, dt, true); f.tx = t; f.tz = u; f.path = p; f.seen = q; return last && r; };
   const fl = S.floor.bind(S); S.floor = (f) => (on() ? S.solids.floor(f.x, f.z, f.y + 0.1) : fl(f));
