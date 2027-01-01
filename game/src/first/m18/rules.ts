@@ -1,4 +1,4 @@
-import { talk } from '../talk';
+import { near } from '../near';
 import { apart } from '../m2/apart';
 import { Nav, walkers } from '../m2/nav';
 import type { Kit } from '../missions';
@@ -13,7 +13,7 @@ import { start } from './start';
 import { Old } from './state';
 /** everything of mission 18 that needs no picture */
 export function rules(S: Sim, k: Pick<Kit, 'done'>) {
-  talk(S, 'p_18_', { crew: ['“You talk funny. Are all people so clean where you come from?”', '“That hill’s been there longer than my grandmother. And she’s old.”', '“A wall’s only stones that have agreed on something.”', '“When they come, they shout first. Then it’s quick.”', '“You hold that sword like a broom. It’s all right. I hold brooms like a sword.”'], old: ['“The young ones run to the wall. I run to the kettle.”', '“I’ve seen three lords. They all had the same horse.”'], '*': ['“Mind the goat. She’s in charge.”', '“Bread’s hard, but it’s ours.”'] });
+  near(S, 'p_18_', { old: ['“You talk funny. Are all people so clean where you come from?”', '“That hill’s been there longer than my grandmother. And she’s old.”', '“A wall’s only stones that have agreed on something.”', '“When they come, they shout first. Then it’s quick.”', '“You hold that sword like a broom. It’s all right. I hold brooms like a sword.”', '“The young ones run to the wall. I run to the kettle.”', '“I’ve seen three lords. They all had the same horse.”'], '': ['“Mind the goat. She’s in charge.”', '“Bread’s hard, but it’s ours.”'] });
   const M = new Old(S), B = new Blade(M), cast = S.solids.ray.bind(S.solids), move = S.solids.move.bind(S.solids);
   S.solids.ray = (o, d, max, thick = 0, all = false) => { const q = cast(o, d, max, thick, all); if (o.x < 1100) return q; const t = ray(o, d, q.t); return t < q.t ? { t, hit: null } : q; }; S.solids.move = (p, r, dx, dz, tall) => ((p as unknown) === S.you && M.H.fixed ? false : move(p, r, dx, dz, tall));
   /* two flights over one another: each only counts for whoever is near its height */ const floor = S.solids.floor.bind(S.solids); S.solids.floor = (x, z, y) => { const h = floor(x, z, y); if (x < 1100) return h; const s = slope(x, z); return s !== null && s > h && s <= y + 0.36 ? s : h; };
