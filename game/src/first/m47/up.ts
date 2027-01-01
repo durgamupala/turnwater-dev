@@ -42,7 +42,7 @@ export function up(M: Keep): Record<string, Part> { const { S } = M; let st = 0,
         /* whoever stands still for too long gets noticed */ cold = y.still > 9 ? cold + dt : 0; if (cold > 3) { cold = -14; S.say('“Armourer! Are they paying you to stand about?” shouts the sergeant.'); }
         if (leave) M.once('enough', 'You could go now. Or you could take a few more. He can’t shoot who hasn’t got a bolt.'); if (leave && far(0, 9.6) < 3.2 && !M.job) M.offer('THAT’S ENOUGH', () => to(1)); if (left <= 0 || M.bare.size >= ALL) { to(1); if (M.bare.size < ALL) S.say('At the big gate somebody’s shouting: “I’m the armourer! Who’s got my box?” Time to go.'); else S.say('Three hundred bolts. Your arms are as long as an ape’s. And at the gate somebody’s shouting: “I’m the armourer!”'); } }
       if (st === 1) { const t = thing('kettle'); S.goal = { s: 'Hide the bolts in the soup', at: at(t.u, t.z + 1.0, 1.1), name: 'Soup' }; if (far(t.u, t.z) < 2.3 && !M.job) M.offer('TIP THEM IN', () => M.work('tip', 1.2, at(t.u, t.z, 1), () => { M.arms(null); M.noise.push({ s: 'splash', n: 1, p: at(t.u, t.z, 1) }); M.puffs.push({ p: at(t.u, t.z, 1.1), n: 14, k: 'steam' }); S.ev.push({ k: 'goal' }); S.coins += 5; to(2); S.say(M.bare.size > 8 ? 'They sink very slowly. It’s a thick soup. Now it’s a strong one, too.' : 'They sink very slowly. It’s a thick soup.'); })); if (stT > 26) M.once('hurry', 'The real armourer’s asking his way from row to row. Into the soup with it!'); }
-      if (st === 2 && stT > 2.6) S.start('p_47_soup'); void seen; },
+      if (st === 2 && stT > 2.6) S.start('p_47_drill'); void seen; },
     end() { M.endJob(); S.hint = ''; } };
 
   // ---------- 3 ----------
