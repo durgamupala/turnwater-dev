@@ -21,6 +21,7 @@ export const WAYS: Way[] = [
   { w: 5.2, p: [[2110, 31, 8.6], [2098, 31.5, 8.6], [2090, 33, 8.6]] },
   { w: 1.9, p: [[2070, 27, 0.2], [2074, 33, 2.6], [2081, 37, 5.8], [2090, 36, 8.6]] },
 ];
+/** here the rock that is drawn comes forward and goes back, and so nobody gets past FOOT metres beyond the floor */ export const FOOT = 5.9, leans = (x: number, u: number) => !WAYS.some((q) => x > Math.min(q.p[0][0], q.p.at(-1)![0]) - 9 && x < Math.max(q.p[0][0], q.p.at(-1)![0]) + 9 && u > 0);
 const near = (w: Way, x: number, u: number): [number, number] => { let b = 1e9, y = 0; for (let i = 0; i < w.p.length - 1; i++) { const [ax, au, ay] = w.p[i], [bx, bu, by] = w.p[i + 1], dx = bx - ax, du = bu - au, t = cl(((x - ax) * dx + (u - au) * du) / (dx * dx + du * du), 0, 1), d = Math.hypot(x - ax - dx * t, u - au - du * t); if (d < b) { b = d; y = mix(ay, by, t); } } return [b, y]; };
 /** how high the rim is */ export const rim = (x: number, side: number) => 27 + 15 * noise(x / 46, side * 7 + 20) + 5 * noise(x / 13, side * 3);
 /** a side arm of the stream cuts the road here: the road climbs a little and a wooden bridge goes over. Riders jump it, wagons need the bridge */
@@ -54,6 +55,6 @@ export function hook(S: Solids, g: Gorge, stays: (p: P3) => boolean = () => fals
   const STEEP = 1.1, ray = S.ray.bind(S), move = S.move.bind(S);
   S.ray = (o, d, max, thick = 0, all = false) => { const q = ray(o, d, max, thick, all); if (o.x < 1100) return q; const t = g.ray(o, d, q.t); return t < q.t ? { t, hit: null } : q; };
   S.move = (p, r, dx, dz, tall) => { if (p.x < 1100) return move(p, r, dx, dz, tall); if (stays(p)) return false; const L = Math.hypot(dx, dz), n = Math.max(1, Math.ceil(L / 0.2)); let hit = false;
-    for (let i = 0; i < n; i++) { const ox = p.x, oz = p.z; if (move(p, r, dx / n, dz / n, tall)) hit = true; if (p.y > g.y(ox, oz) + 0.8) continue; const [a, b] = g.steep(p.x, p.z), k = Math.hypot(a, b); if (k < STEEP) continue; const [c, e] = g.steep(ox, oz); if (Math.hypot(c, e) > k && k < 9) continue; hit = true; const u = a / k, w = b / k, along = (p.x - ox) * -w + (p.z - oz) * u; p.x = ox; p.z = oz; move(p, r, -w * along, u * along, tall); const [f, h] = g.steep(p.x, p.z); if (Math.hypot(f, h) >= Math.max(STEEP, Math.hypot(c, e) + 0.001)) { p.x = ox; p.z = oz; } } return hit; };
+    for (let i = 0; i < n; i++) { const ox = p.x, oz = p.z; if (move(p, r, dx / n, dz / n, tall)) hit = true; { const c = g.mid(p.x), u = p.z - c, m = wide(p.x) + FOOT; if (Math.abs(u) > m && Math.abs(u) < m + 1.5 && leans(p.x, u)) { hit = true; p.z = c + Math.sign(u) * m; } } if (p.y > g.y(ox, oz) + 0.8) continue; const [a, b] = g.steep(p.x, p.z), k = Math.hypot(a, b); if (k < STEEP) continue; const [c, e] = g.steep(ox, oz); if (Math.hypot(c, e) > k && k < 9) continue; hit = true; const u = a / k, w = b / k, along = (p.x - ox) * -w + (p.z - oz) * u; p.x = ox; p.z = oz; move(p, r, -w * along, u * along, tall); const [f, h] = g.steep(p.x, p.z); if (Math.hypot(f, h) >= Math.max(STEEP, Math.hypot(c, e) + 0.001)) { p.x = ox; p.z = oz; } } return hit; };
   void STEP_UP;
 }
