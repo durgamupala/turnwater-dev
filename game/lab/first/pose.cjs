@@ -1,0 +1,13 @@
+/* the player himself from any side while he walks, runs, shoots. node lab/first/pose.cjs OUT.png [COLS]; steps in WHAT='[[mx,my,duck,fire,sideAngle,steps],..]'; AT='[x,z,yaw,pitch,y]' ; PART=p_cart */
+const { chromium } = require('playwright'), fs = require('fs'); (async () => { const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 360, height: 460 } }); p.on('pageerror', (e) => console.log('ERR', e.message.slice(0, 200)));
+await p.goto('http://127.0.0.1:5210/first.html?hand&dpr=1&skip' + (process.env.Q || '')); await p.waitForFunction(() => window.ready, null, { timeout: 200000 });
+await p.evaluate((P) => { window.F = first; window.S = F.sim; window.requestAnimationFrame = () => 0; F.go(true); S.start(P); window.D = F.film.draw.bind(F.film); F.film.draw = () => {}; const step = S.step.bind(S); window.I = {}; S.step = (d, i) => { Object.assign(i, I); S.you.hp = 100; S.you.god = 1; S.you.gun = 'rifle'; S.pool = null; S.pals = []; S.foes = []; S.shots = []; return step(d, i); }; }, process.env.PART || 'p_cart');
+const at = JSON.parse(process.env.AT || '[30,0,1.57,0,0]'), W = JSON.parse(process.env.WHAT || '[[0,0,0,1,1.57,20],[0,0.4,0,1,1.57,20],[0,1,0,1,1.57,10],[1,0,0,1,1.57,10],[-1,0,0,1,1.57,10],[0,0,1,1,1.57,20]]'); let i = 0;
+for (const [mx, my, duck, fire, side, n, dist] of W) { const r = await p.evaluate(([x, z, yaw, pitch, y, mx, my, duck, fire, side, n, dist]) => { F.view.me.place = 2; I = { mx, my, duck: !!duck, fire: false }; Object.assign(S.you, { x, z, y, vy: 0, load: 0, ammo: 10, cool: -2 }); F.set(yaw, pitch); for (let k = 0; k < n; k++) { I.fire = !!fire && k > n - 8; S.you.ammo = 10; F.set(yaw, pitch); F.run(1 / 30); } const c = F.cam, Y = S.you, a = yaw + side, L = dist || 2.6; c.position.set(Y.x + Math.sin(a) * L, Y.y + 1.35, Y.z + Math.cos(a) * L); c.lookAt(Y.x + Math.sin(yaw) * 0.25, Y.y + 0.98, Y.z + Math.cos(yaw) * 0.25); c.updateMatrixWorld(); F.film.gl.shadowMap.needsUpdate = true; D(c, c.position); const m = F.view.me; return [F.film.gl.domElement.toDataURL('image/png'), `${m.foe?.clip} up ${m.up?.toFixed(2)} tw ${m.tw?.toFixed(2)} off ${m.off.toFixed(3)} speed ${Y.speed.toFixed(1)}`]; }, [...at, mx, my, duck, fire, side, n, dist]); console.log(i, r[1]); fs.writeFileSync(`/tmp/pose_${i++}.png`, Buffer.from(r[0].split(',')[1], 'base64')); } await b.close();
+require('child_process').execSync(`python3 -c "
+from PIL import Image
+im=[Image.open(f'/tmp/pose_{i}.png').convert('RGB') for i in range(${i})]
+c=${+(process.argv[3] || 3)}
+w,h=im[0].size;s=Image.new('RGB',(w*c,h*((len(im)+c-1)//c)))
+for i,m in enumerate(im): s.paste(m,(i%c*w,i//c*h))
+s.save('${process.argv[2]}')"`); })();
