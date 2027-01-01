@@ -15,3 +15,4 @@ export const STALLS: Stall[] = [
 
 /** the doors of the street: along it, and which side */ export const DOORS: [number, 1 | -1][] = [[-1.75, 1], [1.28, 1], [26.76, 1], [37.5, 1], [45.5, 1], [63.1, 1], [67.3, 1], [2.75, -1], [15.2, -1], [23, -1], [37.4, -1], [42.1, -1], [49.4, -1], [56.8, -1]];
 /** the eight marks on the road; the eighth one's way begins at the first number and ends wherever his steps take him */ export const MARKS: [number, number, string][] = [[15.2, -2.9, 'the door'], [9.2, 2.6, 'the window'], [24.5, 2.4, 'the cart'], [20.5, -2.6, 'the lamp'], [34.5, 1.6, 'the church bell'], [29.6, -2.4, 'the neighbours'], [4.0, -1.6, 'the sky']], GO = { x: -2.2, z: 0.2 };
+/** where the hay carts stand */ export const HAY: [number, number][] = [[67.1, 1.95], [67.1, -1.95]];
