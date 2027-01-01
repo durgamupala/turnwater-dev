@@ -33,6 +33,15 @@ const { chromium } = require('playwright'); (async () => { const [w, k] = proces
       ['wrong count', `S.start('p_32_last');D.put(-1.3,5.3,-1.57);run(.5,1);{const o=S.offers.find(o=>/TIE/.test(o.s));o&&o.go()};D.put(2,3,-1.57)`, 0.5, 'WRONG', 5, 'S.goal.s'],
       ['open it', `{const p=D.plan;p&&D.put(p.x,p.z,0)}`, 0.5, 'OPEN', 3, 'D.paper'],
       ['hit', `S.start('p_32_last');D.put(-6.6,0,-1.57);S.you.y=5;`, 1, 'KNOW', 0.5, 'S.offers.map(o=>o.s)'],
+    ], c: [
+      ['that one', `S.start('p_32_watch');run(7,1)`, 0.2, 'THAT ONE', 0.3, 'S.goal.s'],
+      ['hammer', `S.start('p_32_flour');S.coins=30;run(1,1);D.put(61.5,3.3,0)`, 0.5, 'HAMMER|HIT|RING', 0.6, '[S.coins,S.offers.map(o=>o.s)]'],
+      ['tins', `D.put(65.1,1.8,0)`, 0.5, 'THREE BALLS', 0.4, '[S.coins,S.offers.map(o=>o.s)]'],
+      ['throw', `first.set(0,-0.08)`, 0.2, 'THROW', 0.5, 'S.hint'],
+      ['cups', `{const q=m32.STALLS?m32.STALLS.find(s=>s.w==='nuts'):null;if(q)D.put(q.x,q.side*3.0,q.side>0?0:3.14)}`, 0.5, 'CUP|NUT', 3, 'S.offers.map(o=>o.s)'],
+      ['trick', `S.start('p_32_ready');run(0.5,1);{const q=S.goal.at||S.part.spots(S)[0].p;window.q=q;D.put(q.x,q.z-Math.sign(q.z||1)*1.1,q.z>0?0:3.14)}`, 0.6, '.', 3, '[[...D.got],S.offers.map(o=>o.s)]'],
+      ['pin', `S.start('p_32_wagon');run(1,1);for(const f of S.foes)f.hp=1,f.st='dead';D.wagon.on=0;D.put(D.wagon.x,1.9,3.14)`, 0.3, 'PIN', 2.2, 'D.wagon.pins'],
+      ['knock', `D.put(D.wagon.x,0,-1.57);S.you.y=2.1`, 0.1, 'KNOCK', 0.5, 'D.wagon.hatch'],
     ] };
   const hold = async (id, t) => { const [x, y] = await mid(id); await T('touchStart', [[x, y, 3]]); await run(t); await T('touchEnd', []); await run(0.1); };
   for (const q of Q) for (const [n, set, t, b2, t2, chk] of L[q]) { if (ONLY && !ONLY.test(n)) continue; if (set) await ev(`(()=>{${set}})()`); if (t) await run(t); await over(n); let r = ''; if (b2 === 'STICK') await drag(0, -45, t2); else if (b2 === 'STICK2') await drag(45, 0, t2); else if (b2 === 'STICKN') await drag(0, -5, t2); else if (b2 === 'RUNJUMP') { const [x, y] = await mid('stick'); await T('touchStart', [[x, y, 1]]); await T('touchMove', [[x, y - 45, 1]]); await run(0.42); const d = await mid('duck'); await T('touchStart', [[x, y - 45, 1], [...d, 4]]); await run(0.1); await T('touchEnd', [[x, y - 45, 1]]); await run(t2); await T('touchEnd', []); } else if (b2 === 'JUMP') { await hold('duck', 0.1); await run(t2); } else if (b2 === 'FIRE') await hold('fire', t2); else if (b2 === 'HOLD') { const [x, y] = await mid('stop'); await T('touchStart', [[x, y, 2]]); await run(0.4); } else if (b2) { r = await press(new RegExp(b2)); if (t2) await run(t2); } say(n, [r, await ev(chk)]); if (b2 === 'HOLD') { await T('touchEnd', []); await run(0.3); } await pic(q + n.replace(/\W+/g, '_')); }
