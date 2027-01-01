@@ -1,3 +1,4 @@
+import { calmer } from '../calmer';
 import { gentle } from '../gentle';
 import { Nav, walkers } from '../m2/nav';
 import { rows } from '../m20/rules';
@@ -22,7 +23,7 @@ export function rules(S: Sim, done: (t: string, w: string) => void) { const gate
   const wall = S.solids.add({ x: X + BRICK.u, z: 0, turn: 0, hx: 0.16, hz: 1.5, y0: -0.3, y1: 0.1, id: 'bricks31' });
   const nav = new Nav(S.solids, { y: ground, steep: (x, z): [number, number] => { const g = ground(x, z); for (const [a, b] of [[0.5, 0], [-0.5, 0], [0, 0.5], [0, -0.5]]) if (Math.abs(ground(x + a, z + b) - g) > 0.75) return [9, 0]; return [0, 0]; } }, [X - 2, X + 1716, -36, 36]); walkers(S, nav);
   const M = new Under(S, nav, gates), shops = new Shops(STALLS.map((q) => ({ id: q.id, name: q.name, at: V(X + q.u, 0, q.z), on: V(X + q.on[0], 0.9, q.on[1]), goods: q.goods, open: () => M.sold === 1 }))); M.clearAt = (u, z) => !S.solids.touches(X + u, z, ground(X + u, z), 0.34);
-  Object.assign(S.parts, down(M), folk(M, shops), deep(M), more(M), last(M, done)); gentle(S, 'p_31_'); const mine = () => String(S.phase).startsWith('p_31_'), step = S.step.bind(S); let wy = 0, told = -99, side = 1;
+  Object.assign(S.parts, down(M), folk(M, shops), deep(M), more(M), last(M, done)); gentle(S, 'p_31_'); calmer(S, 'p_31_', { minds: true }); const mine = () => String(S.phase).startsWith('p_31_'), step = S.step.bind(S); let wy = 0, told = -99, side = 1;
   /* his head stops at the vault: he never jumps into it, and it never pushes him out through a wall */ const head = (y: { x: number; y: number; z: number; vy: number; air: number }) => { const g = ground(y.x, y.z); if (M.ride || y.y < g + 0.02) return; let top = 99; for (const q of S.solids.near(y.x, y.z, 0.34)) if (q.id === 'vault' && q.y0 > g + 1.2) top = Math.min(top, q.y0); const m = Math.max(g, top - 1.82); if (y.y > m) { y.y = m; if (y.vy > 0) y.vy = 0; } };
   S.step = (dt, i) => { step(dt, i); if (!mine() || S.dead) return; const d = dt * S.slow, y = S.you, p = S.phase as string; M.step(S, d); M.tidy(S); shops.step(S, d, p === 'p_31_market'); if (Math.abs(M.wall - wy) > 0.01) { wy = M.wall; wall.y1 = Math.max(0.05, BRICK.h * M.wall); } wall.off = p !== 'p_31_wall';
     /* and nobody stands on top of the new bricks with his head in the vault */ if (!wall.off && !M.ride) { const e = y.x - wall.x; if (Math.abs(e) > 0.47) side = Math.sign(e); else if (wall.y1 > 0.3 && !y.climb) y.x = wall.x + side * 0.48; }

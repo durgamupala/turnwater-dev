@@ -1,7 +1,7 @@
 // A house is safe: node lab/first/homesafe.cjs part,part...  He stands in each of four rooms and in the street for 40 s of every part; how many of their shells come, how many soldiers stand in a room.
 const { chromium } = require('playwright'); const L = process.argv[2].split(',');
 (async () => { const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 393, height: 671 } }); p.on('pageerror', (e) => console.log('ERR', e.message.slice(0, 200)));
-  await p.goto((process.env.URL || 'http://127.0.0.1:5210/first.html') + '?hand&dpr=1&skip&seed=4'); await p.waitForFunction(() => window.ready, null, { timeout: 200000 });
+  await p.goto((process.env.URL || 'http://127.0.0.1:5210/first.html') + '?hand&dpr=1&skip&seed=4' + (process.env.M ? '&m=' + process.env.M : '')); await p.waitForFunction(() => window.ready, null, { timeout: 200000 });
   await p.evaluate(() => { first.go(true); window.requestAnimationFrame = () => 0; first.film.draw = first.view.draw = () => {}; });
   for (const q of L) console.log(q, JSON.stringify(await p.evaluate((q) => { const S = first.sim, T = first.m1.town, out = { shells: 0, in: 0, most: 0, where: [] }, seen = new Set(), hs = T.houses.filter((h, i) => i % 3 === 0).slice(0, 4);
     for (const spot of [null, ...hs]) { S.fails = 0; S.start(q); for (let i = 0; i < 30 * 40; i++) { S.you.god = 9; S.you.hp = 100; if (spot) { Object.assign(S.you, { x: spot.o.x + 0.1, z: spot.o.side * (6.7 + spot.o.back + 2.2), y: 0.2 }); spot.open = true; if (spot.leaf) spot.leaf.off = true; } first.run(1 / 30); if (S.phase !== q) break; for (const s of S.shots) if (!s.sent && !seen.has(s)) { seen.add(s); out.shells++; }

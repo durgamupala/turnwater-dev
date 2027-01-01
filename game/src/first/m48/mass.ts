@@ -1,0 +1,15 @@
+import type { Sim } from '../sim';
+import { clamp, hyp } from './places';
+/* THE TWO THOUSAND. Numbers only: where each of them stands and what he does; look_mass.ts draws them. None of them is ever nearer than about 26 metres: whoever comes nearer is a real man of the shared rules. */
+export type Act = 'stand' | 'ready' | 'march' | 'run' | 'aim' | 'sit' | 'wave' | 'shovel';
+export interface Man { x: number; y: number; z: number; yaw: number; side: 0 | 1; act: Act; ph: number; tx: number; tz: number; v: number; seed: number; wait: number; co: number; /** what he does once he is there */ then: Act }
+export class Mass {
+  men: Man[] = []; rev = 0; private turn = 0; /** how loud they are, 0..1 */ noise = 0;
+  constructor(private S: Sim) {}
+  clear() { if (this.men.length) { this.men = []; this.rev++; } }
+  /** a company: n men in ranks, the middle of the first rank at x, z; yaw = where they look */ co(n: number, x: number, z: number, yaw: number, side: 0 | 1, act: Act = 'stand', o: { wide?: number; gap?: number; co?: number } = {}) { const R = this.S.R, w = o.wide ?? 20, g = o.gap ?? 1.35, s = Math.sin(yaw), c = Math.cos(yaw); for (let i = 0; i < n; i++) { const a = (i % w - (w - 1) / 2) * g + (R() - 0.5) * 0.35, b = -Math.floor(i / w) * g * 1.25 + (R() - 0.5) * 0.4, px = x + c * a + s * b, pz = z - s * a + c * b; this.men.push({ x: px, z: pz, y: this.S.solids.ground(px, pz), yaw: yaw + (R() - 0.5) * 0.12, side, act, ph: R() * 9, tx: px, tz: pz, v: 1.3, seed: R(), wait: 0, co: o.co ?? 0, then: 'stand' }); } this.rev++; }
+  /** all of them, or one company, go so far on */ go(dx: number, dz: number, v: number, act: Act = 'march', then: Act = 'stand', co?: number) { for (const m of this.men) if (co === undefined || m.co === co) { m.tx = m.x + dx; m.tz = m.z + dz; m.v = v * (0.94 + 0.12 * m.seed); m.act = act; m.then = then; m.wait = m.seed * 0.8; } }
+  /** some of them, one after the other */ all(act: Act, share = 1, over = 3, pick: (m: Man) => boolean = () => true) { for (const m of this.men) if (pick(m) && m.seed * 7 % 1 < share) { m.wait = this.S.R() * over; m.then = act; m.tx = m.x; m.tz = m.z; } }
+  count(f: (m: Man) => boolean) { let n = 0; for (const m of this.men) if (f(m)) n++; return n; }
+  step(dt: number) { const l = this.men, y = this.S.you; if (!l.length) return; /* a third of them each time */ const k = this.turn = (this.turn + 1) % 3, d3 = dt * 3; for (let i = k; i < l.length; i += 3) { const m = l[i]; m.ph += d3; if (m.wait > 0) { m.wait -= d3; continue; } const dx = m.tx - m.x, dz = m.tz - m.z, d = hyp(dx, dz); if (d > 0.3) { const near = hyp(m.x - y.x, m.z - y.z); if (near < 26 && hyp(m.tx - y.x, m.tz - y.z) < near) { m.tx = m.x; m.tz = m.z; continue; } const s = Math.min(d, m.v * d3); m.x += dx / d * s; m.z += dz / d * s; m.y = this.S.solids.ground(m.x, m.z); const w = Math.atan2(dx, dz) - m.yaw; m.yaw += Math.atan2(Math.sin(w), Math.cos(w)) * clamp(d3 * 4, 0, 1); } else if (m.act !== m.then) { m.act = m.then; m.ph = m.seed * 4; } } }
+}
