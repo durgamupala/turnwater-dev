@@ -1,0 +1,8 @@
+first/m2/horse.glb
+first/m2/ride.bin
+first/m2/sacks.glb
+first/m2/wagon.glb
+first/m5/dig_moves.bin
+first/m6/work.bin
+fx/campfire_atlas.webp
+next/late_moves.bin
