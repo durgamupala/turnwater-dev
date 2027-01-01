@@ -56,3 +56,15 @@ All missions stand round the same spot. `Open` (missions.ts) takes the edges, th
 - His own hands are drawn over the world: whatever they hold needs an occluder (`hide()` in hands.ts), or fingers show through it.
 - Fine grain on skin and cloth must fade where it is smaller than a dot of the screen (`fwidth`), or faces look gritty.
 - `edge.cjs N parts`: walks straight on for 45 s in 8 directions from where each part begins and photographs where he ends (`/tmp/edge_N.png`). Look at those pictures: grey ground isn't named as a hole. Also look BACK in the first seconds of a part: rules that hide what lies far away must know how deep or high he is (mission 15).
+
+## Shooting (1 Jan, for every mission: aim.ts, and point/bend/seenAt in sim.ts)
+Where we differed from the leading shooters on phones, and what ours does now:
+- The thumb turned the view by the picture, so it felt different at 13 and at 30 pictures a second. Now by the clock: slow thumb fine, quick thumb round.
+- No slowing over a man. Now down to half speed over him, less for a quick thumb or one that leads away.
+- The view let a walking man slip out. Now it goes along with him and with one's own steps.
+- A thumb that only slipped on SHOOT counted as aiming and switched the help off, and the shot went before the view had turned. Now SHOOT turns him onto the man first (up to 0.45 s, mostly one or two pictures).
+- Only an exact ray hit. Now a shot within about 13 cm + 1.25 cm a metre of a man one can see strikes him (less in the sights).
+- One tap could fire twice; a low thing before a man swallowed the shot; men behind shutters were marked. All gone.
+- A hit: white cross that jumps open, warm and larger when he falls or it was the head, a short dry tick (`tick()` in view.ts); the cross turns warm when a shot would hit.
+For a mission: use `S.lock(cone, far)` as before; set `f.tall` and `f.wide` for anything that isn't a man's size, `f.side = 0` for whoever mustn't be helped onto.
+Check: `node lab/first/hits.cjs 2` with FPS, PLACE, WAY, HOW, AUTO. 1 Jan, help on, 1,296 tries: the first shot hit 19 of 100 before, 97 now; one man at a time in the open, nobody shooting back.
