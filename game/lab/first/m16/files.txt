@@ -25,3 +25,4 @@ tex/pbr/bark_brown_01_d.webp
 tex/pbr/bark_brown_01_n.webp
 tex/pbr/rock_face_d.webp
 tex/pbr/sparse_grass_d_scan.webp
+next/arms_sfx/bricks_1.mp3
