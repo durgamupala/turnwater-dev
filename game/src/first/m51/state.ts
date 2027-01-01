@@ -73,7 +73,7 @@ export class Night {
     /* sleepers: they stir, sit up */ for (const q of this.sleepers) { if (q.stir > 0) q.stir -= dt; if (q.up > 0) q.up = Math.min(1, q.up + dt * 0.9); } this.heard = Math.max(0, this.heard - dt * 0.8); if (this.hush) { this.noise = Math.max(0, this.noise - dt * 0.022); if (this.noise >= 1) { this.noise = 0; const w = this.onWake; if (w) w(); } }
     /* their own silence comes back to them */ for (const b of S.bullets) if (b.sent) for (const q of this.pales) if (!out(q.f) && hyp(b.p.x - q.f.x, b.p.z - q.f.z) < 0.9 && b.left > 0) { b.left = 0; b.t = 99; this.freeze(q, 5); } for (const q of this.pales) if (out(q.f) && q.t < 50) { q.t = 99; this.downs++; this.onDown?.(q); }
     this.doors(dt, free); if (this.job) { const j = this.job; j.t += dt; S.busy = { x: j.x, z: j.z, yaw: j.yaw, pitch: j.pitch }; S.goal = { s: j.s, at: null, n: Math.min(100, Math.round(j.t / j.T * 100)), of: 100 }; if (Math.floor(j.t / 0.7) !== Math.floor((j.t - dt) / 0.7)) this.snd(j.snd, 0.4, V(y.x, 0.8, y.z)); if (j.t >= j.T) { this.job = null; S.busy = null; j.then(); } } }
-  /** what he told the man who asked; whether he beat the card players; who goes to the rear brake */ told51 = ''; won51 = false; crew = ''; 
+  /** what he told the man who asked; whether he beat the card players; who goes to the rear brake */ told51 = ''; won51 = false; crew = ''; mate51 = ''; pals51() { /* room for whoever comes along */ }
   /** how fast he goes on his toes, 1 = as usual */ slow_ = 0.62; /** something in both arms */ carry = '';
   hop: { t: number; from: number; to: number } | null = null; onKept: ((r: Rattle) => void) | null = null; onFell: ((r: Rattle) => void) | null = null;
 }

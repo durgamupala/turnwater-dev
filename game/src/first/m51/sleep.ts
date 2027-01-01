@@ -14,7 +14,7 @@ export const HORSES: [number, number][] = [[3.05, 0], [6.15, 1], [9.25, 2]];
 export const asleep = (M: Night): Record<string, Part> => { const S = M.S, y = S.you; let st = 0, t = 0, n = 17; const H = hushed(M, () => n), at = (a: number) => A(n, a);
   const base = { hurt: 0.5, bare: true, palm: true, ui: ['x', 'mark', 'top', 'hp', 'stick', 'pz', 'use', 'stop', 'cam'] };
   const enter = (k: number, say: string) => { n = k; M.clear({ hush: true }); st = 0; t = 0; M.put(at(0.62), 0, Q); H.start(); M.slow_ = M.felt ? 0.72 : 0.6; M.noise = 0.05; for (const l of LEAVES) if (l.i === 18 - k) l.k = l.want = 0; S.say(say); };
-  /** the way on, as long as nothing else is wanted */ const on = (s: string, next: string, name = k17(n)) => { M.goal(s, at(12.1), 1.2, 0, name); if (y.x - X > A(n - 1, 0.35)) S.start(next); }; const k17 = (k: number) => ({ 17: 'Sixteen', 16: 'Fifteen', 15: 'Fourteen', 14: 'Next', 13: 'Twelve', 12: 'Eleven', 11: 'Ten', 10: 'Nine' } as Record<number, string>)[k];
+  /** the way on, as long as nothing else is wanted */ const on = (s: string, next: `p_${string}`, name = k17(n)) => { M.goal(s, at(12.1), 1.2, 0, name); if (y.x - X > A(n - 1, 0.35)) S.start(next); }; const k17 = (k: number) => ({ 17: 'Sixteen', 16: 'Fifteen', 15: 'Fourteen', 14: 'Next', 13: 'Twelve', 12: 'Eleven', 11: 'Ten', 10: 'Nine' } as Record<number, string>)[k];
   const rnd = (a: number, b: number) => a + (b - a) * S.R();
 
   // ---------- seventeen: benches ----------
