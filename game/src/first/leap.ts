@@ -1,4 +1,5 @@
 import type { P3, Sim } from './sim';
+import { local } from '../foot/solids';
 import { DECK, LADDERS, land, POST, rung, RUNG, SILL } from './world';
 /* Off the ground: a jump, up onto whatever he can reach, up a ladder that leans there, and down again. Whoever steps off the edge on purpose falls, and a deep fall hurts.
    For every mission: it asks the solids and nothing else. FEET (hud.ts) says what the feet would do now. */
@@ -33,7 +34,7 @@ export function climbing(S: Sim, dt: number): boolean {
 }
 /** down: how deep he fell, and what that does to him */
 export function ground(S: Sim, dt: number) {
-  const y = S.you, g = S.solids.floor(y.x, y.z, y.y); if (y.y > g + 0.02 || y.vy > 0) { y.air += dt; y.peak = Math.max(y.peak, y.y); y.vy -= 14 * dt; if (y.vy > 0) { /* his head stops at the ceiling */ let top = 1e9; for (const q of S.solids.near(y.x, y.z, 0.12)) if (!q.eye && !q.off && q.y0 > y.y + 1.2 && q.y0 < top) top = q.y0; if (y.y + y.vy * dt > top - 1.76) { y.vy = 0; y.y = Math.max(g, Math.min(y.y, top - 1.76)); } } y.y = Math.max(g, y.y + y.vy * dt); if (y.y > g) return; } else { y.y += (g - y.y) * Math.min(1, dt * 14); if (!y.air) { y.peak = y.y; y.vy = 0; return; } }
+  const y = S.you, g = S.solids.floor(y.x, y.z, y.y); if (y.y > g + 0.02 || y.vy > 0) { y.air += dt; y.peak = Math.max(y.peak, y.y); y.vy -= 14 * dt; if (y.vy > 0) { /* his head stops at the ceiling */ let top = 1e9; for (const q of S.solids.near(y.x, y.z, 0.3)) if (!q.eye && !q.off && q.y0 > y.y + 1.2 && q.y0 < top) { const [u, v] = local(q, y.x, y.z); if (Math.hypot(Math.max(0, Math.abs(u) - q.hx), Math.max(0, Math.abs(v) - q.hz)) < 0.3) top = q.y0; } /* vaults too: over his head and round it, or he was squeezed out through the wall */ for (const q of S.solids.shells) for (const [u, v] of [[0, 0], [0.24, 0], [-0.24, 0], [0, 0.24], [0, -0.24]]) { const t = q.ray({ x: y.x + u, y: y.y + 1.2, z: y.z + v }, { x: 0, y: 1, z: 0 }, 1.5); if (t < 1.5) top = Math.min(top, y.y + 1.2 + t); } if (y.y + y.vy * dt > top - 1.76) { y.vy = 0; y.y = Math.max(g, Math.min(y.y, top - 1.76)); } } y.y = Math.max(g, y.y + y.vy * dt); if (y.y > g) return; } else { y.y += (g - y.y) * Math.min(1, dt * 14); if (!y.air) { y.peak = y.y; y.vy = 0; return; } }
   const deep = y.peak - g; if (y.air > 0.12) S.ev.push({ k: 'landed', n: deep, p: { x: y.x, y: g, z: y.z } }); y.vy = 0; y.air = 0; y.peak = g;
   if (deep > HURTS) { const god = y.god; y.god = 0; S.hurt((S.gear.soles ? 0.4 : 1) * clamp((deep - 1.8) * 15, 8, 60), { x: y.x, y: g, z: y.z }); y.god = Math.max(god, 1.4); if (deep > 3.4) { y.stun = 1.25; S.ev.push({ k: 'shake', n: 1.2 }); } }
 }

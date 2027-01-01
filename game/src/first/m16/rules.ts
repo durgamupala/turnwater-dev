@@ -12,7 +12,7 @@ import { soup, Supper } from './soup';
 import { Dig, hyp, V } from './state';
 import { talk } from './talk';
 import { tower } from './tower';
-const NAMES_: [string, string][] = [['Somebody’s coming to', 'Kitchen door'], ['Ring the bell', 'The bell'], ['There’s a whole pot', 'The pot'], ['They’re under you', 'Down there'], ['Soup from the pot', 'The pot']];
+const NAMES_: [string, string][] = [['Go to the door', 'Kitchen door'], ['Ring the bell', 'The bell'], ['Take the whole pot', 'The pot'], ['Go and see who', 'Down there'], ['Get soup', 'The pot']];
 /** everything of mission 16 that needs no picture */
 export function rules(S: Sim, k: Pick<Kit, 'done'>) { const HOME = home(S.solids), M = new Dig(S), H = new Horde(M), { pit, parts: low } = mine(M), T = tower(M, H), C = new Supper(), cast = S.solids.ray.bind(S.solids), hill = (x: number, z: number) => z > 150;
   S.solids.ray = (o, d, max, thick = 0, all = false) => { const q = cast(o, d, max, thick, all); if (o.x < 1100 || !hill(o.x, o.z)) return q; const t = M.hill.ray(o, d, q.t); return t < q.t ? { t, hit: null } : q; };
