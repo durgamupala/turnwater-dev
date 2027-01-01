@@ -1,0 +1,8 @@
+first/m2/ride.bin
+first/m2/wagon.glb
+first/m42/dance.bin
+first/m5/dig_moves.bin
+first/m6/work.bin
+fx/campfire_atlas.webp
+next/late_moves.bin
+tex/pbr/sparse_grass_d_scan.webp

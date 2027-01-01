@@ -15,9 +15,9 @@ export const AT = 2000;
 export interface Kit { S: Sim; /** the number of the mission: the later, the better the soldiers */ n?: number; view: View; world: World; film: Film; scene: THREE.Scene; /** the mission is won: what's written on the last page */ done(title: string, words: string): void }
 export interface Stage { /** everything of this place that is drawn */ group: THREE.Group; /** each picture: draw what the rules say */ update(dt: number): void; /** how high the ground is there; left out: flat, 0 */ ground?(x: number, z: number): number; /** its own light, after setMood */ light?(film: Film): void; /** another mission comes: hands, guns and whatever else it borrowed go back as they were */ leave?(): void }
 export interface Mission { n: number; name: string; /** who made what it borrows, when the licence asks for the name */ thanks?: string; /** its first part */ first: string; /** sky, sun and air; left out: the morning of mission 1 */ sky?: Outdoors; make(k: Kit): Promise<Stage> }
-/** movements a mission brings along */ Crowd.extra.push('first/m2/ride.bin', 'first/m6/work.bin', 'first/m24/sit.bin', 'first/m29/bed.bin');
+/** movements a mission brings along */ Crowd.extra.push('first/m2/ride.bin', 'first/m6/work.bin', 'first/m24/sit.bin', 'first/m29/bed.bin', 'first/m42/dance.bin');
 /** one line for each mission; numbers and names as in the list of missions */
-/** those Raju's page offers, by their names in the list */ export const NAMES: Record<number, string> = { 2: 'The canyon road', 3: 'Nothing in your hands', 4: 'The Late', 5: 'Under the wells', 6: 'Harvest', 7: 'The quarry', 8: 'Forty chimneys', 9: 'Every noon', 10: 'The lit window', 11: 'Bread for the pass', 12: 'Three nights on the plain', 14: 'The inn on the salt road', 15: 'Iron under the hill', 16: 'Dig in', 17: 'The field of stoves', 18: 'Three hundred years ago', 19: 'The robber lord’s cellar', 20: 'The salt road', 21: 'The seven mills', 22: 'The floating market', 24: 'The drowned village', 25: 'The pass', 26: 'The island', 27: 'The robber queen', 28: 'The big drive', 29: 'White flags', 30: 'Our own wagon', 31: 'Under Dala', 32: 'Eight sets of footprints', 33: 'That evening again', 34: 'Two letters', 35: 'Two Mills bridge', 36: 'The best shot', 37: 'The false street', 38: 'The prison ship', 39: 'Bread for Dala', 43: 'Landships at the hill' };
+/** those Raju's page offers, by their names in the list */ export const NAMES: Record<number, string> = { 2: 'The canyon road', 3: 'Nothing in your hands', 4: 'The Late', 5: 'Under the wells', 6: 'Harvest', 7: 'The quarry', 8: 'Forty chimneys', 9: 'Every noon', 10: 'The lit window', 11: 'Bread for the pass', 12: 'Three nights on the plain', 14: 'The inn on the salt road', 15: 'Iron under the hill', 16: 'Dig in', 17: 'The field of stoves', 18: 'Three hundred years ago', 19: 'The robber lord’s cellar', 20: 'The salt road', 21: 'The seven mills', 22: 'The floating market', 24: 'The drowned village', 25: 'The pass', 26: 'The island', 27: 'The robber queen', 28: 'The big drive', 29: 'White flags', 30: 'Our own wagon', 31: 'Under Dala', 32: 'Eight sets of footprints', 33: 'That evening again', 34: 'Two letters', 35: 'Two Mills bridge', 36: 'The best shot', 37: 'The false street', 38: 'The prison ship', 39: 'Bread for Dala', 40: 'The burning archive', 41: 'The giant', 42: 'The masked ball', 43: 'Landships at the hill', 46: 'Both sides of the ring' };
 export const MISSIONS: Record<number, () => Promise<Mission>> = {
   0: () => import('./m0').then((m) => m.mission),
   3: () => import('./m3').then((m) => m.mission),
@@ -40,7 +40,10 @@ export const MISSIONS: Record<number, () => Promise<Mission>> = {
   28: () => import('./m28').then((m) => m.mission),
   32: () => import('./m32').then((m) => m.mission),
   35: () => import('./m35').then((m) => m.mission),
+  42: () => import('./m42').then((m) => m.mission),
+  46: () => import('./m46').then((m) => m.mission),
   39: () => import('./m39').then((m) => m.mission),
+  40: () => import('./m40').then((m) => m.mission),
   19: () => import('./m19').then((m) => m.mission),
   20: () => import('./m20').then((m) => m.mission),
   24: () => import('./m24').then((m) => m.mission),
@@ -57,6 +60,7 @@ export const MISSIONS: Record<number, () => Promise<Mission>> = {
   34: () => import('./m34').then((m) => m.mission),
   33: () => import('./m33').then((m) => m.mission),
   37: () => import('./m37').then((m) => m.mission),
+  41: () => import('./m41').then((m) => m.mission),
 };
 /** the open mission: put up, and gone to */
 /** what a mission changes in the shared rules (its own ground, hedges, ways of walking, step) holds only while it is open: two missions stand on the same spot, and the canyon's cliffs must not stand in the field */

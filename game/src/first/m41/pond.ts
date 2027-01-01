@@ -1,0 +1,9 @@
+import * as THREE from 'three';
+import { rand, V } from '../things';
+/* What is left of the giant: a pond in the shape of somebody who kneels. One small picture tells every shader how far each place is from the water's edge: 0.5 at the edge, more inside, half a metre up or down for every 0.1. */
+export const SIZE = 26, MID = 1.5;
+const body = [[0, 8.4], [1.5, 7.9], [1.9, 6.6], [3.9, 5.6], [5.4, 6.6], [5.9, 9.2], [4.4, 9.4], [3.9, 7.6], [3.3, 3.4], [3.0, 0.4], [3.7, -2.4], [3.5, -5.9], [1.9, -6.3], [1.5, -2.8], [0, -1.6]], rr = rand(3);
+const pts: [number, number][] = []; for (const e of [1, -1]) for (const q of e > 0 ? body : [...body].reverse()) pts.push([e * q[0], q[1]]);
+/** its edge, from the giant's middle */ export const EDGE = new THREE.CatmullRomCurve3(pts.map(([a, b]) => V(a + 0.3 * (rr() - 0.5), b + 0.3 * (rr() - 0.5), 0)), true, 'centripetal').getPoints(150).map((q) => [q.x, q.y] as [number, number]);
+/** metres to the edge; inside more than nothing */ export function depth(x: number, z: number) { let d = 1e9, inn = false; for (let i = 0, j = EDGE.length - 1; i < EDGE.length; j = i++) { const [ax, az] = EDGE[j], [bx, bz] = EDGE[i], ux = bx - ax, uz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * ux + (z - az) * uz) / (ux * ux + uz * uz || 1))); d = Math.min(d, Math.hypot(x - ax - ux * t, z - az - uz * t)); if (az > z !== bz > z && x < (bx - ax) * (z - az) / (bz - az) + ax) inn = !inn; } return inn ? d : -d; }
+export function field() { const n = 128, a = new Uint8Array(n * n); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) a[j * n + i] = Math.max(0, Math.min(255, (0.5 + 0.2 * depth(((i + 0.5) / n - 0.5) * SIZE, ((j + 0.5) / n - 0.5) * SIZE + MID)) * 255)); const t = new THREE.DataTexture(a, n, n, THREE.RedFormat, THREE.UnsignedByteType); t.minFilter = t.magFilter = THREE.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; return t; }
