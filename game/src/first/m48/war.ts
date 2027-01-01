@@ -1,3 +1,4 @@
+import { bankAt } from '../m22/look_river';
 import type { Solid } from '../../foot/solids';
 import type { Late } from '../late/late';
 import type { Kit } from '../missions';
@@ -60,6 +61,8 @@ export class War {
   by(p: { x: number; z: number; y?: number }, d = 2, k = 0.2) { return this.H.by(p, d, k); }
   posts(line: number) { return POSTS.filter((p) => p.line === line); }
   /** a shell of theirs, from o to a place near him */ shell(o: P3, to: P3, T = 3.4, arc = 9) { this.S.shots.push({ p: { ...o }, o, v: V(), held: false, sent: false, t: 0, T, from: 0, seat: V(), dead: false, to, arc } as never); this.S.ev.push({ k: 'cannon', p: o, n: 0 }); }
+  /** and at the river: theirs on the far bank, ours on this one; the river turns round the ship, so they're told anew each time */ private bank: { rx: number; rz: number; y: number }[] = []; banks() { const R = this.S.R, l: { rx: number; rz: number; y: number; side: 0 | 1 }[] = []; for (let c = 0; c < 6; c++) for (let i = 0; i < 48; i++) l.push({ rx: -72 + c * 27 + (i % 12) * 1.35 + R() * 0.4, rz: -(79.5 + Math.floor(i / 12) * 1.7 + R() * 0.5), y: 0, side: 1 }); for (let i = 0; i < 70; i++) l.push({ rx: -18 + (i % 18) * 1.6 + R() * 0.5, rz: 84 + Math.floor(i / 18) * 1.8 + R() * 0.6, y: 0, side: 0 }); for (const q of l) q.y = bankAt((((q.rx + this.T.way) % 256) + 384) % 256 - 128, Math.abs(q.rz), Math.sign(q.rz)) + 0.25; this.bank = l; this.fires = [0, 1, 2, 3].map(() => ({ p: V(0, 0, 0), s: 2 })); for (const q of l) { const s = R(); this.mass.men.push({ x: 0, y: 0, z: 0, yaw: 0, side: q.side, act: s < 0.3 ? 'aim' : s < 0.8 ? 'ready' : 'stand', ph: R() * 9, tx: 0, tz: 0, v: 1, seed: s, wait: 0, co: 90 + q.side, then: s < 0.3 ? 'aim' : s < 0.8 ? 'ready' : 'stand' }); } this.mass.rev++; this.bankStep(); }
+  bankStep() { const T = this.T, l = this.mass.men; if (this.place !== 'ship' || l.length !== this.bank.length) return; this.bank.forEach((q, i) => { const m = l[i], p = T.out(HILLX + q.rx, q.y, q.rz); m.x = m.tx = p.x; m.y = p.y; m.z = m.tz = p.z; m.yaw = (q.rz < 0 ? 0 : PI_) - T.head; }); [[-52, 3, -98], [18, 3, -104], [64, 3, -96], [30, 3, 100]].forEach(([x, y, z], i) => { if (this.fires[i]) this.fires[i].p = T.out(HILLX + x, y, z); }); }
   /** the two thousand before the wall, ten companies */ army(near = 0) { const R = this.S.R; for (let i = 0; i < 20; i++) { const c = i % 5, r = Math.floor(i / 5), z = -58 + c * 29 + (R() - 0.5) * 3, x = -52 - r * 17 + near; this.mass.co(100, x, z, PI_2, 1, 'stand', { wide: 17, co: i }); } void field; }
 }
-const PI_2 = Math.PI / 2; void wrap; void hyp;
+const PI_2 = Math.PI / 2, PI_ = Math.PI; void wrap; void hyp;
