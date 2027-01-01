@@ -4,6 +4,7 @@ import { Road } from '../m2/state';
 import type { Gorge } from '../m2/gorge';
 import type { Kit } from '../missions';
 import type { Sim } from '../sim';
+import { all } from './all';
 import { high } from './high';
 import { low } from './low';
 import { height, ray, WIDE, X0, X1 } from './plan';
@@ -18,5 +19,5 @@ export function rules(S: Sim, k: Pick<Kit, 'done'>) {
   const step = S.step.bind(S); S.step = (dt, i) => { const on = S.phase.startsWith('p_21_'); if (on && Q.B.on) { i.jump = false; i.duck = false; } step(dt, i); if (!on) return; const y = S.you; none.fixed = Q.B.on; apart(like, none);
     if (!Q.B.on) { /* the slopes: too steep to climb, thick with firs */ const lim = WIDE - 0.6; if (Math.abs(y.z) > lim || y.x < X0 + 1 || y.x > X1 - 1) { y.z = Math.max(-lim, Math.min(lim, y.z)); y.x = Math.max(X0 + 1, Math.min(X1 - 1, y.x)); y.climb = null; if (S.t - told > 9 || S.t < told) { told = S.t; S.say('Firs, as thick as a brush, and wet rock under them. The way is along the river.'); } } }
     void V; void hyp; };
-  Object.assign(S.parts, travel(Q), low(Q), high(Q, k)); return { Q, nav };
+  Object.assign(S.parts, travel(Q), low(Q), high(Q, k), all(Q)); return { Q, nav };
 }
