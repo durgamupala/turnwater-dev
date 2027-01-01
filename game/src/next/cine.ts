@@ -172,10 +172,10 @@ export function paintSky(renderer: THREE.WebGLRenderer, L: SkyLook, w = 2048) {
 
 /** the painted sky behind everything. As scene.background three.js keeps it a second time, as a cube of 48 MB */
 export function skyDome() {
-  const m = new THREE.ShaderMaterial({ uniforms: { t: { value: null as THREE.Texture | null } }, side: THREE.BackSide, depthTest: false, depthWrite: false, toneMapped: false,
-    vertexShader: 'varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0); gl_Position = p.xyww; }',
+  const m = new THREE.ShaderMaterial({ uniforms: { t: { value: null as THREE.Texture | null } }, side: THREE.DoubleSide, depthTest: false, depthWrite: false, toneMapped: false,
+    /* one triangle over the whole picture: on a box round the camera its edge showed as a hard line in the sky */ vertexShader: 'varying vec3 vD; void main(){ vec2 p = position.xy * 2.0; vD = vec3((p + projectionMatrix[2].xy) / vec2(projectionMatrix[0][0], projectionMatrix[1][1]), -1.0) * mat3(viewMatrix); gl_Position = vec4(p, 1.0, 1.0); }',
     fragmentShader: 'uniform sampler2D t; varying vec3 vD; void main(){ vec3 d = normalize(vD); vec2 u = vec2(atan(d.z, d.x) * 0.15915494 + 0.5, asin(clamp(d.y, -1.0, 1.0)) * 0.31830989 + 0.5); gl_FragColor = vec4(textureLod(t, u, 0.0).rgb, 1.0); }' });
-  const o = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), m); o.name = 'sky'; o.frustumCulled = false; o.renderOrder = -1e6; o.raycast = () => { /* nothing to hit */ }; return { o, set: (x: THREE.Texture) => { m.uniforms.t.value = x; } };
+  const o = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([-0.5, -0.5, 0, 1.5, -0.5, 0, -0.5, 1.5, 0], 3)), m); o.name = 'sky'; o.frustumCulled = false; o.renderOrder = -1e6; o.raycast = () => { /* nothing to hit */ }; return { o, set: (x: THREE.Texture) => { m.uniforms.t.value = x; } };
 }
 
 // ---------- particles ----------
