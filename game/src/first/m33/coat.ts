@@ -4,11 +4,11 @@ import { along, BACK, BOLTS, END, halted, HER, KAMAL, MEN, sAt, THERE } from './
 import { clamp, hyp, V, wrap, type Again } from './state';
 /* 6. Through the yard, between all eight of them, as if it were a dance: to the fourth one, while he ties his shoe. 7. In his coat, in his place, in step. */
 export function coat(M: Again): Record<string, Part> {
-  const { S } = M; let st = 0, stT = 0; const SHOE = V(63.2, 0, -30.0);
+  const { S } = M; let st = 0, stT = 0; const SHOE = V(63.2, 0, -30.0), CART = [63.4, -22.6];
   const yard: Part = { bare: true, ajar: ['workshop_door'], low: false, note: () => M.note(), spots: () => [],
     start() { M.reset(7); M.cast(); M.trails = true; M.put(53.2, -21.2, 1.57); S.you.god = 1; st = 0; stT = 0; if (!S.fails) S.say('Four minutes to. You know their steps now as you know your own stairs in the dark. The pale prints show where they’ll walk next. Get to the fourth one while he ties his shoe.'); },
-    step(_S, dt0) { const dt = dt0 * S.slow, y = S.you, T = M.T, f = M.men[3]!; M.rate = st ? 0.5 : 1; stT += dt;
-      if (!st) { const on = T > 19.5 && T < 41; S.goal = { s: on ? 'He’s tying his shoe. Creep up behind him' : 'Slip through between them, to the far corner', at: V(SHOE.x, 1.4, SHOE.z), name: on ? 'The fourth' : 'Far corner' }; S.hint = M.seen > 0.15 ? 'DOWN, or behind something' : '';
+    step(_S, dt0) { const dt = dt0 * S.slow, y = S.you, T = M.T, f = M.men[3]!; M.rate = st ? 0.5 : 0.85; stT += dt;
+      if (!st) { const on = T > 19.5 && T < 41; S.goal = T < 27 && y.z > -24 ? { s: y.x > 62 && y.z < -21.8 ? 'Wait here, down low, till the second one has gone by' : 'Slip across, behind the cart with the barrels', at: V(CART[0], 1.2, CART[1]), name: 'Behind the cart' } : { s: 'Now! Past the well, to the one who’s tying his shoe', at: V(SHOE.x, 1.4, SHOE.z), name: 'The fourth' }; S.hint = y.duck < 0.5 ? 'DUCK, or they’ll see you' : M.seen > 0.15 ? 'Behind something, quick' : '';
         if (on && hyp(y.x - f.x, y.z - f.z) < 1.5) M.offer('TAP HIM', () => { st = 1; stT = 0; M.seen = 0; S.say('He’s perhaps twenty. He looks at you, at your hands, at the town behind you. “Is this the bit where I can go home?” he whispers.'); M.work(4.2, f.x - 0.05, f.z + 0.95, Math.atan2(f.x - y.x, f.z - y.z), 'He gives you his coat', () => { M.coat = true; M.gone.add(3); f.own = 'free'; M.still_(f, 'Kneel'); st = 2; stT = 0; S.say('“It itches,” he says. “And if he asks you something: you’re four.” Then he sits down behind the barrels and finishes his shoe, in peace.'); }); });
         if (T > 42.5) { M.again('His shoe’s tied. He gets up, and the moment’s gone.'); return; }
         if (M.watch(dt, M.men.map((q, i) => ({ f: q!, far: i === 3 ? 2.2 : 6.4, wide: i === 3 ? 0.4 : 0.68, s: 'they' })), Math.max(0.45, 0.9 - S.fails * 0.1))) { M.again('One of them turns round a step too early. No. You were a step too late.'); return; } }

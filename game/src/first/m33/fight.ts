@@ -4,7 +4,7 @@ import type { Foe } from '../sim';
 import { COVERS, DOOR, ground, POST } from './plan';
 import { hyp, out, PALE, V, type Again, type Spot } from './state';
 /* 3. All right then, with a rifle. A whole battle in the rain, and it changes nothing: whoever stops the eight stops the door, and the evening won't have that. */
-const WAVES = [8, 9, 10], NEED = WAVES.reduce((a, b) => a + b, 0);
+const WAVES = [9, 11, 13], NEED = WAVES.reduce((a, b) => a + b, 0);
 /** behind each thing, on the side away from the town; both sides of the road */ const SPOTS: Spot[] = COVERS.filter((c) => c.x < -26).flatMap((c) => { const o: Spot[] = []; for (const e of [-0.5, 0.5]) { const t = c.turn, u = e * c.hx * 1.2; o.push([c.x + Math.cos(t) * u - 0.9 - 0.25 * Math.abs(Math.sin(t)), c.z - Math.sin(t) * u, c.h < 1.2]); } return o; });
 export function fight(M: Again, nav: Nav): Record<string, Part> {
   const { S } = M; let wave = 0, left = 0, due = 0, rest = 0, old: Foe | null = null, end = -1, fell = 0, base = 0; void nav;
