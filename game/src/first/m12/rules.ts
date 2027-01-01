@@ -1,3 +1,4 @@
+import { through } from '../through';
 import { near } from '../near';
 import { Late } from '../late/late';
 import { apart } from '../m2/apart';
@@ -18,5 +19,5 @@ export function rules(S: Sim, k: Pick<Kit, 'done'>) {
   const wet = (x: number, z: number) => { const [r, a] = ring(x, z); return river(r, a); }, nav = new Nav(S.solids, { y: height, steep: (x, z) => (wet(x, z) > 0.4 ? [2, 0] : [0, 0]) }, [BOX[0], BOX[1], BOX[2], BOX[3]]); walkers(S, nav);
   /* the shared contact rule asks for the name of a part of mission 2 */ const like = Object.create(S, { phase: { get: () => 'p_2_like' } }) as Sim;
   const step = S.step.bind(S); let told = -99; S.step = (dt, i) => { const on = S.phase.startsWith('p_12_'); if (on && M.H.fixed) i.jump = false; step(dt, i); if (!on) return; const y = S.you; if (!M.H.fixed) { const c = y.climb; if (c && (ring(c.b.x, c.b.z)[0] > 1.02 || c.b.x > 2110.5)) { y.climb = null; y.vy = 0; } if (M.bank(y, 1.012) && (S.t - told > 9 || S.t < told)) { told = S.t; S.say(y.x > 2100 ? 'Out there are three hundred riders. In here there’s grass up to your chest.' : 'The river pulls at your legs. Nobody swims that, not even the goats.'); } } if (M.site && /day|herd|night/.test(S.phase)) { const n = S.offers.length; M.shops.step(S, dt * S.slow, !S.busy && !M.H.mine); /* at the chest the buttons are only his */ if (S.offers.length > n) S.offers = S.offers.slice(n); } /* the Late keep themselves apart; everybody else here */ if (S.phase !== 'p_12_late') apart(like, M.H); };
-  Object.assign(S.parts, day(M), night(M), herd(M), wind(M), last(M, late, k)); void X; return { M, late, nav };
+  Object.assign(S.parts, day(M), night(M), herd(M), wind(M), last(M, late, k)); through(S, 'p_12_', () => M.H.fixed || !!M.arms || S.you.full); void X; return { M, late, nav };
 }
