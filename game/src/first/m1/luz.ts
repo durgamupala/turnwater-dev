@@ -52,7 +52,7 @@ export const luz = (L: Luz): Record<string, Part> => {
     },
     // ---------- up on the scaffold: your hand is their signal ----------
     p_over: {
-      hurt: 0.4, bare: true, ui: ['far', 'x', 'top', 'stick', 'stop', 'use', 'pz', 'hp'],
+      hurt: 0.4, bare: true, perch: true, ui: ['far', 'x', 'top', 'stick', 'stop', 'use', 'pz', 'hp'],
       start(S) { clear(S); said = 0; cool = 0; n = 0; up = 0; Object.assign(L, { alarms: 0, out: 0, inside: 12, stop: false, tiles: 5, tile: null, heard: null, talk: '', shed: 0, groups: [], barrel: true, oil: true, fire: 0, door: 0, time: 200 }); perch(S); S.ev.push({ k: 'fade', n: 0 }); yard(S); bolat(S, 59.3, -22.0, -1.75); L.luz = person(S, 0, 54.15, -23.3, Math.PI / 2, 'Stand'); const t = still(S.foe('part', DECK.x, DECK.y, DECK.z1 - 0.7, 'yield', { side: 0, dress: TEMIR, own: 'temir', yaw: -Math.PI / 2 }), 'LowA'); t.y = DECK.y; },
       step(S, dt, i) {
         const y = S.you; cool -= dt; S.goal = { s: '', at: null }; S.hint = ''; const l = L.eyes.filter((w) => w.f.st !== 'dead' && w.f.st !== 'fly'); for (const w of l) watch(S, w, dt);
