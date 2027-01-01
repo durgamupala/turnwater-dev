@@ -1,0 +1,15 @@
+import type * as THREE from 'three';
+import { Movers, type Mover } from '../../audio/movers';
+import type { Sim } from '../sim';
+import { V } from '../things';
+import { TR, X } from './plan';
+import type { High } from './state';
+/* What one hears in mission 54 besides the fights: both trains, and the third, from recordings of real old engines (src/audio/movers.ts, CC0); the wind, which goes quiet in the hill; and in a tunnel the wheels come back from the walls. */
+const DIR = 'first/m50/';
+export class Ears { private mv: Movers | null = null; private t: Mover[] = []; private v = 0; private wind: { g: GainNode; f: BiquadFilterNode } | null = null; private roar: { g: GainNode; f: BiquadFilterNode } | null = null; private whistled = 0;
+  private start(c: AudioContext, out: AudioNode) { const mv = this.mv = new Movers(); void mv.build(c, out, DIR); this.t = [0.5, 0.42, 0.6].map((gain) => mv.add('train', { cars: 4, gain })); void fetch(`${DIR}audio/gust.mp3`).then((r) => r.arrayBuffer()).then((b) => c.decodeAudioData(b)).then((b) => { const mk = (rate: number, type: BiquadFilterType, hz: number) => { const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = b; s.loop = true; s.loopStart = 0.06; s.loopEnd = b.duration - 0.08; s.playbackRate.value = rate; f.type = type; f.frequency.value = hz; g.gain.value = 0; s.connect(f).connect(g).connect(out); s.start(); return { g, f }; }; this.wind = mk(0.9, 'lowpass', 900); this.roar = mk(0.42, 'bandpass', 170); }).catch(() => null); }
+  update(dt: number, M: High, S: Sim, cam: THREE.Camera, snd: { c: AudioContext | null; out: AudioNode; muted: boolean }, inn: number, car: number) { const c = snd.c; if (!c || c.state !== 'running') return; if (!this.mv) this.start(c, snd.out); const mv = this.mv!, p = cam.getWorldPosition(V()), d = cam.getWorldDirection(V()), t = c.currentTime, far = { x: X, y: -900, z: -9000 }, v = Math.abs(M.v) * M.pace; if (mv.muted !== snd.muted) mv.mute(snd.muted);
+    this.v += (v - this.v) * Math.min(1, dt * 3); const load = Math.min(1, 0.25 + this.v * 0.05); this.t[0].update({ x: X, y: 1.5, z: 24 }, { x: 0, y: 0, z: this.v }, load); this.t[1].update(M.E.on && !M.free ? { x: X + TR, y: 1.5, z: 24 + M.E.z } : far, { x: 0, y: 0, z: this.v + M.E.sp }, load); this.t[2].update(M.third.on ? { x: X + M.thirdU(M.third.z + 10), y: 1.5, z: M.third.z + 10 } : far, { x: 0, y: 0, z: M.third.v * M.pace }, 0.9); if (M.whistle > 0 && this.whistled <= 0) this.t[0].event('whistle'); this.whistled = M.whistle; try { mv.tick(dt, p, d); } catch { /* on a very slow phone a fade may come too late: the next picture goes on */ }
+    const on = snd.muted ? 0 : 1, w = 0.5 + 0.5 * Math.sin(t * 0.37) * Math.sin(t * 0.23 + 1), k = Math.min(1, this.v / 14); this.wind?.g.gain.setTargetAtTime((1 - inn) * (1 - 0.7 * car) * (0.05 + 0.13 * k * (0.5 + 0.5 * w)) * on, t, 0.25); this.wind?.f.frequency.setTargetAtTime(500 + 900 * k * w, t, 0.5); this.roar?.g.gain.setTargetAtTime(inn * (1 - 0.45 * car) * 0.55 * k * on, t, 0.25); void S; }
+  quiet() { for (const q of [this.wind, this.roar]) if (q) q.g.gain.value = 0; this.mv?.mute(true); }
+}

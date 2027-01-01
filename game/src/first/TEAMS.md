@@ -94,3 +94,9 @@ Check: `node lab/first/hits.cjs 2` with FPS, PLACE, WAY, HOW, AUTO. 1 Jan, help 
 Pale coats on the townspeople's figures look blotched: keep `coat` and `gear` dark (`worn()` in `m29/house.ts`).
 
 **Fewer shells, none into houses (Raju, 1 Jan 17:44Z).** `src/first/spare.ts`: one line in a mission's rules, `spare(S, 'p_N_', { inside: /parts where a house is fought for/ })`. Enemy shells and rockets never land in, fly through or are aimed at anything with a roof, also when he stands in it; attackers turn back at the doorstep. Test: `lab/first/spare_house.ts` (900 shells at a house: none gets in). In use in 7, 11, 16, 22, 28, 32, 35, 39, 46, 49.
+
+## No picture that stands still (2 Jan)
+- Every change in how many lamps are lit, or whether the sun throws shadows (`sun.castShadow`), makes the chip build all surfaces anew: the picture stops. lamps.ts keeps the number of point lamps the same while a mission lasts (up to 6 lit together). Dim a lamp to 0 rather than add or remove one; never more than 6 at once; switch `castShadow` only at the change of a part, behind black.
+- cine.ts `warm()` shows one thing of each look to the chip while the loading words are up. Things made later in a mission (new materials) still cost a stop: make them in `make()`.
+- Checks, on a packed folder: `block.cjs URL N` (longest stop while a mission opens, should stay under 3 s), `lamps.cjs URL N`, `prof.cjs URL N`.
+- Sounds: every name has a voice now, view.ts calls voices() for all. Look over `hang.cjs N` and `sounds.cjs` before handing over.
