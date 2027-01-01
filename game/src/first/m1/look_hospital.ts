@@ -2,12 +2,12 @@ import * as THREE from 'three';
 import type { World } from '../world';
 import { block, mesh, nothing, put, rand, rod, tone, V } from '../things';
 import { board, front_ } from '../shop_look';
-import { worn } from '../worn';
+import { blanket, worn } from '../worn';
 import { airOn } from '../../next/cine';
 import { HOME } from './cart';
 /* THE HOSPITAL of mission 1: a big sheet of canvas over the mouth of the lane, held by poles and ropes, with a green cross one sees from both ends of the street. Roof, boards and flag are always there; beds, table and lamps come with the wounded. */
 const X0 = 27.16, X1 = 31.04, Z0 = -6.15, Z1 = -11.2;
-/** cloth: its own threads and folds, light shines through a little */ const cloth = (col: number, map?: THREE.Texture) => { const m = new THREE.MeshStandardMaterial({ color: col, map: map ?? null, roughness: 1, side: THREE.DoubleSide, emissive: new THREE.Color(col).multiplyScalar(map ? 0 : 0.06) }); worn(m, 'linen'); return m; };
+/** cloth: its own threads and folds, light shines through a little */ const cloth = (col: number, map?: THREE.Texture) => { const m = new THREE.MeshStandardMaterial({ color: col, map: map ?? null, roughness: 1, side: THREE.DoubleSide, emissive: new THREE.Color(col).multiplyScalar(map ? 0 : 0.06) }); worn(m, 'sheet'); return m; };
 export class Hospital {
   root = new THREE.Group(); ward = new THREE.Group(); private flag!: THREE.Mesh; private t = 0;
   constructor(world: World) {
@@ -28,6 +28,6 @@ export class Hospital {
     this.ward.add(mesh(b, K, 'ward')); const lampAt = [[28.1, -7.9], [30.1, -10.2]], l = nothing(); for (const [x, z] of lampAt) { l.iron.push(tone(rod(V(x, 3.2, z), V(x, 2.42, z), 0.005), 0x2b2927), tone(rod(V(x, 2.40, z), V(x, 2.44, z), 0.07, 0.03, 16), 0x3a3733), tone(rod(V(x, 2.16, z), V(x, 2.21, z), 0.06, 0.065, 16), 0x3a3733)); const f = new THREE.Mesh(new THREE.SphereGeometry(0.055, 16, 12), new THREE.MeshBasicMaterial({ color: new THREE.Color(3.2, 1.9, 0.8) })); f.scale.y = 1.5; f.position.set(x, 2.30, z); this.ward.add(f); } this.ward.add(mesh(l, K, 'ward_lamps'));
     this.ward.visible = false; this.root.add(this.ward); world.root.add(this.root); airOn(this.root); void HOME;
   }
-  private pad(w: number, d: number, h: number, col: number, seed: number) { const g = new THREE.BoxGeometry(w, h, d, 18, 2, 26), P = g.getAttribute('position'), R = rand(seed), a = R() * 6, b = R() * 6; for (let i = 0; i < P.count; i++) { const x = P.getX(i), z = P.getZ(i), y = P.getY(i), e = Math.min(1, Math.min(w / 2 - Math.abs(x), d / 2 - Math.abs(z)) / 0.08); P.setY(i, y > 0 ? h * (0.4 + 0.6 * Math.sqrt(Math.max(0, e))) + 0.006 * Math.sin(x * 19 + a) * Math.sin(z * 11 + b) : 0); } g.computeVertexNormals(); const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: col, roughness: 1 })); m.castShadow = m.receiveShadow = true; return m; }
+  private pad(w: number, d: number, h: number, col: number, seed: number) { const g = new THREE.BoxGeometry(w, h, d, 18, 2, 26), P = g.getAttribute('position'), R = rand(seed), a = R() * 6, b = R() * 6; for (let i = 0; i < P.count; i++) { const x = P.getX(i), z = P.getZ(i), y = P.getY(i), e = Math.min(1, Math.min(w / 2 - Math.abs(x), d / 2 - Math.abs(z)) / 0.08); P.setY(i, y > 0 ? h * (0.4 + 0.6 * Math.sqrt(Math.max(0, e))) + 0.006 * Math.sin(x * 19 + a) * Math.sin(z * 11 + b) : 0); } g.computeVertexNormals(); const m = new THREE.Mesh(g, d > 1 ? blanket(col, 'z') : cloth(col)); m.castShadow = m.receiveShadow = true; return m; }
   update(dt: number, ward: boolean) { this.ward.visible = ward; this.t += dt; const P = this.flag.geometry.getAttribute('position'); for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i); P.setZ(i, x * 0.16 * Math.sin(x * 3.4 - this.t * 4.2 + y * 0.8) + 0.02 * Math.sin(x * 9 - this.t * 9)); } P.needsUpdate = true; this.flag.geometry.computeVertexNormals(); this.flag.rotation.y = Math.PI / 2 + 0.25 * Math.sin(this.t * 0.5) - 0.5; }
 }
