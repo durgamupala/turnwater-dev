@@ -55,3 +55,4 @@ All missions stand round the same spot. `Open` (missions.ts) takes the edges, th
 - Walk straight on for half a minute from every open gate or edge, in EVERY part: mission 1 let you out into empty grey ground in four parts, because only one part had the rule (now `tooFar` in leap.ts).
 - His own hands are drawn over the world: whatever they hold needs an occluder (`hide()` in hands.ts), or fingers show through it.
 - Fine grain on skin and cloth must fade where it is smaller than a dot of the screen (`fwidth`), or faces look gritty.
+- `edge.cjs N parts`: walks straight on for 45 s in 8 directions from where each part begins and photographs where he ends (`/tmp/edge_N.png`). Look at those pictures: grey ground isn't named as a hole. Also look BACK in the first seconds of a part: rules that hide what lies far away must know how deep or high he is (mission 15).
