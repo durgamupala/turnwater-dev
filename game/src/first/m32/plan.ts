@@ -12,3 +12,6 @@ export const STALLS: Stall[] = [
 /** what stands in the road since mission 1 and isn't a stall: x, half length, and how far it leaves free */ const STANDS: [number, number, number, number][] = [[49, 1.75, -FREE, 2.25], [52.9, 0.95, -FREE, 1.85], [4.8, 0.95, -2.35, FREE]];
 /** where people can be between the tables */ export const between = (x: number): [number, number] => { for (const [a, h, lo, hi] of STANDS) if (Math.abs(x - a) < h) return [lo, hi]; return [-FREE, FREE]; };
 /** how high the ground lies */ export const walkY = (x: number, z: number) => (Math.abs(z) > 5.2 && Math.abs(z) < 7.4 && x > -9 && x < 73 ? 0.12 : 0);
+
+/** the doors of the street: along it, and which side */ export const DOORS: [number, 1 | -1][] = [[-1.75, 1], [1.28, 1], [26.76, 1], [37.5, 1], [45.5, 1], [63.1, 1], [67.3, 1], [2.75, -1], [15.2, -1], [23, -1], [37.4, -1], [42.1, -1], [49.4, -1], [56.8, -1]];
+/** the eight marks on the road; the eighth one's way begins at the first number and ends wherever his steps take him */ export const MARKS: [number, number, string][] = [[15.2, -2.9, 'the door'], [9.2, 2.6, 'the window'], [24.5, 2.4, 'the cart'], [20.5, -2.6, 'the lamp'], [34.5, 1.6, 'the church bell'], [29.6, -2.4, 'the neighbours'], [4.0, -1.6, 'the sky']], GO = { x: -2.2, z: 0.2 };
