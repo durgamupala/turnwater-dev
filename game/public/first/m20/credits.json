@@ -63,15 +63,6 @@
   "changed": "fewer triangles, small pictures, colours calmed, for mission 20"
  },
  {
-  "used_as": "stove.glb",
-  "title": "Barrel Stove",
-  "author": "MP (Poly Haven)",
-  "licence": "CC0 1.0",
-  "licence_link": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "source_link": "https://polyhaven.com/a/barrel_stove",
-  "changed": "fewer triangles, small pictures, colours calmed, for mission 20"
- },
- {
   "used_as": "crate.glb",
   "title": "Wooden Crate 02",
   "author": "James Ray Cock, Jurita Burger (Poly Haven)",
@@ -83,7 +74,7 @@
  {
   "used_as": "jug.glb",
   "title": "Ceramic Pot",
-  "author": "Aron \u0141yczek (Poly Haven)",
+  "author": "Aron Łyczek (Poly Haven)",
   "licence": "CC0 1.0",
   "licence_link": "https://creativecommons.org/publicdomain/zero/1.0/",
   "source_link": "https://polyhaven.com/a/ceramic_pot",
