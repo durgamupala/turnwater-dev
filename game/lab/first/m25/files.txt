@@ -1,0 +1,11 @@
+first/m2/ride.bin
+first/m20/cliff_d.webp
+first/m20/cliff_n.webp
+first/m20/fir_branch.webp
+first/m20/snow_d.webp
+first/m20/snow_n.webp
+first/m5/dig_moves.bin
+first/m6/work.bin
+first/m9/boulder_a.glb
+fx/campfire_atlas.webp
+next/late_moves.bin
