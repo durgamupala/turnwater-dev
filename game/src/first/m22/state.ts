@@ -2,6 +2,7 @@ import type { Foe, Input, P3, Sim } from '../sim';
 import { FOLK, SOLDIER } from '../m11/state';
 
 import { clamp, Fleet, gap, hyp, inside, off, onDeck, V, world, wrap, X, type Boat, type Rope } from './boats';
+import { COLUMNS } from './plan';
 import { Crew, still, type Man } from './crew';
 /* What all parts of the floating market share: the river with its boats, the people on it, what he does at an edge, the boat hook, the rope he cuts. No pictures here. */
 export { clamp, FOLK, hyp, inside, off, onDeck, SOLDIER, still, V, world, wrap, X, type Boat, type Man, type Rope };
@@ -19,6 +20,7 @@ export class Market {
   clear() { const S = this.S; S.foes = []; S.pals = []; S.bullets = []; S.shots = []; this.C.clear(); S.hint = ''; S.lead = null; S.you.full = false; this.hands = ''; this.ducks = []; this.lamps = []; this.edge = 0; this.last = null; this.hookT = 9; this.hookTo = null; this.dry = () => true; this.C.reach = 1.1; this.C.peace = false; this.F.flow = this.F.stray = this.F.spread = 0; this.F.shoal = () => 9; this.F.bump = []; this.sink = 0; }
   /** he stands on this boat, looking that way */ stand(b: Boat, a: number, c: number, yaw: number, gun: 'rifle' | 'hammer' = this.S.you.gun === 'rifle' ? 'rifle' : 'hammer') { const [x, z] = world(b, a, c); Object.assign(this.S.you, { x, z, y: b.deck, yaw, pitch: 0, gun, ammo: this.S.mag(), vy: 0, air: 0, peak: b.deck, duck: 0, climb: null, stun: 0 }); this.last = { b, a, c }; this.turnTo = yaw; this.pitchTo = 0; }
   /** the boat under his feet */ get here(): Boat | null { const y = this.S.you; return this.F.under(y.x, y.z, 0.3) ?? this.last?.b ?? null; }
+  /** is the market as it was laid out: after a later part only a few boats are left */ get whole() { return !!this.pilot && this.F.all.includes(this.pilot) && this.F.all.length >= COLUMNS.flat().length - 2; }
   boat(k: string) { return this.F.all.find((b) => b.k === k && !b.off)!; } near(b: Boat, a: number, c: number, r = 1.5) { const [x, z] = world(b, a, c); return hyp(x - this.S.you.x, z - this.S.you.z) < r; } at(b: Boat, a: number, c: number, h = 1.2): P3 { const [x, z] = world(b, a, c); return V(x, b.deck + h, z); }
   /** he looks towards it */ faces(p: P3, cos = 0.35) { const y = this.S.you, x = p.x - y.x, z = p.z - y.z, l = hyp(x, z) || 1; return (x * Math.sin(y.yaw) + z * Math.cos(y.yaw)) / l > cos; }
   folk(b: Boat, a: number, c: number, mode: Man['mode'] = 'stroll', more: Partial<Foe> = {}) { return this.C.add(b, a, c, 0, mode, { folk: true, dress: FOLK(Math.floor(this.S.R() * 997)), ...more }); }
