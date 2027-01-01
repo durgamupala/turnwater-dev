@@ -1,3 +1,4 @@
+import { W as seenW, H as seenH } from '../../next/size';
 import type { Foe, P3, Sim } from '../sim';
 import type { Part } from '../part';
 import { BRIDGE, gapAt, road, wide } from './gorge';

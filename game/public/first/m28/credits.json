@@ -1,0 +1,17 @@
+[
+ {
+  "used_as": "cow.bin, cow.webp, cow_n.webp",
+  "title": "Cow",
+  "author": "Josué Boisvert (Sketchfab)",
+  "licence": "CC BY 4.0",
+  "licence_link": "https://creativecommons.org/licenses/by/4.0/",
+  "source_link": "https://sketchfab.com/3d-models/99d333e3b4e4470a8d7d38436489c001",
+  "changed": "fewer triangles in four steps, small pictures, coats recoloured, legs moved by the game, for mission 28"
+ },
+ {
+  "used_as": "next/arms_sfx/moo_1.mp3, moo_2.mp3, moo_3.mp3",
+  "title": "Three cows lowing",
+  "author": "made for this game, no recording (lab/first/m28/moo.py)",
+  "licence": "own work"
+ }
+]
