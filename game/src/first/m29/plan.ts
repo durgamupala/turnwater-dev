@@ -21,6 +21,7 @@ export const DOORS: Door[] = [{ id: 'south', x: X, z: HZ, ax: 'x', w: 2.0, h: 2.
   for (const s of [1, -1] as const) wall('x', s * HZ, -HX - h, HX + h, 0, CEIL, [...WINDOWS.filter((w) => w.s === s).map((w) => win(w.x - X)), d(DOORS[s > 0 ? 0 : 1])], 'plaster', 1);
   wall('z', -HX, -HZ + h, HZ - h, 0, CEIL, [], 'plaster', 1); wall('z', HX, -HZ + h, HZ - h, 0, CEIL, [d(DOORS[2])], 'plaster', 1); wall('z', DOC, -HZ + h, HZ - h, B, CEIL, [d(DOORS[3])], 'tile', 1, 0.24);
   for (const s of [-1, 1]) wall('z', s * HALL, -HZ + h, HZ - h, B, CEIL, [{ at: 0, w: 2.4, y0: B, y1: B + 2.7 }], 'tile', 1, 0.3); }
+/* three chimneys on the roof */ for (const [x, z, a, b, h] of [[-8.6, 2.6, 0.5, 0.36, 2.3], [16.9, 0, 0.24, 0.24, 1.35], [-12.7, 0, 0.24, 0.24, 1.35]]) box(x - a, x + a, R, R + h, z - b, z + b, 'brick', 2);
 /** the cellar, and the hole of its stairs */ export const CEL = { x0: -7, x1: 17, z: 5.6, part: 1 }, FL = { z0: -5.25, z1: -3.9 }, UP = { x0: -5.9, n: 13, run: 0.36 }, DOWN = { x0: 1.7, n: 12, run: 0.36 };
 const u1 = UP.x0 + UP.n * UP.run, d1 = DOWN.x0 + DOWN.n * DOWN.run, iz = HZ - T / 2, ix = HX - T / 2;
 /* floors */ { const C = CEL, g = (x0: number, x1: number, z0: number, z1: number, y0: number) => box(x0, x1, y0, B, z0, z1, 'floor', 1); g(-ix, C.x0, -iz, iz, 0); g(C.x1, ix, -iz, iz, 0); g(C.x0, C.x1, C.z, iz, 0); g(C.x0, C.x1, -iz, -C.z, 0); g(C.x0, C.x1, FL.z1, C.z, 0.3); g(C.x0, DOWN.x0, -C.z, FL.z1, 0.3); g(d1, C.x1, -C.z, FL.z1, 0.3); g(DOWN.x0, d1, -C.z, FL.z0, 0.3);
