@@ -1,0 +1,22 @@
+import type { Kit } from '../missions';
+import type { Foe, Sim } from '../sim';
+import { Shops } from '../shop';
+import { B, CHUTE, DOORS, EDGE, inHouse, inYard, R, TR, X, YARD } from './plan';
+import { calm } from './calm';
+import { dawn } from './dawn';
+import { field } from './field';
+import { House, hyp, V } from './house';
+import { night, slide } from './night';
+/** everything of mission 29 that needs no picture */
+export function rules(S: Sim, k: Pick<Kit, 'done'>) {
+  const H = new House(S, k), on = () => S.phase.startsWith('p_29_'), F = field(H); Object.assign(S.parts, F, calm(H), night(H), dawn(H));
+  const go = S.go.bind(S); S.go = (f, x, z, dt, slide_ = false) => { if (!on() || !H.flow.on(f.x, f.z)) return go(f, x, z, dt, slide_); const y = S.you, me = Math.abs(x - y.x) + Math.abs(z - y.z) < 0.02, l = hyp(x - f.x, z - f.z); if (l < 0.22 && (!me || Math.abs(f.y - y.y) < 1)) return true; const w = H.flow.on(x, z) ? H.flow.next(f, me ? V(x, y.y, z) : V(x, inHouse(x, z) ? f.y : 0, z)) : { x, z }; if (!w) { /* no way there: he waits where he is */ return l < 2.5; } const last = Math.abs(w.x - x) + Math.abs(w.z - z) < 0.01, t = f.tx, u = f.tz, p = f.path, q = f.seen, r = go(f, w.x, w.z, dt, true); f.tx = t; f.tz = u; f.path = p; f.seen = q; return last && r; };
+  const fl = S.floor.bind(S); S.floor = (f) => (on() ? S.solids.floor(f.x, f.z, f.y + 0.1) : fl(f));
+  /** the orderly's cupboard, and a box up on the roof */ const shops = new Shops([{ id: 'm29', name: 'THE CUPBOARD', at: V(X - 5.6, B, 4.1), on: V(X - 5.6, B + 1.0, 5.4), goods: ['tea', 'roll', 'plate', 'mag', 'stock', 'gloves', 'pie'], reach: 1.9, open: () => !S.foes.some((f) => f.side && f.st !== 'dead' && f.st !== 'yield' && hyp(f.x - S.you.x, f.z - S.you.z) < 25) }]); S.hooks.push((_s, dt) => { if (on()) shops.step(S, dt, !H.mv && !S.offers.length && !H.held); });
+  let told = -99; const held = new Map<Foe, { x: number; z: number; t: number }>(); const step = S.step.bind(S); S.step = (dt, i) => { if (!on()) { step(dt, i); return; } const y = S.you; if (H.moving(dt * S.slow)) { i.mx = i.my = 0; i.jump = i.duck = i.fire = i.hold = false; const p = { x: y.x, y: y.y, z: y.z }; step(dt, i); Object.assign(y, p, { vy: 0, air: 0, peak: p.y }); return; } if (F.litter.on) { i.mx *= 0.72; i.my *= 0.72; i.jump = false; } else if (H.held) { i.mx *= 0.66; i.my *= 0.66; i.jump = false; }
+    const was: [Foe, number][] = []; for (const l of [S.foes, S.pals]) for (const f of l) if (!f.mind) was.push([f, f.y]); step(dt, i); /* the shared rules put whoever arrives somewhere on the bare ground: here he stands on what is under his feet */ for (const [f, h] of was) if (f.st !== 'fly' && f.st !== 'climb' && !f.mind) { const g = S.solids.floor(f.x, f.z, h + 0.1); f.y = h + Math.max(-9 * dt, Math.min(7 * dt, g - h)); }
+    /* nobody runs on the spot: who is held up for a second and a half shoots from there, or looks for another way */ for (const f of S.foes) { if (!f.side || f.mind || f.st !== 'run') { held.delete(f); continue; } const h = held.get(f); if (!h || hyp(h.x - f.x, h.z - f.z) > 0.25) held.set(f, { x: f.x, z: f.z, t: S.t }); else if (S.t - h.t > 1.5 || S.t < h.t) { held.delete(f); f.path = []; if (f.own === 'bags') { f.spots = [[f.x, f.z, true]]; f.low = true; f.st = 'aim'; f.t = 0; } else { f.st = 'aim'; f.t = 0; if (H.flow.on(f.x, f.z) && H.flow.far(f, y) < 0) { const q = DOORS.map((d) => d.in).sort((a, b) => hyp(a.x - f.x, a.z - f.z) - hyp(b.x - f.x, b.z - f.z))[0]; if (hyp(f.x - y.x, f.z - y.z) > 3) { f.x = q.x; f.z = q.z; f.y = q.y; } } } } }
+    /* the edges: two trenches, and wire on both sides */ const a = y.x - X, hi = TR - 2.6; if (Math.abs(y.z) > hi || Math.abs(a - 4) > EDGE - 2) { y.z = Math.max(-hi, Math.min(hi, y.z)); y.x = X + 4 + Math.max(2 - EDGE, Math.min(EDGE - 2, a - 4)); y.climb = null; if (S.t - told > 9 || S.t < told) { told = S.t; S.say(Math.abs(y.z) > hi - 0.1 ? 'That’s the trench. Nobody goes down there tonight. Back to the house.' : 'Wire, three rows deep, and mist behind it. The house is the other way.'); } }
+    /* the chute works all night, from the hall and from the roof */ if (!S.offers.length && !S.busy && !S.dead && !H.held && !F.litter.on && S.phase !== 'p_29_stretch' && y.y > B - 0.3 && hyp(CHUTE.x - y.x, CHUTE.z - y.z) < 1.5 && !S.foeNear(2.2)) S.offers = [{ s: 'DOWN THE CHUTE', go: () => slide(H) }]; };
+  void inYard; void YARD; void R; return { H, litter: F.litter };
+}

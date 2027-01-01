@@ -68,3 +68,18 @@ Where we differed from the leading shooters on phones, and what ours does now:
 - A hit: white cross that jumps open, warm and larger when he falls or it was the head, a short dry tick (`tick()` in view.ts); the cross turns warm when a shot would hit.
 For a mission: use `S.lock(cone, far)` as before; set `f.tall` and `f.wide` for anything that isn't a man's size, `f.side = 0` for whoever mustn't be helped onto.
 Check: `node lab/first/hits.cjs 2` with FPS, PLACE, WAY, HOW, AUTO. 1 Jan, help on, 1,296 tries: the first shot hit 19 of 100 before, 97 now; one man at a time in the open, nobody shooting back.
+
+## Soldiers now that shots hit (1 Jan): what changes in your fights, and what to check
+- `S.level` (0 in mission 1, about 0.14 in mission 2, 0.5 in 10, 1 from 29 on; set by itself when a mission opens). With it they aim sooner and better and hit a little harder (10 to 13).
+- A shot that goes by close, or a comrade falling beside them: they duck, about half change place (`scare`, also in mission 1). Who stands under the cross for 0.9 to 1.6 s steps aside once (`dodge`, from mission 2). Some choose a place well to the side of where the player looks (`aside`, uses `f.spots`).
+- All this is only for men who think with the shared rules: `side: 1`, zone 'street' or 'part', no `mind`, no `takes`, not 'rush'. Whoever has a `mind` of his own, and every horse, Late one or machine, is as before: make them harder yourselves if your fight got too easy.
+- Give at least three `f.spots` with cover, to both sides of the player's way, or nobody can come from two sides. Every spot must be reachable on foot from every other.
+- Help with aiming: near by it always finds the man. From mission 2 on SHOOT turns him less far to men who are far off, running, or show only their head. A shot that's on the man always hits.
+- Check: play your mission with a person's thumb, `node -r ./lab/first/thumbed.cjs lab/first/mN/play.cjs good 1` (works with players that run in the page), and look at life lost and falls for each part. Aim for: no part without any danger, no part lost more than about twice. `LEVEL=1 node lab/first/hits.cjs 2` = hit rates in the last missions.
+
+## Walls, doors, lines (Raju, 1 Jan 2027, 09:25): for every mission
+- "got stuck could travel through wall see through walls": run, for each part, `squeeze.cjs N parts 1 12,60` (plays badly, pushes into every corner), `through.cjs N parts` (walls drawn that nothing holds), `doors.cjs`, `stairs.cjs`, `back.cjs`, `inwall.cjs`. A place squeeze.cjs put him in that the part never lets him reach is the tool's fault.
+- Shared and already working everywhere: `sane.ts` (his way is looked at again after everything that pushes him; freed after half a second when wedged), the near plane close to walls, half a step back when there's no room for the barrel, clouds that fade right before his eyes, the mark that leads to the nearest enemy when nobody has been in sight for a second. `part.ts` `perch`: no jumping or climbing off in a part that plays on a ledge.
+- Every step has ONE plain line that says what to do ("Fetch wood for: Gate", not "Dark in 2:10") and `at:` a place one can reach. `goals.cjs` shows for mission 1 how long he stood without either.
+- Use W(), H(), seenW(), seenH() from `src/next/size.ts`, never innerWidth or innerHeight.
+- The picture is never under 1.2 dots per point (`speed.ts`): a mission that's too slow must draw less, it won't be made softer.
