@@ -1,0 +1,8 @@
+first/m2/ride.bin
+first/m3/plaster_chipped_d.webp
+first/m3/plaster_chipped_n.webp
+first/m4/brick_d.webp
+first/m4/brick_n.webp
+first/m5/dig_moves.bin
+first/m6/work.bin
+next/late_moves.bin

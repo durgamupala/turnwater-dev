@@ -57,7 +57,8 @@ export const FALL = { u: 56, safe: 45.5 }, CRANES = [306, 324, 342], RING = { u:
 export class Place {
   rocks: Rock[] = []; firs: Fir[] = []; spots: Record<string, Spot[]> = {}; ice: { u: number; s: number; w: number; h: number }[] = [];
   camp: { k: string; x: number; y: number; z: number; hx: number; hz: number; h: number }[] = [];
-  constructor(public S: Solids) { this.gorge(); this.gully(); }
+  /** the steps in the rock, for everybody who isn't on them: nobody walks through them from the road */ stair: Solid[] = [];
+  constructor(public S: Solids) { this.gorge(); this.gully(); for (let u = STAIR.u0 + 0.25; u > STAIR.u1 - 2; u -= 0.5) { const y = stairY(u), z = stairZ(u), g = ground(X + u, z - 1), low = y - 0.9 < g + 2.1; this.stair.push(S.add({ x: X + u, z: z + 1.4, turn: 0, hx: 0.26, hz: 2.1, y0: low ? g - 1 : y - 0.9, y1: y + 1.05, id: 'gate20stair' })); } }
   private rock(u: number, z: number, s: number, h: number, a: number, k: 0 | 1 = 0, spot = '') { const x = X + u, y = ground(x, z); this.rocks.push({ x, y, z, s, h, a, k }); /* a stone is as wide as it's drawn; the box sits inside its roundness */ this.S.add({ x, z, turn: a, hx: s * 0.86, hz: s * 0.62, y0: y - 1, y1: y + h * 0.9 }); if (spot) { const c = Math.cos(a), n = Math.sin(a); for (const e of [-0.6, 0.6]) { const px = x + s * 0.0 + 0.95 * Math.abs(c) + s * 0.55, pz = z + e * s * 0.8; void n; (this.spots[spot] ??= []).push([px, pz, h < 1.35]); } } }
   private gorge() { const R = seeded(911);
     /* stones along the foot of the walls, never on the road */ for (let u = -70; u < 640; u += 5.5) for (const s of [-1, 1]) { if (u > 495 && u < 566 || R() < 0.35) continue; const z = mid(u) + s * (wide(u) - 0.4 - R() * 1.0), k = 0.7 + R() * 0.9; if (s < 0 && u < 575 || Math.abs(z - roadZ(u)) < 3.4 + k) continue; if (u > 40 && u < 50 && s > 0 || u > 335 && u < 356 && s > 0) continue; this.rock(u, z, k, k * (0.8 + R() * 0.5), R() * 3, 0); }
