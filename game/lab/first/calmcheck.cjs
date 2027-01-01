@@ -1,0 +1,11 @@
+// A house is safe, in any mission: node lab/first/calmcheck.cjs M "x,y,z;x,y,z" part,part...  He stands still in each given place (x from the middle of the mission) for 25 s of every part: how many real shells fly, how many come down within 4 m of him, how many of their soldiers stand within 2.2 m of him on his floor, how many came and how many stayed at home.
+const { chromium } = require('playwright'); const [, , N, P, L] = process.argv;
+(async () => { const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 393, height: 671 } }); p.on('pageerror', (e) => console.log('ERR', e.message.slice(0, 200)));
+  await p.goto((process.env.URL || 'http://127.0.0.1:5210/first.html') + `?hand&dpr=1&skip&seed=4&m=${N}`); await p.waitForFunction(() => window.ready, null, { timeout: 200000 });
+  await p.evaluate(() => { first.go(true); window.requestAnimationFrame = () => 0; first.film.draw = first.view.draw = () => {}; });
+  const spots = P.split(';').map((s) => s.split(',').map(Number));
+  const parts = L ? L.split(',').map((q) => `p_${N}_${q}`) : await p.evaluate((n) => Object.keys(first.sim.parts ?? {}).filter((k) => k.startsWith(`p_${n}_`)), N);
+  for (const q of parts) console.log(q, await p.evaluate(([q, spots]) => { const S = first.sim, c = window.calm, k0 = { ...c }, out = { shells: 0, near: 0, beside: 0 }, who = new Set(), seen = new Set();
+    for (const [x, y, z] of spots) { S.fails = 0; S.start(q); for (let i = 0; i < 30 * 25; i++) { Object.assign(S.you, { god: 9, hp: 100, x: 2000 + x, y, z, vx: 0, vz: 0 }); first.run(1 / 30); if (S.phase !== q) break; for (const s of S.shots) if (!s.sent && !s.kind && s.r !== 0 && !seen.has(s)) { seen.add(s); out.shells++; if (Math.hypot(s.to.x - 2000 - x, s.to.z - z) < 4) out.near++; }
+      for (const f of S.foes) if (f.side === 1 && !['dead', 'fly', 'yield'].includes(f.st) && Math.abs(f.y - y) < 1 && Math.hypot(f.x - 2000 - x, f.z - z) < 2.2) { out.beside++; who.add(`${f.own ?? ''}/${f.mind ? 'mind' : f.late ? 'late' : 'plain'}@${(f.x - 2000).toFixed(0)},${f.z.toFixed(0)}`); } } }
+    return JSON.stringify(out) + ` came ${c.came - k0.came} stayed ${c.stayed - k0.stayed} taken away ${c.shells - k0.shells} ` + [...who].slice(0, 5).join(' '); }, [q, spots])); await b.close(); })();

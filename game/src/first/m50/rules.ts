@@ -1,3 +1,4 @@
+import { calmer } from '../calmer';
 import { gentle } from '../gentle';
 import { Nav, walkers } from '../m2/nav';
 import { rows } from '../m20/rules';
@@ -16,7 +17,7 @@ export const ORDER = ['first', 'pegs', 'lay', 'soup', 'car', 'bridge', 'white', 
 export function rules(S: Sim, done: (t: string, w: string) => void) { const B = build(S.solids), mine = () => String(S.phase).startsWith('p_50_'); S.solids.ground = ground;
   const slope = (x: number, z: number): [number, number] => { const u = x - X; if (planks(u, z) || z > GORGE.z0 - 3 && z < GORGE.z1 + 3 && Math.abs(u - FOOT.u) < FOOT.half - 0.1) return [0, 0]; if (z > GORGE.z0 - 0.6 && z < GORGE.z1 + 0.6) return [3, 0]; return [raw(u + 0.5, z) - raw(u - 0.5, z), raw(u, z + 0.5) - raw(u, z - 0.5)]; };
   const nav = new Nav(S.solids, { y: ground, steep: slope }, [X - 36, X + 36, SOUTH, END]); walkers(S, nav); { const fl = S.floor.bind(S); S.floor = (f) => (mine() ? S.solids.floor(f.x, f.z, f.y + 0.1) : fl(f)); }
-  const M = new Rails(S, nav, B); Object.assign(S.parts, morning(M), evening(M), hill(M), north(M, done)); gentle(S, 'p_50_');
+  const M = new Rails(S, nav, B); Object.assign(S.parts, morning(M), evening(M), hill(M), north(M, done)); gentle(S, 'p_50_'); calmer(S, 'p_50_');
   const step = S.step.bind(S), L = ORDER; S.step = (dt, i) => { step(dt, i); if (!mine() || S.dead) return; M.step(S, dt * S.slow); M.tidy(S); };
   const say = S.say.bind(S), rest: string[] = []; let restT = 0, restAge = 0; S.say = (s) => { if (!mine() || s.length <= ROWS) { if (restAge > 7 || !s) rest.length = 0; say(s); restT = HOLD(s); return; } const l = rows(s); rest.length = 0; rest.push(...l.slice(1)); restAge = 0; say(l[0]); restT = HOLD(l[0]); };
   const old = S.step.bind(S); S.step = (dt, i) => { old(dt, i); if (!rest.length) return; restT -= dt; restAge += dt; if (restT < 0) { const s = rest.shift()!; say(s); restT = HOLD(s); } };
