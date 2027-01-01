@@ -1,7 +1,7 @@
 import type { Foe, P3, Sim } from '../sim';
 import type { Part } from '../part';
 import type { Iron } from './iron';
-import { RUBBLE } from './iron';
+import { APART, RUBBLE } from './iron';
 import { BOLAT, clear, still, TEMIR, turn } from './luz';
 /* Bolat, in the dust, between the stones and bells of the tower. He's bigger, and he learns: who always steps to the same side is waited for there. Then he limps home, and nobody says a word. */
 const hyp = Math.hypot, V = (x = 0, y = 0, z = 0): P3 => ({ x, y, z }), clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v)), wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -13,7 +13,7 @@ export const duel = (D: Duel, I: Iron): Record<string, Part> => {
   let said = 0, wait = 0, plan: ('high' | 'charge')[] = [], heaps: ReturnType<Sim['solids']['add']>[] = [], back = 0; const once = (S: Sim, k: number, s: string) => { if (said & (1 << k)) return; said |= 1 << k; S.say(s); };
   const go = (st: St) => { D.st = st; D.t = 0; };
   const hit = (S: Sim, n: number, d: P3) => { const f = D.f!; D.hp -= n; D.hits++; S.ev.push({ k: 'thud', p: S.chest(f) }, { k: 'hit', p: S.chest(f), n: 0, f }, { k: 'shake', n: 0.2 }); S.solids.move(f, 0.32, d.x * 0.35, d.z * 0.35); };
-  const ruin = (S: Sim) => { if (!S.solids.list.some((q) => q.id === 'ruin0')) heaps = RUBBLE.map(([x, z, hx, hz, h, t], i) => S.solids.add({ x, z, turn: t, hx: hx * 0.92, hz: hz * 0.92, y0: 0, y1: h, id: 'ruin' + i })); I.ruin = true; I.st = 'down'; I.on = false; I.lean = 2.05; void heaps; };
+  const ruin = (S: Sim) => { if (!S.solids.list.some((q) => q.id === 'ruin0')) heaps = [...RUBBLE, ...APART].map(([x, z, hx, hz, h, t], i) => S.solids.add({ x, z, turn: t, hx: hx * 0.92, hz: hz * 0.92, y0: 0, y1: h, id: 'ruin' + i })); I.ruin = true; I.st = 'down'; I.on = false; I.lean = 2.05; void heaps; };
   return {
     p_bolat: {
       hurt: 0.8, ui: ['x', 'top', 'stick', 'duck', 'use', 'pz', 'hp', 'mark'],

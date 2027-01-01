@@ -7,6 +7,7 @@ import { EAST } from './map';
 const hyp = Math.hypot, V = (x = 0, y = 0, z = 0): P3 => ({ x, y, z }), clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v)), wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 /** half its length and width, its height once the funnel is up */ export const BOX = { hx: 3.7, hz: 1.62, h: 3.3 };
 /** where the tower breaks: the edge it falls over, and which way */ export const BREAK = { x: 75.9, y: 10, z: 3.6, yaw: 0.1 }, STOP = 58.4;
+/** what lies apart from the heaps: a wheel, a beam, a block of stone. Boxes alone, they're drawn in look_iron.ts */ export const APART: [number, number, number, number, number, number][] = [[55.4, -3.5, 0.78, 0.7, 1.5, 0], [71.4, 5.15, 0.4, 0.2, 1.5, 0], [56.2, 1.8, 0.3, 0.3, 0.8, 0]];
 /** what lies there afterwards: x, z, half sizes, height, turn */ export const RUBBLE: [number, number, number, number, number, number][] = [[74.2, 2.6, 2.6, 3.6, 3.0, 0.1], [69.4, 1.2, 2.6, 3.4, 2.3, -0.15], [64.4, 1.4, 2.7, 3.2, 1.9, 0.2], [59.2, 0.6, 2.8, 3.0, 2.2, -0.1], [54.0, -0.4, 2.3, 2.5, 1.35, 0.25], [50.4, 3.6, 1.2, 1.1, 0.8, 0.5], [49.6, -3.9, 1.3, 0.9, 0.75, -0.4]];
 export type Ways = 'front' | 'valve' | 'fire';
 export class Iron {
@@ -17,7 +18,7 @@ export const iron = (I: Iron): Record<string, Part> => {
   let lastHit = 0, said = 0, sent = 0, come = 0, plan = 0, lock: 'one' | 'two' = 'one', took = 0, box: Solid | null = null, heaps: Solid[] = [];
   const once = (S: Sim, k: number, s: string) => { if (said & (1 << k)) return; said |= 1 << k; S.say(s); };
   /** its edge goes with it */ const place = (S: Sim) => { if (box) S.solids.remove(box); box = I.on ? S.solids.add({ x: I.x, z: I.z, turn: I.turn, hx: BOX.hx, hz: BOX.hz, y0: 0, y1: BOX.h, id: 'iron_wagon' }) : null; };
-  const rubble = (S: Sim, on: boolean) => { for (const h of heaps) S.solids.remove(h); heaps = on ? RUBBLE.map(([x, z, hx, hz, h, turn], i) => S.solids.add({ x, z, turn, hx: hx * 0.92, hz: hz * 0.92, y0: 0, y1: h, id: 'ruin' + i })) : []; I.ruin = on; };
+  const rubble = (S: Sim, on: boolean) => { for (const h of heaps) S.solids.remove(h); heaps = on ? [...RUBBLE, ...APART].map(([x, z, hx, hz, h, turn], i) => S.solids.add({ x, z, turn, hx: hx * 0.92, hz: hz * 0.92, y0: 0, y1: h, id: 'ruin' + i })) : []; I.ruin = on; };
   const whole = (S: Sim) => { for (const q of S.solids.list) if (I.crushed.has(q.id ?? '')) q.off = false; I.crushed.clear(); };
   const shell = (S: Sim, err: number, T: number) => { const y = S.you, o = I.muzzle(); I.shells++; S.shots.push({ p: { ...o }, o, v: V(), held: false, sent: false, t: 0, T, from: 0, seat: V(), dead: false, to: V(y.x + (S.R() - 0.5) * err, 0.1, clamp(y.z + (S.R() - 0.5) * err, -5.4, 5.4)), arc: 0.9 }); S.ev.push({ k: 'cannon', p: o, n: 9 }); };
   const strike = (S: Sim, w: Ways, p: P3) => { if (I.st !== 'siege' && I.st !== 'come' || I.stun > 3) return; I.hits++; lastHit = I.t; I.ways.push(w); I.stun = 5; I.steam = 1; I.v = 0; S.shots = S.shots.filter((s) => !s.held && !s.sent); S.ev.push({ k: 'blast', p, n: 5 }, { k: 'clank', p }, { k: 'shake', n: 1 }); S.say(I.hits > 1 ? 'That’s two! Listen to it!' : w === 'front' ? 'Its front plate’s bent! Its own shells hurt it!' : w === 'valve' ? 'The valve’s off! It’s losing its steam!' : 'Right into its fire! It’s standing still!'); I.valve = 5; I.door = 4; };
