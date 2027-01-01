@@ -1,3 +1,6 @@
+import { near } from '../near';
+import { signs } from '../around';
+import { CHAT } from './chat';
 import * as THREE from 'three';
 import { OUTDOORS } from '../../inch/places/light';
 import type { Kit, Mission, Stage } from '../missions';
@@ -17,3 +20,4 @@ export const mission: Mission = { n: 10, name: 'The lit window', first: 'p_10_po
     const d = M.light === 'dawn'; if (d !== dawn) { dawn = d; OUTDOORS.S6 = d ? MORNING : NIGHT; film.set('S6'); setMood(film); light(); } if (M.turn) { first()?.set(M.turn.yaw, M.turn.pitch); M.turn = null; } look.update(dt * S.slow); },
     leave() { view.air = 1; view.lit(null); dawn = false; if (inTown) { M.clean(S); world.mend(); M.town?.mend(); for (const g of Object.values(view.works)) g!.removeFromParent(); view.works = {}; S.works = {}; } gate = 'whole'; M.light = 'dark'; } };
   return stage; } };
+/* people by the way, names over the signs, doors that answer */ { const make = mission.make.bind(mission); mission.make = async (k: Kit) => { const o = await make(k), S = k.S; near(S, 'p_10_', CHAT, ['p_10_who', 'p_10_lies', 'p_10_recipe', 'p_10_zora']); signs(S, 'p_10_', [[/wall/, 'The wall'], [/ladder/, 'Ladder'], [/gate/, 'Away'], [/door/, 'Their door'], [/Zora/, 'Zora'], [/window/, 'Attic'], [/Follow/, 'Her'], [/Talk/, 'Talk'], [/notebook/, 'The reader']]); return o; }; }

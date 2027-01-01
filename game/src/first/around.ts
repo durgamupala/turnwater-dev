@@ -1,0 +1,18 @@
+import type { Foe, Sim } from './sim';
+/* WHAT ONE FINDS WHEN ONE ROAMS, for any mission (Raju, 1 Jan): the place to go to has its name over it, and every door that looks like a door answers from both sides, in every part, also long after the part it was made for. */
+/** names over the sign: the first pattern that fits what the goal says */
+export function signs(S: Sim, prefix: string, names: [RegExp, string][]) { const step = S.step.bind(S); S.step = (dt, i) => { step(dt, i); const g = S.goal; if (g.at && !g.name && String(S.phase).startsWith(prefix)) g.name = names.find((q) => q[0].test(g.s))?.[1]; }; }
+/** s: what the button says now; '' = nothing to do there just now */
+export interface Latch { x: number; y: number; z: number; r?: number; s: string; go(): void }
+/** a door's button comes up only when the part itself offers nothing here and he looks at the door */
+export function latch(S: Sim, prefix: string, doors: () => Latch[]) { const step = S.step.bind(S);
+  S.step = (dt, i) => { step(dt, i); const y = S.you; if (!String(S.phase).startsWith(prefix) || S.offers.length || S.busy || S.lead || S.dead || S.shots.length) return; let b: Latch | null = null, bd = 9; for (const d of doors()) { const x = d.x - y.x, z = d.z - y.z, l = Math.hypot(x, z); if (!d.s || l > (d.r ?? 1.7) || l < 0.5 || Math.abs(d.y - y.y) > 1.2 || (x * Math.sin(y.yaw) + z * Math.cos(y.yaw)) / l < 0.5) continue; if (l < bd) { bd = l; b = d; } } if (b) { const q = b; S.offers = [{ s: q.s, go: () => q.go() }]; } }; }
+/** somebody behind a door that stays shut: never the same answer twice in a row */
+export function knock(S: Sim, lines: string[]) { let n = Math.floor(S.R() * lines.length); return () => { S.ev.push({ k: 'sound', s: 'knock', n: 0.7 }); S.say(lines[n++ % lines.length]); }; }
+/** nobody near him stands in a wall, and who stands still keeps his hands and his rifle out of it: whoever is in something comes out at the nearest free spot, whoever stands too close steps back */
+export function tidy(S: Sim, prefix: string, who: (f: Foe) => boolean) { const step = S.step.bind(S), was = new WeakMap<Foe, [number, number]>(), K = S.solids; S.step = (dt, i) => { step(dt, i); if (!dt || !String(S.phase).startsWith(prefix)) return; const y = S.you;
+  for (const l of [S.pals, S.foes]) for (const f of l) { if (f.st === 'dead' || f.st === 'fly' || Math.hypot(f.x - y.x, f.z - y.z) > 20 || !who(f)) continue; const o = was.get(f), still = !!o && Math.hypot(o[0] - f.x, o[1] - f.z) < 0.004;
+    if (K.touches(f.x, f.z, f.y + 0.3, 0.16)) { for (let r = 0.2, done = false; r < 5 && !done; r += 0.2) for (let k = 0; k < 16; k++) { const a = (k / 16) * Math.PI * 2, x = f.x + Math.sin(a) * r, z = f.z + Math.cos(a) * r; if (!K.touches(x, z, f.y + 0.3, 0.42) && !S.pals.some((q) => q !== f && Math.hypot(q.x - x, q.z - z) < 0.6)) { f.x = x; f.z = z; done = true; break; } } }
+    else if (still) for (let k = 0; k < 8; k++) { const a = f.yaw + (k / 8) * Math.PI * 2, r = k ? 0.3 : 0.5, sx = Math.sin(a), sz = Math.cos(a); if (K.touches(f.x + sx * r, f.z + sz * r, f.y + 0.3, 0.14)) { K.move(f, 0.24, -sx * 0.6 * dt, -sz * 0.6 * dt); break; } }
+    else if (o && Math.hypot(o[0] - f.x, o[1] - f.z) < 0.4) { /* on the move: round it in time, not up against it */ const dx = f.x - o[0], dz = f.z - o[1], l = Math.hypot(dx, dz), sx = dx / l, sz = dz / l; if (K.touches(f.x + sx * 0.75, f.z + sz * 0.75, f.y + 0.3, 0.2)) { const e = K.touches(f.x + sx * 0.6 + sz * 0.6, f.z + sz * 0.6 - sx * 0.6, f.y + 0.3, 0.2) ? -1 : 1; K.move(f, 0.24, -dx + sz * e * l * 1.1, -dz - sx * e * l * 1.1); } }
+    was.set(f, [f.x, f.z]); } }; }

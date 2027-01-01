@@ -1,3 +1,6 @@
+import { near } from '../near';
+import { knock, latch, signs } from '../around';
+import { CHAT } from './chat';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
@@ -13,7 +16,7 @@ import { EVENING, LakeLook, MORNING } from './look_lake';
 import { VillageLook } from './look_village';
 import { BELL, DAM, height, HOUSES, NAVE, RAFT, ROW, RUNGS, seat, TOWER, WHEELS, X } from './plan';
 import { rules } from './rules';
-import type { Sitter } from './village';
+import type { Sitter, Village } from './village';
 /* Mission 24, The drowned village. plan.ts the village as numbers, village.ts the lake, the bell, boats and raft, dam/mud/church.ts the seven parts, look_lake.ts and look_village.ts the pictures. */
 export const mission: Mission = { n: 24, name: 'The drowned village', thanks: 'Movements of the Late: 100STYLE by Ian Mason, Sebastian Starke and Taku Komura, CC BY 4.0', first: 'p_24_dam', sky: MORNING,
   async make(k: Kit) { const { S, view, world, film } = k, { Q, nav } = rules(S, k), l = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), first = () => (window as never as { first?: { cam: THREE.PerspectiveCamera; set(y: number, p: number): void } }).first;
@@ -25,3 +28,4 @@ export const mission: Mission = { n: 24, name: 'The drowned village', thanks: 'M
     const light = (f: Film) => { f.sun.castShadow = true; f.cine.grade.shafts *= 0.7; }; const stage: Stage = { group, ground: (x, z) => Q.ground(x, z), light: (f) => { evening = false; lake.sun(false); budget = C.budget; C.budget = 210000; light(f); }, leave() { free(); C.budget = budget; },
       update(dt) { const f = first(); if (!f) return; if (Q.turnTo !== null) { f.set(Q.turnTo, Q.pitchTo); Q.turnTo = null; Q.pitchTo = 0; } if (!S.phase.startsWith('p_24_')) return; const e = S.phase === 'p_24_end' || S.phase === 'p_24_rise'; if (e !== evening) { evening = e; OUTDOORS.S6 = e ? EVENING : MORNING; film.set('S6'); setMood(film); light(film); lake.sun(e); } const d = dt * S.slow; t += d; lake.update(d); vill.update(d); sit(d); air(d, f.cam.position); } }; return stage; } };
 void RAFT;
+/* people by the way, names over the signs, doors that answer */ { const make = mission.make.bind(mission); mission.make = async (k: Kit) => { const o = await make(k), S = k.S; near(S, 'p_24_', CHAT, ['p_24_names']); signs(S, 'p_24_', [[/raft/, 'The raft'], [/bell/, 'The bell'], [/gates|wheel/, 'A wheel'], [/stairs/, 'The stairs'], [/rungs/, 'The rungs'], [/roof/, 'The church'], [/tower/, 'The tower'], [/the key|the grease|the book/, 'Look here'], [/church/, 'The church']]); const Q = (window as unknown as { m24: { Q: Village } }).m24.Q, sami = knock(S, ['“Not yet!” Sami calls down. “She’s still deciding which way to fall.”', '“It’s barred from up here,” calls Sami. “Take the long way, I’m told it’s lovely.”', '“Who is it?” asks Sami. “If you’re wet, it’s the wrong door.”']); latch(S, 'p_24_', () => [{ x: TOWER.x - TOWER.h, y: height(TOWER.x - TOWER.h - 0.5, 0), z: 0, s: Q.open || Q.W > 0.5 ? '' : 'KNOCK', go: sami }]); return o; }; }
