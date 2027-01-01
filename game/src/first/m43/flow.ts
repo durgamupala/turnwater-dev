@@ -7,8 +7,9 @@ export class Flow {
   private h = new Float32Array(N * L); private s = new Uint8Array(N * L); private stairs = new Uint8Array(N); private edge = new Uint8Array(N * L); private maps = new Map<number, { t: number; d: Int16Array }>(); private q = new Int32Array(N * L); private clock = 0; asked = 0;
   constructor(private S: Solids) {}
   on(x: number, z: number) { return x > X0 + 0.6 && x < X0 + NX * C - 0.6 && z > Z0 + 0.6 && z < Z0 + NZ * C - 0.6; }
+  /** boards somebody has laid over a trench: how high they lie there */ over?: (x: number, z: number) => number | null;
   /** once it stands, and again when something big has moved */ look(at?: P3, r = 3) { const S = this.S, a0 = at ? Math.max(0, Math.floor((at.x - r - X0) / C)) : 0, a1 = at ? Math.min(NX, Math.ceil((at.x + r - X0) / C)) : NX, b0 = at ? Math.max(0, Math.floor((at.z - r - Z0) / C)) : 0, b1 = at ? Math.min(NZ, Math.ceil((at.z + r - Z0) / C)) : NZ;
-    for (let b = b0; b < b1; b++) for (let a = a0; a < a1; a++) { const x = X0 + (a + 0.5) * C, z = Z0 + (b + 0.5) * C, c = a + b * NX, g = S.ground(x, z), y = S.floor(x, z, g + 0.1); this.h[c] = y; this.s[c] = S.touches(x, z, y, 0.25) ? 1 : 0; }
+    for (let b = b0; b < b1; b++) for (let a = a0; a < a1; a++) { const x = X0 + (a + 0.5) * C, z = Z0 + (b + 0.5) * C, c = a + b * NX, g = S.ground(x, z), y = this.over?.(x, z) ?? S.floor(x, z, g + 0.1); this.h[c] = y; this.s[c] = S.touches(x, z, y, 0.25) ? 1 : 0; }
     for (let k = 0; k < L; k++) for (let b = Math.max(1, b0 - 1); b < Math.min(NZ - 1, b1 + 1); b++) for (let a = Math.max(1, a0 - 1); a < Math.min(NX - 1, a1 + 1); a++) { let e = 0; for (let u = -1; u <= 1; u++) for (let v = -1; v <= 1; v++) if (this.s[a + u + (b + v) * NX + k * N]) e = 1; this.edge[a + b * NX + k * N] = e; } this.maps.clear(); }
   tick(dt: number) { this.clock += dt; }
   private i(p: { x: number; y: number; z: number }) { const a = Math.floor((p.x - X0) / C), b = Math.floor((p.z - Z0) / C); if (a < 0 || b < 0 || a >= NX || b >= NZ) return -1; const c = a + b * NX; let k = 0, m = 9; for (let l = 0; l < L; l++) { const q = Math.abs(this.h[c + l * N] - p.y); if (q < m) { m = q; k = l; } } return c + k * N; }
