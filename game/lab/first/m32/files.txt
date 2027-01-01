@@ -4,3 +4,9 @@ first/m5/dig_moves.bin
 first/m6/work.bin
 next/late_moves.bin
 tex/pbr/hw_pave_d.webp
+next/army.bin
+next/folk_adam.bin
+next/folk_victor.bin
+next/folk_rosa.bin
+next/folk_senior.bin
+next/folk_tove.bin

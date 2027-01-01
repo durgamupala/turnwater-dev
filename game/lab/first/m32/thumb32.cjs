@@ -13,9 +13,9 @@ const { chromium } = require('playwright'); (async () => { const [w, k] = proces
       ['is it you', `S.start('p_32_ask');for(let k=0;k<2;k++){const q=S.part.spots(S)[0].p;D.put(q.x,q.z>0?3:-3,q.z>0?0:3.14);run(.4,1);S.offers.find(o=>/ASK/.test(o.s)).go()};{const i=D.ask.men.find(q=>q.real).i,g=D.g,z=g.z[i];D.put(g.x[i],z-Math.sign(z)*2,z>0?0:3.14);first.set(z>0?0:3.14,-0.1)}`, 1, 'IS IT', 0.5, 'S.goal.s'],
       ['walk', `S.start('p_32_tail')`, 1, 'STICK', 1, 'S.you.x'],
       ['stop him', `S.start('p_32_hunt')`, 0.8, 'STOP', 0.5, 'S.offers.map(o=>o.s)'],
-      ['grab him', `{const i=D.bag.i;D.put(D.g.x[i]-1.2,D.g.z[i],1.57)}`, 0.07, 'GRAB', 0.3, 'S.goal.n'],
+      ['grab him', `S.start('p_32_hunt');run(5,1);{const i=D.bag.i,a=D.g.yaw[i];S.you.x=D.g.x[i]-Math.sin(a)*1.0;S.you.z=D.g.z[i]-Math.cos(a)*1.0;first.set(a,0)}`, 0.07, 'GRAB', 0.3, 'S.goal.n'],
       ['jump the gap', `S.start('p_32_roofs');D.put(2009,0,1.57);S.you.y=8;first.set(1.57,0)`, 0.6, 'RUNJUMP', 0.9, '[S.you.x,S.you.y]'],
-      ['buy a hat', `{const q=D.shops.list[0];S.coins=60;D.put(q.at.x,q.at.z,q.at.z>0?0:3.14)}`, 1, 'BUY', 0.4, '[S.coins,S.offers.map(o=>o.s)]'],
+      ['buy a hat', `S.start('p_32_tail');run(1,1);{const q=D.shops.list[0];S.coins=60;D.put(q.at.x,q.at.z,q.at.z>0?0:3.14)}`, 1, 'BUY', 0.4, '[S.coins,S.offers.map(o=>o.s)]'],
     ], b: [
       ['dance', `S.start('p_32_wedding');D.put(2093.2,1.4,1.57)`, 0.7, 'DANCE', 1, 'S.offers.map(o=>o.s)'],
       ['step', ``, 0.7, 'LEFT|RIGHT|TURN', 0.2, '[D.feast.good,D.feast.miss]'],
@@ -30,7 +30,7 @@ const { chromium } = require('playwright'); (async () => { const [w, k] = proces
       ['shoot', ``, 0.2, 'FIRE', 0.3, 'S.you.ammo'],
       ['hold a shell', `S.shots.length=0;{const y=S.you,q={x:y.x+70,y:9,z:0};S.shots.push({p:{...q},o:q,v:{x:0,y:0,z:0},held:false,sent:false,t:0,T:3.7,from:0,seat:{x:0,y:0,z:0},dead:false,to:{x:y.x+2,y:1,z:y.z},arc:12})}first.set(1.57,0.1)`, 2.6, 'HOLD', 0, 'S.shots.map(s=>s.held)'],
       ['tie', `S.start('p_32_last');D.put(-1.3,5.3,-1.57)`, 0.5, 'TIE', 0.4, 'D.line'],
-      ['wrong count', `D.put(2,3,-1.57)`, 0.5, 'WRONG', 5, 'S.goal.s'],
+      ['wrong count', `S.start('p_32_last');D.put(-1.3,5.3,-1.57);run(.5,1);{const o=S.offers.find(o=>/TIE/.test(o.s));o&&o.go()};D.put(2,3,-1.57)`, 0.5, 'WRONG', 5, 'S.goal.s'],
       ['open it', `{const p=D.plan;p&&D.put(p.x,p.z,0)}`, 0.5, 'OPEN', 3, 'D.paper'],
       ['hit', `S.start('p_32_last');D.put(-6.6,0,-1.57);S.you.y=5;`, 1, 'KNOW', 0.5, 'S.offers.map(o=>o.s)'],
     ] };
