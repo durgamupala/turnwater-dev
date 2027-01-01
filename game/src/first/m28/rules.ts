@@ -1,3 +1,4 @@
+import { spare } from '../spare';
 import type { Kit } from '../missions';
 import { near } from '../near';
 import { knock, latch } from '../around';
@@ -14,7 +15,7 @@ import { pens, talkers } from './pens';
 import { Drive, hyp } from './state';
 /** what the test player does here (lab/first/m28/play.ts) */ export type Bot = (part: string, o: { WAY: string; RING: string; good: boolean }) => { to?: { x: number; z: number; r: number } | null; yaw?: number; pitch?: number; aim?: boolean; glass?: boolean; duck?: boolean; peace?: boolean; v?: number; press?: RegExp } | null;
 /** everything of mission 28 that needs no picture */
-export function rules(S: Sim, k: Pick<Kit, 'done'>) { const D = new Drive(S); Object.assign(S.parts, pens(D), ride(D), scout(D), way(D), rivers(D), night(D), rings(D), share(D, k));
+export function rules(S: Sim, k: Pick<Kit, 'done'>) { spare(S, 'p_28_'); const D = new Drive(S); Object.assign(S.parts, pens(D), ride(D), scout(D), way(D), rivers(D), night(D), rings(D), share(D, k));
   let rest = 0, n = 0; const step = S.step.bind(S);
   S.step = (dt: number, i: Input) => { if (!S.phase.startsWith('p_28_')) { step(dt, i); return; } const h = D.herd, e0 = S.ev.length; h.press = []; h.aside = null; step(dt, i); if (!S.phase.startsWith('p_28_')) return; const w = dt * S.slow, y = S.you;
     /* a bang among cattle */ for (let q = Math.min(e0, S.ev.length); q < S.ev.length; q++) { const v = S.ev[q]; if (v.k === 'myshot') h.shock(y.x, y.z, 24 * D.loud, 0.16 * D.loud); else if (v.k === 'blast' && v.p) h.shock(v.p.x, v.p.z, 34, 0.55); else if (v.k === 'shot' && v.p && D.loud > 1) h.shock(v.p.x, v.p.z, 12, 0.05); }

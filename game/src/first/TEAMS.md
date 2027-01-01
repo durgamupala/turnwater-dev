@@ -92,3 +92,5 @@ Check: `node lab/first/hits.cjs 2` with FPS, PLACE, WAY, HOW, AUTO. 1 Jan, help 
 ## Feet on what is drawn
 `netted.ts` gives the height of the drawn net; use it as the floor of any land drawn with points a metre or more apart (missions 2, 17, 24, 29 do). `lab/first/feet.cjs N part,part` compares floor and picture everywhere one can walk. People in beds: clip `Abed` (`first/m29/bed.bin`), he lies on y = 0, head towards -z. `tools/game/folk/shirt.py` takes out shirt that came through the old man's jumper; run it again whenever `folk_senior.bin` is made anew.
 Pale coats on the townspeople's figures look blotched: keep `coat` and `gear` dark (`worn()` in `m29/house.ts`).
+
+**Fewer shells, none into houses (Raju, 1 Jan 17:44Z).** `src/first/spare.ts`: one line in a mission's rules, `spare(S, 'p_N_', { inside: /parts where a house is fought for/ })`. Enemy shells and rockets never land in, fly through or are aimed at anything with a roof, also when he stands in it; attackers turn back at the doorstep. Test: `lab/first/spare_house.ts` (900 shells at a house: none gets in). In use in 7, 11, 16, 22, 28, 32, 35, 39, 46, 49.

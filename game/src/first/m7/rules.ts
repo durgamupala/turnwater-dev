@@ -1,3 +1,4 @@
+import { spare } from '../spare';
 import type { Foe, P3, Sim } from '../sim';
 import { named } from '../named';
 import { Nav, walkers } from '../m2/nav';
@@ -13,6 +14,7 @@ import { works } from './works';
 const NAMES_: [string, string][] = [['Ring the bell', 'The bell'], ['Look over the edge', 'The edge'], ['Climb up into the crane', 'The crane'], ['Go up to the winch', 'The winch'], ['Now you', 'The way out'], ['Run to the old road', 'The old road'], ['Get everybody out of four', 'Locked hut']];
 /** everything of mission 7 that needs no picture: a program can play it (lab/first/m7/play.ts) */
 export function rules(S: Sim, k: { done(t: string, w: string): void }) {
+  spare(S, 'p_7_', { let: (s) => Math.hypot(s.to.x - CRANE.x, s.to.z - CRANE.z) < 4 });
   const P = new Pit(S.solids), M = new Quarry(P); const nav = M.nav = new Ways(S.solids, { y: height, /* a step of more than 0.4 m is a wall, a ramp and the track are not */ steep: (x, z) => [(height(x + 0.45, z) - height(x - 0.45, z)) * 2.4, (height(x, z + 0.45) - height(x, z - 0.45)) * 2.4] }, [AT + EDGE[0], AT + EDGE[1], EDGE[2], EDGE[3]]); walkers(S, nav);
   /** the shutter in the wall of the second ledge */ const shops = new Shops([{ id: 'quarry', name: 'Tools and tea', at: { x: AT - 33, y: 14, z: -36.4 }, on: { x: AT - 33, y: 15, z: -37.6 }, goods: ['mag', 'plate', 'tea', 'pie'], open: () => M.shopOK }]);
   /* in the wagon he stands on its floor, not on the track */ const floor = S.solids.floor.bind(S.solids); S.solids.floor = (x, z, y) => { const c = M.cart; if (c.on && Math.abs(x - AT - c.x) < CART.l / 2 && Math.abs(z - 8.5) < CART.w / 2) return height(AT + c.x, 8.5) + CART.up; return floor(x, z, y); };
