@@ -185,7 +185,7 @@ export class Crowd {
   }
 
   constructor(data: ArrayBuffer, opt: Options, soldiers: Loaded[] = [], folk: Loaded[] = [], moreMoves: (ArrayBuffer | null)[] = []) {
-    const m = this.max = opt.max; this.shadowFar = opt.shadows === false ? 0 : opt.shadowFar ?? 120; this.budget = opt.budget ?? 9e5; this.group.name = 'crowd';
+    this.max = opt.max; const m = opt.max + 1; /* the last place is for whoever is too many: he can be moved like anyone, and is never drawn */ this.shadowFar = opt.shadows === false ? 0 : opt.shadowFar ?? 120; this.budget = opt.budget ?? 9e5; this.group.name = 'crowd';
     const n = new DataView(data).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(data, 4, n))) as Header, o = 4 + n, w = h.bones * 3;
     let poses = new Uint16Array(data.slice(o + h.pose, o + h.pose + w * h.rows * 8));
     for (const moves of moreMoves) if (moves) { const k = new DataView(moves).getUint32(0, true), x = JSON.parse(new TextDecoder().decode(new Uint8Array(moves, 4, k))) as { rows: number; clips: Record<string, ClipInfo> }, own = new Uint16Array(moves.slice(4 + k, 4 + k + w * x.rows * 8)), all = new Uint16Array(poses.length + own.length); all.set(poses); all.set(own, poses.length); poses = all; for (const [n, c] of Object.entries(x.clips)) h.clips[n] = { ...c, at: c.at + h.rows }; h.rows += x.rows; }
@@ -224,8 +224,9 @@ export class Crowd {
   }
 
   /** nobody this close to the camera is drawn: a face must not fill the picture */ clear = 0;
+  /** how many came too many */ over = 0;
   add(kind: Folk, dress: Dress = {}): number {
-    const i = this.free.pop() ?? this.top++; if (i >= this.max) { this.top = this.max; throw new Error(`crowd: more than ${this.max}`); }
+    let i = this.free.pop() ?? this.top++; if (i >= this.max) { this.top = i = this.max; this.alive--; if (!this.over++) console.warn(`crowd: more than ${this.max}`); }
     const r = (n: number) => { const s = Math.sin(i * 12.9898 + n * 78.233) * 43758.5453; return s - Math.floor(s); }, pack = (c: THREE.ColorRepresentation) => { this.c.set(c); const b = (x: number) => Math.round(Math.sqrt(Math.min(1, Math.max(0, x))) * 255); return b(this.c.r) * 65536 + b(this.c.g) * 256 + b(this.c.b); };
     const civ = kind === 'civilian'; this.kind[i] = KINDS.indexOf(kind); this.look[i] = (i % 997) + r(1);
     this.col[i * 2] = pack(dress.coat ?? (civ ? COATS[Math.floor(r(2) * COATS.length)] : 0xd9cba6)); this.col[i * 2 + 1] = pack(dress.gear ?? (civ ? CLOTH[Math.floor(r(3) * CLOTH.length)] : 0x7d6a48));
