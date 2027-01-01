@@ -1,0 +1,27 @@
+import type { Offer, Part } from '../part';
+import { clamp, G, hyp, said, V, type Market } from './state';
+import { between } from './plan';
+/* PART 9, WHAT'S ON THE PLAN. They don't know yet that you know. Until the whistle there's just time to spoil it: eight things to do in the street, and never time for all of them. What's done is done in the big fight too (eight.ts). Two of them walk up and down and mustn't see it. */
+export type Trick = 'wheel' | 'doors' | 'honey' | 'flour' | 'carpet' | 'clocks' | 'mates' | 'plate';
+export const TRICKS: { k: Trick; x: number; z: number; name: string; s: string; done: string }[] = [
+  { k: 'wheel', x: 64.9, z: -1.7, name: 'Hay cart', s: 'PULL THE PIN', done: 'The pin of the hay cart’s wheel, in your pocket. That one won’t be rolling anywhere.' },
+  { k: 'doors', x: 49.4, z: -4.9, name: 'Cellar doors', s: 'BAR THE DOORS', done: 'A beam across three cellar doors. Somebody below says “Hm?”' },
+  { k: 'honey', x: 44.0, z: 1.2, name: 'Honey', s: 'POUR HONEY', done: 'Twelve jars, right across the road. The honey man weeps, and pours along.' },
+  { k: 'flour', x: 29.4, z: 2.2, name: 'Flour sack', s: 'HANG THE SACK', done: 'A sack of flour on the flag line, and the rope’s end round a nail.' },
+  { k: 'carpet', x: 54.4, z: 2.4, name: 'Carpet', s: 'STRETCH IT', done: 'A carpet over the road, a hand above the stones. It does fly, a little.' },
+  { k: 'clocks', x: 64.6, z: -2.9, name: 'Clocks', s: 'SET THEM WRONG', done: 'Eleven clocks, eleven times. Let them count by those.' },
+  { k: 'mates', x: 8.2, z: -2.6, name: 'Neighbours', s: 'FETCH THE RIFLES', done: 'Two more neighbours with a rifle under the cheese.' },
+  { k: 'plate', x: 60.6, z: -2.9, name: 'Tin plate', s: 'PUT IT ON', done: 'A baking tin under your coat. It rattles, but it holds.' }];
+export function ready(M: Market): Record<string, Part> { const { S, g } = M, L = said(); let t = 0, left = 70, work = 0, on: Trick | null = null, over = 0, seen = 0;
+  const guards = () => M.eight.slice(0, 3), close = () => { const y = S.you; return TRICKS.filter((q) => !M.got.has(q.k)).sort((a, b) => hyp(a.x - y.x, a.z - y.z) - hyp(b.x - y.x, b.z - y.z))[0]; };
+  const part: Part = { hurt: 0, bare: true, ui: ['x', 'mark', 'top', 'stick', 'pz', 'duck', 'use', 'cam'], note: () => `${M.got.size} done`, spots: () => TRICKS.filter((q) => !M.got.has(q.k)).map((q) => ({ p: V(q.x, 2.2, q.z), s: q.name })),
+    start() { M.street(230, 'late'); M.cast(8); M.carts(); M.got.clear(); L.reset(); t = work = over = seen = 0; on = null; left = 70; M.eight.forEach((e, k) => { const x = [30, 46, 60, 69.6, 69.4, 69.7, 69.5, 69.6][k], [a, b] = between(x); g.x[e.i] = x; g.z[e.i] = k < 3 ? (a + b) / 2 : -1.6 + (k - 3) * 0.9; e.way = []; e.side = k % 2 ? 1 : -1; }); M.put(33, -0.4, Math.PI / 2); S.say('They whisper on the wall. Who is he, what does he know? As long as they whisper, the street’s yours. Spoil as much of it as you can!'); },
+    end() { S.hint = ''; },
+    step(_S, dt0) { const dt = dt0 * S.slow, y = S.you, o: Offer[] = []; t += dt; if (!over) left -= dt;
+      /* three walk up and down */ M.eight.forEach((e, k) => { const i = e.i; if (k > 2) { g.v[i] = 0; g.yaw[i] += (-Math.PI / 2 + 0.5 * Math.sin(t * 0.7 + k) - g.yaw[i]) * Math.min(1, dt * 2); return; } const [lo, hi] = [[8, 34], [34, 52], [50, 64]][k], p = e.way[0]; if (e.stop > 0) { e.stop -= dt; g.lead(i, g.x[i], g.z[i], 0, dt); return; } if (!p || g.lead(i, p[0], p[1], 1.35, dt, 0.4)) { e.side = -e.side as 1; const x = e.side > 0 ? hi : lo, [a, b] = between(x); e.way = [[x, (a + b) / 2 + S.R() - 0.5]]; e.stop = 1.6; } });
+      if (over) { over += dt; S.hint = ''; S.goal = { s: 'Get your rifle', at: null }; if (over > 3.6) S.start('p_32_eight' as never); S.offers = o; return; }
+      const q = on ? TRICKS.find((a) => a.k === on)! : close(), d = q ? hyp(q.x - y.x, q.z - y.z) : 99;
+      if (on) { if (d > 2.4) { on = null; work = 0; } else { work += dt; let bad = ''; for (const e of guards()) bad = M.feel(e.i, dt * 1.5, false, 3.2, 12) || bad; if (bad) seen += dt; if (M.sus >= 1) { M.sus = 0; M.caught++; left -= 15; on = null; work = 0; L.once(S, '“What are you doing there?” “Tidying up.” “Hm.” And now they whisper faster.'); S.ev.push({ k: 'sound', s: 'metal', n: 0.5 }); } else if (work > 3.4) { M.got.add(q!.k); S.coins += 3; S.ev.push({ k: 'goal' }); M.noise('wood', 0.5, V(q!.x, 1, q!.z)); S.say(q!.done); on = null; work = 0; } } } else { M.sus = Math.max(0, M.sus - dt * 0.2); if (q && d < 1.9) o.push({ s: q.s, go: () => { on = q.k; work = 0; M.noise('wood', 0.25, V(q.x, 1, q.z)); } }); }
+      if (left < 20) L.once(S, 'Up on the wall they’ve stopped whispering. Twenty seconds, no more.'); if (left <= 0 || M.got.size === TRICKS.length) { over = 0.01; S.ev.push({ k: 'sound', s: 'whistle', n: 1 }); S.say(M.got.size > 5 ? 'The whistle! And hardly anything in this street is still as it is on their plan.' : M.got.size > 2 ? 'The whistle! That’ll have to do.' : 'The whistle! Well. At least the pies are warm.'); }
+      S.hint = on ? (M.sus > 0.45 ? 'Somebody’s looking this way!' : ['Stay there…', 'Stay there… half', 'Nearly'][Math.min(2, Math.floor(work / 1.14))]) : ''; S.goal = { s: on ? 'Stay until it’s done' : `Spoil their plan: ${Math.max(0, Math.ceil(left))} seconds`, at: q ? V(q.x, 1.5, q.z) : null, name: q?.name ?? '', n: M.got.size, of: TRICKS.length }; S.offers = o; void clamp; void G; } };
+  return { p_32_ready: part }; }
