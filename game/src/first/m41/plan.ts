@@ -58,10 +58,10 @@ export const slopeY = (z: number) => mix(SLOPE.y0, SLOPE.y1, clamp((z - SLOPE.z0
 const B = (k: Kind, u: number, y: number, hx: number, out: number, h: number, id = k as string): Ledge => E(k, u, BACK - out, y, hx, out, h, id);
 export const LEDGES: Ledge[] = [
   B('wagon', 0, 11.6, 2.1, 1.05, 0.8, 'belt'),
-  /* on its right: what the gunners lost */ B('crate', -3.0, 12.95, 0.8, 0.8, 1.0), B('barrels', -4.6, 14.3, 0.6, 0.75, 1.0), B('limber', -2.7, 15.55, 0.95, 0.85, 0.75),
+  /* on its right: what the gunners lost */ B('crate', -3.0, 12.95, 0.8, 0.8, 1.0), B('barrels', -4.6, 14.3, 0.6, 0.75, 1.0), B('limber', -2.7, 15.55, 1.12, 0.85, 0.75),
   /* on its left: what the cooks lost */ B('pack', 2.85, 12.75, 0.75, 0.75, 0.95), B('stove', 4.35, 13.95, 0.75, 0.8, 1.1), B('bench', 2.85, 15.05, 0.65, 0.65, 0.45), B('crate', 1.5, 16.2, 0.5, 0.7, 0.9, 'crate_r'),
-  /* straight up the middle: further to reach, sooner there */ B('pack', 0.35, 13.6, 0.5, 0.7, 1.1, 'pack_m'), B('drum', -0.75, 15.7, 0.6, 0.7, 1.1),
-  /* and from there through the gap in the boards */ B('plank', 0.4, 17.45, 0.5, 0.7, 0.6)];
+  /* straight up the middle: further to reach, sooner there */ B('pack', 0.2, 13.6, 0.8, 0.7, 1.1, 'pack_m'), B('drum', -1.1, 15.7, 0.48, 1.05, 1.1),
+  /* and from there through the gap in the boards */ B('plank', 0.35, 17.45, 0.65, 0.38, 0.6)];
 /** the boards across its shoulders: a whole camp stands up there. Left, right, and the gangway behind its head */ export interface Deck { a: number; b: number; z0: number; z1: number }
 export const DECKS: Deck[] = [{ a: -8.4, b: -1.95, z0: G0.z - 4.4, z1: G0.z + 3.0 }, { a: 1.95, b: 8.4, z0: G0.z - 4.4, z1: G0.z + 3.0 }, { a: -1.95, b: 1.95, z0: G0.z - 2.25, z1: G0.z - 1.15 }];
 /** what stands on the boards */ export const CAMP: Ledge[] = [E('tent', -6.9, G0.z + 1.5, DECK + 1.5, 1.2, 1.3, 1.5, 'tent_a'), E('stove', -4.3, G0.z - 1.0, DECK + 0.95, 0.42, 0.42, 0.95, 'cold_stove'), E('crate', -7.7, G0.z - 3.7, DECK + 0.9, 0.55, 0.55, 0.9, 'c1'), E('pack', -2.6, G0.z + 2.35, DECK + 0.75, 0.7, 0.5, 0.75, 'c2'), E('tent', 6.9, G0.z + 1.6, DECK + 1.5, 1.2, 1.2, 1.5, 'tent_b'), E('mast', 5.0, G0.z + 2.4, DECK + 6.4, 0.16, 0.16, 6.4, 'mast'), E('barrels', 3.0, G0.z + 2.3, DECK + 0.95, 0.6, 0.5, 0.95, 'c3'), E('crate', 7.7, G0.z - 3.7, DECK + 0.9, 0.55, 0.55, 0.9, 'c4')];
