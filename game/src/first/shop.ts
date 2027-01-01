@@ -21,7 +21,7 @@ export class Shops {
   /** what's still to be had there: a thing he owns is not sold twice */ left(S: Sim, q: Shop) { return q.goods.filter((g) => !(has(S, g)) && !(on(S, g))); }
   step(S: Sim, dt: number, free: boolean) {
     for (const k of Object.keys(S.boost) as Good[]) S.boost[k] = Math.max(0, S.boost[k]! - dt); S.calm = Math.max(0, S.calm - dt); if (!free) return; const y = S.you;
-    for (const q of this.list) { if (Math.abs(y.y - q.at.y) > 1 || Math.hypot(y.x - q.at.x, y.z - q.at.z) > 1.5 || q.open && !q.open()) continue; const x = q.on.x - y.x, z = q.on.z - y.z; if ((x * Math.sin(y.yaw) + z * Math.cos(y.yaw)) / (Math.hypot(x, z) || 1) < 0.2) continue; S.calm = 0.4; for (const g of this.left(S, q)) S.offers.push({ s: `${GOODS[g].s}\n${GOODS[g].cost} coins`, go: () => buy(S, g) }); }
+    for (const q of this.list) { if (Math.abs(y.y - q.at.y) > 1 || Math.hypot(y.x - q.at.x, y.z - q.at.z) > 1.5 || q.open && !q.open()) continue; const x = q.on.x - y.x, z = q.on.z - y.z; if ((x * Math.sin(y.yaw) + z * Math.cos(y.yaw)) / (Math.hypot(x, z) || 1) < 0.2) continue; S.calm = 0.4; for (const g of this.left(S, q)) S.offers.push({ s: `${GOODS[g].s}\n${GOODS[g].cost} coins`, go: () => buy(S, g) }); /* without this the buttons never showed where a shop is asked after the part's own step */ if (S.offers.length && S.offer?.k !== 'part') S.offer = { k: 'part', s: S.offers[0].s }; }
   }
 }
 export function buy(S: Sim, g: Good) { const o = GOODS[g]; if (S.coins < o.cost) { S.say(o.cost - S.coins === 1 ? '“One coin more, and it’s yours.”' : `“${say(o.cost - S.coins)} coins more. Stop a few of them for me.”`); S.ev.push({ k: 'empty' }); return false; } S.coins -= o.cost; S.say(o.got); S.ev.push({ k: 'take' }, { k: 'sound', s: 'metal', n: 0.35 });
