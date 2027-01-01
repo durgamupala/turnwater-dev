@@ -87,7 +87,7 @@ Check: `node lab/first/hits.cjs 2` with FPS, PLACE, WAY, HOW, AUTO. 1 Jan, help 
 ## Walls, doors, lines: three more tools (1 Jan, team A)
 - `through.cjs` names things that are drawn but are no solid. Wagons, engines and animals push him out by themselves and are named too: `into.cjs N part "x,z;x,z"` walks at each place from sixteen sides with the real rules and says whether he ever gets in. FAR=9 for long things.
 - `throughdoors.cjs N part,part "names"` stands before each door outside the town on both sides, presses what is offered and walks through. Sliding doors are named where they are parked when open: shut them first.
-- Ground drawn as a coarse net over a fine height (mission 2's cliffs) lies over the floor at the foot of every slope, and rock that is pushed about after that can hang far over it: `m2/rock.cjs` walks out from the middle every half metre and compares. Found: 2,245 places up to 12 m deep, now 103, at most 1.0 m.
+- Ground drawn as a coarse net over a fine height (mission 2's cliffs) lies over the floor at the foot of every slope, and rock that is pushed about after that can hang far over it: `m2/rock.cjs` walks out from the middle every half metre and compares. Found: 2,245 places up to 12 m deep; since the floor is the drawn net itself, none.
 
 ## Feet on what is drawn
 `netted.ts` gives the height of the drawn net; use it as the floor of any land drawn with points a metre or more apart (missions 2, 17, 24, 29 do). `lab/first/feet.cjs N part,part` compares floor and picture everywhere one can walk. People in beds: clip `Abed` (`first/m29/bed.bin`), he lies on y = 0, head towards -z. `tools/game/folk/shirt.py` takes out shirt that came through the old man's jumper; run it again whenever `folk_senior.bin` is made anew.
