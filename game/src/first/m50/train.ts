@@ -5,7 +5,7 @@ export const DECK = 1.25, HW = 1.45; export type CarK = 'flat' | 'fort' | 'house
 type Box = [/* to its side */ number, /* along it */ number, number, number, /* top */ number, string?];
 /** what every wagon is made of: middle a, b, half sizes, height */ export const BOXES: Record<CarK, Box[]> = {
   flat: [[0, 0, HW, 4.2, DECK], [0, -0.2, 0.55, 3.2, DECK + 0.4]],
-  fort: [[0, 0, HW, 4.2, DECK], ...[-1, 1].flatMap((s): Box[] => [[s * 1.26, -2.5, 0.19, 1.65, DECK + 0.95], [s * 1.26, 2.5, 0.19, 1.65, DECK + 0.95], [s * 0.93, 3.98, 0.52, 0.2, DECK + 0.95], [s * 0.93, -3.98, 0.52, 0.2, DECK + 0.95], [s * 1.64, 0, 0.2, 0.55, 0.91], [s * 2.02, 0, 0.2, 0.55, 0.57]])],
+  fort: [[0, 0, HW, 4.2, DECK], ...[-1, 1].flatMap((s): Box[] => [[s * 1.26, -2.5, 0.19, 1.65, DECK + 0.95], [s * 1.26, 2.5, 0.19, 1.65, DECK + 0.95], [s * 0.93, 3.98, 0.52, 0.2, DECK + 0.95], [s * 0.93, -3.98, 0.52, 0.2, DECK + 0.95], [s * 1.64, 0, 0.2, 0.55, 0.91], [s * 2.02, 0, 0.2, 0.55, 0.57]]), /* brushwood on the bags */ [1.26, 3.3, 0.19, 0.85, DECK + 1.3]],
   house: [[0, 0, HW, 4.2, 3.55]], engine: [[0, 0, 1.4, 3.8, 3.5]] };
 type Mov = Solid & { ax?: number; az?: number; aw?: number };
 export interface Car { k: CarK; z: number; x: number; yaw: number; on: boolean; roll: number; hop: number; s: Mov[] }
