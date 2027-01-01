@@ -49,6 +49,7 @@ export const MISSIONS: Record<number, () => Promise<Mission>> = {
   27: () => import('./m27').then((m) => m.mission),
   30: () => import('./m30').then((m) => m.mission),
   31: () => import('./m31').then((m) => m.mission),
+  34: () => import('./m34').then((m) => m.mission),
 };
 /** the open mission: put up, and gone to */
 /** what a mission changes in the shared rules (its own ground, hedges, ways of walking, step) holds only while it is open: two missions stand on the same spot, and the canyon's cliffs must not stand in the field */
