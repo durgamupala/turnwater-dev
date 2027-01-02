@@ -21,8 +21,9 @@ Kardum, a steel town. Eight thousand workers stand still in front of one gate, a
 
 Saved: `Tale.strike58` { side, prize, order, caged, steel, folk }.
 
-Length: the test player needs 12 to 17 minutes, a person perhaps 30 (a guess).
+Length: the test player needs 12 to 19 minutes, a person perhaps 30 (a guess); planned 35.
+Cost: 226 thousand triangles at most, 157 calls. Own pack 4.8 MB.
 
 Worth using elsewhere: glowing light on every wall from a list, without point lamps (`hot()`); sheets of sun through big windows (`look_town.ts` shafts); halls with roofs, trusses and lanterns from a few numbers (`look_halls.ts`); nine hundred standing people (`mass.ts`); a crane he drives himself with a magnet that takes rifles (`state.ts`).
 
-Tools in lab/first/m58: build.sh play OUT, play.ts (good|bad|none SEED [part]), order.cjs, thumb58.cjs portrait|wide parts, packed.cjs URL.
+Tools in lab/first/m58: build.sh play OUT, play.ts (good|bad|none SEED [part]), order.cjs, thumb58.cjs portrait|wide parts, packed.cjs URL, edge.ts.

@@ -26,7 +26,7 @@ export const one = (M: Works): Record<string, Part> => { const S = M.S, R = () =
   // ---------- 2a: on the barricade ----------
   const W = [[-27.5, -12.7, true], [-27, 12.3, true], [-24.5, -5.5, false], [-24.5, 5.5, false], [-23.4, -15, false], [-23.4, 15, false], [-26.2, 9.6, true], [-26.8, -10.2, true]] as [number, number, boolean][];
   let wave = 0, rest = 0, line = [0, 0, 0], pull = 0, behind: Foe[] = []; const ROPE = -35.2;
-  const hold: Part = { get hurt() { return 0.85 / (1 + 0.35 * S.fails); }, get ui() { return M.ui; }, note: () => `Shields thrown over ${Math.min(5, pull)} of 5`, spots: () => (M.cart.on && M.cart.tip === 0 ? [{ p: V(X + M.cart.u, 2.5, M.cart.z), s: 'Iron shield' }] : []),
+  const hold: Part = { get hurt() { return 0.5 / (1 + 0.35 * S.fails); }, get ui() { return M.ui; }, note: () => `Shields thrown over ${Math.min(5, pull)} of 5`, spots: () => (M.cart.on && M.cart.tip === 0 ? [{ p: V(X + M.cart.u, 2.5, M.cart.z), s: 'Iron shield' }] : []),
     start() { M.clear(); M.sky = 'day'; M.clock = -58; to(0); wave = 0; rest = 0; pull = 0; behind = []; line = pick([-2.1, 0.2, 2.2], R); M.mass.crowd(900, BARR.u - 5.6); M.put(BARR.u - 2.2, 1.0, Math.PI / 2, 'rifle'); S.you.god = 3; M.who('hanne', BARR.u - 2.1, -3.4, Math.PI / 2, 'Cower'); for (const [i, z] of [-7.8, 4.2, 6.2, 10.5].entries()) M.person(i * 2 + 4, BARR.u - 2.2, z, Math.PI / 2, 'Cower', i % 2 ? 'rope' : 'striker'); S.say('Somebody’s put a rifle in your hands. “Only at the ones who shoot,” says Hanne. “Half of them are our cousins.”'); },
     step(_S, dt) { t += dt; S.hint = ''; const C = M.cart, live = M.live; rest -= dt;
       if (st === 0) { M.goal('Get down behind the barricade', BARR.u - 2.0, 5.2, 1.3, 'Cover'); if (t > 3.5) { to(1); } }
