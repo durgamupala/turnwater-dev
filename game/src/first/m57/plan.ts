@@ -49,7 +49,7 @@ rail(-GAL.u - 0.05, -GAL.u, STAIR.z0 + 2.4, 57.4); rail(-GAL.u, 8.45, 57.35, 57.
 /** giant lily leaves: where, how big */ export const LEAVES: [number, number, number][] = [[0.2, 28.4, 1.0], [-1.6, 30.6, 1.05], [0.9, 32.4, 1.0], [3.3, 33.7, 1.05], [2.0, 36.2, 1.1], [-0.6, 37.2, 1.0], [-2.9, 38.4, 1.05], [-1.3, 40.7, 1.0], [-3.9, 34.6, 0.9], [4.6, 38.6, 0.9], [3.0, 41.2, 0.8]];
 export const FLOWER = { u: 0.9, z: 42.4 };
 
-/** the giraffe stands here, and the flamingos in the warm pond */ export const GIRAFFE = { u: 6.9, z: -36.5, yaw: -Math.PI / 2, r: 0.8 }, FLAMES: [number, number, number][] = [[5.9, 32.6, 2.6], [5.2, 31.2, 1.2], [6.3, 40.4, 4.2], [5.0, 41.9, 3.6], [-5.8, 40.6, 0.7]];
+/** the giraffe stands here, and the flamingos in the warm pond */ export const GIRAFFE = { u: 6.9, z: -36.5, yaw: -Math.PI / 2, r: 0.8 }, FLAMES: [number, number, number][] = [[5.3, 35.9, 2.6], [4.3, 31.2, 1.2], [5.1, 40.6, 4.2], [1.0, 39.3, 3.6], [-4.6, 41.0, 0.7]];
 // ---------- things that stand about ----------
 export type Piece = 'booth' | 'fish' | 'bench' | 'lamp' | 'kiosk' | 'cabbage' | 'sledge' | 'crate' | 'board' | 'trough' | 'straw' | 'boiler' | 'valves' | 'coal' | 'table' | 'cot' | 'stove' | 'shelf' | 'chair' | 'pots' | 'hose' | 'bell' | 'statue' | 'tree' | 'wagon' | 'wheel' | 'tub' | 'pillar' | 'rock' | 'seat' | 'can' | 'ticket';
 export interface Thing { k: Piece; u: number; z: number; hx: number; hz: number; h: number; y: number; turn: number; id?: string; n: number; air?: boolean; round?: boolean; s?: Solid }
