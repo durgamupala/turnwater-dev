@@ -1,0 +1,1 @@
+cd /home/user/turnwater-dev/game; export NODE_PATH=$(npm root -g) NODE_OPTIONS="--require /tmp/nowarm.cjs"; NODRAW=1 timeout ${5:-115} node lab/first/m59/run.cjs "$1" $2 $3 $4 2>&1 | grep -v "round him" | cut -c1-420
