@@ -1,0 +1,1 @@
+for f in "$@"; do echo "## $f: $(head -1 /tmp/all_$f.txt)"; grep -vE "^   \.|^inside" /tmp/all_$f.txt | grep -E "again|STUCK|WON|downs[1-9]|low[0-4]?[0-9] |^T|ERR" | cut -c1-210 | awk '!/again/{print;next} {k=substr($0,1,60);c[k]++; if(c[k]<4)print}'; grep -E "^p_59" /tmp/all_$f.txt | awk '{s+=$2; printf "%s %s ", substr($1,6), $2} END {print "\n total", s, "s"}'; done
