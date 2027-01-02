@@ -1,0 +1,83 @@
+[
+ {
+  "used_as": "flamingo.glb",
+  "title": "Flamingo",
+  "author": "muppe5 (Sketchfab)",
+  "licence": "CC BY 4.0",
+  "licence_link": "https://creativecommons.org/licenses/by/4.0/",
+  "source_link": "https://sketchfab.com/3d-models/b363f8f4f7394ddb9d5b3a337f2f7fc7",
+  "changed": "bones added, smaller pictures"
+ },
+ {
+  "used_as": "zebra.glb",
+  "title": "Plain Zebra",
+  "author": "GentryHS EAST, modelled by Jeffery Lopez (Sketchfab)",
+  "licence": "CC BY 4.0",
+  "licence_link": "https://creativecommons.org/licenses/by/4.0/",
+  "source_link": "https://sketchfab.com/3d-models/ff2875fb1a5b4771805a5fd35c8fe7bb",
+  "changed": "bones added, smaller pictures"
+ },
+ {
+  "used_as": "penguin.glb",
+  "title": "Black-footed Penguin",
+  "author": "Innovation Studio, Carnegie Museum of Natural History (Sketchfab)",
+  "licence": "CC BY 4.0",
+  "licence_link": "https://creativecommons.org/licenses/by/4.0/",
+  "source_link": "https://sketchfab.com/3d-models/b10454cd501d4d7187842f471de153b7",
+  "changed": "fewer triangles"
+ },
+ {
+  "used_as": "giraffe.glb",
+  "title": "Giraffe",
+  "author": "BlueMesh (Sketchfab)",
+  "licence": "CC BY 4.0",
+  "licence_link": "https://creativecommons.org/licenses/by/4.0/",
+  "source_link": "https://sketchfab.com/3d-models/522c042aad9f4348a74c2985ec3f99f9",
+  "changed": "bones added, turned round"
+ },
+ {
+  "used_as": "hippo.glb",
+  "title": "Hippopotamus",
+  "author": "Mateus Schwaab (Sketchfab)",
+  "licence": "CC BY 4.0",
+  "licence_link": "https://creativecommons.org/licenses/by/4.0/",
+  "source_link": "https://sketchfab.com/3d-models/e3244268216244808d2603d23ef37310",
+  "changed": "fewer triangles"
+ },
+ {
+  "used_as": "leaves.glb",
+  "title": "Plants of Poly Haven: Anthurium, Calathea Orbifolia, Fern 02, Pachira Aquatica, Potted Plants",
+  "author": "Poly Haven",
+  "licence": "CC0",
+  "licence_link": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source_link": "https://polyhaven.com/models",
+  "changed": "fewer triangles, smaller pictures"
+ },
+ {
+  "used_as": "tiger.glb, sfx/roar, growl, chuff, parrot, hose",
+  "title": "made for this game",
+  "author": "our own",
+  "licence": "our own",
+  "licence_link": "",
+  "source_link": "tools/game/tiger",
+  "changed": ""
+ },
+ {
+  "used_as": "sfx/penguin_1, penguin_2",
+  "title": "Penguin sounds",
+  "author": "OpenGameArt.org",
+  "licence": "CC0",
+  "licence_link": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source_link": "https://opengameart.org/content/penguin-sounds",
+  "changed": "cut"
+ },
+ {
+  "used_as": "sfx/steam_1, steam_2",
+  "title": "Steam release sounds",
+  "author": "OpenGameArt.org",
+  "licence": "CC0",
+  "licence_link": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source_link": "https://opengameart.org/content/steam-release-sounds",
+  "changed": "cut"
+ }
+]
