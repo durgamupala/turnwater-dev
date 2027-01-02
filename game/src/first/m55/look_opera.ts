@@ -8,7 +8,7 @@ import type { Kit } from '../missions';
 import { goods } from './look_goods';
 import { At, BRASS, build55, DARK, face, type G, glow, IRON, lay, type Light, type Mats, OAK, pile, type Pile, plate, Shop } from './look_kit';
 import { PAIRS, SHOW, WRONG } from './opera';
-import { OP, rowZ, TIERS, X } from './plan';
+import { OP, rowZ, TIERS, TREES, X } from './plan';
 import { clamp, type City } from './state';
 /* The opera: a small old house of gilt and plush gone dull, with three tiers; the stage with its cardboard forest; and four thousand who come in, sit down and listen. */
 const Y = OP.stage, Q = Math.PI / 2, PLUSH = 0x553634, GILT = 0xa88a50, WALL = 0xb8a687, WOOD = 0x7c5c40; const PHASES = ['p_55_stage', 'p_55_organ', 'p_55_name', 'p_55_rows'];
@@ -53,4 +53,4 @@ export class OperaLook { group = new THREE.Group(); hall = new THREE.Group(); gu
     this.curt.forEach((o) => { const t = -11.5 * (1 - 0.8 * clamp(SHOW.curtain, 0, 1)); o.scale.x += (t - o.scale.x) * Math.min(1, dt * 1.6); }); const q = SHOW.thunder; this.tin.rotation.x = q < 4 ? 0.13 * Math.exp(-q * 0.9) * Math.sin(q * 17) : 0.01 * Math.sin(this.t); }
   /** three lamps, lent from the store */ lights(l: THREE.PointLight[]) { const [a, b, c] = l, s = SHOW.stage, ph = this.M.S.phase; a.color.setHex(0xffe0b4); a.position.set(X, Y + 5.6, 104.2); a.intensity = 26 * s + 1.5; a.distance = 22; b.color.setHex(0xffd9a4); const y = this.M.S.you; if (y.z > 107.5) { b.position.set(y.x, 3.6, y.z - 1.5); b.intensity = 5; b.distance = 11; } else { b.position.set(X - 7.5, Y + 4.4, 99); b.intensity = 9 * s + 2.2; b.distance = 14; } c.color.setHex(0xffe4bc); c.position.set(X, 7.5, ph === 'p_55_stage' ? 98 : 114); c.intensity = ph === 'p_55_stage' ? 10 * s + 3 : 24; c.distance = 34; }
   leave() { this.guests.clear(); } }
-const NS = 19, lip_ = OP.lip - 0.72, KEYU = (i: number) => X + (1.5 - i) * 0.19; export const COLS55 = [110.2, 114.45, 118.7, 122.95, 127.2, 131.45]; const TREES: [number, number, number, number][] = [[-7.4, 97.9, 4.6, 0x4f6a4c], [-5.0, 95.4, 5.4, 0x45604a], [-2.9, 97.1, 3.9, 0x5a7050], [2.3, 95.6, 5.0, 0x4a664e], [8.6, 98.6, 4.4, 0x567052], [-9.4, 94.6, 5.8, 0x3f5a46], [6.0, 94.4, 5.6, 0x45604a]];
+const NS = 19, lip_ = OP.lip - 0.72, KEYU = (i: number) => X + (1.5 - i) * 0.19; export const COLS55 = [110.2, 114.45, 118.7, 122.95, 127.2, 131.45]; 
