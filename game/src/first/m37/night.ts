@@ -1,3 +1,4 @@
+import { sip } from '../sips';
 import type { Part } from '../part';
 import type { Foe } from '../sim';
 import { HUT, LEAVES, thing } from './plan';
@@ -17,7 +18,7 @@ export function night(M: Fake): Record<string, Part> {
   const soup: Part = { bare: true, ui: WALKS, note: () => '', spots: () => (st === 2 ? [['yura', 'Yura'], ['dina', 'Dina'], ['tala', '“Tala”']].filter(([k]) => !heard.has(k)).map(([k, s]) => ({ p: V(M.people[k].x, M.people[k].y + 2, M.people[k].z), s })) : []),
     start() { M.clear(); M.sky = 'dusk'; M.crowd = 'eat'; M.coat = true; if (!S.fails) { heard = new Set(); M.word = WORDS[Math.floor(S.R() * 2.99)]; } way = ''; arm = 0; to(0); M.fire = 1; eaters(); M.who('cook', 9.4, 27.4, Math.PI); M.who('dina', 6.6, 24.4, 2.4); M.who('yura', 19.3, 27.2, -1.57); M.who('tala', 20.2, 31.4, -2.2); M.who('galym', 0.5, 25.4, 1.57); M.put(1.5, 22.8, 0.7, undefined, 'hammer'); S.say('Evening. Six hundred people fall over six kettles. You’ve got a number, a spoon and somebody else’s coat, and nobody looks at you twice.'); },
     step(_S, dt0) { const dt = dt0 * S.slow, y = S.you, T = M.people; stT += dt; const by = (k: string, r = 2.4) => hyp(y.x - T[k].x, y.z - T[k].z) < r;
-      if (st === 0) { S.goal = { s: 'Fetch your soup', at: P(9.4, 25.2), name: 'Soup' }; if (hyp(y.x - X - 9.4, y.z - 25.4) < 2.2) M.offer('TAKE SOUP', () => { S.you.hp = 100; S.ev.push({ k: 'take' }); to(2); S.say('The cook: “Turnip with turnip. The turnip on top’s the meat.” It’s good. That makes it worse.'); }); }
+      if (st === 0) { S.goal = { s: 'Fetch your soup', at: P(9.4, 25.2), name: 'Soup' }; if (hyp(y.x - X - 9.4, y.z - 25.4) < 2.2) M.offer('TAKE SOUP', () => { sip(S, { what: 'soup', done: () => { S.you.hp = 100; } }); S.ev.push({ k: 'take' }); to(2); S.say('The cook: “Turnip with turnip. The turnip on top’s the meat.” It’s good. That makes it worse.'); }); }
       if (st === 2) { S.goal = { s: 'Listen to what they talk about', at: null, n: heard.size, of: 3 }; if (arm > 0) { wrestle(dt); return; }
         if (!heard.has('yura') && by('yura')) M.offer('TALK', () => { arm = 50; armT = 0; foe = T.yura; S.say('Yura: “First we wrestle. Then we talk. That’s how it’s done here.” He puts his elbow on the table.'); });
         if (!heard.has('dina') && by('dina')) M.offer('TALK', () => { heard.add('dina'); S.say(`Dina: “At nine I’ve got to take the captain his supper. Up all those stairs. And the guard always asks for the word. ${M.word}. As if anybody stole a supper.”`); });
