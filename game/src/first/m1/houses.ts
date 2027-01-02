@@ -1,3 +1,4 @@
+import { sip } from '../sips';
 import type { Foe, P3, Sim } from '../sim';
 import type { Part } from '../part';
 import type { House, Town } from '../town';
@@ -71,7 +72,7 @@ export const houses = (Q: Houses, town: () => Town | null, C: Cart): Record<stri
     if (S.offers.length > 2 && here && c.st < 4) S.offers.length = 2;
     if (c.st !== 4) return;
     const inside = Math.abs(y.z) > Math.abs(at(h, 0, r.d0 - 0.5).z) && Math.abs(y.x - h.o.x) < 2;
-    if (c.kind === 'none' && inside) { S.say(['Nobody. But a full box of cartridges.', 'Nobody. On the table somebody has left the week’s money.', 'Nobody. The soup’s still warm.'][c.k % 3]); S.ev.push({ k: 'take' }); if (c.k % 3 === 2) { y.hp = 100; y.energy = 1; } done(S, c, 6); }
+    if (c.kind === 'none' && inside) { S.say(['Nobody. But a full box of cartridges.', 'Nobody. On the table somebody has left the week’s money.', 'Nobody. The soup’s still warm.'][c.k % 3]); S.ev.push({ k: 'take' }); if (c.k % 3 === 2) sip(S, { what: 'soup', done: () => { y.hp = 100; y.energy = 1; } }); done(S, c, 6); }
     if (c.kind === 'folk') { n!.clip = d < 4.5 ? 'Stand' : 'Cower'; turn(n!, Math.atan2(y.x - n!.x, y.z - n!.z), dt); if (d < 1.7 || inside) { S.say(c.kicked ? '“My DOOR! I’d have opened it, child!”' : ['“Thank God. Here, take this. You need it more.”', '“Are they gone? Then I’ll put the kettle on.”', '“I had the bread knife ready. Good that you called.”'][c.k % 3]); done(S, c, c.kicked ? 1 : 5); } }
     if (c.kind === 'trick' && inside) { const o = others().filter((q) => q.o.side !== h.o.side).sort((a, b) => hyp(a.o.x - h.o.x) - hyp(b.o.x - h.o.x)); breakout(S, 2, [o[0] ?? others()[0]]); S.say('A tin on a string. BEHIND YOU!'); done(S, c, 3); }
     if (c.kind === 'yield') { const p = f!, stands = h.o.shop && !h.o.aisle; p.clip = stands ? 'IdleB' : 'Kneel'; p.clipT = stands ? undefined : Math.min(1, c.t); turn(p, to, dt); if (hyp(p.x - y.x, p.z - y.z) < 3.3 && c.t > 0.5) { once(S, 8 + c.k, ['He’s no older than Sami’s son. His rifle’s in the corner.', '“Four days,” he says. “Four days without sleep.”'][c.k % 2]); S.offers.unshift({ s: 'SEND HIM HOME', go: () => { Q.home++; S.say(Q.home > 1 ? '“I’ll tell them. They think you shoot everybody.”' : '“I’ll tell the others you let me go.”'); send(p, h, 2.9); done(S, c); } }, { s: 'LOCK HIM IN', go: () => { Q.locked++; p.own = 'locked'; S.say('“Is there water? Good. Then lock it.”'); done(S, c); } }); S.offers.length = 2; } }
