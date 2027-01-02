@@ -37,8 +37,9 @@ if '--still' in sys.argv:
 def load(p):
     r = subprocess.run(['ffmpeg', '-v', 'error', '-i', p, '-f', 'f32le', '-ac', '2', '-ar', str(SR), '-'], capture_output=True, check=True).stdout; return np.frombuffer(r, np.float32).reshape(-1, 2).copy()
 if '--silent' not in sys.argv:
-    M = int(total * SR); mus = np.zeros((M + SR * 4, 2), np.float32); theme = load(PUB + 'audio/music/theme.mp3'); p = 0; X = int(0.05 * SR)
-    for f, l, g_ in E['music']:
+    M = int(total * SR); mus = np.zeros((M + SR * 4, 2), np.float32); theme = None if E.get('score') else load(PUB + 'audio/music/theme.mp3'); p = 0; X = int(0.05 * SR)
+    if E.get('score'): s = load(E['score'] if os.path.isabs(E['score']) else H + '/' + E['score'])[:len(mus)]; mus[:len(s)] += s
+    for f, l, g_ in [] if E.get('score') else E['music']:
         a = int(f * SR); n = int(l * SR); s = theme[a:a + n + X] * g_; r = np.linspace(0, 1, X)[:, None]
         if p: s[:X] *= r
         s[-X:] *= r[::-1]; q = int(p * SR); s = s[:len(mus) - q]; mus[q:q + len(s)] += s; p += l
