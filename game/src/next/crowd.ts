@@ -389,7 +389,7 @@ export class Crowd {
       if (dist < sf) { this.put(this.casts[k], i); S.shadows++; }
     }
     for (const d of [...this.draws, ...this.hero]) { d.mesh.visible = d.n > 0; d.geo.instanceCount = d.n; if (d.n) S.calls++; this.send(d); } for (const d of this.casts) { d.mesh.visible = d.n > 0; this.send(d); }
-    const cap = this.budget * this.ease; /* down at once, up again only slowly and with room to spare: it must not swing to and fro */ if (S.tris > cap) this.bias = Math.max(0.12, this.bias * 0.94); else if (S.tris < cap * 0.6 && this.bias < 1) this.bias = Math.min(1, this.bias * 1.004);
+    const cap = this.budget * this.ease; /* down at once, up again only slowly and with room to spare: it must not swing to and fro */ if (S.tris > cap) this.bias = Math.max(0.12, this.bias * 0.94); else if (S.tris < cap * 0.85 && this.bias < 1) this.bias = Math.min(1, this.bias * (1 + 0.02 * (1 - S.tris / (cap * 0.85)))); /* it used to wait until little more than half was in use: after one crowded look round, people near by stayed in their plain shape for good */
   }
   private put(d: Draw, i: number) {
     const a = d.buf.array as Float32Array, P = this.P, Q = this.Q, p = i * 3, q = i * 4; let o = d.n++ * STRIDE; const f = this.fade[i];

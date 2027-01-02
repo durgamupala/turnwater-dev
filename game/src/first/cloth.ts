@@ -1,0 +1,2 @@
+/** no two bolts of cloth are quite the same, and no two coats equally old: a little lighter or darker, warmer or colder (a and b: 0 to 1), so that nobody stands beside his twin */
+export const worn = (c: number, a: number, b: number) => { const k = 0.72 + 0.5 * a, w = (b - 0.5) * 0.16; return [16, 8, 0].reduce((s, q, i) => s | Math.max(0, Math.min(255, Math.round(((c >> q) & 255) * k * (1 + w * (1 - i))))) << q, 0); };
