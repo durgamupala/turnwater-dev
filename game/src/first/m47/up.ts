@@ -7,7 +7,7 @@ export function up(M: Keep): Record<string, Part> { const { S } = M; let st = 0,
 
   // ---------- 1 ----------
   const QUAY: [number, number][] = [[6.5, 35.2], [5.1, 36.4], [2.6, 34.8]]; let jam = 0, stuck = false, drop = 0, hung = 0; const inLift = () => M.crates.filter((c) => c.in === 'lift').length;
-  const hoist: Part = { bare: true, palm: true, hurt: 0.6, slim: true, ui: UI, note: () => (st === 2 ? `${Math.round(M.lift * 9)} of 9 m` : ''),
+  const hoist: Part = { bare: true, palm: true, hurt: 0.78, slim: true, ui: UI, note: () => (st === 2 ? `${Math.round(M.lift * 9)} of 9 m` : ''),
     spots: () => (st === 0 && !M.load ? M.crates.filter((c) => c.in === 'quay').map((c) => ({ p: V(X + c.u, LOW + 1.6, c.z), s: 'Turnips' })) : []),
     start() { M.clear(); M.sky = 'night'; to(0); jam = 0.3 + 0.35 * S.R(); stuck = false; drop = 0; hung = 0; M.crates = QUAY.map(([u, z]) => ({ u, z, y: LOW, in: 'quay' as const })); const q = THINGS_CRATES(); q.forEach((t) => { if (t.s) t.s.off = false; }); M.put(-4.5, 42.6, 2.5); Object.assign(M.beam, { on: true, u: HOIST.u, y: -4, seen: 0 }); const r = M.who('radu', 1.0, 41.9, 2.9); M.follow(r, 1.8, 2.4); M.body_(1, 11, 28.0, 0, 'Guard').bare = false; M.squads('stand');
       S.say(S.fails ? 'Down again, and the snow’s still soft. Once more, with turnips.' : 'Dala’s fortress. Up there the five captains are eating together tonight. In your bag you’ve got five papers.'); },
