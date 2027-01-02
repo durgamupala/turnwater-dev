@@ -1,3 +1,4 @@
+import { TRY } from '../climbers';
 import type { Part } from '../part';
 import type { Foe, P3 } from '../sim';
 import { B, BASKET, CHUTE, COAL, DOORS, DRAINS, FIRE, K, PIPES, R, STAIRS, THINGS, VALVE, WASH, WINDOWS, X } from './plan';
@@ -12,6 +13,7 @@ export function night(H: House): Record<string, Part> {
   let drains: number[] = [], groups = 0, shutN = 0, puff: { i: number; t: number }[] = [], ride = 0, lastD = 0;
   const WAYS = ['south', 'north', 'east', 'west windows', 'east windows', 'roof'];
   const spots: [P3, P3][] = [[at(-3.9, B, 2.4), at(-4.5, B, 2.4)], [at(4.6, B, -1.9), at(4.6, B, -2.5)], [at(9.6, B, 1.9), at(9.6, B, 2.5)], [at(-8.6, B, -2.0), at(-8.6, B, -2.6)]];
+  TRY.m29 = () => H.byRoof();
   const send = (way: string, n: number, first = 0) => { for (let k = 0; k < n; k++) come.push({ t: first + k * (1.3 + S.R() * 0.6), go: () => { if (way.endsWith('windows')) { const w = WINDOWS.filter((q) => q.wing === way.split(' ')[0]); H.byWin(w[Math.floor(S.R() * w.length)], k); } else if (way === 'roof') H.byRoof(k % 3); else H.byDoor(way, k); } }); };
   const name = (w: string) => ({ south: 'the south door', north: 'the north door', east: 'the yard door', 'west windows': 'the west windows', 'east windows': 'the east windows', roof: 'the roof' })[w]!;
   const begin = () => { wave++; const l = [...WAYS].sort(() => S.R() - 0.5), a = l[0], b = l[1], n = [0, 9, 12, 15][wave] - (S.fails ? 2 : 0), ears = H.keep.pairs.some((p) => p.q > 0 && (p.a.gives === 'ears' || p.b.gives === 'ears')); base = S.kills; total = n; come = []; send(a, Math.ceil(n * 0.5), 4); send(b, Math.floor(n * 0.3), 8); send(wave > 2 ? l[2] : a, n - Math.ceil(n * 0.5) - Math.floor(n * 0.3), 15); H.snd('whistle', 0.8); S.say(wave === 1 ? `Boots on all sides. ${ears ? 'Otto lifts his head.' : 'Somebody at a window calls:'} “${name(a)[0].toUpperCase() + name(a).slice(1)}. Then ${name(b)}.”` : ears ? `“${name(a)[0].toUpperCase() + name(a).slice(1)},” says Otto, long before anything moves. “And ${name(b)}.”` : `They come again. ${name(a)[0].toUpperCase() + name(a).slice(1)}!`); };

@@ -11,7 +11,7 @@ export function morning(M: Rails): Record<string, Part> {
   let t = 0, st = 0, wait = 0, waves = 0, next = 0, rails = 0; const beat = new Beat(1.5, 0.34);
   // ---------- the first rail ----------
   const at = () => ({ u: 1.9, z: work.rail + 2.2 });
-  const p_50_first: Part = { hurt: 0.7, palm: true, get ui() { return ALL; }, note: () => `${cnt(rails)} of 3 rails`,
+  const p_50_first: Part = { hurt: 0.95, palm: true, get ui() { return ALL; }, note: () => `${cnt(rails)} of 3 rails`,
     start(S) { M.forget(); M.clear(S); M.tale = {}; M.team = 0; line.all([0, 0, 0, 0, 0]); M.pegs.forEach((p) => { p.in = false; p.u = 0; }); M.world(6, 0, 401, 1); t = st = wait = waves = rails = 0; next = S.fails ? 14 : 9; beat.reset(); M.put(S, 2.4, 2.4, null, 0); aboard(M, S); const g = M.crew(S, 8, [[-3.2, 7.4], [3.4, 11.4], [-3.0, 9.2], [3.6, 9.4], [-3.6, 11.2], [4.4, 12.4], [-4.5, 9.9], [4.9, 10.5]]); g.forEach((f, i) => M.still(f, i % 3 ? 'Folded0' : 'Stand')); g.forEach((f) => M.still(f, 'Guard')); const o = M.mate(S, 2.9, 7.0, OTTLA, 'ottla', -1.7), b = M.mate(S, -2.7, 5.6, BERTOK, 'bertok', 1.5); M.still(o, 'IdleB'); M.still(b, 'Stand');
       S.say(S.fails ? 'The rail still lies there. So do the two gangs, in a manner of speaking.' : 'Ten degrees below. Two towns that shot at each other until autumn want to build one railway. So far it’s six metres long, and nobody will lift the next rail first.'); },
     step(S, dt0) { const dt = dt0 * S.slow, y = S.you, p = at(), l = men(S).length + M.mounted; t += dt; S.hint = '';

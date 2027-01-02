@@ -1,4 +1,4 @@
-"""a man on a ladder: ladder.py MOVES.bin [OUT.png]  adds (or replaces) the movement 'Ladder', in place
+"""a man on a ladder: ladder.py MOVES.bin [OUT.png]  adds the movement 'Ladder' anew, in place
 Not a recording: hands and boots are put on the rungs, two rungs a round, and the rest follows. His own origin is a point on the line through the middles of the rungs;
 +z towards the wall; `LEAN` how the ladder leans. The time that belongs to a place s metres along the ladder is (s - 0.10) / 0.64 rounds, its rungs being at 0.30, 0.62, ... (game/src/first/view.ts).
 And 'Over': from that ladder (END rounds up it) over the head of the wall and down onto the boards, told from the point on the ladder where 'Ladder' ends."""
@@ -18,7 +18,7 @@ def way(f, stance):
     f %= 1
     if f < stance: return 0., 0.
     u = (f - stance) / (1 - stance); return 2 * sm(0, 1, u), np.sin(np.pi * u)
-def pose(f, top=.20, off=.51, handtop=.20 + 4 * GAP - .04 * 2 * GAP, step=.62, grip=.72, knee=.25, hip=.735, back=.11, out=.24, ha=(0, .05, -.035), hm=-.12, sole=.087, feet=.105):
+def pose(f, top=.20, off=.51, handtop=.20 + 4 * GAP - .04 * 2 * GAP, step=.62, grip=.72, knee=.25, hip=.83, back=.07, out=.24, ha=(0, .05, -.035), hm=-.12, sole=.087, feet=.105):
     I = {q: np.eye(3) for q in ORDER}; p = Pose(I, [0, 0, 0]); sway = np.sin(2 * np.pi * (f + .05))
     p.p = U * (hip + .012 * np.cos(4 * np.pi * f)) + N * off + [.022 * sway, 0, 0]; p.turn(rot(X, LEAN * .95) @ rot(Z, -.05 * sway), BODY); p.turn(rot(X, .07), below('spine_01')); p.turn(rot(Z, .05 * sway) @ rot(Y, .07 * sway), below('spine_02')); p.fk()
     for s, ph, x, sg in ('_l', 0, feet, 1), ('_r', .5, -feet, -1):
@@ -58,16 +58,17 @@ def step_(t, K):
     return at, up
 def over(t):
     q = pose(END); I = {k: np.eye(3) for k in ORDER}; p = Pose(I, [0, 0, 0]); rg = lambda a, x: list(U * a + [x, .018 + .087, -.10]); at0 = {k: q.at(k) for k in ('foot_l', 'foot_r', 'hand_l', 'hand_r')}; c = q.on('pelvis', P0['pelvis'])
-    p.p = keyed(t, [(0, *c), (.4, 0, c[1] + .20, c[2] + .07), (.8, 0, c[1] + .56, c[2] + .18), (1.12, .02, 2.06, .20), (1.42, .03, 2.18, .86), (1.8, .02, 1.95, 1.74), (2.1, 0, DECK_ + .86, 1.98)])
-    lean = keyed(t, [(0, LEAN * .95 + .07), (.4, .42), (.8, .62), (1.15, .85), (1.45, .72), (1.8, .30), (2.1, .16)])[0]; p.turn(rot(X, lean * .75), BODY); p.turn(rot(X, lean * .3), below('spine_02')); p.fk()
+    p.p = keyed(t, [(0, *c), (.4, 0, c[1] + .20, c[2] + .05), (.8, 0, c[1] + .58, c[2] + .10), (1.12, .02, 2.02, .20), (1.42, .03, 2.13, .80), (1.66, .02, 2.10, 1.34), (1.84, .01, 1.93, 1.68), (2.1, 0, DECK_ + .86, 1.92)])
+    lean = keyed(t, [(0, LEAN * .95 + .07), (.4, .42), (.8, .78), (1.12, 1.22), (1.40, 1.12), (1.66, .62), (1.84, .42), (2.1, .16)])[0]; p.turn(rot(X, lean * .75), BODY); p.turn(rot(X, lean * .3), below('spine_02')); p.fk()
     s0 = {k: at0[k] for k in at0}; feet = dict(_l=[(0, 0, s0['foot_l'], 0, 0), (.02, .38, rg(.52, .115), .04, .16), (.78, 1.12, rg(1.16, .115), .04, .16), (1.24, 1.38, (.13, SILL + .20, .20), 0, .04), (1.38, 1.60, (.13, SILL + .17, 1.62), .06, .0), (1.60, 1.82, (.13, DECK_ + .10, 1.88), .0, -.06)], _r=[(0, 0, s0['foot_r'], 0, 0), (.40, .74, rg(.84, -.115), .04, .16), (.94, 1.12, (-.13, SILL + .20, .20), 0, .06), (1.12, 1.34, (-.13, SILL + .10, .84), .04, 0), (1.60, 1.84, (-.13, SILL + .17, 1.66), .05, 0), (1.84, 2.04, (-.14, DECK_ + .10, 1.98), 0, -.12)])
     for s, sg in ('_l', 1), ('_r', -1):
         a, up = step_(t, feet[s]); flat = rot(Y, sg * .16) @ rot(X, .02 + .22 * up)
         for k in 'foot', 'ball': p.R[k + s] = flat
         leg(p, s, a, pole=(sg * .3, 0, 1))
     p.open = {}
-    for s, sg, a, b_, off in ('_l', 1, .18, .46, 1.40), ('_r', -1, .52, .80, 1.52):
-        w = sm(a, b_, t); L0 = np.c_[np.eye(3), q.at('hand' + s)]; r0 = q.R['hand' + s]; L = np.c_[np.eye(3), [sg * .27, SILL + .012, EDGE + .20]]; R1, to1 = fist(s, [sg * .1, .12, 1], [-sg, 0, .1], [0, .034, 0], L); w1 = R1 @ P0['hand' + s] + to1; R = mix(r0, R1, w); wr = q.at('hand' + s) * (1 - w) + w1 * w + np.array([0, .13, -.10]) * np.sin(np.pi * w); go = sm(off, off + .5, t); arm(p, s, R, wr - R @ P0['hand' + s], (sg * .8, -.6, -.5)); free_ = p.copy().fk()
+    for s, sg, a, b_, off in ('_l', 1, .18, .46, 1.12), ('_r', -1, .52, .80, 1.24):
+        w = sm(a, b_, t); L0 = np.c_[np.eye(3), q.at('hand' + s)]; r0 = q.R['hand' + s]; L = np.c_[np.eye(3), [sg * .27, SILL + .012, EDGE + .30]]; R1, to1 = fist(s, [sg * .1, .12, 1], [-sg, 0, .1], [0, .034, 0], L); w1 = R1 @ P0['hand' + s] + to1; R = mix(r0, R1, w); wr = q.at('hand' + s) * (1 - w) + w1 * w + np.array([0, .13, -.10]) * np.sin(np.pi * w); go = sm(off, off + .34, t); blade = p.R['clavicle' + s].copy(); arm(p, s, R, wr - R @ P0['hand' + s], (sg * .8, -.6, -.5)); free_ = p.copy().fk()
+        if go > 0: p.R['clavicle' + s] = mix(p.R['clavicle' + s], blade, sm(0, .45, go)); p.fk()
         if go > 0:   # the arm leaves the stone and hangs, half bent, before him
             R2 = p.R['spine_03'] @ rot(X, -.9) @ swing(P0['hand' + s] - P0['lowerarm' + s], [sg * .25, -.75, .6]); w2 = p.at('spine_03') + np.array([sg * .27, -.12, .34]); R = mix(R, R2, go); wr = wr * (1 - go) + w2 * go + np.array([0, .10, 0]) * np.sin(np.pi * go); arm(p, s, R, wr - R @ P0['hand' + s], (sg * .8, -.8, -.4))
         p.open[s] = max(sm(a, a + .08, t) * .9, 0)
@@ -100,8 +101,8 @@ if __name__ == '__main__':
     if OUT:
         im = Image.new('RGB', (S * 8, S))
         for i in range(8):
-            pic = view.draw(W2[i * 9], 1.57, S, .02, (0, 1.6, .9), 3.0); D = view.ImageDraw.Draw(pic); xy = lambda y, z: (S / 2 - (z - .9) * S / 3., S / 2 - (y - 1.6) * S / 3.); D.line([xy(-.3, EDGE), xy(SILL, EDGE), xy(SILL, BACK_), xy(DECK_, BACK_), xy(DECK_, 2.4)], (180, 60, 40), 3); D.line([xy(*(U * -.4)[1:]), xy(*(U * 1.61)[1:])], (150, 90, 30), 3); im.paste(pic, (i * S, 0))
+            pic = view.draw(W2[14 + i * 7], float(__import__('os').environ.get('AZ', 1.57)), S, .02, (0, 1.6, .9), 3.0); D = view.ImageDraw.Draw(pic); xy = lambda y, z: (S / 2 - (z - .9) * S / 3., S / 2 - (y - 1.6) * S / 3.); D.line([xy(-.3, EDGE), xy(SILL, EDGE), xy(SILL, BACK_), xy(DECK_, BACK_), xy(DECK_, 2.4)], (180, 60, 40), 3); D.line([xy(*(U * -.4)[1:]), xy(*(U * 1.61)[1:])], (150, 90, 30), 3); im.paste(pic, (i * S, 0))
         im.save(OUT.replace('.png', '2.png'))
-    C = H['clips']; C.pop('Over', None); old = C.pop('Ladder', None)
-    if old: M = M[:old['at']]   # it's always the last one
-    C['Ladder'] = dict(at=len(M), n=33, dur=1.0, loop=True, stride=.64); M = np.concatenate([M, W]); C['Over'] = dict(at=len(M), n=len(W2), dur=2.1, loop=False, stride=0.0); M = np.concatenate([M, W2]); H['rows'] = len(M); j = json.dumps(H).encode(); j += b' ' * (-len(j) % 4); open(F, 'wb').write(struct.pack('<I', len(j)) + j + M.astype('<f2').tobytes())
+    C = H['clips']   # both lie in the middle of the file: written over in place, other movements come after them
+    for q, w in ('Ladder', W), ('Over', W2): assert C[q]['n'] == len(w); M[C[q]['at']:C[q]['at'] + len(w)] = w
+    j = json.dumps(H).encode(); j += b' ' * (-len(j) % 4); open(F, 'wb').write(struct.pack('<I', len(j)) + j + M.astype('<f2').tobytes())

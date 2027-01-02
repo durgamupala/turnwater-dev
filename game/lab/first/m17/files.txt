@@ -1,4 +1,5 @@
 first/m17/horse.bin
+first/m17/horse_b.bin
 first/m17/host.bin
 first/m2/horse.glb
 first/m2/howitzer.glb
