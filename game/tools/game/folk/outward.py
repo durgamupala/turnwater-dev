@@ -1,6 +1,7 @@
 """Cloth made with few triangles shows its lining: pieces that lie outside but look inwards, drawn as dark holes in jumpers and coats. Each piece that is seen from behind more than from the front,
 looked at from all around, is turned to look outwards. python3 -I tools/game/folk/outward.py FILE.bin...   Running it twice changes nothing."""
 import json, struct, sys, numpy as np
+from scipy.spatial import cKDTree
 def seen(S, Z, F, W, H):
     zb = np.full((H, W), -1e9); who = np.full((H, W), -1)
     for i, (a, b, c) in enumerate(F):
@@ -27,7 +28,20 @@ for f in sys.argv[1:]:
             G[i] = new
         e = np.array([x[0] for x in extra], int); s = np.array([x[1] for x in extra], int); N2 = N[e].astype(int); N2[:, :3] *= s[:, None] if len(e) else 1; cat = lambda A, x: np.r_[A, x.astype(A.dtype)] if len(e) else A
         print(f.split('/')[-1], n, 'pieces', len(F), 'turned', len(bad), 'seen from behind before %.1f%%' % (100 * back.sum() / (back + front).sum())); m = {'verts': n + len(e), 'index': J['index']}
-        for key, A in (('P', cat(P, P[e])), ('N', cat(N, N2.clip(-127, 127))), ('B', cat(B, B[e])), ('S', cat(S, S[e])), ('U', cat(U, U[e])), ('F', G.astype(np.uint16))):
+        # the light on them: as on the cloth around them. So too wherever a visible piece and its normals disagree
+        fn = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]).astype(float); fn /= np.linalg.norm(fn, axis=1)[:, None] + 1e-12; ok = (front > 12) & (front > back); ok[bad] = False; low = P[F].mean(1)[:, 1] < 1.53; NV = N[:, :3] / 127.
+        agree = np.einsum('ijk,ik->ij', NV[F], fn); good = np.unique(F[ok][agree[ok].min(1) > 0.5]); T = cKDTree(P[good]); PP = cat(P, P[e])
+        def around(v, face):
+            r, q = T.query(PP[v], 8); g = np.exp(-(r / 0.02) ** 2) + 1e-6; m = (NV[good[q]] * g[:, None]).sum(0); m /= np.linalg.norm(m) + 1e-9; m = m if m @ face > 0.2 else face; return np.round(m * 127)
+        N3 = cat(N, N2.clip(-127, 127)).copy()
+        for j in range(len(e)): N3[n + j, :3] = around(n + j, -fn[bad[j // 3]])
+        odd = np.where(ok & low & (agree.min(1) < 0.1))[0]; done = set()
+        for i in odd:
+            for c in range(3):
+                v = F[i, c]
+                if agree[i, c] < 0.1 and v not in done: done.add(v); N3[v, :3] = around(v, fn[i])
+        print('   normals put right', len(e), '+', len(done))
+        for key, A in (('P', cat(P, P[e])), ('N', N3), ('B', cat(B, B[e])), ('S', cat(S, S[e])), ('U', cat(U, U[e])), ('F', G.astype(np.uint16))):
             m[key] = len(body); body += A.tobytes(); body += b'\0' * (-len(body) % 4)
         out.append(m)
     h = json.dumps(out, separators=(',', ':')).encode(); h += b' ' * (-len(h) % 4); open(f, 'wb').write(struct.pack('<I', len(h)) + h + body)
