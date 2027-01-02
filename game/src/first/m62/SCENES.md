@@ -18,3 +18,11 @@ The Sill: a prison cut into a cliff above the sea. The cells have no window and 
 | p_62_yard | the top, in daylight | three towers, the winch house, pale coats on the bridge | order |
 | p_62_wing, p_62_rope, p_62_hoist | one of three ways down | flies, climbs or brakes | |
 | p_62_shore | a cave by the sea | listens: the first door he finds by ear | where |
+
+## State on 2 January 2027, paused until Tuesday 5 January, 17:00 Dubai (Raju's order)
+Not in the menu: no index.ts, no line in missions.ts, so nothing of it can be opened in the game.
+- Written and tried by test players (rules only, no picture): plan, state, tasks, days, one, night, fight, down, chat, rules. Good players 19 to 22 minutes, clumsy ones 24 to 28.
+- Written, never drawn or looked at yet: look_rock.ts (the cliff, galleries, yard, cave, sea). Passes the type check only. First count its triangles.
+- To write: look_live.ts (moving things, hands), mass.ts (crowd), sky.ts, sound.ts, index.ts, lab tools (order, thumb62, packed, edge, files.txt).
+- To run again: bad players 1, 2 and 5 after the LEAP button changed in the ledge part (bad 1 got stuck there before); again all of down after back0 was moved to -26 there.
+- Then every check, merge the lead's branch, pack, hand over.
