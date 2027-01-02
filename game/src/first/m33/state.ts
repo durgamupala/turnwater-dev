@@ -1,3 +1,4 @@
+import { craft, craftHow } from '../craft';
 import type { Solid } from '../../foot/solids';
 import { COVERS, GUN, clamp, clock, DOG, DOOR, eight, ground, HER, hyp, KAMAL, MEN, V, wrap, type Pose } from './plan';
 import type { Offer } from '../part';
@@ -48,7 +49,7 @@ export class Again {
   // ---------- every step ----------
   flash(k = 1) { this.bolt = 0; this.S.ev.push({ k: 'cannon', p: V(this.S.you.x - 60, 30, this.S.you.z + 20), n: 0 }, { k: 'shake', n: 0.15 * k }); }
   step(dt: number) { const S = this.S, y = S.you; this.T = Math.min(240, this.T + dt * this.rate); this.bolt += dt; this.ring += dt; this.frame.hum += dt; this.place8(dt); if (this.men.length && ['p_33_goose', 'p_33_eight', 'p_33_step'].includes(S.phase)) S.postern.want = this.T > 131 && this.T < 149 ? 1 : 0; this.dog = Math.max(0, this.dog - dt * 0.4); for (const g of [S.pals]) for (const f of g) if (f.own === 'kamal') f.y = S.solids.ground(f.x, f.z);
-    if (this.job) { const j = this.job; j.t += dt; S.busy = { x: j.x, z: j.z, yaw: j.yaw, pitch: j.pitch }; S.goal = { s: j.s, at: null, n: Math.min(100, Math.round(j.t / j.T * 100)), of: 100 }; if (Math.floor(j.t / 0.7) !== Math.floor((j.t - dt) / 0.7)) S.ev.push({ k: 'sound', s: 'wood', n: 0.4, p: V(y.x, y.y + 0.8, y.z) }); if (j.t >= j.T) { this.job = null; S.busy = null; j.then(); } } }
+    if (this.job) { const j = this.job; craft(S, j, dt, { s: j.s }); S.busy = { x: j.x, z: j.z, yaw: j.yaw, pitch: j.pitch }; S.goal = { s: j.s, at: null, n: Math.min(100, Math.round(j.t / j.T * 100)), of: 100, how: craftHow(S) }; if (j.t >= j.T) { this.job = null; S.busy = null; j.then(); } } }
   /** he can't walk through people who are on rails: they're as solid as he is */ tidy() { const y = this.S.you, S = this.S; for (const f of S.pals) { if (out(f) || f.y < -60 || Math.abs(f.y - y.y) > 1.4) continue; const x = y.x - f.x, z = y.z - f.z, d = hyp(x, z); if (d < 0.72 && d > 0.001 && !S.busy) S.solids.move(y, 0.3, x / d * (0.72 - d), z / d * (0.72 - d)); } }
 }
 void DOG; void DOOR; void KAMAL;

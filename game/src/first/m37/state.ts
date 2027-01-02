@@ -1,3 +1,4 @@
+import { craft, craftHow } from '../craft';
 import type { Nav } from '../m2/nav';
 import type { Offer } from '../part';
 import { Shops } from '../shop';
@@ -61,7 +62,7 @@ export class Fake {
   nailed: Leaf | null = null; /** in this part he may open and shut the gates */ gateFree = true;
   // ---------- every step ----------
   step(dt: number, free: boolean) { const S = this.S, y = S.you; this.fronts(dt); this.leaves(dt, free); for (const b of this.boards) { b.up += clamp(b.want - b.up, -dt * 6, dt * 6); b.hit += dt; b.t += dt; if (b.v) { b.u += b.v * dt; if (b.u > b.b || b.u < b.a) { b.v = -b.v; b.u = clamp(b.u, b.a, b.b); } } }
-    if (this.job) { const j = this.job; j.t += dt; S.busy = { x: j.x, z: j.z, yaw: j.yaw, pitch: j.pitch }; S.goal = { s: j.s, at: null, n: Math.min(100, Math.round(j.t / j.T * 100)), of: 100 }; if (Math.floor(j.t / 0.7) !== Math.floor((j.t - dt) / 0.7)) S.ev.push({ k: 'sound', s: j.snd, n: 0.4, p: V(y.x, y.y + 0.8, y.z) }); if (j.t >= j.T) { this.job = null; S.busy = null; j.then(); } } }
+    if (this.job) { const j = this.job; craft(S, j, dt, { s: j.s, snd: j.snd }); S.busy = { x: j.x, z: j.z, yaw: j.yaw, pitch: j.pitch }; S.goal = { s: j.s, at: null, n: Math.min(100, Math.round(j.t / j.T * 100)), of: 100, how: craftHow(S) }; if (j.t >= j.T) { this.job = null; S.busy = null; j.then(); } } }
   /** nobody stands in anybody; feet on what is under them */ tidy() { const S = this.S, y = S.you, l: Foe[] = []; for (const q of [S.foes, S.pals]) for (const f of q) if (!out(f) && f.y > -60 && f.own !== 'fixed') l.push(f);
     for (const f of l) { const d = hyp(f.x - y.x, f.z - y.z); if (d < 0.72 && d > 0.01 && Math.abs(f.y - y.y) < 1.2) { if (f.mind && f.own !== 'squad' && f.own !== 'guard' && !S.busy) S.solids.move(y, 0.3, (y.x - f.x) / d * (0.72 - d), (y.z - f.z) / d * (0.72 - d)); else S.solids.move(f, 0.26, (f.x - y.x) / d * 0.04, (f.z - y.z) / d * 0.04); } }
     l.sort((a, b) => a.x - b.x); for (let i = 0; i < l.length; i++) { const a = l[i]; for (let j = i + 1; j < l.length; j++) { const b = l[j]; if (b.x - a.x > 0.62) break; const z = b.z - a.z, x = b.x - a.x, d = hyp(x, z); if (d >= 0.62 || Math.abs(a.y - b.y) > 1.2) continue; const k = d < 0.01 ? 1 : (0.62 - d) / 2 / d, u = d < 0.01 ? 0.2 : x * k, w = d < 0.01 ? 0.2 : z * k; S.solids.move(a, 0.26, -u, -w); S.solids.move(b, 0.26, u, w); } const was = this.hy.get(a) ?? a.y, h = S.solids.floor(a.x, a.z, was); a.y = h < was - 0.02 ? Math.max(h, was - 0.2) : h; this.hy.set(a, a.y); } }

@@ -1,3 +1,4 @@
+import { craft, craftHow } from '../craft';
 import { climb, rail, type Rail } from '../climbers';
 import type { Nav } from '../m2/nav';
 import { Road } from '../m2/state';
@@ -63,7 +64,7 @@ export class Nest {
   // ---------- every step ----------
   step(dt: number, _i: Input) { const S = this.S, y = S.you; for (let k = 0; k < this.bells.length; k++) this.bells[k] += dt; this.rope.jerk += dt; this.lads(dt); { const g = this.wind; if (g.k > 0 || g.st !== 'calm') g.k += ((g.st === 'blows' ? 1 : 0) - g.k) * Math.min(1, dt * 2.5); }
     for (const h of this.H.horses) if (h.rider && h !== this.H.mine) { if (!this.H.off(S, h)) this.H.sit(h); }
-    if (this.job) { const j = this.job; j.t += dt; S.busy = { x: j.x, z: j.z, yaw: j.yaw, pitch: -0.3 }; S.goal = { s: j.s, at: null, n: Math.round(j.t / j.T * 100), of: 100 }; if (Math.floor(j.t / 0.8) !== Math.floor((j.t - dt) / 0.8)) S.ev.push({ k: 'sound', s: 'wood', n: 0.5, p: V(y.x, y.y + 0.8, y.z) }); if (j.t >= j.T) { this.job = null; S.busy = null; this.tool = ''; j.then(); } } }
+    if (this.job) { const j = this.job; craft(S, j, dt, { s: j.s }); S.busy = { x: j.x, z: j.z, yaw: j.yaw, pitch: -0.3 }; S.goal = { s: j.s, at: null, n: Math.round(j.t / j.T * 100), of: 100, how: craftHow(S) }; if (j.t >= j.T) { this.job = null; S.busy = null; this.tool = ''; j.then(); } } }
   /** nobody stands in anybody, feet on what is under them */ tidy() { const S = this.S, y = S.you, l: Foe[] = [], seat = new Set<Foe>(); for (const h of this.H.horses) if (h.rider) seat.add(h.rider); for (const w of this.H.wagons) for (const m of w.men) seat.add(m.f); for (const q of [S.foes, S.pals]) for (const f of q) if (!out(f) && !this.climbs.has(f) && !seat.has(f) && f.y > -60 && f.own !== 'fixed') l.push(f);
     for (const f of l) { const d = hyp(f.x - y.x, f.z - y.z), r = f.side === 0 ? 0.95 : 0.6; if (!this.H.fixed && !S.busy && d < r && d > 0.01 && Math.abs(f.y - y.y) < 1.2) S.solids.move(f, 0.26, (f.x - y.x) / d * 0.03, (f.z - y.z) / d * 0.03); }
     l.sort((a, b) => a.x - b.x); for (let i = 0; i < l.length; i++) { const a = l[i]; for (let j = i + 1; j < l.length; j++) { const b = l[j]; if (b.x - a.x > 0.62) break; const z = b.z - a.z, x = b.x - a.x, d = hyp(x, z); if (d >= 0.62 || Math.abs(a.y - b.y) > 1.2) continue; const k = d < 0.01 ? 1 : (0.62 - d) / 2 / d, u = d < 0.01 ? 0.2 : x * k, w = d < 0.01 ? 0.2 : z * k; S.solids.move(a, 0.26, -u, -w); S.solids.move(b, 0.26, u, w); } for (const h of this.H.horses) { const d = hyp(a.x - h.x, a.z - h.z); if (d < 1.0 && d > 0.01 && Math.abs(a.y - h.y) < 1.4) S.solids.move(a, 0.26, (a.x - h.x) / d * (1 - d), (a.z - h.z) / d * (1 - d)); }
