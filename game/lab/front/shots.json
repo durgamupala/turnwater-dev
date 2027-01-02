@@ -99,6 +99,7 @@
  "giant41": {
   "m": 41,
   "part": "p_41_loops",
+  "hook": "S.foes.length=0;",
   "warm": 6,
   "dur": 3.6,
   "cam": "return {p:rel(-5+1.5*k,-1.5,1.3),to:rel(60,-6,17),fov:60};"
