@@ -22,7 +22,7 @@ export const today = (M: Town, shops: Shops): Record<string, Part> => { const S 
     end() { S.hint = ''; } };
 
   // ---------- 2a ----------
-  const shield: Part = { hurt: 0.3, bare: true, still: true, ui: ['x', 'mark', 'top', 'hp', 'use', 'stop'], note: () => `${Math.round(SHIELD.p / 100 * 12)} of 12 rings`, spots: () => [],
+  const shield: Part = { hurt: 0.3, bare: true, still: true, ui: ['x', 'mark', 'top', 'hp', 'use'], note: () => `${Math.round(SHIELD.p / 100 * 12)} of 12 rings`, spots: () => [],
     start() { begin(0, -175.9, 0); M.at(1); M.sky = 'dark'; Object.assign(SHIELD, { p: 0, x: 0, y: 0, px: 0.1, py: 0, t: 0, leak: 0, jam: 0, hit: [9, 9, 9, 9], shake: 0 }); const o = M.who('otto', -1.5, -177.4, 0.5); o.own = 'otto'; M.folk(2, 1.5, -177.6, -0.5, 'Stand', 0, 'navvy', { kin: 1, coat: 0x5b5c50, scale: 1.0 }); S.say('The shield’s an iron ring as high as a house, and it gets pushed through the clay by four jacks. One on each side. “Keep her straight,” says Otto. “That’s all. That’s the whole secret.”'); },
     step(_S, dt) { t += dt; const q = SHIELD; S.busy = { x: X, z: -175.9, yaw: 0, pitch: 0.06 }; for (let i = 0; i < 4; i++) q.hit[i] += dt; q.shake = Math.max(0, q.shake - dt); if ((q.t -= dt) <= 0) { q.t = 4 + S.R() * 2.5; const a = S.R() * 6.28, k = S.fails ? 0.08 : 0.11; q.px = Math.cos(a) * k; q.py = Math.sin(a) * k * 0.9; if (t > 14 && !q.leak && S.R() < 0.4) { q.leak = 0.01; M.snd('splash', 0.8); M.once('leak', 'Otto: “Water! Top left! Clay on it, a whole bag, and put your foot behind it!”'); } }
       const e = hyp(q.x, q.y); if (q.jam > 0) { q.jam -= dt; M.goal('She’s stuck. They’re digging her free'); if (q.jam <= 0) { q.x *= 0.2; q.y *= 0.2; } return; }

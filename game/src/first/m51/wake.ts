@@ -6,7 +6,7 @@ import { hyp, type Night, type Rattle, V, X } from './state';
 /* Parts 14 to 17: nobody's driving, and the four hundred you've crept past are the ones who have to help. */
 const Q = Math.PI / 2;
 /** pictures: the drum's skin, who beats it, the goose loose in the aisle, the window that's open */ export const LOUD = { beat: 9, next: 0, goose: -1, window: 0, blanket: 0 };
-export const nobody = (M: Night): Record<string, Part> => { const S = M.S, y = S.you; let st = 0, t = 0; const base = { hurt: 0.5, bare: true, palm: true, ui: ['x', 'mark', 'top', 'stick', 'pz', 'use', 'stop', 'cam'] };
+export const nobody = (M: Night): Record<string, Part> => { const S = M.S, y = S.you; let st = 0, t = 0; const base = { hurt: 0.5, bare: true, palm: true, ui: ['x', 'mark', 'top', 'stick', 'pz', 'use', 'cam'] };
   const open = (...n: number[]) => { for (const l of LEAVES) if (n.includes(18 - l.i)) l.k = l.want = 1; };
   const pohl = (u: number, z = 0) => { const f = M.who('pohl', u, z, Q); f.own = 'pohl'; f.mind = (_f, dt) => { f.st = 'aim'; const d = hyp(f.x - y.x, f.z - y.z); if (d > 2.6) M.go(f, y.x - X - 1.4, 0, dt, d > 6 ? 4 : 2.6); else { M.face(f, y.x, y.z, dt); f.clip = 'IdleB'; f.clipT = undefined; } return true; }; return f; };
   // ---------- 14: eight ----------
