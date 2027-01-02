@@ -2,7 +2,7 @@
 # trailer bar -> bar of the theme (its first bar begins half a second into the recording: measured, and heard by nobody before, so the first trailer ran half a second behind its cuts). Cuts only where a bar begins; the hall of what ends goes on over the cut.
 from scipy.signal import fftconvolve as _fc
 PARTS = [(0, 0, 4, 1.7), (4, 12, 12, 1.0), (16, 24, 3, 1.9)]   # at, from, bars, gain
-GIANT = 13.5; b = lambda n: 4 * n
+GIANT = 14; b = lambda n: 4 * n
 HARM = 'Dm Dm Bb Bb F F C C Dm Bb F C Dm Bb Gm A'.split() + 'Bb F C Dm Bb F Gm Dm'.split() + 'Dm Bb F C Gm Bb Asus A'.split(); ROOTS = {'Dm': 38, 'Bb': 34, 'F': 29, 'C': 36, 'Gm': 31, 'A': 33, 'Asus': 33}; FIF = {'Dm': 45, 'Bb': 41, 'F': 48, 'C': 43, 'Gm': 50, 'A': 52, 'Asus': 52}; MID = {'Dm': (53, 57), 'Bb': (53, 58), 'F': (53, 57), 'C': (52, 55), 'Gm': (55, 58), 'A': (52, 57), 'Asus': (52, 57)}
 H = {}; [H.__setitem__(at + i, HARM[fr + i]) for at, fr, n, g in PARTS for i in range(n)]
 # how strong the bass is in every bar, dB under its greatest
@@ -23,7 +23,7 @@ for q, h in H.items():
         for i in range(8): bass('cbs', b(q) + i / 2, .5, r if i % 4 != 3 else r + 12, a * 1.5, .9 if i % 2 == 0 else .7); note('vcs', b(q) + i / 2, .5, r + 12, .75 * (1 if i % 2 == 0 else .75) * (a + .2))
     if 4 <= q < 16 and q != 10: hit(DRUMF + 'f*.wav', b(q), .55 * a + .08, 0, .45); hit(BD, b(q), .5 * a, 0, .4)
     if 6 <= q < 10 or 12 <= q < 16: hit(DRUMF + 'mf*.wav', b(q) + 2, .36 * a, .1, .45); hit(DRUMF + 'mf*.wav', b(q) + 3.5, .28 * a, -.1, .45)
-for t in (b(GIANT), b(GIANT) + 2, b(14) + 2, b(15), b(15) + 2): hit(DRUMF + 'ff*.wav', t, .9, 0, .55); hit(DRUMF + 'ff*.wav', t, .7, 0, .5, rate=.62); hit('VSCO 1 Percussion/varMetal/Gong/gong_hit_f.wav', t, .14, .2, .6, last_=2.5)
+for t in (b(GIANT), b(15), b(15) + 2): hit(DRUMF + 'ff*.wav', t, .9, 0, .55); hit(DRUMF + 'ff*.wav', t, .7, 0, .5, rate=.62); hit('VSCO 1 Percussion/varMetal/Gong/gong_hit_f.wav', t, .14, .2, .6, last_=2.5)
 hit(DRUMF + 'ff*.wav', b(16), .8, 0, .7, rate=.7)
 def finish(x):
     """x: everything new, already in its hall. A soft deep tone follows the roots from the storm on; overtones let a small speaker tell the bass too; then the theme over it"""

@@ -43,6 +43,19 @@ export interface Options {
 }
 interface ClipInfo { at: number; n: number; dur: number; loop: boolean; stride: number }
 interface LodInfo { verts: number; index: number; P: number; N: number; B: number; S: number; F: number }
+/** townspeople ran bent from the ankles, a long skirt on the ground behind them: from the hips up they come upright, the legs stay as they were recorded, and the face looks ahead.
+    Who wears a skirt to the ankles runs with short steps under it ('RunS'), so no boot comes through the cloth */
+function upright(was: Uint16Array<ArrayBuffer>, h: Header): Uint16Array<ArrayBuffer> {
+  const c = h.clips.Run; if (!c) return was; const w = h.bones * 12, s = { ...c, at: h.rows, stride: 0 }, poses = new Uint16Array(was.length + c.n * w), get = THREE.DataUtils.fromHalfFloat, put = THREE.DataUtils.toHalfFloat, X = new THREE.Vector3(1, 0, 0), V = (y: number, z = 0, x = 0) => new THREE.Vector3(x, y, z); poses.set(was);
+  const read = (r: number, b: number) => { const o = r * w + b * 12, q = Array.from({ length: 12 }, (_, i) => get(poses[o + i])); return new THREE.Matrix4().set(q[0], q[1], q[2], q[3], q[4], q[5], q[6], q[7], q[8], q[9], q[10], q[11], 0, 0, 0, 1); }, write = (r: number, b: number, m: THREE.Matrix4) => { const e = m.elements, o = r * w + b * 12; for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) poses[o + i * 4 + j] = put(e[j * 4 + i]); };
+  const turn = (a: number, p: THREE.Vector3) => { const q = p.clone().setX(0); return new THREE.Matrix4().makeRotationX(a).setPosition(q.clone().applyAxisAngle(X, a).negate().add(q)); }, pitch = (m: THREE.Matrix4) => Math.atan2(m.elements[6], m.elements[5]);
+  for (let r = c.at; r < c.at + c.n; r++) { const hip = V(0.95).applyMatrix4(read(r, 1)), T = turn(-0.33, hip), neck = V(1.5).applyMatrix4(read(r, 13)).applyMatrix4(T); for (let b = 1; b < 15; b++) { const m = read(r, b).premultiply(T); if (b > 12) m.premultiply(turn(b > 13 ? 0.24 : 0.12, neck)); write(r, b, m); } }
+  poses.copyWithin(s.at * w, c.at * w, (c.at + c.n) * w); let low = 9;
+  for (let r = s.at; r < s.at + s.n; r++) { const T = turn(-0.15, V(0.95).applyMatrix4(read(r, 1))); for (let b = 1; b < 15; b++) write(r, b, read(r, b).premultiply(T)); }
+  for (let r = s.at; r < s.at + s.n; r++) for (const b of [15, 19]) { const x = b === 15 ? 0.1 : -0.1, all = (from: number, t: THREE.Matrix4) => { for (let i = from; i < b + 4; i++) write(r, i, read(r, i).premultiply(t)); }, a = pitch(read(r, b)), k = pitch(read(r, b + 1)) - a, f = pitch(read(r, b + 2)); all(b, turn(a * 0.3 - a, V(0.95, 0, x).applyMatrix4(read(r, b)))); all(b + 1, turn(k * 0.45 - k, V(0.51, 0, x).applyMatrix4(read(r, b + 1)))); const g = pitch(read(r, b + 2)); all(b + 2, turn(f * 0.35 - g, V(0.09, -0.03, x).applyMatrix4(read(r, b + 2)))); for (const z of [0.09, -0.07]) low = Math.min(low, V(0, z, x).applyMatrix4(read(r, b + 2)).y); }
+  for (let r = s.at; r < s.at + s.n; r++) for (let b = 0; b < h.bones; b++) { const o = (r * w) + b * 12 + 7; poses[o] = put(get(poses[o]) - low); }
+  h.clips.RunS = s; h.rows += s.n; return poses;
+}
 interface Header { bones: number; rows: number; pose: number; clips: Record<string, ClipInfo>; kits: Record<string, number>; folk: Record<Folk, LodInfo[]> }
 interface NearLod extends LodInfo { U: number; /** the hands' second way of holding the rifle (regrip.py) */ H?: number }
 interface Draw { mesh: THREE.Mesh; geo: THREE.InstancedBufferGeometry; buf: THREE.InstancedInterleavedBuffer; n: number; tris: number }
@@ -205,6 +218,7 @@ export class Crowd {
     const n = new DataView(data).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(data, 4, n))) as Header, o = 4 + n, w = h.bones * 3;
     let poses = new Uint16Array(data.slice(o + h.pose, o + h.pose + w * h.rows * 8));
     for (const moves of moreMoves) if (moves) { const k = new DataView(moves).getUint32(0, true), x = JSON.parse(new TextDecoder().decode(new Uint8Array(moves, 4, k))) as { rows: number; clips: Record<string, ClipInfo> }, own = new Uint16Array(moves.slice(4 + k, 4 + k + w * x.rows * 8)), all = new Uint16Array(poses.length + own.length); all.set(poses); all.set(own, poses.length); poses = all; for (const [n, c] of Object.entries(x.clips)) h.clips[n] = { ...c, at: c.at + h.rows }; h.rows += x.rows; }
+    poses = upright(poses, h);
     this.poses = poses; this.width = h.bones * 12;
     const pose = new THREE.DataTexture(poses, w, h.rows, THREE.RGBAFormat, THREE.HalfFloatType); pose.minFilter = pose.magFilter = THREE.LinearFilter; pose.generateMipmaps = false; pose.needsUpdate = true;
     for (const [k, c] of Object.entries(h.clips)) { this.ids[k] = this.infos.length; this.infos.push(c); this.stride[k] = c.stride; }
@@ -338,7 +352,7 @@ export class Crowd {
   /** the street under him falls or rises by gx, gz a metre: he stands and lies along it. Call it after set() */
   slope(id: number, gx: number, gz: number) { const q = id * 4, Q = this.Q, [x, y, z, w] = [Q[q], Q[q + 1], Q[q + 2], Q[q + 3]], a = -gz / 2, c = gx / 2, l = 1 / Math.hypot(a, c, 1); Q[q] = (x + a * w - c * y) * l; Q[q + 1] = (y + c * x - a * z) * l; Q[q + 2] = (z + c * w + a * y) * l; Q[q + 3] = (w - a * x - c * z) * l; this.tilt[id * 2] = gx; this.tilt[id * 2 + 1] = gz; }
   private tilt: number[] = [];
-  set(id: number, x: number, y: number, z: number, yaw: number, clip: Clip, time: number) { /* under a hood, with both arms over it, nobody knows her for a person: she stands still instead */ if (clip === 'Cower' && this.who[id] >= this.army && this.old(id)) clip = 'IdleB';
+  set(id: number, x: number, y: number, z: number, yaw: number, clip: Clip, time: number) { /* under a hood, with both arms over it, nobody knows her for a person: she stands still instead */ if (clip === 'Cower' && this.who[id] >= this.army && this.old(id)) clip = 'IdleB'; /* a skirt to the ankles */ if (clip === 'Run' && this.who[id] >= this.army && this.old(id)) clip = 'RunS' as Clip;
     const p = id * 3, q = id * 4; this.P[p] = x; this.P[p + 1] = y + (this.lift[this.ids[clip]] ?? 0) * this.size[id]; this.P[p + 2] = z; const l = this.lean[id] / 2, sy = Math.sin(yaw / 2), cy = Math.cos(yaw / 2), sl = Math.sin(l), cl = Math.cos(l); this.Q[q] = cy * sl; this.Q[q + 1] = sy * cl; this.Q[q + 2] = -sy * sl; this.Q[q + 3] = cy * cl; this.air[id] = clip === 'Ladder' || clip === 'Over'; this.play(id, clip, time);
   }
   /** a thrown body: x, y, z is its middle and the quaternion turns it about that point; time only drives the flail */
