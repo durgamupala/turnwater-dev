@@ -22,7 +22,7 @@ Viga, one week after the night that can't sleep. Livia's register lies open in t
 Saved: `Tale.viga56` { coat, cards, back, named, first, water }. Reads `Tale.viga` { water, back } from mission 55 (without it: false, 1).
 
 Length: the test player needs 24 to 32 minutes, a person perhaps 40 (a guess).
-Cost: 432 thousand triangles at most, about 170 calls.
+Cost: 418 thousand triangles at most, about 170 calls. Own pack 9.4 MB.
 
 Worth using elsewhere: clips HoldA and HoldB (two people hold each other by both hands, `public/first/m56/hold.bin`, made by lab/first/m56/hold.py); pieces of town drawn twice, near and far (`look_town.ts` finishAll, sort); eight lamps and fires that fall on every wall without a point lamp (`lamplight()`); a boat he rows with both oars (`look_live.ts` sail).
 
