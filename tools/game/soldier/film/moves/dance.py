@@ -1,10 +1,10 @@
 """people at a ball, a file of their own: dance.py film_moves.bin OUT.bin [SHEET.png]  makes Waltz, Clap, Fiddle, Tray, Bow.
-Waltz: the other one stands .86 m in front (times his size) and is half a round ahead; the fingertips of both hands meet the other one's on the plane half way, and nothing else touches. In the third town one dances like that: everybody is armed, so everybody shows his hands.
-How far in front of him his fingertips are differs from figure to figure: REACH, printed here, is that half way for each of them (src/first/m42/plan.ts).
+Waltz: the other one stands 2 x PALM in front (times his size) and is half a round ahead; they hold each other by both hands, palm on palm, on the plane half way. Fingertip to fingertip with straight arms looked like two sleepwalkers (Raju, 2 Jan).
+REACH in src/first/m42/plan.ts is PALM for all figures.
 One round = two bars. What is to his left is to her right, so the same movement half a round later fits it: side(t + T/2) = -side(t)."""
 import sys; DEST, PIC = sys.argv[2], (sys.argv + [None])[3]; sys.argv = [sys.argv[0], sys.argv[1]]
 src = open('carry.py').read().split('OPEN = {}')[0]; exec(src)
-PALM, SKIN = .465, .018   # the middle of his palm before him; from there to its skin
+PALM, SKIN = .375, .018   # the middle of his palm before him; from there to its skin
 P, c = poses('AimA'); A0 = P[0]
 def base(lean=0., y=.0, x=0., turn=0., bow=0.):
     p = A0.copy(); p.keep = False
@@ -21,14 +21,15 @@ def hang(p, s, out=.10, fwd=.06):
 tau = 2 * np.pi; up = lambda a, b, x: float(sm(a, b, x))
 def waltz(k):
     """bar one to his left, bar two back to his right: down on one, up on two and three"""
-    b = (k * 2) % 1; sway = .085 * np.sin(tau * k); rise = -.035 + .030 * (.5 - .5 * np.cos(tau * b)); p = base(-.03, rise, sway, .05 * np.sin(tau * k))
+    b = (k * 2) % 1; sway = .085 * np.sin(tau * k); rise = -.035 + .030 * (.5 - .5 * np.cos(tau * b)); p = base(.025, rise, sway, .05 * np.sin(tau * k))
     def foot(ph):   # one foot: stands, then travels while it is lifted. ph = 0..1 over the round, it moves in the first third
-        u = np.clip(ph / .26, 0, 1); return up(0, 1, u), np.sin(np.pi * u) * .045 if 0 < u < 1 else 0
+        u = np.clip(ph / .26, 0, 1); return up(0, 1, u), np.sin(np.pi * u) * .034 if 0 < u < 1 else 0
     # left foot goes out at the beginning of bar one and comes back in bar two's second beat; the right one the other way round
     def side(k): a, h = foot(k % 1); z, j = foot((k + .36) % 1 if k % 1 > .64 else 0) ; return (.085 * (a if k % 1 < .64 else 1 - z), h + j)
     l, hl = side(k); r, hr = side(k + .5); stand(p, (l, hl, 0, .5 * hl * 4), (-r, hr, 0, .5 * hr * 4), .12)
-    sd = .035 * np.sin(tau * k); y = 1.33 + .02 * np.cos(tau * 2 * k)
-    for s, g in ('_l', 1), ('_r', -1): flat(s, (g * .27 + sd, y, PALM), (-g * .02, .80, .62), (0, -.5, 1), p, (g * .55, -1, -.25))
+    # they hold each other by both hands, elbows bent: his left palm up under her right one, his right one on top of her left. The same hold fits both
+    sd = .035 * np.sin(tau * k); y = 1.16 + .018 * np.cos(tau * 2 * k)
+    for s, g, n in ('_l', 1, 1), ('_r', -1, -1): flat(s, (g * .235 + sd, y, PALM), (-g * .22, .10 * n, 1), (0, n, 0), p, (g * .75, -1, -.30))
     face(p, (.10 * np.sin(tau * k), .02, 1)); return p
 def clap(k):
     s_ = .5 - .5 * np.cos(tau * k); p = base(0, 0, 0); stand(p); w = .135 * (1 - s_) + .0
@@ -51,10 +52,19 @@ def glide(k):
     t = tau * k; p = base(.02, -.02 + .008 * np.cos(2 * t), .012 * np.sin(t), .03 * np.sin(t)); st = .11
     def foot(u): u %= 1; return (st - 2 * st * u * 2, 0, 0) if u < .5 else (-st + 2 * st * up(0, 1, (u - .5) * 2), .03 * np.sin(np.pi * (u - .5) * 2), 0)
     a, b = foot(k), foot(k + .5); stand(p, (0, a[1], a[0], 0), (0, b[1], b[0], 0), .08); flat('_l', (.012, 1.06, .320), (-.9, -.25, .25), (0, 0, -1), p, (.9, -.5, -.6)); flat('_r', (-.012, 1.06, .360), (.9, -.25, .25), (0, 0, -1), p, (-.9, -.5, -.6)); face(p, (.04 * np.sin(t), -.02, 1)); return p
-LIST = [('Waltz', waltz, 24, 3.6, True), ('Clap', clap, 8, .62, True), ('Fiddle', fiddle, 12, 1.2, True), ('Tray', tray, 6, 3.4, True), ('Bow', bow, 16, 2.2, False), ('Wait', still, 12, 5.2, True), ('Glide', glide, 12, .5, True)]; R = []
+def greet(k):
+    """a wave with an empty hand: the forearm swings, the other arm hangs"""
+    a = np.sin(tau * k); p = base(0, -.006, .012, -.05); stand(p); hang(p, '_l'); flat('_r', (-.34 - .09 * a, 1.72 - .012 * a * a, .20), (-.28 * a, 1, .08), (0, -.08, 1), p, (-.9, -.9, .1)); face(p, (-.10, .03, 1)); return p
+def rest(k):
+    """down on his right knee with nothing in his hands: one lies on the other knee, one hangs"""
+    a = np.sin(tau * k); drop = P0['pelvis'][1] - .555; p = base(.16 + .015 * a, -drop, 0, 0); f = P0['foot_l']
+    for s, o, tip in ('_l', (.03, f[1], .33), 0), ('_r', (-.02, .125, -.44), 1.05):
+        g = 1 if s == '_l' else -1; T = rot(Y, g * .10) @ rot(X, tip); p.R['foot' + s] = T; p.R['ball' + s] = rot(Y, g * .10); p.fk(); leg(p, s, (P0['foot' + s][0] + o[0], o[1], o[2]), (g * .12, .25 if g > 0 else -.35, 1.)); p.R['foot' + s] = T; p.R['ball' + s] = rot(Y, g * .10); p.fk()
+    kn = p.at('calf_l'); flat('_l', kn + np.array([.0, .085, -.02]), (-.15, -.35, 1), (0, -1, -.25), p, (.9, -.5, -.3)); hang(p, '_r', .09, .10); face(p, (.10 * np.sin(tau * k), -.10, 1)); return p
+LIST = [('Waltz', waltz, 24, 3.6, True), ('Clap', clap, 8, .62, True), ('Fiddle', fiddle, 12, 1.2, True), ('Tray', tray, 6, 3.4, True), ('Bow', bow, 16, 2.2, False), ('Wait', still, 12, 5.2, True), ('Glide', glide, 12, .5, True), ('Greet', greet, 12, .85, True), ('Rest', rest, 8, 4.6, True)]; R = []
 for n, f, N, T, l in LIST:
     W = []
-    for i in range(N + 1): p = f(i / N); p.rifle = A0.rifle; w = row(p); w[0, 0, 1] = w[0, 1, 0] = 1; w[0, 0, 3] = w[0, 1, 3] = .95; W.append(w)
+    for i in range(N + 1): p = f(i / N); p.rifle = A0.rifle; w = row(p); w[0, 0, 1] = w[0, 1, 0] = 1; w[0, 0, 3] = w[0, 1, 3] = .72 if n == 'Waltz' else .95; W.append(w)
     print(n, 'short by', round(max(0, getattr(p, 'reach', 0)), 3), 'palm', p.at('hand_l').round(2), 'wrist', round(bend(p, '_l')), round(bend(p, '_r'))); R.append((n, np.array(W), l, T))
 V = {}
 for m in ('adam', 'victor', 'rosa', 'senior', 'tove', 'film_a'):
