@@ -12,7 +12,7 @@ for d in sorted(os.listdir(f'{H}/../../public/first')):
         if 'CC BY' in q.get('licence','') and (q['author'],q['title']) not in names_ and 'Cow: ' not in q['author']: names_.add((q['author'],q['title'])); models.append(f"“{q['title']}” by {q['author']}, {q['source_link'].replace('https://','')}")
 thanks=['Models under CC BY 4.0 (creativecommons.org/licenses/by/4.0/), all changed for this game: '+'; '.join(models)+'.']
 # every name a mission thanks must stand there
-said=' '.join(t for d in os.listdir(f'{H}/../../src/first') if re.fullmatch(r'm\d+',d) for t in re.findall(r"thanks: '([^']*)'",open(f'{H}/../../src/first/{d}/index.ts',encoding='utf8').read()))
+said=' '.join(t for d in os.listdir(f'{H}/../../src/first') if re.fullmatch(r'm\d+',d) and os.path.exists(f'{H}/../../src/first/{d}/index.ts') for t in re.findall(r"thanks: '([^']*)'",open(f'{H}/../../src/first/{d}/index.ts',encoding='utf8').read()))
 for w in ('longtail','venik42','thedrone','Yevhenii_D','Josué Boisvert','DZs','muppe5','Jeffery Lopez','Carnegie','BlueMesh','Mateus Schwaab'): assert w not in said or any(w in m for m in models), w
 print('models', len(models), [m[:60] for m in models])
 cr=''.join(f'<p>{l}</p>' for l in r('credits.txt').strip().split('\n')+thanks)
