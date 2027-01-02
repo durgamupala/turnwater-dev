@@ -40,7 +40,7 @@ export function battle(M: Storm): Record<string, Part> { const { S } = M; let st
 
   // ---------- 3 ----------
   let radu: Foe, pull = 0, calm = 0, calmT = 0, moved = 0;
-  const two: Part = { bare: true, hurt: 0.62, note: () => (st === 1 ? `Radu ${Math.max(0, Math.round((radu.hp - 120) / 4))} %` : ''),
+  const two: Part = { bare: true, hurt: 0.84, note: () => (st === 1 ? `Radu ${Math.max(0, Math.round((radu.hp - 120) / 4))} %` : ''),
     start() { M.clear(); M.sky = 'low'; M.storm(10.2, { u: 14.5, z: -9, min: 10.2, v: 1 }); M.put(12.2, -6.4, Math.PI * 1.1, undefined, 'hammer'); to(0); pull = calm = 0; calmT = -1; moved = 0; radu = M.rush(1, 12.4, -11.2, 520, { own: 'radu', big: true }); radu.dress = { ...(M.people.radu?.dress ?? {}), coat: 0x4a5360, gear: 0x2a2522, man: 0, beard: 2, tone: 2, hat: 'cap', scale: 1.07 }; radu.yaw = 0.2; M.still(radu, 'IdleB'); S.say(S.fails ? 'Once more. Same barn, same man.' : 'Not quite all. In the barn sits a sergeant from Dala, as big as the barn door.'); },
     step(_S, dt0) { const dt = dt0 * S.slow, y = S.you; stT += dt; if (st === 0) { S.goal = { s: 'Look at him', at: null }; M.face(radu, y.x, y.z, dt, 3); if (stT > 3) { to(1); radu.mind = undefined; radu.own = 'rush'; radu.st = 'run'; radu.t = 0; S.say('He’s lost his rifle too. He rolls up his sleeves. “So,” he says. “Last ones.”'); } }
       if (st === 1) { S.goal = { s: 'Fight him with your fists', at: V(radu.x, radu.y + 1.2, radu.z), name: 'Radu' }; S.hint = calmT >= 0 ? 'Don’t hit. Stand still' : ''; if (radu.hp < 400) M.once('r1', 'You both hear it at the same time: nothing. The wall is standing still.'); if (radu.hp < 270) M.once('r2', 'Radu, out of breath: “Before, it came. All the time. Now it doesn’t. Why doesn’t it?”');

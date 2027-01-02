@@ -20,7 +20,7 @@ export function table(M: Bridge): Record<string, Part> { const { S, g } = M, L =
   // ---------- the first stone ----------
   interface Bad { i: number; side: 0 | 1; gone: boolean; t: number; x: number; z: number; hit: number } let bad: Bad[] = [], next = 0, sent = 0, hits = 0, done = 0;
   const from = (b: Bad): P3 => V(g.x[b.i], g.y[b.i] + 1.75, g.z[b.i]), open = () => bad.filter((b) => !b.gone);
-  const stones: Part = { bare: true, palm: true, hurt: 0.35, ui: ['x', 'mark', 'top', 'hp', 'stop', 'stick', 'pz', 'use', 'cam', 'arc'], note: () => `Stones in the river ${sent}`, spots: () => [],
+  const stones: Part = { bare: true, palm: true, hurt: 0.45, ui: ['x', 'mark', 'top', 'hp', 'stop', 'stick', 'pz', 'use', 'cam', 'arc'], note: () => `Stones in the river ${sent}`, spots: () => [],
     target: (_S, _e, _d, s) => { const q = s as Shot & { by?: Bad }; return q.by && !q.by.gone ? V(g.x[q.by.i], g.y[q.by.i] + 0.15, g.z[q.by.i]) : V(X + 30, 0, S.you.z); },
     start() { M.clear('morning', 1000, 7.5); M.setTable({ x: X, z: 0, yaw: 0, chairs: 2 }); L.reset(); M.put(X + 1.9, 0.4, -Math.PI / 2); t = 0; next = 2.4; sent = hits = done = 0; M.g.heat = 0.5; const pick = (side: 0 | 1) => { const l = Array.from({ length: g.n }, (_, i) => i).filter((i) => g.sd[i] === side && Math.abs(g.z[i]) > 9 && Math.abs(g.z[i]) < 17).sort(() => S.R() - 0.5).slice(0, 3); for (const i of l) bad.push({ i, side, gone: false, t: 0, x: 0, z: 0, hit: 0 }); }; bad = []; pick(0); pick(1); S.say('A stone, as big as a fist. It came from somewhere in the third row, where they always come from.'); S.hint = 'Hold up your hand'; },
     end() { S.hint = ''; },

@@ -11,7 +11,7 @@ export function word(M: Keep, kit: Pick<Kit, 'done'>): Record<string, Part> { co
   // ---------- 9 ----------
   let sig = '', put = '', n = 0, show = -1, showT = 0, next = 0, sent = 0, wrong = 0; const WORD = ['HOLD', 'IT’S', 'FALSE'];
   /** for the test player */ (M as unknown as { sig: () => string }).sig = () => sig[put.length]; const STAIRTOP: [number, number] = [22.3, -41.0], lampAt: [number, number] = [L.u, L.z + 1.15];
-  const lamp: Part = { bare: true, palm: true, hurt: 0.5, ui: UI, note: () => '',
+  const lamp: Part = { bare: true, palm: true, hurt: 0.65, ui: UI, note: () => '',
     start() { M.clear(); M.sky = 'night'; to(0); n = 0; put = ''; sig = ''; show = -1; next = 4; sent = 0; wrong = 0; M.put(14.4, -34.9, -2.2 + Math.PI); S.you.yaw = Math.atan2(17 - 14.4, -38.8 + 34.9); M.turnTo = [S.you.yaw, 0.1]; M.who('saltanat', 13.0, -33.9, 2.4, 'Stand'); M.follow(M.people.saltanat, 2.2, 2.6); M.guard(21.0, -43.2, 'post', { roof: true, yaw: Math.PI, v: 3.0 }, true, LAMP.y); M.guard(23.6, -43.6, 'post', { roof: true, yaw: Math.PI, v: 3.1 }, true, LAMP.y); M.trick('snow', 'KICK THE SNOW', 19.3, -41.6, [18.6, -41.6, 0.1, 0.1], 1, '', { y: -50 });
       S.say('The lamp on the bastion. It’s blinking by itself, long and short, and far away the front blinks back. Two pale coats are standing beside it.'); },
     step(_S, dt) { const y = S.you; stT += dt; next -= dt; showT += dt; const high = y.y > LAMP.y - 0.4, l = upG(); S.hint = '';
@@ -31,7 +31,7 @@ export function word(M: Keep, kit: Pick<Kit, 'done'>): Record<string, Part> { co
 
   // ---------- 10 ----------
   let ink = 0, done = 0, armT = 0, choice = '' as '' | 'kept' | 'smashed' | 'home', late = 0; const P = thing('pens'), PAT: [number, number] = [P.u, P.z + 1.55], NIB = 5;
-  const pens: Part = { bare: true, palm: true, hurt: 0.5, ui: UI, note: () => (st < 2 ? `Ink bottles ${ink}` : ''), spots: () => (st === 1 && ink < 1 ? DESKS.filter((d) => d.n > 0).map((d) => ({ p: at(d.u, d.z, 1.5), s: 'Ink' })) : []),
+  const pens: Part = { bare: true, palm: true, hurt: 0.65, ui: UI, note: () => (st < 2 ? `Ink bottles ${ink}` : ''), spots: () => (st === 1 && ink < 1 ? DESKS.filter((d) => d.n > 0).map((d) => ({ p: at(d.u, d.z, 1.5), s: 'Ink' })) : []),
     start() { const f = Math.min(3, S.fails); M.clear(); M.sky = 'night'; to(0); ink = 0; done = 0; armT = 0; choice = ''; late = 0; DESKS.forEach((d) => { d.n = 4; }); M.pens.v = 1; M.put(-11.8, -37.2, -1.9); const r = M.who('rustem', -10.6, -35.8, -1.9); M.follow(r, 2.2, 2.4); const k = 8 - f; const l: [number, number][] = [[-18.9, -34.2], [-22.2, -34.2], [-24.9, -36.6], [-22.0, -37.6], [-18.3, -42.3], [-24.0, -42.0], [-19.5, -45.0], [-16.4, -42.0]]; l.slice(0, k).forEach(([u, z]) => { M.guard(u, z, 'post', { v: 2.9 + S.R() * 0.5, yaw: Math.atan2(P.u - u, P.z - z) }, true); });
       S.say('Behind the door something’s scratching, like forty mice writing letters. Rustem listens. “That isn’t a person,” he whispers.'); },
     step(_S, dt) { const y = S.you; stT += dt; S.hint = ''; M.pens.page += dt * M.pens.v; if (M.pens.v > 0.1 && Math.floor(M.pens.page * 2.2) !== Math.floor((M.pens.page - dt) * 2.2)) M.noise.push({ s: 'scratch', n: 0.8, p: V(X + P.u, TOP + 1, P.z) });
