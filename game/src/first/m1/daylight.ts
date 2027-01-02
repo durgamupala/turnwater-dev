@@ -45,7 +45,7 @@ export function daylight(L: () => Light, piles: () => number[], place: { x: numb
         l.beat -= dt; if (l.beat <= 0) { l.beat = 1.9; for (const d of [0, 1]) S.ev.push({ k: 'sound', s: 'knock', n: d ? 0.7 : 1, p: V(p.x, 0.5, p.z) }); S.ev.push({ k: 'dust', p: V(p.x, 0.55, p.z), n: 2 }); }
         UNDER.forEach((k, i) => { const q = place[k]; if (k !== l.k && !l.asked[i] && hyp(q.x - y.x, q.z - y.z) < 2.2) { l.asked[i] = true; S.say('Nothing. The knocking’s farther off.'); } });
         const open = UNDER.filter((k, i) => !l.asked[i]), near = hyp(p.x - y.x, p.z - y.z) < 2.6, sure = l.t > 28 || near || open.length < 2, g = sure ? p : place[open.sort((a, b) => hyp(place[a].x - y.x, place[a].z - y.z) - hyp(place[b].x - y.x, place[b].z - y.z))[0]];
-        return { s: near ? 'Lift the boards off him' : 'Somebody’s knocking under a heap of boards', at: V(g.x, 0.9, g.z), name: sure ? 'Here' : 'Here?', how: near ? 'Tap TAKE till they’re all gone' : 'Listen where it’s loud, or look where dust jumps off the boards', n: near ? 3 - left : undefined, of: near ? 3 : undefined }; }
+        return { s: near ? 'Lift the boards off him' : 'Somebody’s knocking under the boards', at: V(g.x, 0.9, g.z), name: sure ? 'Here' : 'Here?', how: near ? 'Tap TAKE till they’re all gone' : 'Listen where it’s loud, or look where dust jumps off the boards', n: near ? 3 - left : undefined, of: near ? 3 : undefined }; }
       return null; },
     end(S: Sim) { S.busy = null; for (const q of [...solids, ...stand]) S.solids.remove(q); solids = []; stand = []; if (heap) { S.solids.remove(heap); heap = null; } },
   };
