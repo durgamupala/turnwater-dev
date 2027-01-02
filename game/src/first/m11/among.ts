@@ -83,7 +83,7 @@ export const among = (M: Bread): Record<string, Part> => {
   // ---------- the barracks ----------
   const lone = (S: Sim) => { const l = [P(-20.5, -49), P(13.5, -31.5), P(-27.5, -30.6), P(12.8, -52.2)]; return l[Math.floor(S.R() * l.length)]; };
   const yard: Part = {
-    get still() { return peel; }, bare: true, get ui() { return peel ? SIT : ANY; }, hurt: 1,
+    get still() { return peel; }, bare: true, get ui() { return peel ? SIT : ANY; }, hurt: 1.3,
     start(S) {
       const R = S.R; M.part = 'yard'; M.clear(S); M.hands = 'none'; chase = grab = caught = called = lazy = talk = 0; peel = false; serg = null; down = null; sat = []; mode = 0; stun.clear(); if (!S.fails) L.reset(); else M.coat = false; M.put(S, entry.u, entry.v, Math.PI, entry.y); if (entry.y) M.turnTo = S.you.yaw = Math.PI - 0.6; D.gate.off = false; M.peel = { n: 0, swing: 9, left: 14 };
       const q = lone(S), one = watch(S, [q], 'watch', 9); one.f.yaw = [Math.PI, 0, Math.PI, 0][Math.floor(R() * 4)]; one.wait = 9; one.f.own = 'lone'; const l: Spot[][] = [[P(-6, -28), P(-31, -36), P(-19.5, -36.4), P(-1, -36)], [P(16, -26), P(6, -37), P(12, -49), P(18.6, -44)], [P(-30, -53.6), P(-6, -53.4), P(4, -50), P(-9, -47.8)], [P(-10, -26), P(-10, -42), P(6, -47.6), P(0, -30)]]; l.sort(() => R() - 0.5).slice(0, S.fails ? 2 : 3).forEach((w) => watch(S, w));
@@ -115,7 +115,7 @@ export const among = (M: Bread): Record<string, Part> => {
   const pipes = (S: Sim) => { const y = S.you, h = M.heard.window ? M.hers : -1; let k = -1, m = 1.5, near = 0, nd = 1e9; PIPES.forEach((p, i) => { const d = hyp(p.u + AT - y.x, p.v - y.z); if (d < nd) { nd = d; near = i; } if (d < m) { m = d; k = i; } }); S.goal = chase ? S.goal : { s: h >= 0 ? 'Climb the pipe to her window' : 'Climb a pipe and look for her window', at: h >= 0 ? V(AT + PIPES[h].u, 1.4, PIPES[h].v) : V(AT + PIPES[near].u, 1.4, PIPES[near].v) }; if (k >= 0 && !chase) S.offers.push({ s: 'CLIMB PIPE', go: () => { M.pipe = M.at = k; S.start('p_11_window'); } }); };
   // ---------- her window ----------
   /** whoever came out of mission 1 */ const who = (S: Sim) => (S.tale.bolat === 'shot' ? 'Bolat’s son' : 'Bolat'); const her = (S: Sim) => WARD.rooms[M.hers] + 0 * S.t; const window_: Part = {
-    get still() { return M.pipe >= 0 || act < 5 && act > 0; }, bare: true, get ui() { return M.pipe >= 0 ? ANY : act >= 5 ? ANY : act ? TALK : FILM; }, hurt: 0.5,
+    get still() { return M.pipe >= 0 || act < 5 && act > 0; }, bare: true, get ui() { return M.pipe >= 0 ? ANY : act >= 5 ? ANY : act ? TALK : FILM; }, hurt: 0.65,
     start(S) { M.part = 'window'; const pipe = Math.max(0, M.at); M.clear(S); M.hands = 'none'; M.coat = true; M.pipe = pipe; climbY = 0.05; act = 0; snore = 0; off = 0; asks = 0; lineT = 0; M.lamp = 0; M.door = 0; M.pencil = 0; M.shade = { sit: 0, wave: 0, write: 0, on: true }; bolat = null; if (!S.fails) { L.reset(); order = [0, 1, 2]; order.sort(() => S.R() - 0.5); } M.put(S, WARD.u0 - 0.78, PIPES[pipe].v, Math.PI / 2); for (const [a, b] of [[-55, -36], [-37, -53]]) { const w = watch(S, [P(17.8, a), P(17.8, b)], 'watch', 7); w.i = 1; w.wait = a < -50 ? 0.4 : 4; } S.hint = 'Push up to climb. Keep still while they pass'; S.say('Up. When the lantern comes, don’t move.'); },
     step(S, dt, i) { M.shade.on = true;
       const y = S.you; if (M.pipe >= 0) { up(S, dt, i); return; } S.hint = act === 0 ? '' : S.hint; if (act > 0 && act < 5) { girl(S, dt); return; } if (act >= 5) { gone(S, dt); return; }

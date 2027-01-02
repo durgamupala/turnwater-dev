@@ -39,7 +39,7 @@ export const inn = (M: Bread): Record<string, Part> => {
   };
   const put = (S: Sim) => { const y = S.you; I.pail = { st: 'down', full: true, u: y.x - AT + Math.sin(y.yaw) * 0.6, v: y.z - Z + Math.cos(y.yaw) * 0.6 }; y.full = false; S.ev.push({ k: 'thud', p: V(y.x, 0, y.z) }); };
   const part: Part = {
-    get ui() { return over ? FILM : ARMED; }, get still() { return over > 0; }, get bare() { return over > 0; }, hurt: 0.62, only: true,
+    get ui() { return over ? FILM : ARMED; }, get still() { return over > 0; }, get bare() { return over > 0; }, hurt: 0.81, only: true,
     target(S) { void S; if (gun || M.riders.some((r) => !r.out)) return V(AT + 0.4, 0.4, Z - 47); return V(AT - 62, 3, Z + 26); },
     blast(S, p, mine) { const x = p.x - AT, z = p.z - Z; if (mine) { for (const r of M.riders) if (!r.out && hyp(x - r.x, z + r.gap) < 7) { r.out = 0.6; r.hp = 0; gun = null; S.coins += 4; S.say('Back where it came from. That gun won’t trouble anybody.'); } if (hill && x < -40) { hill = null; S.coins += 3; S.say('“Quiet on the hill,” says Consuelo. “I like you.”'); } return; }
       if (I.rear && hyp(x, z + 15) < 4.5) { I.rear = false; I.broken = true; rear.off = true; M.struck.push({ p: V(AT, 1.2, Z - 15), n: 6, c: 'dust' }); S.ev.push({ k: 'sound', s: 'wood', n: 1, p: V(AT, 1, Z - 15) }, { k: 'shake', n: 1 }); S.say('The gate’s in splinters. Now they come that way too.'); men(S, 'rear', 2, 1); return; }
