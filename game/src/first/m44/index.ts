@@ -1,3 +1,4 @@
+import { harder } from '../harder';
 import { voices } from '../voices';
 import * as THREE from 'three';
 import { OUTDOORS } from '../../inch/places/light';
@@ -18,4 +19,4 @@ export const mission: Mission = { n: 44, name: 'The third door', first: 'p_44_no
     const start = S.start.bind(S); S.start = (p) => { start(p); if (String(p).startsWith('p_44_')) { if (M.turnTo) { first()?.set(...M.turnTo); M.turnTo = null; } else first()?.set(S.you.yaw, S.you.pitch); } };
     const stage: Stage = { group, ground: under, light: () => { sky = ''; film.sun.castShadow = true; view.air = 0.35; fires = world.fires.splice(0); world.fires.push({ p: new THREE.Vector3(2700, -60, 0), s: 0.01 } as never); }, update(dt) { const f = first(); if (!f) return; if (M.turnTo) { f.set(...M.turnTo); M.turnTo = null; } world.root.visible = false; for (const c of scene.children) if (TOWN.includes(c.name)) c.visible = false; if (M.on && M.sky !== sky) { sky = M.sky; OUTDOORS.S6 = SKY[M.sky]; film.set('S6'); setMood(film); film.sun.castShadow = true; } f.cam.getWorldPosition(at); inn += ((roomOf(at.x - X, at.y, at.z) ? 1 : 0) - inn) * Math.min(1, dt * 3.5); EYE.value = 1 + 1.5 * inn; scene.environmentIntensity = SKY[M.sky].env * EYE.value; view.air = 0.35 - 0.2 * inn; const w = dt * (S.dead ? 0.25 : S.slow); L.update(w, f.cam); live.update(w, f.cam); },
       leave() { live.leave(); view.air = 1; view.lit(null); if (fires) { world.fires.splice(0); world.fires.push(...(fires as never[])); fires = null; } } };
-    plain(S, 44); return lean(stage.group, stage, () => first()?.cam, { skip: /live44/, film: { scene, sun: film.sun } }); } };
+    harder(S, 'p_44_', 1.25); plain(S, 44); return lean(stage.group, stage, () => first()?.cam, { skip: /live44/, film: { scene, sun: film.sun } }); } };
