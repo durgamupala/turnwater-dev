@@ -43,7 +43,8 @@ if '--silent' not in sys.argv:
         a = int(f * SR); n = int(l * SR); s = theme[a:a + n + X] * g_; r = np.linspace(0, 1, X)[:, None]
         if p: s[:X] *= r
         s[-X:] *= r[::-1]; q = int(p * SR); s = s[:len(mus) - q]; mus[q:q + len(s)] += s; p += l
-    fx = np.zeros_like(mus); rng = np.random.default_rng(3); cache = {}; LIKE = {'shout': ('heave', 1, 1), 'far': ('musket', .35, .72), 'push': ('heave', .7, 1), 'hush': ('whoosh', .45, .8), 'whiff': ('whoosh', .6, 1.2), 'thud': ('earth', .9, .85), 'thump': ('earth', .8, .65), 'blast': ('cannon', .8, 1), 'bang': ('cannon', .6, 1.3), 'thunder': ('rumble', 1, .7), 'water': ('splash', .7, .9), 'clank': ('metal', 1, .9), 'stone': ('bricks', 1, 1)}
+    fx = np.zeros_like(mus); rng = np.random.default_rng(3); cache = {}; left = {}  # every recording of a kind is used once before any comes again
+    LIKE = {'shout': ('heave', 1, 1), 'far': ('musket', .35, .72), 'push': ('heave', .7, 1), 'hush': ('whoosh', .45, .8), 'whiff': ('whoosh', .6, 1.2), 'thud': ('earth', .9, .85), 'thump': ('earth', .8, .65), 'blast': ('cannon', .8, 1), 'bang': ('cannon', .6, 1.3), 'thunder': ('rumble', 1, .7), 'water': ('splash', .7, .9), 'clank': ('metal', 1, .9), 'stone': ('bricks', 1, 1)}
     for a, c in at:
         ev = ([] if not c['shot'] or c.get('mute') else json.load(open(f"{shots}/{c['shot']}.json"))) ; add = [[c['from'] + x[0], x[1], x[2], 0, 0, x[3] if len(x) > 3 else 1, 0] for x in c.get('snd', [])]; fade = 0.12
         for (ts, pool, vol, d, pan, rate, after), mine in [(e, 0) for e in ev] + [(e, 1) for e in add]:
@@ -51,7 +52,7 @@ if '--silent' not in sys.argv:
             if u < -0.6 or u > c['len']: continue
             l = LIKE.get(pool, (pool, 1, 1)); fs = sorted(glob.glob(PUB + f'next/arms_sfx/{l[0]}_*.mp3'))
             if not fs: continue
-            fn = fs[rng.integers(len(fs))]; k = (fn, round(rate * l[2], 2))
+            fn = (left.setdefault(l[0], []) or left[l[0]].extend(rng.permutation(fs)) or left[l[0]]).pop() if True else fs[0]; k = (fn, round(rate * l[2], 2))
             if k not in cache:
                 b = load(fn); idx = np.arange(0, len(b) - 1, k[1]); cache[k] = b[idx.astype(int)]
             bed = 0.22 if not mine and pool in ('rumble', 'crowd') else 1; b = cache[k] * bed * vol * l[1] * c.get('gain', 1) / (1 + max(0, d) / 18); pan = max(-1, min(1, pan)) * 0.6; b = b * np.array([math.sqrt((1 - pan) / 2), math.sqrt((1 + pan) / 2)], np.float32) * 1.3
