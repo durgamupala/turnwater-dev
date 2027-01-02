@@ -8,7 +8,7 @@ const Q = Math.PI / 2;
 /** for the picture: which cases are open, where the bag is, what lies on the white table, the tea cup */ export const WHITE = { open: [0, 0, 0], at: 0, bag: 'case' as 'case' | 'table' | 'you', looked: 0, tea: 'none' as 'none' | 'hand' | 'air' | 'floor', /** how bright the alcoves hum, 0..1 */ hum: 0 };
 /** the places where the eight stand asleep */ export const ALCOVES: [number, number][] = [0, 1, 2, 3].flatMap((b) => [[2.2 + b * 1.1, -1.08], [2.2 + b * 1.1, 1.08]] as [number, number][]);
 export const white = (M: Night): Record<string, Part> => { const S = M.S, y = S.you; let st = 0, t = 0, eight: Foe[] = []; const at = (a: number) => A(9, a), H = hushed(M, () => 9);
-  const base = { hurt: 0.6, bare: true, palm: true, ui: ['x', 'mark', 'top', 'hp', 'stick', 'pz', 'use', 'stop', 'duck', 'cam'] };
+  const base = { hurt: 0.6, bare: true, palm: true, ui: ['x', 'mark', 'top', 'hp', 'stick', 'pz', 'use', 'duck', 'cam'] };
   const stand = () => { eight = ALCOVES.map(([a, z], i) => { const f = M.foe(at(a), z, { side: 0, own: 'asleep', bare: true, dress: PALE(i) as never }); f.yaw = z < 0 ? 0 : Math.PI; return M.still(f, 'IdleB', 0.4); }); };
   // ---------- 11: the search ----------
   let opened = 0, breath = 0, stir = 0; const search: Part = { ...base, note: () => (stir > 0.05 ? `they stir ${Math.round(stir * 100)}` : ''), spots: () => (st === 0 ? [0, 1, 2].filter((i) => !WHITE.open[i]).map((i) => ({ p: V(X + at(7.5 + i * 0.95), 1.5, 1.0), s: 'Case' })) : []),
