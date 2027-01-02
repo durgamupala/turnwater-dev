@@ -152,9 +152,11 @@
  "kite": {
   "m": 1,
   "opening": true,
-  "warm": 0,
-  "dur": 32,
-  "each": "const o=F.open;H.hold=(o.ph==='near'&&o.p>0.9)||(o.ph==='held'&&o.p<1.9);"
+  "warm": 0.2,
+  "dur": 5.2,
+  "pre": "const o=F.open;if(o.ph!=='day'){o.day();}o.p=0.75;",
+  "each": "F.open.p=0.75;",
+  "eye": "F.open.sh.visible=false;const K=F.open.kite.position;c.position.set(K.x+3.0-0.5*k,K.y-2.1+0.35*k,K.z+0.25+0.5*k);c.up.set(0,1,0);c.lookAt(K.x+0.05,K.y-.55+0.1*k,K.z+0.35);c.fov=46;c.updateProjectionMatrix();c.updateMatrixWorld();"
  },
  "ladder": {
   "m": 1,
@@ -175,5 +177,13 @@
   "dur": 4,
   "pre": "aim(dt,60,6);",
   "each": "aim(dt,60,6);"
+ },
+ "home10": {
+  "m": 10,
+  "part": "p_10_window",
+  "warm": 1,
+  "dur": 10.2,
+  "cam": "const e=k*k*(3-2*k);return {p:V(27.6-3.5*e,8.75-0.5*e,-8.75+0.6*e),to:V(31,9.3-0.2*e,-8.75-0.1*e),fov:46};",
+  "eye": "if(!mem.w){mem.w=[];let r=c;while(r.parent)r=r.parent;for(const z of [-8.6,-11.2])r.traverse((o)=>{if(o.isGroup&&Math.abs(o.position.x-31.2)<.05&&Math.abs(o.position.z-z)<.01&&!mem.w.includes(o))mem.w.push(o);});}const a=Math.min(1,Math.max(0,(t-4.2)/1.6)),g=[0.72+0.02*Math.sin(t*2.3),0.05+0.6*a*a*(3-2*a)];mem.w.forEach((o,i)=>o.traverse((q)=>{const l=g[o.position.z>-9?0:1];if(q.isSprite)q.material.opacity=Math.max(0,l-.12)*.38;else if(q.isMesh&&q.material.emissive&&q.material.emissive.getHex()>0&&q.material.emissive.r>.3)q.material.emissiveIntensity=.02+1.5*l;}));mem.n=mem.w.length;"
  }
 }
