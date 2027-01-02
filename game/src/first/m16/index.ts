@@ -1,3 +1,4 @@
+import { orders } from '../orders';
 import { fewAll, ready, seen } from '../cull';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -12,7 +13,7 @@ import { MineLook } from './look_mine';
 import { rules } from './rules';
 const SKY = { day: DAY, dusk: DUSK, night: NIGHT, dawn: DAWN };
 /* Mission 16, "Dig in": a hill to build on, iron underneath it, five hundred men in the valley, and a pot of soup. Rules: hill, state, horde, hand, day, dark, tower, mine, soup, rules. Pictures: look_*.ts. */
-export const mission: Mission = { n: 16, name: 'Dig in', first: 'p_16_dig', sky: DAY, async make(k: Kit): Promise<Stage> { const { S, view, world, film } = k, R = rules(S, k), { M, pit } = R, first = () => (window as never as { first?: { cam: THREE.PerspectiveCamera; yaw: number; pitch: number; set(y: number, p: number): void } }).first, l = new GLTFLoader();
+export const mission: Mission = { n: 16, name: 'Dig in', first: 'p_16_dig', sky: DAY, async make(k: Kit): Promise<Stage> { orders(k.S, 16); const { S, view, world, film } = k, R = rules(S, k), { M, pit } = R, first = () => (window as never as { first?: { cam: THREE.PerspectiveCamera; yaw: number; pitch: number; set(y: number, p: number): void } }).first, l = new GLTFLoader();
     const look = new HillLook(M, world.stuff), built = new BuildLook(R, view, world.stuff, look), deep = new PitLook(pit.W, S, view, world, k.scene), low = new MineLook(M, pit, view, world.stuff); await look.load(l); await built.load(l); const group = new THREE.Group(), up = new THREE.Group(); up.add(look.group, built.group); deep.group.visible = low.group.visible = false; group.add(up, deep.group, low.group);
     pit.W.roof = (x, z) => deep.earth.roof(x, z); pit.built = () => { deep.place(); low.place(); }; world.fires.length = 0; world.fires.push({ p: new THREE.Vector3(2003, -12, 214), s: 0.2 }); Object.assign(window, { m16: { ...R, look, built, deep, low, k } });
     const start = S.start.bind(S); S.start = (p) => { start(p); if (String(p).startsWith('p_16_')) first()?.set(S.you.yaw, S.you.pitch); };

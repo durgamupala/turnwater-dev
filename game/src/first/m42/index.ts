@@ -1,3 +1,4 @@
+import { orders } from '../orders';
 import * as THREE from 'three';
 import { OUTDOORS, type Outdoors } from '../../inch/places/light';
 import { H } from '../../next/size';
@@ -20,7 +21,7 @@ import { rules } from './rules';
 const K = (r: number, g: number, b: number) => new THREE.Color(r, g, b);
 /** in the hall three chandeliers light people from above; the same night stands behind the windows */ const HALL: Outdoors = { ...NIGHT, dir: new THREE.Vector3(-0.24, 0.93, 0.27).normalize(), sun: { color: K(1, 0.82, 0.60), power: 2.7 }, env: 0.16 };
 export const mission: Mission = { n: 42, name: 'The masked ball', first: 'p_42_coat', sky: NIGHT,
-  async make(k: Kit): Promise<Stage> { const { S, view, world, film, scene } = k, R = rules(S, k), { M } = R, group = new THREE.Group(), guests = new GuestLook(), hall = new HallLook(M, world.stuff), garden = new GardenLook(M, hall, view), people = new PeopleLook(M, view, guests), band = new Band(view);
+  async make(k: Kit): Promise<Stage> { orders(k.S, 42); const { S, view, world, film, scene } = k, R = rules(S, k), { M } = R, group = new THREE.Group(), guests = new GuestLook(), hall = new HallLook(M, world.stuff), garden = new GardenLook(M, hall, view), people = new PeopleLook(M, view, guests), band = new Band(view);
     lines(S, 'p_42_', 76); await ready(); await Promise.all([guests.load(view, ['first/m42/dance.bin']), hall.load(() => garden.load())]); guests.who = (i) => M.g.looks[i] ?? null; guests.edge = 34; people.make(); group.add(hall.group, garden.group, guests.group, people.group);
     const first = () => (window as never as { first?: { cam: THREE.PerspectiveCamera; hud?: { setFar(v: boolean): void }; set(y: number, p: number): void } }).first; Object.assign(window, { m42: { ...R, guests, hall, garden, people, band, k } });
     const start = S.start.bind(S); S.start = (p) => { const on = String(p).startsWith('p_42_'); if (on) first()?.hud?.setFar(false); start(p); if (on) { guests.clear(); first()?.set(S.you.yaw, S.you.pitch); M.turnTo = null; } };

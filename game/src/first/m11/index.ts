@@ -1,3 +1,4 @@
+import { orders } from '../orders';
 import { fewAll, ready, seen } from '../cull';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -15,7 +16,7 @@ import { GOLD, TownLook } from './look_town';
 import { rules } from './rules';
 import { AT } from './town';
 export const mission: Mission = { n: 11, name: 'Bread for the pass', thanks: 'With thanks to longtail (old cart), Sketchfab, CC BY 4.0, changed for this game.', first: 'p_11_market', sky: GOLD,
-  async make(k: Kit) { const { S, view, world, film, scene } = k, { D, M, shops } = rules(S, k), mats = await stuffs(world.stuff), L = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), town = new TownLook(M, D, S, world.stuff, mats), road = new RoadLook(M, S, view, world.stuff, mats), group = new THREE.Group(), first = () => (window as never as { first?: { cam: THREE.PerspectiveCamera; yaw: number; pitch: number; set(y: number, p: number): void } }).first; await Promise.all([town.load(L), road.load(L)]); group.name = 'mission11'; group.add(town.group, road.group); road.put(group);
+  async make(k: Kit) { orders(k.S, 11); const { S, view, world, film, scene } = k, { D, M, shops } = rules(S, k), mats = await stuffs(world.stuff), L = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), town = new TownLook(M, D, S, world.stuff, mats), road = new RoadLook(M, S, view, world.stuff, mats), group = new THREE.Group(), first = () => (window as never as { first?: { cam: THREE.PerspectiveCamera; yaw: number; pitch: number; set(y: number, p: number): void } }).first; await Promise.all([town.load(L), road.load(L)]); group.name = 'mission11'; group.add(town.group, road.group); road.put(group);
     const goods = new THREE.Group(); town.group.add(goods); const wares = new ShopLook(S, shops, { stuff: world.stuff, solids: { add: () => ({}) } } as unknown as World, goods as unknown as THREE.Scene, (id) => (id === 'pies' ? { x: AT + 25.5 - 1.02, z: -4.7, side: 1 } : { x: AT + 14.4 - 1.02, z: 10.6, side: 1 }));
     scene.attach(world.maxim); world.fires.length = 0; world.fires.push({ p: new THREE.Vector3(AT + 29, 17.6, 90.5), s: 0.35 }); (window as never as { m11: unknown }).m11 = { D, M, town, road };
     const start = S.start.bind(S); S.start = (p) => { start(p); if (String(p).startsWith('p_11_')) first()?.set(S.you.yaw, S.you.pitch); };
