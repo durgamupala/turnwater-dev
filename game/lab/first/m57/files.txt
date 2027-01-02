@@ -12,7 +12,7 @@ first/m4/stone_d.webp
 first/m4/stone_n.webp
 first/m42/dance.bin
 first/m5/dig_moves.bin
-first/m57/credits.json
+first/m56/hold.bin
 first/m57/flamingo.glb
 first/m57/giraffe.glb
 first/m57/hippo.glb
@@ -37,3 +37,4 @@ first/m6/work.bin
 foot/town_house_b.glb
 foot/town_house_e.glb
 next/late_moves.bin
+first/m57/credits.json
