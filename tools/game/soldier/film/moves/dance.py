@@ -52,7 +52,10 @@ def glide(k):
     t = tau * k; p = base(.02, -.02 + .008 * np.cos(2 * t), .012 * np.sin(t), .03 * np.sin(t)); st = .11
     def foot(u): u %= 1; return (st - 2 * st * u * 2, 0, 0) if u < .5 else (-st + 2 * st * up(0, 1, (u - .5) * 2), .03 * np.sin(np.pi * (u - .5) * 2), 0)
     a, b = foot(k), foot(k + .5); stand(p, (0, a[1], a[0], 0), (0, b[1], b[0], 0), .08); flat('_l', (.012, 1.06, .320), (-.9, -.25, .25), (0, 0, -1), p, (.9, -.5, -.6)); flat('_r', (-.012, 1.06, .360), (.9, -.25, .25), (0, 0, -1), p, (-.9, -.5, -.6)); face(p, (.04 * np.sin(t), -.02, 1)); return p
-LIST = [('Waltz', waltz, 24, 3.6, True), ('Clap', clap, 8, .62, True), ('Fiddle', fiddle, 12, 1.2, True), ('Tray', tray, 6, 3.4, True), ('Bow', bow, 16, 2.2, False), ('Wait', still, 12, 5.2, True), ('Glide', glide, 12, .5, True)]; R = []
+def greet(k):
+    """a wave with an empty hand: the forearm swings, the other arm hangs"""
+    a = np.sin(tau * k); p = base(0, -.006, .012, -.05); stand(p); hang(p, '_l'); flat('_r', (-.34 - .09 * a, 1.72 - .012 * a * a, .20), (-.28 * a, 1, .08), (0, -.08, 1), p, (-.9, -.9, .1)); face(p, (-.10, .03, 1)); return p
+LIST = [('Waltz', waltz, 24, 3.6, True), ('Clap', clap, 8, .62, True), ('Fiddle', fiddle, 12, 1.2, True), ('Tray', tray, 6, 3.4, True), ('Bow', bow, 16, 2.2, False), ('Wait', still, 12, 5.2, True), ('Glide', glide, 12, .5, True), ('Greet', greet, 12, .85, True)]; R = []
 for n, f, N, T, l in LIST:
     W = []
     for i in range(N + 1): p = f(i / N); p.rifle = A0.rifle; w = row(p); w[0, 0, 1] = w[0, 1, 0] = 1; w[0, 0, 3] = w[0, 1, 3] = .72 if n == 'Waltz' else .95; W.append(w)
