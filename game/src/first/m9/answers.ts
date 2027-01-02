@@ -5,10 +5,10 @@ import { X } from './place';
 import type { Hill } from './state';
 /* What stands about in the ruins, the dugout, on the hill and inside the giant, and answers when one touches it. */
 const ROWS: Record<string, Row> = {
-  crate: ['Crate', 'LIFT THE LID', ['Shell cases, packed in straw. Somebody’s drawn a smiling face on each one.', 'Tinned pears. You eat one tin with your fingers. Better.', 'Empty. At the bottom it says: “If you can read this, it’s empty.”', 'Forty left gloves. The right ones went to the other hill.', 'A chess set with a potato for a king.'], 'wood', { work: 1.2, coins: 3, hp: 6, y: 0.5, gap: 4 }],
-  barrel: ['Barrel', 'DRINK', ['Rain water, with a leaf in it. Better.', 'You put your whole head in. Much better.'], 'splash', { hp: 12, y: 0.9, work: 1 }],
+  crate: ['Crate', 'LIFT THE LID', ['Shell cases, packed in straw. Somebody’s drawn a smiling face on each one.', 'Tinned pears. You eat one tin with your fingers. Better.', 'Empty. At the bottom it says: “If you can read this, it’s empty.”', 'Forty left gloves. The right ones went to the other hill.', 'A chess set with a potato for a king.'], 'wood', { work: 1.2, coins: 3, eat: ['', 'plum', '', '', ''], hp: 6, y: 0.5, gap: 4 }],
+  barrel: ['Barrel', 'DRINK', ['Rain water, with a leaf in it. Better.', 'You put your whole head in. Much better.'], 'splash', { eat: ['water', 'water'], hp: 12, y: 0.9, work: 1 }],
   bucket: ['Bucket', 'LOOK IN', ['Half full, and the sky’s in it. It shakes once, far off, every noon.'], 'water', { y: 0.35 }],
-  cart: ['Cart', 'SEARCH IT', ['Roof tiles, and under them a loaf. Hard as the tiles. You eat it anyway. Better.', 'Nothing but tiles now.'], 'wood', { work: 1.3, hp: 15, coins: 4, y: 0.95 }],
+  cart: ['Cart', 'SEARCH IT', ['Roof tiles, and under them a loaf. Hard as the tiles. You eat it anyway. Better.', 'Nothing but tiles now.'], 'wood', { work: 1.3, eat: ['bread', ''], hp: 15, coins: 4, y: 0.95 }],
   chair: ['Chair', 'SIT DOWN', ['It’s still warm. You get up again quickly.', 'You sit for a moment. Somebody’s carved a stroke into the arm for each noon.'], 'wood', { work: 2, hp: 8, y: 0.5 }],
   box: ['Box', 'LOOK IN', ['Letters that were never sent. You leave them in their order.', 'Candles, string, and a list of whose turn it is to wash up.'], 'paper', { work: 1, coins: 3, y: 0.4 }],
   lantern: ['Lantern', 'TURN IT UP', ['A little more light. A moth says thank you.', 'And down again. Oil doesn’t grow on hills.'], 'tick', { y: 0.2 }],
