@@ -1,3 +1,4 @@
+import { harder } from '../harder';
 import { voices } from '../voices';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -22,4 +23,4 @@ export const mission: Mission = { n: 41, name: 'The giant', first: 'p_41_steps',
     const start = S.start.bind(S); S.start = (p) => { start(p); if (String(p).startsWith('p_41_')) first()?.set(S.you.yaw, S.you.pitch); };
     const stage: Stage = { group, ground: under, light: () => { sky = ''; film.sun.castShadow = true; view.air = 0.9; fires = world.fires.splice(0); world.fires.push({ p: new THREE.Vector3(2700, -60, 0), s: 0.01 } as never); }, update(dt) { const f = first(); if (!f) return; if (M.turnTo) { f.set(...M.turnTo); M.turnTo = null; } if (M.H.turn) { f.set(f.yaw + M.H.turn, f.pitch); M.H.turn = 0; } if (!M.on) return; if (M.sky !== sky) { sky = M.sky; OUTDOORS.S6 = SKY[M.sky]; film.set('S6'); setMood(film); film.sun.castShadow = true; } const w = dt * (S.dead ? 0.25 : S.slow), c = f.cam, moves = M.mode === 'stand' || M.mode === 'chest', dx = moves ? -M.fu : 0, dz = moves ? G0.z - M.fz : 0, inside = M.mode === 'chest'; horses.update(w, c); A.update(w, c, inside); L.update(w, c, A.trunk, dx, dz, inside); live.update(w, c, dx, dz, { dawn: 0.7, storm: 0.55, high: 1, gold: 0.85, after: 0.9 }[M.sky]); A.draw(c, w); },
       leave() { A.clear(); view.air = 1; if (fires) { world.fires.splice(0); world.fires.push(...(fires as never[])); fires = null; } } };
-    void scene; void X; plain(S, 41); round(S, () => M.H.mine); return lean(group, stage, () => first()?.cam, { skip: /live41|giant41|room41|stubble41|storm41|weak41/, film: { scene: k.scene, sun: film.sun }, many: { stook41: { far: 26 }, cart41: { far: 24 }, rick41: { far: 40 }, bags41: { far: 24 }, held41: { far: 24 } } }); } };
+    void scene; void X; harder(S, 'p_41_', 1.4); plain(S, 41); round(S, () => M.H.mine); return lean(group, stage, () => first()?.cam, { skip: /live41|giant41|room41|stubble41|storm41|weak41/, film: { scene: k.scene, sun: film.sun }, many: { stook41: { far: 26 }, cart41: { far: 24 }, rick41: { far: 40 }, bags41: { far: 24 }, held41: { far: 24 } } }); } };
