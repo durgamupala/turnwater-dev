@@ -5,7 +5,7 @@ import { DAM, V, X } from './plan';
 import { DALA, FOLK, hyp, type City } from './state';
 /* Parts 19 to 22: morning on the dam. An army that means well, eight o'clock sharp, two ways, and an old woman who walks across. */
 /** how far the sluice is open 0..1, minutes to eight, the wheel's turn, boats out, which way */ export const LAKE = { open: 0, left: 8, wheel: 0, boats: 0, way: '' as '' | 'span' | 'water', cart: -74, drift: [] as { u: number; t: number; f: Foe }[], beat: 0, pull: 0, /** his armband round the wheel */ knot: false };
-export const dam = (M: City, k: Pick<Kit, 'done'>): Record<string, Part> => { const S = M.S, y = S.you, Z = DAM.z; let st = 0, t = 0, n = 0, ended = false; const AWAY = ['x', 'mark', 'top', 'hp', 'stick', 'pz', 'use', 'stop', 'cam'];
+export const dam = (M: City, k: Pick<Kit, 'done'>): Record<string, Part> => { const S = M.S, y = S.you, Z = DAM.z; let st = 0, t = 0, n = 0, ended = false; const AWAY = ['x', 'mark', 'top', 'hp', 'stick', 'pz', 'use', 'cam'];
   const begin = (u: number, z: number, yaw: number) => { M.clear(); M.sky = 'morning'; M.put(u, z, yaw, 0); st = 0; t = 0; n = 0; Object.assign(LAKE, { open: 0, left: 8, wheel: 0, boats: 0, cart: -74, beat: 0, pull: 0, knot: false }); LAKE.drift = []; }, soldier = (i: number, u: number, z: number, yaw: number, clip = 'IdleB') => { const f = M.foe(u, z, { side: 0, own: 'dala', bare: true, dress: DALA(i) as never }); f.yaw = yaw; return M.still(f, clip); };
   const captain = (u: number, z: number, yaw: number) => { const c = M.who('captain', u, z, yaw); return c; }, old = (u: number) => { M.who('matthis', u, Z + 1.0, 1.57); M.who('edda', u - 0.7, Z + 1.6, 1.57); };
   // ---------- 19 ----------
