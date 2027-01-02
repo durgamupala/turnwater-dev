@@ -122,3 +122,10 @@ Soldiers may be in, and may run into, a building he has to clear. They stay out 
 - BEFORE HANDOVER: `JSON=dir/N.json node lab/first/bodies.cjs N`, then `python3 lab/first/known.py dir`. Look at each NEW one with `lab/first/feet.cjs OUT N:part:who:seconds`; mend it, or, if it is right (somebody in water, on a moving deck), `--keep` it. Then `closeup.cjs N all OUT` and look at every picture.
 - A host of simple soldiers (`first/m17/host.bin`): one line, `lively(crowd, () => view.crowd, { most, far })` from front_rows.ts, and whoever stands near is drawn by the real crowd in the same movement. Used in 17, 21, 37. Keep `most` so that the whole picture stays under 500 thousand triangles at 393x671.
 - Words on the screen: a place's name (`spots`) is left out where the goal's sign stands, and the goal's words go over the sign when they would cover his aim. Both in hud.ts for every mission.
+
+## Eating, drinking, and a word on what to do (2 Jan, Raju at the bell of mission 2)
+- `sip(S, { what: 'coffee' | 'tea' | 'milk' | 'water' | 'lemon' | 'soup' | 'bread' | 'pie' | 'apple' | 'plum', done: () => { … } })` from `sips.ts`. His hand brings it up, two sips or bites, 4 to 5 seconds; `done` comes with the first swallow: put the healing there, not at the tap. Returns false when he's eating already. Look: `node lab/first/meal.cjs OUT.png coffee,soup`.
+- `S.goal = { s: 'Ring back', how: 'Go to the bell. First the left dots, a pause, then the right dots', at, name }`. `how` stays under the order as long as the goal does. Whoever stands still for 8 seconds without a fight is told again, large (`howto.ts`), by itself: `how`, or the button that's there, or where the sign is. Nothing to call.
+- Who has a stick always has the sign over the place to go to, whatever the part's `ui` says.
+- `answers.ts`: things standing about that answer. Check: `node lab/first/answers.cjs N`.
+- He aims with AimB now (upright, right elbow out; `tools/game/soldier/film/elbowout.py`), AimRun and AimWalk are made from it.
