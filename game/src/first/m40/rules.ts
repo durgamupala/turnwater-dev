@@ -1,3 +1,5 @@
+import { how } from '../hows';
+import { HOWS } from './hows';
 import { calmer } from '../calmer';
 import { gentle } from '../gentle';
 import { knock, latch } from '../around';
@@ -27,5 +29,5 @@ export function rules(S: Sim, done: (t: string, w: string) => void) { const B = 
   /* whoever falls goes on in the same part; the third time he is carried on to the next one */ const again = S.again.bind(S); S.again = () => { M.flow = false; const k = L.indexOf(String(S.phase)), to = L[k + 1]; if (k < 0 || !to || S.fails < 2) return again(); S.downs++; S.fails = 0; S.start(to as Parameters<typeof S.start>[0]); S.say(to === 'p_40_out' ? 'When you can see again, it’s raining indoors. Somebody else has found the wheel, and the people have saved what they could.' : 'When you can see again, somebody has carried you a floor further down. Your ears are still ringing.'); };
   { const bar = knock(S, ['Shut. Through the keyhole it smells of old paper.', 'You push. The library doesn’t move.', 'Locked from the other side.']); latch(S, 'p_40_', () => GATES.filter((g) => M.gate[g.id].k < 0.5 && !M.working).map((g) => ({ x: X + g.u, y: Math.abs(S.you.z) < 9 ? 0 : LOW, z: g.z, r: 1.9, s: 'TRY\nTHE DOOR', go: () => { /* from inside a bolt is enough */ if (Math.abs(S.you.z) < 9) { M.open(g.id); S.ev.push({ k: 'sound', s: 'metal', n: 0.5 }); } else bar(); } }))); }
   /* nobody of ours, and nobody of the town, can be killed here */ const kill = S.kill.bind(S); S.kill = (f, ...a) => { if (mine() && f.side === 0) { f.hp = 900; return; } kill(f, ...a); };
-  near(S, 'p_40_', CHAT, [], ['seat']); return M; }
+  how(S, 'p_40_', HOWS); near(S, 'p_40_', CHAT, [], ['seat']); return M; }
 export type Rules = ReturnType<typeof rules>;

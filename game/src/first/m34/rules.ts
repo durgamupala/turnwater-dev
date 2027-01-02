@@ -1,3 +1,5 @@
+import { how } from '../hows';
+import { HOWS } from './hows';
 import { calmer } from '../calmer';
 import { gentle } from '../gentle';
 import { knock, latch } from '../around';
@@ -23,5 +25,5 @@ export function rules(S: Sim, done: (t: string, w: string) => void) { const B = 
   /* whoever falls goes on in the same part; the third time he is carried on to the next one */ const again = S.again.bind(S); S.again = () => { const k = L.indexOf(String(S.phase)), to = L[k + 1]; if (k < 0 || !to || S.fails < 2) return again(); S.downs++; S.fails = 0; S.start(to as Parameters<typeof S.start>[0]); S.say('Temir had you over his shoulder for a while. “You’re no lighter than last time,” he says.'); };
   { const bar = knock(S, ['Something’s leaning against it from the other side.', 'Shut. Somebody turned the key from outside.', 'You push. The door pushes back.']); latch(S, 'p_34_', () => GATES.filter((g) => !g.secret && M.gate[g.id].k < 0.5 && !M.working && !up.on).map((g) => ({ x: X + g.u, y: 0, z: g.z, r: 1.9, s: 'TRY\nTHE DOOR', go: bar }))); }
   /* in this house nobody of ours, nobody of Dala who listens and no boy can be killed */ const kill = S.kill.bind(S); S.kill = (f, ...a) => { if (mine() && (f.side === 0 || f.own === 'thief')) { f.hp = 900; return; } kill(f, ...a); };
-  near(S, 'p_34_', CHAT, ['p_34_table', 'p_34_who'], ['seat']); return M; }
+  how(S, 'p_34_', HOWS); near(S, 'p_34_', CHAT, ['p_34_table', 'p_34_who'], ['seat']); return M; }
 export type Rules = ReturnType<typeof rules>;
