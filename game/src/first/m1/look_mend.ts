@@ -8,6 +8,7 @@ import { bagWall } from '../../foot/sandbags';
 import { block, cannon, chunkOf, mesh, nothing, put, rand, rod, tone, V, wheel, type Made } from '../things';
 import type { View } from '../view';
 import type { World } from '../world';
+import { DaylightLook } from './look_daylight';
 import { HEAP, NEXT, PILES, SITES, type Mend, type Site } from './mend';
 /* The last hour of daylight and the night: the light going, the heaps getting smaller, what's built and what's added to it, the bell on its post, fires in the street, and the Late. */
 const C = (r: number, g: number, b: number) => new THREE.Color(r, g, b);
@@ -20,7 +21,7 @@ const C = (r: number, g: number, b: number) => new THREE.Color(r, g, b);
 /** the sun comes up behind you and shines out through the gate */ const DAWN: Outdoors = { ...DUSK, dir: V(0.88, 0.31, 0.22).normalize(), sun: { color: C(1, 0.74, 0.50), power: 4.6 }, env: 0.85, eye: 1.08, walls: { sky: C(0.5, 0.52, 0.6), noon: 0.25, lamps: 0.3 } };
 const FIRE = [V(3.4, 0, 5.3), V(18.4, 0, -5.7), V(-6.2, 0, -5.2)];
 export class MendLook {
-  late: LateLook; private root = new THREE.Group(); private pads = new Map<Site, THREE.Object3D>(); private heaps: THREE.Object3D[][] = []; private store: THREE.Object3D[] = []; private more = new Map<string, THREE.Object3D>(); private bell = new THREE.Group(); private light = ''; private t = 0; private fires: THREE.Object3D[] = []; private gateWas = false;
+  late: LateLook; private root = new THREE.Group(); private pads = new Map<Site, THREE.Object3D>(); private heaps: THREE.Object3D[][] = []; private store: THREE.Object3D[] = []; private more = new Map<string, THREE.Object3D>(); private bell = new THREE.Group(); private light = ''; private t = 0; private fires: THREE.Object3D[] = []; private gateWas = false; private before: DaylightLook | null = null;
   constructor(private S: Sim, private M: Mend, private view: View, private world: World, private film: Film) { this.late = new LateLook(view, { all: [], melts: [], t: 0 } as never); }
   load() {
     const K = this.world.stuff, R = rand(77), one = (f: (m: Made) => void, n: string) => { const m = nothing(); f(m); const o = mesh(m, K, n); this.root.add(o); return o; };
@@ -35,11 +36,11 @@ export class MendLook {
     { /* the bell post */ const m = nothing(); m.wood.push(tone(put(block(0.24, 3.4, 0.24, 1.2, 3), 0, 1.7, 0), 0x86725a), tone(put(block(0.16, 0.16, 1.5, 1.2, 4), 0, 3.3, -0.5), 0x86725a), tone(rod(V(0, 2.6, -0.05), V(0, 3.24, -0.7), 0.05, 0.05, 6), 0x7a6852)); const g = new THREE.Group(); g.add(mesh(m, K, 'bellpost')); const b = nothing(); b.iron.push(tone(new THREE.LatheGeometry([[0.02, 0], [0.1, -0.02], [0.17, -0.12], [0.2, -0.32], [0.27, -0.5], [0.3, -0.56], [0.27, -0.56], [0.17, -0.32], [0.02, -0.06]].map(([x, y]) => new THREE.Vector2(x, y)), 28).toNonIndexed(), 0x9a7440), tone(rod(V(0, -0.06, 0), V(0, -0.5, 0), 0.02, 0.045, 10), 0x4a4744)); this.bell.add(mesh(b, K, 'bell')); this.bell.position.set(0, 3.2, -0.95); g.add(this.bell); g.position.set(10.6, 0, 4.2); this.root.add(g); this.more.set('bell1', g); }
     { const glow = new THREE.MeshStandardMaterial({ color: 0xE9B44C, emissive: 0xE9B44C, emissiveIntensity: 0.8, transparent: true, opacity: 0.4, depthWrite: false }); for (const s of NEXT) { const q = SITES[s], o = new THREE.Mesh(new THREE.RingGeometry(0.8, 0.95, 40).rotateX(-Math.PI / 2), glow); o.position.set(q.at.x, 0.06, q.at.z); o.renderOrder = 3; this.pads.set(s, o); this.root.add(o); } }
     for (const p of FIRE) { const o = one((m) => { for (let i = 0; i < 6; i++) { const a = i * 1.05; m.wood.push(tone(rod(V(Math.cos(a) * 0.55, 0.05, Math.sin(a) * 0.55), V(Math.cos(a + 2.7) * 0.12, 0.5, Math.sin(a + 2.7) * 0.12), 0.055, 0.05, 8), 0x3b322a)); } }, 'fire'); o.position.copy(p); this.fires.push(o); }
-    this.root.visible = false; this.world.root.add(this.root); this.world.root.add(this.late.group);
+    this.before = new DaylightLook(this.world); this.root.visible = false; this.world.root.add(this.root); this.world.root.add(this.late.group);
   }
   /** the hour of the day */ private hour(k: 'S2' | 'dusk' | 'dark' | 'dawn') { if (this.light === k || !this.light && k === 'S2') return; const film = this.film; if (k === 'S2') { film.set('S2'); setMood(film); } else { OUTDOORS.S6 = k === 'dusk' ? DUSK : k === 'dawn' ? DAWN : DARK; film.set('S6'); setMood(film); if (k === 'dark') film.sun.color.setRGB(0.62, 0.77, 1); film.all.intensity = k === 'dark' ? 0.55 : 0.75; } this.light = k; this.view.air = k === 'dark' ? 0.09 : k === 'dusk' || k === 'dawn' ? 0.8 : 1; this.view.lit(k === 'dark' ? [0.10, 0.13, 0.19] : k === 'dusk' || k === 'dawn' ? [0.8, 0.55, 0.38] : null); }
   update(dt: number) {
-    const S = this.S, M = this.M, day = S.phase === 'p_mend', night = S.phase === 'p_night', on = day || night || S.phase === 'won' && this.light === 'dawn'; this.t += dt; this.root.visible = on; this.late.group.visible = night;
+    const S = this.S, M = this.M, day = S.phase === 'p_mend', night = S.phase === 'p_night', on = day || night || S.phase === 'won' && this.light === 'dawn'; this.t += dt; this.root.visible = on; this.late.group.visible = night; this.before?.update(M.light, day);
     if (!on) { if (this.light && this.light !== 'S2') { this.hour('S2'); this.light = ''; this.done(); } return; }
     if (day) this.hour('dusk'); else if (night) this.hour(M.st === 'dawn' && M.t > 2 || M.st === 'end' ? 'dawn' : 'dark');
     if (M.late) { (this.late as unknown as { late: unknown }).late = M.late; this.late.update(dt); }

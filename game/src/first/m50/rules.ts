@@ -1,3 +1,6 @@
+import { how } from '../hows';
+import { things } from './answers';
+import { HOWS } from './hows';
 import { calmer } from '../calmer';
 import { gentle } from '../gentle';
 import { Nav, walkers } from '../m2/nav';
@@ -24,5 +27,5 @@ export function rules(S: Sim, done: (t: string, w: string) => void) { const B = 
   const old = S.step.bind(S); S.step = (dt, i) => { old(dt, i); if (!rest.length) return; restT -= dt; restAge += dt; if (restT < 0) { const s = rest.shift()!; say(s); restT = HOLD(s); } };
   /* whoever falls goes on in the same part; the third time the others carry him on to the next one */ const again = S.again.bind(S); S.again = () => { M.flow = false; const k = L.indexOf(String(S.phase)), to = L[k + 1]; if (k < 0 || !to || S.fails < 2) return again(); S.downs++; S.fails = 0; S.start(to as Parameters<typeof S.start>[0]); S.say('You wake up among blankets on the wagon. “We’ve managed that bit,” says Ottla. “Both towns,” says Bertok. “You snored.”'); };
   /* nobody of ours can be killed here */ const kill = S.kill.bind(S); S.kill = (f: Foe, ...a) => { if (mine() && f.side === 0) { f.hp = 900; return; } kill(f, ...a); };
-  near(S, 'p_50_', CHAT, ['p_50_car', 'p_50_drive', 'p_50_ways'], []); void HILL; void inHill; void land; void SHED; void wide; return M; }
+  how(S, 'p_50_', HOWS); near(S, 'p_50_', CHAT, ['p_50_car', 'p_50_drive', 'p_50_ways'], []); things(S, M); void HILL; void inHill; void land; void SHED; void wide; return M; }
 export type Rules = ReturnType<typeof rules>;

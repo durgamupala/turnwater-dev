@@ -129,3 +129,5 @@ Soldiers may be in, and may run into, a building he has to clear. They stay out 
 - Who has a stick always has the sign over the place to go to, whatever the part's `ui` says.
 - `answers.ts`: things standing about that answer. Check: `node lab/first/answers.cjs N`.
 - He aims with AimB now (upright, right elbow out; `tools/game/soldier/film/elbowout.py`), AimRun and AimWalk are made from it.
+- THE MAP (`map.ts`): small and round under the life bar, a tap makes it large and stops the game. It reads the solids, the goal, `spots`, pals and foes by itself: nothing to supply. The dotted way goes through solids whose id has door, gate, leaf, postern or hatch in it, so name doors that way. `map: false` in a part hides it. Check: `ALL=1 node lab/first/map.cjs N` says for every part whether a way to the goal is found.
+- AUTO button: on, SHOOT finds the nearest one itself; off, the player taps the one he means and shoots.
