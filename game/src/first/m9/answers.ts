@@ -1,4 +1,4 @@
-import { usable, type Row, type Thing } from '../usable';
+import { usable, type Hunt, type Row, type Thing } from '../usable';
 import type { Answer } from '../answers';
 import type { Sim } from '../sim';
 import { X } from './place';
@@ -16,4 +16,7 @@ const ROWS: Record<string, Row> = {
 const SIZE: Record<string, [number, number, number]> = { crate: [0.5, 0.33, 0.5], barrel: [0.3, 0.3, 0.9], bucket: [0.15, 0.15, 0.3], cart: [0.75, 1.5, 1.1], chair: [0.22, 0.22, 0.5], box: [0.3, 0.2, 0.35], lantern: [0.1, 0.1, 0.25], light: [0.5, 0.5, 1.4] };
 export function things(S: Sim, M: Hill) { const P = M.place.props.filter((p) => SIZE[p.k] && p.id !== 'telephone').map((p): Thing => { const [hx, hz, h] = SIZE[p.k]; return { k: p.k, x: p.x, y: p.y, z: p.z, hx, hz, h, turn: p.a }; }), tops = P.filter((p) => !P.some((q) => q !== p && q.k === p.k && Math.hypot(q.x - p.x, q.z - p.z) < 0.3 && q.y > p.y));
   /* the lamps that hang in the giant belong to nobody */ const more: Answer[] = [{ at: { x: X + 1.6, y: 1.0, z: 0.8 }, name: 'Old wall', s: 'LOOK OVER', r: 1.8, say: ['A cabbage garden. The cabbages have gone on as if nothing were the matter.'] }];
-  usable(S, 'p_9_', () => tops, ROWS, () => more, ['p_9_truce', 'p_9_noon', 'p_9_duel', 'p_9_blow']); }
+  /* on the side: a cook who writes to his brother on the other side of the hill */ const HUNT: Hunt = { at: 0, steps: [
+    { k: 'cart', s: 'Under the tiles: “Emil, if you’re with them up there, I’m with these down here. I’ve left you something where one SITS DOWN. Your brother Anton.”' }, { k: 'chair', s: 'Under the seat, an answer: “Anton, I had the plums. I’ve hung your watch back where you’d never look: under LIDS. Emil.” So a crate.' },
+    { k: 'crate', s: 'The watch, in straw. It’s stopped at noon, like every watch here. You wind it, and it goes. You’ll see that Anton gets it. In the lid, for whoever carries it: a purse.' }], prize: () => { S.coins += 25; S.you.hp = 100; } };
+  usable(S, 'p_9_', () => tops, ROWS, () => more, ['p_9_truce', 'p_9_noon', 'p_9_duel', 'p_9_blow'], HUNT); }

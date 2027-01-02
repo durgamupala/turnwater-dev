@@ -6,6 +6,7 @@ import { Shaft } from './shaft';
 import { Air } from './balloon';
 import { Duel } from './duel';
 import { Sky } from './wings';
+import { Trip } from './trip';
 import { BELLY, clamp, cutAt, ground, hyp, type Place, type Spot, STEP, V, wrap, X } from './place';
 export { clamp, hyp, V, wrap };
 /* What the scenes of "Every noon" share, and what the pictures have to know. No pictures here. */
@@ -15,6 +16,7 @@ export interface Hang { a: number; v: number; /** the way it swings */ d: number
 export interface Big { p: P3; v: P3; held: boolean; sent: boolean; t: number; n: number }
 export interface House9 { x: number; z: number; gone: number }
 export class Hill {
+  /** the rope with the cans above the second trench */ trip = new Trip();
   /** what has been said once already */ private done = new Set<string>(); /** the page turns his eyes there once */ turnTo: [number, number] | null = null;
   // the duel
   nest = 0; /** she's at the sill, 0..1 */ up = 0; /** a glint in her glass */ glint = 0; hats: number[] = []; hatHit: Record<number, number> = {}; tins: number[] = []; long = false; zora: 'here' | 'goes' | 'up' = 'here'; mark = 0; salta: '' | 'free' | 'took' = ''; her: Foe | null = null; bucket = 0; /** she's given up the windows */ hush = false;

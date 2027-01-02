@@ -1,4 +1,4 @@
-import { usable, type Row } from '../usable';
+import { usable, type Hunt, type Row } from '../usable';
 import type { Answer } from '../answers';
 import type { Sim } from '../sim';
 import { sip } from '../sips';
@@ -17,4 +17,7 @@ const ROWS: Record<string, Row> = {
   hay: row(HOUSE.hay, ['Dry hay. You take off your coat, rub yourself down with it, and put the coat back on. Better.', 'A tin box, and in it the barn’s whole fortune.', 'The goat’s been here. There’s a bite out of everything.']), grave: HOUSE.grave };
 export function things(S: Sim, M: Isle) { const piers = PIERS.map(([u, v, , , y]): Answer => ({ at: { x: X + u, y: Math.max(y, 0.3) + 0.3, z: v }, name: 'Pier', s: 'LOOK AT THE WATER', r: 1.7, say: ['There’s a stick with notches. Since this morning three more have gone under.', 'A hen house goes by, with the hens on the roof.', 'Somebody’s hat, on its way to the sea.'] }));
   const trees = (): Answer[] => M.place.trees.filter((t) => !t.gone && t.k === 1 && Math.hypot(t.x - S.you.x, t.z - S.you.z) < 7).map((t) => ({ at: { x: t.x, y: ground(t.x, t.z) + 1.3, z: t.z }, name: 'Apple tree', s: 'SHAKE IT', r: 1.6, snd: 'cloth', say: ['Three apples, and one of them hits you on the head. Better.', 'The last one on the tree. It was waiting for you. Better.'], go: () => { sip(S, { what: 'apple', done: () => { S.you.hp = Math.min(100, S.you.hp + 10); } }); S.ev.push({ k: 'dust', p: { x: t.x, y: t.y + 2, z: t.z }, n: 0.3 }); } }));
-  usable(S, 'p_26_', () => uses(S.solids).filter((t) => t.x > X - 400), ROWS, () => [...piers, ...trees()], ['p_26_ferry', 'p_26_raft', 'p_26_board', 'p_26_gloves']); }
+  /* on the side: what the people forgot when they ran */ const HUNT: Hunt = { at: 0, steps: [
+    { k: 'table', s: 'A list on the table: “Goat. Clock. Grandmother. Grandmother’s teeth.” The last one isn’t ticked. She always puts them where it’s WARM.' }, { k: 'stove', s: 'In a cup on the stove: no teeth, but a note in a shaky hand. “Took them along to CHURCH, to sing. Left them on the seat again.”' },
+    { k: 'pew', s: 'There they are, smiling at you from the pew. You wrap them up and say nothing to anybody. On the boat an old woman presses a whole apple cake on you, and bites into it first.' }], prize: () => { S.coins += 20; S.you.hp = 100; } };
+  usable(S, 'p_26_', () => uses(S.solids).filter((t) => t.x > X - 400), ROWS, () => [...piers, ...trees()], ['p_26_ferry', 'p_26_raft', 'p_26_board', 'p_26_gloves'], HUNT); }
