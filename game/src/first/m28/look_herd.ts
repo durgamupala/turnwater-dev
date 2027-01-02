@@ -5,7 +5,7 @@ import { N, type Herd } from './herd';
 import type { Bull } from './state';
 /* TWO THOUSAND CATTLE AS PICTURES. One cow (Josué Boisvert, CC BY 4.0) in four degrees of fineness; how each of them walks, runs, grazes, looks round and lies down is worked out on the graphics chip from which limb a corner belongs to. Only those in view are handed over, the finest to the nearest six. */
 const MOST = [6, 42, 250, 1750], FROM = [0, 1, 2, 3];
-const VERT = /* glsl */`
+export const VERT = /* glsl */`
 attribute vec4 at, how, look; attribute vec4 limb; uniform float uT; varying vec3 vCoat;
 vec2 rot28(vec2 p, float a){ float c = cos(a), s = sin(a); return vec2(p.x * c - p.y * s, p.x * s + p.y * c); }
 void cow(inout vec3 p, inout vec3 n){ p *= ${(32767 / 15000).toFixed(6)}; float L = floor(limb.x * 255.0 + 0.5), w = limb.y, coat = floor(look.x + 0.5), lie = look.y, ph = how.x * 6.28318, go = how.y, walk = min(go, 1.0), run = clamp(go - 1.0, 0.0, 1.0); vec2 v, m;

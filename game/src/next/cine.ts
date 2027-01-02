@@ -98,6 +98,16 @@ export class Cine {
     const r = this.renderer; r.setPixelRatio(Math.max(this.dpr, this.crisp)); r.setSize(...this.size()); const s = r.getDrawingBufferSize(new THREE.Vector2()); if (this.crisp) { const z = this.size(); s.set(Math.round(z[0] * this.dpr), Math.round(z[1] * this.dpr)); this.flat!.setSize(s.x, s.y); this.soft!.setSize(s.x >> 2, s.y >> 2); this.ao!.setSize(s.x >> 1, s.y >> 1); this.ao2!.setSize(s.x >> 1, s.y >> 1); } this.rt.setSize(s.x, s.y);
     for (let i = 0; i < 5; i++) { const w = Math.max(2, s.x >> (i + 2)), h = Math.max(2, s.y >> (i + 2)); this.mips[i].setSize(w, h); this.ups[i].setSize(w, h); } this.shaft.setSize(s.x >> 3, s.y >> 3); (this.mOut.uniforms.res.value as THREE.Vector2).copy(s);
   }
+  /** everything that will be drawn goes to the chip without the page standing still meanwhile, at most `most` ms: first all programs at once in the background, then one thing of each look, a few at a time. Whoever isn't ready by then is made when it's drawn */
+  async warm(scene: THREE.Scene, camera: THREE.Camera, most = 45000) {
+    const r = this.renderer, c = r.getContext() as WebGL2RenderingContext, end = performance.now() + most, nap = (ms: number) => new Promise((y) => setTimeout(y, ms)), on = <T>(f: () => T) => { const was = r.getRenderTarget(); r.setRenderTarget(this.rt); try { return f(); } finally { r.setRenderTarget(was); } };
+    scene.updateMatrixWorld(); await Promise.race([on(() => r.compileAsync(scene, camera)), nap(most)]);
+    const seen = new Set<string>(), all: THREE.Object3D[] = [], one: THREE.Mesh[] = []; scene.traverseVisible((o) => { const m = o as THREE.Mesh; if (!m.isMesh && !(o as THREE.Points).isPoints && !(o as THREE.Line).isLine && !(o as THREE.Sprite).isSprite) return; all.push(o); const k = [m.material].flat().map((q) => q.uuid).join() + ((o as THREE.InstancedMesh).isInstancedMesh ? 'i' : '') + ((o as THREE.SkinnedMesh).isSkinnedMesh ? 's' : ''); if (!seen.has(k)) { seen.add(k); one.push(m); } });
+    const shade = r.shadowMap.autoUpdate, need = r.shadowMap.needsUpdate; r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = false;
+    for (let i = 0; i < one.length && performance.now() < end; i += 6) { const some = one.slice(i, i + 6), mask = new Map(all.map((o) => [o, o.layers.mask])), cull = some.map((o) => o.frustumCulled); for (const o of all) o.layers.mask = 0; some.forEach((o) => { o.layers.mask = mask.get(o)!; o.frustumCulled = false; }); try { on(() => r.render(scene, camera)); } finally { mask.forEach((m, o) => (o.layers.mask = m)); some.forEach((o, n) => (o.frustumCulled = cull[n])); }
+      const f = c.fenceSync(c.SYNC_GPU_COMMANDS_COMPLETE, 0); c.flush(); while (f && performance.now() < end && c.clientWaitSync(f, 0, 0) === c.TIMEOUT_EXPIRED) await nap(8); if (f) c.deleteSync(f); await nap(0); }
+    r.shadowMap.autoUpdate = shade; r.shadowMap.needsUpdate = need;
+  }
   private run(m: THREE.ShaderMaterial, to: THREE.WebGLRenderTarget | null) { this.quad.material = m; this.renderer.setRenderTarget(to); this.renderer.render(this.qs, this.qc); }
   render(scene: THREE.Scene, camera: THREE.PerspectiveCamera) {
     this.meter?.(); const r = this.renderer, g = this.grade; r.info.reset(); this.real?.tick(scene); r.setRenderTarget(this.rt); skyTaken(camera.position); r.render(scene, camera); this.real?.before(this.rt, scene, camera, g.exposure, (m, to) => this.run(m, to));
@@ -172,10 +182,10 @@ export function paintSky(renderer: THREE.WebGLRenderer, L: SkyLook, w = 2048) {
 
 /** the painted sky behind everything. As scene.background three.js keeps it a second time, as a cube of 48 MB */
 export function skyDome() {
-  const m = new THREE.ShaderMaterial({ uniforms: { t: { value: null as THREE.Texture | null } }, side: THREE.BackSide, depthTest: false, depthWrite: false, toneMapped: false,
-    vertexShader: 'varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0); gl_Position = p.xyww; }',
+  const m = new THREE.ShaderMaterial({ uniforms: { t: { value: null as THREE.Texture | null } }, side: THREE.DoubleSide, depthTest: false, depthWrite: false, toneMapped: false,
+    /* one triangle over the whole picture: on a box round the camera its edge showed as a hard line in the sky */ vertexShader: 'varying vec3 vD; void main(){ vec2 p = position.xy * 2.0; vD = vec3((p + projectionMatrix[2].xy) / vec2(projectionMatrix[0][0], projectionMatrix[1][1]), -1.0) * mat3(viewMatrix); gl_Position = vec4(p, 1.0, 1.0); }',
     fragmentShader: 'uniform sampler2D t; varying vec3 vD; void main(){ vec3 d = normalize(vD); vec2 u = vec2(atan(d.z, d.x) * 0.15915494 + 0.5, asin(clamp(d.y, -1.0, 1.0)) * 0.31830989 + 0.5); gl_FragColor = vec4(textureLod(t, u, 0.0).rgb, 1.0); }' });
-  const o = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), m); o.name = 'sky'; o.frustumCulled = false; o.renderOrder = -1e6; o.raycast = () => { /* nothing to hit */ }; return { o, set: (x: THREE.Texture) => { m.uniforms.t.value = x; } };
+  const o = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([-0.5, -0.5, 0, 1.5, -0.5, 0, -0.5, 1.5, 0], 3)), m); o.name = 'sky'; o.frustumCulled = false; o.renderOrder = -1e6; o.raycast = () => { /* nothing to hit */ }; return { o, set: (x: THREE.Texture) => { m.uniforms.t.value = x; } };
 }
 
 // ---------- particles ----------

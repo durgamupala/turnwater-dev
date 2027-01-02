@@ -1,3 +1,4 @@
+import { voices } from '../voices';
 import * as THREE from 'three';
 import { OUTDOORS } from '../../inch/places/light';
 import { lean } from '../few';
@@ -13,7 +14,7 @@ import { rules, under } from './rules';
 /* Mission 37, "The false street". plan.ts is the valley and the plank street as numbers, state.ts what all parts share, in/mock/night/last.ts the twelve parts, look_place.ts the place, look_live.ts what moves. The last part plays in the real town. */
 const TOWN = ['siege', 'town_life', 'shops'];
 export const mission: Mission = { n: 37, name: 'The false street', first: 'p_37_road', sky: SKY.early,
-  async make(k: Kit) { const { S, view, world, film, scene } = k, { M, nav } = rules(S, k), L = new PlaceLook(world.stuff, M); await L.load(); const live = new LiveLook(M, k, L); live.make(); const group = new THREE.Group(); group.add(L.group, live.group); stalls(L.group, world.stuff, S.solids, M.shops.list, 0.84, 1.0, -0.34, 2.25);
+  async make(k: Kit) { voices(k.view.snd); const { S, view, world, film, scene } = k, { M, nav } = rules(S, k), L = new PlaceLook(world.stuff, M); await L.load(); const live = new LiveLook(M, k, L); live.make(); const group = new THREE.Group(); group.add(L.group, live.group); stalls(L.group, world.stuff, S.solids, M.shops.list, 0.84, 1.0, -0.34, 2.25);
     const first = () => (window as never as { first?: { cam: THREE.PerspectiveCamera; yaw: number; pitch: number; m1: { town: { mend(): void } | null }; set(y: number, p: number): void } }).first; Object.assign(window, { m37: { M, nav, L, live, k } }); let sky = '', fires: unknown[] | null = null;
     const thin = new Thin(scene, 1 / 40, 1 / 9), street = await lite(world.root, { not: /crowd|hand/, seen: true, shade: true });
     const start = S.start.bind(S); S.start = (p) => { if (p === ('p_37_home' as never)) { world.mend(); first()?.m1.town?.mend(); } start(p); if (String(p).startsWith('p_37_')) first()?.set(S.you.yaw, S.you.pitch); };
