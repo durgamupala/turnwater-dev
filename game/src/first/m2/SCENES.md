@@ -28,3 +28,10 @@ Words are few. Nobody opens a shell, nobody stands under anything hanging, no la
 - **bell** (after count): at the toll house their far bell asks a question in strokes; their code hangs on a slate. Count, look it up, RING the answer. First plainly, then a smudged line (ring it backwards) while two of them walk past with rifles, last you choose what to tell them: "go to bed" (one wave less in hold), "go to the mill" (20 s more to get ready). Two mistakes or no answer: one wave more. Codes are new every time.
 - **bridge** (after rim): the bridge over a side arm of the stream is half sawn. What can stay behind (people walk, boards over holes, the machine gun)? Then drive the wagon yourself, seen from above: forward, let go, steer past holes. Then cover Sami's wagon while riders shoot from the other bank or jump the water. Last, knock out the wedge. If the gun stayed, the way home is fought with the rifle.
 - The gap (gorge.ts BRIDGE) is there in the ride too: horses jump it, wagons use the bridge.
+
+## Added 2 Jan (after Raju had played it: "I don't know what to do from here", "same type of fight", "I could not access tents", "coffee not realistic")
+- **storm** is a fight of its own now: sixteen real tents (tents.ts rules, look_tents.ts picture) in three rows. They wake row by row: the lamp goes on, their shadows get up on the cloth. CUT ROPES on both sides brings the tent down on them; inside, while they sleep, TIE THEM UP. Too late, and they come out of the door and shoot. Friends, horses and sent-back shells bring tents down too. Then the field gun, then the last ones.
+- One can go into every tent: beds and sleepers, the captain's map, coffee and chest, the kitchen's soup and bread, the store.
+- **bell**: one line says all the time what to do; RING stands over the bell; nobody is punished for thinking; Sami helps.
+- things.ts: 51 things that answer. hows.ts (shared, all missions): which stick or button does each step.
+- **posts**: when he's near, the goal points at the guards who are left; a last man behind a wall gives up after 9 s.

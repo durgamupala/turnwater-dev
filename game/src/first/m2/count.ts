@@ -8,7 +8,7 @@ export const count = (M: Road): Record<string, Part> => {
   const L = said(); let old: Foe | null = null, cook: Foe | null = null, knock = 0, free = 0, took = 0, met = 0, been = 0;
   const FROM: [string, string, () => void][] = [['TAKE BARREL', 'One more barrel for the road in.', () => { M.more.barrel++; }], ['TAKE ROPE', 'One more rope.', () => { M.more.rope++; }], ['WARM COAT', 'Sheepskin, two fingers thick. Not everything goes through that.', () => { M.thick = true; }], ['TAKE TEA', 'Tea in your pocket, for when it gets bad.', () => { M.flask = true; }]];
   let shelf = FROM.map((_, i) => i);
-  return { p_2_count: { hurt: 0.6, only: true, ui: ['x', 'top', 'hp', 'stick', 'duck', 'use', 'pz'],
+  return { p_2_count: { hurt: 0.6, only: true, ui: ['x', 'mark', 'top', 'hp', 'stick', 'duck', 'use', 'pz'],
     start(S) { M.clear(S); L.reset(); M.loose2 = 1; M.more = { barrel: 0, rope: 0 }; M.thick = M.flask = false; M.cook = ''; knock = 2; free = took = met = been = 0; shelf = FROM.map((_, i) => i);
       const y = S.you; Object.assign(y, { x: 2027.4, z: 3.0, yaw: Math.PI / 2, pitch: 0, gun: 'rifle', ammo: 10 }); y.y = S.solids.ground(y.x, y.z);
       for (const [key, dress, x, z, w] of [['sami', SAMI, 2030.2, 3.8, -2.2], ['temir', TEMIR, 2032.6, 1.2, -1.2]] as const) { const f = S.foe('part', x, 0, z, 'yield', { side: 0, own: key, dress: { ...dress }, yaw: w }); f.y = S.solids.ground(x, z); f.mind = () => true; f.clip = 'IdleA'; }

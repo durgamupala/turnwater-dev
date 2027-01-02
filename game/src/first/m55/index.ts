@@ -1,4 +1,5 @@
 import { harder } from '../harder';
+import { how } from '../how';
 import * as THREE from 'three';
 import { OUTDOORS, type Outdoors } from '../../inch/places/light';
 import { lean } from '../few';
@@ -9,6 +10,8 @@ import { setMood } from '../mood';
 import { LateLook } from '../late/look_late';
 import { SKY as S51 } from '../m51/look_out';
 import { plain } from '../plain';
+import { told } from '../told';
+import * as PL from './plan';
 import { voices } from '../voices';
 import { materials55 } from './look_kit';
 import { CityLook } from './look_city';
@@ -30,4 +33,4 @@ export const mission: Mission = { n: 55, name: 'The city that can’t sleep', fi
         const u = at.x - X, show = opera.shown, store = show || Math.abs(u) < 20 && Math.abs(at.z) < 15 && at.y < 21.9; inn += ((store ? 1 : 0) - inn) * Math.min(1, dt * 4); EYE.value += ((show ? 0.42 + 0.75 * SHOW.stage + 0.5 * SHOW.house : 0.95 + 0.75 * M.power) - EYE.value) * Math.min(1, dt * 3); const env = SKY[M.sky]?.env ?? 0.6; scene.environmentIntensity = env + (0.62 * EYE.value - env) * inn; view.air = 0.3 - 0.12 * inn; L.globe.color.setRGB(0.25 + 2.6 * M.power, 0.25 + 2.1 * M.power, 0.26 + 1.3 * M.power); L.group.visible = Math.abs(at.z) < 60; L.look(u, at.y, at.z);
         const w = dt * (S.dead ? 0.25 : S.slow); live.update(w, f.cam); city.update(w, M); dam.update(w); opera.update(w, f.cam); if (opera.shown) opera.lights(live.lights); late.update(w); },
       leave() { live.leave(); opera.leave(); view.air = 1; EYE.value = 1; if (fires) { world.fires.splice(0); world.fires.push(...(fires as never[])); fires = null; } } };
-    harder(S, 'p_55_', 1.25); plain(S, 55); return lean(stage.group, stage, () => first()?.cam, { skip: /live55|city55|opera55|dam55|late/, film: { scene, sun: film.sun } }); } };
+    harder(S, 'p_55_', 1.25); plain(S, 55); how(S, 55); told(S, 55, PL.THINGS, PL.X, PL.ground); return lean(stage.group, stage, () => first()?.cam, { skip: /live55|city55|opera55|dam55|late/, film: { scene, sun: film.sun } }); } };

@@ -1,6 +1,9 @@
 import { harder } from '../harder';
+import { how } from '../how';
 import { voices } from '../voices';
 import { plain } from '../plain';
+import { told } from '../told';
+import * as PL from './plan';
 import { lean } from '../few';
 import { through } from '../through';
 import * as THREE from 'three';
@@ -25,4 +28,4 @@ export const mission: Mission = { n: 15, name: 'Iron under the hill', first: 'p_
   async make(k: Kit) { voices(k.view.snd); const { S, world, film } = k, M = rules(S, k), lit = new Lit(M), group = new THREE.Group(), l = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), K15 = new Mats(), rock = await rockStuff(world.stuff); await K15.load(world.stuff, rock); const R = skin(lit, rock), still = new Still15(M, lit, K15, world.stuff); await still.load(l); lit.forget(); const live = new Live15(M, K15, k, still, lit); await live.load(); group.add(R.group, still.group, live.group); for (const q of M.shops.list) stalls(group, world.stuff, S.solids, [q], 0.8, 0.9, -0.42, 2.1);
     through(S, 'p_15_', () => !!M.ride || S.you.full); const first = () => (window as never as { first?: { cam: THREE.PerspectiveCamera; yaw: number; pitch: number; set(y: number, p: number): void } }).first; world.fires.length = 0; world.fires.push({ p: new THREE.Vector3(2330, 6, 46), s: 0.2 }); Object.assign(window, { m15: { M, look: { R, still, live }, k } });
     const start = S.start.bind(S); S.start = (p) => { start(p); if (String(p).startsWith('p_15_')) first()?.set(S.you.yaw, S.you.pitch); }; let was = 0;
-    const stage: Stage = { group, ground, light: (f) => { was = 0; live.airNew(); live.light(f, false); }, update(dt) { const f = first(); if (!f) return; if (M.turnTo !== null) { f.set(M.turnTo, 0); M.turnTo = null; } if (M.on && M.day !== was) { was = M.day; OUTDOORS.S6 = was ? MORNING : EVENING; film.set('S6'); setMood(film); live.airNew(); live.light(film, was > 0); } live.update(dt * S.slow, f.cam); }, leave() { live.leave(); } }; harder(S, 'p_15_', 1.5); plain(S, 15); return lean(stage.group, stage, () => first()?.cam, { film: { scene: k.scene, sun: k.film.sun }, many: { rocks: {} } }); } };
+    const stage: Stage = { group, ground, light: (f) => { was = 0; live.airNew(); live.light(f, false); }, update(dt) { const f = first(); if (!f) return; if (M.turnTo !== null) { f.set(M.turnTo, 0); M.turnTo = null; } if (M.on && M.day !== was) { was = M.day; OUTDOORS.S6 = was ? MORNING : EVENING; film.set('S6'); setMood(film); live.airNew(); live.light(film, was > 0); } live.update(dt * S.slow, f.cam); }, leave() { live.leave(); } }; harder(S, 'p_15_', 1.5); plain(S, 15); how(S, 15); told(S, 15, PL.THINGS, 0, PL.ground); return lean(stage.group, stage, () => first()?.cam, { film: { scene: k.scene, sun: k.film.sun }, many: { rocks: {} } }); } };
