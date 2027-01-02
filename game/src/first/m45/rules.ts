@@ -1,4 +1,5 @@
 import { how } from '../hows';
+import { things } from './answers';
 import { HOWS } from './hows';
 import { calmer } from '../calmer';
 import { gentle } from '../gentle';
@@ -31,5 +32,5 @@ export function rules(S: Sim, done: (t: string, w: string) => void) { const B = 
   /* whoever falls goes on in the same part; the third time he is carried on to the next one */ const again = S.again.bind(S); S.again = () => { M.flow = false; const k = L.indexOf(String(S.phase)), to = L[k + 1]; if (k < 0 || !to || S.fails < 2) return again(); S.downs++; S.fails = 0; S.start(to as Parameters<typeof S.start>[0]); S.say('When you can see again, you smell soup. The nuns have held out without you. “We didn’t want to wake you,” says Osip.'); };
   { const bar = knock(S, ['Shut. Behind it somebody says: “We’re closed!”', 'You push. The gate’s older than you, and stronger.', 'Bolted. And on the other side somebody’s breathing.']); latch(S, 'p_45_', () => GATES.filter((g) => M.gate[g.id].k < 0.5 && !M.working).map((g) => ({ x: X + g.u, y: g.y, z: g.z, r: 1.9, s: S.you.z > g.z && S.phase !== 'p_45_path' ? 'LET\nME IN!' : 'TRY\nTHE GATE', go: () => { if (S.you.z > g.z && S.phase !== 'p_45_path') M.letIn(S); else if (S.you.z < g.z && S.phase !== 'p_45_path') S.say('The beam’s across it, and out there are sixty men. Leave it shut.'); else bar(); } }))); }
   /* nobody of ours can be killed here */ const kill = S.kill.bind(S); S.kill = (f, ...a) => { if (mine() && f.side === 0) { f.hp = 900; return; } kill(f, ...a); };
-  how(S, 'p_45_', HOWS); near(S, 'p_45_', CHAT, ['p_45_well'], []); return M; }
+  how(S, 'p_45_', HOWS); near(S, 'p_45_', CHAT, ['p_45_well'], []); things(S, M); return M; }
 export type Rules = ReturnType<typeof rules>;

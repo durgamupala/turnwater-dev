@@ -1,0 +1,18 @@
+import { usable, type Hunt, type Row, type Thing } from '../usable';
+import type { Sim } from '../sim';
+import { THINGS, X } from './plan';
+import type { Under } from './state';
+/* What stands about under the enemy's city and answers. Pipes, levers, pumps, the clothes line and the soup belong to the parts themselves. */
+const ROWS: Record<string, Row> = {
+  crates: ['Crates', 'LIFT A LID', ['Candles for the coach upstairs. It won’t miss two.', 'Turnips. A whole city lives on turnips, and nobody up there knows it.', 'Theatre wigs. You try one. Nobody’s looking. You put it back.', 'Packed for Dala’s table: sugared plums. You eat three. Better.'], 'wood', { work: 1.1, coins: 3, eat: ['', '', '', 'plum'], hp: 15, y: 0.9, gap: 5 }],
+  barrel: ['Barrel', 'KNOCK ON IT', ['It’s full. Something in it knocks back. Only the echo, you tell yourself.', 'Empty, and very pleased to say so, all the way down the tunnel.'], 'thud', { y: 0.9, gap: 4 }],
+  sacks: ['Sacks', 'FEEL', ['Flour, damp, and warm in the middle. A rat’s got a good home there.', 'Coal. Now your hand’s the same colour as everything else.', 'Dried pears, at the very bottom. Better.'], 'cloth', { work: 1, eat: ['', '', 'plum'], hp: 12, y: 0.8, gap: 5 }],
+  stove: ['Stove', 'WARM UP', ['You dry your sleeves. They steam like a horse. Better.', 'Somebody’s soup, left on the edge to keep warm. Better.'], 'campfire', { work: 2, eat: ['', 'soup'], hp: 25, y: 1.0 }],
+  bench: ['Bench', 'SIT DOWN', ['You sit, and listen to the city walking about on top of you. Better.', 'Initials in the wood, and dates. People have waited here a long time. Better.'], 'wood', { work: 2.2, hp: 10, y: 0.5, gap: 4 }], cot: ['Cot', 'LIE DOWN', ['You shut your eyes and count to ten. At seven you’re asleep, at nine you’re up again. Better.'], 'cloth', { work: 2.8, hp: 25, y: 0.5, gap: 4 }], bed: ['Bed', 'FEEL UNDER IT', ['A diary. You don’t read it. You do see it says “Tuesday: turnips”.', 'Slippers, size forty-eight.'], 'cloth', { work: 1, coins: 3, y: 0.5, gap: 3 }],
+  table: ['Table', 'LOOK', ['A game of draughts, half played. You move one for black. Black needed it.', 'A map of the drains, with “NOT HERE” written in four places.', 'Breadcrumbs, in a row. Somebody’s been feeding a mouse, and the mouse can count.'], 'wood', { y: 0.85, gap: 4 }], shelf: ['Shelf', 'LOOK THROUGH IT', ['Jars. Every one says “pears”. Every one’s turnips.', 'Behind the jars somebody’s saving up.'], 'glass', { work: 1, coins: 4, y: 1.25 }], desk: ['Desk', 'OPEN IT', ['Forty complaints about the smell, each one stamped “NOTED”.'], 'paper', { work: 1, coins: 5, y: 0.8 }], wood: ['Firewood', 'TAKE A LOOK', ['There’s a spider in there with more rooms than Dala.'], 'wood', { y: 0.8 }]  };
+export function things(S: Sim, M: Under) { void M; 
+  const list = (): Thing[] => THINGS.filter((t) => t.id !== 'line' && t.id !== 'stove' && t.id !== 'table').map((t) => ({ k: t.k, x: X + t.u, y: t.y, z: t.z, hx: t.hx, hz: t.hz, h: t.h }));
+  /* a task on the side */ const HUNT: Hunt = { at: 0, steps: [
+    { k: 'crates', s: 'On the lid somebody’s chalked a mouse, and an arrow: “My post office. Look where it’s soft.” SACKS, then.' }, { k: 'sacks', s: 'A letter, rolled up small: “Dear whoever. I’m nine, I live up there. I send these down the drain. Is anybody down there?” It says to answer where people SIT.' },
+    { k: 'bench', s: 'Under the bench there’s a pencil on a string. You write: “Yes. It’s dry, and we’re well.” There’s a purse there: “for the postman”.' }], prize: () => { S.coins += 20; S.you.hp = 100; } };
+  usable(S, 'p_31_', list, ROWS, () => [], ['p_31_market', 'p_31_basin', 'p_31_cistern', 'p_31_under', 'p_31_chute', 'p_31_punt'], HUNT); }
