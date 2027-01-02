@@ -18,7 +18,7 @@ def way(f, stance):
     f %= 1
     if f < stance: return 0., 0.
     u = (f - stance) / (1 - stance); return 2 * sm(0, 1, u), np.sin(np.pi * u)
-def pose(f, top=.20, off=.51, handtop=.20 + 4 * GAP - .04 * 2 * GAP, step=.62, grip=.72, knee=.25, hip=.735, back=.11, out=.24, ha=(0, .05, -.035), hm=-.12, sole=.087, feet=.105):
+def pose(f, top=.20, off=.51, handtop=.20 + 4 * GAP - .04 * 2 * GAP, step=.62, grip=.72, knee=.25, hip=.83, back=.07, out=.24, ha=(0, .05, -.035), hm=-.12, sole=.087, feet=.105):
     I = {q: np.eye(3) for q in ORDER}; p = Pose(I, [0, 0, 0]); sway = np.sin(2 * np.pi * (f + .05))
     p.p = U * (hip + .012 * np.cos(4 * np.pi * f)) + N * off + [.022 * sway, 0, 0]; p.turn(rot(X, LEAN * .95) @ rot(Z, -.05 * sway), BODY); p.turn(rot(X, .07), below('spine_01')); p.turn(rot(Z, .05 * sway) @ rot(Y, .07 * sway), below('spine_02')); p.fk()
     for s, ph, x, sg in ('_l', 0, feet, 1), ('_r', .5, -feet, -1):
