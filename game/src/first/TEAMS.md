@@ -110,3 +110,13 @@ Pale coats on the townspeople's figures look blotched: keep `coat` and `gear` da
 
 ## Houses he has to clear (Raju, 2 Jan, 07:22)
 Soldiers may be in, and may run into, a building he has to clear. They stay out of every other house, and shells never come into any house. Parts like that belong in `task` (calmer.ts), `inside` (spare.ts) or `search` (fewer.ts). Check: `node lab/first/clearing.cjs MISSION [parts]` prints, for every part, men under a roof, men sent back to the doorstep, shells under a roof. Example of men who run in while he clears: `nest.more` in sim.ts (the bakery of mission 1). No 'stop' in a part's `ui` where no shell ever comes.
+
+## People in every mission (2 January 2027, after Raju: "where is his hand", "dancing turning like that", "stand in floor", "climbing wall with no proper legs")
+- CLIMBING: only with `climbers.ts` (`rail` or `against`, then `start`, `climb`). Never place a man near a ladder yourself. Look with `lab/first/rungs.cjs MISSION PARTS OUT`.
+- NOTHING IN HIS HANDS: `f.bare = true`. view.ts `truly()` then draws resting, walking and running with empty hands, whatever rifle movement the mission names.
+- TURNING: view.ts `turned()`: nobody faces another way from one picture to the next. Set `f.yaw` freely.
+- SITTING: a seat must be drawn under everybody. `lab/first/seats.cjs MISSION` finds who sits on air; either build a bench or add a line to `stools.ts`.
+- A HOST of hundreds: `front_rows.ts` takes the nearest over into the real soldiers; example `m48/look_mass.ts`.
+- FLASHES: never faster than three a second. Lightning only through `flashes.ts` (`Lightning`, `swell`). Check `lab/first/flashes.cjs MISSION`.
+- WATER: `ripple.ts`, never a stone's normal map.
+- BEFORE HANDOVER: `JSON=dir/N.json node lab/first/bodies.cjs N`, then `python3 lab/first/known.py dir`. Look at each NEW one with `lab/first/feet.cjs OUT N:part:who:seconds`; mend it, or, if it is right (somebody in water, on a moving deck), `--keep` it. Then `closeup.cjs N all OUT` and look at every picture.
