@@ -10,13 +10,14 @@ import { Gorge, hook } from './gorge';
 import { hold } from './hold';
 import { home } from './home';
 import { Nav, walkers } from './nav';
-import { stand } from './places';
+import { stand, TENTS } from './places';
+import { Tents, walls } from './tents';
 import { posts, Watchers } from './posts';
 import { ride } from './ride';
 import { rim } from './rim';
 import { Road } from './state';
 /** everything of mission 2 that needs no picture: a program can play it (lab/first/m2/play.ts) */
-export function rules(S: Sim, k: Pick<Kit, 'done'>) { const g = new Gorge(), M = new Road(g), W = new Watchers(); hook(S.solids, g, (p) => (p as unknown) === S.you && M.fixed); stand(S.solids, g); S.solids.add({ x: SLATE.x, z: SLATE.z, turn: 0, hx: 0.8, hz: 0.08, y0: g.y(SLATE.x, SLATE.z) - 0.3, y1: g.y(SLATE.x, SLATE.z) + 2.0, id: 'slate' }); const nav = new Nav(S.solids, g); walkers(S, nav); const step = S.step.bind(S); const danger = S.danger.bind(S); S.danger = () => danger() ?? ours(S); S.step = (dt, i) => { if (M.fixed) i.jump = false; step(dt, i); if (!M.fixed) edge(S); apart(S, M); rumble(S); }; Object.assign(S.parts, ride(M), posts(M, W, nav), camp(M), count(M), bell(M), hold(M), rim(M), bridge(M), home(M, k as Kit)) as Record<string, Part>; return { g, M, W, nav }; }
+export function rules(S: Sim, k: Pick<Kit, 'done'>) { const g = new Gorge(), M = new Road(g), W = new Watchers(); hook(S.solids, g, (p) => (p as unknown) === S.you && M.fixed); stand(S.solids, g); TENTS.forEach((_, i) => walls(S.solids, g, i)); M.tents = new Tents(S, g); M.tents.reset(); S.solids.add({ x: SLATE.x, z: SLATE.z, turn: 0, hx: 0.8, hz: 0.08, y0: g.y(SLATE.x, SLATE.z) - 0.3, y1: g.y(SLATE.x, SLATE.z) + 2.0, id: 'slate' }); const nav = new Nav(S.solids, g); walkers(S, nav); const step = S.step.bind(S); const danger = S.danger.bind(S); S.danger = () => danger() ?? ours(S); S.step = (dt, i) => { if (M.fixed) i.jump = false; step(dt, i); if (!M.fixed) edge(S); apart(S, M); rumble(S); }; Object.assign(S.parts, ride(M), posts(M, W, nav), camp(M), count(M), bell(M), hold(M), rim(M), bridge(M), home(M, k as Kit)) as Record<string, Part>; return { g, M, W, nav }; }
 
 /** barrels and stones that a part lets burst by itself are called out like every shell (warn.ts) */
 function ours(S: Sim) { if (!S.phase.startsWith('p_2_') || S.shots.some((s) => s.held)) return null; const s = S.shots.filter((q) => q.r === 0 && !q.sent && q.t > 0).sort((a, b) => (a.T - a.t) - (b.T - b.t))[0]; return s ? { s, eta: s.T - s.t } : null; }
