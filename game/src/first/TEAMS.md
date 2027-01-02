@@ -107,3 +107,6 @@ Pale coats on the townspeople's figures look blotched: keep `coat` and `gear` da
 - No leg stretches: crowd.ts plant() keeps each boot within reach of its hip.
 - Beard, moustache and hair of the soldiers are single hairs in the shader (crowd.ts REAL). Faces no longer get the extra light that dark cloth needs in the shade.
 - Checks: `M=N SHORT=1 alongwall.cjs part,part` (does every shot come beside a wall), `legs.cjs` (no leg too long), `pose.cjs` (him from any side), `facebench.cjs` (faces close up), `people.cjs` with `DPR=3` and step 3.
+
+## Houses he has to clear (Raju, 2 Jan, 07:22)
+Soldiers may be in, and may run into, a building he has to clear. They stay out of every other house, and shells never come into any house. Parts like that belong in `task` (calmer.ts), `inside` (spare.ts) or `search` (fewer.ts). Check: `node lab/first/clearing.cjs MISSION [parts]` prints, for every part, men under a roof, men sent back to the doorstep, shells under a roof. Example of men who run in while he clears: `nest.more` in sim.ts (the bakery of mission 1). No 'stop' in a part's `ui` where no shell ever comes.
