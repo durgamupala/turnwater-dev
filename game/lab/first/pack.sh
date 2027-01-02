@@ -42,7 +42,7 @@ for q in own:
     for f in read(f'{here}/m{q}/files.txt'):
         n = W.get(f)
         if n in lateP and n not in where.setdefault(q, []): where[q].append(n)
-h = open('first.html').read(); j = open(js).read().replace('</script', '<\\/script').replace('{}.url', 'document.baseURI').replace('{}.env.DEV', 'false').replace('{}.env.BASE_URL', '"./"'); assert '{}.env' not in j
+h = open('first.html').read(); h = __import__('re').sub(r'/first/name/(\w+)\.webp', lambda m: 'data:image/webp;base64,' + __import__('base64').b64encode(open(f'public/first/name/{m.group(1)}.webp', 'rb').read()).decode(), h); assert h.count('data:image/webp') == 2; j = open(js).read().replace('</script', '<\\/script').replace('{}.url', 'document.baseURI').replace('{}.env.DEV', 'false').replace('{}.env.BASE_URL', '"./"'); assert '{}.env' not in j
 a = '<script type="module" src="/src/first/main.ts"></script>'; assert a in h; shim = open(here + '/shim.js').read().replace('@@', json.dumps(W)).replace('$$', json.dumps(S)).replace('%%', json.dumps(where)).replace('~~', json.dumps(sorted(keep)))
-open(out + '/index.html', 'w').write(h.replace(a, '<script>' + shim + '</script><script type="module">' + j + '</script>')); print(len(S), 'packs, later', {m: round(sum(S[n] for n in l) / 1e6, 1) for m, l in where.items()}, round(sum(S.values()) / 1e6, 1), 'MB; page', os.path.getsize(out + '/index.html') // 1000, 'kB')
+import shutil; shutil.copytree('public/first/pic', out + '/first/pic'); open(out + '/index.html', 'w').write(h.replace(a, '<script>' + shim + '</script><script type="module">' + j + '</script>')); print(len(S), 'packs, later', {m: round(sum(S[n] for n in l) / 1e6, 1) for m, l in where.items()}, round(sum(S.values()) / 1e6, 1), 'MB; page', os.path.getsize(out + '/index.html') // 1000, 'kB')
 P

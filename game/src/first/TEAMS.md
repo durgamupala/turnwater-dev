@@ -107,3 +107,18 @@ Pale coats on the townspeople's figures look blotched: keep `coat` and `gear` da
 - No leg stretches: crowd.ts plant() keeps each boot within reach of its hip.
 - Beard, moustache and hair of the soldiers are single hairs in the shader (crowd.ts REAL). Faces no longer get the extra light that dark cloth needs in the shade.
 - Checks: `M=N SHORT=1 alongwall.cjs part,part` (does every shot come beside a wall), `legs.cjs` (no leg too long), `pose.cjs` (him from any side), `facebench.cjs` (faces close up), `people.cjs` with `DPR=3` and step 3.
+
+## Houses he has to clear (Raju, 2 Jan, 07:22)
+Soldiers may be in, and may run into, a building he has to clear. They stay out of every other house, and shells never come into any house. Parts like that belong in `task` (calmer.ts), `inside` (spare.ts) or `search` (fewer.ts). Check: `node lab/first/clearing.cjs MISSION [parts]` prints, for every part, men under a roof, men sent back to the doorstep, shells under a roof. Example of men who run in while he clears: `nest.more` in sim.ts (the bakery of mission 1). No 'stop' in a part's `ui` where no shell ever comes.
+
+## People in every mission (2 January 2027, after Raju: "where is his hand", "dancing turning like that", "stand in floor", "climbing wall with no proper legs")
+- CLIMBING: only with `climbers.ts` (`rail` or `against`, then `start`, `climb`). Never place a man near a ladder yourself. Look with `lab/first/rungs.cjs MISSION PARTS OUT`.
+- NOTHING IN HIS HANDS: `f.bare = true`. view.ts `truly()` then draws resting, walking and running with empty hands, whatever rifle movement the mission names.
+- TURNING: view.ts `turned()`: nobody faces another way from one picture to the next. Set `f.yaw` freely.
+- SITTING: a seat must be drawn under everybody. `lab/first/seats.cjs MISSION` finds who sits on air; either build a bench or add a line to `stools.ts`.
+- A HOST of hundreds: `front_rows.ts` takes the nearest over into the real soldiers; example `m48/look_mass.ts`.
+- FLASHES: never faster than three a second. Lightning only through `flashes.ts` (`Lightning`, `swell`). Check `lab/first/flashes.cjs MISSION`.
+- WATER: `ripple.ts`, never a stone's normal map.
+- BEFORE HANDOVER: `JSON=dir/N.json node lab/first/bodies.cjs N`, then `python3 lab/first/known.py dir`. Look at each NEW one with `lab/first/feet.cjs OUT N:part:who:seconds`; mend it, or, if it is right (somebody in water, on a moving deck), `--keep` it. Then `closeup.cjs N all OUT` and look at every picture.
+- A host of simple soldiers (`first/m17/host.bin`): one line, `lively(crowd, () => view.crowd, { most, far })` from front_rows.ts, and whoever stands near is drawn by the real crowd in the same movement. Used in 17, 21, 37. Keep `most` so that the whole picture stays under 500 thousand triangles at 393x671.
+- Words on the screen: a place's name (`spots`) is left out where the goal's sign stands, and the goal's words go over the sign when they would cover his aim. Both in hud.ts for every mission.

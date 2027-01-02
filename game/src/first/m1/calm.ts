@@ -11,7 +11,7 @@ export const homes = (town: () => Town | null) => {
       if (/^p_\d/.test(S.phase)) return; if (S.phase === 'nest' || S.phase === 'inside') { was.clear(); return; }
       for (const f of S.foes) { if (!f.side || f.own === 'house' || f.zone === 'house' || f.zone === 'field' || f.st === 'dead' || f.st === 'fly' || f.st === 'yield' || f.y > 2) { was.delete(f); continue; }
         if (!this.at(f.x, f.z)) { const w = was.get(f); if (w) { w.x = f.x; w.z = f.z; } else was.set(f, { x: f.x, z: f.z }); continue; }
-        const w = was.get(f); if (!w || f.mind) continue; /* back on the doorstep, and there he waits with his rifle */ f.x = w.x; f.z = w.z; f.path = []; f.tx = w.x; f.tz = Math.sign(w.z) * Math.min(Math.abs(w.z), 5.2); if (f.st === 'run') { f.st = 'cover'; f.t = 0; } }
+        const w = was.get(f); if (!w || f.mind) continue; /* back on the doorstep, and there he waits with his rifle */ (globalThis as { held?: (f: Foe) => void }).held?.(f); f.x = w.x; f.z = w.z; f.path = []; f.tx = w.x; f.tz = Math.sign(w.z) * Math.min(Math.abs(w.z), 5.2); if (f.st === 'run') { f.st = 'cover'; f.t = 0; } }
       if (was.size > 400) was.clear();
     },
   };
