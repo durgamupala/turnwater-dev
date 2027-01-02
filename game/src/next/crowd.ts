@@ -213,7 +213,8 @@ export class Crowd {
     const nears = opt.near ? [opt.near].flat() : []; const more = Promise.all(nears[0]?.moves ? [...new Set([...(opt.more ?? []), ...Crowd.extra])].map((u) => get(u).catch(() => null)) : []); const [a, moves, ...all] = await Promise.all([get(url), nears[0]?.moves ? get(nears[0].moves) : null, ...nears.map(one), ...(opt.folk ?? []).map(one)]); return new Crowd(a, opt, all.slice(0, nears.length).filter((f) => !!f), all.slice(nears.length).filter((f) => !!f), [moves, ...(await more)]);
   }
 
-  constructor(data: ArrayBuffer, opt: Options, soldiers: Loaded[] = [], folk: Loaded[] = [], moreMoves: (ArrayBuffer | null)[] = []) {
+  /** every crowd there is, for the checks */ static all: WeakRef<Crowd>[] = [];
+  constructor(data: ArrayBuffer, opt: Options, soldiers: Loaded[] = [], folk: Loaded[] = [], moreMoves: (ArrayBuffer | null)[] = []) { Crowd.all.push(new WeakRef(this)); 
     this.max = opt.max; const m = opt.max + 1; /* the last place is for whoever is too many: he can be moved like anyone, and is never drawn */ this.shadowFar = opt.shadows === false ? 0 : opt.shadowFar ?? 120; this.budget = opt.budget ?? 9e5; this.group.name = 'crowd';
     const n = new DataView(data).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(data, 4, n))) as Header, o = 4 + n, w = h.bones * 3;
     let poses = new Uint16Array(data.slice(o + h.pose, o + h.pose + w * h.rows * 8));

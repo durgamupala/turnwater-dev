@@ -19,7 +19,7 @@ export const among = (M: Road, go: { alarm(S: Sim): void; back(S: Sim): void }):
     return true; }
   function alarm(S: Sim) { M.alarm = 1; M.coatOn = false; ask = null; work = null; for (const m of l) { m.f.mind = undefined; m.f.clip = undefined; m.f.clipT = undefined; } go.alarm(S); }
   return {
-    p_2_among: { hurt: 0.6, only: true, ui: ['x', 'top', 'hp', 'stick', 'use', 'pz'],
+    p_2_among: { hurt: 0.6, only: true, ui: ['x', 'mark', 'top', 'hp', 'stick', 'use', 'pz'],
       start(S) { M.clear(S); L.reset(); l = []; sus = 0; ask = null; wrong = 0; near = -1; listen = 0; work = null; whisper = 0; warned = 0; away = 0; knows = false; heard = new Set(); word = M.word = WORDS[Math.floor(S.R() * WORDS.length)]; M.pin = false; M.bolts = []; M.ready40 = false;
         talk = [['“What’s the word tonight? I’ve forgotten it again.”', `“${word}. ${word}! Write it on your hand.”`], ...[...TALK].sort(() => S.R() - 0.5), [`“Who goes there! ${word}! Ha. I could do that in my sleep.”`, '“You did it in your sleep. Yesterday.”']]; { const k = 1 + Math.floor(S.R() * 2), t = talk[0]; talk[0] = talk[k]; talk[k] = t; }
         const y = S.you; Object.assign(y, { x: OUT.x + 4, z: OUT.z, yaw: -Math.PI / 2, pitch: 0, gun: 'rifle', ammo: 10 }); y.y = S.solids.ground(y.x, y.z);

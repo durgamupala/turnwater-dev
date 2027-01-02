@@ -18,7 +18,7 @@ export function late(T: Inn & { suspects?: Suspect[] }): Record<string, Part> {
   return {
     /* the innkeeper stands at the winch, you in the cage: up and down the open middle, and they come along every gallery to the doors behind which people sit */
     p_14_lift: T.part('p_14_wet', { ...({ eyes: true } as object),
-      hurt: 0.8, start: () => {
+      hurt: 0.62, start: () => {
         T.begin(P(LIFT.x, floorY(2), LIFT.z), PI, { fog: floorY(1) + 0.7, broken: 2, lift: 2, pool: 60 }); T.lift.on = true; T.settle(ROOMS.filter((r) => r.k >= 2).map((r) => r.id), 5); for (const r of ROOMS) if (r.k >= 2) T.slide(T.doors[`door_${r.id}`], true); ev = 0; next = 4; last = ''; wound = null; wind = 0; T.keeper.x = X + 3.1; T.keeper.y = floorY(3); T.keeper.z = -4.15; T.duty = [{ at: P(X + 3.1, floorY(3), -4.15), yaw: PI, }];
         S.say('“Shut your doors, please, and into the luggage lift with you. I’ll wind. Say where.”');
       },
@@ -77,7 +77,7 @@ export function late(T: Inn & { suspects?: Suspect[] }): Record<string, Part> {
           { s: 'Everywhere', go: () => { for (const id of ['3n0', '3n2', '3s0', '3s2', 'w3', 'e3']) T.send(T.mix(4, 1.4), id, S.R() * 5, 1.9); S.say('Everywhere. All the bells at once.'); T.bell = 12; for (const id of ['3n0', '3n2', '3s0', '3s2']) T.ring(id, 10); } }];
         if (sent === phase) { sent++; WAVES[phase].go(); phaseT = 0; if (phase && T.keep.told !== 'told') { S.pool = (S.pool ?? 0) + 15; } } const left = L.all.length + T.coming.length; S.goal = { s: WAVES[phase].s, at: null, n: phase + 1, of: 4 }; const l = Object.values(T.leaves).filter((q) => q.up && q.hit > 0.2)[0]; if (l) S.goal.at = P(l.g.x, floorY(3) + 1.5, l.g.z); void used;
         if (T.keep.told !== 'told' && T.by(1.8) && (S.pool ?? 0) < 45 && !S.foeNear(2.1)) T.offer('CARTRIDGES', () => { S.pool = (S.pool ?? 0) + 25; S.ev.push({ k: 'take' }); S.say('“On the house,” says the innkeeper.'); });
-        if (phase < 3 ? left <= 1 && phaseT > 8 || phaseT > 42 : left <= 3 || phaseT > 48) { if (phase < 3) phase++; else T.go('p_14_down'); }
+        if (phase < 3 ? left <= 4 && phaseT > 8 || phaseT > 42 : left <= 3 || phaseT > 48) { if (phase < 3) phase++; else T.go('p_14_down'); }
       },
     }),
   };
