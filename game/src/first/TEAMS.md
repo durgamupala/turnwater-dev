@@ -129,3 +129,8 @@ Soldiers may be in, and may run into, a building he has to clear. They stay out 
 - Who has a stick always has the sign over the place to go to, whatever the part's `ui` says.
 - `answers.ts`: things standing about that answer. Check: `node lab/first/answers.cjs N`.
 - He aims with AimB now (upright, right elbow out; `tools/game/soldier/film/elbowout.py`), AimRun and AimWalk are made from it.
+- THE MAP (`map.ts`): small and round under the life bar, a tap makes it large and stops the game. It reads the solids, the goal, `spots`, pals and foes by itself: nothing to supply. The dotted way goes through solids whose id has door, gate, leaf, postern or hatch in it, so name doors that way. `map: false` in a part hides it. Check: `ALL=1 node lab/first/map.cjs N` says for every part whether a way to the goal is found.
+- AUTO button: on, SHOOT finds the nearest one itself; off, the player taps the one he means and shoots.
+
+### More than walking and fetching (Raju, 2 Jan: "Also tasks make interesting")
+Between two fights he never only walks or picks things up. Example: mission 1, `m1/daylight.ts`. Three tasks, each another kind of play: a raid with a choice (take more, or run?), three careful shots at a chimney, a knocking he has to find. Rules: each pays at once (wood, a man more tonight), each has an order, a how-line and a mark, none can be lost for good, no two of a kind in a row, and no task hides the next step of the mission. Nobody stands under or before anything heavy, no ropes, no hands on shells.

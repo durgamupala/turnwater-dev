@@ -1,3 +1,6 @@
+import { how } from '../hows';
+import { things } from './answers';
+import { HOWS } from './hows';
 import { calmer } from '../calmer';
 import { gentle } from '../gentle';
 import { Nav, walkers } from '../m2/nav';
@@ -22,5 +25,5 @@ export function rules(S: Sim, done: (t: string, w: string) => void) { const B = 
   const old = S.step.bind(S); S.step = (dt, i) => { old(dt, i); if (!rest.length) return; restT -= dt; restAge += dt; if (restT < 0) { const s = rest.shift()!; say(s); restT = HOLD(s); } };
   /* whoever falls goes on in the same part; the third time the others manage it for him */ const again = S.again.bind(S); S.again = () => { M.flow = false; const k = ORDER.indexOf(String(S.phase)), to = ORDER[k + 1]; if (k < 0 || !to || S.fails < 2) return again(); S.downs++; S.fails = 0; S.start(to as Parameters<typeof S.start>[0]); S.say('You wake up on the cot beside the stove. “We’ve managed that bit,” says Ottla. “You were a great help. You didn’t get in the way.”'); };
   const kill = S.kill.bind(S); S.kill = (f: Foe, ...a) => { if (mine() && f.side === 0) { f.hp = 900; return; } kill(f, ...a); };
-  near(S, 'p_54_', CHAT, ['p_54_many', 'p_54_gun', 'p_54_roll', 'p_54_third'], []); return M; }
+  how(S, 'p_54_', HOWS); near(S, 'p_54_', CHAT, ['p_54_many', 'p_54_gun', 'p_54_roll', 'p_54_third'], []); things(S, M); return M; }
 export type Rules = ReturnType<typeof rules>;

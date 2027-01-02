@@ -1,3 +1,6 @@
+import { how } from '../hows';
+import { things } from './answers';
+import { HOWS } from './hows';
 import { calmer } from '../calmer';
 import { gentle } from '../gentle';
 import { signs } from '../signs';
@@ -21,5 +24,5 @@ export function rules(S: Sim, done: (t: string, w: string) => void) { let climbs
   const old = S.step.bind(S); S.step = (dt, i) => { old(dt, i); if (!rest.length) return; restT -= dt; restAge += dt; if (restT < 0) { const s = rest.shift()!; say(s); restT = HOLD(s); } };
   /* whoever falls goes on in the same part; the third time the others carry him on to the next one */ const NEXT: Record<string, string> = { p_20_fall: 'p_20_wall', p_20_wall: 'p_20_hush', p_20_hush: 'p_20_hooks', p_20_hooks: 'p_20_steps', p_20_steps: 'p_20_shelf', p_20_shelf: 'p_20_sled', p_20_sled: 'p_20_count', p_20_count: 'p_20_roofs', p_20_roofs: 'p_20_ring', p_20_ring: 'p_20_thaw', p_20_thaw: 'p_20_end' }, again = S.again.bind(S);
   S.again = () => { const to = NEXT[String(S.phase)]; if (!to || S.fails < 2) return again(); S.downs++; S.fails = 0; S.start(to as Parameters<typeof S.start>[0]); S.say('The others didn’t wait for you to get up. They laid you on the wool and drove on.'); };
-  signs(S, 'p_20_', { 'What’s in there?': 'The odd cart', 'The salt!': 'The salt', 'Over the roofs to the reins': 'The reins', 'Shut the gaps': 'A gap', 'Push it free': 'Stuck cart', 'Get them all up': 'The dam', 'Don’t let them fish': 'The hook', 'To the steps in the rock': 'Steps in the rock', 'Shake the gate open': 'Iron gate', 'Up the steps': 'The shelf', 'Down again. But how?': 'A wash tub', 'They’re through': 'Under the ice', 'Bring them through under the ice': 'Under the ice', 'Build the wall': 'A cart', 'Now it may be loud. Or not?': 'The snow' }); near(S, 'p_20_', CHAT, ['p_20_hush', 'p_20_count'], ['driver']);
+  signs(S, 'p_20_', { 'What’s in there?': 'The odd cart', 'The salt!': 'The salt', 'Over the roofs to the reins': 'The reins', 'Shut the gaps': 'A gap', 'Push it free': 'Stuck cart', 'Get them all up': 'The dam', 'Don’t let them fish': 'The hook', 'To the steps in the rock': 'Steps in the rock', 'Shake the gate open': 'Iron gate', 'Up the steps': 'The shelf', 'Down again. But how?': 'A wash tub', 'They’re through': 'Under the ice', 'Bring them through under the ice': 'Under the ice', 'Build the wall': 'A cart', 'Now it may be loud. Or not?': 'The snow' }); how(S, 'p_20_', HOWS); near(S, 'p_20_', CHAT, ['p_20_hush', 'p_20_count'], ['driver']); things(S, M);
   void RACE; void SHELF; void roadZ; return M; }
