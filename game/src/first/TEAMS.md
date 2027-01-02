@@ -120,3 +120,5 @@ Soldiers may be in, and may run into, a building he has to clear. They stay out 
 - FLASHES: never faster than three a second. Lightning only through `flashes.ts` (`Lightning`, `swell`). Check `lab/first/flashes.cjs MISSION`.
 - WATER: `ripple.ts`, never a stone's normal map.
 - BEFORE HANDOVER: `JSON=dir/N.json node lab/first/bodies.cjs N`, then `python3 lab/first/known.py dir`. Look at each NEW one with `lab/first/feet.cjs OUT N:part:who:seconds`; mend it, or, if it is right (somebody in water, on a moving deck), `--keep` it. Then `closeup.cjs N all OUT` and look at every picture.
+- A host of simple soldiers (`first/m17/host.bin`): one line, `lively(crowd, () => view.crowd, { most, far })` from front_rows.ts, and whoever stands near is drawn by the real crowd in the same movement. Used in 17, 21, 37. Keep `most` so that the whole picture stays under 500 thousand triangles at 393x671.
+- Words on the screen: a place's name (`spots`) is left out where the goal's sign stands, and the goal's words go over the sign when they would cover his aim. Both in hud.ts for every mission.
