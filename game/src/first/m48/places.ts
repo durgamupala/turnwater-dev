@@ -28,7 +28,7 @@ export const home: House = (() => { const { boxes, add } = maker(), W = 0xe6dcc6
   /* two doors to the outside, shut until somebody opens them */ add('paint', -1.6, -0.5, 4.07, 4.13, 0, 2.05, 0x4f6a5a, { id: 'leaf_door', bare: true }); add('paint', -5.13, -5.07, -0.6, 0.4, 0, 2.05, 0x6b5a44, { id: 'leaf_back', bare: true });
   return { X: HX, name: 'home', boxes, lv: [0, HH], hu: 5, hz: 4, H: HH, stairs: [st], net: { x0: HX - 10, z0: -4.5, nx: 67, nz: 51, c: 0.3, lv: [0, HH] } }; })();
 /** the holes eight men come through: where they wait, where they stand once inside */ export const WAYIN: { id: 'door' | 'window' | 'back'; s: string; out: P3; in: P3 }[] = [{ id: 'door', s: 'Front door', out: V(HX - 1.05, 0, 6.6), in: V(HX - 1.05, 0, 3.2) }, { id: 'window', s: 'Shop window', out: V(HX + 2.6, 0, 6.4), in: V(HX + 2.6, 0, 3.0) }, { id: 'back', s: 'Yard door', out: V(HX - 7.4, 0, -0.1), in: V(HX - 4.2, 0, -0.1) }];
-export const HER = V(HX - 4.0, HH, 3.2), CHAIR = V(HX - 1.45, HH, 1.9), TABLE = V(HX - 2.5, 0.8, 1.75), COUNTER = V(HX + 3.0, 1.0, 0.02), MATCH = V(HX - 0.4, HH, 0.9);
+export const HER = V(HX - 4.0, HH, 3.2), CHAIR = V(HX - 1.45, HH, 2.75), TABLE = V(HX - 2.5, 0.8, 1.75), COUNTER = V(HX + 3.0, 1.0, 0.02), MATCH = V(HX - 0.4, HH, 0.9);
 // ---------- the tall house in Dala ----------
 export const DH = 3.2, DU = 7, DZ = 5, TOPF = 3; /** stairs: 0 to 1 on the right, 1 to 2 on the left, 2 to 3 on the right */
 export const dala: House = (() => { const { boxes, add } = maker(), W = [0xb9a78c, 0xa9a392, 0xb3a07f, 0xc4bba6], stairs: Stair[] = [];

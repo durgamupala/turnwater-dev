@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { block, nothing, one, rod, tone, V, type Stuff } from './things';
 /* Nobody sits on nothing (2 Jan: in 46 a hundred men sat on the air). Where a mission gives its sitting people no seat of its own they get one here: a crate, or a round of a tree trunk. Which people: this list, found with lab/first/seats.cjs, which looks under everybody who sits. A new mission that seats people adds its line here or builds its own benches */
-const NEEDS: [RegExp, RegExp][] = [[/^p_46_/, /^(brown|grey)$/], [/^p_47_/, /^(sleepy|rank|snow)$/], [/^p_51_/, /^cards$/]], TOP = 0.43, N = 110;
+const NEEDS: [RegExp, RegExp][] = [[/^p_46_/, /^(brown|grey)$/], [/^p_47_/, /^(sleepy|rank|snow)$/], [/^p_41_/, /^wet$/], [/^p_48_sky/, /^grey$/], [/^p_28_night/, /^(jonna|ferro|tekla)$/], [/^p_33_field/, /^asleep$/], [/^p_54_/, /^(theirs\d|ilko)$/], [/^p_51_/, /^cards$/]], TOP = 0.43, N = 110;
 export const seatless = (phase: string, own: string | undefined) => NEEDS.some(([p, o]) => p.test(phase) && o.test(own ?? ''));
 function crate(): THREE.BufferGeometry { const q = nothing(), w = 0.46, d = 0.36, t = 0.022, c = [0xa08a63, 0x92794f, 0xab9468, 0x87704b]; let n = 0; const b = (x: number, y: number, z: number, X: number, Y: number, Z: number) => q.wood.push(tone(block(X, Y, Z).translate(x, y, z), c[n++ % 4]));
   for (let k = 0; k < 3; k++) { const y = 0.075 + k * 0.137; for (const s of [-1, 1]) { b(0, y, s * (d / 2 - t / 2), w, 0.125, t); b(s * (w / 2 - t / 2), y, 0, t, 0.125, d - 2 * t); } } for (let k = 0; k < 3; k++) b(0, TOP - t / 2, (k - 1) * d / 3, w + 0.02, t, d / 3 - 0.006); for (const x of [-1, 1]) for (const z of [-1, 1]) b(x * (w / 2 - t - 0.02), 0.205, z * (d / 2 - t - 0.02), 0.04, 0.4, 0.04); return one(q.wood); }
