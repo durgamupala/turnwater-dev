@@ -1,3 +1,4 @@
+import { craft } from '../craft';
 import type { Late } from '../late/late';
 import { Road, type Horse } from '../m2/state';
 import type { Gorge } from '../m2/gorge';
@@ -68,7 +69,7 @@ export class Giant {
   // ---------- work with both hands ----------
   job: { t: number; T: number; go: () => void; s: string } | null = null;
   work(s: string, T: number, at: P3 | null, go: () => void) { const y = this.S.you; this.job = { t: 0, T, go, s }; this.S.busy = { x: y.x, z: y.z, yaw: at ? Math.atan2(at.x - y.x, at.z - y.z) : y.yaw, pitch: at ? clamp(Math.atan2(at.y - y.y - 1.6, Math.max(0.5, hyp(at.x - y.x, at.z - y.z))), -0.9, 0.6) : -0.3 }; }
-  step(dt: number) { this.drum = Math.max(0, this.drum - dt * 2.2); const j = this.job; if (j) { j.t += dt; if (j.t >= j.T) { this.job = null; this.S.busy = null; j.go(); } } for (const r of this.ropes) if (r.torn) r.cut = Math.min(1, r.cut + dt * 1.4); for (const b of this.balls) b.t += dt; for (let i = 0; i < 2; i++) this.kick[i] = Math.max(0, this.kick[i] - dt * 1.5); }
+  step(dt: number) { this.drum = Math.max(0, this.drum - dt * 2.2); const j = this.job; if (j) { craft(this.S, j, dt, { s: j.s }); if (j.t >= j.T) { this.job = null; this.S.busy = null; j.go(); } } for (const r of this.ropes) if (r.torn) r.cut = Math.min(1, r.cut + dt * 1.4); for (const b of this.balls) b.t += dt; for (let i = 0; i < 2; i++) this.kick[i] = Math.max(0, this.kick[i] - dt * 1.5); }
   endJob() { if (this.job) { this.job = null; this.S.busy = null; } }
   /** the horse under you: the thumb turns it and drives it on */
   ride(dt: number, i: { mx: number; my: number }, top = 11) { const { S, H } = this, h = H.mine!, y = S.you, v0 = h.yaw, want = clamp(5.2 + i.my * 5.8, 0, top); h.v += (want - h.v) * Math.min(1, dt * (want < h.v ? 2.4 : 1.2)); h.yaw = wrap(h.yaw - i.mx * dt * 1.8 * clamp(h.v / 3, 0.35, 1)); H.turn += wrap(h.yaw - v0); const p = V(h.x + Math.sin(h.yaw) * h.v * dt, h.y, h.z + Math.cos(h.yaw) * h.v * dt), bx = p.x, bz = p.z; S.solids.move(p, 0.85, 0, 0); if (hyp(p.x - bx, p.z - bz) > 0.02) h.v *= 1 - dt * 3; p.x = clamp(p.x, X - BOX.u + 1, X + BOX.u - 1); p.z = clamp(p.z, BOX.north + 1, BOX.south - 1); h.x = p.x; h.z = p.z; h.y += (ground(h.x, h.z) - h.y) * Math.min(1, dt * 10); H.step(h, dt); this.seat(); }

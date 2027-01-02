@@ -1,3 +1,4 @@
+import { dares } from '../dares';
 import { answers, many, type Answer } from '../answers';
 import { sip } from '../sips';
 import type { Sim } from '../sim';
@@ -16,4 +17,4 @@ export function things(S: Sim, W: School) { const of = (k: string) => THINGS.fil
     ...many(of('stand').map((t) => P(t, 1.2)), 'Skeleton', 'SHAKE HANDS', ['“Pleased to meet you,” you say. He’s the calmest one in the building.', 'His name’s Herbert. It’s written on the stand.'], { snd: 'wood' }),
     ...many(of('coal').map((t) => P(t, 0.7)), 'Coal', 'LOOK', 'Good black coal. Enough for the whole winter, if there’s a winter.', { snd: 'earth' }), ...many(of('barrel').slice(0, 1).map((t) => P(t, 0.9)), 'Water barrel', 'DRINK', 'Cold, and it tastes of barrel. Better.', { go: () => void sip(S, { what: 'water', done: () => { S.you.hp = Math.min(100, S.you.hp + 8); } }) }),
     { at: { x: BELL.x, y: BELL.y - 0.6, z: BELL.z }, name: 'Bell', s: 'TOUCH IT', snd: 'metal', r: 1.9, say: 'Cold as a well. It hums a little, all by itself. Later.', free: () => !String(S.phase).includes('bell') && !String(S.phase).includes('run') }];
-  void F; void TOP; void TOWER; void X; answers(S, 'p_4_', () => list, ['p_4_bell']); }
+  void F; void TOP; void TOWER; void X; answers(S, 'p_4_', () => list, ['p_4_bell']); dares(S, 'p_4_'); }

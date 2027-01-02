@@ -2,6 +2,7 @@ import type { Part } from '../part';
 import type { Foe } from '../sim';
 import { along, BACK, BOLTS, END, halted, HER, KAMAL, MEN, sAt, THERE } from './plan';
 import { clamp, hyp, V, wrap, type Again } from './state';
+let seenWas = 0;
 /* 6. Through the yard, between all eight of them, as if it were a dance: to the fourth one, while he ties his shoe. 7. In his coat, in his place, in step. */
 export function coat(M: Again): Record<string, Part> {
   const { S } = M; let st = 0, stT = 0; const SHOE = V(63.2, 0, -30.0), CART = [63.4, -22.6];
@@ -29,6 +30,6 @@ export function coat(M: Again): Record<string, Part> {
       if (T > 92 && M.once('win', 'In front of the boy’s door the line stops, for the last one. Six seconds. Nobody asks him why.')) void 0; if (y.x < 2 && y.x > -4) M.once('out', 'Under the wall. Up there somebody coughs, and it’s your cough.'); if (T > 138) M.once('field', 'Out on the field the first one raises his hand before each bolt. He knows them by heart too.');
       for (const c of [57, 98, 136, 160]) if (T > c) cp = Math.max(cp, c + 0.1);
       S.goal = ask >= 0 ? { s: 'Answer him', at: null } : T < 57 ? { s: 'They lift the beams', at: null } : { s: 'Walk in step. Stop when they stop', at: null, n: Math.round(clamp((T - 57) / (THERE - 57), 0, 1) * 100), of: 100 };
-      if (M.seen >= 1) { M.again('“That’s not four,” says the fifth one.'); return; } if (T > THERE + 2.5) { S.coins += 8; S.start('p_33_old'); } wait += dt; }, end() { S.hint = ''; S.you.full = false; } };
+      /* each time they've caught him they look less closely */ if (M.seen > seenWas && S.pt > 0.1) M.seen = seenWas + (M.seen - seenWas) * Math.max(0.3, 1 - 0.2 * S.fails); if (S.pt < 17) M.seen = Math.min(0.6, M.seen); seenWas = M.seen; if (M.seen >= 1) { M.again('“That’s not four,” says the fifth one.'); return; } if (T > THERE + 2.5) { S.coins += 8; S.start('p_33_old'); } wait += dt; }, end() { S.hint = ''; S.you.full = false; } };
   void HER; void wrap; const k: Foe | null = null; void k; return { p_33_coat: yard, p_33_step: step };
 }
