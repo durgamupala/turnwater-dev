@@ -30,6 +30,6 @@ Saved: `S.tale.garden57` { gardener, tiger, plants, leaves, keeper, heard }. Hea
 
 Few enemies, no shells at all (Raju, 1 Jan); nobody who stands still loses a scene; nobody rides the tiger, nobody hurts an animal; no doses of medicine are named.
 
-Animals: tiger our own (tools/game/tiger). CC BY 4.0: Flamingo by muppe5; Plain Zebra by gentryhsEAST, modelled by Jeffery Lopez; Black-footed Penguin by cmp_innovation_studio, Carnegie Museum of Natural History; Giraffe by VapTor; Hippopotamus by Mehrus. Plants: Poly Haven, CC0. Sounds of penguins and steam: OpenGameArt, CC0; roar, growl, parrots and hose made by tools/game/tiger/voices.py.
+Animals: tiger our own (tools/game/tiger). CC BY 4.0: Flamingo by muppe5; Plain Zebra by gentryhsEAST, modelled by Jeffery Lopez; Black-footed Penguin by cmp_innovation_studio, Carnegie Museum of Natural History; Giraffe by BlueMesh (VapTor); Hippopotamus by Mateus Schwaab (Mehrus). Plants: Poly Haven, CC0. Sounds of penguins and steam: OpenGameArt, CC0; roar, growl, parrots and hose made by tools/game/tiger/voices.py.
 
-Tools: `lab/first/m57/play.cjs` (WAYS, SEEDS, FROM, STOP), `lab/first/m57/touch.cjs` (W, ONLY).
+Tools: `lab/first/m57/play.cjs` (WAYS, SEEDS, FROM=p_57_x, STOP, ONLY=cages,herd), `lab/first/m57/touch.cjs` (W, ONLY).
