@@ -185,5 +185,14 @@
   "dur": 10.2,
   "cam": "const e=k*k*(3-2*k);return {p:V(27.6-3.5*e,8.75-0.5*e,-8.75+0.6*e),to:V(31,9.3-0.2*e,-8.75-0.1*e),fov:46};",
   "eye": "if(!mem.w){mem.w=[];let r=c;while(r.parent)r=r.parent;for(const z of [-8.6,-11.2])r.traverse((o)=>{if(o.isGroup&&Math.abs(o.position.x-31.2)<.05&&Math.abs(o.position.z-z)<.01&&!mem.w.includes(o))mem.w.push(o);});}const a=Math.min(1,Math.max(0,(t-4.2)/1.6)),g=[0.72+0.02*Math.sin(t*2.3),0.05+0.6*a*a*(3-2*a)];mem.w.forEach((o,i)=>o.traverse((q)=>{const l=g[o.position.z>-9?0:1];if(q.isSprite)q.material.opacity=Math.max(0,l-.12)*.38;else if(q.isMesh&&q.material.emissive&&q.material.emissive.getHex()>0&&q.material.emissive.r>.3)q.material.emissiveIntensity=.02+1.5*l;}));mem.n=mem.w.length;"
+ },
+ "kitehit": {
+  "m": 1,
+  "opening": true,
+  "warm": 0.1,
+  "dur": 2.4,
+  "pre": "const o=F.open;if(o.ph!=='day'){o.day();}o.sh.visible=true;o.p=0.8;",
+  "each": "const o=F.open;o.sh.visible=true;o.trailT=9;o.p+=dt*1.6;if(o.p>2.95)o.p=2.95;const q=o.sh.position.clone();if(mem.q&&q.distanceTo(mem.q)<80){const n=Math.min(60,Math.ceil(q.distanceTo(mem.q)/0.22));for(let i=0;i<n;i++){const a=mem.q.clone().lerp(q,i/n);F.view.puffs.add({p:a,life:1.3+0.5*Math.random(),size:0.16,grow:1.1,col:o.cloth.material.color.clone().setRGB(.95,.96,1),a:0.16});}}mem.q=q;",
+  "eye": "const K=F.open.kite.position;if(!mem.K)mem.K={x:K.x,y:K.y,z:K.z};const Q=mem.K,h=Math.max(0,t-0.55),s=0.10*Math.exp(-h*2.2)*(h>0?1:0);c.position.set(Q.x+3.3,Q.y-0.9+s*Math.sin(t*41),Q.z+1.0+s*Math.sin(t*33));c.up.set(0,1,0);c.lookAt(Q.x+(K.x-Q.x)*.5,Q.y-.35+(K.y-Q.y)*.5,Q.z-.25+(K.z-Q.z)*.5);c.fov=54;c.updateProjectionMatrix();c.updateMatrixWorld();"
  }
 }
