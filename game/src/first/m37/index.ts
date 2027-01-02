@@ -1,3 +1,4 @@
+import { harder } from '../harder';
 import { voices } from '../voices';
 import * as THREE from 'three';
 import { OUTDOORS } from '../../inch/places/light';
@@ -20,4 +21,4 @@ export const mission: Mission = { n: 37, name: 'The false street', first: 'p_37_
     const start = S.start.bind(S); S.start = (p) => { if (p === ('p_37_home' as never)) { world.mend(); first()?.m1.town?.mend(); } start(p); if (String(p).startsWith('p_37_')) first()?.set(S.you.yaw, S.you.pitch); };
     const stage: Stage = { group, ground: under, light: () => { sky = ''; film.sun.castShadow = true; view.air = 0.8; fires = world.fires.splice(0); world.fires.push({ p: new THREE.Vector3(2700, -60, 0), s: 0.01 } as never); }, update(dt) { const f = first(); if (!f) return; if (M.turnTo) { f.set(...M.turnTo); M.turnTo = null; } const town = M.on && M.place === 'town'; world.root.visible = town; for (const c of scene.children) if (TOWN.includes(c.name)) c.visible = town; L.group.visible = !town; if (M.on && M.sky !== sky) { sky = M.sky; OUTDOORS.S6 = SKY[M.sky]; film.set('S6'); setMood(film); film.sun.castShadow = true; view.lit(M.sky === 'night' ? [0.13, 0.15, 0.2] : null); } const w = dt * (S.dead ? 0.25 : S.slow); if (town) { thin.update(dt, f.cam.position); street.update(f.cam.position as never); } else thin.off(); L.update(w, f.cam); live.update(w, f.cam); },
       leave() { thin.off(); live.leave(); view.air = 1; view.lit(null); if (fires) { world.fires.splice(0); world.fires.push(...(fires as never[])); fires = null; } } };
-    plain(S, 37); return lean(stage.group, stage, () => first()?.cam, { skip: /front37|live37/, film: { scene, sun: film.sun }, many: { tents37: { far: 26 }, rocks: { far: 24 }, bushes37: { far: 22 }, carts: { far: 24 } } }); } };
+    harder(S, 'p_37_', 1.3); plain(S, 37); return lean(stage.group, stage, () => first()?.cam, { skip: /front37|live37/, film: { scene, sun: film.sun }, many: { tents37: { far: 26 }, rocks: { far: 24 }, bushes37: { far: 22 }, carts: { far: 24 } } }); } };

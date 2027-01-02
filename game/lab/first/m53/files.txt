@@ -19,6 +19,7 @@ first/m4/brick_d.webp
 first/m4/brick_n.webp
 first/m42/dance.bin
 first/m5/dig_moves.bin
+first/m56/hold.bin
 first/m6/work.bin
 first/m8/green_d.webp
 first/m8/green_n.webp
