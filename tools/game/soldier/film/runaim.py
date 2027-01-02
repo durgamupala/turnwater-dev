@@ -15,7 +15,7 @@ def joint(M, a, b): D = M[:, a] - M[:, b]; return np.linalg.lstsq(D[:, :, :3].re
 H, D, O = read('film_moves.bin'); A, AD, AO = read('army.bin')
 if 'AimRun' in H['clips']: keep = H['clips'].pop('AimRun')['at']; H['clips'].pop('AimWalk', None); H['rows'] = keep
 F = rows(D, O, H['rows']); G = rows(AD, AO + A['pose'], A['rows']); J = {b: joint(F, b, p) for b, p in SPINE.items()}; print('joints', {b: j.round(3).tolist() for b, j in J.items()})
-aim = F[H['clips']['AimA']['at'] + 25]; yaw = lambda R: np.degrees(np.arctan2(R[0, 2], R[2, 2])); print('aiming: hips', yaw(aim[1]).round(), 'waist', [yaw(aim[b]).round() for b in (2, 3, 4)], 'rifle', yaw(aim[23]).round())
+aim = F[H['clips']['AimB']['at'] + 12]; yaw = lambda R: np.degrees(np.arctan2(R[0, 2], R[2, 2])); print('aiming: hips', yaw(aim[1]).round(), 'waist', [yaw(aim[b]).round() for b in (2, 3, 4)], 'rifle', yaw(aim[23]).round())
 new = []
 for name, src, bob in (('AimRun', 'Jog', 0.55), ('AimWalk', 'Advance', 0.8)):
     c = A['clips'][src]; L = G[c['at']:c['at'] + c['n']]; out = L.copy(); print(name, c, 'hips', np.round([yaw(r[1]) for r in L[::4]]))
