@@ -39,4 +39,4 @@ const COATS = [0x5b4a5e, 0x7a5b3c, 0x4c5d45, 0x8b7a5a, 0x4f5560, 0x6b5a40, 0x2f5
 export const neighbour = (S: Sim, k: number, x: number, z: number, yaw: number, clip?: string): Foe => { const f = S.foe('part', x, 0, z, 'yield', { side: 0, yaw, dress: { kin: [2, 0, 1, 4, 3, 0, 2][k % 7], coat: COATS[(k * 4) % 11], scale: 0.97 + (k * 7 % 10) * 0.008 }, folk: true, bare: true, own: 'town' }); f.y = S.solids.ground(x, z); f.mind = () => true; f.clip = clip ?? 'Stand'; return f; };
 
 /** what to do now, in plain words: it stays under the first line as long as the goal does (sim.goal.how), and comes back large when he stands still */
-export const how = (S: Sim, s: string) => { (S.goal as { how?: string }).how = s; S.hint = s; };
+export const how = (S: Sim, s: string) => { S.goal.how = s; };
