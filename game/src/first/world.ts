@@ -25,7 +25,7 @@ export const DECK = { x0: -8.95, x1: -4.35, z0: -6.4, z1: 6.4, y: 5.0 }, SILL = 
 /** the box of stones on the wall's head, over the gate */ export const BOX = { z: 0.2 };
 /** ladders against the wall: where they stand */ export const LADDERS = [-4.6, -1.4, 3.4], RUNG = { lean: Math.atan2(1.6, 6.2), x: -11.6, end: 0.1 + 0.64 * 6.54 };
 /** the point `s` metres up a ladder */ export const rung = (k: number, s: number) => ({ x: RUNG.x + s * Math.sin(RUNG.lean), y: land(RUNG.x, LADDERS[k]) - 0.05 + s * Math.cos(RUNG.lean) });
-/** where a man's middle and his feet are while he climbs over the wall, seconds, from where the ladder's movement ends (tools/game/soldier/film/moves/ladder.py `over`) */ export const OVER = { t: 2.1, way: [[0, -0.31, 0], [0.4, -0.24, 0.2], [0.8, -0.13, 0.56], [1.12, 0.2, 1.2], [1.42, 0.86, 1.32], [1.8, 1.74, 1.08], [2.1, 1.98, 1.02]] };
+/** where a man's middle and his feet are while he climbs over the wall, seconds, from where the ladder's movement ends (tools/game/soldier/film/moves/ladder.py `over`) */ export const OVER = { t: 2.1, way: [[0, -0.31, 0], [0.4, -0.26, 0.2], [0.8, -0.21, 0.58], [1.12, 0.2, 1.16], [1.42, 0.8, 1.27], [1.66, 1.34, 1.24], [1.84, 1.68, 1.07], [2.1, 1.92, 1.02]] };
 /** the teeth of the wall: one every so many metres, and how high */ const TOOTH = 1.6, TEETH = 6.12;
 /** their guns, out in the field */ export const GUNS = [V(-92, 0, -30), V(-104, 0, 6), V(-90, 0, 38)];
 export const NEST = V(12.1, 0.87, -7.25);
