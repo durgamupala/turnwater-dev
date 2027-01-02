@@ -11,7 +11,8 @@ def words(text, size, track=0, y=0.5):
             for c in l: d.text((x, y0 + i * lh), c, 255, f); x += d.textlength(c, f) + track
         else: d.text((x, y0 + i * lh), l, 255, f)
     sh = np.asarray(im.filter(ImageFilter.GaussianBlur(14)), np.float32) / 255; return np.asarray(im, np.float32)[..., None] / 255, np.clip(sh * 1.9, 0, 0.72)[..., None]
-WD = [(w[0], w[1], *words(w[2], w[3] if len(w) > 3 else 54, w[4] if len(w) > 4 else 0, w[5] if len(w) > 5 else 0.8)) for w in E['words']]
+def sign(f): a = np.asarray(Image.open(f'{H}/{f}').convert('RGBA'), np.float32); return a[..., 3:] / 255, np.zeros((HH, W, 1), np.float32), a[..., :3]   # a picture laid over the film
+WD = [(w[0], w[1], *sign(w[2])) if w[2].endswith('.png') else (w[0], w[1], *words(w[2], w[3] if len(w) > 3 else 54, w[4] if len(w) > 4 else 0, w[5] if len(w) > 5 else 0.8), np.array([246, 240, 228], np.float32)) for w in E['words']]
 at = []; t = 0
 for c in E['clips']: at.append((t, c)); t += c['len']
 def frame(i):
@@ -21,9 +22,9 @@ def frame(i):
     else: im = np.zeros((HH, W, 3), np.float32)
     if c.get('in'): im = im * min(1, u / c['in'])
     if c.get('out'): im = im * min(1, max(0, (c['len'] - u) / c['out']))
-    for (s, l, tx, sh) in WD:
+    for (s, l, tx, sh, ink) in WD:
         if s <= t < s + l:
-            q = min(1, (t - s) / 0.35, (s + l - t) / 0.35); im = im * (1 - sh * q) ; im = im * (1 - tx * q) + np.array([246, 240, 228], np.float32) * tx * q
+            q = min(1, (t - s) / 0.35, (s + l - t) / 0.35); im = im * (1 - sh * q) ; im = im * (1 - tx * q) + ink * tx * q
     return im.clip(0, 255).astype(np.uint8)
 _f = {}
 def files(s):
